@@ -1,7 +1,14 @@
-import { rollSkillCheck } from "../actions/check.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { spendGcDice } from "../actions/action-dice.js";
+import { chooseOption, previewCheck, rollSkillCheck } from "../actions/check.js";
+import { postResult, sceneEpoch } from "../actions/check-results.js";
+import { keyOf } from "../actions/hazards.js";
+import { inSight, readsMap } from "../actions/map-reading.js";
+import { actorToken, sceneCharacters } from "../actions/scene.js";
+import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { checkLabel, signed, t, warn } from "../i18n.js";
+import { innuendoReadings, keptInnuendo, keptOutcome } from "../rules/talk.js";
 import {
+	GROUP_MODE_RULES,
 	mayRoll,
 	participantDc,
 	summarizeCooperative,
@@ -9,7 +16,7 @@ import {
 	summarizeOpposed
 } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "./cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, toneLine } from "./cards.js";
 import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
 
 /**
@@ -22,6 +29,9 @@ import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedC
 
 /** Flag holding the group card's state. */
 const FLAG = "group";
+
+/** Innuendo exchanges whose report this client has posted. */
+const REPORTING = new Set();
 
 /** Id standing for the GC's side in an opposed check. */
 const GC_SIDE = "gc";
@@ -61,7 +71,10 @@ function participantsOf(message, state = groupState(message)) {
 	const participants = state.participants.map((entry) => {
 		const card = cards.get(entry.actor);
 		const cardData = cardState(card);
-		const outcome = cardData ? cardOutcome(cardData) : null;
+		// Secret and passive rolls stay the GC's business (p91), and so do rolls whispered to them, and a kept Innuendo result.
+		const result = cardData
+			? { kept: false, hidden: Boolean(cardData.mode !== "active" || privateCard(card)), outcome: cardOutcome(cardData) }
+			: keptFields(entry, state);
 		return {
 			id: entry.actor,
 			name: entry.name,
@@ -74,13 +87,23 @@ function participantsOf(message, state = groupState(message)) {
 			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83).
 			standIn: (fromUuidSync(entry.actor ?? "")?.system?.featEffects?.teamStandIn ?? []).includes(entry.skill),
 			rollOff: state.rollOffs?.[entry.actor],
-			// Secret and passive rolls stay the GC's business (p91), and so do rolls whispered to them.
-			hidden: Boolean(cardData && (cardData.mode !== "active" || privateCard(card))),
-			outcome
+			...result,
+			tier: result.outcome ? resultTier(result.outcome) : null
 		};
 	});
 	if (state.gcSide) participants.push(gcParticipant(state));
 	return { participants, cards };
+}
+
+/**
+ * A participant's Innuendo result kept from earlier, which stands in for a roll and stays the GC's business (p161).
+ * @param {object} entry A participant in the card's state.
+ * @param {object} state The card's state.
+ * @returns {{kept: boolean, hidden: boolean, outcome: object|null}}
+ */
+function keptFields(entry, state) {
+	const kept = state.kept?.[keyOf(entry.actor)] ?? null;
+	return { kept: Boolean(kept), hidden: Boolean(kept), outcome: kept ? keptOutcome(kept, state.dc) : null };
 }
 
 /** @param {object[]} list @returns {string} Their names, joined. */
@@ -133,8 +156,72 @@ const MODE_VIEWS = {
 			line(t("spycraft.group.directedWatchers", { names: names(benefiting) || "—", bonus: signed(summary.benefit) }));
 			line(t("spycraft.group.directedSecretResult"));
 		}
+	},
+	// What each character made of the message is the GC's to know: the card says only that it's settled (p160–161).
+	innuendo: {
+		summarize: (_state, participants) => innuendoReadings(participants.map((p) => ({ id: p.id, role: p.role, tier: p.tier }))),
+		lines({ state, summary, line }) {
+			if (state.grade) line(t("spycraft.talk.innuendo.message", { grade: t(`spycraft.dcTables.innuendo.groups.message.rows.${state.grade}`), time: t(`spycraft.dcTables.innuendo.times.${state.grade}`) }));
+			if (state.error) line(t("spycraft.talk.innuendo.error", { error: signed(state.error) }));
+			line(t(summary.complete ? "spycraft.talk.innuendo.settled" : "spycraft.talk.innuendo.secret"));
+		}
 	}
 };
+
+/**
+ * The GC's report of an Innuendo exchange once everyone has rolled (p160–161): who understood, who only noticed,
+ * who missed it, how a garbled message came out, and who keeps their result.
+ * @param {object} state
+ * @param {object[]} participants
+ * @param {ReturnType<typeof innuendoReadings>} summary
+ * @returns {string[]}
+ */
+function innuendoReport(state, participants, summary) {
+	const name = (id) => participants.find((p) => p.id === id)?.name ?? "";
+	const sender = participants.find((p) => p.role === "sender");
+	const lines = [t(`spycraft.talk.innuendo.sent.${summary.sent ? "yes" : "no"}`, { name: sender?.name ?? "" })];
+	for (const { id, reading } of summary.readings) lines.push(t(`spycraft.talk.innuendo.readings.${reading}`, { name: name(id) }));
+	if (summary.garble) lines.push(t(`spycraft.talk.garble.${summary.garble}`));
+	for (const p of participants.filter((entry) => !entry.kept && ["threat", "criticalSuccess"].includes(entry.tier))) {
+		lines.push(t(`spycraft.talk.innuendo.keeps.${p.tier}`, { name: p.name, result: p.outcome.result }));
+	}
+	return lines;
+}
+
+/**
+ * Those in an Innuendo exchange who rolled, with their results, for the results they keep (p161).
+ * @param {object[]} participants participantsOf's.
+ * @returns {{id: string, tier: string, result: number, bonus: number}[]}
+ */
+const innuendoTakers = (participants) => participants.filter((p) => p.outcome && !p.kept)
+	.map((p) => ({ id: p.id, tier: p.tier, result: p.outcome.result, bonus: p.outcome.bonus }));
+
+/**
+ * The earlier Innuendo exchanges this scene, for the results their takers keep (p161). Each card keeps its takers as
+ * they roll (syncGroup); one from before it did reads its rolls.
+ * @param {string} [except] A group card to leave out.
+ * @returns {import("../rules/talk.js").EarlierInnuendo[]}
+ */
+function earlierInnuendos(except = "") {
+	const scene = sceneEpoch();
+	const ofScene = (message) => message.id !== except && groupState(message)?.mode === "innuendo" && groupState(message).scene === scene;
+	return flaggedMessages(FLAG).filter(ofScene).map((message) => {
+		const state = groupState(message);
+		return { at: state.at ?? 0, scene: state.scene ?? null, takers: state.takers ?? innuendoTakers(participantsOf(message).participants) };
+	});
+}
+
+/**
+ * The results the takers of a new Innuendo exchange keep from earlier ones (p161), by actor UUID.
+ * @param {string[]} ids Everyone in it.
+ * @param {string} [except] The exchange's own card, once posted.
+ * @returns {Record<string, {result: number, bonus: number, lasts: string}>} By keyOf(uuid), as flag keys may hold no dots.
+ */
+function keptResults(ids, except = "") {
+	const earlier = earlierInnuendos(except);
+	const now = { at: game.time.worldTime, scene: sceneEpoch(), others: ids };
+	return Object.fromEntries(ids.map((id) => [keyOf(id), keptInnuendo(id, earlier, now)]).filter(([, kept]) => kept));
+}
 
 /**
  * What a participant's rules add to each synergy bonus a cooperative or directed check gives them (Student, p27).
@@ -187,7 +274,7 @@ function renderGroupCard(state, participants, summary = summarize(state, partici
 			role: t(`spycraft.group.roles.${p.role}`),
 			check: p.id === GC_SIDE ? "" : checkLabel(p.skill, p.check, p.attribute),
 			bonus: state.mode === "team" ? signed(p.bonus) : "",
-			result: p.outcome ? (p.hidden ? t("spycraft.group.rolledHidden") : p.outcome.result) : t("spycraft.group.waiting"),
+			result: p.outcome ? (p.kept ? t("spycraft.talk.innuendo.kept") : p.hidden ? t("spycraft.group.rolledHidden") : p.outcome.result) : t("spycraft.group.waiting"),
 			rollOff: p.rollOff
 		}))
 	});
@@ -200,9 +287,19 @@ function renderGroupCard(state, participants, summary = summarize(state, partici
  */
 export async function postGroupCard(state) {
 	if (!game.user.isGM) return null;
-	const participants = state.participants.map((entry) => ({ ...entry, id: entry.actor, outcome: null }));
+	// An Innuendo exchange notes when and where it began, and the results its takers keep from earlier ones (p161).
+	if (state.mode === "innuendo") {
+		state = { ...state, at: game.time.worldTime, scene: sceneEpoch(), kept: keptResults(state.participants.map((entry) => entry.actor)), takers: [] };
+	}
+	const participants = state.participants.map((entry) => {
+		const kept = keptFields(entry, state);
+		return { ...entry, id: entry.actor, ...kept, tier: kept.outcome ? resultTier(kept.outcome) : null };
+	});
 	if (state.gcSide) participants.push(gcParticipant(state));
-	return postCard(null, await renderGroupCard(state, participants), { mode: "public", flags: { [FLAG]: state } });
+	const message = await postCard(null, await renderGroupCard(state, participants), { mode: "public", flags: { [FLAG]: state } });
+	// When every taker kept a result, nobody rolls, so the exchange is settled as it posts.
+	if (state.mode === "innuendo" && participants.every((p) => p.kept)) await syncGroup(message);
+	return message;
 }
 
 /**
@@ -214,9 +311,25 @@ export async function postGroupCard(state) {
  */
 async function syncGroup(message, change = {}) {
 	if (!groupState(message)) return;
-	const state = { ...groupState(message), ...change };
+	let state = { ...groupState(message), ...change };
 	const { participants, cards } = participantsOf(message, state);
 	const summary = summarize(state, participants);
+	// An Innuendo exchange keeps its takers' results, so later exchanges needn't read its rolls (earlierInnuendos).
+	if (state.mode === "innuendo") {
+		const takers = innuendoTakers(participants);
+		if (!foundry.utils.objectsEqual(takers, state.takers ?? null)) {
+			change = { ...change, takers };
+			state = { ...state, takers };
+		}
+	}
+	// A settled Innuendo exchange is reported to the GC alone, once (p160–161).
+	if (state.mode === "innuendo" && summary?.complete && !state.reported && !REPORTING.has(message.id)) {
+		// Two card changes close together could both find it unreported before the flag is saved.
+		REPORTING.add(message.id);
+		change = { ...change, reported: true };
+		state = { ...state, reported: true };
+		await postResult(null, t("spycraft.talk.innuendo.reportTitle"), innuendoReport(state, participants, summary), [], { mode: "gm" });
+	}
 	const content = await renderGroupCard(state, participants, summary);
 	const updates = [];
 	const group = Object.fromEntries(Object.entries(change).map(([key, value]) => [`flags.${SYSTEM_ID}.${FLAG}.${key}`, value]));
@@ -263,7 +376,39 @@ async function rollFor(message, actorUuid) {
 		check: participant.check ?? "",
 		attribute: participant.attribute,
 		dc: participantDc(state, participant, participants),
-		group: { message: message.id, role: participant.role }
+		// Innuendo's takers share the table's error range as well as its DC (p160).
+		group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}) }
+	});
+}
+
+/**
+ * The GC spends an action die to have an NPC with line of sight to the sender make an Innuendo check too (p160): it
+ * notices and understands the message with a success.
+ * @param {ChatMessage} message
+ */
+async function addEavesdropper(message) {
+	const state = groupState(message);
+	const sender = fromUuidSync(state.participants.find((entry) => entry.role === "sender")?.actor ?? "");
+	const senderToken = actorToken(sender);
+	const taking = new Set(state.participants.map((entry) => entry.actor));
+	// With walls read for sight, only an NPC who can see the sender (module/actions/map-reading.js).
+	const sees = (token) => !readsMap("sight") || !senderToken || inSight(senderToken, token);
+	const npcs = sceneCharacters((token) => token.actor?.type === "npc" && !taking.has(token.actor.uuid) && sees(token));
+	if (!npcs.length) return warn("spycraft.talk.innuendo.noEavesdropper");
+	const choice = await chooseOption({
+		title: t("spycraft.talk.innuendo.eavesdrop"),
+		label: t("spycraft.talk.innuendo.eavesdropper"),
+		hint: t("spycraft.talk.innuendo.eavesdropHint"),
+		options: npcs.map((token) => ({ value: token.actor.uuid, label: token.name }))
+	});
+	const actor = choice ? fromUuidSync(choice) : null;
+	if (!actor) return;
+	if (!(await spendGcDice(1))) return;
+	const entry = { actor: actor.uuid, name: actorToken(actor)?.name ?? actor.name, role: "eavesdropper", ...GROUP_MODE_RULES.innuendo.check };
+	const kept = keptResults([...taking, actor.uuid], message.id)[keyOf(actor.uuid)];
+	await syncGroup(message, {
+		participants: [...state.participants, { ...entry, ...previewCheck(actor, entry.skill, entry.check, entry.attribute) }],
+		...(kept ? { kept: { ...(state.kept ?? {}), [keyOf(actor.uuid)]: kept } } : {})
 	});
 }
 
@@ -319,10 +464,15 @@ function activateGroupCard(message, html) {
 	if (game.user.isGM && state.mode === "opposed" && summarizeOpposed(participants, { breakTies: state.breakTies }).needsRollOff) {
 		controls.push({ action: "rollOff", icon: "fa-solid fa-scale-balanced", label: t("spycraft.group.rollOff") });
 	}
+	// Until it's settled, the GC may pay for an NPC to catch an Innuendo message (p160).
+	if (game.user.isGM && state.mode === "innuendo" && !state.reported) {
+		controls.push({ action: "eavesdrop", icon: "fa-solid fa-user-secret", label: t("spycraft.talk.innuendo.eavesdrop") });
+	}
 	if (!controls.length) return;
 	appendControls(html, controls, "groupAction", (button) => {
 		if (button.dataset.groupAction === "roll") return rollFor(message, button.dataset.actor);
 		if (button.dataset.groupAction === "gc") return rollGcSide(message);
+		if (button.dataset.groupAction === "eavesdrop") return addEavesdropper(message);
 		return rollOff(message);
 	});
 }

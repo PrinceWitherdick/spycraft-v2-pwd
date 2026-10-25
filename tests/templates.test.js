@@ -73,6 +73,7 @@ import { GAMES, PLAYS } from "../module/rules/cash.js";
 import { LINGERING_BARS, LINGERING_GROUPS } from "../module/rules/check-tags.js";
 import { POSSESSION_KINDS, POSSESSION_ROWS } from "../module/rules/possessions.js";
 import { CONDITION_DURATIONS, CONTAGION_CONDITIONS, PERMANENCE, STRUCTURE_MATERIALS } from "../module/rules/inventions.js";
+import { COMMUNICATION_TIMES, REGIONS, mediationResult } from "../module/rules/talk.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
 const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
@@ -446,7 +447,24 @@ describe("localization", () => {
 		...under("code.ended", ["low", "criticalFailure", "most", "closed"]),
 		...under("time", ["round", "minute", "hour", "day", "week", "month", "year"]),
 		...under("possessions.kinds", POSSESSION_KINDS),
-		...under("possessions.rolls", [...new Set(Object.values(POSSESSION_ROWS).flat().flatMap((row) => Object.keys(row.rolls ?? {})))])
+		...under("possessions.rolls", [...new Set(Object.values(POSSESSION_ROWS).flat().flatMap((row) => Object.keys(row.rolls ?? {})))]),
+		// M48: talking across lines.
+		...under("talk.time", ["monologue", "monologueHalved", ...COMMUNICATION_TIMES]),
+		...under("talk.garble", ["humorous", "insulting"]),
+		...["gettingBy", "garbled"].flatMap((part) => under(`talk.languages.${part}`, ["scene", "mission"])),
+		...under("talk.communication", ["conveyed", "lost"]),
+		...under("talk.linguistics.refused", ["known", "tried", "unnamed"]),
+		...under("talk.linguistics.speaks", ["scene", "mission", "forever"]),
+		...under("talk.linguistics.garbled", ["scene", "mission"]),
+		"spycraft.talk.linguistics.unfamiliar",
+		...["lasts", "onlookersHint"].flatMap((part) => under(`talk.sports.${part}`, ["threat", "error"])),
+		...under("talk.mediation", ["sideOne", "sideTwo"]),
+		...under("talk.mediation.notes", [...new Set(["success", "error", "criticalFailure"].flatMap((tier) => mediationResult(tier, 15).notes))]),
+		...under("talk.mediation.barred", ["scene", "mission"]),
+		...under("talk.innuendo.sent", ["yes", "no"]),
+		...under("talk.innuendo.readings", ["understood", "noticed", "missed"]),
+		...under("talk.innuendo.keeps", ["threat", "criticalSuccess"]),
+		...under("dcTables.communication.groups.region.rows", REGIONS)
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
@@ -456,7 +474,9 @@ describe("localization", () => {
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
-		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed"
+		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed",
+		"spycraft.dcTables.communication.groups.message.rows", "spycraft.dcTables.communication.groups.region.rows",
+		"spycraft.dcTables.linguistics.groups.commonality.rows"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

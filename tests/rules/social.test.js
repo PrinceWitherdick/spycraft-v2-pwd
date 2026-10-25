@@ -9,6 +9,7 @@ import {
 	crowdRow,
 	deceptionModifiers,
 	endedHolds,
+	releaseEndedHolds,
 	harassmentFloor,
 	harassmentStress,
 	HARASSMENT_HOLD_SECONDS,
@@ -159,6 +160,14 @@ describe("what social checks do (p121–141)", () => {
 		const holds = [{ check: "deception", endsOn: "fail" }, { check: "deception", endsOn: "succeed" }, { check: "bribe", endsOn: "succeed" }];
 		expect(endedHolds(holds, "deception", false)).toEqual([true, false, false]);
 		expect(endedHolds(holds, "bribe", true)).toEqual([false, false, true]);
+	});
+
+	it("lets the ended holds go, undoing their shifts", () => {
+		const current = { grade: "friendly", holds: [{ check: "sports", endsOn: "fail", steps: 1 }, { check: "sports", endsOn: "succeed", steps: 1 }] };
+		expect(releaseEndedHolds(current, "sports", false)).toEqual({
+			entry: { grade: "intrigued", holds: [{ check: "sports", endsOn: "succeed", steps: 1 }] }, ended: true
+		});
+		expect(releaseEndedHolds({ grade: "neutral" }, "sports", true)).toEqual({ entry: { grade: "neutral", holds: [] }, ended: false });
 	});
 
 	it("keeps Influence, Domination and Slander within their limits", () => {

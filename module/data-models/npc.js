@@ -13,6 +13,7 @@ import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "..
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
+import { REGIONS } from "../rules/talk.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
 import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
@@ -168,6 +169,10 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			honorable: new fields.BooleanField({ initial: false }),
 			// What it cares about: an agent who shares one may win it over more easily (p55).
 			interests: new fields.SetField(new fields.StringField({ required: true, blank: false })),
+			// Its home region, which sets a Communication check's DC and counts as a Cultures focus (p125).
+			region: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...REGIONS] }),
+			// The languages it speaks, under the optional Linguistics rule (p126).
+			languages: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Its feats' and class abilities' uses this round, scene, session… (module/rules/feat-uses.js).
 			featUses: featUsesField(),
 			...featStateFields(),

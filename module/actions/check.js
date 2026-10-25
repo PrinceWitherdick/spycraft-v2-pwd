@@ -1036,7 +1036,8 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {string} [options.check]     Preselect a check by key.
  * @param {string} [options.attribute] Preselect its attribute.
  * @param {number|null} [options.dc]   Fill in the DC.
- * @param {{message: string, role: string}} [options.group] The group check this roll belongs to.
+ * @param {{message: string, role: string, error?: number}} [options.group] The group check this roll belongs to, with
+ *   the error range its table gives every taker (Innuendo, p160).
  * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
  *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
  *   without a `prompt` is the round's opposed check. `role` names a group role (a cooperating side's "helper"),
@@ -1340,7 +1341,7 @@ export async function rollSkillCheck(actor, skill, {
 		interest: interests.check,
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
-			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0)
+			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0) + (group?.error ?? 0)
 			+ featRules.error + situationError + retry.errorIncrease + shoddy
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),

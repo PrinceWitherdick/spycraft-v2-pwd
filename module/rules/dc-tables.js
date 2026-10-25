@@ -746,6 +746,25 @@ export const DC_TABLES = named({
 			}
 		]
 	},
+	// The Linguistics Table (p126), for the optional Linguistics check.
+	linguistics: {
+		table: "",
+		page: 126,
+		checks: ["cultures.linguistics"],
+		groups: [
+			{
+				key: "commonality",
+				pick: "one",
+				required: true,
+				rows: [
+					{ key: "common", dc: 15 },
+					{ key: "uncommon", dc: 20, error: 1 },
+					{ key: "rare", dc: 30, error: 2 },
+					{ key: "obscure", dc: 40, error: 3 }
+				]
+			}
+		]
+	},
 	// Table 2.47: Foraging (p168).
 	foraging: {
 		table: "2.47",

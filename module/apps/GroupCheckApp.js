@@ -4,6 +4,7 @@ import { postGroupCard } from "../chat/group-card.js";
 import { parseDc, t, warn } from "../i18n.js";
 import { findCheck } from "../rules/checks-table.js";
 import { GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, npcGroupBarred, npcTeamNeed, withCommanders } from "../rules/group-checks.js";
+import { INNUENDO_GRADES, innuendoMessage } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -97,6 +98,8 @@ export class GroupCheckApp extends SingletonApp {
 		const names = new Map(npcs.map((token) => [token.id, token.name]));
 		return Object.assign(context, {
 			modeOptions: Object.fromEntries(GROUP_MODES.map((mode) => [mode, `spycraft.group.modes.${mode}`])),
+			// Table 2.42's messages, but for the monologue it can't carry (p161).
+			gradeOptions: Object.fromEntries(INNUENDO_GRADES.map((grade) => [grade, `spycraft.dcTables.innuendo.groups.message.rows.${grade}`])),
 			needOptions: Object.fromEntries(TEAM_NEEDS.map((need) => [need, `spycraft.group.needs.${need}`])),
 			checkGroups: checkGroups(),
 			agents: game.actors.filter((actor) => actor.type === "agent").map((actor) => ({
@@ -134,7 +137,9 @@ export class GroupCheckApp extends SingletonApp {
 		const data = foundry.utils.expandObject(formData.object);
 		const mode = GROUP_MODES.includes(data.mode) ? data.mode : "team";
 		const rules = GROUP_MODE_RULES[mode];
-		const groupCheck = parseCheck(data.check);
+		// An Innuendo exchange is always Sense Motive/Innuendo, its DC and error range from Table 2.42 (p160–161).
+		const innuendo = mode === "innuendo" ? innuendoMessage(data.grade) : null;
+		const groupCheck = rules.check ? { ...rules.check } : parseCheck(data.check);
 		if (!groupCheck) return warn("spycraft.group.noCheck");
 
 		// Agents are keyed by actor, NPCs by their token, since a squad's tokens share an actor.
@@ -186,7 +191,8 @@ export class GroupCheckApp extends SingletonApp {
 			mode,
 			need,
 			npcRule: mode === "team" ? rule : null,
-			dc: parseDc(data.dc),
+			dc: innuendo ? innuendo.dc : parseDc(data.dc),
+			...(innuendo ? { grade: innuendo.grade, error: innuendo.error } : {}),
 			breakTies: Boolean(data.breakTies),
 			cooperative: groupCheck.check ? findCheck(groupCheck.skill, groupCheck.check)?.cooperative ?? true : true,
 			leaderChaMod: lead?.actor.system.attributes.cha.mod ?? 0,

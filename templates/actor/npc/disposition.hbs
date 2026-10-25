@@ -60,6 +60,16 @@
 			{{localize "spycraft.agent.interests"}}
 			<input type="text" name="system.interests" value="{{disposition.interests}}" autocomplete="off">
 		</label>
+		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.talk.region.hint'}}">
+			{{localize "spycraft.talk.region.label"}}
+			<select name="system.region">{{selectOptions disposition.regionOptions selected=disposition.region}}</select>
+		</label>
+		{{#if disposition.languages}}
+		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.talk.languages.npcHint'}}">
+			{{disposition.languages.caption}}
+			<input type="text" name="system.languages" value="{{disposition.languages.value}}" autocomplete="off">
+		</label>
+		{{/if}}
 		<div class="spycraft-disposition__campaign">
 			{{#if disposition.nature}}
 			<label data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">

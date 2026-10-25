@@ -1,6 +1,9 @@
 import { rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
 import { enterStance, leaveStance, useFeatAction } from "../actions/feat-rules.js";
+import { languagesNow, linguisticsInPlay } from "../actions/talk.js";
 import { HEALTH_TRACKS } from "../data-models/fields.js";
+import { t } from "../i18n.js";
+import { startingLanguages } from "../rules/talk.js";
 import { templatePath } from "../system-id.js";
 
 /**
@@ -126,13 +129,39 @@ export const actorSheetActions = {
 };
 
 /**
- * Form data with the Interests, typed on one line separated by commas, as a list. For a sheet's _processFormData.
+ * The languages line under the optional Linguistics rule (p126), or null without it: those known for good, how many
+ * an agent starts with (Int bonus + 1), and those got by in or garbled for now.
+ * @param {Actor} actor
+ * @returns {{value: string, caption: string, notes: string}|null}
+ */
+export function languagesContext(actor) {
+	if (!linguisticsInPlay()) return null;
+	const known = [...(actor.system.languages ?? [])];
+	const now = languagesNow(actor);
+	const notes = [
+		...now.gettingBy.map((entry) => t(`spycraft.talk.languages.gettingBy.${entry.lasts}`, { language: entry.name })),
+		...now.garbled.map((entry) => t(`spycraft.talk.languages.garbled.${entry.lasts}`, { language: entry.name }))
+	];
+	return {
+		value: known.join(", "),
+		caption: actor.type === "agent"
+			? t("spycraft.talk.languages.caption", { known: known.length, start: startingLanguages(actor.system.attributes?.int?.mod ?? 0) })
+			: t("spycraft.talk.languages.label"),
+		notes: notes.join(" · ")
+	};
+}
+
+/**
+ * Form data with the Interests and languages, each typed on one line separated by commas, as lists. For a sheet's
+ * _processFormData.
  * @param {object} data The expanded form data, changed in place.
  * @returns {object} The same data.
  */
 export function interestsFormData(data) {
-	const interests = data.system?.interests;
-	if (typeof interests === "string") data.system.interests = [...new Set(interests.split(",").map((entry) => entry.trim()).filter(Boolean))];
+	for (const key of ["interests", "languages"]) {
+		const typed = data.system?.[key];
+		if (typeof typed === "string") data.system[key] = [...new Set(typed.split(",").map((entry) => entry.trim()).filter(Boolean))];
+	}
 	return data;
 }
 

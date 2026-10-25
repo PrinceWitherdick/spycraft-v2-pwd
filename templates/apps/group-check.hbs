@@ -8,9 +8,10 @@
 		<p class="hint spycraft-only" data-modes="cooperative">{{localize "spycraft.group.hints.cooperative"}}</p>
 		<p class="hint spycraft-only" data-modes="opposed">{{localize "spycraft.group.hints.opposed"}}</p>
 		<p class="hint spycraft-only" data-modes="directed">{{localize "spycraft.group.hints.directed"}}</p>
+		<p class="hint spycraft-only" data-modes="innuendo">{{localize "spycraft.group.hints.innuendo"}}</p>
 	</div>
 
-	<div class="form-group">
+	<div class="form-group spycraft-only" data-modes="team cooperative opposed directed">
 		<label for="spycraft-group-check">{{localize "spycraft.check.check"}}</label>
 		<div class="form-fields">
 			<select id="spycraft-group-check" name="check">
@@ -20,6 +21,13 @@
 				</optgroup>
 				{{/each}}
 			</select>
+		</div>
+	</div>
+
+	<div class="form-group spycraft-only" data-modes="innuendo">
+		<label for="spycraft-group-grade">{{localize "spycraft.dcTables.innuendo.groups.message.label"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-group-grade" name="grade">{{selectOptions gradeOptions selected="simple" localize=true}}</select>
 		</div>
 	</div>
 
@@ -46,7 +54,7 @@
 		<input type="checkbox" name="{{list}}.{{row.id}}.include" {{checked row.included}} aria-label="{{row.name}}">
 		<img src="{{row.img}}" alt="" width="28" height="28">
 		<span class="spycraft-group-check__name">{{row.name}}{{#if row.note}} <span class="spycraft-group-check__note">{{row.note}}</span>{{/if}}</span>
-		<label class="spycraft-only" data-modes="cooperative directed"><input type="radio" name="lead" value="{{row.id}}"> {{localize "spycraft.group.lead"}}</label>
+		<label class="spycraft-only" data-modes="cooperative directed innuendo"><input type="radio" name="lead" value="{{row.id}}"> {{localize "spycraft.group.lead"}}</label>
 		<select class="spycraft-only" data-modes="opposed" name="{{list}}.{{row.id}}.check" aria-label="{{row.name}}: {{localize 'spycraft.check.check'}}">
 			<option value="">{{localize "spycraft.group.sameCheck"}}</option>
 			{{#each checkGroups}}

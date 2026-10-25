@@ -8,8 +8,7 @@ import {
 	lingeringEffects,
 	lingeringGroupOf,
 	placeKey,
-	placeName,
-	sharesLanguage
+	placeName
 } from "../rules/check-tags.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { handsFree } from "../rules/readiness.js";
@@ -21,6 +20,7 @@ import { actorSize } from "./grapple.js";
 import { inCombat } from "./initiative.js";
 import { drawnWeapons } from "./readiness.js";
 import { targetedActor } from "./scene.js";
+import { needsCommunication } from "./talk.js";
 
 /**
  * Skill tags and lingering results in play (module/rules/check-tags.js):
@@ -209,8 +209,8 @@ export function lingeringBarred(actor, key, { target = null } = {}) {
 }
 /**
  * The roll dialog's Hands-On and Language boxes, each shown for a check with the tag. One hand is ticked when the
- * character's drawn weapons leave fewer than two free (p349); no shared language when both sides record Cultures
- * focuses and none matches (p125).
+ * character's drawn weapons leave fewer than two free (p349); no shared language when the target would need a
+ * Communication check (module/actions/talk.js, p125).
  */
 const TAG_BOXES = {
 	applies: ({ checks }) => checks.some((row) => row.tags.includes("HDO") || row.tags.includes("LNG")),
@@ -226,9 +226,9 @@ const TAG_BOXES = {
 		}
 		if (noLanguage && !noLanguage.dataset.ready) {
 			noLanguage.dataset.ready = "1";
-			const target = targetedActor();
-			noLanguage.checked = Boolean(target && target !== actor)
-				&& sharesLanguage(actor.system.skills?.cultures?.focuses, target.system.skills?.cultures?.focuses) === false;
+			// No Cultures focus shared, an NPC's home region counting as one, nor a language under the Linguistics rule,
+			// and no Communication rhythm found with them this scene (p125–126).
+			noLanguage.checked = needsCommunication(actor, targetedActor());
 		}
 		const tags = () => findCheck(skill, chosen().check)?.tags ?? [];
 		return {

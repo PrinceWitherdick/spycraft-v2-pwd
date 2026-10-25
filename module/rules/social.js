@@ -9,7 +9,7 @@
 
 import { succeeded } from "./check-card.js";
 import { TIME_UNITS } from "./time.js";
-import { DISPOSITION_ORDER, dispositionOrNeutral } from "./disposition.js";
+import { DISPOSITION_ORDER, dispositionOrNeutral, releaseHolds } from "./disposition.js";
 import { tierStress } from "./medicine.js";
 
 export { releaseHolds } from "./disposition.js";
@@ -498,6 +498,22 @@ export function limitShift(kind, grade, steps) {
  * @returns {boolean[]} For each hold, whether it ends.
  */
 export const endedHolds = (holds, kind, won) => holds.map((hold) => hold.check === kind && hold.endsOn === (won ? "succeed" : "fail"));
+
+/**
+ * A disposition entry with the earlier holds a new check of their kind ends let go (endedHolds), their shifts undone.
+ * @param {{grade: string, holds?: object[]}} current
+ * @param {string} kind
+ * @param {boolean} won
+ * @returns {{entry: object, ended: boolean}}
+ */
+export function releaseEndedHolds(current, kind, won) {
+	const holds = current.holds ?? [];
+	const ending = endedHolds(holds, kind, won);
+	return {
+		entry: { ...current, grade: releaseHolds(current.grade, holds.filter((_, at) => ending[at])), holds: holds.filter((_, at) => !ending[at]) },
+		ended: ending.some(Boolean)
+	};
+}
 
 /**
  * Harassment's stress (p140): 1d6 + the key attribute's modifier (at least 1),

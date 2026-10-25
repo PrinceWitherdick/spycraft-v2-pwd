@@ -7,8 +7,7 @@ import {
 	LINGERING_GROUPS,
 	lingeringEffects,
 	lingeringGroupOf,
-	mediationBarPeriod,
-	sharesLanguage
+	mediationBarPeriod
 } from "../../module/rules/check-tags.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 
@@ -50,13 +49,6 @@ describe("skill tags (p103)", () => {
 		expect(allowedActions(cardOutcome(failed), owner, failed)).toContain("flatFooted");
 		const erred = card({ natural: 1, flatFootedTag: true });
 		expect(allowedActions(cardOutcome(erred), owner, erred)).not.toContain("flatFooted");
-	});
-
-	it("tells a shared language by Cultures focus, or doesn't tell at all (p125)", () => {
-		expect(sharesLanguage(["Western Europe", "Eastern Asia"], ["eastern asia"])).toBe(true);
-		expect(sharesLanguage(["Western Europe"], ["Northern Africa"])).toBe(false);
-		expect(sharesLanguage(["Western Europe"], [])).toBe(null);
-		expect(sharesLanguage(undefined, ["Western Europe"])).toBe(null);
 	});
 });
 

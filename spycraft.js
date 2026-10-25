@@ -71,6 +71,7 @@ import { registerVehicles } from "./module/actions/vehicles.js";
 import { registerVehicleUpgrades } from "./module/actions/vehicle-upgrades.js";
 import { registerConcentration } from "./module/actions/concentration.js";
 import { registerSocial } from "./module/actions/social.js";
+import { registerTalk } from "./module/actions/talk.js";
 import { registerMorale } from "./module/actions/morale.js";
 import { importStatBlock } from "./module/actions/npc.js";
 import { registerNpcPlay } from "./module/actions/npc-play.js";
@@ -282,6 +283,7 @@ Hooks.once("init", () => {
 	registerVehicleFeats();
 	registerConcentration();
 	registerSocial();
+	registerTalk();
 	registerMorale();
 	registerManeuvers();
 	registerMapReading();

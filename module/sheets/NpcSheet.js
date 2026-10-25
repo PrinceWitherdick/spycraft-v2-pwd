@@ -30,8 +30,9 @@ import {
 } from "../rules/npc-qualities.js";
 import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rules/npc-tables.js";
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
+import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, listFormData } from "./actor-sheets.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { membershipContext } from "./membership-context.js";
 
@@ -275,6 +276,10 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			nature: campaignRecordContext(this.actor).nature,
 			honorable: system.honorable,
 			interests: [...(system.interests ?? [])].join(", "),
+			// Its home region, for Communication checks (p125), and the languages it speaks under the Linguistics rule (p126).
+			region: system.region ?? "",
+			regionOptions: Object.fromEntries([["", t("spycraft.talk.region.none")], ...REGIONS.map((key) => [key, t(`spycraft.dcTables.communication.groups.region.rows.${key}`)])]),
+			languages: languagesContext(this.actor),
 			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
 			// The agents, then the other NPCs the GC added: every NPC feels something toward each character (p459).
 			rows: dispositionTargets(this.actor).map((agent) => {

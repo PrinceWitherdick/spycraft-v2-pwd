@@ -3656,7 +3656,8 @@ the border instead. */
 .spycraft-group-check[data-mode="team"] .spycraft-only:not([data-modes~="team"]),
 .spycraft-group-check[data-mode="cooperative"] .spycraft-only:not([data-modes~="cooperative"]),
 .spycraft-group-check[data-mode="opposed"] .spycraft-only:not([data-modes~="opposed"]),
-.spycraft-group-check[data-mode="directed"] .spycraft-only:not([data-modes~="directed"]) {
+.spycraft-group-check[data-mode="directed"] .spycraft-only:not([data-modes~="directed"]),
+.spycraft-group-check[data-mode="innuendo"] .spycraft-only:not([data-modes~="innuendo"]) {
 	display: none;
 }
 

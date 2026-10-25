@@ -26,7 +26,13 @@ export const GROUP_MODE_RULES = Object.freeze({
 	team: { lead: null, others: "member", minSides: 1, gcSide: false, ownChecks: false },
 	cooperative: { lead: "leader", others: "helper", minSides: 1, gcSide: false, ownChecks: false },
 	opposed: { lead: null, others: "side", minSides: 2, gcSide: true, ownChecks: true },
-	directed: { lead: "tutor", others: "watcher", minSides: 1, gcSide: false, ownChecks: false }
+	directed: { lead: "tutor", others: "watcher", minSides: 1, gcSide: false, ownChecks: false },
+	// A secret message: the sender and each recipient roll Innuendo against one DC and error range (p160–161). Every
+	// taker makes the same check, eavesdroppers too.
+	innuendo: {
+		lead: "sender", others: "recipient", minSides: 2, gcSide: false, ownChecks: false,
+		check: Object.freeze({ skill: "senseMotive", check: "innuendo", attribute: "cha" })
+	}
 });
 
 /** The kinds of group check. */
@@ -44,7 +50,11 @@ export const GROUP_ROLE_RULES = Object.freeze({
 	helper: { opposed: false, cooperative: true, mode: null, dc: "helper" },
 	side: { opposed: true, cooperative: false, mode: null, dc: null },
 	tutor: { opposed: false, cooperative: false, mode: "secret", dc: "group" },
-	watcher: { opposed: false, cooperative: false, mode: null, dc: "group" }
+	watcher: { opposed: false, cooperative: false, mode: null, dc: "group" },
+	// Innuendo's sender and recipients, and an NPC the GC paid to watch (p160–161).
+	sender: { opposed: false, cooperative: false, mode: null, dc: "group" },
+	recipient: { opposed: false, cooperative: false, mode: null, dc: "group" },
+	eavesdropper: { opposed: false, cooperative: false, mode: null, dc: "group" }
 });
 
 /** Roles a participant can have. */

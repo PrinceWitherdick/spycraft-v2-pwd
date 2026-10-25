@@ -16,20 +16,6 @@ export const HANDS_ON_PENALTY = -4;
 export const LANGUAGE_CAP = -20;
 
 /**
- * Whether two characters share a language, by their Cultures focuses (p125: languages go by region).
- * @param {string[]} ours
- * @param {string[]} theirs
- * @returns {boolean|null} Null when either side records no Cultures focus, so there's no telling.
- */
-export function sharesLanguage(ours, theirs) {
-	const clean = (list) => (list ?? []).map((focus) => String(focus).trim().toLowerCase()).filter(Boolean);
-	const a = clean(ours);
-	const b = new Set(clean(theirs));
-	if (!a.length || !b.size) return null;
-	return a.some((focus) => b.has(focus));
-}
-
-/**
  * @typedef {object} LingeringEffect What one tier of a check leaves on the next ones.
  * @property {number} [error]    Error range change.
  * @property {number} [dc]       DC change.

@@ -31,7 +31,7 @@ import { standingKey } from "../rules/mission.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, sheetDialogClasses } from "./actor-sheets.js";
+import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -239,6 +239,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			feats: await Promise.all(itemsOf("feat").map((feat) => this.#featContext(feat))),
 			...this.#proficiencyContext(),
 			interests: [...system.interests].join(", "),
+			languages: languagesContext(this.actor),
 			gear: this.#gearContext(),
 			wealthStats: WEALTH_STATS.map((key) => ({
 				key,

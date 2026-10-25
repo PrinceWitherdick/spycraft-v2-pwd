@@ -159,6 +159,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			proficiencyFortes: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			interests: tagsField(),
+			// The languages known for good, under the optional Linguistics rule: Int bonus + 1 to start (p126).
+			languages: tagsField(),
 			// Interest bonuses taken this session, up to the starting action dice (p55); a new session clears it.
 			interestUses: countField(),
 			// Feats' and class abilities' uses this round, scene, session… (module/rules/feat-uses.js).

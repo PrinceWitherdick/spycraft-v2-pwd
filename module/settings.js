@@ -68,7 +68,9 @@ export const SETTINGS = Object.freeze({
 	// What the agents have invented (Tables 2.40–2.41, module/actions/inventions.js): {contagions: {key: record}}.
 	inventions: "inventions",
 	// The codes made with Science (Mathematics) checks (module/actions/codes.js): {id: record}.
-	codes: "codes"
+	codes: "codes",
+	// The optional Linguistics rule: languages tracked apart from cultures, and gained with Linguistics checks (p126).
+	linguistics: "linguistics"
 });
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
@@ -210,6 +212,17 @@ export function registerSettings() {
 		onChange: (value) => setInventedContagions(value?.contagions)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.codes, { scope: "world", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.linguistics, {
+		name: "spycraft.settings.linguistics.name",
+		hint: "spycraft.settings.linguistics.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: false }),
+		// The sheets show the languages only under the rule.
+		onChange: () => {
+			for (const actor of game.actors) if (actor.sheet?.rendered) actor.sheet.render();
+		}
+	});
 }
 
 /**

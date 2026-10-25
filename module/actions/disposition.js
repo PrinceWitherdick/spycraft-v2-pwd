@@ -91,7 +91,7 @@ export async function changeDisposition(npc, actorId, change, also = {}) {
  * @param {object} [also]
  * @returns {Promise<Record<string, object>>} The entries written, by actor id.
  */
-async function changeDispositions(npc, actorIds, change, also = {}) {
+export async function changeDispositions(npc, actorIds, change, also = {}) {
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
 	const written = {};
 	for (const actorId of actorIds) {

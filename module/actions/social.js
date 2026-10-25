@@ -15,11 +15,10 @@ import {
 	bribeMinimum,
 	bribeMultiplier,
 	deceptionModifiers,
-	endedHolds,
 	harassmentFloor,
 	harassmentStress,
 	limitShift,
-	releaseHolds,
+	releaseEndedHolds,
 	requestModifiers,
 	socialEffect
 } from "../rules/social.js";
@@ -27,7 +26,7 @@ import { sizeSteps } from "../rules/grapple.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendGcDice, spendRollerDice } from "./action-dice.js";
 import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
-import { changeDisposition, softenedShifts } from "./disposition.js";
+import { changeDisposition, changeDispositions, softenedShifts } from "./disposition.js";
 import { askFields, chooseOption, registerCheckSituation, rollQuickCheck } from "./check.js";
 import { lingeringBarred } from "./check-tags.js";
 import { actorRef, missionEpoch, postResult, refuse, registerResult, rollAmount, sceneEpoch } from "./check-results.js";
@@ -430,6 +429,7 @@ async function rollOpposition(message) {
  * Move an NPC's disposition toward someone by a social check's shifts (p121–141, p459): first ending the earlier
  * holds this outcome ends, then each shift within the kind's limits and the mission's, kept to be undone as the
  * scene or mission ends, or sooner. A player character or villain takes a step of personal shift instead (p460).
+ * A Sports showing's onlookers move this way too (module/actions/talk.js, p119).
  * @param {Actor} target
  * @param {string} towardId
  * @param {string} kind
@@ -437,7 +437,7 @@ async function rollOpposition(message) {
  * @param {{won: boolean, adversarial?: boolean}} outcome
  * @returns {Promise<string[]>} Lines for the report.
  */
-async function applyShifts(target, towardId, kind, given, { won, adversarial = false }) {
+export async function applyShifts(target, towardId, kind, given, { won, adversarial = false }) {
 	const toward = game.actors.get(towardId)?.name ?? "";
 	// A worsening toward someone whose rules soften it shifts less, or lasts only the mission (No Hard Feelings, p69, p78).
 	const shifts = softenedShifts(given, game.actors.get(towardId));
@@ -454,29 +454,94 @@ async function applyShifts(target, towardId, kind, given, { won, adversarial = f
 	let limited = false;
 	const entry = await changeDisposition(target, towardId, (current) => {
 		before = current.grade;
-		const holds = current.holds ?? [];
-		const ending = endedHolds(holds, kind, won);
-		let next = { ...current, grade: releaseHolds(current.grade, holds.filter((_, at) => ending[at])), holds: holds.filter((_, at) => !ending[at]) };
-		for (const shift of shifts) {
-			// A shift that ends on a later check or after a while is a hold; the others last the scene or mission.
-			const held = Boolean(shift.lasts && (shift.endsOn || shift.after));
-			const result = moveDisposition(next, { steps: limitShift(kind, next.grade, shift.steps), lasts: held ? null : shift.lasts });
-			limited ||= result.limited;
-			next = result.entry;
-			if (held && (result.moved || shift.after)) {
-				next.holds = [...next.holds, { check: kind, steps: result.moved, lasts: shift.lasts, endsOn: shift.endsOn ?? "", after: shift.after ?? 0 }];
-			}
-		}
-		// Coercion's critical failure: the GC's dice drop it to Adversarial (p136).
-		if (adversarial) next = { ...next, start: next.start || next.grade, grade: "adversarial" };
-		return next;
+		const result = shiftEntry(current, kind, shifts, { won, adversarial });
+		limited = result.limited;
+		return result.entry;
 	});
 	if (limited) warn("spycraft.disposition.limited", { name: target.name });
-	if (entry.grade === before) return [t("spycraft.social.unmoved", { name: target.name, toward })];
+	return [shiftLine(target.name, toward, before, entry.grade, shifts)];
+}
+
+/**
+ * applyShifts on an NPC toward several characters, in one update. Each line measures the shift from the grade the
+ * ended holds leave, as the caller reports the endings itself (a Sports showing's onlookers, module/actions/talk.js).
+ * An NPC who takes personal shifts takes them toward each in turn instead.
+ * @param {Actor} target
+ * @param {string[]} towardIds
+ * @param {string} kind
+ * @param {import("../rules/social.js").Shift[]} given
+ * @param {{won: boolean}} outcome
+ * @returns {Promise<{lines: string[], ended: string[]}>} The report's lines, in towardIds' order, and the ids toward
+ *   whom any holds ended.
+ */
+export async function applyShiftsToEach(target, towardIds, kind, given, outcome) {
+	if (takesPersonalShifts(target) || target.type !== "npc") {
+		const lines = [];
+		for (const towardId of towardIds) lines.push(...(await applyShifts(target, towardId, kind, given, outcome)));
+		return { lines, ended: [] };
+	}
+	const results = new Map();
+	const written = await changeDispositions(target, towardIds, (current) => {
+		const shifts = softenedShifts(given, game.actors.get(current.actor));
+		const result = shiftEntry(current, kind, shifts, outcome);
+		results.set(current.actor, { ...result, shifts });
+		return result.entry;
+	});
+	if ([...results.values()].some((result) => result.limited)) warn("spycraft.disposition.limited", { name: target.name });
+	return {
+		lines: towardIds.map((id) => {
+			const { released, shifts } = results.get(id);
+			return shiftLine(target.name, game.actors.get(id)?.name ?? "", released, written[id].grade, shifts);
+		}),
+		ended: towardIds.filter((id) => results.get(id).ended)
+	};
+}
+
+/**
+ * A disposition entry after a social check's shifts (p121–141, p459): the earlier holds this outcome ends released,
+ * then each shift within the kind's limits, a shift that ends on a later check or after a while kept as a hold.
+ * @param {object} current
+ * @param {string} kind
+ * @param {import("../rules/social.js").Shift[]} shifts
+ * @param {{won: boolean, adversarial?: boolean}} outcome
+ * @returns {{entry: object, released: string, ended: boolean, limited: boolean}} `released`: the grade once the ended
+ *   holds are let go.
+ */
+function shiftEntry(current, kind, shifts, { won, adversarial = false }) {
+	const release = releaseEndedHolds(current, kind, won);
+	let next = release.entry;
+	const released = next.grade;
+	let limited = false;
+	for (const shift of shifts) {
+		// A shift that ends on a later check or after a while is a hold; the others last the scene or mission.
+		const held = Boolean(shift.lasts && (shift.endsOn || shift.after));
+		const result = moveDisposition(next, { steps: limitShift(kind, next.grade, shift.steps), lasts: held ? null : shift.lasts });
+		limited ||= result.limited;
+		next = result.entry;
+		if (held && (result.moved || shift.after)) {
+			next.holds = [...next.holds, { check: kind, steps: result.moved, lasts: shift.lasts, endsOn: shift.endsOn ?? "", after: shift.after ?? 0 }];
+		}
+	}
+	// Coercion's critical failure: the GC's dice drop it to Adversarial (p136).
+	if (adversarial) next = { ...next, start: next.start || next.grade, grade: "adversarial" };
+	return { entry: next, released, ended: release.ended, limited };
+}
+
+/**
+ * A report line for a disposition shifted, or left where it was.
+ * @param {string} name
+ * @param {string} toward
+ * @param {string} before
+ * @param {string} after
+ * @param {import("../rules/social.js").Shift[]} shifts
+ * @returns {string}
+ */
+function shiftLine(name, toward, before, after, shifts) {
+	if (after === before) return t("spycraft.social.unmoved", { name, toward });
 	const lasts = shifts.find((shift) => shift.steps)?.lasts;
-	return [t(`spycraft.social.shifted.${lasts ?? "good"}`, {
-		name: target.name, toward, from: t(`spycraft.disposition.grades.${before}`), to: t(`spycraft.disposition.grades.${entry.grade}`)
-	})];
+	return t(`spycraft.social.shifted.${lasts ?? "good"}`, {
+		name, toward, from: t(`spycraft.disposition.grades.${before}`), to: t(`spycraft.disposition.grades.${after}`)
+	});
 }
 
 /**

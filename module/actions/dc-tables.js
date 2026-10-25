@@ -87,14 +87,17 @@ export const readPicks = (name, picks, changes) => ({ ...readTable(DC_TABLES[nam
  * @param {(reading: object) => number|null} [options.odds] The roller's chance against a reading's DC (Table 7.1).
  * @param {import("../rules/dc-tables.js").RowChange[]} [options.changes] The roller's feats' changes to the rows, which
  *   the summary and odds read; the reading returned is the table's own, since the DC it fills in is moved at the roll.
+ * @param {string} [options.hint] In place of the table's usual hint.
+ * @param {string} [options.ok] The OK button's label.
  * @returns {Promise<(import("../rules/dc-tables.js").TableReading & {name: string})|null>}
  */
-export async function pickFromTable(name, { picked = [], odds: oddsOf, changes = [] } = {}) {
+export async function pickFromTable(name, { picked = [], odds: oddsOf, changes = [], hint, ok } = {}) {
 	const result = await pickTableRows({
 		title: label(name, "title"),
 		groups: tableGroups(name),
 		picked,
-		hint: DC_TABLES[name].opposed ? t("spycraft.tables.opposedHint") : t("spycraft.tables.hint"),
+		ok,
+		hint: hint ?? (DC_TABLES[name].opposed ? t("spycraft.tables.opposedHint") : t("spycraft.tables.hint")),
 		summary: (picks) => {
 			const reading = readPicks(name, picks, changes);
 			const line = readingLine(reading);

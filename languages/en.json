@@ -2059,13 +2059,15 @@
         "team": "Team check",
         "cooperative": "Cooperative check",
         "opposed": "Opposed check",
-        "directed": "Directed check"
+        "directed": "Directed check",
+        "innuendo": "Innuendo"
       },
       "hints": {
         "team": "One agent rolls for everyone: the highest bonus if one success is enough, the lowest if everyone must succeed.",
         "cooperative": "The leader rolls first. Each helper then rolls against DC 15 (or the leader's result − 10 with no DC) and adds +1 synergy on success, to +5, plus +1 per critical. One helper's critical failure ruins the task. No taking 10 or 20.",
         "opposed": "Every side rolls; the highest result wins. Ties go to the higher bonus, then a d20 roll-off. Each side may use a different check. No taking 10 or 20.",
-        "directed": "The tutor's check takes 10 times as long and is rolled in secret. On a success, watchers with 4 or more ranks fewer than the tutor gain +2 synergy on their next identical check."
+        "directed": "The tutor's check takes 10 times as long and is rolled in secret. On a success, watchers with 4 or more ranks fewer than the tutor gain +2 synergy on their next identical check.",
+        "innuendo": "A secret message (Sense Motive/Innuendo, p160). The one who leads sends it; everyone else receives. All roll against Table 2.42's DC and error range. Only the GC sees what each made of it. A result kept from a threat (a minute) or critical success (the scene) with the same people needs no roll."
       },
       "need": "The team needs",
       "needs": {
@@ -2108,7 +2110,10 @@
         "helper": "Helper",
         "side": "Side",
         "tutor": "Tutor",
-        "watcher": "Watcher"
+        "watcher": "Watcher",
+        "sender": "Sender",
+        "recipient": "Recipient",
+        "eavesdropper": "Eavesdropper"
       },
       "teamRoller": {
         "best": "One success is enough: {names} rolls for the team.",
@@ -4677,6 +4682,10 @@
       "needsClock": {
         "name": "Track Sleep, Food and Water",
         "hint": "As the game clock moves, count each agent's hours awake and days without food or fluids, and post the Fortitude saves going without calls for (p351). Resting with sleep, a meal or a drink starts a count over."
+      },
+      "linguistics": {
+        "name": "Linguistics checks (optional)",
+        "hint": "Track languages apart from Cultures (p126). Each agent knows Int bonus + 1 languages, and makes a Cultures/Linguistics check, once, for each new language met. Characters share a tongue when both record languages and one matches."
       }
     },
     "targeting": {
@@ -10452,6 +10461,20 @@
           "nation": "4d6 days",
           "continent": "1d6 weeks"
         }
+      },
+      "linguistics": {
+        "title": "Linguistics Table",
+        "groups": {
+          "commonality": {
+            "label": "How common",
+            "rows": {
+              "common": "Common (spoken widely)",
+              "uncommon": "Uncommon (one nation's)",
+              "rare": "Rare (a small people's)",
+              "obscure": "Obscure or specialized (ancient, scholarly)"
+            }
+          }
+        }
       }
     },
     "origins": {
@@ -10608,7 +10631,7 @@
       "oneHandHint": "Hands-On: this check needs both hands, and is made at −4 with one. Ticked when the weapons drawn leave fewer than two hands free.",
       "oneHandLine": "One hand only (Hands-On): {penalty}",
       "noLanguage": "No shared language",
-      "noLanguageHint": "Language: without a language shared with the target, or the area's own, the result cap is 20 lower. Ticked when both sides' Cultures focuses are recorded and none match.",
+      "noLanguageHint": "Language: without a language shared with the target, or the area's own, the result cap is 20 lower. Ticked when the target shares none of your Cultures focuses (an NPC's home region counts as one), or no language under the Linguistics rule, and no Communication rhythm was found with them this scene. Its card then offers a Communication check.",
       "noLanguageLine": "No shared language (Language): result cap {cap}"
     },
     "lingering": {
@@ -11129,6 +11152,133 @@
       "caltropsAgain": "{weapon}: this square already has caltrops, so these add nothing.",
       "caltropsSave": "{weapon}: stepped into caltrops",
       "caltropsHurt": "Takes {amount} lethal damage, and −{speed} ft. Speed to the end of the scene."
+    },
+    "talk": {
+      "time": {
+        "free": "1 free action",
+        "half": "1 half action",
+        "full": "1 full action",
+        "twoFull": "2 full actions",
+        "monologue": "1 full action per 6 seconds of speech",
+        "monologueHalved": "half the full actions (at least 1)"
+      },
+      "garble": {
+        "humorous": "Lost in the translation: it comes out as something else plausible, and humorous or distracting. The GC words it.",
+        "insulting": "Lost in the translation: it comes out as something else plausible, and insulting. The GC words it."
+      },
+      "region": {
+        "label": "Home region",
+        "none": "Unknown",
+        "hint": "Counts as a Cultures focus: whoever shares none with it needs a Communication check to talk to it, and its row of Table 2.27 sets that check's DC (p125)."
+      },
+      "languages": {
+        "label": "Languages",
+        "caption": "Languages ({known} known; starts with {start})",
+        "hint": "The languages known for good, separated by commas (Linguistics, p126). An agent starts with Int bonus + 1, and learns more with a Linguistics check's critical success.",
+        "npcHint": "The languages it speaks, separated by commas (Linguistics, p126). With none typed, its Cultures focuses and home region decide who it can talk to.",
+        "gettingBy": {
+          "scene": "Getting by in {language} this scene",
+          "mission": "Getting by in {language} this mission"
+        },
+        "garbled": {
+          "scene": "Garbled in {language} this scene",
+          "mission": "Garbled in {language} this mission"
+        }
+      },
+      "communication": {
+        "hint": "The listener shares none of your Cultures focuses. The message and their home region set the DC and error range (Table 2.27).",
+        "rhythmHolds": "{name} found a rhythm with {target} this scene: no Communication checks are needed.",
+        "conveyed": "{name} gets the message across to {target} in {time}.",
+        "lost": "{name}'s message to {target} is lost in the translation.",
+        "rhythm": "{name} found a rhythm with {target}: no more Communication checks with them this scene.",
+        "offer": "Communication check with {name}"
+      },
+      "linguistics": {
+        "off": "Linguistics checks are an optional rule, off in this world (Game Settings).",
+        "hint": "For a language you don't know and haven't met in any mission before. The check is made once a language.",
+        "language": "Language",
+        "refused": {
+          "known": "{name} already speaks {language}.",
+          "tried": "{name} has met {language} before: a Linguistics check can't be made for it again.",
+          "unnamed": "Name the language."
+        },
+        "line": "Language: {language}",
+        "speaks": {
+          "scene": "{name} gets by in {language} for the rest of the scene.",
+          "mission": "{name} gets by in {language} for the rest of the mission.",
+          "forever": "{name} learns {language} for good."
+        },
+        "garbled": {
+          "scene": "{name}'s {language} comes out garbled for the rest of the scene: the GC words each message plausibly, and humorously or distractingly.",
+          "mission": "{name}'s {language} comes out garbled for the rest of the mission: the GC words each message plausibly, and insultingly."
+        },
+        "unfamiliar": "{name} doesn't know {language}: speaking it takes Communication checks."
+      },
+      "sports": {
+        "ended": "{name}'s view of {toward} from an earlier showing ends.",
+        "lasts": {
+          "threat": "A stellar showing: until the scene ends, or until a Sports check fails.",
+          "error": "A poor showing: until the scene ends, or until a Sports check succeeds."
+        },
+        "injuryReason": "Hurt in the game",
+        "injured": "{name} is hurt in the game: {formula} lethal damage.",
+        "onlookers": "Who watched?",
+        "onlookersHint": {
+          "threat": "Each onlooker's disposition toward the player and their team improves 1 grade.",
+          "error": "Each onlooker's disposition toward the player and their team worsens 1 grade."
+        }
+      },
+      "mediation": {
+        "sideOne": "Mediation: the first side",
+        "sideTwo": "Mediation: the second side",
+        "hint": "Tick the NPCs or crowds on this side. Each side makes one Resist Manipulate check, and you must beat both. The check can't talk anyone into risking a life.",
+        "needsSides": "A Mediation check needs two sides, each with at least one NPC.",
+        "reason": "Between {one} and {two} · The talks take {time}",
+        "crowdRolled": "{name} (Personnel Rating {rating}) resists: {total}",
+        "unopposed": "{name} can't resist after a critical failure against the mediator this scene.",
+        "opposing": "Resisting {name}'s mediation, for {side}",
+        "rollSide": "Roll {name}'s Resist Manipulate",
+        "teamSide": "Side: {name}, rolled by {roller} at {bonus}",
+        "crowdSide": "Side: {name}, a crowd of {people} (Personnel Rating {rating}) at {bonus}, error range {error}",
+        "took": "The talks took {time}.",
+        "notes": {
+          "jointAction": "{one} and {two} take 1 action together, or back one action the mediator proposes.",
+          "noCommonGround": "No common ground is reached.",
+          "opportunist": "Both sides see the mediator as an opportunist: error range +2 with Mediation against either, until the scene ends or a Mediation check succeeds.",
+          "informsIfQuestioned": "If the request involved a crime, one or both sides tell the authorities if questioned.",
+          "parasite": "Both sides see the mediator as a parasite.",
+          "informsAtOnce": "If the request involved a crime, one or both sides tell the authorities at the first chance."
+        },
+        "barred": {
+          "scene": "No more Mediation checks with these sides this scene.",
+          "mission": "No more Mediation checks with these sides this mission."
+        }
+      },
+      "innuendo": {
+        "message": "Message: {grade} · Takes {time}",
+        "error": "Every taker's error range {error}",
+        "secret": "The rolls are secret: only the GC learns what each made of the message.",
+        "settled": "Everyone has rolled. The GC has the results.",
+        "reportTitle": "Innuendo: what each made of it",
+        "sent": {
+          "yes": "{name} conveyed the message.",
+          "no": "{name} failed to convey the message."
+        },
+        "readings": {
+          "understood": "{name} understood the message.",
+          "noticed": "{name} knows there was a message, but can't make sense of it.",
+          "missed": "{name} didn't notice a message at all."
+        },
+        "keeps": {
+          "threat": "{name} keeps their result ({result}) with these characters for the next minute.",
+          "criticalSuccess": "{name} keeps their result ({result}) with these characters for the rest of the scene."
+        },
+        "kept": "Kept (hidden)",
+        "eavesdrop": "An NPC watches (1 GC die)",
+        "eavesdropper": "Who watches",
+        "eavesdropHint": "An NPC with line of sight to the sender makes an Innuendo check too, hostile or not. With a success they notice and understand the message.",
+        "noEavesdropper": "No other NPC on the scene can see the sender."
+      }
     },
     "conflictScenes": {
       "diceNote": "The Prey gains {dice} action dice ({reason}) that may only bring a Surprise Chase, Surprise Combat or Wanted event on {target}.",

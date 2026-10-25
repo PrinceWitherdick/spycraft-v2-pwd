@@ -57,6 +57,14 @@
 			<input type="text" name="system.interests" value="{{interests}}" autocomplete="off">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
 		</label>
+		{{!-- Under the optional Linguistics rule, the languages known for good, and those got by in or garbled for now (p126). --}}
+		{{#if languages}}
+		<label class="spycraft-line spycraft-line--full" data-tooltip="{{localize 'spycraft.talk.languages.hint'}}">
+			<input type="text" name="system.languages" value="{{languages.value}}" autocomplete="off">
+			<span class="spycraft-line__caption">{{languages.caption}}</span>
+		</label>
+		{{#if languages.notes}}<p class="spycraft-line spycraft-line--full spycraft-muted">{{languages.notes}}</p>{{/if}}
+		{{/if}}
 		{{#if dossier.standing}}
 		<p class="spycraft-line spycraft-line--full spycraft-hint--bad">{{dossier.standing}}</p>
 		{{/if}}
