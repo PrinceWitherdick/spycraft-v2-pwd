@@ -15,13 +15,15 @@ const CTA = "spycraft.conflict.cta";
 /**
  * The stage a conflict is at. Choosing turns into revealing once both sides
  * have picked; the checks Advantages call for are "checks"; outside actions
- * and a Pause wait on the next round.
+ * and a Pause wait on the next round. A lasting seduction between the rounds
+ * given to it is "held" (p60, p379).
  * @param {object} conflict
- * @returns {string} A STAGES key, or "ended".
+ * @returns {string} A STAGES key, "held", or "ended".
  */
 export function stageOf(conflict) {
 	if (conflict.status !== "active") return "ended";
 	switch (conflict.step) {
+		case "held": return "held";
 		case "choose": return conflict.picked?.a && conflict.picked?.b ? "reveal" : "choose";
 		case "roll": return "roll";
 		case "advantages": return "advantages";
@@ -36,7 +38,7 @@ export function stageOf(conflict) {
  * @returns {{key: string, state: "done"|"current"|"todo"}[]}
  */
 export function stepStrip(stage) {
-	const at = stage === "ended" ? STAGES.length : STAGES.indexOf(stage);
+	const at = stage === "ended" ? STAGES.length : STAGES.indexOf(stage === "held" ? "next" : stage);
 	return STAGES.map((key, index) => ({ key, state: index < at ? "done" : index === at ? "current" : "todo" }));
 }
 
@@ -55,6 +57,8 @@ export function stepStrip(stage) {
  * @param {number} [facts.prompts] Prompted checks this user may roll.
  * @param {boolean} [facts.settled] Every prompted check has an answer.
  * @param {string} [facts.ended] Who won, in words, once it's over.
+ * @param {{kind: string, status: string}|null} [facts.fight] A Showdown's or Confront's fight still to settle (p380, p387).
+ * @param {string} [facts.lasting] A held seduction's kind: "convert" or "romance".
  * @returns {{key: string, data: object, tone: "act"|"wait"|"done", icon: string}}
  */
 export function callToAction(facts) {
@@ -63,9 +67,13 @@ export function callToAction(facts) {
 	const sides = Object.entries(facts.sides ?? {}).map(([key, side]) => ({ key, ...side }));
 	const mine = sides.filter((side) => side.mine);
 	const gm = facts.isGM;
+	// A Showdown's or Confront's fight, settled by the GC.
+	const fight = () => (gm ? act(facts.fight.status === "pending" ? "startFight" : "settleFight", "fa-solid fa-hand-fist") : wait("waitingFight"));
 	switch (facts.stage) {
 		case "ended":
 			return { key: `${CTA}.ended`, data: { text: facts.ended ?? "" }, tone: "done", icon: "fa-solid fa-flag-checkered" };
+		case "held":
+			return wait(facts.lasting === "romance" ? "heldRomance" : "heldConvert");
 		case "choose":
 		case "reveal": {
 			const toPick = mine.find((side) => !side.picked);
@@ -89,9 +97,11 @@ export function callToAction(facts) {
 		}
 		case "checks":
 			if (facts.prompts > 0) return act("makeCheck", "fa-solid fa-dice-d20");
+			if (facts.fight) return fight();
 			if (gm) return facts.settled ? act("settleChecks", "fa-solid fa-gavel") : wait("waitingChecks");
 			return wait("waitingChecks");
 		default:
+			if (facts.fight) return fight();
 			if (!gm) return wait("waitingNext");
 			if (facts.grouped) return act("useGroup", "fa-solid fa-layer-group");
 			return facts.paused ? act("passPause", "fa-solid fa-forward-step") : act("nextRound", "fa-solid fa-forward-step");
@@ -110,6 +120,14 @@ export function stageActions(facts) {
 	const button = (action, icon, label, extra = {}) => ({ action, icon, label: `spycraft.conflict.${label}`, ...extra });
 	const own = !facts.grouped;
 	const chase = button("startChase", "fa-solid fa-car-side", "startChase");
+	// A Showdown's or Confront's fight: start it, then say how it went, or read it from the fighters (p380, p387).
+	const fight = facts.fight ? [
+		...(facts.fight.status === "pending" ? [button("startFight", "fa-solid fa-hand-fist", "startFight")] : []),
+		button("fightRead", "fa-solid fa-eye", "fightRead", { tooltip: "spycraft.conflict.fightReadHint" }),
+		button("fightPredator", "fa-solid fa-trophy", "fightPredator"),
+		button("fightPrey", "fa-solid fa-trophy", "fightPrey"),
+		...(facts.fight.kind === "confront" ? [button("fightNone", "fa-solid fa-equals", "fightNone")] : [])
+	] : [];
 	switch (facts.stage) {
 		case "choose":
 		case "reveal":
@@ -123,12 +141,14 @@ export function stageActions(facts) {
 		case "checks":
 			return [
 				...(facts.chase ? [chase] : []),
+				...fight,
 				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : [])
 			];
 		case "next":
 			return [
 				...(facts.chase ? [chase] : []),
-				...(own ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
+				...fight,
+				...(own && !facts.fight ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
 			];
 		default:
 			return [];

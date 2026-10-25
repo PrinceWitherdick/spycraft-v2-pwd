@@ -31,6 +31,7 @@ import { activeCampaign } from "./campaign.js";
 import { chooseMany, confirm, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
+import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
 import { characterMoved } from "./exertion.js";
@@ -65,18 +66,21 @@ const READY_CANCEL_DC = 15;
 /* -------------------------------------------- */
 
 /**
- * A combatant's budget for the round (p325): its Press, reeling, nausea and
- * whether it's the surprise round.
+ * A combatant's budget for the round (p325): its Press, reeling, nausea,
+ * whether it's the surprise round, and whether it drives, pilots or runs in a
+ * chase run alongside the fight (p367).
  * @param {Combatant} combatant
+ * @param {Set<string>} [operators] chaseOperators() for its combat, when read once for many combatants.
  * @returns {{halves: number, oneAction: boolean}}
  */
-export function combatantBudget(combatant) {
+export function combatantBudget(combatant, operators = chaseOperators(combatant.combat)) {
 	const statuses = expandConditions(combatant.actor?.statuses ?? []);
 	return actionBudget({
 		pressed: combatant.system.pressed,
 		reeling: statuses.has("reeling"),
 		nauseated: statuses.has("nauseated"),
-		surprise: Boolean(combatant.combat?.isSurpriseRound)
+		surprise: Boolean(combatant.combat?.isSurpriseRound),
+		chasing: Boolean(combatant.actor) && operators.has(combatant.actor.uuid)
 	});
 }
 

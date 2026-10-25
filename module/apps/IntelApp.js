@@ -9,6 +9,7 @@ import {
 	removeIntel,
 	userKnowers
 } from "../actions/intel.js";
+import { rollLateReturn } from "../actions/conflict-scenes.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { t } from "../i18n.js";
 import { hackStartingLead } from "../rules/conflicts.js";
@@ -53,6 +54,7 @@ export class IntelApp extends SingletonApp {
 			removeLog: IntelApp.#onRemoveLog,
 			removeEffect: IntelApp.#onRemoveEffect,
 			coreCommands: IntelApp.#onCoreCommands,
+			lateReturn: IntelApp.#onLateReturn,
 			openOrganization: IntelApp.#onOpenOrganization,
 			openSheet: IntelApp.#onOpenSheet
 		}
@@ -107,7 +109,9 @@ export class IntelApp extends SingletonApp {
 			mission: MISSION_EFFECTS.includes(effect.kind),
 			source: effect.source ?? "",
 			// A hacker who holds a system may use its core commands at will (p376).
-			commands: effect.kind === "control" && effect.computer && (isGM ? fromUuidSync(effect.computer) : mine(effect.by)) ? effect.computer : ""
+			commands: effect.kind === "control" && effect.computer && (isGM ? fromUuidSync(effect.computer) : mine(effect.by)) ? effect.computer : "",
+			// An infiltrator back late from Free Time covers it with a Bluff check (p379).
+			late: effect.kind === "freeTime" && (isGM || mine(effect.by))
 		}));
 		return Object.assign(context, {
 			isGM,
@@ -133,6 +137,12 @@ export class IntelApp extends SingletonApp {
 
 	static async #onRemoveLog(_event, target) {
 		if (game.user.isGM) await removeIntel("log", target.closest("[data-id]")?.dataset.id);
+	}
+
+	/** An infiltrator back late from Free Time rolls the Bluff check that covers it (p379). */
+	static async #onLateReturn(_event, target) {
+		const effect = intelStore().effects.find((entry) => entry.id === target.closest("[data-id]")?.dataset.id);
+		if (effect) await rollLateReturn(effect);
 	}
 
 	/** The core commands of a system the user's characters hold (p376), run by the first of them this user plays. */

@@ -26,6 +26,13 @@ export const PURSUITS = Object.freeze(["single", "chain", "hunters"]);
 export const PURSUIT_TYPES = Object.freeze(["chase", "manhunt"]);
 
 /**
+ * Whether a conflict is being played: active, and not a lasting seduction waiting between its rounds (p60, p379).
+ * @param {object|null|undefined} conflict
+ * @returns {boolean}
+ */
+export const beingPlayed = (conflict) => conflict?.status === "active" && conflict.step !== "held";
+
+/**
  * The pairs a pursuit makes from its groups (p366, p385). `prey` is the
  * front group; `hunters` are the other groups in order, the nearest first.
  * In a chain each hunter chases the group ahead of it; otherwise each hunts

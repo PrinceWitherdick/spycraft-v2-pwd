@@ -338,7 +338,7 @@ export function knowledgeOf(org, members, knowers = null) {
  * Effects that end with the mission (p375, p379): and a conflict's bar on trying again, which a Prey's win at a
  * brainwashing, hack or infiltration sets (p372, p376, p381).
  */
-export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime", "barred"]);
+export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime", "barred", "cracked", "converted"]);
 
 /**
  * Every effect: a back door stays until the GC clears it or a system purge does (p376), and an invader keeps control
@@ -346,14 +346,19 @@ export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "acces
  */
 export const EFFECT_KINDS = Object.freeze(["backDoor", "control", ...MISSION_EFFECTS]);
 
-/** The conflicts a Prey's win bars the Predator from trying again this mission (p372, p376, p381). */
-export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infiltration"]);
+/** The conflicts a Prey's win bars the Predator from trying again this mission (p372, p376, p381, p384, p390). */
+export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infiltration", "interrogation", "seduction"]);
+
+/** The conflicts barred between the same characters: the Prey by the Predator's side (p372, p384, p390). */
+const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction"]);
 
 /**
  * The bar a finished conflict sets on trying again this mission, if the Prey won one that sets one:
  * - a brainwashing: the Prey can't be brainwashed by the Predator or anyone of their group (p372);
  * - a hack: the invader is locked out of that system (p376);
- * - an infiltration: the infiltrator can't infiltrate that organization again (p381).
+ * - an infiltration: the infiltrator can't infiltrate that organization again (p381);
+ * - an interrogation: the interrogator can't interrogate the Prey again (p384);
+ * - a seduction: the Predator can't seduce the Prey again (p390).
  * @param {string} type
  * @param {"predator"|"prey"|null} winner The winning role.
  * @param {object} parties
@@ -365,7 +370,7 @@ export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infi
  */
 export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }) {
 	if (winner !== "prey" || !BARRING_CONFLICTS.includes(type) || !predator?.length) return null;
-	if (type === "brainwashing") return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
+	if (PERSONAL_BARS.includes(type)) return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
 	if (type === "hacking") return system ? { kind: "barred", conflict: type, by: prey ?? [], against: predator, system } : null;
 	return organization ? { kind: "barred", conflict: type, by: [organization], against: predator, organization } : null;
 }
@@ -380,11 +385,33 @@ export function conflictBar(type, winner, { predator, prey, system = "", organiz
 export function barredBy(effects, type, { predator, prey, system = "", organization = "" }) {
 	return (effects ?? []).find((entry) => {
 		if (entry.kind !== "barred" || entry.conflict !== type || !overlaps(entry.against, predator)) return false;
-		if (type === "brainwashing") return overlaps(entry.by, prey);
+		if (PERSONAL_BARS.includes(type)) return overlaps(entry.by, prey);
 		if (type === "hacking") return Boolean(system) && entry.system === system;
 		return Boolean(organization) && entry.organization === organization;
 	}) ?? null;
 }
+
+/**
+ * What an interrogation the Predator won leaves for the rest of the mission (p384): a later interrogation of the same
+ * Prey by the same Predator starts 2 lower.
+ * @param {string} type
+ * @param {"predator"|"prey"|null} winner
+ * @param {{predator: string[], prey: string[]}} parties
+ * @returns {object|null} The effect, without an id.
+ */
+export function crackedEffect(type, winner, { predator, prey }) {
+	if (type !== "interrogation" || winner !== "predator" || !predator?.length || !prey?.length) return null;
+	return { kind: "cracked", by: predator, against: prey };
+}
+
+/**
+ * Whether the Predator cracked this Prey in an earlier interrogation this mission (p384).
+ * @param {object[]} effects
+ * @param {{predator: string[], prey: string[]}} parties
+ * @returns {boolean}
+ */
+export const crackedBefore = (effects, { predator, prey }) => (effects ?? [])
+	.some((entry) => entry.kind === "cracked" && overlaps(entry.by, predator) && overlaps(entry.against, prey));
 
 /**
  * The control an invader wins over a system by winning a hack against it (p376): its core commands at will, until

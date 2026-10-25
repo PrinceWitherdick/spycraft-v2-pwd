@@ -5,6 +5,7 @@ import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
@@ -52,7 +53,7 @@ export function actorRules(actor) {
 function conflictOf(actor) {
 	if (!actor?.uuid) return "";
 	const running = Object.values(safeSetting(SETTINGS.conflicts, {}))
-		.filter((conflict) => conflict?.status === "active" && Object.values(conflict.sides ?? {})
+		.filter((conflict) => beingPlayed(conflict) && Object.values(conflict.sides ?? {})
 			.some((side) => side?.roller === actor.uuid || (side?.actors ?? []).includes(actor.uuid)))
 		.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
 	return running[0] ? running[0].group?.id ?? running[0].id : "";

@@ -118,7 +118,11 @@ function setupFields(conflict) {
 					name: "smashSide",
 					options: [{ value: "", label: t("spycraft.conflict.nobody") }, ...["a", "b"].map((side) => ({ value: side, label: conflict.sides[side].label }))]
 				}),
-				field(s("smash.points"), "number", setup.smash?.points ?? 0, { name: "smashPoints" })
+				field(s("smash.points"), "number", setup.smash?.points ?? 0, { name: "smashPoints" }),
+				// Altitude gives Smash to a powered aircraft 200 ft. above the rest (p367).
+				...["a", "b"].map((side) => field(s(`altitude.${side}`), "number", setup.altitude?.[side] ?? null, {
+					nullable: true, label: t("spycraft.conflict.fields.altitude", { name: conflict.sides[side].label }), hint: t("spycraft.conflict.fields.altitudeHint")
+				}))
 			];
 		case "brainwashing":
 			return [field(s("approach"), "select", setup.approach, { options: choices(Object.keys(APPROACHES.brainwashing), "spycraft.conflict.approaches") })];
@@ -275,6 +279,11 @@ export class ConflictTracker extends SingletonApp {
 			nextRound: ConflictTracker.#onSimple,
 			useSuggestedLead: ConflictTracker.#onSimple,
 			startChase: ConflictTracker.#onSimple,
+			startFight: ConflictTracker.#onSimple,
+			fightRead: ConflictTracker.#onFight,
+			fightPredator: ConflictTracker.#onFight,
+			fightPrey: ConflictTracker.#onFight,
+			fightNone: ConflictTracker.#onFight,
 			groupReveal: ConflictTracker.#onSimple,
 			groupResolve: ConflictTracker.#onSimple,
 			groupNext: ConflictTracker.#onSimple,
@@ -389,6 +398,8 @@ export class ConflictTracker extends SingletonApp {
 			prompts: view.prompts.filter((prompt) => prompt.canRoll && sides[prompt.side]?.mine).length,
 			settled: view.prompts.every((prompt) => prompt.status),
 			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0,
+			fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
+			lasting: conflict.lasting?.kind ?? "",
 			ended: this.#winnerText(conflict)
 		};
 		// A partial render (a pick, another hand) draws only the stage, so only its context is worked out.
@@ -722,7 +733,16 @@ export class ConflictTracker extends SingletonApp {
 			if (speed != null) lines.push(t("spycraft.conflict.info.speed", { speed }));
 			lines.push(t("spycraft.conflict.info.fuel", { minutes: conflict.round - (conflict.step === "choose" ? 1 : 0) }));
 			if (setup.smash?.side) lines.push(t("spycraft.conflict.info.smash", { name: conflict.sides[setup.smash.side].label, points: setup.smash.points }));
+			// Attack and Defense won last round still count against the other participants (p369).
+			for (const side of ["a", "b"]) {
+				const edge = conflict.sides[side].edge;
+				if (edge?.attack) lines.push(t("spycraft.conflict.info.attackEdge", { name: conflict.sides[side].label, bonus: edge.attack, threat: edge.threat }));
+				if (edge?.defense) lines.push(t("spycraft.conflict.info.defenseEdge", { name: conflict.sides[side].label, bonus: edge.defense, error: edge.error }));
+			}
 		}
+		// A lasting seduction's rounds still to play (p60, p379).
+		if (conflict.lasting) lines.push(t(`spycraft.conflict.info.lasting.${conflict.lasting.kind}`, { left: conflict.lasting.left ?? 0 }));
+		if (conflict.fight && conflict.status === "active" && conflict.fight.status !== "over") lines.push(t(`spycraft.conflict.info.fight.${conflict.fight.kind}`));
 		if (conflict.type === "manhunt") {
 			const limit = publicityLimit(setup.authority, setup.notoriety);
 			lines.push(t("spycraft.conflict.info.publicity", { publicity: setup.publicity ?? 0, limit: limit ?? "∞" }));
@@ -873,6 +893,17 @@ export class ConflictTracker extends SingletonApp {
 	static async #onSimple(_event, target) {
 		const answer = await conflictAction(target.dataset.action, { id: this.selected });
 		if (answer?.id) ConflictTracker.show(answer.id);
+	}
+
+	/** How a Showdown's or Confront's fight went (p380, p387): read from the fighters, or the GC's word. */
+	static async #onFight(_event, target) {
+		const outcome = {
+			fightRead: { read: true },
+			fightPredator: { preyOut: true },
+			fightPrey: { predatorOut: true },
+			fightNone: {}
+		}[target.dataset.action];
+		if (outcome) await conflictAction("settleFight", { id: this.selected, ...outcome });
 	}
 
 	static async #onRoll(_event, target) {

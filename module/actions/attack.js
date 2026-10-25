@@ -705,11 +705,12 @@ export const attackerStanding = (actor) => ({
  * @param {boolean} [attack.choices.twoHands=false]
  * @param {boolean} [attack.choices.calculated=false] A calculated shot, for match grade rounds (p323).
  * @param {{modifiers: object[], effects: object}} attack.rules The attacker's attack rollRules().
+ * @param {object|null} [attack.chaseEdge] The target situation's chase.edge.
  * @param {AttackerStanding} [standing]
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules
+	system, category, kind, attribute, ranged, adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -747,7 +748,8 @@ export function attackOptions(actor, {
 		guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (unlocked ? LOCK_ON_PENALTY : 0),
 		// A forte with the weapon's proficiency: +1 with every attack using it (p30).
 		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
-		feats: rules.modifiers,
+		// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
+		feats: chaseEdge?.attack ? [...rules.modifiers, { label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : rules.modifiers,
 		effects
 	};
 }
@@ -1233,7 +1235,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
-				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
 				choices: {
 					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
 					flanking: flanked, mode, twoHands, calculated: Boolean(form.calculated)
@@ -1249,14 +1251,17 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			gear: num(form.gear),
 			unnamed: num(form.unnamed),
 			// Violent widens every threat range by 2 (p410).
-			threatIncrease: num(form.threatIncrease) + campaign.attackThreat + attackRules.threat,
+			// A chase's Attack Advantage chosen more than once widens it too (p369).
+			threatIncrease: num(form.threatIncrease) + campaign.attackThreat + attackRules.threat + (chase?.edge?.threat ?? 0),
 			// All thumbs widens the error range of every attack made with a weapon (p448); clumsy after moving widens it
 			// too (p448), and a Disarm's own +2 comes with its action (p358). Diurnal and nocturnal cost 4 in the wrong light (p449–450).
 			errorIncrease: num(form.errorIncrease) + (weapon && actor.system.allThumbs ? ALL_THUMBS_ERROR : 0)
 				+ standing.npc.errorIncrease + attackRules.error + heatError + confused
 				+ (underwater && kind === "melee" ? UNDERWATER.meleeError : 0) + (underwater && kind === "explosive" ? UNDERWATER.explosiveError : 0)
 				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
-				+ (weapon?.system.addedError ?? 0),
+				+ (weapon?.system.addedError ?? 0)
+				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
+				+ (chase?.edge?.error ?? 0),
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).

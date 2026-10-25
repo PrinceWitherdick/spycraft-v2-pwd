@@ -154,6 +154,17 @@ async function applyAmbush(message, state, tier, { picked }) {
 	await postResult(actor, t("spycraft.ambush.cardTitle", { name: actor.name }), lines, [], { mode: "gm" });
 }
 
+/**
+ * Give characters an ambush's edge without a check, as a rule that grants one does (Confront's quick ambush, p387):
+ * a success's, for the next fight this scene. The caller must be able to update them.
+ * @param {Actor[]} actors
+ * @param {"quick"|"slow"} speed
+ */
+export async function grantAmbush(actors, speed) {
+	const record = { scene: sceneEpoch(), combat: null, ...ambushEdge("success", speed) };
+	await Promise.all(actors.filter((actor) => actor?.isOwner).map((actor) => actor.setFlag(SYSTEM_ID, FLAG, record)));
+}
+
 /** Called during init. */
 export function registerAmbush() {
 	registerCheckSituation("tactics.ambush", ambushSituation);

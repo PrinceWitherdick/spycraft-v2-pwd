@@ -137,7 +137,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		qualities: qualityList,
 		options: attackOptions(actor, {
 			system, category, kind, attribute: sighted.attribute, ranged, adjacent, target: target.actor, distancePenalty: range.penalty,
-			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules,
+			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
 			choices: { aim: situation.aimed, brace: braced, intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee, flanking: flanks }
 		}, standing)
 	});

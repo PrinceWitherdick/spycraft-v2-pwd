@@ -57,6 +57,7 @@ import * as organizationRules from "./module/rules/organizations.js";
 import { rollKnowledgeCheck, rollSkillCheck } from "./module/actions/check.js";
 import { registerStatusEffects } from "./module/actions/conditions.js";
 import { registerConflicts, startConflict } from "./module/actions/conflict.js";
+import { registerConflictScenes } from "./module/actions/conflict-scenes.js";
 import { registerIntel } from "./module/actions/intel.js";
 import { applyDamage, registerDamage } from "./module/actions/damage.js";
 import { registerHazards } from "./module/actions/hazards.js";
@@ -300,6 +301,7 @@ Hooks.once("init", () => {
 	registerActorPartials();
 	registerThreatLevel();
 	registerConflicts();
+	registerConflictScenes();
 	registerConflictTracker();
 	// What sides learn in conflicts, and what outlasts them (module/actions/intel.js).
 	registerIntel();

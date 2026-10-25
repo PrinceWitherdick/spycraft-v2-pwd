@@ -1,4 +1,5 @@
 import { combatantBudget, initiativeGroups, setUpSurprise } from "../actions/combat-actions.js";
+import { chaseOperators } from "../actions/conflict.js";
 import { fluidLabel, initiativeMode } from "../actions/initiative.js";
 import { signed, t } from "../i18n.js";
 import { limitFluid } from "../rules/initiative.js";
@@ -72,6 +73,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 		const title = this.element.querySelector(".encounter-title");
 		if (title && combat.isSurpriseRound) title.textContent = t("spycraft.combat.surpriseRound");
 		const surprise = new Set(combat.surpriseList);
+		const operators = chaseOperators(combat);
 		for (const row of this.element.querySelectorAll("li.combatant[data-combatant-id]")) {
 			const combatant = combat.combatants.get(row.dataset.combatantId);
 			if (!combatant?.system || !combatant.visible) continue;
@@ -101,7 +103,7 @@ export class SpycraftCombatTracker extends CombatTracker {
 			box.prepend(badge);
 			// The half actions left this round, for the owner and GM (p325).
 			if (combat.started && combatant.isOwner) {
-				const left = Math.max(0, combatantBudget(combatant).halves - system.spent);
+				const left = Math.max(0, combatantBudget(combatant, operators).halves - system.spent);
 				const actions = document.createElement("span");
 				actions.className = "spycraft-fluid-actions";
 				actions.textContent = "●".repeat(Math.min(left, 3)) || "○";

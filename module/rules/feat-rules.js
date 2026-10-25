@@ -262,6 +262,7 @@ export const EFFECTS = Object.freeze({
 	bruiseSpared: { scope: "actor", merge: "set" },
 	swimLighter: { scope: "actor", merge: "sum" },
 	afloat: { scope: "actor", merge: "any" },
+	aircraftTieCon: { scope: "actor", merge: "any" },
 	// The roll is an automatic natural 20 (One in a Million, 10-Second Solution, p43, p51).
 	autoNatural20: { scope: "check", merge: "any" },
 	attackNatural20: { scope: "attack", merge: "any" },

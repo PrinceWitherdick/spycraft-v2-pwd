@@ -115,6 +115,8 @@ export function subplotButton(item, isGM = game.user.isGM) {
 	if (progress === "climax") return "climax";
 	if (progress === "debt") return "collectors";
 	if (progress === "nemesis") return "nemesis";
+	// A Romance's seduction plays a round each mission it's active (p60).
+	if (progress === "conflict") return "romance";
 	return "";
 }
 
@@ -145,6 +147,10 @@ export async function rollSubplot(item) {
 			return sendCollectors(item);
 		case "nemesis":
 			return bringNemesis(item);
+		case "conflict": {
+			const { playRomance } = await import("./conflict-scenes.js");
+			return playRomance(item);
+		}
 		case "climax": {
 			if (!game.user.isGM) return warn("spycraft.subplot.gmRolls");
 			const roll = await new Roll("1d20").evaluate();

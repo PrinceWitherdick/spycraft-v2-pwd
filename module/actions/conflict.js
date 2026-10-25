@@ -23,6 +23,23 @@ import {
 	sideHelp,
 	splinterRoller
 } from "../rules/conflict-play.js";
+import {
+	FIGHTS,
+	altitudeAfter,
+	altitudeSmash,
+	chaseEdge,
+	convertBonus,
+	crackedLead,
+	earmarkedDice,
+	edgeBetween,
+	edgeLapsed,
+	fightOutcome,
+	grantLasting,
+	nextLasting,
+	romanceDue,
+	romanceEnding,
+	startLasting
+} from "../rules/conflict-scenes.js";
 import { findStrategy } from "../rules/conflict-strategies.js";
 import { advantageMessage } from "../rules/conflict-view.js";
 import {
@@ -78,6 +95,8 @@ import {
 	carriedSilhouettes,
 	conflictBar,
 	controlSettled,
+	crackedBefore,
+	crackedEffect,
 	freeTimeDc,
 	hackCarryOvers,
 	hackControl,
@@ -88,7 +107,8 @@ import {
 } from "../rules/intel.js";
 import { terminalPower } from "../rules/core-commands.js";
 import { RATINGS } from "../rules/organizations.js";
-import { chaseRangeFeet } from "../rules/vehicles.js";
+import { AIR_VEHICLES, chaseRangeFeet } from "../rules/vehicles.js";
+import { flightSuitTieBonus } from "../rules/field-gear.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, lockedOptions, otherStrategyOpen, photoFinished } from "../rules/vehicle-feats.js";
 import { askActiveGm } from "../queries.js";
 import { CONFLICT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -96,11 +116,12 @@ import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { chooseMany, chooseOption, previewCheck, rollSkillCheck } from "./check.js";
+import { chooseFighters, fightStanding, postEarmarkedDice, snap, startFightCombat } from "./conflict-scenes.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { setDisposition, setDispositions } from "./disposition.js";
 import { bestComputer } from "./electronics.js";
-import { addEffects, intelEffects, intelStore, knowersFrom, relocateIntel, revealIntel, settleEffects, turnedCharacter, writeIntelNote } from "./intel.js";
+import { addEffects, intelEffects, intelStore, knowersFrom, relocateIntel, removeIntel, revealIntel, settleEffects, turnedCharacter, writeIntelNote } from "./intel.js";
 import { membersOf, organizationOf } from "./membership.js";
 import { rollSave } from "./save.js";
 import { ruleEffects } from "../rules/feat-rules.js";
@@ -131,12 +152,13 @@ import { documentOf as actorOf, sideDriving } from "./vehicle-feats.js";
 /** GM query that runs a conflict action for another user. */
 const QUERY = `${SYSTEM_ID}.conflict`;
 
-/** The steps of a round (p365), plus a paused round. */
-export const STEPS = Object.freeze(["choose", "roll", "advantages", "prompts", "outside", "paused"]);
+/** The steps of a round (p365), plus a paused round and a lasting seduction waiting for its next (p60, p379). */
+export const STEPS = Object.freeze(["choose", "roll", "advantages", "prompts", "outside", "paused", "held"]);
 
 /** Starting setup for each conflict type: the GC's choices and each type's running state. */
 const SETUP = Object.freeze({
-	chase: { room: "open", ships: false, smash: { side: null, points: 0 } },
+	// Each side's altitude in feet, which gives Smash to a powered aircraft above the rest (p367).
+	chase: { room: "open", ships: false, smash: { side: null, points: 0 }, altitude: { a: null, b: null } },
 	brainwashing: { approach: "mental" },
 	hacking: { access: "external", security: 5, priorBackDoor: null, backDoor: null, silhouettes: 0, accessPoint: null },
 	infiltration: { approach: "low", contactMinutes: 0 },
@@ -514,6 +536,22 @@ export function sideRoller(conflict, side) {
 	const check = sideCheck(conflict, side);
 	const members = charactersOf(entry).map((actor) => ({ id: actor.uuid, actor, bonus: bonusWith(actor, check) }));
 	return splinterRoller(members)?.actor ?? leader;
+}
+
+/**
+ * What a military flight suit adds to a side's tied opposed Maneuver check in a chase (p286): the Constitution
+ * modifier, if positive, of a wearer piloting an aircraft.
+ * @param {object} conflict
+ * @param {string} side
+ * @param {object|null} roll readRoll's.
+ * @returns {number}
+ */
+function flightTieBonus(conflict, side, roll) {
+	if (conflict.type !== "chase" || !String(roll?.check ?? "").startsWith("maneuver")) return 0;
+	if (!flies(conflict.sides[side])) return 0;
+	const pilot = sideRoller(conflict, side);
+	if (!pilot?.system.featEffects?.aircraftTieCon) return 0;
+	return flightSuitTieBonus(pilot.system.attributes?.con?.mod);
 }
 
 /**
@@ -1078,6 +1116,8 @@ function lastingEffects(conflict, winnerSide, counts) {
 			kind: "freeTime",
 			hours: advantageNumbers(conflict.type, "freeTime", counts.freeTime).hours,
 			dc: freeTimeDc(infiltratedOrganization(conflict).goals),
+			// A late return that fails unmasks the infiltrator in this infiltration (p379).
+			conflictId: conflict.id,
 			...base
 		});
 	}
@@ -1141,6 +1181,9 @@ function endingEffects(conflict, winner) {
 		const computer = actorOf(control.computer);
 		effects.push({ ...control, source: conflict.name, labels: { by: predator.label, system: computer ? `${computer.name} (${prey.label})` : prey.label } });
 	}
+	// An interrogator who cracks the Prey starts 2 lower against them later this mission (p384).
+	const cracked = crackedEffect(conflict.type, winner, parties);
+	if (cracked) effects.push({ ...cracked, source: conflict.name, labels: { by: predator.label, against: prey.label } });
 	const bar = conflictBar(conflict.type, winner, parties);
 	if (bar) {
 		effects.push({
@@ -1385,7 +1428,110 @@ async function postEnding(conflict, { winner, reason }) {
 	else await addEffects(endingEffects(conflict, winnerRole));
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
+	await endLasting(conflict, winnerRole);
 }
+
+// ---------- What an Advantage starts outside the round (M50) ----------
+
+/**
+ * The Prey gains action dice as many as the Lead, which only bring a Surprise Chase, Surprise Combat or Wanted event
+ * on the Predator (p379–380): a Raid's escape, a lost Showdown, a failed Free Time Bluff. GM only.
+ * @param {object} conflict
+ * @param {string} reason A localization key for what gave them.
+ */
+async function earmarkDice(conflict, reason) {
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	await postEarmarkedDice({ dice: earmarkedDice(conflict.lead), target: actorOf(predator.roller), label: predator.label, reason });
+}
+
+/**
+ * Give a lasting seduction more rounds (p60, p379): one waiting starts the first of them.
+ * @param {object} conflict
+ * @param {number} count
+ */
+async function giveRounds(conflict, count) {
+	const { lasting, start } = grantLasting(conflict.lasting, count, conflict.step === "held");
+	conflict.lasting = lasting;
+	if (start) {
+		conflict.step = "choose";
+		conflict.duration = roundLength(conflict);
+	}
+	await save(conflict);
+	await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflictScenes.roundsGiven", { count }) }] });
+}
+
+/**
+ * Each Convert begins or continues the organization's seduction of the infiltrator, a round each (p379). The
+ * organization rolls 2 × its Image or Tools Rating, whichever is higher, for Impress and every other skill.
+ * @param {object} infiltration
+ * @param {number} count
+ */
+async function convertRounds(infiltration, count) {
+	const running = convertOf(infiltration.id);
+	if (running) return giveRounds(running, count);
+	const prey = infiltration.sides[sideOf(infiltration, "prey")];
+	const predator = infiltration.sides[sideOf(infiltration, "predator")];
+	const organization = actorOf(prey.organization);
+	const seduction = buildConflict({
+		type: "seduction",
+		name: t("spycraft.conflictScenes.convertName", { name: infiltration.name }),
+		sides: {
+			a: { actors: organization ? [organization.uuid] : [], label: organization?.name ?? prey.label, bonus: convertBonus(prey.org) },
+			b: { actors: predator.actors, roller: predator.roller, label: predator.label }
+		}
+	});
+	// A Prey who saw through one seduction can't be seduced by the same Predator again this mission (p390).
+	if (conflictBarred(seduction)) {
+		await postConflictCard(infiltration, { title: t("spycraft.conflict.advantages.convert"), lines: [{ text: t("spycraft.conflictScenes.convertBarred"), tone: "bad" }] });
+		return null;
+	}
+	seduction.lasting = startLasting("convert", count, { parent: infiltration.id });
+	await save(seduction);
+	await postConflictCard(seduction, {
+		title: t("spycraft.conflict.begins"),
+		lines: [
+			{ text: t("spycraft.conflictScenes.convertBegins", { name: seduction.sides.a.label, target: predator.label, bonus: seduction.sides.a.bonus }) },
+			{ text: t("spycraft.conflict.startingLead", { lead: seduction.lead }) }
+		]
+	});
+	return null;
+}
+
+/**
+ * What a lasting seduction's end, or its source's, does (p60–61, p379): a Romance completes or fails its Subplot, a
+ * Convert the organization wins leaves the infiltrator its servant for the mission, and an infiltration's end ends
+ * the Convert it started.
+ * @param {object} conflict The conflict that ended.
+ * @param {"predator"|"prey"|null} winnerRole
+ */
+async function endLasting(conflict, winnerRole) {
+	const lasting = conflict.lasting;
+	if (lasting?.kind === "romance") {
+		const result = romanceEnding(winnerRole);
+		const item = result ? fromUuidSync(lasting.subplot) : null;
+		if (item) await item.update({ [`system.${result}`]: true });
+	}
+	if (lasting?.kind === "convert" && winnerRole === "predator") {
+		const organization = conflict.sides[sideOf(conflict, "predator")];
+		const servant = conflict.sides[sideOf(conflict, "prey")];
+		await addEffects([{
+			kind: "converted", by: knowersOf(organization), against: charactersOf(servant).map((actor) => actor.uuid),
+			dc: flatBonus(conflict, sideOf(conflict, "predator")), source: conflict.name,
+			labels: { by: organization.label, against: servant.label }
+		}]);
+	}
+	// The Convert an infiltration started can't go on without it (p379).
+	const convert = convertOf(conflict.id);
+	if (convert) await finish(convert, "none", "spycraft.conflictScenes.convertOver");
+}
+
+/**
+ * The active Convert an infiltration started (p379). It starts only one.
+ * @param {string} parentId
+ * @returns {object|undefined}
+ */
+const convertOf = (parentId) => Object.values(allConflicts())
+	.find((entry) => entry.status === "active" && entry.lasting?.kind === "convert" && entry.lasting.parent === parentId);
 
 /**
  * End a conflict now.
@@ -1529,8 +1675,11 @@ function rulesLead(conflict) {
 			return { lead: hackStartingLead(setup.security ?? 5, setup.priorBackDoor ?? null) };
 		case "infiltration":
 			return { lead: hold(infiltrationStartingLead(setup.approach, infiltratedOrganization(conflict))) };
-		case "interrogation":
-			return { lead: interrogationStartingLead(setup.risk, setup.repeat) };
+		case "interrogation": {
+			// A Prey the same Predator cracked earlier this mission starts 2 lower (p384).
+			const lead = interrogationStartingLead(setup.risk, setup.repeat);
+			return { lead: crackedBefore(intelEffects(), hackParties(conflict)) ? crackedLead(lead) : lead };
+		}
 		case "manhunt":
 			return { lead: MANHUNT_RADIUS[setup.radius] ?? 5 };
 		case "seduction": {
@@ -1701,6 +1850,7 @@ const HANDLERS = {
 		async run(conflict, { path, value }) {
 			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
 			foundry.utils.setProperty(conflict, path, value);
+			PATCH_RULES[conflict.type]?.(conflict, path, value);
 			// A side's computer gives it its Power Rating (Table 6.6, p373).
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
 			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
@@ -1873,14 +2023,18 @@ const HANDLERS = {
 			if (SIDES.some((side) => !rolls[side])) return { warning: "spycraft.conflict.waitingForRolls" };
 			const byRole = Object.fromEntries(ROLES.map((role) => {
 				const side = sideOf(conflict, role);
-				return [role, { ...rolls[side], rollOff: conflict.rollOff[side] }];
+				return [role, { ...rolls[side], rollOff: conflict.rollOff[side], tieBonus: flightTieBonus(conflict, side, rolls[side]) }];
 			}));
 			const round = resolveRound(byRole);
 			if (round.needsRollOff) return { warning: "spycraft.conflict.needsRollOff" };
 			conflict.results = rolls;
 			if (conflict.type === "chase") {
 				const threats = SIDES.filter((side) => rolls[side].threat && (conflict.flat?.[side] || String(rolls[side].check ?? "").startsWith("maneuver")));
+				const before = conflict.setup.smash;
 				conflict.setup.smash = smashAfter(conflict.setup.smash, round.winner ? sideOf(conflict, round.winner) : null, threats);
+				altitudeWithSmash(conflict, before);
+				// Last round's Attack and Defense have had their full round once this opposed check is settled (p369).
+				for (const side of SIDES) if (edgeLapsed(conflict.sides[side].edge, conflict.round, true)) delete conflict.sides[side].edge;
 			}
 			if (round.noContest) {
 				// Both sides' help went wrong: nobody wins the round (p93).
@@ -1934,6 +2088,15 @@ const HANDLERS = {
 			}
 			next.prompts = result.prompts.map((prompt) => ({ ...prompt, id: foundry.utils.randomID(), status: "", flat: null }));
 			next.changes = [...(next.changes ?? []), ...advantageChanges(conflict, winnerSide, counts)];
+			if (conflict.type === "chase") {
+				altitudeWithSmash(next, conflict.setup.smash);
+				// Attack and Defense give their bonus against the other chase participants for 1 full round (p369).
+				const edge = chaseEdge(counts, conflict.round);
+				if (edge) next.sides[winnerSide].edge = edge;
+			}
+			// A Showdown or Confront becomes a fight that decides the conflict (p380, p387).
+			const fight = Object.keys(FIGHTS).find((key) => counts[key] && FIGHTS[key].conflict === conflict.type);
+			if (fight) next.fight = { kind: fight, status: "pending", combat: "", fighters: null, round: conflict.round };
 			next.step = next.prompts.length ? "prompts" : "outside";
 			const ending = result.ended ? { winner: result.ended, reason: "spycraft.conflict.advantageEnds" } : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
@@ -1958,7 +2121,11 @@ const HANDLERS = {
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
 			if (result.notes.includes("smashDefense")) await grantSmashDefense(next, winnerSide);
-			await addEffects(lastingEffects(conflict, winnerSide, counts));
+			await addEffects(lastingEffects(next, winnerSide, counts));
+			// A Raid's escape gives the Prey dice as many as the Lead, for the Predator alone (p380).
+			if (counts.raid && conflict.type === "infiltration") await earmarkDice(next, "spycraft.conflictScenes.fromRaid");
+			// Each Convert plays a round of the organization's seduction of the infiltrator (p379).
+			if (counts.convert && conflict.type === "infiltration" && !ending) await convertRounds(next, counts.convert);
 			if (ending) await postEnding(next, ending);
 		}
 	},
@@ -2012,6 +2179,7 @@ const HANDLERS = {
 			const effects = [];
 			let winner = null;
 			let crashed = [];
+			const snapped = [];
 			const crisis = conflict.prompts.filter((prompt) => prompt.kind === "crisis");
 			if (crisis.length) {
 				const byRole = Object.fromEntries(crisis.map((prompt) => [roleOf(conflict, prompt.side), promptStatus(conflict, prompt)]));
@@ -2020,6 +2188,8 @@ const HANDLERS = {
 				for (const role of settled.failed) {
 					lines.push({ text: t(`spycraft.conflict.crisisFailed.${conflict.type}`, { name: sideName(conflict, sideOf(conflict, role)) }), tone: "bad" });
 				}
+				// Failing a brainwashing's Crisis save snaps the one who made it (p372).
+				if (conflict.type === "brainwashing") snapped.push(...settled.failed.map((role) => actorOf(conflict.sides[sideOf(conflict, role)].roller)).filter(Boolean));
 				crashed = conflict.type === "chase" ? settled.failed.map((role) => sideOf(conflict, role)) : [];
 				if (settled.winner === "none") winner = "none";
 				else if (settled.winner) winner = sideOf(conflict, settled.winner);
@@ -2074,6 +2244,10 @@ const HANDLERS = {
 			await save(conflict);
 			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
 			for (const side of crashed) await crashSide(conflict, side);
+			for (const actor of snapped) {
+				const { lines: hurt, rolls } = await snap(actor);
+				await postNote(actor, [t("spycraft.conflictScenes.snapped", { name: actor.name }), ...hurt].join(" "), { rolls, mode: "public" });
+			}
 			await addEffects(effects);
 			if (ending) await postEnding(conflict, ending);
 		}
@@ -2086,6 +2260,8 @@ const HANDLERS = {
 			const grouped = needsGroup(conflict, data);
 			if (grouped) return grouped;
 			if (conflict.status !== "active" || !["outside", "paused"].includes(conflict.step)) return { warning: "spycraft.conflict.notNow" };
+			// A Showdown or Confront is fought out before the conflict goes on (p380, p387).
+			if (conflict.fight && ["pending", "running"].includes(conflict.fight.status)) return { warning: "spycraft.conflictScenes.fightFirst" };
 			const checked = Boolean(conflict.outcome);
 			conflict.elapsed += conflict.duration ?? 0;
 			for (const side of SIDES) {
@@ -2123,7 +2299,15 @@ const HANDLERS = {
 			conflict.haste = conflict.hasteNext ?? 0;
 			conflict.hasteNext = 0;
 			const previous = conflict.duration;
-			if (conflict.paused > 0) {
+			// Attack and Defense from before a Pause have had their round (p369).
+			for (const side of SIDES) if (edgeLapsed(conflict.sides[side].edge, conflict.round)) delete conflict.sides[side].edge;
+			// A Convert's or a Romance's seduction plays only the rounds given to it (p60, p379).
+			const lasting = conflict.lasting && !(conflict.paused > 0) ? nextLasting(conflict.lasting) : null;
+			if (lasting) conflict.lasting = lasting.lasting;
+			if (lasting?.held) {
+				conflict.step = "held";
+				conflict.duration = roundLength(conflict);
+			} else if (conflict.paused > 0) {
 				conflict.paused -= 1;
 				conflict.step = "paused";
 				conflict.duration = roundLength(conflict) ?? previous;
@@ -2256,6 +2440,112 @@ const HANDLERS = {
 			const conflicts = allConflicts();
 			delete conflicts[conflict.id];
 			await setSetting(SETTINGS.conflicts, conflicts);
+		}
+	},
+
+	/**
+	 * A Romance's round this mission (p60): the first starts the seduction of the Subplot's NPC by its agent, and
+	 * each mission the Subplot is active after gives it one more.
+	 */
+	romance: {
+		gm: true,
+		create: true,
+		async run(_conflict, { subplot, npc }) {
+			const item = fromUuidSync(subplot);
+			const agent = item?.parent;
+			if (!agent || !actorOf(npc)) return { warning: "spycraft.conflictScenes.noRomanceNpc" };
+			const missions = item.system.missionsActive;
+			const running = Object.values(allConflicts()).find((entry) => entry.status === "active" && entry.lasting?.subplot === subplot);
+			if (running) {
+				if (!romanceDue(running.lasting, missions)) return { warning: "spycraft.conflictScenes.romanceDone" };
+				running.lasting = { ...running.lasting, granted: missions };
+				await giveRounds(running, 1);
+				return { id: running.id };
+			}
+			const seduction = buildConflict({
+				type: "seduction", name: t("spycraft.conflictScenes.romanceName", { name: item.name }), sides: { a: { actors: [agent.uuid] }, b: { actors: [npc] } }
+			});
+			if (conflictBarred(seduction)) return { warning: "spycraft.conflict.barred" };
+			seduction.lasting = startLasting("romance", 1, { subplot, granted: missions });
+			await save(seduction);
+			await postConflictCard(seduction, {
+				title: t("spycraft.conflict.begins"),
+				lines: [{ text: t("spycraft.conflictScenes.romanceBegins", { name: agent.name, target: seduction.sides.b.label }) }, { text: t("spycraft.conflict.startingLead", { lead: seduction.lead }) }]
+			});
+			return { id: seduction.id };
+		}
+	},
+
+	/** Set up a Showdown's or Confront's fight (p380, p387): the GC picks who fights, and a combat starts for it. */
+	startFight: {
+		gm: true,
+		async run(conflict) {
+			const fight = conflict.fight;
+			if (conflict.status !== "active" || fight?.status !== "pending") return { warning: "spycraft.conflict.notNow" };
+			const fighters = await chooseFighters(conflict, fight.kind);
+			if (!fighters) return null;
+			const combat = await startFightCombat(fight.kind, fighters);
+			const fresh = getConflict(conflict.id) ?? conflict;
+			fresh.fight = { ...fight, fighters, status: "running", combat: combat?.id ?? "" };
+			await save(fresh);
+			const names = (list) => list.map((uuid) => actorOf(uuid)?.name).filter(Boolean).join(", ");
+			const lines = [{ text: t(`spycraft.conflictScenes.fightBegins.${fight.kind}`, { predator: names(fighters.predator), prey: names(fighters.prey) }) }];
+			if (FIGHTS[fight.kind].ambush) lines.push({ text: t("spycraft.conflictScenes.confrontAmbush", { name: names(fighters.prey) }) });
+			lines.push({ text: t(combat ? "spycraft.conflictScenes.fightCombat" : "spycraft.conflictScenes.fightByHand") });
+			await postConflictCard(fresh, { title: t(`spycraft.conflict.advantages.${fight.kind}`), lines });
+			return null;
+		}
+	},
+
+	/**
+	 * A fight's end decides the conflict (p380, p387): from its combat's end, or the GC's word. Whether each role's
+	 * fighters are all out says who won it.
+	 */
+	settleFight: {
+		gm: true,
+		async run(conflict, { predatorOut = false, preyOut = false, read = false }) {
+			const fight = conflict.fight;
+			if (conflict.status !== "active" || !["pending", "running"].includes(fight?.status)) return null;
+			// "As it stands" reads the fighters where they are now.
+			const standing = read && fight.fighters ? fightStanding(fight.fighters, game.combats.get(fight.combat) ?? null) : { predatorOut: Boolean(predatorOut), preyOut: Boolean(preyOut) };
+			const outcome = fightOutcome(fight.kind, standing);
+			conflict.fight = { ...fight, status: "over", outcome };
+			conflict.lead += outcome.lead;
+			const ending = outcome.winner ? { winner: sideOf(conflict, outcome.winner), reason: "spycraft.conflictScenes.fightDecides" } : leadEnding(conflict);
+			if (ending) markEnded(conflict, ending.winner);
+			await save(conflict);
+			const key = outcome.winner ? `${fight.kind}.${outcome.winner}` : `${fight.kind}.none`;
+			const lines = [{ text: t(`spycraft.conflictScenes.fightOver.${key}`, { lead: conflict.lead }) }];
+			await postConflictCard(conflict, { title: t(`spycraft.conflict.advantages.${fight.kind}`), lines });
+			if (outcome.dice) await earmarkDice(conflict, "spycraft.conflictScenes.fromShowdown");
+			if (ending) await postEnding(conflict, ending);
+			return null;
+		}
+	},
+
+	/**
+	 * Settle a Free Time's late return (p379): a failed Bluff unmasks the infiltrator, so the Prey wins the
+	 * infiltration and gains dice as many as its Lead for the Predator alone. Either way the Free Time is spent.
+	 */
+	lateReturn: {
+		gm: true,
+		create: true,
+		async run(_conflict, { effect: effectId, failed }) {
+			const effect = intelEffects().find((entry) => entry.id === effectId && entry.kind === "freeTime");
+			if (!effect) return null;
+			await removeIntel("effects", effect.id);
+			const who = effect.labels?.by ?? "";
+			if (!failed) {
+				await postNote(null, t("spycraft.conflictScenes.backInTime", { name: who }), { mode: "public" });
+				return null;
+			}
+			const conflict = effect.conflictId ? getConflict(effect.conflictId) : null;
+			await postNote(null, t("spycraft.conflictScenes.lateUnmasked", { name: who, organization: effect.labels?.organization ?? "" }), { mode: "public" });
+			// An infiltration already over can't be won again, and its final Lead gives the Prey nothing (p379).
+			if (conflict?.status !== "active") return null;
+			await finish(conflict, sideOf(conflict, "prey"), "spycraft.conflictScenes.unmasked");
+			await earmarkDice(getConflict(conflict.id) ?? conflict, "spycraft.conflictScenes.fromFreeTime");
+			return null;
 		}
 	},
 
@@ -2393,10 +2683,16 @@ const chaseSideVehicles = (conflict) => SIDES.map((side) => actorOf(conflict.sid
  * @returns {Actor[]}
  */
 export function chaseVehicles(combat) {
-	return Object.values(getSetting(SETTINGS.conflicts) ?? {})
-		.filter((conflict) => conflict.type === "chase" && conflict.status === "active" && conflict.combat === combat.id)
-		.flatMap(chaseSideVehicles);
+	return chasesIn(combat).flatMap(chaseSideVehicles);
 }
+
+/**
+ * The active chases run alongside a combat.
+ * @param {Combat} combat
+ * @returns {object[]}
+ */
+const chasesIn = (combat) => Object.values(getSetting(SETTINGS.conflicts) ?? {})
+	.filter((conflict) => conflict.type === "chase" && conflict.status === "active" && conflict.combat === combat.id);
 
 /**
  * Who holds a side's Smash Defense: its vehicle, or its roller on foot (p367).
@@ -2448,11 +2744,12 @@ function sideMembers(side) {
 
 /**
  * How far an attack between two sides of an active chase reaches (p367): the Lead in feet, by Table 6.2's shortest
- * distance a point, with the target pilot's Smash points added to the Lead.
+ * distance a point, with the target pilot's Smash points added to the Lead. With them, what each side's Attack and
+ * Defense Advantages give the attack (p369).
  * @param {Actor} attacker
  * @param {Actor} target
- * @returns {{feet: number, lead: number, smash: number, per: number, room: string}|null} Null when they aren't on
- *   opposite sides.
+ * @returns {{feet: number, lead: number, smash: number, per: number, room: string, edge: object}|null} Null when they
+ *   aren't on opposite sides.
  */
 export function chaseRange(attacker, target) {
 	if (!attacker || !target) return null;
@@ -2461,11 +2758,88 @@ export function chaseRange(attacker, target) {
 		const [a, b] = SIDES.map((side) => sideMembers(conflict.sides[side]));
 		const targetSide = a.has(attacker.uuid) && b.has(target.uuid) ? SIDES[1] : b.has(attacker.uuid) && a.has(target.uuid) ? SIDES[0] : null;
 		if (!targetSide) continue;
-		const per = chaseDistance(SIDES.map((side) => conflict.sides[side].stats?.chaseClass)).feet;
+		const per = perLeadOf(conflict);
 		const smash = conflict.setup?.smash?.side === targetSide ? conflict.setup.smash.points : 0;
-		return { feet: chaseRangeFeet({ lead: conflict.lead, perLead: per, smash }), lead: Math.max(0, conflict.lead), smash, per, room: conflict.setup?.room ?? "open" };
+		const edge = edgeBetween(conflict.sides[otherSide(targetSide)].edge, conflict.sides[targetSide].edge);
+		return { feet: chaseRangeFeet({ lead: conflict.lead, perLead: per, smash }), lead: Math.max(0, conflict.lead), smash, per, room: conflict.setup?.room ?? "open", edge };
 	}
 	return null;
+}
+
+/**
+ * Those in a chase run alongside a combat who drive, pilot or run, and so have 1 half action in its Step 4 (p367): each
+ * side's driver, or on foot its characters. Passengers act as standard.
+ * @param {Combat|null} combat
+ * @returns {Set<string>} UUIDs.
+ */
+export function chaseOperators(combat) {
+	const operators = new Set();
+	if (!combat) return operators;
+	for (const conflict of chasesIn(combat)) {
+		for (const key of SIDES) {
+			const side = conflict.sides[key];
+			const vehicle = actorOf(side.vehicle);
+			if (vehicle) {
+				if (vehicle.system.driver) operators.add(vehicle.system.driver);
+			} else for (const uuid of side.actors ?? []) if (actorOf(uuid)?.system?.isCharacter) operators.add(uuid);
+		}
+	}
+	return operators;
+}
+
+/**
+ * Whether a chase side flies a powered air vehicle, the only kind to gain Smash (p367).
+ * @param {object} side
+ * @returns {boolean}
+ */
+const flies = (side) => AIR_VEHICLES.includes(actorOf(side?.vehicle)?.system?.vehicleType);
+
+/**
+ * Table 6.2's feet a Lead point for a chase.
+ * @param {object} conflict
+ * @returns {number}
+ */
+const perLeadOf = (conflict) => chaseDistance(SIDES.map((side) => conflict.sides[side].stats?.chaseClass)).feet;
+
+/**
+ * Smash from the sides' altitudes (p367), set on the chase, when the GC changes one.
+ * @param {object} conflict
+ */
+function smashFromAltitude(conflict) {
+	const altitude = conflict.setup.altitude ?? {};
+	// Until both altitudes are known they say nothing, so Smash set by hand or earned in play stays.
+	if (!SIDES.every((side) => Number.isFinite(altitude[side]))) return;
+	conflict.setup.smash = altitudeSmash({
+		altitude, powered: Object.fromEntries(SIDES.map((side) => [side, flies(conflict.sides[side])])), per: perLeadOf(conflict)
+	});
+}
+
+/**
+ * What a conflict type does after the GC changes a value in the tracker, by type.
+ * @type {Record<string, (conflict: object, path: string, value: unknown) => void>}
+ */
+const PATCH_RULES = {
+	chase(conflict, path, value) {
+		// Only a powered aircraft gains Smash (p367), and altitude decides who holds it, and how much.
+		if (path === "setup.smash.side" && value && !flies(conflict.sides[value])) {
+			conflict.setup.smash = { side: null, points: 0 };
+			warn("spycraft.conflictScenes.smashNeedsAircraft");
+		}
+		if (/^setup\.altitude\.[ab]$/.test(path)) {
+			foundry.utils.setProperty(conflict, path, value === "" || value == null || !Number.isFinite(Number(value)) ? null : Number(value));
+			smashFromAltitude(conflict);
+		}
+	}
+};
+
+/**
+ * Keep the altitudes in step with Smash changed in play (p367): the holder climbs or dives with each point.
+ * @param {object} conflict
+ * @param {{side: string|null, points: number}} before
+ */
+function altitudeWithSmash(conflict, before) {
+	if (conflict.type !== "chase" || !conflict.setup.altitude) return;
+	conflict.setup.altitude = altitudeAfter(conflict.setup.altitude, before, conflict.setup.smash, perLeadOf(conflict));
 }
 
 // ---------- Alongside combat ----------

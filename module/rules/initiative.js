@@ -313,20 +313,22 @@ export const ACTION_HALVES = Object.freeze({ free: 0, half: 1, full: 2, round: 2
 /**
  * What a character may do this round (p325, p342–344, p360): 1 full action
  * or 2 half actions, 1 more half action after a Press, none while reeling
- * (it costs the next 2), and only 1 half action while nauseated. In a
- * surprise round a character takes a single action: a free, half or full
+ * (it costs the next 2), and only 1 half action while nauseated, or while
+ * driving, piloting or running in a chase run alongside the fight (p367). In
+ * a surprise round a character takes a single action: a free, half or full
  * one, which can't be split.
  * @param {object} [input]
  * @param {boolean} [input.pressed=false]
  * @param {boolean} [input.reeling=false]
  * @param {boolean} [input.nauseated=false]
  * @param {boolean} [input.surprise=false]
+ * @param {boolean} [input.chasing=false] A chase participant operating a vehicle or on foot (p367).
  * @returns {{halves: number, oneAction: boolean}}
  */
-export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false } = {}) {
+export function actionBudget({ pressed = false, reeling = false, nauseated = false, surprise = false, chasing = false } = {}) {
 	let halves = 2 + (pressed ? 1 : 0);
 	if (reeling) halves = Math.max(0, halves - 2);
-	if (nauseated) halves = Math.min(1, halves);
+	if (nauseated || chasing) halves = Math.min(1, halves);
 	return { halves, oneAction: surprise };
 }
 

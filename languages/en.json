@@ -1949,6 +1949,7 @@
         "bruiseSpared": "no subdual when DR stops {value}",
         "swimLighter": "load {value} lbs. lighter for Athletics/Swim",
         "afloat": "no Athletics checks to stay afloat",
+        "aircraftTieCon": "Con modifier added to a tied opposed Maneuver check piloting an aircraft",
         "addFireModes": "fire modes {value}",
         "extraRail": "+{value} rail location",
         "extraOptics": "+{value} optics location",
@@ -4649,7 +4650,8 @@
         "coupDeGrace": "death",
         "fatal": "−9 wounds",
         "featCondition": "the condition",
-        "strain": "the strain"
+        "strain": "the strain",
+        "converted": "the conversion"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -4981,7 +4983,12 @@
         "passPause": "The conflict is paused. Pass the round.",
         "waitingNext": "Outside actions happen now. Waiting for the GC to start the next round.",
         "useGroup": "Run this step for every pair with the group's buttons.",
-        "ended": "{text}"
+        "ended": "{text}",
+        "heldConvert": "The seduction waits for the next Convert.",
+        "heldRomance": "The seduction waits for the next mission the Romance is active.",
+        "startFight": "Start the fight.",
+        "settleFight": "Settle the fight once it's over.",
+        "waitingFight": "Waiting for the fight."
       },
       "hand": {
         "title": "Your hand: {name}",
@@ -5055,7 +5062,8 @@
         "advantages": "choosing Advantages",
         "prompts": "checks the Advantages call for",
         "outside": "outside actions",
-        "paused": "paused"
+        "paused": "paused",
+        "held": "Waiting"
       },
       "sideName": "{name} ({role})",
       "gcSide": "Game Control",
@@ -5263,7 +5271,17 @@
         "backDoor": "Back door installed at Lead {lead}.",
         "priorBackDoor": "A back door from an earlier hack, at Lead {lead}.",
         "silhouettes": "The defender has {count} silhouette(s) of {name} from earlier this mission.",
-        "paused": "Paused for {rounds} more round(s)."
+        "paused": "Paused for {rounds} more round(s).",
+        "attackEdge": "{name}: +{bonus} with attacks on the other participants, +{threat} threat range.",
+        "defenseEdge": "{name}: +{bonus} Defense against the other participants, +{error} error range for their attacks.",
+        "lasting": {
+          "convert": "Convert rounds left: {left}.",
+          "romance": "A round each mission the Romance is active."
+        },
+        "fight": {
+          "showdown": "A Showdown is under way.",
+          "confront": "A Confront is under way."
+        }
       },
       "modifiers": {
         "strategy": "Strategy",
@@ -5342,7 +5360,9 @@
         "image": "Image",
         "sites": "Sites",
         "tools": "Tools",
-        "computerItem": "Computer"
+        "computerItem": "Computer",
+        "altitude": "Altitude (ft.): {name}",
+        "altitudeHint": "A powered aircraft 200 ft. or more above the other side holds Smash, a point for each Lead point's distance."
       },
       "room": {
         "open": "Open",
@@ -5774,7 +5794,13 @@
       "turnedOut": "{name} was turned by a Conspiracy this mission and stays out of the chase.",
       "noneToTurn": "{name} has no standard characters left to turn.",
       "turnHint": "Pick up to {count} of {organization}'s standard characters or squads of minions. Each becomes neutral toward the Predator's agents, and sits out the organization's fights and chases this mission.",
-      "turnTooMany": "Pick no more than {count}."
+      "turnTooMany": "Pick no more than {count}.",
+      "startFight": "Start the fight",
+      "fightRead": "As it stands",
+      "fightReadHint": "Decide the fight from the fighters as they are now: down, captured or dead.",
+      "fightPredator": "The Predator won the fight",
+      "fightPrey": "The Prey won the fight",
+      "fightNone": "Neither won"
     },
     "intel": {
       "appTitle": "Intel",
@@ -5849,7 +5875,9 @@
         "conspiracy": "{by} turned {targets} of {organization}'s standard characters or squads: neutral to both, and out of its fights.",
         "control": "{by} owns {system} and may use its core commands at will, until it's hacked back.",
         "barred": "{against} can't try another {conflict} against {target} this mission, since {by} held out.",
-        "conspiracyTurned": "{by} turned {names} of {organization}: neutral toward them, and out of the organization's fights and chases."
+        "conspiracyTurned": "{by} turned {names} of {organization}: neutral toward them, and out of the organization's fights and chases.",
+        "cracked": "{by} cracked {against}: a later interrogation between them this mission starts 2 lower.",
+        "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free."
       },
       "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization."
     },

@@ -267,7 +267,9 @@ describe("conflict", () => {
 
 	it("a chase keeps its Smash and Maneuvering Room", async () => {
 		const agent = await makeActor("agent");
-		const conflict = await start("chase", flat(100, "Interceptors"), side(agent));
+		// Only a powered aircraft's pilot gains Smash (p367): the Interceptors fly a helicopter, rolling flat.
+		const helicopter = await makeActor("vehicle", { name: "Smoke interceptor", system: { vehicleType: "rotaryWing" } });
+		const conflict = await start("chase", { actors: [helicopter.uuid], bonus: 100, label: "Interceptors" }, side(agent));
 		const app = await tracker(conflict.id);
 		expectClean(app.element, "the chase tracker");
 		// The GC gives the Predator Smash from the setup fields.

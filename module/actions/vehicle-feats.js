@@ -1,5 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
+import { beingPlayed } from "../rules/conflict-play.js";
 import { otherSide, roleOf } from "../rules/conflicts.js";
 import {
 	FAMILIAR_ACTIONS, FAMILIAR_FLAG, SOUPED_FLAG, SOUP_STATS, crewEffects, drivingFacts, familiarize, soupCounts, soupProblems, soupTotal
@@ -106,7 +107,7 @@ export function conflictSideOf(actor, type = null) {
 	if (!uuid) return null;
 	let best = null;
 	for (const conflict of Object.values(safeSetting(SETTINGS.conflicts, {}) ?? {})) {
-		if (conflict?.status !== "active" || (type && conflict.type !== type)) continue;
+		if (!beingPlayed(conflict) || (type && conflict.type !== type)) continue;
 		for (const [side, entry] of Object.entries(conflict.sides ?? {})) {
 			const roller = entry?.roller === uuid;
 			if (!roller && !(entry?.actors ?? []).includes(uuid)) continue;

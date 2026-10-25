@@ -167,7 +167,22 @@ for the readings and simplifications.
     mission (p379).
   - Control: a hacker who wins owns the system and its core commands until it's hacked back (p376).
   - A Prey who holds out bars trying again this mission: the brainwasher and their group from that
-    Prey (p372), the hacker from that system (p376), the infiltrator from that organization (p381).
+    Prey (p372), the hacker from that system (p376), the infiltrator from that organization (p381),
+    the interrogator or seducer from that Prey (p384, p390).
+  - An interrogator who cracks the Prey starts a later interrogation of them 2 lower, at least 1 (p384).
+  - Converted: an infiltrator a Convert's seduction won over serves the organization until the
+    mission ends, with a Will save against its Impress bonus at each scene's end (p379).
+
+## Played out beyond the round (M50)
+
+- Chase Attack and Defense count in combat against the other participants for 1 full round (p369).
+- A brainwashing Crisis save failed snaps: 1d3 temporary Wis and Cha (p372).
+- Convert and Romance are seductions that play only the rounds given to them (p60, p379).
+- Showdown and Confront are fights whose end decides the conflict (p380, p387).
+- Raid, a lost Showdown and a failed late return give the Prey dice as many as the Lead, for a
+  Surprise Chase, Surprise Combat or Wanted event on the Predator (p379–380).
+- Smash comes from altitude: a powered aircraft 200 ft. above holds a point for each Lead point's
+  distance (p367). In Step 4, drivers, pilots and runners take 1 half action (p367).
 
 ## Core commands (p376)
 

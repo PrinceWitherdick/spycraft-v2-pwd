@@ -261,7 +261,8 @@ describe("a Prey's win bars trying again this mission", () => {
 		expect(conflictBar("hacking", "prey", parties)).toMatchObject({ conflict: "hacking", system: "Item.server", against: parties.predator });
 		expect(conflictBar("infiltration", "prey", parties)).toMatchObject({ conflict: "infiltration", organization: "Actor.org" });
 		expect(conflictBar("hacking", "predator", parties)).toBeNull();
-		expect(conflictBar("seduction", "prey", parties)).toBeNull();
+		expect(conflictBar("manhunt", "prey", parties)).toBeNull();
+		expect(conflictBar("chase", "prey", parties)).toBeNull();
 		expect(conflictBar("infiltration", "prey", { ...parties, organization: "" })).toBeNull();
 	});
 

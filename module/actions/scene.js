@@ -231,6 +231,9 @@ export async function endScene() {
 	// A Debt's collectors harass the agent at each scene's end (p57), and the Intel Phase is over once a scene is (p219).
 	const { endSceneSubplots } = await import("./subplot-play.js");
 	await endSceneSubplots();
+	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
+	const { endSceneConverted } = await import("./conflict-scenes.js");
+	await endSceneConverted();
 	const { setIntelPhase } = await import("./mission.js");
 	await setIntelPhase(false);
 	// Rage, fixation and fear end with the scene (p343–344).
