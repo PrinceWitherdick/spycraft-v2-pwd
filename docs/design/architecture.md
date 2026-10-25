@@ -2464,7 +2464,8 @@ villains; the use isn't spent when it's refused.
 **Readings of the book to know about:**
 - Volcanic eruption's moderate and major rows run together in print: the moderate bomb is read as 3 dice, and the
   major row's sight change and deafening save are left to the GC.
-- Under Review can only start at the Intel Phase; the system doesn't know when that is, so the dialog says so.
+- Under Review can only start in the Intel Phase (the ledger's `intelPhase`, M47); the system can't tell its
+  start from the rest of it, so the dialog says so.
 - A bystander is a character whose token is neutral. Only the players' agents trip sensors; traps act only when a
   sensor or the GC sets them off (p439).
 - "Computers/Access System" isn't a check in the table, so any Computers error triggers Marked for Death.
@@ -3533,6 +3534,151 @@ counted by `recordAttack`. `roundEndReset` keeps `movedLast` as `lastMove.last` 
   `foundry.applications.instances` only after that render has read its data, so a change arriving in between was
   lost. A player's Intel window could show nothing they'd learned.
 
+## Talking across lines (M48)
+
+**Rules.** `module/rules/talk.js` is pure:
+- `REGIONS`, `regionKey` and `speakersShare` decide whether two characters can talk: a shared Cultures focus (an
+  NPC's `region` counts as one), or under the Linguistics rule a shared language when both record some.
+- `communicationTime` and `communicationResult` read Table 2.27.
+- `innuendoReadings`, `keptInnuendo` and `keptOutcome` cover Innuendo.
+- `mediationSide`, `mediationMinutes`, `mediationDc` and `mediationResult` cover Mediation.
+- `sportsShift` and `sportsInjury` cover Sports.
+- `LINGUISTICS`, `languagesInForce`, `linguisticsResult` and `linguisticsRefusal` cover Linguistics. The Linguistics
+  Table is also a DC table (`DC_TABLES.linguistics`).
+
+**Play.** `module/actions/talk.js` registers check situations, Apply kinds and card controls:
+- Mediation's situation asks for the two sides (`chooseMany` over the scene's NPC tokens). It keeps
+  `state.mediation = {minutes, sides}`, each side with its roller or crowd row. The GM's card buttons roll each side,
+  `rollQuickCheck` for a team and a plain d20 for a crowd, and keep the results in the message flag `mediationSides`.
+  Once both have rolled, `mediationDc` sets the card's DC.
+- A Language-tagged card aimed at someone `needsCommunication` names offers its owner a Communication check. That
+  targets the listener and opens the roll. Communication's situation fills in Table 2.27's picks (the listener's region
+  first) unless the dialog's table was used. A critical-success card this scene against the same target is a rhythm
+  (`inRhythm`), read back with `sceneCards`. The roll dialog's Language box (`check-tags.js`) asks `needsCommunication`
+  too.
+- Sports cards carry an Apply (`noDc`, so an opposed game still counts). It ends earlier showings' holds this result
+  turns, asks the GC which onlookers watched, and shifts them through social's `applyShifts` as holds of kind
+  "sports".
+- Linguistics, under the `linguistics` world setting, asks the language and how common it is. It refuses one known or
+  tried before, and keeps the try at once (actor flag `languages`, by `languageKey`). The Apply sets how long it holds,
+  and a critical success adds it to `system.languages`.
+
+**Innuendo** is a group-check mode (`GROUP_MODE_RULES.innuendo`: sender, recipients, and eavesdroppers added later):
+- The Group Check window picks the message, which sets the card's `dc`, `grade` and `error`.
+- `rollSkillCheck` adds `group.error` to each taker's error range.
+- `postGroupCard` stamps `at` (world time) and `scene`, and fills `kept` from earlier exchanges this scene.
+  `participantsOf` turns a kept result into an outcome against this DC, shown as "Kept (hidden)".
+- `syncGroup` posts the GC's report once, when everyone has rolled (`reported`).
+- The GM's eavesdrop button spends 1 GC die. It offers NPCs the sender can see when walls are read.
+
+**Data.** NPCs gain `region` (one of `REGIONS`, or blank) and `languages`. Agents gain `languages`. Both sheets show
+languages only under the rule (`languagesContext`), typed on one line like Interests.
+
+## Gear in the field (M49)
+
+**Rules.** `module/rules/field-gear.js` is pure:
+- `weaponHandling` turns a weapon's "item" effects into `system.handling`: `readyTime` (1 half, 2 full),
+  `readyCount`, `firstReadyCount`, `sights`, `bipodBrace`, `tripodBrace` and `assemblyActions`. The upgrades and
+  the two mortars carry these as rules (`packs/src/upgrades`, `packs/src/weapons`), so `upgradeEffects` merges them
+  as it does Recoil and qualities.
+- `readyCost` and `readyCountChange` price readying a stowed weapon; `braceCost` a Brace with a bipod; `needsMount`
+  says a heavy machine gun must be braced; `assemblyProgress` counts a mortar's half actions.
+- `lightThrough` and `bestLight` read Table 5.14's light through low-light vision, night vision and thermal sight.
+  Map reading then applies the level with `lightFor` as before.
+- `armorConcealment` reads the Notice/Search DC column with the armor type and the armor's `under` field.
+- `medicalKind`, `liquidSkinHealing`, `acidApplication`, `GRAPPLE_GUN`, `reelActions`, `flareShot` cover p285.
+- `bruiseSpared`, `swimLoad` and `flightSuitTieBonus` cover p286–287's armor.
+
+**Data.** Weapons gain `apart` and `assemblySpent`, gear gains `optics` (goggles' upgrades), armor gains `under`
+(derived: `concealment`), and combatants gain `readied`. New effect keys: the item ones above, and the actor keys
+`bruiseSpared`, `swimLighter`, `afloat` and `aircraftTieCon`.
+
+**Play.**
+- `readiness.js`'s `chargeHandling` prices a draw from a stowed weapon by its handling. It adds the `ready` fluid
+  event, and remembers the weapon in `combatant.system.readied`. `readyForAttack` refuses an HMG that isn't braced,
+  and a mortar that's apart.
+- `combat-actions.js`'s `braceCombatant` asks about a flat surface when a drawn weapon has a bipod and the character
+  isn't prone. `beginAction` takes a `time` override for that.
+- `map-reading.js`'s `sightsOf` gathers low-light vision, goggles switched on (`power.on`) with optics, and the
+  attacking weapon's sights. `lightDefense` takes the weapon (through `defenseFor`). `lightCheck` takes `aimedAt`, so
+  thermal counts only toward a character.
+- `module/actions/field-gear.js` registers a gear play section (medical gear, acid, the grapple gun, the flare gun,
+  assembly) and a GM query for medical gear on someone the user doesn't own. It also registers a Notice/Search
+  situation that puts `state.armorSpot` on the card, and the GM-only card action `armorSpot`
+  (`armorSpotDue` and `changeCard` in `rules/check-card.js`), whose report is whispered.
+- `hits.js` skips the bruise when `target.bruiseSpared` covers the hit. `resolveRound` adds `tieBonus` to tied
+  results, which `conflict.js` sets for a flight suit's wearer piloting an aircraft in a chase. `applySwim` doesn't
+  sink an `afloat` swimmer. The DC table button starts Table 2.24's load row from `swimLoad`.
+
+## Conflict leftovers II (M50)
+
+**Rules.** `module/rules/conflict-scenes.js` is pure:
+- `chaseEdge`, `edgeLapsed` and `edgeBetween`: a chase round's Attack and Defense Advantages as a side's `edge`
+  (+4, +2 and 1 more threat or error range a pick beyond the first), for 1 full round (p369).
+- `SNAP_DAMAGE`: a failed brainwashing Crisis save's 1d3 temporary Wis and Cha (p372).
+- `convertBonus`, `startLasting`, `nextLasting`, `grantLasting`, `romanceDue` and `romanceEnding`: lasting seductions,
+  which play only the rounds given to them (p60, p379).
+- `FIGHTS`, `outOfFight` and `fightOutcome`: what a Showdown's or Confront's fight decides (p380, p387).
+- `earmarkedDice`, `EARMARKED_EVENTS`: the Prey's dice for the Predator alone (p379–380).
+- `altitudeSmash` and `altitudeAfter`: Smash from altitude, and altitude kept in step with Smash (p367).
+- `crackedLead`: a later interrogation of the same pair, 2 lower (p384).
+
+`module/rules/intel.js` adds interrogation and seduction to the bars a Prey's win sets (p384, p390), and the
+`cracked` and `converted` mission effects (`crackedEffect`, `crackedBefore`). `actionBudget` takes `chasing`: 1 half
+action for a chase's drivers, pilots and runners while it runs alongside a combat (p367).
+
+**What a conflict stores.** A chase side may hold an `edge`, and a chase's setup an `altitude` for each side.
+`fight` is a Showdown's or Confront's fight: `{kind, status: "pending"|"running"|"over", combat, fighters}`, with
+the fighters' UUIDs by role. `lasting` makes a seduction a lasting one: `{kind: "convert"|"romance", left}`, with the
+infiltration it came from (`parent`) or the Subplot it plays out (`subplot`, `granted`). A held seduction's step is
+`held`.
+
+**Play** (`module/actions/conflict.js`, and `module/actions/conflict-scenes.js` for what happens outside the tracker):
+- **Chase edge.** `advantages` sets the winner's edge, `resolve` drops it once the next opposed check is settled, and
+  `nextRound` drops it after a Pause. `chaseRange` returns it as `edge`: `attackOptions` adds the Attack bonus, the
+  attack adds its threat and error range, and `defenseFor` adds the target's Defense.
+- **Step 4.** `chaseOperators(combat)` lists each side's driver, or its characters on foot, and `combatantBudget`
+  gives them 1 half action.
+- **Altitude.** The drawer has an altitude for each side. Changing one sets Smash from `altitudeSmash`. Smash set by
+  hand on a side that doesn't fly an air vehicle is refused. Smash gained, spent or lost in play moves the holder's
+  altitude.
+- **Snap.** `resolvePrompts` hurts the roller of each side that failed a brainwashing Crisis save (`snap`).
+- **Convert.** Each Convert gives a round to the organization's seduction of the infiltrator, made the first time
+  (`convertRounds`). The organization side is flat, at `convertBonus` of the infiltrated side's Ratings. When the
+  organization wins, the infiltrator gets a `converted` effect, and `endScene` posts each such character a Will save
+  against the bonus (the `converted` save consequence, which breaks it on a success). The infiltration's end ends its
+  Convert with no winner.
+- **Romance.** The Dossier's GC button (`subplotButton` → "romance") runs `playRomance`. It records the NPC on the
+  Subplot if it has none, then the `romance` action starts the seduction (agent as Predator) or gives it one round
+  when the Subplot has been active more missions than it has had rounds. The seduction's end completes or fails the
+  Subplot (`endLasting`).
+- **Fights.** Showdown or Confront sets `fight` pending, which holds back the next round. `startFight` has the GC pick
+  a Showdown's foes (exactly 1 special NPC, from the organization's members or else the scene). A Confront's Prey
+  gets a quick ambush (`grantAmbush` in `ambush.js`). A combat is made from the fighters' tokens on the viewed scene,
+  if any. `settleFight` takes whether each role's fighters are all out: from the combat's deletion (`deleteCombat`,
+  reading defeated combatants and statuses), from "As it stands", or from the GC's buttons. A Showdown survived adds
+  2 to the Lead; lost, the Prey wins with dice. A Confront goes to the side left standing.
+- **The Prey's dice.** `postEarmarkedDice` posts a GC note through `postEventBudget` (`events.js`, flag `eventBudget`) for a Raid, a lost Showdown or a
+  failed late return. Its buttons bring a Surprise Chase, Surprise Combat or Wanted event on the Predator through
+  `promptEvent`'s `budget`, as M47's surprise dice do.
+- **Free Time.** The effect remembers its infiltration (`conflictId`). The Intel window's door button rolls Bluff
+  (deception, which carries Bribe, Disposition and Language) at its DC. The card's GC Apply (`freeTimeLate` result)
+  runs `lateReturn`, which spends the effect. On a failure the Prey wins the infiltration and gains dice.
+- **Interrogation.** A Predator's win leaves `cracked`, which `rulesLead` reads. A Prey's win leaves a bar.
+- A held seduction isn't anyone's running conflict for once-a-conflict uses (`conflictOf`, `conflictSideOf`).
+
+**Readings of the book to know about:**
+- A Showdown's foes are out when captured or killed, which is read as defeated in the combat or dead, dying,
+  unconscious, helpless, bound or surrendered. A Confront where both or neither go down goes on.
+- Smash is a point for each Lead point's distance (Table 6.2) of altitude above the other side, at least 1 once 200
+  ft. above. Every Smash change is a change of altitude, so the holder's altitude follows it.
+- A Convert's seduction pauses don't use up its rounds.
+- A Raid gives its dice and leaves the infiltration running: the Predator's escape is the GC's.
+
+**Left to the GC:** a pilot's multi-tasking with vehicle weapons (p98), the mastermind only after a transfer to the
+HQ, a Showdown's location and its squad's size, a Confront's Possessions only, a Raid's escape, a converted
+infiltrator's service, and the Romance NPC's appearance each mission.
+
 ## Complex Tasks (M12)
 
 **Rules** (pure, in `module/rules/complex-tasks.js`, p101–102):
@@ -3600,9 +3746,32 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
 **Play:**
 - *Subplots* (`module/actions/dossier.js`): the GC activates a Subplot on the Dossier (1 die, plus
   1 per level raised, which the GC pool gains, and gives back when taken back), held to 1 per agent
-  and 3 a mission; a Compulsion or Fear activates itself and isn't held. Players see only active
-  ones. The agent rolls a Challenge's check or a Will save at the Subplot's DC; the GC rolls the
-  climax. Award pays completion XP once and clears the activations and raises.
+  and 3 a mission, and only in the Intel Phase, as raises are; a Compulsion or Fear activates itself
+  and isn't held. Players see only active ones. The Dossier's button (`subplotButton`) rolls a
+  Challenge's check or a Will save at the Subplot's DC, charges a Discredited fall, and for the GC
+  rolls the climax, sends a Debt's collectors or makes the nemesis. Award pays completion XP once
+  and clears the activations, raises and immunity.
+- *Subplots in play* (`module/actions/subplot-play.js`, M47):
+  - A Compulsion's or Fear's save card names the Subplot (`subplotSave`). The active GC's client
+    moves `system.progress` by the difference the card makes now, as Challenge cards do, one card at
+    a time per Subplot. It keeps each card's count and immunity in `challengeCards`. The first card
+    of a mission activates the Subplot for the GC's die. The save's consequence (`subplot`) is the
+    card's Apply: frightened or terrified for Fear, a status-less timed effect for a Compulsion
+    (flag `subplot`).
+  - End scene deals each active Debt's 2d4 stress. Its collectors and the nemesis are world actors
+    made from the npcs compendium's samples at their Tier, in a "Subplots" folder, flagged with the
+    Subplot. A nemesis' UUID stays on the Subplot (`system.npc`).
+  - Activation posts Wanted's free event (`postEventPrompt` in `events.js`) or a surprise-dice note
+    (`postEventBudget`, flag `eventBudget`, the dice left). Its buttons call `promptEvent` with a `budget`, which
+    caps the dice and makes the event free.
+  - `missionTotals` works out each agent's reward first, then the Subplots the Award completes
+    (`projectedCompletions`: an active Debt covered by cash on hand, an active charged Discredited
+    back to its target counting the reward), so the ledger's XP counts them before the Award marks
+    them.
+- *The Intel Phase* (`intelPhase` on the ledger, `inIntelPhase()` in `campaign.js`): New Mission
+  sets it, End scene clears it, and the GC dice panel's box sets it either way (`setIntelPhase`). It
+  gates qualities added for dice, Under Review, and Subplot activations and raises. Outside it, the
+  gear picks panel says gear comes by Request check and a player's cakewalk picks are locked.
 - *Contacts* (`module/actions/contacts.js`): **Call** on a consultant or specialist makes the
   Networking/Contact check with Table 2.35's DC and error range; the card says how long the word
   took to put out. Once the result stands, the roller settles it from the card: success rolls the
@@ -3628,6 +3797,16 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
 - Every Interest applied to a check counts as one of the session's bonuses.
 - An Impending Doom's climax comes on a 1d20 of twice the missions it's been active, or less,
   counting the current one, as the book's example has a second appearance end on 1–4.
+- Compulsion's and Fear's Will saves may threaten (20) and err (1), against p349's rule that saves
+  can't: the Subplot names their critical success and failure, so its own rule stands. A critical
+  success counts as one of the 10 saves as well as making the character immune.
+- "Compulsion's forced time" is at least the DC less the result, in rounds or minutes, 1 at least.
+- A Debt's and a Discredited Subplot's completion is checked at the Award, for active ones only, as
+  p55's completion is. Discredited counts the mission's own Reputation or Net Worth.
+- A Nemesis' and an Impending Doom's surprise dice are set aside on their note rather than added to
+  the GC's pool, since only Surprise Chases and Combats may spend them (p57, p60).
+- Debt's owed amount and Discredited's Net Worth steps scale with historical money, as the other
+  Net Worth sums do.
 - A consultant is an NPC helping the agent: the agent's action dice don't boost him and his
   threats aren't activated.
 

@@ -1026,71 +1026,157 @@ page before encoding it.
   one is in reach, a fixated character's move toward their focus, and invisibility lost to cover or a disturbed
   surface.
 
-### M47: Subplots in play
-- Compulsion and Fear (p56–57): a passed Will save counts toward the 10 needed, a critical success makes the character
-  immune for the mission, and a failed Fear save frightens (a critical failure terrifies). Compulsion's forced rounds
-  or minutes apply.
-- Debt (p57): 2d4 stress at each scene's end, 2 Tier II thugs (the GC may add up to 4 dice for more or a higher Tier),
-  and completion checked at Award against cash on hand.
-- Discredited (p57) charges its Reputation or Net Worth drop when gained, and completes when its condition is met.
-- Wanted (p61) brings a Wanted event each mission. Nemesis and Impending Doom (p57–60) give the GC their surprise dice
-  and an NPC at the named Tier.
-- An Intel Phase flag on the mission, so the rules that apply only then can be gated or reminded: adding qualities for
-  dice (p400), Under Review, cakewalk and gear picks.
-- Romance (p60) waits for M50: it needs a lasting seduction in `conflict.js`.
+### M47: Subplots in play (built; smoke-tested in Foundry)
+- Compulsion and Fear (p56–57), in `module/actions/subplot-play.js`:
+  - The Dossier rolls the Will save at 10 + the Threat Level. The first save of a mission means the focus turned up,
+    so it activates the Subplot for the GC's die, outside the activation limits.
+  - Each passed save counts toward the 10 needed. A critical success counts too and makes the character immune
+    until the mission ends, so no more saves are rolled.
+  - The card's Apply frightens on a failed Fear save, or terrifies on a critical failure. A failed Compulsion save
+    gives an effect for the rounds the save missed by (minutes on a critical failure). It says the character acts
+    only for the focus, at twice the time, and Foundry ends it.
+  - These saves threaten on a 20 and err on a 1, though saves otherwise can't (p349): the Subplot names their
+    critical results.
+- Debt (p57): an active Debt deals 2d4 stress at each scene's end. The GC's "Send the collectors" makes 2 Tier II
+  thugs from the sample thug beside the agent, 1 more or 1 Tier higher a die (5 thugs, Tier IV, 4 dice at most). The
+  Award completes it when the cash on hand covers career level × $50,000 (scaled by historical money).
+- Discredited (p57): choosing it on the Subplot's sheet, or its Dossier button, asks for the fall: at least 10
+  Reputation or $500,000 of Net Worth in $50,000 steps. That's charged at once, with the standing before it as the
+  target. The Award completes it once the standing is back, this mission's reward included.
+- Activating Wanted (p61) posts the GC a free Wanted event aimed at the agent. Activating a Nemesis or Impending Doom
+  (p57, p60) posts its surprise dice, 1 and 1 a mission since the first. Only that note's Surprise Chase and Surprise
+  Combat buttons spend them, and those events cost the pool nothing.
+- The GC's "The nemesis" makes him from a sample special NPC at Tier III, a Tier higher every 3 missions active, and
+  brings the same NPC up to his Tier later.
+- The Intel Phase (p219, p400) is a flag on the mission ledger:
+  - New Mission starts it, and the first End scene ends it. The GC dice panel has a box for it.
+  - Only during it may the GC add qualities for dice (p400), bring Under Review (p406), or activate or raise Subplots
+    (p55). Lowering a raise and a Compulsion's or Fear's own activation come at any time.
+  - After it, the gear picks say gear comes by Request check, and a player's cakewalk picks are locked (the GC can
+    still change them).
+- Left to the GC: when collectors arrive and their weapons, a nemesis built as a full special character, whether a
+  nemesis' death completes the Subplot, an Impending Doom's contagion or deadline, and Discredited for an agent made
+  in the builder (charged from the Dossier afterwards).
+- Romance (p60) came in M50, as a lasting seduction.
 
-### M48: What skill checks do V — talking across lines
-- Mediation (p147): each side rolls one team Resist Manipulate check at its higher bonus, a crowd at its Personnel
-  Rating, and the mediator must beat both. A threat halves the time, a critical success quarters it.
-- Innuendo (p160) as a group card: sender and recipients roll against one DC. A recipient who succeeds understands, or
-  only knows there was a message if the sender failed. The GC may spend dice for an NPC in sight to roll. A threat
-  lasts a minute against the same character, a critical success the scene.
-- Communication (p125) is offered when the listener shares none of the speaker's Cultures focuses (NPCs gain a
-  region). A threat makes the message one grade simpler; a critical success ends checks with those people for the
-  scene.
-- A Sports threat (p119) moves each onlooker one disposition grade toward the player's side for the scene, or until a
-  Sports check fails.
-- Optional, behind a world setting: Linguistics (p126). Agents know Int bonus + 1 languages; success gets by in one
-  for the scene, a threat for the mission, a critical success for good; an error garbles speech for the scene, a
-  critical failure for the mission.
+### M48: What skill checks do V — talking across lines (built; smoke-tested in Foundry)
+- Mediation (p147): rolling it asks for the two sides from the NPCs on the scene. A side under 10 people makes one
+  team Resist Manipulate check at its best member's bonus; a side of 10 or more is a crowd at its Personnel Rating
+  (Table 2.7). The GC rolls each side from the card, and the higher result (+1 to a side with the higher bonus) becomes
+  the DC, so the mediator must beat both. The talks take 15 minutes, or a crowd's bonus in hours. The Apply halves
+  that for a threat and quarters it for a critical success, and reports the joint action, informers and bars.
+- Innuendo (p160–161) is a new kind of group check: the lead sends, the others receive, and all roll Sense
+  Motive/Innuendo against Table 2.42's DC and error range for the message picked. Once everyone has rolled, the GC alone
+  is told who understood, who only noticed (the sender failed), who missed it, and how a garbled message came out. The
+  GC may spend 1 action die to add an NPC (in the sender's sight, when walls are read) who understands on a success.
+  A threat keeps its result for the next minute with the same people, a critical success for the scene: the new card
+  shows it kept, and that taker doesn't roll.
+- Communication (p125–126): NPCs gain a home region, which counts as a Cultures focus. A Language-tagged check aimed at
+  someone sharing none of the roller's focuses ticks the dialog's Language box and offers a Communication check from
+  its card. That check reads Table 2.27 from the message and the listener's region. A threat makes it one grade
+  quicker; a critical success finds a rhythm, so no more checks with that listener this scene.
+- Sports (p119): a threat moves each onlooker the GC ticks one grade toward the player and their team, until the scene
+  ends or a Sports check fails; an error one grade away, until one succeeds. A critical failure injures for 1d8 per die
+  spent on it (4d8 at most).
+- Optional, behind the Linguistics world setting (p126): agents and NPCs record languages; an agent starts with Int
+  bonus + 1. A Linguistics check, once per language, reads the Linguistics Table. A success gets by for the scene, a
+  threat for the mission, and a critical success learns it for good. An error garbles the character's speech in it for
+  the scene, a critical failure for the mission. With the rule on, characters who both record languages share a
+  tongue only through a matching language.
+- Left to the GC: wording garbled messages, whether a request involves a crime, monologue lengths, and which onlookers
+  watched a game.
 
-### M49: Gear in the field
-- Holsters, slings, sheaths, the concealment case and custom grip change ready time and Initiative Count, through
-  M29's readiness (p320–322).
-- Night-vision goggles and NV or thermal sights give low-light vision to map reading (p230, p321–323).
-- Concealed armor (p229) can be spotted: its Notice DC, "D", "obvious" and clothing layers, and the holster and sheath
-  +1/+2/+4 DCs.
-- Medical shots (p235): atropine stabilizes, blood expander stops bleeding, liquid skin heals vitality. An acid
-  application makes a damage card.
-- Armor rules (p236): the flotation vest, red man suit and military flight suit's tie-break.
-- The grapple gun's attack against DC 20, and a flare as a map light (p235).
-- Bipod and tripod bracing, mount-only machine guns and mortar assembly (p272–277) touch `attack.js`, so they may
-  wait for M44.
+### M49: Gear in the field (built)
+The audit's page numbers for this milestone were Table pages; the rules are on p227, p279 and p285–321 (PDF).
+- Readying a weapon (p318–321), as rule data on the upgrades (`readyTime`, `readyCount`, `firstReadyCount`):
+  - a holdout holster or sheath, or a concealment case, takes a full action, which is never the free Incidental draw;
+  - a concealed holster or sheath costs 2 Initiative Count each draw;
+  - a tactical sling (+4) or custom grip or handle (+2) adds to the count the first time it's readied each combat,
+    which the combatant's `readied` set remembers. The custom handle's +1 to resist a Disarm is a rule too.
+- Holster and sheath Notice/Search DC increases (+1, +2, +4) are asked-for modifiers to Sleight of Hand/Stash Item.
+- Seeing in the dark (module/rules/field-gear.js `lightThrough`), for map reading's light penalties:
+  - night vision sights and goggles negate faint light only; they shut down in twilight (dim) and need some light (p319);
+  - thermal sights and goggles negate all darkness against characters, so a Vision check gets it only when it's aimed
+    at one (p321);
+  - a weapon's sight counts for its own attacks. Goggles count while switched on, with the optics ticked on their
+    sheet (night vision, telescopic, thermal; p279).
+- Armor under clothes (p227): worn armor records what's over it (clothing, an overcoat). Partial armor needs clothing,
+  moderate an overcoat, full can't hide; "D" is disguised, "obvious" and "as clothing" can't be hidden. A Notice or
+  Search check aimed at a wearer of hidden or disguised armor gives the GC a button that compares it with each DC and
+  whispers the result.
+- The gear sheet's "In play" part (module/actions/field-gear.js):
+  - atropine stabilizes the dying, a blood expander stops bleeding, a liquid skin patch heals 1d6 vitality (1d4 after
+    the first that scene on that character); each takes 1 half action, on the target or the owner (p285);
+  - acid makes a damage card, 1d6 a Power Rating, AP twice that;
+  - the grapple gun fires (1 full action, 1d20 + base attack + Dex + Size against DC 20), reels in over 2 full actions
+    (1 for the winch), and the winch hauls 25 ft. a round;
+  - the flare gun spends a shot; at night it lights a 250 ft. square as daylight for 10 rounds where it's aimed, and it
+    always signals at DC 20 by day or 15 at night.
+- Armor (p286–287), as rule data: a red man suit spares the 1 subdual DR leaves against melee and unarmed attacks, as a
+  crash rescue suit does against fire and heat; a flotation vest keeps its wearer from sinking on a failed Swim and
+  starts Table 2.24's load row 50 lbs. lighter; a military flight suit adds its wearer's Con modifier to a tied chase
+  Maneuver check while piloting an aircraft.
+- Heavy weapons: a bipod makes Brace free while prone or on a flat surface (p318); a heavy machine gun fires only
+  braced on its tripod or installed in a vehicle (p313); the L-16A2 and M224 mortars are taken apart and assembled a
+  half action at a time (10 and 6), and can't fire apart (p317).
+- Left to the GC: the tactical holster's −4 to take the weapon without consent, the concealment case found only on a
+  critical success, swapping a day/night sight's eyepieces, a thermal sight blocked by 2 in. of cover, the flare's
+  light by day, and the antibiotic, antivenin and stimulant shots.
 
-### M50: Conflict leftovers II (after M44)
-- Chase Attack and Defense Advantages (p369) give their +4 against chase participants in combat.
-- Brainwashing's Crisis (p372) deals 1d3 temporary Wis and 1d3 temporary Cha to whoever fails the save.
-- Convert (p379), Showdown (p380) and Confront (p387) are played out, not just text: Convert as seduction rounds by
-  the organization, Showdown and Confront as linked combats that decide the parent conflict.
-- Raid and a lost Showdown (p380) grant the Prey's earmarked dice, spendable only on a Surprise Chase, Surprise Combat
-  or Wanted event against the Predator.
-- Interrogation endings (p384): a Predator win makes a later interrogation of the pair start at Lead −2; a Prey win
-  bars that Predator from that Prey for the mission.
-- Free Time's late-return Bluff check (p379) is offered from the Intel window.
-- During a chase's Step 4, drivers, pilots and runners get 1 half action (p367). Smash from altitude (p367) applies
-  its 200 ft., powered-aircraft and Lead rules.
-- Romance (p60) plays one round of a lasting seduction each mission and completes or fails the Subplot.
+### M50: Conflict leftovers II (built; smoke-tested in Foundry)
+- Chase Attack and Defense (p369) give their bonus, threat range and error range against the other chase
+  participants in combat, for 1 full round. The tracker's board shows them.
+- A brainwashing's failed Crisis save (p372) deals 1d3 temporary Wis and 1d3 temporary Cha to whoever failed it.
+- Convert (p379) gives a round of the organization's seduction of the infiltrator each time it's chosen. The
+  organization rolls 2 × its higher Image or Tools for every check. Between rounds the seduction waits. If the
+  organization wins it, the infiltrator serves it for the mission, with a Will save to break free at each scene's
+  end. The infiltration's end ends it.
+- Showdown (p380) and Confront (p387) start a fight that holds back the next round. The GC picks a Showdown's special
+  NPC and minions, a Confront's Prey springs a quick ambush, and a combat is made from the fighters' tokens. The
+  combat's end, or the GC, settles it:
+  - a Showdown survived adds 2 to the Lead, and one lost hands the Prey the infiltration;
+  - a Confront goes to whoever put the other down.
+- A Raid, a lost Showdown and a failed late return (p379–380) give the Prey dice as many as the Lead. A GC note spends
+  them only on a Surprise Chase, Surprise Combat or Wanted event on the Predator.
+- Free Time's late return (p379): the Intel window rolls the Bluff check, and a failure unmasks the infiltrator.
+- Interrogation endings (p384): a Predator's win starts a later interrogation of the pair 2 lower. A Prey's win bars
+  that Predator from that Prey for the mission, as a seduction's does (p390).
+- A chase alongside a combat (p367) leaves its drivers, pilots and runners 1 half action. Smash comes from each side's
+  altitude: only a powered aircraft 200 ft. or more above the other side gets it, a point for each Lead point's
+  distance. Smash changes in play move the altitude.
+- Romance (p60): the Dossier's GC button plays the seduction's round each mission the Subplot is active. The agent's
+  win completes the Subplot, and a loss fails it.
+- Left to the GC: a pilot's multi-tasking with vehicle weapons, the mastermind only after a transfer to the HQ, a
+  Showdown's location, a Confront's Possessions only, a Raid's escape and a converted infiltrator's service.
 
-### M51: Size, villains, drain and Knowledge (after M44)
-- Size gives Reach (Table 5.13, p351).
-- A villain's threat range cut and extra activation dice apply to skill checks aimed at a henchman or mastermind, not
-  only attacks (p449–450).
-- Drained (p342–343) forfeits the latest level, recovered by Resolve (Wis) at mission end (DC 15 + 5 a level). A
-  standard NPC loses a quality and drops each grade by 1.
-- Knowledge checks (p101): a critical success answers a question more per die, or cuts travel time 10% a die (to 60%);
-  a critical failure gives false information (−2 a die on checks that rely on it); passing it on takes Table 2.6's
-  time.
-- A Complex Task with a time limit fails if its last Challenge comes too late (p101–102).
+### M51: Size, villains, drain and Knowledge (built; smoke-tested in Foundry)
+- Size gives Reach (Table 5.13, p351, `sizeReach` in module/rules/combat.js): Tiny and smaller reach only their own
+  square, Small and Medium 1 square, Large and Huge 2, Gargantuan and Colossal 3, Enormous and Vast 4. The attack, the
+  targeting readout and Melee Range read it, with the reach quality on top. Tokens sharing a square are 0 ft. apart.
+- A henchman's or mastermind's threat range cut and extra activation dice apply to skill checks aimed at them, not
+  only attacks (p449–450, `villainCheck`). The card says what changed. A skill check's threat range starts at 20, so
+  usually only the extra dice show.
+- Drained (p342–343; module/rules/drain.js, module/actions/drain.js):
+  - the status and a stored count of levels move together. The status arriving (Table 5.8's fifth threshold, or by
+    hand) drains the first level, the GC's "Drain a level" header control drains more, and taking the status off
+    gives every level back;
+  - an agent forfeits the latest Career Levels, never the first: their class levels, vitality, skill points and ranks
+    wait for recovery, and the feats past the lower level's allowance lapse, the latest taken first;
+  - a special NPC's Threat Level drops instead; a standard NPC loses a quality the GC picks, and each grade drops by 1
+    (never below I). Its XP reward stays;
+  - resting no longer takes drained off as stress falls (Table 5.8's footnote, p341);
+  - End Mission posts a card for each drained character, whose button rolls Resolve (Wis) at DC 15 + 5 a level once.
+    Success recovers the latest level, a quality with it.
+- Knowledge checks (p101, module/rules/knowledge.js): the dialog asks what the check is for (a question, finding the
+  way, another task). The card gives Table 2.6's relay time, a critical success's extra questions, shortcut (10% a die,
+  to 60%) or increments, a critical failure's false information (−2 a die) or wrong turn, and whether it may be
+  retried.
+- A Complex Task can have a time limit on the game clock (p102). Each check starts when it's rolled, or once the one
+  before is done, and takes its row's time. A check that would end after the limit, or the clock passing it with the
+  task unfinished, fails the task. The card shows the time left.
+- Left to the GC: which checks rely on false information, the travel time a shortcut cuts, a drained character's
+  other options gained with a level (Interests, proficiencies), and which feats a drained level gave when their
+  order isn't known.
 
 ### M52: Gear fit and the loadout (after M41)
 - Upgrades and ammunition are checked against Available For, and each firearm location takes 1 upgrade (p319, Table
