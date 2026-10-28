@@ -1,0 +1,45 @@
+name: Release
+
+# Runs only when a version tag is pushed, such as v0.1.0. The tag must match a
+# "## [0.1.0]" section in CHANGELOG.md, whose text becomes the release notes.
+# The release is made as a draft: publish it on GitHub when it looks right.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run pack
+
+      # Lays out dist/release: the bundle, compiled packs, test macros and a
+      # manifest with this version and a download pinned to this tag.
+      - name: Lay out the release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node scripts/release.js --version "${TAG#v}" --repo "$GITHUB_REPOSITORY"
+
+      - name: Zip and draft the release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist/release && zip -qr ../system.zip .)
+          cp dist/release/system.json dist/system.json
+          node --input-type=module -e "import { readFileSync } from 'node:fs'; import { releaseNotes } from './scripts/release.js'; process.stdout.write(releaseNotes(readFileSync('CHANGELOG.md', 'utf8'), process.argv[1]));" "${TAG#v}" > dist/notes.md
+          gh release create "$TAG" dist/system.zip dist/system.json --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --notes-file dist/notes.md

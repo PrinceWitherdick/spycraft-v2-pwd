@@ -10817,72 +10817,290 @@
       "gentlemanSpy": {
         "name": "Gentleman Spy",
         "inspiredBy": "In the vein of James Bond (the 007 films, such as Casino Royale)",
-        "summary": "A polished operative who wins on charm, nerve and a well-tailored sidearm. Starts as a Faceman with a Soldier's training, and grows into a Con Artist."
+        "summary": "A polished operative who wins on charm, nerve and a well-tailored sidearm. Starts as a Faceman with a Soldier's training, and grows into a Con Artist.",
+        "interests": {
+          "baccaratHigh": "Baccarat and high-stakes cards",
+          "vintageChampagne": "Vintage champagne",
+          "fastCars": "Fast cars",
+          "scubaDiving": "Scuba diving",
+          "golf": "Golf"
+        },
+        "contacts": {
+          "oldFriend": "Old friend in the service",
+          "quartermasterHeadquarters": "Quartermaster at headquarters",
+          "casinoManager": "Casino manager on the Riviera",
+          "cousinNaval": "Cousin in naval intelligence"
+        },
+        "subplots": {
+          "gotAway": {
+            "name": "The one who got away",
+            "details": "A rival operative who knows every trick you do, and keeps turning up."
+          }
+        }
       },
       "amnesiacOperative": {
         "name": "Amnesiac Operative",
         "inspiredBy": "In the vein of Jason Bourne (The Bourne Identity)",
-        "summary": "A trained killer with no memory of who trained them, who fights with whatever is at hand. A Soldier who becomes a Brawler, with an Amnesia Subplot."
+        "summary": "A trained killer with no memory of who trained them, who fights with whatever is at hand. A Soldier who becomes a Brawler, with an Amnesia Subplot.",
+        "interests": {
+          "languages": "Languages",
+          "sailing": "Sailing",
+          "mapsTrain": "Maps and train timetables"
+        },
+        "contacts": {
+          "strangerGave": "Stranger who gave you a ride",
+          "shopkeeperAsks": "Shopkeeper who asks no questions",
+          "formerHandler": "Former handler who wants you gone"
+        },
+        "subplots": {
+          "whoAmI": {
+            "name": "Who am I?",
+            "details": "Pulled from the sea with bullets in your back and a bank account number under your skin."
+          }
+        }
       },
       "impossibleOperative": {
         "name": "Impossible Operative",
         "inspiredBy": "In the vein of Ethan Hunt (Mission: Impossible)",
-        "summary": "The team's infiltrator, who climbs, leaps and hangs off things nobody else would. An Intruder who becomes a Stuntman."
+        "summary": "The team's infiltrator, who climbs, leaps and hangs off things nobody else would. An Intruder who becomes a Stuntman.",
+        "interests": {
+          "freeClimbing": "Free climbing",
+          "motorcycleRacing": "Motorcycle racing",
+          "sleightHand": "Sleight-of-hand magic"
+        },
+        "contacts": {
+          "retiredMask": "Retired mask maker",
+          "oldTeammate": "Old teammate in logistics",
+          "blackMarket": "Black-market arms broker"
+        },
+        "subplots": {
+          "disavowed": {
+            "name": "Disavowed",
+            "details": "Framed for a job gone wrong, and hunted by your own agency."
+          }
+        }
       },
       "deepCoverAgent": {
         "name": "Deep Cover Agent",
         "inspiredBy": "In the vein of Sydney Bristow (the TV series Alias)",
-        "summary": "A double agent with a wig for every mission and a second life nobody at home suspects. A Faceman who becomes an Illuminatus."
+        "summary": "A double agent with a wig for every mission and a second life nobody at home suspects. A Faceman who becomes an Illuminatus.",
+        "interests": {
+          "wigsCostumes": "Wigs and costumes",
+          "literature": "Literature",
+          "languages": "Languages"
+        },
+        "contacts": {
+          "handlerReal": "Handler at the real agency",
+          "bestFriend": "Best friend who thinks you work at a bank",
+          "forgerBack": "Forger in a back-street print shop"
+        },
+        "subplots": {
+          "insideEnemy": {
+            "name": "Inside the enemy",
+            "details": "Your agency is a front for the very people you thought you were fighting."
+          }
+        }
       },
       "retiredHitman": {
         "name": "Retired Hitman",
         "inspiredBy": "In the vein of John Wick (John Wick)",
-        "summary": "A legendary killer pulled back out of retirement, two pistols at a time. A Soldier who becomes a Triggerman."
+        "summary": "A legendary killer pulled back out of retirement, two pistols at a time. A Soldier who becomes a Triggerman.",
+        "interests": {
+          "classicMuscle": "Classic muscle cars",
+          "dogs": "Dogs",
+          "tailoredSuits": "Tailored suits"
+        },
+        "contacts": {
+          "hotelManager": "Hotel manager who keeps the rules",
+          "tailorCuts": "Tailor who cuts for armor",
+          "oldBoss": "Old boss who owes you a favor"
+        },
+        "subplots": {
+          "theyShouldnt": {
+            "name": "They shouldn't have touched the dog",
+            "details": "The last thing someone you loved left you was taken. Somebody pays."
+          }
+        }
       },
       "digitalGhost": {
         "name": "Digital Ghost",
         "inspiredBy": "In the vein of Lisbeth Salander (The Girl with the Dragon Tattoo)",
-        "summary": "A loner hacker who lives in other people's computers and settles scores. A Hacker all the way."
+        "summary": "A loner hacker who lives in other people's computers and settles scores. A Hacker all the way.",
+        "interests": {
+          "chess": "Chess",
+          "motorcycles": "Motorcycles",
+          "mathematicsPuzzles": "Mathematics puzzles"
+        },
+        "contacts": {
+          "hackerCollective": "Hacker collective in another country",
+          "lawyerOwes": "Lawyer who owes you",
+          "formerBoss": "Former boss who trusts you"
+        },
+        "subplots": {
+          "unfinishedBusiness": {
+            "name": "Unfinished business",
+            "details": "Someone powerful wronged you years ago. You keep a file on them."
+          }
+        }
       },
       "fieldGadgeteer": {
         "name": "Field Gadgeteer",
         "inspiredBy": "In the vein of MacGyver (the TV series MacGyver)",
-        "summary": "A resourceful problem-solver who builds a way out of anything from what's lying around. A Scientist who becomes an Inventor."
+        "summary": "A resourceful problem-solver who builds a way out of anything from what's lying around. A Scientist who becomes an Inventor.",
+        "interests": {
+          "iceHockey": "Ice hockey",
+          "tinkering": "Tinkering",
+          "puzzlesRiddles": "Puzzles and riddles"
+        },
+        "contacts": {
+          "oldSchool": "Old school friend in the fire service",
+          "grandfatherTaught": "Grandfather who taught you everything",
+          "foundationDirector": "Foundation director who sends you on jobs"
+        },
+        "subplots": {}
       },
       "wheelmanCourier": {
         "name": "Wheelman Courier",
         "inspiredBy": "In the vein of Frank Martin (The Transporter)",
-        "summary": "A professional driver who moves packages, asks nothing and keeps to the rules until someone breaks them. A Wheelman who becomes a Transporter."
+        "summary": "A professional driver who moves packages, asks nothing and keeps to the rules until someone breaks them. A Wheelman who becomes a Transporter.",
+        "interests": {
+          "classicCars": "Classic cars",
+          "fineCooking": "Fine cooking",
+          "martialArts": "Martial arts"
+        },
+        "contacts": {
+          "policeInspector": "Police inspector who likes you",
+          "garageOwner": "Garage owner by the docks",
+          "formerArmy": "Former army buddy"
+        },
+        "subplots": {}
       },
       "spymaster": {
         "name": "Spymaster",
         "inspiredBy": "In the vein of George Smiley (Tinker Tailor Soldier Spy)",
-        "summary": "A quiet, rumpled intelligence officer who reads people like files and never forgets a detail. A Sleuth who becomes a Field Analyst."
+        "summary": "A quiet, rumpled intelligence officer who reads people like files and never forgets a detail. A Sleuth who becomes a Field Analyst.",
+        "interests": {
+          "baroquePoetry": "Baroque poetry",
+          "collectingOld": "Collecting old books",
+          "opera": "Opera"
+        },
+        "contacts": {
+          "retiredHead": "Retired head of research",
+          "formerSpecial": "Former Special Branch officer",
+          "archivistMinistry": "Archivist at the ministry",
+          "dealerRare": "Dealer in rare books"
+        },
+        "subplots": {
+          "mole": {
+            "name": "The mole",
+            "details": "Someone at the top of your own service is working for the other side."
+          }
+        }
       },
       "surveillanceExpert": {
         "name": "Surveillance Expert",
         "inspiredBy": "In the vein of Harry Caul (The Conversation)",
-        "summary": "A meticulous eavesdropper who can bug a room, trace a call and hear a whisper across a square. A Snoop all the way."
+        "summary": "A meticulous eavesdropper who can bug a room, trace a call and hear a whisper across a square. A Snoop all the way.",
+        "interests": {
+          "jazzSaxophone": "Jazz saxophone",
+          "audioEquipment": "Audio equipment",
+          "quietRoutines": "Quiet routines"
+        },
+        "contacts": {
+          "rivalSurveillance": "Rival in the surveillance trade",
+          "electronicsWholesaler": "Electronics wholesaler",
+          "formerClient": "Former client in a big firm"
+        },
+        "subplots": {
+          "somethingOverheard": {
+            "name": "Something I overheard",
+            "details": "A recording you made may get someone killed, and you can't stop replaying it."
+          }
+        }
       },
       "teamLeader": {
         "name": "Team Leader",
         "inspiredBy": "In the vein of Hannibal Smith (the TV series The A-Team)",
-        "summary": "A cigar-chewing planner who loves it when a plan comes together, and keeps the team alive while it does. A Pointman who becomes a Tactician."
+        "summary": "A cigar-chewing planner who loves it when a plan comes together, and keeps the team alive while it does. A Pointman who becomes a Tactician.",
+        "interests": {
+          "fineCigars": "Fine cigars",
+          "lowBudget": "Low-budget monster films",
+          "disguises": "Disguises"
+        },
+        "contacts": {
+          "oldCommanding": "Old commanding officer",
+          "supplySergeant": "Supply sergeant with sticky fingers",
+          "reporterBelieves": "Reporter who believes you"
+        },
+        "subplots": {
+          "run": {
+            "name": "On the run",
+            "details": "Convicted of a crime the unit didn't commit, and still dodging the military police."
+          }
+        }
       },
       "adventurerArchaeologist": {
         "name": "Adventurer Archaeologist",
         "inspiredBy": "In the vein of Indiana Jones (Raiders of the Lost Ark)",
-        "summary": "A professor in a battered hat who chases relics across the world and gets out of trouble with a whip and a grin. An Explorer who becomes a Guide."
+        "summary": "A professor in a battered hat who chases relics across the world and gets out of trouble with a whip and a grin. An Explorer who becomes a Guide.",
+        "interests": {
+          "ancientLanguages": "Ancient languages",
+          "museumCollections": "Museum collections",
+          "deepDislike": "A deep dislike of snakes"
+        },
+        "contacts": {
+          "excavatorFriend": "Excavator friend in Cairo",
+          "museumCurator": "Museum curator back home",
+          "bushPilot": "Bush pilot with a seaplane",
+          "oldFlame": "Old flame who runs a bar"
+        },
+        "subplots": {
+          "rivalCollector": {
+            "name": "The rival collector",
+            "details": "A charming relic hunter who sells finds to whoever pays most, and always arrives second."
+          }
+        }
       },
       "jungleCommando": {
         "name": "Jungle Commando",
         "inspiredBy": "In the vein of John Rambo (First Blood)",
-        "summary": "A haunted veteran of jungle wars who disappears into the trees and comes out with a bow and a knife. A Scout all the way."
+        "summary": "A haunted veteran of jungle wars who disappears into the trees and comes out with a bow and a knife. A Scout all the way.",
+        "interests": {
+          "solitude": "Solitude",
+          "survivalCrafts": "Survival crafts"
+        },
+        "contacts": {
+          "oldColonel": "Old colonel who trained you",
+          "monkMountain": "Monk at a mountain monastery"
+        },
+        "subplots": {
+          "firstBlood": {
+            "name": "First blood",
+            "details": "When cornered or pushed around, you fight back far harder than you should."
+          }
+        }
       },
       "crusadingAnalyst": {
         "name": "Crusading Analyst",
         "inspiredBy": "In the vein of Jack Ryan (The Hunt for Red October)",
-        "summary": "A desk analyst with a conscience who keeps getting pulled into the field, and into the halls of power. An Advocate who becomes a Politico."
+        "summary": "A desk analyst with a conscience who keeps getting pulled into the field, and into the halls of power. An Advocate who becomes a Politico.",
+        "interests": {
+          "navalHistory": "Naval history",
+          "baseball": "Baseball",
+          "writingBook": "Writing a book"
+        },
+        "contacts": {
+          "retiredAdmiral": "Retired admiral and mentor",
+          "senatorIntelligence": "Senator on the intelligence committee",
+          "analystEmbassy": "Analyst at the embassy",
+          "navySeal": "Navy SEAL you once saved"
+        },
+        "subplots": {
+          "familyProtect": {
+            "name": "A family to protect",
+            "details": "Your spouse and children don't know half of what you do, and you want to keep it that way."
+          }
+        }
       }
     },
     "checkTags": {

@@ -20,7 +20,7 @@ import {
 } from "./harness.js";
 import {
 	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, pickHeaderControl, PISTOL, rendered, RIFLE,
-	setDc, setSetting, setting, tokenOf, viewScene, withDice
+	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
@@ -37,8 +37,7 @@ async function battlefield(npcName = "Thug") {
 	const npc = await importFromPack("npcs", npcName);
 	stage("battlefield: the scene");
 	await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
-	const agentToken = tokenOf(agent);
-	const npcToken = tokenOf(npc);
+	const [agentToken, npcToken] = await tokensDrawn(agent, npc);
 	npcToken.setTarget(true, { releaseOthers: true });
 	return {
 		agent: agentToken.actor, npc: npcToken.actor, agentToken, npcToken,

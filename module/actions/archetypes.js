@@ -43,6 +43,13 @@ const MAX_FEATS = 30;
 export const archetypeOf = (actor) => archetypeByKey(actor?.getFlag(SYSTEM_ID, ARCHETYPE_FLAG) ?? "");
 
 /**
+ * @param {object} archetype
+ * @param {string} path  Under the archetype's en.json entry, such as "interests.golf".
+ * @returns {string}
+ */
+const archetypeText = (archetype, path) => t(`spycraft.archetypes.${archetype.key}.${path}`);
+
+/**
  * What the builder's Concept step shows of each archetype.
  * @param {string} [chosen] The key of the one the draft follows.
  * @returns {object[]}
@@ -139,7 +146,8 @@ export async function fillCreation(archetype, context) {
 	// Subplots (p55), as many as may be open.
 	const allowed = context.derive().allowances.subplots ?? 0;
 	for (const subplot of (archetype.subplots ?? []).slice(0, allowed)) {
-		draft.items.push({ _id: context.newId(), type: "subplot", name: subplot.name, system: { kind: subplot.kind, details: subplot.details ?? "" } });
+		draft.items.push({ _id: context.newId(), type: "subplot", name: archetypeText(archetype, `subplots.${subplot.key}.name`),
+			system: { kind: subplot.kind, details: archetypeText(archetype, `subplots.${subplot.key}.details`) } });
 	}
 
 	// Personal Common Items, as many as the Wisdom score (p219).
@@ -229,10 +237,12 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 	const { proficiencies, interests } = agent.allowances;
 	system.proficiencies.push(...nextWanted([...(archetype.proficiencies ?? []), ...PROFICIENCIES], system.proficiencies,
 		proficiencies.allowed - proficiencies.taken));
-	system.interests.push(...nextWanted(archetype.interests ?? [], system.interests, interests.allowed - interests.taken));
+	const wantedInterests = (archetype.interests ?? []).map((key) => archetypeText(archetype, `interests.${key}`));
+	system.interests.push(...nextWanted(wantedInterests, system.interests, interests.allowed - interests.taken));
+	const wantedContacts = (archetype.contacts ?? []).map((key) => archetypeText(archetype, `contacts.${key}`));
 	const people = draft.items.filter((item) => item.type === "contact").map((item) => item.name);
 	const contactName = () => {
-		const [name] = nextWanted(archetype.contacts ?? [], people, 1);
+		const [name] = nextWanted(wantedContacts, people, 1);
 		const chosen = name ?? t("spycraft.agent.contactNumber", { number: people.length + 1 });
 		people.push(chosen);
 		return chosen;

@@ -98,8 +98,10 @@ describe("collision damage (p336–337)", () => {
 
 	// p336 changes the armor-piercing "by each object or person's Size" (Table 5.6). The system reads that as the
 	// Size of whatever hits, as the table's damage and takedown columns are. The p337 example (a Large car at 40 MPH
-	// and a Medium man) gives armor-piercing (4) both ways, which fits neither reading: by the hitter's Size the man
-	// takes 5, and by the target's the car would.
+	// and a Medium man) gives armor-piercing (4) both ways. Reading by the target's Size, the car would take 5,
+	// which contradicts the example. Reading by the hitter's, the man would take 5, but that's the example's only
+	// mismatch: his damage (4d6) and takedown are the Large car's, and the car's damage (4) and armor-piercing (4) are
+	// the Medium man's. So the example most likely left out the Large row's +1, and the hitter's reading stays.
 	it("adds the hitter's Size row to the armor-piercing (p336)", () => {
 		expect(collisionDamage({ size: "L", mph: 40 })).toEqual({ formula: "4d6", types: ["collision"], ap: 5, takedown: true });
 		expect(collisionDamage({ size: "M", mph: 40, character: true })).toEqual({ formula: "4", types: ["collision"], ap: 4, takedown: false });

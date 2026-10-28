@@ -3,6 +3,9 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
+Milestones M1–M53 and M55 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
+tooling is in place, but the rename the Spycraft name needs waits on the IP owners, and Alex handles that.
+
 ## Legal rules (read before touching data)
 
 Full details are in `docs/LEGAL.md`.
@@ -37,6 +40,7 @@ npm test          # vitest: rules tables, templates/localization, leak guard
 npm run smoke     # the in-Foundry suite (tests/foundry) in a throwaway sandbox; see docs/testing.md
 npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
+npm run release   # dist/release laid out for a zip, after build and pack (--version x.y.z)
 npm run extract   # rulebook -> .extract/pages (local only)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants, gear text from packs/text
 npm run overlap   # flag descriptions that share long runs of words with the book
@@ -60,12 +64,24 @@ These match `../mythic-bastionland-pwd`.
 - **Naming:** CSS classes use the `spycraft-` prefix, localization keys `spycraft.*`, and every key
   goes in `languages/en.json`. The templates test checks the keys exist.
 - **Formatting:** tabs, double quotes, LF (see `.editorconfig`).
+- **Archetypes** (`module/archetypes/`) name their Interests, subplots and contacts by key. The words
+  live in `languages/en.json` under `spycraft.archetypes.<key>`.
 - **Git:** the default branch is `main`, and `git init -b` isn't available on this machine's git
   2.22.
+
+## Releases
+
+- A checkout loads the unbundled `spycraft.js`. A release loads `dist/spycraft.js`, and
+  `scripts/release.js` writes that into the release's own `system.json`.
+- The test macros (`tests/macros`, the `testMacros` setting) ship in every release. Don't strip them.
+- Pushing a `v*` tag runs `.github/workflows/release.yml`, which drafts a GitHub release. Push a tag
+  only when Alex asks for a release. CHANGELOG.md needs a section for the version.
+- Before tagging, `npm run smoke -- --bundle --batch boot` checks that the bundle boots.
 
 ## Where things are
 
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
-- `docs/ROADMAP.md`: milestones M1–M9.
+- `docs/ROADMAP.md`: milestones M0–M55.
+- `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

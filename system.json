@@ -13,6 +13,13 @@
       "name": "PrinceWitherdick"
     }
   ],
+  "url": "https://github.com/PrinceWitherdick/spycraft-v2-pwd",
+  "manifest": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/releases/latest/download/system.json",
+  "download": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/releases/latest/download/system.zip",
+  "license": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/blob/main/LICENSE",
+  "readme": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/blob/main/README.md",
+  "bugs": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/issues",
+  "changelog": "https://github.com/PrinceWitherdick/spycraft-v2-pwd/blob/main/CHANGELOG.md",
   "esmodules": [
     "spycraft.js"
   ],

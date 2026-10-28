@@ -1086,7 +1086,7 @@ page before encoding it.
 - Left to the GC: wording garbled messages, whether a request involves a crime, monologue lengths, and which onlookers
   watched a game.
 
-### M49: Gear in the field (built)
+### M49: Gear in the field (built; smoke-tested in Foundry)
 The audit's page numbers for this milestone were Table pages; the rules are on p227, p279 and p285–321 (PDF).
 - Readying a weapon (p318–321), as rule data on the upgrades (`readyTime`, `readyCount`, `firstReadyCount`):
   - a holdout holster or sheath, or a concealment case, takes a full action, which is never the free Incidental draw;
@@ -1217,7 +1217,7 @@ New code is in `module/rules/gear-fit.js`, `module/actions/gear-arrivals.js` and
   - what an illegal sale brings down on the seller;
   - Weight reduction's 5 ft. off a Speed penalty.
 
-### M53: Vehicle, gadget and senses leftovers (built)
+### M53: Vehicle, gadget and senses leftovers (built; smoke-tested in Foundry)
 The audit's pages were off: fuel is on p227, the drones on p294 and p297, their signals on p278. New code is in
 `module/actions/vehicle-travel.js`, `module/actions/drone-links.js` and `module/actions/grapple-gear.js`.
 - Fuel on the clock (p227):
@@ -1274,14 +1274,25 @@ The audit's pages were off: fuel is on p227, the drones on p294 and p297, their 
   underwater clarity and depth, Wind Rider, Night Training, Firefighter Training, binoculars and scent; "something
   else" done with a loser's gear and NPCs' DR from qualities; a moved device's Installation check, time and cost.
 
-### M54: Release prep
-- The Spycraft name is Product Identity: rename the system (with a migration for the id, flags, settings and the book
-  folder) or get Crafty Games' permission. The packs' `source` fields stay, as OGL attribution.
-- `system.json` gains `url`, `manifest`, `download`, `license`, `readme`, `bugs` and `changelog`. Versions are tagged,
-  with a CHANGELOG, and a release workflow zips the compiled packs and the bundle.
+### M54: Release prep (built; nothing released)
+- `system.json` has `url`, `manifest`, `download`, `license`, `readme`, `bugs` and `changelog`, pointing at the
+  latest GitHub release.
+- `npm run release -- --version x.y.z` (`scripts/release.js`) lays out `dist/release`:
+  - the bundle as the one module, with module/ alongside for the test macros' imports and the source map;
+  - the compiled packs, templates, styles, languages, assets, the test macros, the licenses, README and CHANGELOG;
+  - a `system.json` with the version and a download pinned to its tag.
+  It leaves out tests/foundry, packs/src and the tooling.
+- Pushing a `v*` tag runs `.github/workflows/release.yml`: lint, tests, build, pack, then a **draft** GitHub release
+  with `system.zip` and `system.json`, its notes taken from the version's CHANGELOG section. No tag has been pushed.
+- CHANGELOG.md starts with an "Unreleased" section covering M1–M55.
+- `npm run smoke -- --bundle --batch boot` boots the bundle in a sandbox, as a release would.
 - The README and CLAUDE.md describe the system as it is now.
-- The test-only macros and the `testMacros` setting stay out of a release.
-- The archetypes' subplot, contact and interest text moves to `languages/en.json`.
+- The test macros and the `testMacros` setting ship in every release (Alex's call, 2026-10-26).
+- The archetypes' Interests, subplots and contacts are keys. Their words are in `languages/en.json` under
+  `spycraft.archetypes.<key>`.
+- Not done: the rename. The Spycraft name is Product Identity, so the system needs a new name (with a migration for the
+  id, flags, settings and the book folder) or Crafty Games' permission. That waits on the IP owners. The packs'
+  `source` fields stay, as OGL attribution.
 
 ### M55: Upkeep and content (built)
 Built ahead of M54, whose release work waits on the IP owners.
@@ -1314,10 +1325,11 @@ Built ahead of M54, whose release work waits on the IP owners.
     and the GC's approval whisper says "on the agent sheet" rather than "on the Career tab".
 - Docs: `docs/rules/gear.md` counts what's in the packs, and the architecture note says Uncanny Dodge's "never flanked"
   is the `neverFlanked` feat effect.
-- Left over:
-  - collision armor-piercing: the system adds the hitter's Size row, and p337's example fits neither reading (see
-    tests/rules/collisions.test.js);
-  - older smoke tests that target right after `viewScene` (combat, targeting) still hit core's `_drawTargetArrows`
-    error.
+- Left over, since settled:
+  - collision armor-piercing keeps the hitter's Size row. p337's example matches it in everything except the man's
+    (4), which most likely leaves out the Large row's +1 (see tests/rules/collisions.test.js);
+  - the older smoke tests that target right after `viewScene` (combat, areas, targeting, body) now wait for the
+    tokens' target arrows (helpers.js `tokensDrawn`), so they no longer hit core's `_drawTargetArrows` error.
+
 ## Before going public
-See "Before any public release" in `docs/LEGAL.md`, and M54. The Spycraft name is Product Identity.
+See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

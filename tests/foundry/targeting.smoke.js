@@ -8,7 +8,7 @@ import { refreshTargeting, targetReadouts, targetingOverlay } from "../../module
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, importFromPack, it, stage, waitFor } from "./harness.js";
-import { agentWithGear, attackFromSheet, fight, PISTOL, RIFLE, setSetting, tokenOf, viewScene } from "./helpers.js";
+import { agentWithGear, attackFromSheet, fight, PISTOL, RIFLE, setSetting, tokenOf, tokensDrawn, viewScene } from "./helpers.js";
 import { asPlayer, givePlayer } from "./player.js";
 
 /**
@@ -23,8 +23,7 @@ async function aiming(thugX = 7) {
 		{ actor: agent, x: 5, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY },
 		{ actor: thug, x: thugX, y: 5, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }
 	]);
-	const agentToken = tokenOf(agent);
-	const thugToken = tokenOf(thug);
+	const [agentToken, thugToken] = await tokensDrawn(agent, thug);
 	agentToken.control({ releaseOthers: true });
 	thugToken.setTarget(true, { releaseOthers: true });
 	stage("aiming: waiting for the readout");

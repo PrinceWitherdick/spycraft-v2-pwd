@@ -2,8 +2,9 @@
  * The archetypes the builder offers (module/rules/archetypes.js), at least
  * one for each base class. Each is data: what it's called and how it's
  * described live in languages/en.json under `spycraft.archetypes.<key>`, in
- * our own words; class, Talent, Specialty, feat and gear names are the
- * compendiums' own, which the tests check.
+ * our own words, and so do its Interests, subplots and contacts, which the
+ * archetype names by key; class, Talent, Specialty, feat and gear names are
+ * the compendiums' own, which the tests check.
  */
 import adventurerArchaeologist from "./adventurer-archaeologist.js";
 import amnesiacOperative from "./amnesiac-operative.js";

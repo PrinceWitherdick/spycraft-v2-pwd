@@ -14,6 +14,7 @@
  *   npm run smoke -- --headed          watch it in a browser window
  *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
  *   npm run smoke -- --modules a,b     run with these of your Foundry's modules, linked in and enabled
+ *   npm run smoke -- --bundle --batch boot   boot the release bundle (npm run build first)
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
  * Config/license.json) and SMOKE_ROOT (where sandboxes go).
@@ -25,6 +26,7 @@ import { join, resolve } from "node:path";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
 import { chromium } from "playwright-core";
 import { SYSTEM_ID } from "../module/system-id.js";
+import { BUNDLE_OUTFILE } from "./bundle.js";
 
 const root = join(import.meta.dirname, "..");
 const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
@@ -84,6 +86,7 @@ export async function buildSandbox(dataPath, port) {
 
 	const system = join(dataPath, "Data/systems", SYSTEM_ID);
 	for (const file of SYSTEM_FILES) cpSync(join(root, file), join(system, file), { recursive: true });
+	if (flag("bundle")) useBundle(system);
 	const { packs = [] } = JSON.parse(readFileSync(join(root, "system.json"), "utf8"));
 	for (const pack of packs) await compileQuietly(join(root, "packs/src", pack.name), join(system, pack.path));
 
@@ -120,6 +123,18 @@ export async function buildSandbox(dataPath, port) {
 		_id: "smokeModuleConfg", key: "core.moduleConfiguration", value: JSON.stringify(enabled), _key: "!settings!smokeModuleConfg"
 	}));
 	await compileQuietly(settings, join(world, "data/settings"));
+}
+
+/**
+ * --bundle: load the release bundle (npm run build) in place of the unbundled entry, as a release does
+ * (scripts/release.js). The tests still import the unbundled modules, so state the bundle keeps isn't
+ * theirs: it's a check that a release boots, for the boot batch, not a way to run the suite.
+ */
+function useBundle(system) {
+	if (!existsSync(join(root, BUNDLE_OUTFILE))) throw new Error("No bundle: run npm run build first.");
+	cpSync(join(root, "dist"), join(system, "dist"), { recursive: true, filter: (path) => !path.includes("release") });
+	const manifest = JSON.parse(readFileSync(join(system, "system.json"), "utf8"));
+	writeFileSync(join(system, "system.json"), JSON.stringify({ ...manifest, esmodules: [BUNDLE_OUTFILE] }, null, 2));
 }
 
 async function compileQuietly(src, dest) {

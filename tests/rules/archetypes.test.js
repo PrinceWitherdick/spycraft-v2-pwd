@@ -176,6 +176,19 @@ describe("the archetypes' plans", () => {
 			for (const field of ["name", "inspiredBy", "summary"]) expect(lang.spycraft.archetypes[key]?.[field], field).toBeTruthy();
 		});
 
+		it("names its Interests, subplots and contacts by en.json keys, with no text of their own", () => {
+			const entry = lang.spycraft.archetypes[key];
+			for (const interest of archetype.interests) expect(typeof entry.interests?.[interest], interest).toBe("string");
+			for (const contact of archetype.contacts) expect(typeof entry.contacts?.[contact], contact).toBe("string");
+			for (const subplot of archetype.subplots) {
+				expect(Object.keys(subplot).sort()).toEqual(["key", "kind"]);
+				expect(typeof entry.subplots?.[subplot.key]?.name, subplot.key).toBe("string");
+				expect(typeof entry.subplots[subplot.key].details, subplot.key).toBe("string");
+			}
+			// Keys alone: lowerCamelCase, never words.
+			for (const name of [...archetype.interests, ...archetype.contacts]) expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/);
+		});
+
 		it("names an origin, classes and feats the compendiums have", () => {
 			expect(talents.has(archetype.talent), archetype.talent).toBe(true);
 			expect(specialties.has(archetype.specialty), archetype.specialty).toBe(true);

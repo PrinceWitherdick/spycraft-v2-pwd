@@ -41,7 +41,9 @@ async function battle(placements) {
 	// Find each token by its actor and square: the created documents came back out of order in one run.
 	const tokenFor = ({ actor, x, y }) => canvas.tokens.placeables.find((token) => token.document.actorId === actor.id
 		&& token.document.x === x * 100 && token.document.y === y * 100);
-	return waitFor(() => placements.every(tokenFor) && placements.map(tokenFor), { message: "each token on its square" });
+	// Wait for their target arrows too: targeting a token any sooner trips core's arrow animation (helpers.js tokensDrawn).
+	return waitFor(() => placements.every((placement) => tokenFor(placement)?.targetArrows) && placements.map(tokenFor),
+		{ message: "each token on its square" });
 }
 
 /**

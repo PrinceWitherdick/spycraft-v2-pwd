@@ -13,7 +13,7 @@ import { resultTier } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, withDice
+	advanceClock, applyResult, cardWith, clickCard, fight, fillNext, flagOf, linked, loc, newMessage, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice
 } from "./helpers.js";
 
 describe("body", () => {
@@ -23,8 +23,7 @@ describe("body", () => {
 		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
 		const max = patient.system.vitality.max;
 		await patient.update({ ...patient.system.healthUpdate("vitality", max - 6), "system.subdual": 5 });
-		// Core can fail drawing target arrows on a canvas still settling, so give it a moment.
-		await pause(1000);
+		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
 		// 15 + half the 6 vitality lost.
@@ -54,6 +53,7 @@ describe("body", () => {
 		await sceneWithTokens([{ actor: healer, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
 		await patient.update(patient.system.healthUpdate("wounds", -2));
 		await patient.toggleStatusEffect("dying", { active: true });
+		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(healer, "medicine", "stabilize", { values: { gearGrade: "1" } });
 		expect(cardState(card).dc).toBe(15);
@@ -68,6 +68,7 @@ describe("body", () => {
 		const patient = await makeActor("agent", { name: "Smoke Surgery", ...linked });
 		await sceneWithTokens([{ actor: surgeon, x: 2, y: 2 }, { actor: patient, x: 3, y: 2 }]);
 		await patient.update({ "system.attributeDamage.str.temporary": 2 });
+		await tokensDrawn(surgeon, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(surgeon, "medicine", "surgery", { values: { gearGrade: "1" } });
 		// 10 + 5 per point of damage.
@@ -100,6 +101,7 @@ describe("body", () => {
 		const binder = await makeActor("agent", linked);
 		const victim = await makeActor("npc", { name: "Smoke Captive", ...linked });
 		await sceneWithTokens([{ actor: binder, x: 2, y: 2 }, { actor: victim, x: 3, y: 2 }]);
+		await tokensDrawn(binder, victim);
 		tokenOf(victim).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(binder, "athletics", "bind", { values: { gearGrade: "1" }, natural: 12, more: [{ hands: true, gag: true }] });
 		const result = cardOutcome(cardState(card)).result;
@@ -167,6 +169,7 @@ describe("body", () => {
 		const combat = await fight([tokenOf(healer), tokenOf(patient)], [20, 10]);
 		await combat.startCombat();
 		await patient.update(patient.system.healthUpdate("vitality", patient.system.vitality.max - 4));
+		await tokensDrawn(healer, patient);
 		tokenOf(patient).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(healer, "medicine", "firstAid", { values: { gearGrade: "1" } });
 		await waitFor(() => healer.statuses.has("concentrating"), { message: "concentrating on First Aid" });

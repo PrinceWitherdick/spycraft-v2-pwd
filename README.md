@@ -1,17 +1,28 @@
 # Spycraft 2.0 for Foundry VTT (Unofficial)
 
-An unofficial, in-progress game system for playing the **Spycraft 2.0** roleplaying game in
-Foundry Virtual Tabletop. It isn't affiliated with, endorsed by, or approved by Alderac
-Entertainment Group or Crafty Games.
+An unofficial game system for playing the **Spycraft 2.0** roleplaying game in Foundry Virtual
+Tabletop. It isn't affiliated with, endorsed by, or approved by Alderac Entertainment Group or Crafty
+Games.
 
 **Requires Foundry VTT v14.**
 
 ## Status
 
-**Milestones M1–M9 are built but not yet checked in a Foundry world.** That covers agents,
-checks and action dice, the character and gear compendiums, combat, NPCs, Dramatic Conflicts, the
-Game Control tools (campaign qualities, the mission ledger, disposition, and an optional importer),
-and organizations. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Roadmap milestones M1–M53 and M55 are built, and almost all of them are smoke-tested in a live
+Foundry world. Nothing has been released yet. [CHANGELOG.md](CHANGELOG.md) summarizes what's in the
+system, and [docs/ROADMAP.md](docs/ROADMAP.md) gives the details. The system has:
+
+- **Agents:** Classic and Modern sheets, a character builder that follows Chapter 1, 14 archetypes
+  that fill it in, Premade Agents, and levelling up with the GC's approval. Feats, class abilities,
+  Talents and Specialties apply themselves.
+- **Checks and conflicts:** skill checks, saves and contests with action dice, what each skill check
+  does, Complex Tasks, Dramatic Conflicts, conditions, Subplots and the Intel Phase.
+- **Combat:** Initiative, attacks, damage, cover, grapples, areas and explosives. The rules read the
+  map for reach, light, sight and hearing.
+- **Gear:** gear, weapons, armor, vehicles, gadgets, upgrades and ammunition compendiums, with their
+  rules as data. That includes fit, the loadout, gear in the field, fuel and drone links.
+- **For the GC:** NPCs, organizations, the GC Toolkit (campaign qualities, the mission ledger, mission
+  tools, disposition, GC action dice), a Guides compendium, and an optional rulebook importer.
 
 ## Install
 
@@ -21,9 +32,15 @@ The repo is private, so install it by cloning straight into Foundry's systems fo
 git clone https://github.com/PrinceWitherdick/spycraft-v2-pwd.git "<Foundry data>/Data/systems/spycraft-v2-pwd"
 cd "<Foundry data>/Data/systems/spycraft-v2-pwd"
 npm install
+npm run pack
 ```
 
-Then restart Foundry and create a world using **Spycraft 2.0 - by PWD**.
+`npm run pack` builds the compendiums from `packs/src`. Run it with Foundry closed. Then restart
+Foundry and create a world using **Spycraft 2.0 - by PWD**.
+
+Once releases exist, Foundry can also install the system from its manifest URL:
+`https://github.com/PrinceWitherdick/spycraft-v2-pwd/releases/latest/download/system.json`. While
+the repo is private, Foundry can't download from it, so this works only once the repo is public.
 
 ## You need the book
 
@@ -45,12 +62,28 @@ yours: it's served like anything else in `Data`, so keep it to your own table.
 ```sh
 npm test          # unit tests, template checks, and the no-book-leaks guard
 npm run lint
-npm run build     # release bundle in dist/
+npm run smoke     # the in-Foundry suite in a throwaway sandbox (docs/testing.md)
+npm run build     # the release bundle in dist/
+npm run pack      # packs/src -> packs (with Foundry closed)
+npm run release -- --version 0.1.0   # lay out a release in dist/release (after build and pack)
 npm run extract   # your PDF -> .extract/pages (local only, gitignored)
 ```
 
 - [CLAUDE.md](CLAUDE.md): conventions.
 - [docs/](docs/): the rules reference, architecture and extraction pipeline.
+
+## Releasing
+
+A checkout loads the unbundled `spycraft.js`. A release loads the bundle from `npm run build`,
+ships the compiled packs and the test macros, and leaves out the smoke suite and the pack sources.
+
+1. Rename CHANGELOG.md's "Unreleased" section to the version, and set `version` in system.json.
+2. Commit, then push a tag such as `v0.1.0`.
+3. `.github/workflows/release.yml` tests and builds it, then drafts a GitHub release with
+   `system.zip` and `system.json`. Publish the draft on GitHub when it looks right.
+
+To check that a release boots before tagging, run `npm run build`, then
+`npm run smoke -- --bundle --batch boot`.
 
 ## Credits and licensing
 

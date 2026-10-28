@@ -16,7 +16,12 @@ npm run smoke -- --grep reload       # tests whose "batch > name" contains the t
 npm run smoke -- --headed            # watch it in a browser window
 npm run smoke -- --keep              # leave the server running afterwards
 npm run smoke -- --modules a,b       # run with these of your Foundry's modules enabled
+npm run smoke -- --bundle --batch boot   # boot the release bundle (npm run build first)
 ```
+
+`--bundle` loads `dist/spycraft.js` in place of the unbundled entry, as a release does. The tests
+still import the unbundled modules, so module state the bundle keeps isn't the tests'. Use it to
+check that a release boots, not to run the whole suite.
 
 `--modules` links the named folders from your Foundry's `Data/modules` into the sandbox, rather than
 copying them (JB2A alone is gigabytes), and enables them in the world. The links are removed before
@@ -91,6 +96,8 @@ own, and keep helpers only one batch needs in that batch:
 - `setting(key)` and `setSetting(key, value)`: read or change a system setting.
 - `makePlayer()`: a player user.
 - `tokenOf(actor)` and `fight(tokens, counts)`: an actor's token, and a combat of tokens.
+- `tokensDrawn(...actors)`: waits for the actors' tokens to draw their target arrows. Call it before
+  `setTarget` on a newly viewed scene, or core's `_drawTargetArrows` throws.
 - `warningKeys(actor)`, `loc(key, data)`, `pause(ms)` and `SLOW`: an actor's warning keys, a
   localized string, a short wait, and the options for a test that needs 90 seconds.
 
@@ -124,7 +131,7 @@ actors, so campaign worlds never see them by accident. Turning it off deletes th
 once it's empty. They never go on the hotbar. Each time the world loads,
 the macro's script is copied from its file, so edit the file and not the macro. If a GC deletes one,
 it stays deleted. To add another test macro, put its script in `tests/macros/` and add an entry to
-`TEST_MACROS`.
+`TEST_MACROS`. Releases ship `tests/macros/` (`scripts/release.js`), so the setting works in them too.
 
 - **(TEST ONLY) Level 5 Agents** (`level-5-agents.js`) builds one Level 5 agent per base class into
   the "Level 5 test agents" folder, replacing those from the last run, and whispers each sheet's
