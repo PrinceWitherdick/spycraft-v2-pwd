@@ -6,6 +6,7 @@ import { SIZE_ORDER } from "../rules/gear-codes.js";
 import {
 	BARRABLE_CHECKS,
 	COVERT_CHECKS,
+	ITEM_DETECTION,
 	OBSERVER_CHECKS,
 	detectionAuto,
 	detectionGroups,
@@ -192,6 +193,8 @@ async function rollObservers(message) {
 			errorIncrease: observer.error,
 			// Aimed at the covert character, whose rules may change it (Face in the Crowd, Traceless, p68, p198).
 			aimedAt: fromUuidSync(state.actor),
+			// Table 2.43 counts an item's distance itself, 30 ft. at a time (p162); Table 2.25 leaves it to the senses.
+			senseRange: detectionTable(apply.covert) !== ITEM_DETECTION,
 			reason: t("spycraft.detection.observing", { name: fromUuidSync(state.actor)?.name ?? "" }),
 			extra: { detection: { message: message.id } }
 		});

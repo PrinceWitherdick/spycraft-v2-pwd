@@ -1,0 +1,1708 @@
+{
+	"name": "Luka Moravec",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Redline",
+			"gender": "Male",
+			"age": "30",
+			"height": "5 ft. 10 in.",
+			"weight": "170 lb.",
+			"eyes": "Brown",
+			"hair": "Shaved",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 13,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 15,
+				"bonus": 0
+			},
+			"con": {
+				"base": 12,
+				"bonus": 0
+			},
+			"int": {
+				"base": 11,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 13,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "fe7c645e0192a1c4",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Western Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Personal Ground Vehicles",
+					"Personal Watercraft"
+				],
+				"fortes": [
+					{
+						"focus": "Standard Ground Vehicles",
+						"detail": ""
+					}
+				]
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Courier"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Engineering"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed",
+			"submachineGun",
+			"edged",
+			"blunt"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Classic cars",
+			"Fine cooking"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 2,
+			"possessions": 1,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Dark suit",
+				"Driving gloves",
+				"Spare shirts",
+				"Sunglasses",
+				"Road maps",
+				"Toolkit",
+				"Cell phone",
+				"Wristwatch",
+				"Water bottle",
+				"Wallet",
+				"Keys",
+				"Flashlight"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "1a73ea429acdf51b",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/wheelman.svg",
+	"prototypeToken": {
+		"name": "Luka Moravec",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/wheelman.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Fierce",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Strength, –2 Charisma.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Intimidate checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p21",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "initiative",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "intimidate",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "27cdc48671602929",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.27cdc48671602929",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.ef0402f48e34a760"
+			}
+		},
+		{
+			"name": "Hot Rodder",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.45e2b778cfa166ca]{Lane Dancer} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Drive (Standard Ground Vehicles) skill focus, plus 1 forte in that focus.</li><li>+1 insight bonus on Drive and Streetwise checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Lane Dancer",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "drive",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "forte",
+						"key": "drive",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "Drive (Standard Ground Vehicles)",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "drive",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "streetwise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0ac703e27581d69a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.0ac703e27581d69a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.f70116c96c6de8ef"
+			}
+		},
+		{
+			"name": "Wheelman",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/wheelman.svg",
+			"system": {
+				"description": "<p>A combat driver, pilot and boat handler who does his best work at the controls of a fast vehicle, outmaneuvering anyone who tries to keep up. Dexterity is the defining attribute, and several Charisma-based skills round him out.</p>",
+				"source": "Spycraft 2.0 Rulebook p52",
+				"tier": "base",
+				"abbreviation": "Whl",
+				"vitalityDie": 10,
+				"skillPoints": 6,
+				"proficiencies": 5,
+				"classSkills": [
+					"acrobatics",
+					"athletics",
+					"drive",
+					"electronics",
+					"impress",
+					"intimidate",
+					"mechanics",
+					"notice",
+					"profession",
+					"security",
+					"streetwise",
+					"tactics"
+				],
+				"coreAbility": "Driven",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 1,
+						"fortitude": 0,
+						"reflex": 2,
+						"will": 0,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 1,
+						"gear": "1V",
+						"abilities": "Custom ride, daredevil, driven"
+					},
+					{
+						"bab": 2,
+						"fortitude": 0,
+						"reflex": 3,
+						"will": 0,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 2,
+						"gear": "1V",
+						"abilities": "Manual adjustment (Mechanics)"
+					},
+					{
+						"bab": 3,
+						"fortitude": 1,
+						"reflex": 3,
+						"will": 1,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "1V, 1W",
+						"abilities": "Crash course"
+					},
+					{
+						"bab": 4,
+						"fortitude": 1,
+						"reflex": 4,
+						"will": 1,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "1V, 1W",
+						"abilities": "Vehicle familiarity I (bonus)"
+					},
+					{
+						"bab": 5,
+						"fortitude": 1,
+						"reflex": 4,
+						"will": 1,
+						"defense": 3,
+						"initiative": 3,
+						"wealth": 3,
+						"gear": "2V, 1W",
+						"abilities": "Crash course"
+					},
+					{
+						"bab": 6,
+						"fortitude": 2,
+						"reflex": 5,
+						"will": 2,
+						"defense": 4,
+						"initiative": 4,
+						"wealth": 3,
+						"gear": "2V, 1W, 1E",
+						"abilities": "Drivers only"
+					},
+					{
+						"bab": 7,
+						"fortitude": 2,
+						"reflex": 5,
+						"will": 2,
+						"defense": 4,
+						"initiative": 4,
+						"wealth": 4,
+						"gear": "2V, 1W, 1E",
+						"abilities": "Crash course"
+					},
+					{
+						"bab": 8,
+						"fortitude": 2,
+						"reflex": 6,
+						"will": 2,
+						"defense": 5,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "2V, 2W, 1E",
+						"abilities": "Vehicle familiarity II (1/2 time)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 3,
+						"reflex": 6,
+						"will": 3,
+						"defense": 5,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "2V, 2W, 1E",
+						"abilities": "Crash course, drivers only"
+					},
+					{
+						"bab": 10,
+						"fortitude": 3,
+						"reflex": 7,
+						"will": 3,
+						"defense": 6,
+						"initiative": 6,
+						"wealth": 5,
+						"gear": "3V, 2W, 1E",
+						"abilities": "\"That's Impossible!\" 1/session"
+					},
+					{
+						"bab": 11,
+						"fortitude": 3,
+						"reflex": 7,
+						"will": 3,
+						"defense": 7,
+						"initiative": 7,
+						"wealth": 5,
+						"gear": "3V, 2W, 1E, 1T",
+						"abilities": "Crash course, manual adjustment (Electronics)"
+					},
+					{
+						"bab": 12,
+						"fortitude": 4,
+						"reflex": 8,
+						"will": 4,
+						"defense": 7,
+						"initiative": 7,
+						"wealth": 6,
+						"gear": "3V, 2W, 1E, 1T",
+						"abilities": "Drivers only, vehicle familiarity III (second vehicle)"
+					},
+					{
+						"bab": 13,
+						"fortitude": 4,
+						"reflex": 8,
+						"will": 4,
+						"defense": 8,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "3V, 2W, 2E, 1T",
+						"abilities": "Crash course"
+					},
+					{
+						"bab": 14,
+						"fortitude": 4,
+						"reflex": 9,
+						"will": 4,
+						"defense": 8,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "3V, 2W, 2E, 1T",
+						"abilities": "Soup her up"
+					},
+					{
+						"bab": 15,
+						"fortitude": 5,
+						"reflex": 9,
+						"will": 5,
+						"defense": 9,
+						"initiative": 9,
+						"wealth": 7,
+						"gear": "3V, 3W, 2E, 1T",
+						"abilities": "Crash course, drivers only"
+					},
+					{
+						"bab": 16,
+						"fortitude": 5,
+						"reflex": 10,
+						"will": 5,
+						"defense": 10,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "4V, 3W, 2E, 1T",
+						"abilities": "Vehicle familiarity IV (1 hour)"
+					},
+					{
+						"bab": 17,
+						"fortitude": 5,
+						"reflex": 10,
+						"will": 5,
+						"defense": 10,
+						"initiative": 10,
+						"wealth": 8,
+						"gear": "4V, 3W, 2E, 1T",
+						"abilities": "Crash course"
+					},
+					{
+						"bab": 18,
+						"fortitude": 6,
+						"reflex": 11,
+						"will": 6,
+						"defense": 11,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "4V, 3W, 2E, 2T",
+						"abilities": "Drivers only"
+					},
+					{
+						"bab": 19,
+						"fortitude": 6,
+						"reflex": 11,
+						"will": 6,
+						"defense": 11,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "4V, 3W, 2E, 2T",
+						"abilities": "Crash course, manual adjustment (Security)"
+					},
+					{
+						"bab": 20,
+						"fortitude": 6,
+						"reflex": 12,
+						"will": 6,
+						"defense": 12,
+						"initiative": 12,
+						"wealth": 9,
+						"gear": "4V, 3W, 3E, 2T",
+						"abilities": "\"That's Impossible!\" 2/session, vehicle familiarity V (third vehicle)"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Custom Ride",
+						"description": "<p>Starting at Level 1, you may pick 1 Vehicle gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Vehicle mission gear picks.</p>",
+						"rules": [
+							{
+								"id": "picks",
+								"kind": "effect",
+								"key": "caliberUpPicks",
+								"value": [
+									{
+										"category": "V",
+										"picks": 1
+									}
+								]
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Daredevil",
+						"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b]{Daredevil} feat.</p>",
+						"grants": [
+							{
+								"type": "feat",
+								"text": "Daredevil",
+								"key": "",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"formula": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Driven",
+						"description": "<p>Each action die you spend to boost a Maneuver check or a Mechanics/Repair check rolls as 2 dice, and you add both results (e.g. a Level 1 Wheelman rolls 2d4 instead of 1d4).</p><p>To activate an error you suffer on a Maneuver or Mechanics/Repair check as a critical failure, the GC needs 1 extra action die.</p>",
+						"rules": [
+							{
+								"id": "doubled",
+								"kind": "effect",
+								"key": "doubledDice",
+								"value": {
+									"checks": [
+										"maneuverFoot",
+										"maneuverVehicle",
+										"maneuverPersonalVehicle",
+										"maneuverCrewedVehicle",
+										"maneuverAnimal",
+										"mechanics.repair"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "The GC pays 1 more action die to activate your errors on Maneuver and Mechanics/Repair checks."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Manual Adjustment",
+						"description": "<p>At Level 2, when you fail a Mechanics check that can be retried, you may spend 1 half action giving the device a frustrated whack. If the DC is no higher than your class level + 20, the failure becomes a success; if the check has several grades of success, you get only the lowest successful one. You may do this as many times per session as your starting action dice. It works even if the failed check was an error, but you must declare it before action dice are spent to activate a critical failure.</p><p>If more than one of your classes grants manual adjustment, total your levels in all of them before adding 20. At Level 11, you may also use this with Electronics checks, and at Level 19 with Security checks.</p>",
+						"rules": [
+							{
+								"id": "manualAdjustment",
+								"kind": "action",
+								"key": "manualAdjustment",
+								"text": "Whack it: a failed Mechanics check up to DC class level + 20 succeeds (a half action)",
+								"label": "Whack it",
+								"time": "half",
+								"uses": {
+									"per": "session",
+									"max": "@startingDice"
+								}
+							},
+							{
+								"id": "electronics",
+								"kind": "note",
+								"text": "Electronics checks too.",
+								"minLevel": 11
+							},
+							{
+								"id": "security",
+								"kind": "note",
+								"text": "Security checks too.",
+								"minLevel": 19
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Crash Course",
+						"description": "<p>Each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19 grants your choice of 2 Drive skill focuses or vehicle fortes, or else 1 Chase feat.</p>",
+						"grants": [
+							{
+								"type": "focus",
+								"key": "drive",
+								"formula": "2 * @optionCount.focuses",
+								"option": "focuses",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [
+							{
+								"id": "feat",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@optionCount.feat",
+								"option": "feat"
+							}
+						],
+						"options": [
+							{
+								"key": "feat",
+								"label": "A Chase feat"
+							},
+							{
+								"key": "focuses",
+								"label": "2 Drive focuses or vehicle fortes"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Vehicle Familiarity",
+						"description": "<p>Starting at Level 4, you pick 1 specific vehicle or mount at the beginning of each mission and count as familiar with it. If it's part of your mission gear, you must first have operated it for a number of hours equal to twice the highest Caliber among the vehicle or mount and any vehicle weapons or gadgets installed on it. There's no time requirement if it comes from your Lifestyle or the Favored Gear feat. You can be familiar with only 1 vehicle or mount at a time. The familiar vehicle or mount receives +1 to its Defense and Damage saves; you receive the same +1 with Initiative and Maneuver checks made using it and with Electronics, Mechanics and Medicine checks made to repair or heal it.</p><p>At Level 8, the bonus becomes +2 and the time needed to become familiar is halved (rounded down). At Level 12, the bonus becomes +3 and you may be familiar with a second vehicle or mount. At Level 16, the bonus becomes +4 and becoming familiar takes just 1 hour. At Level 20, the bonus becomes +5 and you may be familiar with a third vehicle or mount.</p>",
+						"rules": [
+							{
+								"id": "initiative",
+								"kind": "modifier",
+								"roll": "initiative",
+								"value": "@numeral",
+								"when": {
+									"ask": true
+								},
+								"text": "Using your familiar vehicle or mount"
+							},
+							{
+								"id": "maneuver",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": "@numeral",
+								"when": {
+									"check": [
+										"maneuverVehicle",
+										"maneuverPersonalVehicle",
+										"maneuverCrewedVehicle",
+										"maneuverAnimal"
+									],
+									"ask": true
+								},
+								"text": "With your familiar vehicle or mount"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Your familiar vehicle gains the same bonus to Defense and Damage saves, and you to repairing or healing it. A second at its third stage, a third at its fifth."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Drivers Only",
+						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Gunnery:</strong> Firing a vehicle-mounted weapon that normally takes 1 full action or 2 half actions takes you only 1 half action.</li><li><strong>Most Lethal:</strong> Activating a critical hit with a vehicle-mounted weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Pit Crew (city):</strong> A number of mechanics experts equal to your starting action dice can be called in once per mission, each a Tier II tool-pusher NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Rough Riding:</strong> Any mount or ground vehicle you control counts as having the off-road quality.</li><li><strong>Skill Mastery:</strong> Pick 1 Wheelman class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spare Keys:</strong> Once per mission, when a vehicle or mount you're familiar with is lost, killed or destroyed, you may reveal that you have an identical replacement. Fetching it takes 1d4 hours wherever you are, and you're familiar with it too.</li><li><strong>Trade-In:</strong> Once per mission, you may hand back a vehicle or mount you're familiar with, to your Faction or to a street buyer. You get back every mission gear pick spent on it, and must at once put in a request for a replacement vehicle or mount worth no more than those picks; unused picks are lost. The new one is ready at a location of your choice in 1 hour, and you're familiar with it. A vehicle or mount traded in from your Lifestyle or Possessions comes back to you at the end of the mission.</li><li><strong>Vehicular Instinct:</strong> Each attack you make with a vehicle-mounted weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within 1 range increment.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "elbowGrease",
+								"kind": "modifier",
+								"roll": "skill",
+								"type": "gear",
+								"value": 4,
+								"when": {
+									"check": [
+										"electronics.repair",
+										"mechanics.repair"
+									]
+								},
+								"option": "elbowGrease"
+							},
+							{
+								"id": "gunnery",
+								"kind": "note",
+								"text": "Gunnery: a vehicle weapon that takes a full action (or 2 halves) takes you a half action.",
+								"option": "gunnery"
+							},
+							{
+								"id": "mostLethal",
+								"kind": "effect",
+								"key": "critCost",
+								"value": -1,
+								"when": {
+									"weapon": {
+										"category": "vehicle"
+									}
+								},
+								"option": "mostLethal"
+							},
+							{
+								"id": "pitCrew",
+								"kind": "note",
+								"text": "Pit Crew (city): once a mission, mechanics (Tier II) equal to your starting action dice, until the next scene ends.",
+								"option": "pitCrew"
+							},
+							{
+								"id": "roughRiding",
+								"kind": "note",
+								"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+								"option": "roughRiding"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							},
+							{
+								"id": "spareKeys",
+								"kind": "note",
+								"text": "Spare Keys: once a mission, a lost familiar vehicle or mount has an identical replacement 1d4 hours away.",
+								"option": "spareKeys"
+							},
+							{
+								"id": "tradeIn",
+								"kind": "note",
+								"text": "Trade-In: once a mission, trade a familiar vehicle for a replacement worth its picks, ready in 1 hour.",
+								"option": "tradeIn"
+							},
+							{
+								"id": "vehicularInstinct",
+								"kind": "modifier",
+								"roll": "damage",
+								"value": "1d4",
+								"when": {
+									"weapon": {
+										"category": "vehicle"
+									}
+								},
+								"option": "vehicularInstinct"
+							}
+						],
+						"options": [
+							{
+								"key": "elbowGrease",
+								"label": "Elbow Grease"
+							},
+							{
+								"key": "gunnery",
+								"label": "Gunnery"
+							},
+							{
+								"key": "mostLethal",
+								"label": "Most Lethal"
+							},
+							{
+								"key": "pitCrew",
+								"label": "Pit Crew"
+							},
+							{
+								"key": "roughRiding",
+								"label": "Rough Riding"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							},
+							{
+								"key": "spareKeys",
+								"label": "Spare Keys"
+							},
+							{
+								"key": "tradeIn",
+								"label": "Trade-In"
+							},
+							{
+								"key": "vehicularInstinct",
+								"label": "Vehicular Instinct"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "That's Impossible!",
+						"description": "<p>At Level 10, once per session while operating any vehicle or mount, you may succeed at a Maneuver check with a DC of up to your class level + 20 without rolling. Alternatively, in a chase Conflict, you may spend the use to choose the That's Impossible! Strategy. At Level 20, you have 2 uses per session.</p>",
+						"rules": [
+							{
+								"id": "thatsImpossible",
+								"kind": "action",
+								"key": "thatsImpossible",
+								"text": "Succeed at a Maneuver check up to DC class level + 20, or choose That's Impossible! in a chase",
+								"label": "Sure Maneuver",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Soup Her Up",
+						"description": "<p>At Level 14, you may make improvements to vehicles you're familiar with, up to a total number of improvements across all of them equal to your class level. Each improvement adds 1 to a vehicle's Acceleration, Turning, Defense or Damage save, or adds 1/10 to its top speed (rounded up). Any one statistic can receive at most half of that vehicle's improvements (rounded down). The improvements only work while you're controlling the vehicle. Each one takes 30 minutes to make and 30 minutes to change. Mounts can't be improved.</p>",
+						"rules": [
+							{
+								"id": "improve",
+								"kind": "action",
+								"key": "soupHerUp",
+								"text": "Set your improvements to the vehicle you drive (30 minutes each)",
+								"label": "Soup her up",
+								"soupUp": true,
+								"value": "@classLevel"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only a vehicle you know well can be improved."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 6,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "fe7c645e0192a1c4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.fe7c645e0192a1c4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.89216a9ffebb35cc"
+			}
+		},
+		{
+			"_id": "2a43dca5ae06e194",
+			"type": "contact",
+			"name": "Police inspector who likes you",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!1a73ea429acdf51b.2a43dca5ae06e194"
+		},
+		{
+			"name": "Lane Dancer",
+			"type": "feat",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>At the controls of a ground or personal ground vehicle, maneuvering room counts as one step roomier for you (tight becomes close, close becomes open). In a chase in a ground vehicle, skill checks and saves you make from a Crisis Advantage gain a +2 synergy bonus.</p>",
+				"source": "Spycraft 2.0 Rulebook p194",
+				"tree": "chase",
+				"prerequisites": "Drive focus (ground), Daredevil",
+				"waived": false,
+				"rules": [
+					{
+						"id": "room",
+						"kind": "effect",
+						"key": "roomEase",
+						"when": {
+							"conflict": "chase",
+							"driving": [
+								"personalGround",
+								"standardGround",
+								"heavyGround"
+							]
+						}
+					},
+					{
+						"id": "room-table",
+						"kind": "effect",
+						"key": "tableRows",
+						"value": [
+							{
+								"table": "maneuver",
+								"group": "room",
+								"row": "tight",
+								"as": "close"
+							},
+							{
+								"table": "maneuver",
+								"group": "room",
+								"row": "close",
+								"as": "open"
+							}
+						],
+						"when": {
+							"check": [
+								"maneuverVehicle",
+								"maneuverPersonalVehicle",
+								"maneuverFoot",
+								"maneuverAnimal",
+								"maneuverCrewedVehicle"
+							],
+							"driving": [
+								"personalGround",
+								"standardGround",
+								"heavyGround"
+							]
+						}
+					},
+					{
+						"id": "crisis",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 2,
+						"when": {
+							"conflict": "chase",
+							"conflictPrompt": "crisis",
+							"driving": [
+								"personalGround",
+								"standardGround",
+								"heavyGround"
+							]
+						},
+						"text": "A Crisis check in a chase, at a ground vehicle's controls"
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "33ff8de76897f3bb",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.33ff8de76897f3bb",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.45e2b778cfa166ca"
+			}
+		},
+		{
+			"name": "Daredevil",
+			"type": "feat",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>When choosing chase Strategies, treat the Acceleration and Turning Ratings of your vehicle (or your own, when on foot) as 2 higher each. You may also choose the Stunt Strategy.</p>",
+				"source": "Spycraft 2.0 Rulebook p194",
+				"tree": "chase",
+				"prerequisites": "Career Level 6",
+				"waived": false,
+				"rules": [
+					{
+						"id": "ratings",
+						"kind": "effect",
+						"key": "strategyRatings",
+						"value": 2,
+						"when": {
+							"conflict": "chase"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "You may also choose the Stunt Strategy."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "36077cc14640b0fa",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.36077cc14640b0fa",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.458c236d4ce3c64b"
+			}
+		},
+		{
+			"name": "Defensive Driving",
+			"type": "feat",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>Maneuver check penalties you suffer from a Prey chase Strategy are halved (rounded down). Once per chase, you may make 1 opponent suffer the effects of a Crisis Advantage.</p>",
+				"source": "Spycraft 2.0 Rulebook p194",
+				"tree": "chase",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "crisis",
+						"kind": "action",
+						"key": "defensiveDriving",
+						"text": "Give an opponent a Crisis Advantage's effects",
+						"label": "Give Crisis effects",
+						"time": "free",
+						"uses": {
+							"per": "conflict",
+							"max": 1
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Maneuver penalties from your Prey Strategies are halved."
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "a45814c5f0bb8434",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.a45814c5f0bb8434",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9f63f909367dd1b2"
+			}
+		},
+		{
+			"name": "Mechanics Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 100 lbs.</strong> Includes Mechanics Kit I, plus a diagnostic machine, a timing light, power tools, shop lights, a hot glue gun, an air blower, a crowbar, a snake light and a paint sprayer.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 2,
+				"weight": 100,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Mechanics Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0ebc380627db6175",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.0ebc380627db6175",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.6651048ca9acd717"
+			}
+		},
+		{
+			"name": "First Aid Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "First Aid Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7005d227353295f3",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.7005d227353295f3",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1e9c429c61a3d2d0",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.1e9c429c61a3d2d0",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+			}
+		},
+		{
+			"name": "Car, full-size sedan",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1960s",
+				"streetValue": "$28,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+4",
+				"accelerationTurning": "4/3",
+				"mph": "65/110",
+				"defenseSave": "9/+8",
+				"upgrades": 1,
+				"cargo": "250 lbs.",
+				"rangeFuel": "7/G",
+				"qualities": "",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "c36ed92931693842",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.c36ed92931693842",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.bd59979341e4dce5"
+			}
+		},
+		{
+			"name": "Mechanics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 30 lbs.</strong> A toolbox of hand tools, a car jack, gauges and markers, tape, glue and wire, lubricants and cleaners, gaskets, tubing and clamps, a tap and die set, safety gear, a tarp, and a jerry can with 1 hour's fuel.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "V",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Mechanics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "35ae3215c6776422",
+			"sort": 0,
+			"_key": "!actors.items!1a73ea429acdf51b.35ae3215c6776422",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "wheelmanCourier"
+		}
+	},
+	"_key": "!actors!1a73ea429acdf51b"
+}

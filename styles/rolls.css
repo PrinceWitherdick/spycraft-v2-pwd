@@ -1,0 +1,713 @@
+/* Rolls (M2): dialogs, check cards, the GC's action dice panel, group checks and roll requests. system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Rolls (M2) ---------- */
+
+.spycraft .spycraft-roll {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	min-height: 0;
+	margin: 0 0.15rem 0 0;
+	padding: 0;
+	line-height: 1;
+	vertical-align: middle;
+}
+
+.spycraft-check-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.75rem;
+	margin: 0;
+}
+
+.spycraft-check-dialog__modifiers label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-check-dialog__modifiers input {
+	width: 3.5rem;
+}
+
+/* The DC's table button and Table 7.1's odds under it (M34). */
+.spycraft-check-dialog__table-button {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.spycraft-check-dialog__table:empty,
+.spycraft-check-dialog__odds:empty {
+	display: none;
+}
+
+/* Picking a table's rows (module/actions/table-picker.js), and the observers of a covert check. */
+.spycraft-table-picker__group {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+}
+
+.spycraft-table-picker__row,
+.spycraft-detection__observer {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-table-picker__row input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-detection__observer select {
+	flex: 0 1 auto;
+	width: auto;
+}
+
+.spycraft-table-picker__summary,
+.spycraft-invention__summary {
+	font-weight: bold;
+}
+
+/* A new contagion's effects, one row of choices each (module/actions/inventions.js). */
+.spycraft-invention__effect {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.25rem;
+	margin-block: 0.25rem;
+}
+
+/* Cash on hand's ledger (module/actions/cash.js). */
+.spycraft-cash-ledger__entries {
+	max-height: 12rem;
+	overflow-y: auto;
+	padding-inline-start: 1rem;
+}
+
+.spycraft-cash-ledger__out span {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-check-dialog__hail-mary {
+	flex-direction: column;
+}
+
+/* What a GC's roll request fixes on the roll (module/actions/check.js requestNote). */
+.spycraft-check-dialog .spycraft-request-note {
+	padding: 0.35rem 0.5rem;
+	border-left: 3px solid var(--spycraft-warn, currentColor);
+}
+
+.spycraft-check-dialog .spycraft-request-note p {
+	margin: 0;
+}
+
+.spycraft-check-dialog .spycraft-request-note__dc {
+	font-weight: bold;
+}
+
+/*
+ * Chat cards, in the record sheet's look: near-white paper, ink rules, an ink
+ * banner for the title, and boxed numbers. As in mythic-bastionland-pwd and
+ * stonetop-pwd, a message that holds one of our cards takes the card's paper
+ * and ink itself, so they fill the whole box, header and all.
+ *
+ * Core draws every message on light parchment in both themes, so the paper and
+ * inks are fixed rather than read from the theme. Core's success green and
+ * error red are too bright for this paper, so the card gets darker ones. The
+ * tokens go on the card as well as the message because the card's .spycraft
+ * root sets its own, and on the message because a card's control bar sits
+ * outside the card.
+ */
+.chat-message:has(.spycraft-card),
+.chat-message .spycraft-card {
+	--spycraft-ink: #191813;
+	--spycraft-on-ink: #fcfcfa;
+	--spycraft-paper: #fcfcfa;
+	--spycraft-ink-soft: color-mix(in srgb, var(--spycraft-ink) 70%, transparent);
+	--spycraft-rule: color-mix(in srgb, var(--spycraft-ink) 35%, transparent);
+	--spycraft-good: #2e7d32;
+	--spycraft-bad: #b3261e;
+	--spycraft-warn: #8a5a00;
+}
+
+.chat-message:has(.spycraft-card) {
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	background: var(--spycraft-paper);
+	color: var(--spycraft-ink);
+}
+
+/* A whisper or a blind roll keeps core's border, the one cue that says who else can read it. */
+.chat-message.whisper:has(.spycraft-card) {
+	border-color: var(--color-whisper-border);
+}
+
+.chat-message.blind:has(.spycraft-card) {
+	border-color: var(--color-blind-border);
+}
+
+/* The sender is set like the sheet's captions, in heavy capitals, over the time in small print. */
+.chat-message:has(.spycraft-card) .message-header {
+	color: var(--spycraft-ink-soft);
+	font-family: var(--font-body, sans-serif);
+}
+
+.chat-message:has(.spycraft-card) .message-header .message-sender {
+	color: var(--spycraft-ink);
+	font-size: 0.8rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: normal;
+}
+
+.chat-message:has(.spycraft-card) .message-header .message-metadata {
+	font-size: 0.7rem;
+}
+
+/* Core clips a message's content to its padding box, which cut the title banner short of the border; it clips at
+the border instead. */
+.chat-message:has(.spycraft-card) .message-content {
+	overflow: clip;
+	overflow-clip-margin: 8px;
+}
+
+.spycraft-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-family: var(--font-body, sans-serif);
+}
+
+.spycraft-card p {
+	margin: 0;
+}
+
+/* The title is a solid ink banner, as over a block on the sheet, run out to the message's border. */
+.spycraft-card .spycraft-card__title {
+	margin: 0.15rem -8px 0;
+	padding: 0.3rem 8px;
+	border: none;
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-family: var(--font-body, sans-serif);
+	font-size: 0.9rem;
+	font-weight: 800;
+	line-height: 1.2;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-card .spycraft-card__title .spycraft-muted {
+	letter-spacing: normal;
+	text-transform: none;
+	opacity: 0.8;
+}
+
+.spycraft-card__header {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-item-card .spycraft-card__title {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-item-card__img {
+	width: 1.75rem;
+	height: 1.75rem;
+	border: none;
+	flex: none;
+}
+
+.spycraft-card .spycraft-card__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+}
+
+.spycraft-card .spycraft-card__tags:empty {
+	display: none;
+}
+
+/* Tags are outlined in ink, in the sheet's small capitals. */
+.spycraft-card .spycraft-tag {
+	padding: 0.05rem 0.35rem;
+	border: 1px solid var(--spycraft-ink);
+	border-radius: 3px;
+	font-size: 0.65rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.spycraft-card .spycraft-card__roll {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 1.1rem;
+}
+
+/* The die, boxed like a number on the sheet. */
+.spycraft-card .spycraft-card__natural {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 2rem;
+	height: 1.75rem;
+	padding: 0 0.3rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 4px;
+	background: #fff;
+	font-weight: bold;
+}
+
+.spycraft-card .spycraft-card__boost {
+	color: var(--spycraft-good);
+}
+
+.spycraft-card .spycraft-card__result {
+	margin-left: auto;
+	font-size: 1.6rem;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.spycraft-card .spycraft-card__details summary {
+	cursor: pointer;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.spycraft-card .spycraft-card__modifiers {
+	margin: 0.25rem 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.85rem;
+}
+
+.spycraft-card .spycraft-card__modifiers li {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.spycraft-card .spycraft-card__modifier--ignored {
+	text-decoration: line-through;
+	opacity: 0.6;
+}
+
+.spycraft-card .spycraft-card__ranges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin: 0;
+	font-size: 0.8rem;
+	opacity: 0.8;
+}
+
+/* The outcome sits under a rule, as the sheet's footers do. */
+.spycraft-card .spycraft-card__outcome {
+	margin: 0;
+	padding: 0.3rem 0 0;
+	border-top: 1px solid var(--spycraft-rule);
+	list-style: none;
+}
+
+.spycraft-card .spycraft-card__outcome:empty {
+	display: none;
+}
+
+.spycraft-card .spycraft-outcome--good {
+	color: var(--spycraft-good);
+	font-weight: bold;
+}
+
+.spycraft-card .spycraft-outcome--bad {
+	color: var(--spycraft-bad);
+	font-weight: bold;
+}
+
+.spycraft-card-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin-top: 0.35rem;
+}
+
+/* Ink-outlined buttons on the paper that fill with ink under the pointer, in either theme. */
+.chat-message .spycraft-card-controls button {
+	flex: 1 1 auto;
+	width: auto;
+	height: auto;
+	min-height: 1.75rem;
+	padding: 0.2rem 0.5rem;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 3px;
+	background: #fff;
+	color: var(--spycraft-ink);
+	font-family: var(--font-body, sans-serif);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	box-shadow: none;
+}
+
+.chat-message .spycraft-card-controls button:is(:hover, :focus-visible):not(:disabled) {
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	box-shadow: none;
+}
+
+.chat-message .spycraft-card-controls button:disabled {
+	opacity: 0.5;
+}
+
+/* The welcome card: each feature under a rule, its tag inked once it works, its modules ticked or crossed. */
+.spycraft-welcome-card .spycraft-welcome__feature {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	padding-top: 0.3rem;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-welcome-card .spycraft-welcome__heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	border: none;
+	font-size: 0.85rem;
+	font-weight: 800;
+}
+
+.spycraft-welcome-card .spycraft-tag {
+	border-color: var(--spycraft-warn);
+	color: var(--spycraft-warn);
+}
+
+.spycraft-welcome-card .spycraft-tag.spycraft-tag--on {
+	border-color: var(--spycraft-ink);
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+}
+
+.spycraft-welcome-card .spycraft-welcome__modules {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-welcome-card [data-welcome-module] i {
+	color: var(--spycraft-bad);
+}
+
+.spycraft-welcome-card [data-welcome-module].is-on i {
+	color: var(--spycraft-good);
+}
+
+.spycraft-welcome-card .spycraft-welcome__note {
+	color: var(--spycraft-ink-soft);
+	font-size: 0.75rem;
+}
+
+/* The GC's action dice panel. */
+
+.spycraft-gc-dice .spycraft-gc-dice__pool,
+.spycraft-gc-dice .spycraft-gc-dice__row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool {
+	justify-content: center;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool button {
+	flex: none;
+	width: 2rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__pool .spycraft-stat {
+	min-width: 6rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__row button,
+.spycraft-gc-dice .spycraft-gc-dice__row select {
+	flex: 1;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents li {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents img {
+	flex: none;
+	border: none;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__agents button {
+	flex: none;
+	width: auto;
+	min-width: 1.75rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__row input[name="threatLevel"] {
+	flex: none;
+	width: 3.5rem;
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-left: auto;
+}
+
+/* Complex Tasks (p101–102): a pip per Challenge. */
+
+.spycraft-task-card .spycraft-task-card__pips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+	margin: 0.25rem 0;
+}
+
+.spycraft-task-card .spycraft-task-card__pip {
+	width: 0.8rem;
+	height: 0.8rem;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	opacity: 0.5;
+}
+
+.spycraft-task-card .spycraft-task-card__pip--done {
+	background: currentColor;
+	opacity: 1;
+}
+
+.spycraft-task-card .spycraft-task-card__pips strong {
+	margin-left: 0.25rem;
+}
+
+/* Group checks. */
+
+.spycraft-group-card .spycraft-group-card__table,
+.spycraft-request-card .spycraft-group-card__table {
+	width: 100%;
+	margin: 0;
+	border: none;
+	background: none;
+	font-size: 0.9rem;
+}
+
+.spycraft-group-card .spycraft-group-card__table th,
+.spycraft-request-card .spycraft-group-card__table th {
+	text-align: left;
+	font-weight: bold;
+}
+
+/* Rows ruled like the sheet's tables, with the column heads in its small capitals. */
+.spycraft-card .spycraft-group-card__table :is(thead, tbody tr) {
+	background: none;
+}
+
+.spycraft-card .spycraft-group-card__table thead th {
+	border-bottom: 1.5px solid var(--spycraft-ink);
+	font-size: 0.65rem;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.spycraft-card .spycraft-group-card__table tbody tr + tr {
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-group-card .spycraft-group-card__result,
+.spycraft-request-card .spycraft-group-card__result {
+	text-align: right;
+	font-weight: bold;
+}
+
+/* Fields show only for the modes they list in data-modes. */
+.spycraft-group-check[data-mode="team"] .spycraft-only:not([data-modes~="team"]),
+.spycraft-group-check[data-mode="cooperative"] .spycraft-only:not([data-modes~="cooperative"]),
+.spycraft-group-check[data-mode="opposed"] .spycraft-only:not([data-modes~="opposed"]),
+.spycraft-group-check[data-mode="directed"] .spycraft-only:not([data-modes~="directed"]),
+.spycraft-group-check[data-mode="innuendo"] .spycraft-only:not([data-modes~="innuendo"]) {
+	display: none;
+}
+
+/* The agents to ask, here and in the Request a Roll window. */
+.spycraft-group-check .spycraft-group-check__agents,
+.spycraft-roll-request .spycraft-roll-request__agents {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-group-check .spycraft-group-check__agents li,
+.spycraft-roll-request .spycraft-roll-request__agents li {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+/* Five agents show at a time; the rest scroll. */
+.spycraft-roll-request .spycraft-roll-request__agents {
+	--spycraft-agent-row: 2rem;
+	max-height: calc(5 * var(--spycraft-agent-row) + 4 * 0.25rem);
+	overflow-y: auto;
+}
+
+.spycraft-roll-request .spycraft-roll-request__agents li {
+	flex: none;
+	height: var(--spycraft-agent-row);
+	margin: 0;
+}
+
+/* The window already pads its content, and the page's gap spaces the hints. */
+.spycraft-roll-request .spycraft-page {
+	padding: 0;
+}
+
+.spycraft-roll-request .spycraft-page > .hint {
+	margin: 0;
+}
+
+.spycraft-roll-request .form-group > .hint {
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-group-check .spycraft-group-check__agents img,
+.spycraft-roll-request .spycraft-roll-request__agents img {
+	flex: none;
+	border: none;
+}
+
+.spycraft-group-check .spycraft-group-check__name,
+.spycraft-roll-request .spycraft-roll-request__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-group-check .spycraft-group-check__agents select {
+	flex: 0 1 12rem;
+}
+
+.spycraft-group-check .spycraft-group-check__note {
+	color: var(--color-text-subtle, #666);
+	font-size: var(--font-size-12, 0.75rem);
+}
+
+.spycraft-group-check .spycraft-group-check__agents label {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	white-space: nowrap;
+}
+
+.spycraft-group-check .spycraft-group-check__gc {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.spycraft-group-check .spycraft-group-check__gc input[type="number"] {
+	flex: none;
+	width: 4rem;
+}
+
+/* Roll requests (module/apps/RollRequestApp.js, module/chat/request-card.js). */
+
+.spycraft-request-card .spycraft-request-card__heading {
+	margin: 0;
+	font-size: var(--font-size-12, 0.75rem);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.spycraft-request-card .spycraft-request-card__reason {
+	margin: 0.25rem 0 0;
+	font-style: italic;
+}
+
+.spycraft-request-card tr[data-status="waiting"] .spycraft-group-card__result {
+	font-weight: normal;
+	opacity: 0.7;
+}
+
+/* Fields show only for the rolls they list in data-kinds. */
+.spycraft-roll-request[data-kind="skill"] .spycraft-only:not([data-kinds~="skill"]),
+.spycraft-roll-request[data-kind="save"] .spycraft-only:not([data-kinds~="save"]),
+.spycraft-roll-request[data-kind="knowledge"] .spycraft-only:not([data-kinds~="knowledge"]) {
+	display: none;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.75rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments input {
+	width: 3.5rem;
+}
+
+.spycraft-roll-request .spycraft-roll-request__adjustments .hint {
+	flex-basis: 100%;
+	margin: 0;
+}

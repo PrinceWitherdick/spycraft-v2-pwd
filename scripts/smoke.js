@@ -21,7 +21,7 @@
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { compilePack } from "@foundryvtt/foundryvtt-cli";
 import { chromium } from "playwright-core";
 import { SYSTEM_ID } from "../module/system-id.js";
@@ -29,14 +29,14 @@ import { SYSTEM_ID } from "../module/system-id.js";
 const root = join(import.meta.dirname, "..");
 const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/resources/app";
 const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
-const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
+export const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
 const WORLD = "spycraft-smoke";
 // What system.json loads, plus the suite itself and the GM's test macros, which the world reads
 // when it loads (module/test-macros.js). Packs are compiled rather than copied, since the built
 // ones may be locked by an open world.
 const SYSTEM_FILES = ["system.json", "spycraft.js", "module", "templates", "styles", "languages", "assets", "tests/foundry", "tests/macros"];
 // Foundry ids are 16 letters or digits. tests/foundry/player.js knows the player's.
-const GM_ID = "smokeGamemaster1";
+export const GM_ID = "smokeGamemaster1";
 const PLAYER_ID = "smokePlayer00001";
 
 const args = process.argv.slice(2);
@@ -46,7 +46,7 @@ const option = (name) => {
 	return at === -1 ? null : args[at + 1];
 };
 
-const freePort = (port) => new Promise((resolve) => {
+export const freePort = (port) => new Promise((resolve) => {
 	const server = createServer().once("error", () => resolve(freePort(port + 1)));
 	server.listen(port, "127.0.0.1", () => server.close(() => resolve(port)));
 });
@@ -65,13 +65,13 @@ function moduleLinks(dataPath) {
 }
 
 /** Delete the sandbox, unlinking its modules first. */
-function removeSandbox(dataPath) {
+export function removeSandbox(dataPath) {
 	for (const link of moduleLinks(dataPath)) if (existsSync(link)) unlinkSync(link);
 	rmSync(dataPath, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
 }
 
 /** Build the sandbox's data folder: Config, the system, the modules asked for and a fresh world. */
-async function buildSandbox(dataPath, port) {
+export async function buildSandbox(dataPath, port) {
 	removeSandbox(dataPath);
 	const config = join(dataPath, "Config");
 	mkdirSync(config, { recursive: true });
@@ -132,7 +132,7 @@ async function compileQuietly(src, dest) {
 }
 
 /** Start Foundry and resolve once it answers on the port. */
-async function startFoundry(dataPath, port) {
+export async function startFoundry(dataPath, port) {
 	const server = spawn(process.execPath, [join(APP, "main.js"), `--dataPath=${dataPath}`, `--port=${port}`, `--world=${WORLD}`, "--noupnp"], {
 		stdio: ["ignore", "pipe", "pipe"]
 	});
@@ -161,7 +161,7 @@ const describe = (message) => {
 };
 
 /** Join as a user and wait for the game to be ready. A busy machine gets a second try. */
-async function joinGame(page, port, userId) {
+export async function joinGame(page, port, userId) {
 	const url = `http://localhost:${port}/join`;
 	await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90_000 })
 		.catch(() => page.goto(url, { waitUntil: "domcontentloaded", timeout: 90_000 }));
@@ -290,4 +290,5 @@ async function main() {
 	process.exit(passed ? 0 : 1);
 }
 
-await main();
+// Other scripts (scripts/premades.js) borrow the sandbox without running the suite.
+if (import.meta.main ?? resolve(process.argv[1] ?? "") === import.meta.filename) await main();

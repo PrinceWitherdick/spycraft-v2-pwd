@@ -2,7 +2,9 @@ import { t } from "../i18n.js";
 import { blastMovement } from "../rules/areas.js";
 import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
-import { ambientLight, coverFromCorners, cornered, lightFor, sideOdds } from "../rules/map-reading.js";
+import {
+	AMBIENT_NOISE, ambientLight, coverFromCorners, cornered, lightFor, senseCheck, senseConditions, senseIncrements, sideOdds
+} from "../rules/map-reading.js";
 import { SIGHTS, bestLight } from "../rules/field-gear.js";
 import { inFight } from "../rules/team.js";
 import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
@@ -12,7 +14,7 @@ import { tokenCenter, tokenSquares } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
-import { actorToken } from "./scene.js";
+import { actorToken, distanceBetween } from "./scene.js";
 import { sideEffect } from "./team-rules.js";
 
 /**
@@ -29,7 +31,8 @@ import { sideEffect } from "./team-rules.js";
 
 /** The parts of the map the system reads, each with its world setting. */
 export const MAP_FEATURES = Object.freeze([
-	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors", "sight"
+	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors", "sight",
+	"senses"
 ]);
 
 /** @param {string} feature @returns {string} */
@@ -203,8 +206,42 @@ export function terrainAtPoint(scene, point) {
 export function vehicleHazardsAt(scene, point) {
 	const terrain = point ? terrainAtPoint(scene, point) : scene?.getFlag(SYSTEM_ID, "terrain") ?? "";
 	const ground = (point ? regionFlagAt(scene, point, "vehicleGround") : "") || (scene?.getFlag(SYSTEM_ID, "vehicleGround") ?? "");
-	const weather = Object.fromEntries(WEATHER_GROUPS.map((group) => [group, scene?.getFlag(SYSTEM_ID, `weather.${group}`) ?? ""]).filter(([, level]) => level));
-	return { terrain, ground: ground in HAZARD_GROUND ? ground : "", weather };
+	return { terrain, ground: ground in HAZARD_GROUND ? ground : "", weather: sceneWeather(scene) };
+}
+
+/**
+ * A scene's weather (Tables 4.76 and 5.14): each group the GC has set, with its level.
+ * @param {Scene|null} scene
+ * @returns {Record<string, string>}
+ */
+export function sceneWeather(scene) {
+	return Object.fromEntries(WEATHER_GROUPS.map((group) => [group, scene?.getFlag(SYSTEM_ID, `weather.${group}`) ?? ""]).filter(([, level]) => level));
+}
+
+/**
+ * The ambient noise at a point (Table 5.14): the first Region there that sets it, else the scene's.
+ * @param {Scene|null} scene
+ * @param {{x: number, y: number}|null} point
+ * @returns {string} An AMBIENT_NOISE key, or "" when none is set.
+ */
+export function noiseAt(scene, point) {
+	const noise = (point ? regionFlagAt(scene, point, "noise") : "") || (scene?.getFlag(SYSTEM_ID, "noise") ?? "");
+	return noise in AMBIENT_NOISE ? noise : "";
+}
+
+/**
+ * What the weather and noise do to a character's senses where they stand (Table 5.14), with the smoke they're in
+ * counted once against fog.
+ * @param {Actor} actor
+ * @param {Token|null} token Theirs, on the canvas.
+ * @returns {import("../rules/map-reading.js").SenseConditions}
+ */
+function senseConditionsAt(actor, token) {
+	const scene = canvas.scene;
+	return senseConditions({
+		weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow",
+		noise: noiseAt(scene, token ? tokenCenter(token) : null), smoke: actor?.system?.conditionEffects?.smoke ?? 0
+	});
 }
 
 /**
@@ -353,7 +390,59 @@ export function lightCheck(actor, { aimedAt = null } = {}) {
 	if (!readsMap("light")) return 0;
 	const token = tokenFor(actor);
 	if (!token) return 0;
-	return lightFor(bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) })).check;
+	return lightSeen(actor, token, aimedAt).check;
+}
+
+/**
+ * The light where a character stands, as what they see the dark with leaves it (Table 5.14).
+ * @param {Actor} actor
+ * @param {Token} token
+ * @param {Actor|null} aimedAt
+ * @returns {{check: number, defense: number, visual: number|null}}
+ */
+function lightSeen(actor, token, aimedAt) {
+	return lightFor(bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) }));
+}
+
+/**
+ * What the light, weather, noise and distance do to a Vision- or Hearing-tagged check (Table 5.14, p352–353). The
+ * weather is the scene's and the noise is where the roller stands; the distance counts for a check aimed at someone
+ * with a token on the canvas, in the roller's visual and hearing range increments (Wis × 10 ft. and × 5 ft., or an
+ * improved sense's, p450). With the senses not read, only the light counts, on a Vision-tagged check.
+ * @param {Actor} actor
+ * @param {object} options
+ * @param {string[]} options.tags The check's tags.
+ * @param {Actor|null} [options.aimedAt]
+ * @param {boolean} [options.range=true] Whether the distance to them counts; not where the check's table counts it.
+ * @returns {{modifier: number, out: boolean, sense: string|null, feet: number|null}}
+ */
+export function senseModifier(actor, { tags, aimedAt = null, range = true }) {
+	const token = tokenFor(actor);
+	const light = token && readsMap("light") ? lightSeen(actor, token, aimedAt) : null;
+	if (!readsMap("senses") || !token) return { modifier: tags.includes("VIS") ? light?.check ?? 0 : 0, out: false, sense: null, feet: null };
+	const conditions = senseConditionsAt(actor, token);
+	const other = range && aimedAt && aimedAt !== actor ? tokenFor(aimedAt) : null;
+	const feet = other ? distanceBetween(token, other) : null;
+	const senses = actor.system.senses ?? {};
+	const increments = senseIncrements({
+		wis: actor.system.attributes?.wis?.value ?? 0, vision: senses.vision ?? 0, hearing: senses.hearing ?? 0,
+		light: light ? light.visual : 0, conditions
+	});
+	return { ...senseCheck({ tags, conditions, increments, feet, light: light?.check ?? 0 }), feet };
+}
+
+/**
+ * What the weather around a target adds to its Defense (Table 5.14, p353): the scene's, with the smoke either side
+ * stands in counted once against fog, as sightDefense counts it.
+ * @param {Actor} attacker
+ * @param {Actor} target
+ * @returns {number}
+ */
+export function weatherDefense(attacker, target) {
+	if (!readsMap("senses") || !canvas.ready) return 0;
+	const smoke = Math.max(attacker?.system?.conditionEffects?.smoke ?? 0, target?.system?.conditionEffects?.smoke ?? 0);
+	const scene = canvas.scene;
+	return senseConditions({ weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow", smoke }).defense;
 }
 
 /** Whether a token is able to fight: not dead, helpless, unconscious or the like. */
@@ -522,7 +611,18 @@ function addWeatherFields(scene, html) {
 			label: (level) => t(`spycraft.vehicleHazards.weather.${group}.${level}`), hint: "spycraft.vehicleHazards.weatherHint"
 		});
 	}
+	// Rain or snow: only rain drowns out sound (Table 5.14, p353).
+	addFlagSelect(scene, html, { key: "weather.fall", keys: ["rain", "snow"], label: (key) => t(`spycraft.mapReading.falls.${key}`), hint: "spycraft.mapReading.fallHint" });
 }
+
+/**
+ * An ambient noise select for a Region's or scene's sheet (Table 5.14, p353), for Hearing-tagged checks made there.
+ * @param {Scene|RegionDocument} target
+ * @param {HTMLElement} html
+ */
+const addNoiseField = (target, html) => addFlagSelect(target, html, {
+	key: "noise", keys: Object.keys(AMBIENT_NOISE), label: (key) => t(`spycraft.mapReading.noises.${key}`)
+});
 
 /** Called during init. */
 export function registerMapReading() {
@@ -542,11 +642,13 @@ export function registerMapReading() {
 		addTerrainField(app.document, html);
 		addSurfaceField(app.document, html);
 		addVehicleGroundField(app.document, html);
+		addNoiseField(app.document, html);
 	});
 	Hooks.on("renderSceneConfig", (app, html) => {
 		addTerrainField(app.document, html);
 		addSceneSurfaceField(app.document, html);
 		addVehicleGroundField(app.document, html);
 		addWeatherFields(app.document, html);
+		addNoiseField(app.document, html);
 	});
 }

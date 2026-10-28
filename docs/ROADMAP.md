@@ -1178,27 +1178,101 @@ The audit's page numbers for this milestone were Table pages; the rules are on p
   other options gained with a level (Interests, proficiencies), and which feats a drained level gave when their
   order isn't known.
 
-### M52: Gear fit and the loadout (after M41)
-- Upgrades and ammunition are checked against Available For, and each firearm location takes 1 upgrade (p319, Table
-  4.80).
-- Small- and Large-scale melee weapons (p304): Size −1 with threat range and damage stepped down, and the Large one
-  costing 1 more upgrade.
-- An item's `includes` arrive with it, `perTeam` items come one per team member, and a vehicle's footprint sizes its
-  token.
-- Upgrades change weight, Modify reports an upgrade's install time, and grips and stocks give their penalty to anyone
-  but their owner.
-- Restricted items (p229) sell legally only through government channels. Tuxedo liner tailoring costs half.
-- The item a Request, Reputation pick or gear swap brings is added to the sheet.
+### M52: Gear fit and the loadout (built; smoke-tested in Foundry)
+New code is in `module/rules/gear-fit.js`, `module/actions/gear-arrivals.js` and `module/actions/pick-items.js`.
+- Fit (Tables 4.60, 4.62, 4.80, p317):
+  - The loadout and Modify read each upgrade's and ammunition's Available For: the weapon's kind, the qualities it
+    must have or lack, hands, Size, feed, fire modes and error range. Every entry in the packs is read; "special" and
+    blank ones aren't checked.
+  - No weapon upgrade goes on an explosive or a grenade, missile or rocket launcher. Their ammunition and detonators
+    still do.
+  - Each firearm location takes 1 upgrade. A weapon also takes 1 barrel upgrade, since Table 4.60 prints "barrel" as
+    a location. NUL's flexible underbarrel can take a rail upgrade.
+  - Modify only offers upgrades that fit.
+- Scaled melee weapons (p302): a weapon sheet's Scale select.
+  - Small: Size −1, a threat range of 19–20 or wider narrows by 1, and damage loses 1 from a flat bonus or else steps
+    its die down. 2d6 becomes 1d12, as the book says, and 2d4 becomes 1d8 to match.
+  - Large: Size +1, the die steps up (the book's 1d4 to 2d4 and 1d12 to 2d6+1), and it costs 1 more upgrade.
+- What comes with an item: its `includes` are found in the compendiums by their words ("2 racing helmets" finds
+  "Helmet, racing").
+  - They arrive with the item, cost no pick, aren't held to the Caliber, and go back with it.
+  - A vehicle upgrade among them is installed in the vehicle.
+  - What no compendium holds (Common Items, a choice of poison, champagne) is named on a card.
+- `perTeam` vehicle picks come as many times over as the team has agents.
+- A vehicle actor's Size column sets its token's footprint, and a new Size resizes the tokens already placed.
+- Weight (p287, p318–321): heavy barrels, sawed-off shotguns, synthetic stocks and Weight reduction change their
+  item's weight, rounded as the book says.
+- Modify's card gives the table's install time: the vehicle kind's for a vehicle upgrade, and 1 hour for armor that
+  prints none.
+- Custom grips, custom handles and ergonomic stocks are fitted to whoever installs them. Their bonuses are for that
+  character, and anyone else takes the penalty. The upgrade sheet's "Fitted to" shows whose it is.
+- A restricted item's sale asks where it's sold, and the card says when the sale is illegal (p227).
+- Personal tailoring costs half on a Tuxedo liner, rounded up (p287).
+- A granted Request, a Reputation pick and a gear swap card have "Add the Item". It picks from the compendiums and the
+  world's items in the category, at the Caliber or lower (a kit from any category). Denying a Reputation pick removes
+  the item it brought.
+- Left to the GC:
+  - waiving the Large weapon's extra upgrade;
+  - the underbarrel weapon footnote (which upgrades it shares with its rifle);
+  - what an illegal sale brings down on the seller;
+  - Weight reduction's 5 ft. off a Speed penalty.
 
-### M53: Vehicle, gadget and senses leftovers (after M44)
-- Travel on the clock burns fuel, 2 hours an hour above cruising (p229). Drone links check signal and control range
-  (p299).
-- Gadgets left from M42 that the engine can express now: Burrow, Remote control, Hidden compartment, Incinerator and
-  Incorporeal.
-- Table 5.14's weather and noise, and the sight and hearing range increments, use the scene flags.
-- Collisions affect those aboard, and a firmpoint gunner has ½ cover.
-- Grapple's Manipulate Gear acts on readied items. Radio encryption asks for a Decipher check. A skeleton crew boards
-  its vehicle, and a security device's area can move.
+### M53: Vehicle, gadget and senses leftovers (built)
+The audit's pages were off: fuel is on p227, the drones on p294 and p297, their signals on p278. New code is in
+`module/actions/vehicle-travel.js`, `module/actions/drone-links.js` and `module/actions/grapple-gear.js`.
+- Fuel on the clock (p227):
+  - as the game clock moves, each moving vehicle burns fuel for the time at its speed: an hour an hour at or under
+    cruising MPH, 2 above it. One in a chase, or on a scene with a combat under way, still burns a minute a round
+    instead. Fuel burned keeps fractions, so short ticks add up;
+  - the R/F column's days, years and a dragster's rounds (p239) now read as hours. A ship's "60 days" used to read
+    as 60 hours;
+  - the vehicle sheet's Travel asks for the time and MPH, sets the vehicle moving and moves the clock on (a player's
+    journey goes to the GC). The card gives the miles and the fuel burned and left.
+- Drone links (p294, p297, p278):
+  - each drone has its link: a cable, or radio with a Signal Rating, out to a maximum range. The operator is its
+    driver. The vehicle sheet shows the link, and it's checked again whenever either token moves or jamming gear
+    switches;
+  - out of range, or jammed (a radio link only), the drone stops, hovering or circling if it flies, and a card says
+    why;
+  - a drone's Maneuver checks also have a result cap 10 lower (p127). Simulator Jockey ignores both penalties.
+- Gadgets (p280–282):
+  - Burrow is requested for its user or the Housing. On, its user burrows as an animal with the burrow quality does;
+    the Housing's burrowing is a sheet line;
+  - a Hidden compartment holds 1 owned item at least a Size smaller than the Housing. A Notice or Search check aimed
+    at its bearer gives the GC a button that compares it with DC 25 and whispers what it found;
+  - an Incinerator burns what's ticked as inside: each object destroyed without a trace or broken, by its Damage save
+    and grade, and a character inside saves (Fortitude DC 18 or 24) or is destroyed. Killing a living victim costs the
+    user 10 Reputation or $500,000 Net Worth;
+  - while Incorporeal is on, physical damage passes through, a fall sinks its user in rather than hurting, and a Phase
+    movement ignores walls. As it goes off, the GC's note asks whether a limb or the head or torso was inside
+    something;
+  - away from its Housing, a gadget works only through a Remote control, whose signal can be picked up. The
+    Caliber III remote's Housing walks 20 ft.
+- Sight and hearing (Table 5.14, p352–353):
+  - a character sees in Wis × 10 ft. increments and hears in Wis × 5 ft. ones (an improved sense's own, p450), out to
+    10. A check aimed at someone takes −2 an increment past the first, and the roller is told when they're out of
+    reach;
+  - the scene's weather (the four groups vehicles read) and a new ambient noise on the scene or a Region change the
+    increments, Vision- and Hearing-tagged checks and targets' Defense. The scene also says whether it rains or snows;
+  - a check with both tags takes the better sense. Quick checks aimed at someone (an observer's, a contest's) now read
+    that character's conditions and distance too. A map-reading setting turns this off.
+- Vehicles in a fight (p291, p295–296, p336–337):
+  - each vehicle in a collision asks those aboard for a Reflex save at half the damage it took, as a crash does;
+  - whoever fires a firmpoint's weapon has ½ cover until their next Initiative Count, and an open vehicle's occupants
+    have its cover against attacks;
+  - a skeleton crew boards its owner's vehicle when it's called, or from the gear sheet's "Board the crew".
+- Manipulate Opponent's Gear (p359): the GC picks 1 piece of the loser's gear that's out (not a weapon, nor concealed,
+  covered or stashed) and what's done with it: switched on or off, powered up or down, used, or armor unbuckled.
+  Unbuckled armor has ½ its DR until its wearer spends a half action outside the grapple on the Buckle button.
+- Radio encryption (p279): a signal picked up from a carrier of an encrypted radio goes to an Analysis/Decipher check
+  at DC 5 × the radio's Power Rating. A Decipher check aimed at such a carrier offers the translation too.
+- A security device's area can move: the GC's card and an agent's own device have a Move button, and a lock lets go
+  of its old door and takes the nearest new one.
+- Left to the GC: cut cables, Table 4.65's interference on a drone, a ground vehicle running dry, jerry cans, crew
+  versus passenger seats, leaping free (p365), collisions from a chase's Impact; a Housing as a body on the map,
+  holding breath and touch attacks while incorporeal (the book defines no touch attack), walls' saves for burrowing;
+  underwater clarity and depth, Wind Rider, Night Training, Firefighter Training, binoculars and scent; "something
+  else" done with a loser's gear and NPCs' DR from qualities; a moved device's Installation check, time and cost.
 
 ### M54: Release prep
 - The Spycraft name is Product Identity: rename the system (with a migration for the id, flags, settings and the book
@@ -1209,17 +1283,41 @@ The audit's page numbers for this milestone were Table pages; the rules are on p
 - The test-only macros and the `testMacros` setting stay out of a release.
 - The archetypes' subplot, contact and interest text moves to `languages/en.json`.
 
-### M55: Upkeep and content
-- Split `styles/spycraft.css`, `conflict.js`, `AgentBuilder.js` and `attack.js`.
-- Rules tests for the 16 files in `module/rules/` without one (first `gear-feats.js`, `vehicle-feats.js` and
-  `time.js`, which no test imports), and smoke tests for the largest untested action modules (social, repair,
-  medicine, resource picks).
-- Move the large world-state settings (conflicts, intel, mission, mission log, codes, inventions) into documents, so a
-  change isn't sent whole to every client.
-- A journal pack with a player and GC guide and a rules quick reference, and a premade agents pack built from the 15
-  archetypes. Sample organizations or a sample mission must be our own invention: the book's setting is Product
-  Identity.
-- Fix the stale counts in `docs/rules/gear.md` and the architecture note on Uncanny Dodge's "never flanked".
-
+### M55: Upkeep and content (built)
+Built ahead of M54, whose release work waits on the IP owners.
+- Splits, each with the same exports as before:
+  - `styles/spycraft.css` is now 18 files, listed in system.json in the old order, so the cascade is unchanged.
+  - `module/actions/conflict.js` re-exports 15 parts in `module/actions/conflict/`. Each action file adds its handlers
+    to `HANDLERS` as it loads.
+  - `module/actions/attack.js` re-exports 10 parts in `module/actions/attack/`. `rollAttack` alone keeps `roll.js` at
+    about 870 lines.
+  - `module/apps/AgentBuilder.js` keeps the class at about 730 lines. Its contexts, inputs, actions, draft and finish
+    are in `module/apps/agent-builder/`, and they reach the class's private fields through `internals(app)`.
+- Tests:
+  - rules tests for the 17 files in `module/rules/` that had none of their own, `time.js` among them;
+  - new smoke batches: `repair`, `medicine`, `resource-picks`, `social-checks`, `world-store` and `premades`;
+  - unit tests for the world store's encoding and for the stylesheet list.
+- The world store (`module/world-store.js`): conflicts, intel, the mission ledger and log, codes and inventions moved
+  from world settings into one hidden JournalEntry's flags. A change sends only what changed. `getSetting` and
+  `setSetting` route these keys there, and the GC's client moves an older world's settings on load. See
+  docs/design/architecture.md, "Documents".
+- Packs:
+  - "Guides" (journal): a Player's Guide, a GC's Guide (GC-only) and a Rules Quick Reference, all in our own words.
+  - "Premade Agents": one Level 1 agent per archetype. There are 14 archetypes, not the 15 this entry once said. The
+    agents' names are made up. `npm run premades` rebuilds them in a sandbox through the builder (`--check` only
+    reports).
+- Fixes found along the way:
+  - treating a contagion whose onset ran out threw before the save was called for (`treatContagion`);
+  - gear that came with another item, such as a motorcycle's racing helmet, was charged an upgrade;
+  - the Career tab showed "TYPES.Item.undefined" for a Talent or Specialty with a button;
+  - the Classic sheet had no Level up: only the Modern sheet, on hold, drew it. It's now under the Front's header,
+    and the GC's approval whisper says "on the agent sheet" rather than "on the Career tab".
+- Docs: `docs/rules/gear.md` counts what's in the packs, and the architecture note says Uncanny Dodge's "never flanked"
+  is the `neverFlanked` feat effect.
+- Left over:
+  - collision armor-piercing: the system adds the hitter's Size row, and p337's example fits neither reading (see
+    tests/rules/collisions.test.js);
+  - older smoke tests that target right after `viewScene` (combat, targeting) still hit core's `_drawTargetArrows`
+    error.
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54. The Spycraft name is Product Identity.

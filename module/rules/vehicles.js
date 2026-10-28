@@ -107,6 +107,54 @@ export function accelerate({ speed, top, rating, drawn = false }) {
 /** Each combat or chase round burns a minute of fuel (p227, p367). */
 export const FUEL_PER_ROUND = 1;
 
+/** Each hour of travel above cruising MPH burns this many hours of fuel (p227). */
+export const FAST_FUEL_RATE = 2;
+
+/**
+ * How fast a vehicle on the move burns fuel, in hours of fuel an hour (p227): 2 above its cruising MPH, else 1. One
+ * with no cruising speed on record burns at the usual rate.
+ * @param {number} speed MPH.
+ * @param {number|null} cruise
+ * @returns {number}
+ */
+export const fuelBurnRate = (speed, cruise) => (Number.isFinite(cruise) && speed > cruise ? FAST_FUEL_RATE : 1);
+
+/**
+ * The minutes of fuel some time on the move burns (p227): a minute a minute at or under cruising MPH, 2 above it.
+ * Nothing standing still. Fractions are kept, so a short tick of the clock isn't lost.
+ * @param {object} input
+ * @param {number} input.seconds The time travelled.
+ * @param {number} input.speed   MPH.
+ * @param {number|null} input.cruise
+ * @returns {number}
+ */
+export function travelFuelMinutes({ seconds, speed, cruise }) {
+	if (!(seconds > 0) || !(speed > 0)) return 0;
+	return (seconds / 60) * fuelBurnRate(speed, cruise);
+}
+
+/** The R/F column's spans in hours (p227, p239–247): days, years, and rounds (a dragster's "2r", p239 *). */
+const RANGE_UNITS = Object.freeze({ day: 24, year: 24 * 365, round: 1 / 60 });
+
+/**
+ * A vehicle's R/F range in hours of fuel (p227): its endurance at cruising speed, a plain number of hours unless it
+ * names days, years or rounds (a round burns a minute). Null for none: "N/A" (no engine), "PD" (pedal power), a blank,
+ * or a trailer's change to its tractor's range ("−15").
+ * @param {string|null|undefined} text The range part of the R/F column, e.g. "7", "60 days", "2r".
+ * @returns {number|null}
+ */
+export function rangeHours(text) {
+	const value = plain(text ?? "").toLowerCase().replace(/,/g, "").replace(/\*+$/, "").trim();
+	const match = value.match(/^(\d+(?:\.\d+)?)\s*(r|rounds?|days?|years?|h|hrs?\.?|hours?)?$/);
+	if (!match) return null;
+	const amount = Number(match[1]);
+	const unit = match[2] ?? "";
+	if (unit.startsWith("r")) return amount * RANGE_UNITS.round;
+	if (unit.startsWith("d")) return amount * RANGE_UNITS.day;
+	if (unit.startsWith("y")) return amount * RANGE_UNITS.year;
+	return amount;
+}
+
 // ---------- Losing control and crashing ----------
 
 /** Spin-outs and forced landings (p293): the Maneuver check's DC at or under cruising MPH, and faster. */
@@ -497,12 +545,16 @@ export function maneuverCheck(vehicleType, qualities = []) {
 /** The Maneuver checks of Table 2.9 a vehicle's driver makes. */
 export const VEHICLE_MANEUVER_CHECKS = Object.freeze(["maneuverPersonalVehicle", "maneuverVehicle", "maneuverAnimal", "maneuverCrewedVehicle"]);
 
-/** A drone's Maneuver checks have this much more error range (p294). */
+/** A drone's Maneuver checks have this much more error range (p294, p127). */
 export const DRONE_MANEUVER_ERROR = 1;
+
+/** A drone's Maneuver checks have their result cap cut by this much (Drive, p127). */
+export const DRONE_MANEUVER_CAP = -10;
 
 /**
  * The rules a vehicle gives its driver's Maneuver checks (p291–298), as a rule source's rules: the hazards' modifier
- * and error range; the error range Lift damage, a drone and a running acceleration boost add; an untrained driver's
+ * and error range; the error range Lift damage, a drone and a running acceleration boost add; a drone's result cap
+ * 10 lower (p127); an untrained driver's
  * Table 4.71 penalty (or, for a trained-only vehicle, a note that they can't make the check); and the action dice an
  * error costs to activate.
  * @param {object} input
@@ -521,6 +573,7 @@ export function maneuverRules({ name, hazards = null, liftError = 0, drone = fal
 	if (hazards?.modifier) rules.push({ id: "vehicle-hazards", kind: "modifier", roll: "skill", value: hazards.modifier, when, text: `${name}: terrain and weather` });
 	const error = (hazards?.error ?? 0) + Math.max(0, liftError) + (drone ? DRONE_MANEUVER_ERROR : 0) + Math.max(0, boostError);
 	if (error) rules.push({ id: "vehicle-error", kind: "modifier", roll: "skill", field: "error", value: error, when, text: `${name}: error range` });
+	if (drone) rules.push({ id: "vehicle-droneCap", kind: "modifier", roll: "skill", field: "cap", value: DRONE_MANEUVER_CAP, when, text: `${name}: drone result cap` });
 	if (untrained && !untrained.allowed) rules.push({ id: "vehicle-trainedOnly", kind: "note", when, text: `${name} is trained only: an untrained driver can't make this check` });
 	else if (untrained?.penalty) rules.push({ id: "vehicle-untrained", kind: "modifier", roll: "skill", value: untrained.penalty, when, text: `${name}: untrained` });
 	if (errorCost) rules.push({ id: "vehicle-errorCost", kind: "effect", key: "errorCost", value: errorCost, when });

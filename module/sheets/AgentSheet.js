@@ -192,7 +192,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
 		const system = actor.system;
-		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, system: item.system }));
+		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, type: item.type, system: item.system }));
 		const [talent] = itemsOf("talent");
 		const [specialty] = itemsOf("specialty");
 		const originOf = (item) => item && {
@@ -802,7 +802,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		].filter(Boolean).join(" · ");
 		switch (item.type) {
 			// Weapon and vehicle qualities follow as tags (#inventoryRow).
-			case "weapon": return parts(system.damage, system.errorThreat, this.#attackLine(item),
+			case "weapon": return parts(system.damageText ?? system.damage, system.errorThreat, this.#attackLine(item),
 				shotsLabel(item) && t("spycraft.ammo.shotsLine", { shots: shotsLabel(item) }));
 			case "armor": return parts(...armorInfo(system));
 			case "kit": return parts(kitSummary(system.grade));

@@ -11,7 +11,8 @@
  */
 
 import { damageSaveDc } from "./damage.js";
-import { parseNumber, plain } from "./gear-codes.js";
+import { plain } from "./gear-codes.js";
+import { rangeHours } from "./vehicles.js";
 
 /** Table 4.72's results. */
 export const VEHICLE_DAMAGE_RESULTS = Object.freeze([
@@ -144,7 +145,7 @@ export const fuelShown = (hours) => Math.round(hours * 100) / 100;
 
 /**
  * A vehicle's numbers once its harm is taken off the printed ones (p292–293), and the fuel it has burned: a minute
- * each combat or chase round (p227, p367).
+ * each combat or chase round, and its travel on the clock, twice as fast above cruising MPH (p227, p367).
  * @param {{acceleration: number|null, turning: number|null, cruise: number|null, top: number|null, range?: string}} printed
  * @param {Partial<VehicleHarm>} [harm]
  * @param {number} [burned=0] Minutes of fuel used.
@@ -159,7 +160,8 @@ export function harmedVehicle(printed, harm, burned = 0) {
 		for (let index = 0; index < lost.engine; index++) result = Math.floor(result * ENGINE_MPH);
 		return result;
 	};
-	const range = parseNumber(plain(printed.range ?? ""));
+	// Hours of fuel, from days, years or rounds where the column names them (p227, p239).
+	const range = rangeHours(printed.range);
 	const acceleration = less(printed.acceleration, lost.acceleration);
 	const turning = less(printed.turning, lost.turning);
 	return {

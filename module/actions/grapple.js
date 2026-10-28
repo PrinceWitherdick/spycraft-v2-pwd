@@ -42,6 +42,7 @@ import { combatantOf } from "./initiative.js";
 import { readsMap } from "./map-reading.js";
 import { actorToken, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
+import { manipulateGear, registerGrappleGear } from "./grapple-gear.js";
 import { spreadByTouch } from "./hazards.js";
 import { pickSquare } from "./suppression.js";
 import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
@@ -459,6 +460,12 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 		await changeStatuses(winner, loser, effect);
 		if (effect.releases) await release(winner, loser);
 		if (effect.mutes) await saveRecord(winner, { ...grappleOf(winner), muting: loser.uuid });
+		// Manipulate Opponent's Gear picks the piece and does it, and says so (p359).
+		if (key === "manipulateGear") {
+			const done = await manipulateGear({ winner, loser, winnerName, loserName });
+			lines.push(...(done.length ? done : [t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName })]));
+			continue;
+		}
 		lines.push(t(`spycraft.grapple.did.${key}`, { name: winnerName, target: loserName }));
 		// What the benefit does on the map (p359–360).
 		if (effect.escapes) lines.push(...(await escapeHold(winner, winnerName, { group, leader: record.heldBy[0] ?? null })));
@@ -902,4 +909,5 @@ export function registerGrapples() {
 		}
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
+	registerGrappleGear();
 }

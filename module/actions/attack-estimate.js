@@ -145,7 +145,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	// An agent's shots are counted (p225).
 	if (tracksAmmo(actor, weapon) && system.ammoState.loaded < assembled.shots) flags.push("empty");
 	// Laser damage ignores dodge bonuses (p340).
-	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damage).types : []);
+	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : []);
 	const rules = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
 	return {
 		...base,

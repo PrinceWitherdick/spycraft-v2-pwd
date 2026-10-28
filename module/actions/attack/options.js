@@ -1,0 +1,140 @@
+import { t } from "../../i18n.js";
+import { matchGradeBonus } from "../../rules/ammo.js";
+import {
+	guidanceModifier,
+	recoilPenalty,
+	// Self-guided weapons and adjusted fire (p302).
+	LOCK_ON_PENALTY,
+	// Shared with the targeting readout's estimate (module/actions/attack-estimate.js).
+	attackConditionPenalty,
+	targetAttackBonus
+} from "../../rules/combat.js";
+import { visionRangePenalty } from "../../rules/npc-qualities.js";
+import { WEAPON_CATEGORIES } from "../../rules/weapons.js";
+import { activeCampaign } from "../campaign.js";
+import { natureModifier } from "../campaign-play.js";
+import { underwaterOf } from "../check.js";
+import { UNDERWATER } from "../../rules/conditions.js";
+import { effectsToward, hasCondition } from "../conditions.js";
+import { attackQualityEffects } from "../npc-situation.js";
+import { combatOf } from "./weapons.js";
+
+/** What an attack adds up from the weapon, the map and the attacker's choices, shared with the targeting readout. */
+
+/**
+ * A range penalty as the attacker's eyes leave it: improved vision takes 2
+ * off unless blinded (p450).
+ * @param {Actor} actor
+ * @param {number} penalty
+ * @returns {number}
+ */
+export const sightedRange = (actor, penalty) => visionRangePenalty(penalty, {
+	improvedVision: Boolean(actor.system.traits?.includes("improvedVision")), blinded: hasCondition(actor, "blinded")
+});
+
+/**
+ * Whether an attack of this kind can't be made underwater without special gear: only unarmed, melee and explosive
+ * attacks can (p351).
+ * @param {boolean} underwater
+ * @param {string} kind attackKind().
+ * @returns {boolean}
+ */
+export const barredUnderwater = (underwater, kind) => underwater && !UNDERWATER.kinds.includes(kind);
+
+/**
+ * @typedef {object} AttackerStanding
+ * @property {object} combat         combatOf(actor): Base Attack and Size.
+ * @property {boolean} underwater
+ * @property {number} campaignAttack The campaign's attack modifier (p410).
+ * @property {{bonus: number, errorIncrease: number}} npc The NPC qualities' effects on an attack (attackQualityEffects).
+ */
+
+/**
+ * What the attacker brings to every attack, whatever the weapon or target.
+ * @param {Actor} actor
+ * @returns {AttackerStanding}
+ */
+export const attackerStanding = (actor) => ({
+	combat: combatOf(actor),
+	underwater: underwaterOf(actor),
+	campaignAttack: activeCampaign().attack,
+	npc: attackQualityEffects(actor)
+});
+
+/**
+ * The assembleAttack options (module/rules/combat.js) that come from the weapon, the map and the attacker's
+ * choices. rollAttack adds those only its dialog asks for; the targeting readout (module/actions/attack-estimate.js)
+ * takes these alone, so the two add up an attack the same way.
+ * @param {Actor} actor
+ * @param {object} attack
+ * @param {object|undefined} attack.system   The weapon's system data; undefined unarmed.
+ * @param {string} attack.category
+ * @param {string} attack.kind               attackKind().
+ * @param {string} attack.attribute          The attribute the attack uses.
+ * @param {boolean} attack.ranged            Ranged, a thrown melee weapon included.
+ * @param {boolean} attack.adjacent          Within Melee Range (inReach).
+ * @param {Actor|null|undefined} attack.target
+ * @param {number} attack.distancePenalty    rangePenalty()'s, before the attacker's eyes take it in.
+ * @param {object|null} attack.guide         SELF_GUIDANCE's entry, for a self-guided weapon.
+ * @param {boolean} attack.unlocked          A self-guided shot with no lock, which takes −20 (p302).
+ * @param {object|null} attack.guided        A terminal-guided attack's Aims (guidanceModifier), or null.
+ * @param {number} attack.delay              Rounds of hang time.
+ * @param {object} attack.choices
+ * @param {string} [attack.choices.action="standardAttack"]
+ * @param {boolean} attack.choices.aim
+ * @param {boolean} attack.choices.brace
+ * @param {boolean} attack.choices.intoMelee
+ * @param {boolean} attack.choices.outOfMelee
+ * @param {boolean} attack.choices.flanking
+ * @param {string} [attack.choices.mode="S"]  The fire mode, for recoil.
+ * @param {boolean} [attack.choices.twoHands=false]
+ * @param {boolean} [attack.choices.calculated=false] A calculated shot, for match grade rounds (p323).
+ * @param {{modifiers: object[], effects: object}} attack.rules The attacker's attack rollRules().
+ * @param {object|null} [attack.chaseEdge] The target situation's chase.edge.
+ * @param {AttackerStanding} [standing]
+ * @returns {object}
+ */
+export function attackOptions(actor, {
+	system, category, kind, attribute, ranged, adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
+}, standing = attackerStanding(actor)) {
+	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
+	const effects = rules.effects;
+	const strength = actor.system.attributes.str.value;
+	const strafe = action === "strafe";
+	return {
+		npc: actor.type !== "agent",
+		// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
+		range: strafe || guide?.noRange ? 0 : sightedRange(actor, distancePenalty),
+		// An extended collapsible stock takes some off (p303).
+		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
+		intoMelee,
+		outOfMelee,
+		reachAdjacent: adjacent,
+		strength,
+		aim,
+		brace,
+		flanking: flanks,
+		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
+		// A fixated target is blinded and deafened to all but their focus, so other attackers gain +2 (p343).
+		target: targetAttackBonus(target ? effectsToward(target, actor)?.attackers : null, { adjacent, ranged }),
+		// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
+		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
+		conditions: attackConditionPenalty(actor.system.conditionEffects ?? {}, { ranged, attribute, kind, underwater: standing.underwater }),
+		size: standing.combat.sizeModifier,
+		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
+		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),
+		quality: standing.npc.bonus,
+		// Special ammunition's own bonuses (p323).
+		ammo: [
+			{ value: effects.attack ?? 0 },
+			{ type: "gear", value: action === "autofire" ? effects.autofireGear ?? 0 : 0 },
+			{ value: matchGradeBonus({ calculated, aim, brace, action, wisMod: actor.system.attributes.wis.mod }) }
+		].filter((modifier) => modifier.value),
+		guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (unlocked ? LOCK_ON_PENALTY : 0),
+		// A forte with the weapon's proficiency: +1 with every attack using it (p30).
+		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
+		// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
+		feats: chaseEdge?.attack ? [...rules.modifiers, { label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : rules.modifiers,
+		effects
+	};
+}

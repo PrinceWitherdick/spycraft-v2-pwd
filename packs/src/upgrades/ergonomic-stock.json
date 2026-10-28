@@ -61,23 +61,27 @@
 				"when": {
 					"item": true,
 					"aimed": true
-				}
+				},
+				"fitted": "owner"
 			},
 			{
 				"kind": "effect",
 				"key": "recoilChange",
-				"value": -3
+				"value": -3,
+				"fitted": "owner"
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": -1,
 				"when": {
 					"item": true
 				},
-				"text": "Ergonomic stock: fitted to one character; anyone else takes a −1 gear penalty with it."
+				"fitted": "other"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

@@ -55,6 +55,7 @@ import {
 } from "./feat-rules.js";
 import { deriveLoadout, withFavoredGear } from "./gear.js";
 import { pickFeatures } from "./gear-feats.js";
+import { userBurrow } from "./gadgets.js";
 import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
@@ -810,6 +811,9 @@ function deriveOnce(input, lapsed) {
 		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring.
 		rules,
 		featEffects,
+		// A Burrow Mechanism switched on for the agent gives them the burrow NPC quality (p280, p448), which token
+		// movement reads (module/actions/exertion.js).
+		burrow: userBurrow(featEffects.burrow, attributes.str.value),
 		featChecks,
 		// The feats and classes that do nothing until their prerequisites are met again (p67, p173), by id.
 		lapsed: {

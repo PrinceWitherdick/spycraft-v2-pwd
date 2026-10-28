@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import {
-	aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, untrainedDriver, untrainedManeuver, visibilityRules
+	aboardCoverStep, aboardRules, jammingGrowth, jammingPower, maneuverErrorCost, openCover, untrainedDriver, untrainedManeuver, visibilityRules
 } from "../rules/vehicle-qualities.js";
 import { BOOST_MANEUVER_ERROR } from "../rules/vehicle-upgrades.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
@@ -222,6 +222,19 @@ export function signatureOf(vehicle, kind, { room = null, speeds = speedsOf(vehi
 		// Active jamming gear gives its position away to radar (p296).
 		jamming: system.jamming ? jammingGrowth(jammingPower(system.qualityList ?? [])) : 0
 	});
+}
+
+/**
+ * The cover a character has from where they ride (p295–296), in quarters: ½ while exposed firing a firmpoint's weapon
+ * (the firmpointGunner status), else an open vehicle's cover for its occupants.
+ * @param {Actor|null|undefined} actor
+ * @returns {number}
+ */
+export function aboardCoverOf(actor) {
+	if (!actor) return 0;
+	const gunner = Boolean(actor.statuses?.has("firmpointGunner"));
+	const vehicle = gunner ? null : vehicleAboard(actor)?.vehicle;
+	return aboardCoverStep({ gunner, open: vehicle ? openCover(vehicle.system.qualityList ?? []) : null });
 }
 
 /**

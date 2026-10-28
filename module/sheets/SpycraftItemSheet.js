@@ -38,6 +38,7 @@ import { gearPlayContext, runGearPlay } from "./gear-play.js";
 import { GEAR_KIND_CHOICES, kindFromName } from "../rules/gear-kinds.js";
 import { mechanismChoices } from "../actions/gadgets.js";
 import { COVER_LAYERS, GOGGLE_OPTICS } from "../rules/field-gear.js";
+import { SCALED_CATEGORIES, WEAPON_SCALES } from "../rules/gear-fit.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -183,6 +184,10 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push(this.#gearKindSelect());
 		}
 		if (item.type === "weapon") selects.push(select("category", "weaponCategory", Object.keys(WEAPON_CATEGORIES), (key) => t(`spycraft.weaponCategories.${key}`)));
+		// A melee weapon may be scaled for a Small or Large character (p302).
+		if (item.type === "weapon" && SCALED_CATEGORIES.includes(system.category)) {
+			selects.push({ ...select("scale", "scale", WEAPON_SCALES, (scale) => t(`spycraft.gear.scales.${scale || "none"}`)), hint: "spycraft.gear.scaleHint" });
+		}
 		if (item.type === "armor") {
 			selects.push(select("slot", "slot", ARMOR_SLOTS, (slot) => t(`spycraft.armorSlots.${slot}`)));
 			selects.push(select("armorType", "armorType", ["", ...Object.keys(ARMOR_TYPES)], (type) => (type ? t(`spycraft.armorTypes.${type}`) : "—")));
@@ -303,6 +308,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				Array.from({ length: system.fullReloads + 1 }, (_, count) => String(count)),
 				(count) => t("spycraft.gear.hardpointReloadsOption", { count, hardpoints: Number(count) + 1 }), "spycraft.gear.hardpointReloadsHint"));
 		}
+		// A custom grip or stock helps the one it was fitted to; anyone else takes a penalty with it (p318).
+		if (item.type === "upgrade" && (system.rules ?? []).some((rule) => rule.fitted)) {
+			const holder = item.parent;
+			const values = [...new Set(["", holder.id, system.fittedTo])];
+			selects.push(entry("system.fittedTo", "spycraft.gear.fittedTo", system.fittedTo, values, (id) => (!id ? t("spycraft.gear.fittedNobody")
+				: id === holder.id ? holder.name : t("spycraft.gear.fittedOther", { name: game.actors.get(id)?.name ?? "?" })), "spycraft.gear.fittedToHint"));
+		}
 		if (item.type === "ammunition") {
 			selects.push(entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
 				(payment) => t(`spycraft.gear.payments.${payment}`), "spycraft.gear.paidWithHint"));
@@ -376,6 +388,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					lines.push(t("spycraft.gear.fireModes", { modes: system.fireModes.map((mode) => t(`spycraft.fireModes.${mode}`)).join(", ") }));
 				}
 				if (system.locations) lines.push(t("spycraft.gear.locations", system.locations));
+				// Scaled for a Small or Large character (p302).
+				if (system.weaponScale) {
+					lines.push(t(`spycraft.gear.scaled.${system.weaponScale}`, {
+						size: system.sizeCategory ? t(`spycraft.sizes.${system.sizeCategory}`) : "—",
+						threat: system.threatRange == null ? "—" : system.threatRange >= 20 ? "20" : `${system.threatRange}–20`,
+						damage: system.damageText || "—"
+					}));
+				}
 				// What a towed or tripod-mounted weapon costs (p304).
 				if (system.mount && system.mounts?.includes(system.mount)) {
 					lines.push(t("spycraft.gear.mounted", {

@@ -1,7 +1,8 @@
 import { combatProfile } from "../rules/character.js";
 import { itemCondition } from "../rules/damage.js";
 import { attributeModifier } from "../rules/core-tables.js";
-import { hasQuality } from "../rules/gear-codes.js";
+import { hasQuality, parseVehicleSize } from "../rules/gear-codes.js";
+import { footprintSquares } from "../rules/gear-fit.js";
 import { harmedVehicle } from "../rules/vehicle-damage.js";
 import { musclePower, vtlRatings } from "../rules/vehicle-qualities.js";
 import { boostedVehicle } from "../rules/vehicle-upgrades.js";
@@ -40,8 +41,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			moving: new fields.BooleanField({ initial: false }),
 			// Its speed in MPH while moving; none recorded reads as its cruising speed (module/rules/vehicles.js).
 			speed: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0 }),
-			// Minutes of fuel burned since it was last refuelled: one a combat or chase round (p227, p367).
-			fuelUsed: countField(),
+			// Minutes of fuel burned since it was last refuelled: one a combat or chase round, and its travel as the clock
+			// moves, twice as fast above cruising MPH (p227, p367). Fractions stay, so short ticks of the clock add up.
+			fuelUsed: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
 			// Failed Damage saves, which break and then destroy it by Size (p226).
 			failedSaves: countField(),
 			// What Table 4.72's results have done (module/rules/vehicle-damage.js), until it's repaired (p292–293).
@@ -102,6 +104,43 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 	/** @returns {"item"} How it takes damage (module/actions/damage.js): Damage saves, like any item (p226, p289). */
 	get damageKind() {
 		return "item";
+	}
+
+	/**
+	 * A new vehicle's tokens cover its footprint (p227, p347), unless the data sized them.
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		const squares = footprintSquares(parseVehicleSize(this._source.size).footprint);
+		const token = data.prototypeToken ?? {};
+		if (squares && token.width === undefined && token.height === undefined) this.parent.updateSource({ "prototypeToken.width": squares.width, "prototypeToken.height": squares.height });
+	}
+
+	/**
+	 * A changed Size column resizes its tokens to the new footprint (p227, p347).
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		if ((await super._preUpdate(changes, options, user)) === false) return false;
+		const size = changes.system?.size;
+		if (size === undefined || size === this._source.size) return;
+		const squares = footprintSquares(parseVehicleSize(size).footprint);
+		if (!squares) return;
+		foundry.utils.setProperty(changes, "prototypeToken.width", squares.width);
+		foundry.utils.setProperty(changes, "prototypeToken.height", squares.height);
+		options.spycraftFootprint = squares;
+	}
+
+	/** @override */
+	_onUpdate(changed, options, userId) {
+		super._onUpdate(changed, options, userId);
+		// The tokens already on the map take the new footprint too.
+		const squares = options.spycraftFootprint;
+		if (!squares || userId !== game.user.id) return;
+		for (const token of this.parent.getActiveTokens(false, true)) {
+			if (token.width !== squares.width || token.height !== squares.height) token.update({ width: squares.width, height: squares.height });
+		}
 	}
 
 	/** @override */

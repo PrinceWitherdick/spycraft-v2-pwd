@@ -1,0 +1,227 @@
+/* The targeting readout, the vehicle crew card, draw buttons and the builder's archetypes. system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Targeting readout (module/actions/targeting.js) ---------- */
+
+/* Placed in canvas coordinates inside the HUD's measurement layer, as core's ruler labels are. */
+.spycraft-targeting {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.spycraft-targeting .spycraft-target-distance,
+.spycraft-targeting .spycraft-target-readout {
+	position: absolute;
+	top: var(--position-y);
+	left: var(--position-x);
+	transform-origin: top left;
+	/* Dark in either theme, like core's ruler labels, so it reads over any map. */
+	background: rgba(14, 14, 18, 0.92);
+	color: #e8e6e3;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.spycraft-targeting .spycraft-target-distance {
+	padding: 0.15rem 0.5rem;
+	font-weight: bold;
+	white-space: nowrap;
+	transform: scale(var(--ui-scale, 1)) translate(-50%, -50%);
+}
+
+.spycraft-targeting .spycraft-target-readout {
+	width: max-content;
+	max-width: 22rem;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	font-size: var(--font-size-12, 0.8rem);
+	transform: scale(var(--ui-scale, 1));
+}
+
+.spycraft-targeting .spycraft-target-readout__header {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__caption,
+.spycraft-targeting .spycraft-target-readout__odds {
+	opacity: 0.75;
+}
+
+.spycraft-targeting .spycraft-target-readout__block {
+	margin: 0 0 0.25rem;
+	color: #ff8a80;
+}
+
+.spycraft-targeting .spycraft-target-readout__rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__row {
+	padding-left: 0.4rem;
+	border-left: 3px solid transparent;
+}
+
+.spycraft-targeting .spycraft-target-readout__row.is-best {
+	border-left-color: #ffb74d;
+}
+
+.spycraft-targeting .spycraft-target-readout__row.is-unusable {
+	opacity: 0.55;
+}
+
+.spycraft-targeting .spycraft-target-readout__line {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__bonus {
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.spycraft-targeting .spycraft-target-readout__tags,
+.spycraft-targeting .spycraft-target-readout__flags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 0.5rem;
+}
+
+.spycraft-targeting .spycraft-target-readout__tag.is-penalty,
+.spycraft-targeting .spycraft-target-readout__flag {
+	color: #ff8a80;
+}
+
+/* ---------- Vehicle crew card (module/actions/vehicle-crew.js) ---------- */
+
+/* Placed like the targeting readout; the card itself takes clicks, so its names open sheets. */
+.spycraft-vehicle-crew {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__card {
+	position: absolute;
+	top: var(--position-y);
+	left: var(--position-x);
+	transform-origin: top left;
+	transform: scale(var(--ui-scale, 1));
+	width: max-content;
+	max-width: 16rem;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+	font-size: var(--font-size-12, 0.8rem);
+	pointer-events: auto;
+	background: rgba(14, 14, 18, 0.92);
+	color: #e8e6e3;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 6px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__header {
+	display: flex;
+	flex-direction: column;
+	margin-bottom: 0.25rem;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__caption,
+.spycraft-vehicle-crew .spycraft-vehicle-crew__empty,
+.spycraft-vehicle-crew .spycraft-vehicle-crew__role {
+	opacity: 0.75;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__empty {
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding-left: 0.3rem;
+	border-left: 3px solid transparent;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__row.is-driver {
+	border-left-color: #ffb74d;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__img {
+	width: 24px;
+	height: 24px;
+	flex: none;
+	border: none;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__name {
+	color: #e8e6e3;
+	font-weight: bold;
+}
+
+.spycraft-vehicle-crew a.spycraft-vehicle-crew__name:hover {
+	color: #ffb74d;
+	text-decoration: underline;
+	text-shadow: none;
+}
+
+.spycraft-vehicle-crew .spycraft-vehicle-crew__role {
+	margin-left: auto;
+	white-space: nowrap;
+}
+
+/* A weapon's draw/holster button: muted while stowed, marked while in hand or on the ground (p358). */
+.spycraft-ready--stowed {
+	opacity: 0.6;
+}
+
+.spycraft-ready--drawn {
+	color: var(--spycraft-good);
+}
+
+.spycraft-ready--dropped {
+	color: var(--spycraft-bad);
+}
+
+/* The builder's archetypes (module/actions/archetypes.js): a card for each ready-made concept on the Concept step. */
+.spycraft-builder .spycraft-builder__archetypes {
+	margin-top: 0.5rem;
+}
+
+.spycraft-builder .spycraft-builder__archetype-icon {
+	width: 40px;
+	flex: none;
+	font-size: 1.6rem;
+	text-align: center;
+}
+
+.spycraft-builder .spycraft-builder__archetype-summary {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: 0.9rem;
+}
+
+/* The gear picks panel's Signature kit button, for an agent built from an archetype. */
+.spycraft-gear-picks .spycraft-gear-picks__kit {
+	margin: 0 0 0.4rem;
+}

@@ -1,0 +1,66 @@
+/* Item sheets. system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Item sheets ---------- */
+
+.spycraft-item-window .window-content {
+	display: block;
+	padding: 0;
+	overflow-y: auto;
+}
+
+.spycraft-item-window .spycraft-class__details {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0 1rem;
+}
+
+.spycraft-item-window .spycraft-fieldset {
+	margin: 0;
+	border: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-item-window .spycraft-class-table input[type="number"] {
+	width: 2.75rem;
+}
+
+.spycraft-item-window .spycraft-class-table td:nth-last-child(2) input {
+	width: 7rem;
+}
+
+.spycraft-item-window .spycraft-class-table td:last-child input {
+	width: 100%;
+	min-width: 12rem;
+}
+
+.spycraft-item-window .spycraft-grant {
+	margin: 0;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 4px;
+}
+
+.spycraft-item-window .spycraft-grant legend {
+	font-weight: bold;
+}
+
+.spycraft-item-window .spycraft-grant__fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.35rem 0.5rem;
+}
+
+.spycraft-item-window .spycraft-grant__fields label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft-item-window .spycraft-grant__narrow input {
+	width: 4rem;
+}
+
+.spycraft-item-window .spycraft-grant__wide {
+	flex: 1;
+	min-width: 12rem;
+}

@@ -221,6 +221,55 @@ export const GRAPPLE_BENEFITS = Object.freeze({
 	useWeapon: { needs: "opponentPinned" }
 });
 
+/** Item types Manipulate Opponent's Gear never acts on: weapons (Disarm's), what they fire, and vehicles (p359). */
+const UNMANIPULATED = Object.freeze(["weapon", "ammunition", "vehicle"]);
+
+/**
+ * @typedef {object} ManipulatedGear  A piece of the loser's gear as Manipulate Opponent's Gear reads it.
+ * @property {string} type            The item type.
+ * @property {boolean} [carried=true] On the character, not left somewhere.
+ * @property {boolean} [concealed]    Concealed, covered or stashed: armor hidden under clothing, a miniature that isn't
+ *   out, an upgrade installed in something else.
+ * @property {"time"|"uses"|null} [battery] A timed item is switched on and off; one with uses is used.
+ * @property {boolean} [on]           A timed item switched on.
+ * @property {boolean} [computer]
+ * @property {boolean} [poweredDown]  A computer powered down (p376).
+ * @property {boolean} [worn]         Armor being worn.
+ * @property {boolean} [unbuckled]    Worn armor already unbuckled.
+ */
+
+/**
+ * What Manipulate Opponent's Gear may do with a piece of the loser's gear (p359): ready, activate, deactivate or
+ * otherwise use 1 piece of non-weapon gear that isn't concealed, covered or stashed. Non-weapon gear has no ready
+ * state of its own here, so it acts on what's out and in reach: a timed item is switched on or off, a computer
+ * powered up or down, an item with uses used, and worn armor unbuckled; "other" is any other use, for the GC to judge.
+ * @param {ManipulatedGear} entry
+ * @returns {string[]} Some of switchOn, switchOff, powerUp, powerDown, use, unbuckle, then "other"; [] when it can't
+ *   be picked.
+ */
+export function gearManipulations(entry) {
+	if (!entry || UNMANIPULATED.includes(entry.type) || entry.carried === false || entry.concealed) return [];
+	const actions = [];
+	if (entry.battery === "time") actions.push(entry.on ? "switchOff" : "switchOn");
+	if (entry.computer) actions.push(entry.poweredDown ? "powerUp" : "powerDown");
+	if (entry.battery === "uses") actions.push("use");
+	if (entry.type === "armor" && entry.worn && !entry.unbuckled) actions.push("unbuckle");
+	return [...actions, "other"];
+}
+
+/**
+ * Unbuckled armor's DR (p359): ½ standard, rounded down, until its wearer spends a half action outside a grapple
+ * to adjust it.
+ * @template {number|{melee: number, ranged: number}} T
+ * @param {T} dr A number, or melee and ranged DR.
+ * @returns {T}
+ */
+export function unbuckledDr(dr) {
+	const half = (value) => Math.floor(Math.max(0, Number(value) || 0) / 2);
+	if (dr && typeof dr === "object") return { ...dr, melee: half(dr.melee), ranged: half(dr.ranged) };
+	return half(dr);
+}
+
 /**
  * @typedef {object} GrappleStanding
  * @property {boolean} selfHeld

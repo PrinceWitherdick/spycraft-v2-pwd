@@ -5,7 +5,7 @@ import { MISSION_SOURCES } from "../rules/gear.js";
 import { NPC_QUALITIES, qualityRestriction } from "../rules/npc-qualities.js";
 import {
 	CIVILIANS, COMPANIONS, CREW_MEMBER, PHONE_DUMP_SHIELD, PHONE_TRACE, RECONNAISSANCE, SUPPORT_KINDS, TRANSLATOR_FOCUSES, UNMARKED_WANTED,
-	WORK_GROUPS, civilianCount, companionTier, skeletonCrew, smuggles, supportVariant, traceArea, traceComputer, traceSeconds,
+	WORK_GROUPS, civilianCount, companionTier, crewVehicleFor, skeletonCrew, smuggles, supportVariant, traceArea, traceComputer, traceSeconds,
 	trainedAnimalChoice, trainedAnimalXp, unmarkedCovers, workGroupResult
 } from "../rules/resource-picks.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -15,9 +15,12 @@ import { playerAgents, spendGcDice } from "./action-dice.js";
 import { askFields, chooseItem, chooseOption, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { postResult, registerResult } from "./check-results.js";
 import { durationLabel } from "./conflict.js";
-import { sendFor, sentBy } from "./companions.js";
+import { askOrRun } from "../queries.js";
+import { mayBoard, sendFor, sentBy } from "./companions.js";
 import { runningComputers } from "./electronics.js";
-import { targetedActor } from "./scene.js";
+import { actorsInPlay, targetedActor } from "./scene.js";
+import { vehicleAboard } from "./vehicle-qualities.js";
+import { boardVehicle } from "./vehicles.js";
 
 /**
  * The resource picks M28 left as text, in play (module/rules/resource-picks.js, p283–285), and a vehicle's skeleton
@@ -361,19 +364,71 @@ function crewSize(vehicle) {
 
 /**
  * Call an owned vehicle's skeleton crew (p291): Tier I vehicle crew members, as many as its first Occupancy number
- * less 1 (a Possession) or less the team (mission gear). They serve as long as the vehicle does.
+ * less 1 (a Possession) or less the team (mission gear). They serve as long as the vehicle does, and get into it on
+ * the map when it can be told which vehicle that is (crewOnMap).
  * @param {Item} vehicle
  */
 async function callCrew(vehicle) {
 	const count = crewSize(vehicle);
 	if (!count) return warn("spycraft.support.noCrew", { vehicle: vehicle.name });
+	const board = crewOnMap(vehicle);
 	const crew = await sendFor({
 		kind: "crew", resource: vehicle.uuid, npc: CREW_MEMBER.npc, tier: CREW_MEMBER.tier, crowd: count, lasts: "mission",
-		name: t("spycraft.support.crewName", { vehicle: vehicle.name, count }), owner: vehicle.parent.uuid
+		name: t("spycraft.support.crewName", { vehicle: vehicle.name, count }), owner: vehicle.parent.uuid, ...(board ? { board: board.uuid } : {})
 	});
 	if (crew) await postResult(vehicle.parent, vehicle.name, [t("spycraft.support.crewCame", { count, vehicle: vehicle.name })]);
 	return crew;
 }
+
+/**
+ * The vehicle on the map an owned vehicle's crew boards (p291): the one its owner is aboard, else the only vehicle in
+ * play with its name.
+ * @param {Item} vehicle The owned vehicle item.
+ * @returns {Actor|null}
+ */
+function crewOnMap(vehicle) {
+	return crewVehicleFor({ itemName: vehicle.name, ownerVehicle: vehicleAboard(vehicle.parent)?.vehicle ?? null, vehicles: actorsInPlay({ type: "vehicle" }) });
+}
+
+/** The GC's side of a player's request to seat their vehicle's crew. */
+const BOARD_QUERY = `${SYSTEM_ID}.boardCrew`;
+
+/**
+ * Put an owned vehicle's crew into a vehicle on the map (p291): the one its owner is aboard, else the one vehicle token
+ * the user targets, else the only one in play with its name. A vehicle the user doesn't own is the active GC's to
+ * change.
+ * @param {Item} vehicle The owned vehicle item.
+ */
+async function boardCrew(vehicle) {
+	const crew = sentBy(vehicle)[0];
+	if (!crew) return;
+	const targeted = [...game.user.targets].map((token) => token.actor).filter((actor) => actor?.type === "vehicle");
+	const board = vehicleAboard(vehicle.parent)?.vehicle ?? (targeted.length === 1 ? targeted[0] : null) ?? crewOnMap(vehicle);
+	if (!board) return warn("spycraft.support.crewNoVehicle", { vehicle: vehicle.name });
+	await askOrRun(BOARD_QUERY, answerBoardCrew, { resource: vehicle.uuid, vehicle: board.uuid }, { local: board.isOwner });
+}
+
+/**
+ * Seat a crew, for the user who asks: only the crew of an item they own, in a vehicle they may put it in (mayBoard).
+ * @param {{resource: string, vehicle: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function answerBoardCrew({ resource, vehicle }, { user }) {
+	const [item, board] = await Promise.all([fromUuid(resource), fromUuid(vehicle)]);
+	const crew = item ? sentBy(item)[0] : null;
+	if (!crew || board?.type !== "vehicle" || !item.testUserPermission(user, "OWNER")) return false;
+	if (!mayBoard(board, { user, owner: item.parent, resource: item }) && !targetedBy(user, board)) return false;
+	return boardVehicle(board, crew);
+}
+
+/**
+ * Whether a user targets one of a vehicle's tokens.
+ * @param {User} user
+ * @param {Actor} vehicle
+ * @returns {boolean}
+ */
+const targetedBy = (user, vehicle) => [...(user.targets ?? [])].some((token) => token.actor === vehicle);
 
 /* -------------------------------------------- */
 /*  The gear sheet                               */
@@ -393,6 +448,10 @@ function supportPlay(item, { actor, editable, button }) {
 		if (!count) return null;
 		lines.push(sent.length ? t("spycraft.support.crewHere", { name: sent[0].name }) : t("spycraft.support.crewLine", { count }));
 		if (editable && !sent.length) buttons.push(button("callCrew", "spycraft.support.callCrew", "fa-solid fa-people-group"));
+		// A crew not yet in a vehicle on the map can take its place in one (p291).
+		const aboard = sent.length ? vehicleAboard(sent[0]) : null;
+		if (sent.length) lines.push(aboard ? t("spycraft.support.crewAboard", { vehicle: aboard.vehicle.name }) : t("spycraft.support.crewNotAboard"));
+		if (editable && sent.length && !aboard) buttons.push(button("boardCrew", "spycraft.support.boardCrew", "fa-solid fa-van-shuttle"));
 		return { lines, buttons };
 	}
 	const kind = kindOf(item);
@@ -464,9 +523,10 @@ export function registerResourcePicks() {
 		order: 65, context: supportPlay,
 		actions: {
 			bringAnimal, sendFor: sendForPeople, admit, discharge, work: putToWork, smuggle, unmark, photographs: studyPhotographs,
-			trace: traceCall, resetTrace, shield: shieldDump, callCrew
+			trace: traceCall, resetTrace, shield: shieldDump, callCrew, boardCrew
 		}
 	});
+	CONFIG.queries[BOARD_QUERY] = answerBoardCrew;
 	registerCheckSituation("search.perception", reconSituation, { everyRoll: true });
 	registerResult("phoneTrace", { label: "spycraft.support.traceApply", run: applyTrace });
 }

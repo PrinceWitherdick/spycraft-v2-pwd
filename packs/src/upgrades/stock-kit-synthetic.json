@@ -58,9 +58,19 @@
 				"kind": "effect",
 				"key": "recoilPercent",
 				"value": 10
+			},
+			{
+				"kind": "effect",
+				"key": "weightScale",
+				"value": 0.8
+			},
+			{
+				"kind": "effect",
+				"key": "weightRoundUp",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

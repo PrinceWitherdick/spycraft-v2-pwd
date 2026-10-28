@@ -21,6 +21,7 @@ import {
 	sabotageOutcome
 } from "../rules/repair.js";
 import { movementOf } from "../rules/vehicles.js";
+import { installTime, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
@@ -350,12 +351,36 @@ async function applyDisable(_message, state, tier) {
 }
 
 /**
- * Whether an upgrade fits on an item, by what it's for (Tables 4.14, 4.28, 4.60).
+ * Whether an upgrade fits on an item, by what it's for (Tables 4.14, 4.28, 4.60): on a weapon, also what its Available
+ * For allows, no explosive or launcher (p317), and a location left for it (Table 4.80).
  * @param {Item} upgrade
  * @param {Item} item
  * @returns {boolean}
  */
-const fitsOn = (upgrade, item) => item.type === upgrade.system.target && item.id !== upgrade.id;
+function fitsOn(upgrade, item) {
+	if (item.type !== upgrade.system.target || item.id === upgrade.id) return false;
+	if (item.type !== "weapon") return true;
+	const system = item.system;
+	if (upgradeBarred(system.category, { availableFor: upgrade.system.availableFor, detonator: Boolean(upgrade.system.detonator) })) return false;
+	const fit = weaponFit(upgrade.system.availableFor, {
+		name: item.name, category: system.category, subCategory: system.subCategory, qualityList: system.qualityList, hands: system.hands,
+		sizeCategory: system.sizeCategory, fireModes: system.fireModes, ammoOptions: system.ammoOptions, errorRange: system.errorRange
+	});
+	if (fit && !fit.fits) return false;
+	const placed = item.parent.items.filter((other) => other.type === "upgrade" && other.system.installedIn === item.id).map((other) => other.system.location);
+	const flexibleUnderbarrel = (system.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
+	return !locationsOverfilled(system.locations, [...placed, upgrade.system.location], { flexibleUnderbarrel }).length;
+}
+
+/**
+ * How long an upgrade takes to install on an item (Tables 4.14, 4.28, 4.60): a vehicle upgrade's for the vehicle's kind.
+ * @param {Item} upgrade
+ * @param {Item} item
+ * @returns {string}
+ */
+const upgradeTime = (upgrade, item) => installTime({
+	target: upgrade.system.target, time: upgrade.system.time, variants: { ground: upgrade.system.ground, air: upgrade.system.air, water: upgrade.system.water }
+}, item.type === "vehicle" ? movementOf(item.system.vehicleType) : "");
 
 /**
  * An upgrade's Complexity; for a vehicle upgrade, the one for the vehicle's kind (Table 4.28).
@@ -390,7 +415,9 @@ function modifySituation(skill) {
 		return {
 			...(complexity.dc != null ? { dc: complexity.dc } : {}),
 			error: complexity.error,
-			reason: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name }),
+			reason: upgradeTime(upgrade, item)
+				? t("spycraft.repair.modifyReasonTime", { upgrade: upgrade.name, item: item.name, time: upgradeTime(upgrade, item) })
+				: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name }),
 			state: { apply: { kind: "modify", by: "owner", item: item.uuid, upgrade: upgrade.uuid } }
 		};
 	};
@@ -411,6 +438,9 @@ async function applyModify(_message, state, tier) {
 	if (outcome.installed) {
 		await upgrade.update({ "system.installedIn": item.id });
 		lines.push(t("spycraft.repair.installed", { upgrade: upgrade.name, item: item.name }));
+		// The table's install time (Tables 4.14, 4.28, 4.60), and a better result's share of it.
+		const time = upgradeTime(upgrade, item);
+		if (time) lines.push(t("spycraft.repair.installTime", { time }));
 		if (outcome.time < 1) lines.push(t("spycraft.repair.sabotageFaster", { share: outcome.time === 0.5 ? "½" : "¼" }));
 	} else if (outcome.fault) {
 		await item.update({ "system.fault": { ...(item.system.fault ?? {}), error: Math.max(item.system.fault?.error ?? 0, outcome.fault) } });

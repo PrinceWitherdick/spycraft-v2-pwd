@@ -287,7 +287,7 @@ const BUILD_TASK = {
 		// A Fabrication critical failure below 0 turns a weapon on its maker (p154).
 		if (fabricationMishap(data.check, data.types?.[0])) {
 			const weapon = await fromUuid(data.items[0]);
-			const damage = parseDamage(weapon?.system.damage);
+			const damage = parseDamage(weapon?.system.damageText ?? weapon?.system.damage);
 			if (damage.formula && Roll.validate(damage.formula)) {
 				const roll = await new Roll(damage.formula).evaluate();
 				rolls.push(roll);

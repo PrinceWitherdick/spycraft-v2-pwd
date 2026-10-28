@@ -1,0 +1,1973 @@
+{
+	"name": "Kaia Brandt",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Static",
+			"gender": "Female",
+			"age": "24",
+			"height": "5 ft. 4 in.",
+			"weight": "110 lb.",
+			"eyes": "Pale blue",
+			"hair": "Bleached, shaved at the sides",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 8,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 13,
+				"bonus": 0
+			},
+			"int": {
+				"base": 16,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 10,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "c8062fa939164d83",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Western Europe",
+					"Northern America"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Personal Ground Vehicles",
+					"Standard Ground Vehicles",
+					"Heavy Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Freelance researcher",
+					"Security consultant"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"science": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Programming",
+					"Mathematics",
+					"Engineering"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"unarmed",
+			"handgun"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Chess",
+			"Motorcycles",
+			"Mathematics puzzles"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 1,
+			"possessions": 2,
+			"spendingCash": 2,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Leather jacket",
+				"Black hoodie",
+				"Energy drinks",
+				"Cigarettes",
+				"Headphones",
+				"Cell phone",
+				"USB drives",
+				"Backpack",
+				"Notebook",
+				"Keys",
+				"Wallet",
+				"Lighter"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "68baacf2fe832cc8",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/hacker.svg",
+	"prototypeToken": {
+		"name": "Kaia Brandt",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/hacker.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Brainy",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "bonus",
+						"key": "knowledge",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "skillPoints",
+						"key": "",
+						"choice": "",
+						"value": 4,
+						"levels": "each",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "fb80ea8b4c31c89d",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.fb80ea8b4c31c89d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.af00b6d6906d541d"
+			}
+		},
+		{
+			"name": "Geek",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.e002b19a88717ef0]{Techie} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, an Electronics Request check costs you no action die.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>+1 insight bonus on Search and Security checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Techie",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "interests",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "2/6/10/14/18",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "search",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "security",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [
+							"E"
+						],
+						"text": "An Electronics Request check that costs no action dice",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "c7510fb54c9d124f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.c7510fb54c9d124f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.6b61ec62b57f7093"
+			}
+		},
+		{
+			"name": "Hacker",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/hacker.svg",
+			"system": {
+				"description": "<p>A computer specialist who digs secrets out of protected systems and causes havoc across networks. The Hacker customizes his own hardware, cracks codes with ease, and keeps teammates in sync during tense operations.</p>",
+				"source": "Spycraft 2.0 Rulebook p37",
+				"tier": "base",
+				"abbreviation": "Hak",
+				"vitalityDie": 8,
+				"skillPoints": 8,
+				"proficiencies": 2,
+				"classSkills": [
+					"bureaucracy",
+					"computers",
+					"cultures",
+					"drive",
+					"electronics",
+					"falsify",
+					"investigation",
+					"notice",
+					"profession",
+					"resolve",
+					"science",
+					"security",
+					"sleightOfHand",
+					"sneak",
+					"streetwise"
+				],
+				"coreAbility": "Custom 'Ware",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 2,
+						"defense": 0,
+						"initiative": 0,
+						"wealth": 2,
+						"gear": "1E",
+						"abilities": "Custom 'ware, 'l337"
+					},
+					{
+						"bab": 1,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 3,
+						"defense": 1,
+						"initiative": 0,
+						"wealth": 3,
+						"gear": "1E",
+						"abilities": "Master key I"
+					},
+					{
+						"bab": 1,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 3,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 3,
+						"gear": "1E, 1R",
+						"abilities": "Trap door 1/mission"
+					},
+					{
+						"bab": 2,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 4,
+						"defense": 2,
+						"initiative": 1,
+						"wealth": 4,
+						"gear": "1E, 1R",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 2,
+						"fortitude": 4,
+						"reflex": 3,
+						"will": 4,
+						"defense": 2,
+						"initiative": 1,
+						"wealth": 4,
+						"gear": "2E, 1R",
+						"abilities": "Master cracker 1/session"
+					},
+					{
+						"bab": 3,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 5,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 5,
+						"gear": "2E, 1R, 1G",
+						"abilities": "Mad skillz"
+					},
+					{
+						"bab": 3,
+						"fortitude": 5,
+						"reflex": 4,
+						"will": 5,
+						"defense": 3,
+						"initiative": 2,
+						"wealth": 5,
+						"gear": "2E, 1R, 1G",
+						"abilities": "Trap door 2/mission"
+					},
+					{
+						"bab": 4,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 6,
+						"defense": 3,
+						"initiative": 2,
+						"wealth": 6,
+						"gear": "2E, 2R, 1G",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 4,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 6,
+						"defense": 4,
+						"initiative": 3,
+						"wealth": 6,
+						"gear": "2E, 2R, 1G",
+						"abilities": "Mad skillz, master cracker 2/session"
+					},
+					{
+						"bab": 5,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 7,
+						"defense": 4,
+						"initiative": 3,
+						"wealth": 7,
+						"gear": "3E, 2R, 1G",
+						"abilities": "Synchronized (1 teammate)"
+					},
+					{
+						"bab": 5,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 7,
+						"defense": 4,
+						"initiative": 3,
+						"wealth": 7,
+						"gear": "3E, 2R, 1G, 1T",
+						"abilities": "Master key II, trap door 3/mission"
+					},
+					{
+						"bab": 6,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 8,
+						"defense": 5,
+						"initiative": 4,
+						"wealth": 8,
+						"gear": "3E, 2R, 1G, 1T",
+						"abilities": "Bonus feat, mad skillz"
+					},
+					{
+						"bab": 6,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 8,
+						"defense": 5,
+						"initiative": 4,
+						"wealth": 8,
+						"gear": "3E, 2R, 2G, 1T",
+						"abilities": "Master cracker 3/session"
+					},
+					{
+						"bab": 7,
+						"fortitude": 9,
+						"reflex": 6,
+						"will": 9,
+						"defense": 6,
+						"initiative": 4,
+						"wealth": 9,
+						"gear": "3E, 2R, 2G, 1T",
+						"abilities": "Ghost in the machine"
+					},
+					{
+						"bab": 7,
+						"fortitude": 9,
+						"reflex": 7,
+						"will": 9,
+						"defense": 6,
+						"initiative": 5,
+						"wealth": 9,
+						"gear": "3E, 3R, 2G, 1T",
+						"abilities": "Mad skillz, trap door 4/mission"
+					},
+					{
+						"bab": 8,
+						"fortitude": 10,
+						"reflex": 7,
+						"will": 10,
+						"defense": 6,
+						"initiative": 5,
+						"wealth": 10,
+						"gear": "4E, 3R, 2G, 1T",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 8,
+						"fortitude": 10,
+						"reflex": 8,
+						"will": 10,
+						"defense": 7,
+						"initiative": 5,
+						"wealth": 10,
+						"gear": "4E, 3R, 2G, 1T",
+						"abilities": "Master cracker 4/session"
+					},
+					{
+						"bab": 9,
+						"fortitude": 11,
+						"reflex": 8,
+						"will": 11,
+						"defense": 7,
+						"initiative": 6,
+						"wealth": 11,
+						"gear": "4E, 3R, 2G, 2T",
+						"abilities": "Mad skillz"
+					},
+					{
+						"bab": 9,
+						"fortitude": 11,
+						"reflex": 8,
+						"will": 11,
+						"defense": 8,
+						"initiative": 6,
+						"wealth": 11,
+						"gear": "4E, 3R, 2G, 2T",
+						"abilities": "Master key III, trap door 5/mission"
+					},
+					{
+						"bab": 10,
+						"fortitude": 12,
+						"reflex": 9,
+						"will": 12,
+						"defense": 8,
+						"initiative": 6,
+						"wealth": 12,
+						"gear": "4E, 3R, 3G, 2T",
+						"abilities": "Bonus feat, synchronized (all teammates)"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Custom 'Ware",
+						"description": "<p>Once per mission during the Intel Phase, choose 1 computer to load with your personal software. Until the mission ends, its Power Rating rises by your starting action dice (maximum 10), and it counts as running security software with a Power Rating equal to the computer's. That security software doesn't count toward the system's software limit. If the computer is lost or destroyed, you can't customize another until your next Intel Phase.</p>",
+						"rules": [
+							{
+								"id": "load",
+								"kind": "action",
+								"key": "customWare",
+								"text": "Load a computer with your software: its Power Rating rises by your starting action dice this mission (10 at most)",
+								"label": "Custom 'ware",
+								"time": "free",
+								"value": "@startingDice",
+								"uses": {
+									"per": "mission",
+									"max": 1
+								},
+								"boostItem": {
+									"kind": "computer",
+									"per": "mission"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Load it in the Intel Phase. It also runs security software of its Power Rating, outside the software limit."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "'L337",
+						"description": "<p>At Level 1, when you fail a Computers or Falsify check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>",
+						"rules": [
+							{
+								"id": "succeed",
+								"kind": "effect",
+								"key": "autoSucceed",
+								"value": "@classLevel",
+								"when": {
+									"skill": [
+										"computers",
+										"falsify"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Master Key",
+						"description": "<p>At Level 2, your maximum ranks in Computers and Science each become your career level + 6. Also, whenever you create, crack or request a code, or create or request software, treat its Power Rating as 1 lower when setting skill and Request check DCs. At Level 11 the maximum becomes career level + 7 and the Power Rating reduction 2. At Level 19 they become career level + 8 and 3.</p>",
+						"grants": [
+							{
+								"type": "maxRank",
+								"key": "computers",
+								"formula": "@numeral + 2",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "science",
+								"formula": "@numeral + 2",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Codes and software you create or crack count their Power Rating lower by the stage for skill check DCs."
+							},
+							{
+								"id": "request",
+								"kind": "effect",
+								"key": "codeRequestCut",
+								"value": "@numeral"
+							}
+						],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Trap Door",
+						"description": "<p>Starting at Level 3, you can take a free action once per mission to acquire 1 cover identity or 1 dossier whose Power Rating is no more than half your class level (rounded up). You get 1 more use per mission at each of Levels 7, 11, 15 and 19.</p>",
+						"rules": [
+							{
+								"id": "trapDoor",
+								"kind": "action",
+								"key": "trapDoor",
+								"text": "A cover identity or dossier of Power Rating up to half your class level",
+								"label": "Cover or dossier",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You pick up 1 extra Gear or Advanced Skill feat at each of Levels 4, 8, 12, 16 and 20.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Gear or Advanced Skill feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Master Cracker",
+						"description": "<p>Starting at Level 5, once per session, you can break a code without a skill check if its decryption DC is no more than your class level + 20. This takes a number of rounds equal to the code's Power Rating. During a hacking Conflict, you may instead use this ability to pick the Master Cracker Strategy. At Levels 9, 13 and 17, you gain 1 additional use per session.</p>",
+						"rules": [
+							{
+								"id": "masterCracker",
+								"kind": "action",
+								"key": "masterCracker",
+								"text": "Break a code of DC up to your class level + 20 without a check",
+								"label": "Crack a code",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Mad Skillz",
+						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Digital Fingerprints:</strong> Whenever you come across the result of someone's Computers skill use, you may make a Knowledge check (DC 10 + that user's total Computers bonus). On a success, you learn his total Computers bonus and can pick out every other effect you've encountered that the same character produced.</li><li><strong>Electronics Familiarity:</strong> You gain a +1 bonus with all Electronics checks.</li><li><strong>Hacker Culture:</strong> Any NPC with 8 or more ranks in Computers and the Science (Mathematics) focus automatically has a disposition toward you 1 grade better.</li><li><strong>Hard-Wired:</strong> Pick 3 Hacker class skills. Your checks with them never take penalties from ability damage, stress or the fatigued condition.</li><li><strong>Ice Man:</strong> While you're the Prey in a hacking Conflict, your system's Computer Power Rating or Security Power Rating rises by 2 (maximum 10).</li><li><strong>Intelligence Analysis:</strong> Research you do with a computer takes half the standard time (rounded up, minimum 1 minute).</li><li><strong>Skill Mastery:</strong> Pick 1 Hacker class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "complexSubstitution",
+								"kind": "note",
+								"text": "Complex Substitution: codes you create or request have a decryption DC 5 higher.",
+								"option": "complexSubstitution"
+							},
+							{
+								"id": "digitalFingerprints",
+								"kind": "note",
+								"text": "Digital Fingerprints: a Knowledge check (DC 10 + their Computers bonus) on someone's work reveals their bonus and their other work.",
+								"option": "digitalFingerprints"
+							},
+							{
+								"id": "electronicsFamiliarity",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 1,
+								"when": {
+									"skill": "electronics"
+								},
+								"option": "electronicsFamiliarity"
+							},
+							{
+								"id": "hackerCulture",
+								"kind": "note",
+								"text": "Hacker Culture: NPCs with 8+ Computers ranks and Science (Mathematics) start a grade friendlier.",
+								"option": "hackerCulture"
+							},
+							{
+								"id": "hardWired",
+								"kind": "note",
+								"text": "Hard-Wired: 3 class skills of your choice ignore ability damage, stress and fatigue penalties.",
+								"option": "hardWired"
+							},
+							{
+								"id": "iceMan",
+								"kind": "note",
+								"text": "Ice Man: as a hacking Conflict's Prey, your system's Computer or Security Power Rating is 2 higher (at most 10).",
+								"option": "iceMan"
+							},
+							{
+								"id": "intelligenceAnalysis",
+								"kind": "note",
+								"text": "Intelligence Analysis: research on a computer takes half the time (at least 1 minute).",
+								"option": "intelligenceAnalysis"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							}
+						],
+						"options": [
+							{
+								"key": "complexSubstitution",
+								"label": "Complex Substitution"
+							},
+							{
+								"key": "digitalFingerprints",
+								"label": "Digital Fingerprints"
+							},
+							{
+								"key": "electronicsFamiliarity",
+								"label": "Electronics Familiarity"
+							},
+							{
+								"key": "hackerCulture",
+								"label": "Hacker Culture"
+							},
+							{
+								"key": "hardWired",
+								"label": "Hard-Wired"
+							},
+							{
+								"key": "iceMan",
+								"label": "Ice Man"
+							},
+							{
+								"key": "intelligenceAnalysis",
+								"label": "Intelligence Analysis"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Synchronized",
+						"description": "<p>From Level 10, you can announce at the beginning of a round that you're backing up 1 teammate who can see or hear you. Until the round ends, that teammate's threat range with all skill checks rises by 2 and his Initiative Count rises by 5. You can't take any non-free actions in a round when you do this, and no character can benefit from more than 1 Synchronized ability at a time. At Level 20, you may grant these benefits to any number of teammates who can see or hear you.</p>",
+						"rules": [
+							{
+								"id": "synchronized",
+								"kind": "action",
+								"key": "synchronized",
+								"text": "Back up a teammate this round: +2 threat with skill checks, +5 Initiative Count",
+								"label": "Back up a teammate",
+								"time": "free"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "You take no non-free actions that round; one Synchronized at a time. All teammates at its second stage."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Ghost in the Machine",
+						"description": "<p>Starting at Level 14, each time you beat an opponent in an opposed skill check during a hacking Conflict, you can lock him into repeating his current Strategy in the next Conflict, overriding the usual Dramatic Conflict rule against picking the same Strategy twice running.</p>",
+						"rules": [
+							{
+								"id": "lock",
+								"kind": "action",
+								"key": "ghostInTheMachine",
+								"text": "Having won this round's opposed check in a hack, hold the opponent to their Strategy next round",
+								"label": "Hold their Strategy",
+								"time": "free",
+								"conflictMove": "lock"
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 6,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "c8062fa939164d83",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.c8062fa939164d83",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.3f33d3447be764c5"
+			}
+		},
+		{
+			"_id": "4481a52d9a784edf",
+			"type": "contact",
+			"name": "Hacker collective in another country",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!68baacf2fe832cc8.4481a52d9a784edf"
+		},
+		{
+			"name": "Techie",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Computers and Electronics gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "computers",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "electronics",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "computers",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "electronics",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"computers",
+								"electronics"
+							]
+						},
+						"text": "A Knowledge check about Computers or Electronics"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "79482e8611499126",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.79482e8611499126",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.e002b19a88717ef0"
+			}
+		},
+		{
+			"name": "Cryptographer",
+			"type": "feat",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>Whenever you break, write or request a code, treat its Power Rating as 2 lower.</p>",
+				"source": "Spycraft 2.0 Rulebook p210",
+				"tree": "tradecraft",
+				"prerequisites": "Science (Mathematics) 4",
+				"waived": false,
+				"rules": [
+					{
+						"id": "crack",
+						"kind": "effect",
+						"key": "codePowerCut",
+						"value": 2
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "codeRequestCut",
+						"value": 2
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Codes you write count their Power Rating 2 lower."
+					}
+				],
+				"rulesVersion": 4,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "277b369a260e3b52",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.277b369a260e3b52",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.094556109986b1c9"
+			}
+		},
+		{
+			"name": "Computer, laptop",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 2,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "27/+1",
+				"year": "1990s",
+				"streetValue": "$2,000",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "2",
+				"cap": "",
+				"range": "",
+				"sizeHands": "T/2h",
+				"battery": "2 hrs.",
+				"damageSave": "+3",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "906cca4243d3df34",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.906cca4243d3df34",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.43f34d8063bcaf2e"
+			}
+		},
+		{
+			"name": "Electronics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Electronics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f5c96a4c350e706b",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.f5c96a4c350e706b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.1031769955212037"
+			}
+		},
+		{
+			"name": "Computer software",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>You gain 1 piece of software (see Software). Choose from:</p><ul><li><strong>Anti-Virus:</strong> Any Virus software attacking the system loses Power Rating equal to this program's Power Rating before it does harm (a Power Rating 6 Virus facing Power Rating 3 Anti-Virus attacks at Power Rating 3).</li><li><strong>CAD/CAM:</strong> Science (Engineering) and Science (Fabrication) checks gain a +1 gear bonus.</li><li><strong>Code Cracker:</strong> Analysis/Decipher and Science (Mathematics) checks gain a +1 gear bonus.</li><li><strong>Cultures Database:</strong> +1 gear bonus with Knowledge and Cultures checks concerning 1 focus region, chosen when you request the software.</li><li><strong>Image Processing:</strong> Analysis/Examine Media and Investigation/Detect Search checks gain a +1 gear bonus.</li><li><strong>Information Database:</strong> +1 gear bonus with Knowledge and Investigation/Research checks concerning 1 topic, chosen when you request the software.</li><li><strong>Probe:</strong> Used when hacking (see Hacking).</li><li><strong>Security:</strong> The computer gains a Security Power Rating equal to this program's Power Rating.</li><li><strong>Trace:</strong> Used when hacking (see Hacking).</li><li><strong>Virus:</strong> Lowers a target computer's Power Rating by the Virus's own Power Rating (a Power Rating 6 Virus drops a Power Rating 8 system to 2). You can deliver it only if you can perform core commands on the target system. Removing it takes hours equal to the Virus's Power Rating plus a successful Computers (Int) check (DC 5 × the Virus's Power Rating) with the Hands-On tag. Virus software is Restricted.</li></ul><h3>Software</h3><p>A computer can run several programs at once, but the total Power Rating of all software running on it at the same time can't exceed twice the computer's Power Rating.</p><p>A software pick runs on only 1 computer at a time. Starting or stopping a program takes 1 half action.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "10 or 15/+0",
+				"year": "1980s",
+				"streetValue": "$200",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "1–2",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"check": [
+								"science.engineering",
+								"science.fabrication"
+							],
+							"ask": true
+						},
+						"text": "CAD/CAM software running"
+					},
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"check": [
+								"analysis.decipher",
+								"science.mathematics"
+							],
+							"ask": true
+						},
+						"text": "Code Cracker software running"
+					},
+					{
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"ask": true
+						},
+						"text": "Cultures Database running, about its region"
+					},
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"skill": "cultures",
+							"ask": true
+						},
+						"text": "Cultures Database running, about its region"
+					},
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"check": [
+								"analysis.examineMedia",
+								"investigation.detectSearch"
+							],
+							"ask": true
+						},
+						"text": "Image Processing software running"
+					},
+					{
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"ask": true
+						},
+						"text": "Information Database running, about its topic"
+					},
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"check": "investigation.research",
+							"ask": true
+						},
+						"text": "Information Database running, about its topic"
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5b88062de796cb5f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.5b88062de796cb5f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.cc9c876e34fadabc"
+			}
+		},
+		{
+			"name": "Computer, desktop",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 10,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1990s",
+				"streetValue": "$750",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"category": "E",
+				"powerRating": "2",
+				"cap": "",
+				"range": "",
+				"sizeHands": "S/2h",
+				"battery": "",
+				"damageSave": "+4",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7d23cb8e4334e09b",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.7d23cb8e4334e09b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.502bddfafcbfa8c2"
+			}
+		},
+		{
+			"name": "Motorcycle, racing",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I personal ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p238",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$8,500",
+				"includes": [
+					"1 racing helmet"
+				],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "personalGround",
+				"size": "M (1×1)",
+				"occupancy": "1+1",
+				"accelerationTurning": "9/9",
+				"mph": "80/190",
+				"defenseSave": "10/+6",
+				"upgrades": 0,
+				"cargo": "25 lbs.",
+				"rangeFuel": "2/G",
+				"qualities": "HOT, OPN (no cover)",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "0dc31d99817b5f31",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.0dc31d99817b5f31",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.d1c59afebc3e2625"
+			}
+		},
+		{
+			"_id": "beff0ee04971a0dc",
+			"type": "subplot",
+			"name": "Unfinished business",
+			"system": {
+				"kind": "personalMission",
+				"details": "Someone powerful wronged you years ago. You keep a file on them.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!68baacf2fe832cc8.beff0ee04971a0dc"
+		},
+		{
+			"name": "Helmet, racing",
+			"type": "upgrade",
+			"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+			"system": {
+				"description": "<p>An armor upgrade from the pick tables.</p>",
+				"source": "Spycraft 2.0 Rulebook p235",
+				"caliber": 0,
+				"weight": 2,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1960s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "helmet",
+				"worn": false,
+				"target": "armor",
+				"cost": 1,
+				"availableFor": "",
+				"location": "",
+				"time": "",
+				"group": "",
+				"ground": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"air": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"water": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"damageReduction": "1/1",
+				"resistances": "BN1, FA1",
+				"defensePenalty": "",
+				"armorCheckPenalty": "–3",
+				"speed": "",
+				"noticeDc": "obvious",
+				"damage": "",
+				"errorThreat": "",
+				"sizeHands": "",
+				"qualities": "",
+				"installedIn": "",
+				"includedWith": "0dc31d99817b5f31",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"choice": "",
+				"fittedTo": ""
+			},
+			"effects": [],
+			"folder": null,
+			"sort": 1100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "b583e757ff92bf37",
+			"_key": "!actors.items!68baacf2fe832cc8.b583e757ff92bf37",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.upgrades.Item.0c3fcc9ac77d66cd"
+			}
+		},
+		{
+			"name": "Computer, laptop",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "27/+1",
+				"year": "1990s",
+				"streetValue": "$1,500",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "T/2h",
+				"battery": "2 hrs.",
+				"damageSave": "+2",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "02d0a02ce18aa43b",
+			"sort": 0,
+			"_key": "!actors.items!68baacf2fe832cc8.02d0a02ce18aa43b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.91125b178064e631"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "digitalGhost"
+		}
+	},
+	"_key": "!actors!68baacf2fe832cc8"
+}

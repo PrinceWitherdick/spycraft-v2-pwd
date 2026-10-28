@@ -27,7 +27,7 @@ import { dispositionFor, targetedNpc } from "./disposition.js";
 import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
-import { lightCheck } from "./map-reading.js";
+import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
 import { heldGoalDice, organizationById, organizationOptions } from "./membership.js";
@@ -817,9 +817,9 @@ function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
  * @param {Actor|null} [aimedAt]
  * @param {object|null} [kept=row] The row as the roller's rules leave it (withoutTags): the penalties are read from its
  *   tags (Spider Basics' Hands-On and Vision, p198), while what a condition rules out still holds by the row's own.
- * @returns {{noTake: boolean, blocked: boolean, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
+ * @returns {{noTake: boolean, blocked: boolean, senses: ReturnType<typeof senseModifier>, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute, aimedAt = null, kept = row) {
+function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { senseRange = true } = {}) {
 	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check aimed at an invisible character is made as if blinded (p344).
@@ -828,8 +828,12 @@ function conditionChoices(actor, row, attribute, aimedAt = null, kept = row) {
 	const eased = kept === row ? effect : conditionsOf(kept?.tags ?? []);
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
-	const light = kept?.tags?.includes("VIS") ? lightCheck(actor, { aimedAt: other }) : 0;
-	return { noTake: effect.noTake, blocked: effect.blocked, choices: { conditions: eased.modifier + underwater + light, capPenalty: eased.cap, skillRule: eased.rule } };
+	// The light, weather, noise and distance on a Vision- or Hearing-tagged check (Table 5.14, p352–353).
+	const senses = senseModifier(actor, { tags: kept?.tags ?? [], aimedAt: other, range: senseRange });
+	return {
+		noTake: effect.noTake, blocked: effect.blocked, senses,
+		choices: { conditions: eased.modifier + underwater + senses.modifier, capPenalty: eased.cap, skillRule: eased.rule }
+	};
 }
 
 /**
@@ -918,9 +922,13 @@ function ruleCardFields(actor, featRules, { attribute, skill, check = null, doub
  * @param {string[]} [options.tags] Tags an untyped check carries, such as a stand off's Vision (p362).
  * @param {string} [options.action]
  * @param {object} [options.featRules] The check's rules, as quickRules gives them.
+ * @param {Actor|null} [options.aimedAt] Whom the check is against: their conditions, and how far off they stand.
+ * @param {boolean} [options.senseRange=true] Whether that distance counts (rollQuickCheck's).
  * @returns {object} As assembleCheck.
  */
-export function defaultCheck(actor, skill, row, attribute, { tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }) } = {}) {
+export function defaultCheck(actor, skill, row, attribute, {
+	tags = [], action = "", featRules = quickRules(actor, skill, row, attribute, { tags, action }), aimedAt = null, senseRange = true
+} = {}) {
 	const data = actor.system.skills[skill];
 	const tagged = row ?? (tags.length ? { tags } : null);
 	const kept = withoutTags(tagged, featRules.effects.dropTags);
@@ -938,7 +946,7 @@ export function defaultCheck(actor, skill, row, attribute, { tags = [], action =
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
 			...gear,
-			...conditionChoices(actor, tagged, attribute, null, kept).choices,
+			...conditionChoices(actor, tagged, attribute, aimedAt, kept, { senseRange }).choices,
 			...quality,
 			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
 			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
@@ -984,11 +992,13 @@ function againstVillain(assembled, aimedAt, actor) {
  * @param {number} [input.errorIncrease=0] More error range, such as Table 2.31 gives a target resisting a request.
  * @param {Actor|null} [input.aimedAt] Whom the check is against, for the situations that count here: an earlier
  *   threat or error against the same character (module/actions/check-tags.js).
+ * @param {boolean} [input.senseRange=true] Whether the distance to them counts in sight and hearing increments; not
+ *   where the check's own table counts it (Table 2.43's 30 ft. at a time).
  * @returns {Promise<ChatMessage|null>} Null when it isn't rolled.
  */
 export async function rollQuickCheck(actor, {
 	skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "", errorIncrease = 0,
-	aimedAt = null
+	aimedAt = null, senseRange = true
 }) {
 	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
@@ -1001,7 +1011,7 @@ export async function rollQuickCheck(actor, {
 	if (situation === false) return null;
 	// The rules of the character it's aimed at count too, such as Face in the Crowd's to an observer (p68).
 	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt });
-	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action, featRules });
+	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action, featRules, aimedAt, senseRange });
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);
 	const added = errorIncrease + (situation?.error ?? 0);
@@ -1277,6 +1287,8 @@ export async function rollSkillCheck(actor, skill, {
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
 	// may take no actions still makes passive checks (p342–344).
 	if (conditions.blocked) return warn("spycraft.check.conditionBlocked", { name: actor.name });
+	// Past 10 range increments the check can't reach its target by sight or hearing (p352); the GC decides what's left.
+	if (conditions.senses.out) warn("spycraft.mapReading.outOfSenses", { name: aimedAt?.name ?? "", target: actor.name, feet: conditions.senses.feet });
 	if (mode !== "passive" && actor.system.conditionEffects?.noActions) return warn("spycraft.combat.cantAct", { name: actor.name });
 	if (take && conditions.noTake) {
 		warn("spycraft.check.cantTake.shaken", { take });

@@ -26,6 +26,22 @@ import { wholeNumber } from "./modifiers.js";
  */
 
 /**
+ * Whether a device's target area is the one door it's fitted to: a lock's, or a sensor's portal or contact plate
+ * (p440–441). Moving such a device moves it to another door.
+ * @param {DeviceArea|null|undefined} area
+ * @returns {boolean}
+ */
+export const doorBound = (area) => ["portal", "lock"].includes(area?.kind);
+
+/**
+ * Whether a device's target area points some way, so placing or moving it asks which: a cone, or a line or block
+ * of squares (p440–441).
+ * @param {DeviceArea|null|undefined} area
+ * @returns {boolean}
+ */
+export const turnsArea = (area) => ["cone", "line", "squares"].includes(area?.kind);
+
+/**
  * The checks that open a lock (Table 7.9's Open Skill): Security/Disable,
  * with Falsify/Forgery for the readers and scanners an access item fools (††,
  * which a computer used to forge it lends Computers synergy), Bluff/Deception

@@ -1,0 +1,1912 @@
+{
+	"name": "Eleanor Pryor",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Bookbinder",
+			"gender": "Female",
+			"age": "40",
+			"height": "5 ft. 8 in.",
+			"weight": "140 lb.",
+			"eyes": "Grey",
+			"hair": "Silver-streaked brown",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 10,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 10,
+				"bonus": 0
+			},
+			"con": {
+				"base": 12,
+				"bonus": 0
+			},
+			"int": {
+				"base": 16,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 14,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 13,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "753a85fd096b6785",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Eastern Europe",
+					"Western Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Personal Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Intelligence officer",
+					"Literary scholar",
+					"Academic",
+					"Translator"
+				],
+				"fortes": [
+					{
+						"focus": "Intelligence officer",
+						"detail": ""
+					}
+				]
+			},
+			"resolve": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"science": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Economy",
+					"Mathematics"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"security": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed",
+			"blunt"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Baroque poetry",
+			"Collecting old books"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 2,
+			"possessions": 1,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Overcoat",
+				"Spectacles",
+				"Umbrella",
+				"Pocket diary",
+				"Fountain pen",
+				"Pipe and tobacco",
+				"Briefcase",
+				"Wristwatch",
+				"Wallet",
+				"Keys",
+				"Paperback novel",
+				"Newspaper"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "90b4abddee2d15c9",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/sleuth.svg",
+	"prototypeToken": {
+		"name": "Eleanor Pryor",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/sleuth.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Shrewd",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Wisdom, –2 Constitution.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 threat range on Sense Motive checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "contact",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "senseMotive",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7a7f5c610e73baa7",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.7a7f5c610e73baa7",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.c2ad34e13a82438d"
+			}
+		},
+		{
+			"name": "Authority",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.ab59c87d418cf6a2]{Advisor} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 Profession skill focus, plus 1 forte in that focus.</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Advisor",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "profession",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "forte",
+						"key": "profession",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "the Profession focus from this Specialty",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "spendingCash",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "a86dab85c9d06372",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.a86dab85c9d06372",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.f5acde0507142290"
+			}
+		},
+		{
+			"name": "Sleuth",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/sleuth.svg",
+			"system": {
+				"description": "<p>An investigator who reads people well and turns up the clues others miss, dealing with witnesses and local authorities along the way. Wisdom matters most, followed by Intelligence and Charisma, and solid physical scores help when a discovery turns violent.</p>",
+				"source": "Spycraft 2.0 Rulebook p46",
+				"tier": "base",
+				"abbreviation": "Slu",
+				"vitalityDie": 8,
+				"skillPoints": 8,
+				"proficiencies": 3,
+				"classSkills": [
+					"analysis",
+					"bureaucracy",
+					"drive",
+					"intimidate",
+					"investigation",
+					"networking",
+					"notice",
+					"profession",
+					"resolve",
+					"science",
+					"search",
+					"security",
+					"senseMotive",
+					"sneak",
+					"streetwise"
+				],
+				"coreAbility": "Sympathetic",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 0,
+						"reflex": 1,
+						"will": 2,
+						"defense": 1,
+						"initiative": 2,
+						"wealth": 0,
+						"gear": "1R",
+						"abilities": "Human nature, sympathetic"
+					},
+					{
+						"bab": 1,
+						"fortitude": 0,
+						"reflex": 2,
+						"will": 3,
+						"defense": 1,
+						"initiative": 3,
+						"wealth": 0,
+						"gear": "1R",
+						"abilities": "Sources I (dossier)"
+					},
+					{
+						"bab": 2,
+						"fortitude": 1,
+						"reflex": 2,
+						"will": 3,
+						"defense": 2,
+						"initiative": 4,
+						"wealth": 1,
+						"gear": "1R, 1W",
+						"abilities": "Little details 1/session"
+					},
+					{
+						"bab": 3,
+						"fortitude": 1,
+						"reflex": 2,
+						"will": 4,
+						"defense": 2,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "1R, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 3,
+						"fortitude": 1,
+						"reflex": 3,
+						"will": 4,
+						"defense": 3,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "2R, 1W",
+						"abilities": "It's elementary"
+					},
+					{
+						"bab": 4,
+						"fortitude": 2,
+						"reflex": 3,
+						"will": 5,
+						"defense": 4,
+						"initiative": 6,
+						"wealth": 2,
+						"gear": "2R, 1W, 1T",
+						"abilities": "Perceptive +1"
+					},
+					{
+						"bab": 5,
+						"fortitude": 2,
+						"reflex": 4,
+						"will": 5,
+						"defense": 4,
+						"initiative": 7,
+						"wealth": 2,
+						"gear": "2R, 1W, 1T",
+						"abilities": "Little details 2/session"
+					},
+					{
+						"bab": 6,
+						"fortitude": 2,
+						"reflex": 4,
+						"will": 6,
+						"defense": 5,
+						"initiative": 8,
+						"wealth": 2,
+						"gear": "2R, 2W, 1T",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 6,
+						"fortitude": 3,
+						"reflex": 4,
+						"will": 6,
+						"defense": 5,
+						"initiative": 9,
+						"wealth": 3,
+						"gear": "2R, 2W, 1T",
+						"abilities": "It's elementary, perceptive +2"
+					},
+					{
+						"bab": 7,
+						"fortitude": 3,
+						"reflex": 5,
+						"will": 7,
+						"defense": 6,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "3R, 2W, 1T",
+						"abilities": "Global search 1/mission"
+					},
+					{
+						"bab": 8,
+						"fortitude": 3,
+						"reflex": 5,
+						"will": 7,
+						"defense": 7,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "3R, 2W, 1T, 1E",
+						"abilities": "Little details 3/session, sources II (skill training)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 4,
+						"reflex": 6,
+						"will": 8,
+						"defense": 7,
+						"initiative": 11,
+						"wealth": 4,
+						"gear": "3R, 2W, 1T, 1E",
+						"abilities": "Bonus feat, perceptive +3"
+					},
+					{
+						"bab": 9,
+						"fortitude": 4,
+						"reflex": 6,
+						"will": 8,
+						"defense": 8,
+						"initiative": 12,
+						"wealth": 4,
+						"gear": "3R, 2W, 2T, 1E",
+						"abilities": "It's elementary"
+					},
+					{
+						"bab": 10,
+						"fortitude": 4,
+						"reflex": 6,
+						"will": 9,
+						"defense": 8,
+						"initiative": 13,
+						"wealth": 4,
+						"gear": "3R, 2W, 2T, 1E",
+						"abilities": "Final deduction 1/session"
+					},
+					{
+						"bab": 11,
+						"fortitude": 5,
+						"reflex": 7,
+						"will": 9,
+						"defense": 9,
+						"initiative": 14,
+						"wealth": 5,
+						"gear": "3R, 3W, 2T, 1E",
+						"abilities": "Little details 4/session, perceptive +4"
+					},
+					{
+						"bab": 12,
+						"fortitude": 5,
+						"reflex": 7,
+						"will": 10,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "4R, 3W, 2T, 1E",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 12,
+						"fortitude": 5,
+						"reflex": 8,
+						"will": 10,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "4R, 3W, 2T, 1E",
+						"abilities": "It's elementary"
+					},
+					{
+						"bab": 13,
+						"fortitude": 6,
+						"reflex": 8,
+						"will": 11,
+						"defense": 11,
+						"initiative": 16,
+						"wealth": 6,
+						"gear": "4R, 3W, 2T, 2E",
+						"abilities": "Perceptive +5"
+					},
+					{
+						"bab": 14,
+						"fortitude": 6,
+						"reflex": 8,
+						"will": 11,
+						"defense": 11,
+						"initiative": 17,
+						"wealth": 6,
+						"gear": "4R, 3W, 2T, 2E",
+						"abilities": "Little details 5/session, sources III (legal immunity)"
+					},
+					{
+						"bab": 15,
+						"fortitude": 6,
+						"reflex": 9,
+						"will": 12,
+						"defense": 12,
+						"initiative": 18,
+						"wealth": 6,
+						"gear": "4R, 3W, 3T, 2E",
+						"abilities": "Bonus feat, global search 2/session"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Human Nature",
+						"description": "<p>At Level 1, when you fail a Investigation or Sense Motive check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants human nature, total your levels in all of them before adding 20.</p>",
+						"rules": [
+							{
+								"id": "succeed",
+								"kind": "effect",
+								"key": "autoSucceed",
+								"value": "@classLevel",
+								"when": {
+									"skill": [
+										"investigation",
+										"senseMotive"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Sympathetic",
+						"description": "<p>Each action die you spend to boost a Charisma- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Sleuth rolls 2d4 instead of 1d4).</p>",
+						"rules": [
+							{
+								"id": "doubled",
+								"kind": "effect",
+								"key": "doubledDice",
+								"value": {
+									"attributes": [
+										"cha",
+										"wis"
+									]
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Sources",
+						"description": "<p>At Level 2, 1 hour spent with informants, snitches, reporters and similar contacts (face to face or over the phone) lets you make a dossier Request check that costs no action dice. You add your class level to the roll in place of your career level. These requests go around your Faction entirely and ignore all Faction restrictions, such as its Tools Rating. This works as many times per session as your starting action dice.</p><p>At Level 11, you may also use it for Request checks for skill training, even outside the Intel Phase. At Level 19, you may also use it for Request checks for legal immunity.</p>",
+						"rules": [
+							{
+								"id": "sources",
+								"kind": "action",
+								"key": "sources",
+								"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
+								"label": "Dossier Request",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@startingDice"
+								}
+							},
+							{
+								"id": "skills",
+								"kind": "note",
+								"text": "Skill training requests too, even outside the Intel Phase.",
+								"minStage": 2
+							},
+							{
+								"id": "immunity",
+								"kind": "note",
+								"text": "Legal immunity requests too.",
+								"minStage": 3
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Little Details",
+						"description": "<p>From Level 3, once per session, an Athletics/Smash check or a Disarm, Feint or Tire action takes you only a free action. You gain 1 more use per session at each of Levels 7, 11, 15 and 19, but you can never use this more than once in the same round.</p>",
+						"rules": [
+							{
+								"id": "littleDetails",
+								"kind": "action",
+								"key": "littleDetails",
+								"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
+								"label": "Free Smash or Disarm",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You gain 1 extra Basic Skill or Style feat at each of Levels 4, 8, 12, 16 and 20.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Basic Skill or Style feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "It's Elementary",
+						"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Alertness:</strong> Skill checks you make to determine surprise get a +4 bonus.</li><li><strong>Friends on the Force (city):</strong> A number of police officers equal to your starting action dice can be called in once per mission, each a Tier II police officer NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member fails a Morale check, suffers a critical injury, loses 1 or more wound points, or loses more than half his vitality points (rounded down).</li><li><strong>The Game is Afoot:</strong> Each round of a manhunt Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Inner Drive:</strong> Your maximum vitality points increase by your class level, and your maximum wound points increase by your Charisma modifier (minimum +1).</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Skill Mastery:</strong> Pick 1 Sleuth class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>The Truth Will Set You Free:</strong> Each round of an interrogation Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "alertness",
+								"kind": "note",
+								"text": "Alertness: +4 on checks to determine surprise.",
+								"option": "alertness"
+							},
+							{
+								"id": "friendsOnTheForce",
+								"kind": "note",
+								"text": "Friends on the Force (city): once a mission, police officers (Tier II) equal to your starting action dice, until the next scene ends.",
+								"option": "friendsOnTheForce"
+							},
+							{
+								"id": "theGameIsAfoot",
+								"kind": "note",
+								"text": "The Game is Afoot: in a manhunt, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+								"option": "theGameIsAfoot"
+							},
+							{
+								"id": "innerDrive",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "vitality",
+								"value": "@classLevel",
+								"option": "innerDrive"
+							},
+							{
+								"id": "innerDrive2",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "wounds",
+								"value": "max(1, @mod.cha)",
+								"option": "innerDrive"
+							},
+							{
+								"id": "keenSenses",
+								"kind": "note",
+								"text": "Keen Senses: you can find opponents by scent alone; your visual, hearing and scent ranges grow by 20 ft.",
+								"option": "keenSenses"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							},
+							{
+								"id": "theTruthWillSetYouFree",
+								"kind": "note",
+								"text": "The Truth Will Set You Free: in an interrogation, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+								"option": "theTruthWillSetYouFree"
+							},
+							{
+								"id": "trailSigns",
+								"kind": "note",
+								"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+								"option": "trailSigns"
+							}
+						],
+						"options": [
+							{
+								"key": "alertness",
+								"label": "Alertness"
+							},
+							{
+								"key": "friendsOnTheForce",
+								"label": "Friends on the Force"
+							},
+							{
+								"key": "theGameIsAfoot",
+								"label": "The Game is Afoot"
+							},
+							{
+								"key": "innerDrive",
+								"label": "Inner Drive"
+							},
+							{
+								"key": "keenSenses",
+								"label": "Keen Senses"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							},
+							{
+								"key": "theTruthWillSetYouFree",
+								"label": "The Truth Will Set You Free"
+							},
+							{
+								"key": "trailSigns",
+								"label": "Trail Signs"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Perceptive",
+						"description": "<p>Your Wisdom increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+						"grants": [
+							{
+								"type": "attribute",
+								"key": "wis",
+								"formula": "@cell.bonus",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Global Search",
+						"description": "<p>At Level 10, once per mission, you may find out which city, or which 20-mile by 20-mile area, any special character is in. The search takes a number of hours equal to the target's level × 8, and you can take only free actions while it's under way. At Level 20, you may search twice per mission, and each search takes only the target's level × 4 hours.</p>",
+						"rules": [
+							{
+								"id": "globalSearch",
+								"kind": "action",
+								"key": "globalSearch",
+								"text": "Find which city or 20-mile area a special character is in",
+								"label": "Locate a target",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Final Deduction",
+						"description": "<p>At Level 14, once per session, you may study 1 special character you've observed for at least 1 round, in person or through an audio or video recording. Each full round of study reveals more about the target:</p><ul><li><strong>After 1 round:</strong> attribute scores.</li><li><strong>After 2 rounds:</strong> Specialty.</li><li><strong>After 3 rounds:</strong> Talent, plus 1 Subplot of the GC's choice (if there are any).</li><li><strong>After 4 rounds:</strong> the highest-level class and the number of levels in it.</li><li><strong>Each round after that:</strong> the next-highest class and its levels, until every class is known; then 1 skill and its ranks, from most ranks to fewest, until every skill is known; then the remaining Subplots and proficiencies, in an order the GC chooses. The GC breaks any ties.</li></ul><p>If the study is interrupted, you may pick it up again at any point in the same session. If a session ends before you finish, you must start over.</p>",
+						"rules": [
+							{
+								"id": "finalDeduction",
+								"kind": "action",
+								"key": "finalDeduction",
+								"text": "Study a special character round by round to learn their numbers",
+								"label": "Study a target",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 3,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "753a85fd096b6785",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.753a85fd096b6785",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.71827347ddcdf0c8"
+			}
+		},
+		{
+			"_id": "0dd394502f8b0e15",
+			"type": "contact",
+			"name": "Retired head of research",
+			"system": {
+				"gainedFrom": "origin",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!90b4abddee2d15c9.0dd394502f8b0e15"
+		},
+		{
+			"_id": "7c3c4d3b27ed3898",
+			"type": "contact",
+			"name": "Former Special Branch officer",
+			"system": {
+				"gainedFrom": "origin",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!90b4abddee2d15c9.7c3c4d3b27ed3898"
+		},
+		{
+			"_id": "0cbf189bdb5730d3",
+			"type": "contact",
+			"name": "Archivist at the ministry",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!90b4abddee2d15c9.0cbf189bdb5730d3"
+		},
+		{
+			"_id": "bcc61cb7c75f03d6",
+			"type": "contact",
+			"name": "Dealer in rare books",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!90b4abddee2d15c9.bcc61cb7c75f03d6"
+		},
+		{
+			"name": "Advisor",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Resolve and Profession gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p200",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "resolve",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "profession",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "resolve",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "profession",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"resolve",
+								"profession"
+							]
+						},
+						"text": "A Knowledge check about Resolve or Profession"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "47e65d9a63689a0e",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.47e65d9a63689a0e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.ab59c87d418cf6a2"
+			}
+		},
+		{
+			"name": "Examiner",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Analysis and Medicine gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p200",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "analysis",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "medicine",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "analysis",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "medicine",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"analysis",
+								"medicine"
+							]
+						},
+						"text": "A Knowledge check about Analysis or Medicine"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "dd190d78dbd8afc2",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.dd190d78dbd8afc2",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.1a9920bf99fc7850"
+			}
+		},
+		{
+			"name": "Forensics Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 20 lbs.</strong> Includes Forensics Kit I, plus a weather tarp, residue and narcotics test chemicals, cleanup supplies, ethanol, a handheld vacuum and a UV flashlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 2,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Forensics Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "45f2d61a44b8fa2a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.45f2d61a44b8fa2a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.ae208e6ba54c0912"
+			}
+		},
+		{
+			"name": "Tape recorder (consumer-grade)",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>The listed battery life is 1 cassette of audio. Extra cassettes cost 1 Common Item each, and the recorder's own batteries last long enough to fill 4 cassettes.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0.3,
+				"quantity": 1,
+				"complexity": "18/+0",
+				"year": "1970s",
+				"streetValue": "$40",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "F/1h",
+				"battery": "1 hr.",
+				"damageSave": "+1",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "56a8a956ba61588a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.56a8a956ba61588a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2058ac24b944f50e"
+			}
+		},
+		{
+			"name": "Camera, still (consumer-grade)",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>The listed battery life is 1 load of film. Extra loads cost 1 Common Item each, and the camera's own batteries last long enough to shoot 4 loads.</p><p>A camera of commercial grade or better can take any of the following upgrades. Each is acquired separately, and a single camera can carry all three.</p><ul><li><strong>Night vision:</strong> the camera works as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the camera works as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the camera works as a standalone thermal sight.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 2,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1960s",
+				"streetValue": "$75",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "F/1h",
+				"battery": "20 uses",
+				"damageSave": "+1",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "c2b53501aaa5c7bc",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.c2b53501aaa5c7bc",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fcc571bb520bc0f3"
+			}
+		},
+		{
+			"name": "Car, mid-size sedan",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1960s",
+				"streetValue": "$23,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "5/3",
+				"mph": "65/110",
+				"defenseSave": "9/+8",
+				"upgrades": 2,
+				"cargo": "200 lbs.",
+				"rangeFuel": "7/G",
+				"qualities": "",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "194ad66249048577",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.194ad66249048577",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.0a4c1a36360ebe19"
+			}
+		},
+		{
+			"_id": "61a2ae7134455f89",
+			"type": "subplot",
+			"name": "The mole",
+			"system": {
+				"kind": "mystery",
+				"details": "Someone at the top of your own service is working for the other side.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!90b4abddee2d15c9.61a2ae7134455f89"
+		},
+		{
+			"name": "Dossier",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0.2,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "$500",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"battery": "",
+				"damageSave": "+1",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": 4,
+						"when": {
+							"skill": [
+								"manipulate",
+								"intimidate",
+								"investigation"
+							],
+							"conflict": [
+								"brainwashing",
+								"interrogation",
+								"manhunt"
+							],
+							"role": "predator",
+							"ask": true
+						},
+						"text": "Predator in a brainwashing, interrogation or manhunt against the dossier's subject"
+					},
+					{
+						"kind": "note",
+						"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "73dfbdab77c830cf",
+			"sort": 0,
+			"_key": "!actors.items!90b4abddee2d15c9.73dfbdab77c830cf",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
+			}
+		},
+		{
+			"name": "Forensics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 10 lbs.</strong> Crime-scene basics: protective gloves, goggles and masks, marking and measuring tools, cutting tools, a magnifier and mirror, sample containers and slides, evidence bags and tapes, swabs and disinfectant, assault evidence supplies, fingerprint tools, blank forms, a sketch pad and a flashlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 10,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "R",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Forensics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "c533278a78eab33e",
+			"sort": 0,
+			"_key": "!actors.items!90b4abddee2d15c9.c533278a78eab33e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.7cd430bb538c2e5d"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "spymaster"
+		}
+	},
+	"_key": "!actors!90b4abddee2d15c9"
+}

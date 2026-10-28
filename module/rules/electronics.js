@@ -207,6 +207,14 @@ export const INTERFERENCE = Object.freeze({
 export const decipherDc = (power) => 5 * Math.max(0, power ?? 0);
 
 /**
+ * Whether an item sends encrypted signals (p279): the encrypted tactical radio and the SATCOM terminal, marked so in
+ * their names.
+ * @param {{name?: string}|string|null|undefined} item
+ * @returns {boolean}
+ */
+export const isEncrypted = (item) => /\bencrypted\b/i.test(typeof item === "string" ? item : item?.name ?? "");
+
+/**
  * The shortest distance from a point to the straight line between two others,
  * as a jamming signal overlapping a signal's path anywhere between its point of
  * origin and the receiver (p278). Any units, as long as they agree.

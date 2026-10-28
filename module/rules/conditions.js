@@ -151,6 +151,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: a chase's Prey spent a Smash point, +4 Defense until the start of their next
 	// Initiative Count (p367). It may be on the Prey's vehicle, whose Defense reads it too.
 	smashDefense: { img: "icons/svg/wing.svg", notCondition: true, effects: { defense: SMASH_DEFENSE } },
+	// Not a condition the book names: firing a weapon on a vehicle's firmpoint exposes the gunner at ½ cover until the
+	// start of their next Initiative Count (p295). Attacks read it as cover (module/actions/attack.js targetSituation).
+	firmpointGunner: { img: "icons/svg/target.svg", notCondition: true },
 	// Not conditions the book names: standing in smoke, by Table 5.14's light, moderate and dense fog or smoke.
 	// Vision checks suffer, and an attack into or out of the cloud meets its Defense bonus once, at the thickest
 	// smoke either side stands in (p353).

@@ -1,39 +1,55 @@
-import { postCheckCard } from "../chat/check-card.js";
-import { postNote } from "../chat/cards.js";
+import { cardState, postCheckCard, registerCardControls } from "../chat/check-card.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { ATTRIBUTES, SKILLS } from "../config.js";
 import { checkTitle, t, warn } from "../i18n.js";
 import { THREAT_COST } from "../rules/action-dice.js";
+import { cardOutcome } from "../rules/check-card.js";
 import { checkRanges } from "../rules/checks.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
+import { WOUND_THRESHOLDS } from "../rules/damage.js";
 import { RESISTANCE_TARGETS } from "../rules/feat-rules.js";
 import { housingMax } from "../rules/gear-feats.js";
 import {
 	ATTACK_TYPES,
+	HIDDEN_COMPARTMENT,
+	INCINERATORS,
 	MASKED_SENSORS,
 	MINIATURES,
+	SOLID_AGAIN_WOUNDS,
 	attackModes,
 	empReach,
 	empShorts,
+	fitsCompartment,
 	gadgetAttack,
 	gadgetNumbers,
 	healingAmount,
+	housingBurrow,
+	incinerated,
+	incineratorGrade,
 	loseMechanisms,
 	miniatureChanges,
+	murderCost,
+	remoteWalk,
 	silenced,
 	skillCheckBonus
 } from "../rules/gadgets.js";
+import { standingKey } from "../rules/mission.js";
 import { askOrRun } from "../queries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, tokenCenter } from "./area.js";
 import { useCharge } from "./battery.js";
-import { chooseOption, confirm, registerCheckSituation } from "./check.js";
+import { activeCampaign } from "./campaign.js";
+import { chooseMany, chooseOption, confirm, registerCheckSituation } from "./check.js";
 import { healTracks, postResult, rollAmount } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { addStatus, removeStatuses } from "./conditions.js";
+import { applyDamage, registerSaveConsequence } from "./damage.js";
+import { formatStanding } from "./gear.js";
 import { wallCover } from "./map-reading.js";
 import { cureInjury } from "./medicine.js";
 import { brokenUpdate, destroyedUpdate } from "./repair.js";
+import { rollSave } from "./save.js";
 import { actorToken, targetedActor } from "./scene.js";
 
 /**
@@ -45,7 +61,11 @@ import { actorToken, targetedActor } from "./scene.js";
  *   the gadget, and a miniature is readied or concealed;
  * - a failed Damage save loses a random Mechanism instead of breaking the gadget, and the Housing goes with the last;
  * - Invisibility makes its wearer invisible while it's on, Silence costs unseen observers' Notice and Search checks,
- *   and a Sensor mask lowers the security sensors of its types (module/actions/security.js).
+ *   and a Sensor mask lowers the security sensors of its types (module/actions/security.js);
+ * - M53: Burrow gives its user the burrow quality (or shows what the Housing tunnels through), a hidden compartment
+ *   holds an item a Notice or Search check may find, the Incinerator burns what's inside, Incorporeal lets physical
+ *   damage pass through (module/actions/damage.js) and walks through walls, and the Mechanisms of a Housing that isn't
+ *   carried work only by Remote control.
  */
 
 /** The GM's side of a player's gadget acting on someone else's character or gear. */
@@ -54,6 +74,17 @@ const QUERY = `${SYSTEM_ID}.gadgets`;
 /** Flags: the weapon an Attack Mechanism fires as, and a miniature that's out (p281). */
 const WEAPON_FLAG = "gadget";
 const READIED_FLAG = "miniatureOut";
+
+/**
+ * Flags: an item an Incinerator destroyed, which leaves no forensic evidence (p281); a check card whose hidden
+ * compartments the GC has compared; and the note on a character no longer incorporeal, with the GC's buttons (p282).
+ */
+const TRACELESS_FLAG = "traceless";
+const COMPARTMENT_FLAG = "compartmentSpot";
+const SOLID_FLAG = "solidAgain";
+
+/** The movement action an incorporeal character walks through walls with (p282). */
+const PHASE = "phase";
 
 /** An update option: the change is the gadget rules' own, so a failed save isn't taken as the gadget's again. */
 const DIRECT = "gadgetDirect";
@@ -76,7 +107,7 @@ const mechanismsIn = (actor, key) => (key ? actor.items.filter((item) => item.ty
 /**
  * The gadget an owned item belongs to: a Mechanism's, or the one a Housing holds (p280).
  * @param {Item} item
- * @returns {{key: string, housing: Item|null, name: string, mechanisms: Item[], knowledgeDc: number|null,
+ * @returns {{key: string, housing: Item|null, name: string, size: string, mechanisms: Item[], knowledgeDc: number|null,
  *   save: number|null, max: number|null, count: number, intact: number, destroyed: boolean}|null} Null for an item that
  *   is neither, or a Mechanism in no Housing yet.
  */
@@ -95,7 +126,21 @@ export function gadgetOf(item) {
 	const readied = mechanisms.some((entry) => MINIATURES.includes(kindOf(entry)?.key) && entry.getFlag(SYSTEM_ID, READIED_FLAG));
 	const numbers = gadgetNumbers({ size, listedSave, parts, readied });
 	// Micro-Miniaturized fits 1 more Mechanism in each Housing (p199).
-	return { key, housing, name: housing?.name ?? key, mechanisms, ...numbers, max: housingMax(numbers.max, actor.system.featEffects ?? {}) };
+	return { key, housing, name: housing?.name ?? key, size, mechanisms, ...numbers, max: housingMax(numbers.max, actor.system.featEffects ?? {}) };
+}
+
+/**
+ * Whether a Mechanism's Housing is to hand (p280, p282): a Common Item, or an owned Housing that's carried. One left
+ * elsewhere is worked only from a remote, with an intact Remote control Mechanism in the gadget.
+ * @param {Item} item A Mechanism.
+ * @returns {"hand"|"remote"|"away"}
+ */
+export function housingReach(item) {
+	const actor = item.parent;
+	const housing = actor?.items.get(item.system.housing);
+	if (!housing || housing.system.carried !== false) return "hand";
+	const remote = mechanismsIn(actor, housing.id).some((entry) => kindOf(entry)?.key === "remoteControl" && entry.system.condition === "intact");
+	return remote ? "remote" : "away";
 }
 
 /**
@@ -156,6 +201,9 @@ export function mechanismChoices(item) {
 			return [select(names.map((name) => ({ value: name, label: name })))];
 		}
 		case "invisible": return [select(owned((other) => other.type !== "mechanism"), { first: { value: "", label: t("spycraft.gadgets.yourself") } })];
+		case "burrower": return [select([{ value: "housing", label: t("spycraft.gadgets.theHousing") }], { first: { value: "", label: t("spycraft.gadgets.yourself") } })];
+		case "stored": return [select(owned((other) => other.id !== item.system.housing && "failedSaves" in other.system
+			&& !["vehicle", "mechanism", "upgrade"].includes(other.type)), { first: { value: "", label: t("spycraft.gadgets.compartmentNothing") } })];
 		case "sensors": {
 			const sensors = Object.keys(MASKED_SENSORS).map((key) => ({ value: key, label: t(`spycraft.gadgets.sensors.${key}`) }));
 			return [select(sensors), select(sensors, { name: "system.secondChoice", label: "spycraft.gadgets.secondChoice" })];
@@ -173,7 +221,10 @@ function choiceLabel(item) {
 	const value = item.system.choice;
 	const kind = kindOf(item);
 	if (!kind?.choice) return "";
-	if (!value) return kind.choice === "invisible" ? t("spycraft.gadgets.yourself") : t("spycraft.gadgets.notChosen");
+	if (!value) {
+		if (kind.choice === "stored") return t("spycraft.gadgets.compartmentNothing");
+		return ["invisible", "burrower"].includes(kind.choice) ? t("spycraft.gadgets.yourself") : t("spycraft.gadgets.notChosen");
+	}
 	const labels = [choiceText(item, kind.choice, value) ?? value];
 	if (kind.choice === "sensors" && item.system.secondChoice) labels.push(t(`spycraft.gadgets.sensors.${item.system.secondChoice}`));
 	return labels.join(", ");
@@ -198,6 +249,7 @@ function choiceText(item, choice, value) {
 		}
 		case "sensors": return value in MASKED_SENSORS ? t(`spycraft.gadgets.sensors.${value}`) : undefined;
 		case "commonItem": return value;
+		case "burrower": return value === "housing" ? t("spycraft.gadgets.theHousing") : undefined;
 		default: return item.parent?.items.get(value)?.name;
 	}
 }
@@ -231,7 +283,11 @@ function gadgetPlay(item, { editable, button }) {
 		return { lines, buttons };
 	}
 	if (kind.choice) lines.push(t("spycraft.gadgets.chosen", { choice: choiceLabel(item) }));
-	const working = editable && item.system.condition === "intact" && !item.system.disabled;
+	lines.push(...mechanismLines(item, kind, gadget));
+	// A Housing that isn't carried is worked only by Remote control (p282).
+	const reach = housingReach(item);
+	if (reach !== "hand") lines.push(t(reach === "remote" ? "spycraft.gadgets.byRemote" : "spycraft.gadgets.outOfReach"));
+	const working = editable && item.system.condition === "intact" && !item.system.disabled && reach !== "away";
 	// A † Mechanism with a timed battery switches with it (module/actions/battery.js); one with none, here.
 	if (kind.standing && !item.system.batteryLife) {
 		lines.push(t(item.system.power.on ? "spycraft.gadgets.on" : "spycraft.gadgets.off"));
@@ -249,6 +305,7 @@ function gadgetPlay(item, { editable, button }) {
 		case "emp": buttons.push(button("pulseGadget", "spycraft.gadgets.pulse", "fa-solid fa-bolt")); break;
 		case "skillCheck": buttons.push(button("gadgetCheck", "spycraft.gadgets.makeCheck", "fa-solid fa-dice-d20")); break;
 		case "selfDestruct": buttons.push(button("selfDestruct", "spycraft.gadgets.selfDestruct", "fa-solid fa-explosion")); break;
+		case "incinerator": buttons.push(button("incinerate", "spycraft.gadgets.incinerate", "fa-solid fa-fire")); break;
 		case "commonItemMiniature":
 		case "gearPickMiniature": {
 			const out = Boolean(item.getFlag(SYSTEM_ID, READIED_FLAG));
@@ -258,6 +315,46 @@ function gadgetPlay(item, { editable, button }) {
 		}
 	}
 	return { lines, buttons };
+}
+
+/**
+ * What a Burrow, Hidden compartment, Incinerator, Incorporeal or Remote control Mechanism says on its sheet (p280–282).
+ * @param {Item} item
+ * @param {import("../rules/gadgets.js").MechanismKind} kind
+ * @param {ReturnType<typeof gadgetOf>} gadget
+ * @returns {string[]}
+ */
+function mechanismLines(item, kind, gadget) {
+	const signed = (value) => (value < 0 ? `${value}` : `+${value}`);
+	switch (kind.key) {
+		case "burrow": {
+			// The Housing has no token: what it tunnels through is shown, and moving it is the GC's (p280).
+			if (item.system.choice === "housing") {
+				const burrow = housingBurrow(gadget?.save ?? null);
+				return burrow ? [t("spycraft.gadgets.burrowHousing", { through: signed(burrow.through), sealed: signed(burrow.sealedUpTo), save: signed(gadget.save) })] : [];
+			}
+			const burrow = item.parent.system.burrow;
+			return burrow ? [t("spycraft.gadgets.burrowYou", { through: signed(burrow.through), sealed: signed(burrow.sealedUpTo) })] : [];
+		}
+		case "hiddenCompartment": {
+			const lines = [t("spycraft.gadgets.compartmentFind", { dc: HIDDEN_COMPARTMENT.dc })];
+			const stored = item.parent.items.get(item.system.choice);
+			if (stored && fitsCompartment(gadget?.size ?? "", stored.system.sizeCategory) === false) {
+				lines.push(t("spycraft.gadgets.compartmentTooBig", { item: stored.name, size: t(`spycraft.sizes.${gadget.size}`) }));
+			}
+			return lines;
+		}
+		case "incinerator": {
+			const row = INCINERATORS[incineratorGrade(item.name)];
+			return [t("spycraft.gadgets.incineratorLine", { destroys: row.destroys, breaks: row.breaks, dc: row.dc, damage: row.damage })];
+		}
+		case "incorporeal": return item.system.idle ? [] : [t("spycraft.gadgets.incorporealOn")];
+		case "remoteControl": {
+			const speed = remoteWalk(item.system.caliber);
+			return speed ? [t("spycraft.gadgets.remoteWalks", { speed })] : [];
+		}
+		default: return [];
+	}
 }
 
 /**
@@ -662,6 +759,232 @@ export function sensorMaskAgainst(actor, sensor) {
 }
 
 /* -------------------------------------------- */
+/*  Hidden compartment (p281)                    */
+/* -------------------------------------------- */
+
+/**
+ * The hidden compartments a Notice or Search check could find on a character: those in the gadgets they carry, with
+ * what each holds.
+ * @param {Actor|null} actor
+ * @returns {{housing: string, item: string}[]}
+ */
+export function hiddenCompartments(actor) {
+	return (actor?.items ?? []).filter((item) => kindOf(item)?.key === "hiddenCompartment" && item.system.condition === "intact" && item.system.housing
+		&& actor.items.get(item.system.housing)?.system.carried !== false)
+		.map((item) => ({ housing: actor.items.get(item.system.housing)?.name ?? item.system.housing, item: actor.items.get(item.system.choice)?.name ?? "" }));
+}
+
+/**
+ * A Notice/Awareness or Search/Perception check aimed at someone carrying a gadget with a hidden compartment (p281):
+ * the card keeps what's there for the GC's button, and says nothing the roller doesn't know. As armor under clothes
+ * (module/actions/field-gear.js).
+ * @param {Actor} _actor
+ * @param {{aimedAt: Actor|null}} context
+ */
+async function compartmentSituation(_actor, { aimedAt }) {
+	const compartments = hiddenCompartments(aimedAt);
+	if (!compartments.length) return null;
+	return { state: { compartmentSpot: { target: aimedAt.uuid, targetName: aimedAt.name, compartments } } };
+}
+
+/**
+ * The GC's button on such a check, once rolled and only once.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {object[]}
+ */
+function compartmentControls(message, state) {
+	if (!game.user.isGM || !state?.compartmentSpot?.compartments?.length || message.getFlag(SYSTEM_ID, COMPARTMENT_FLAG)) return [];
+	if (cardOutcome(state).result == null) return [];
+	return [{
+		action: "compartmentSpot", icon: "fa-solid fa-box-archive",
+		label: t("spycraft.gadgets.compartmentButton", { target: state.compartmentSpot.targetName }),
+		run: () => spotCompartments(message, state)
+	}];
+}
+
+/**
+ * Compare the check's result with each compartment's DC 25 (p281), and tell the GC alone what it finds.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function spotCompartments(message, state) {
+	await message.setFlag(SYSTEM_ID, COMPARTMENT_FLAG, true);
+	const result = cardOutcome(state).result;
+	const roller = fromUuidSync(state.actor);
+	const spot = state.compartmentSpot;
+	const dc = HIDDEN_COMPARTMENT.dc;
+	const lines = spot.compartments.map((entry) => {
+		const key = result < dc ? "compartmentMissed" : entry.item ? "compartmentFound" : "compartmentFoundEmpty";
+		return t(`spycraft.gadgets.${key}`, { name: roller?.name ?? "", target: spot.targetName, housing: entry.housing, item: entry.item, dc, result });
+	});
+	await postResult(roller ?? null, t("spycraft.gadgets.compartmentTitle", { target: spot.targetName }), lines, [], { mode: "gm" });
+}
+
+/* -------------------------------------------- */
+/*  Incinerator (p281)                           */
+/* -------------------------------------------- */
+
+/**
+ * Set off an Incinerator (p281), a use of its battery: the user ticks what's inside the Housing or its hidden
+ * compartment (what the compartments hold ticked to start with) and any targeted character caught in it. Each object
+ * is destroyed, leaving no forensic evidence, or broken, by its Damage save and the grade; a character makes a
+ * Fortitude save, whose Apply destroys the body or deals the fire damage. The Housing, its Mechanisms and the space
+ * itself are fireproofed.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function incinerate(item) {
+	const actor = item.parent;
+	const gadget = gadgetOf(item);
+	const grade = incineratorGrade(item.name);
+	const row = INCINERATORS[grade];
+	const stored = new Set((gadget?.mechanisms ?? []).filter((entry) => kindOf(entry)?.key === "hiddenCompartment" && !entry.system.lost)
+		.map((entry) => entry.system.choice).filter(Boolean));
+	const objects = actor.items.filter((other) => "failedSaves" in other.system && other.system.condition !== "destroyed" && other.id !== gadget?.key
+		&& other.type !== "mechanism" && other.type !== "vehicle" && !other.getFlag(SYSTEM_ID, WEAPON_FLAG));
+	const victim = targetedActor();
+	const entries = [
+		...(victim && victim !== actor ? [{ id: "victim", label: t("spycraft.gadgets.incinerateInside", { name: victim.name }) }] : []),
+		...objects.map((other) => ({ id: other.id, label: other.name, checked: stored.has(other.id) }))
+	];
+	const picked = await chooseMany({
+		title: t("spycraft.gadgets.incinerateTitle", { item: item.name }), icon: "fa-solid fa-fire",
+		hint: foundry.utils.escapeHTML(t("spycraft.gadgets.incinerateHint", { housing: gadget?.name ?? "" })), entries, ok: t("spycraft.gadgets.incinerate")
+	});
+	if (!picked) return null;
+	if (!picked.size) return warn("spycraft.gadgets.incinerateNothing");
+	if (!(await useCharge(item))) return null;
+	const lines = [];
+	const updates = [];
+	for (const other of objects.filter((entry) => picked.has(entry.id))) {
+		const save = (gadgetOf(other)?.save ?? (Number(other.system.save) || 0)) + (other.system.owned?.saveBonus ?? 0);
+		const outcome = incinerated(grade, save);
+		lines.push(t(`spycraft.gadgets.incinerated.${outcome}`, { item: other.name, save: save < 0 ? save : `+${save}` }));
+		if (outcome === "destroyed") updates.push({ _id: other.id, ...destroyedUpdate(other), [`flags.${SYSTEM_ID}.${TRACELESS_FLAG}`]: true });
+		else if (outcome === "broken") updates.push({ _id: other.id, ...brokenUpdate(other) });
+	}
+	if (updates.length) await actor.updateEmbeddedDocuments("Item", updates, { [DIRECT]: true });
+	await postResult(actor, item.name, lines.length ? lines : [t("spycraft.gadgets.incinerateEmpty")]);
+	if (!picked.has("victim") || !victim) return null;
+	return rollSave(victim, "fortitude", {
+		dc: row.dc,
+		reason: t("spycraft.gadgets.incinerateReason", { item: item.name, housing: gadget?.name ?? item.name }),
+		consequence: { type: "incinerated", onSuccess: true, grade, user: actor.uuid, name: item.name }
+	});
+}
+
+/**
+ * What a character caught in an Incinerator suffers, from the save card's Apply (p281): on a success its fire damage;
+ * on a failure the body is destroyed, as a Coup de Grace kills, and when the victim was alive it's murder, costing
+ * the user 10 Reputation or $500,000 Net Worth.
+ * @param {Actor} actor The victim.
+ * @param {{grade: string, user: string}} consequence
+ * @param {{message: ChatMessage, lines: string[], rolls: Roll[]}} context
+ */
+async function resolveIncinerated(actor, consequence, { message, lines, rolls }) {
+	const row = INCINERATORS[consequence.grade] ?? INCINERATORS.low;
+	if (cardOutcome(cardState(message)).success === true) {
+		const roll = await new Roll(row.damage).evaluate();
+		rolls.push(roll);
+		lines.push(t("spycraft.gadgets.incinerateBurns", { name: actor.name, amount: roll.total }));
+		await applyDamage(actor, { amounts: [roll.total], types: ["fire"], reason: consequence.name ?? "" });
+		return;
+	}
+	const living = !actor.statuses.has("dead");
+	if (actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", WOUND_THRESHOLDS.destroyed));
+	await addStatus(actor, "dead");
+	lines.push(t("spycraft.gadgets.bodyDestroyed", { name: actor.name }));
+	const user = consequence.user ? fromUuidSync(consequence.user) : null;
+	if (!living || user?.type !== "agent") return;
+	const key = standingKey(user.system.allegiance);
+	const cost = murderCost(key, activeCampaign().money);
+	await user.update({ [`system.${key}`]: (user.system[key] ?? 0) - cost });
+	lines.push(t("spycraft.gadgets.murder", { name: user.name, cost: formatStanding(key, cost) }));
+}
+
+/* -------------------------------------------- */
+/*  Incorporeal (p281–282)                       */
+/* -------------------------------------------- */
+
+/** @param {Actor|null|undefined} actor @returns {boolean} Whether an Incorporeal Mechanism of theirs is on. */
+export const isIncorporeal = (actor) => Boolean(actor?.system?.featEffects?.incorporeal);
+
+/**
+ * The Phase movement action: an incorporeal character walks or climbs through solid matter, walls included (p282).
+ * Only they may pick it; flying through the air is still beyond them.
+ */
+function registerPhase() {
+	CONFIG.Token.movement.actions[PHASE] = {
+		label: "spycraft.gadgets.phase", icon: "fa-solid fa-ghost", order: 9, walls: null,
+		canSelect: (token) => isIncorporeal(token?.actor)
+	};
+}
+
+/**
+ * A move made phasing that isn't (p282): only an incorporeal character passes through walls. The GC is told, not
+ * stopped.
+ * @param {TokenDocument} token
+ * @param {object} movement The pending TokenMovementOperation.
+ * @returns {boolean|void}
+ */
+function onPreMoveToken(token, movement) {
+	const waypoints = [...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])];
+	if (!waypoints.some((waypoint) => waypoint.action === PHASE) || isIncorporeal(token.actor)) return;
+	ui.notifications.warn(t("spycraft.gadgets.cantPhase", { name: token.name }));
+	if (!game.user.isGM) return false;
+}
+
+/**
+ * Once a character's last Incorporeal Mechanism goes off (p282): a note, and the GC's buttons for a limb left inside
+ * something (entangled until it's pulled free, and lost if it is) or the head or torso (−20 wound points). Run on the
+ * client that changed the Mechanism.
+ * @param {Item} item
+ * @param {object} changes
+ */
+async function solidAgain(item, changes) {
+	const actor = item.parent;
+	if (!actor?.isOwner || kindOf(item)?.key !== "incorporeal") return;
+	const off = foundry.utils.getProperty(changes, "system.power.on") === false || changes.system?.lost === true || changes.system?.carried === false;
+	if (!off || activeMechanisms(actor, "incorporeal").length) return;
+	await postNote(actor, t("spycraft.gadgets.solidAgain", { name: actor.name }), { flags: { [SOLID_FLAG]: { actor: actor.uuid, done: "" } } });
+}
+
+/**
+ * The GC's buttons on a solid-again note.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateSolidNote(message, html) {
+	const state = flagState(message, SOLID_FLAG);
+	if (!state || state.done || !game.user.isGM) return;
+	appendControls(html, [
+		{ action: "limb", icon: "fa-solid fa-hand", label: t("spycraft.gadgets.trappedLimb") },
+		{ action: "torso", icon: "fa-solid fa-skull", label: t("spycraft.gadgets.trappedTorso") }
+	], "solidAgain", (button) => trapped(message, button.dataset.solidAgain));
+}
+
+/**
+ * What the GC says was left inside something (p282): a limb entangles the character; the head or torso drops them to
+ * −20 wound points, which kills.
+ * @param {ChatMessage} message
+ * @param {"limb"|"torso"} part
+ */
+async function trapped(message, part) {
+	const state = flagState(message, SOLID_FLAG);
+	const actor = state?.actor ? fromUuidSync(state.actor) : null;
+	if (!actor || state.done) return warn("spycraft.check.gone");
+	await message.setFlag(SYSTEM_ID, SOLID_FLAG, { ...state, done: part });
+	if (part === "limb") {
+		await addStatus(actor, "entangled");
+		return postResult(actor, actor.name, [t("spycraft.gadgets.trappedLimbDone", { name: actor.name })]);
+	}
+	if (actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", SOLID_AGAIN_WOUNDS));
+	await addStatus(actor, "dead");
+	return postResult(actor, actor.name, [t("spycraft.gadgets.trappedTorsoDone", { name: actor.name, wounds: SOLID_AGAIN_WOUNDS })]);
+}
+
+/* -------------------------------------------- */
 /*  The GM's side                                */
 /* -------------------------------------------- */
 
@@ -703,15 +1026,25 @@ export function registerGadgets() {
 	CONFIG.queries[QUERY] = answer;
 	registerGearPlay("gadget", {
 		order: 5, context: gadgetPlay,
-		actions: { switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature }
+		actions: { switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature, incinerate }
 	});
 	for (const row of CHECKS.filter((entry) => ["notice", "search"].includes(entry.skill))) {
 		registerCheckSituation(`${row.skill}.${row.key}`, silenceSituation, { quick: true });
 	}
+	// Hidden compartments (p281), as armor under clothes is spotted (module/actions/field-gear.js).
+	for (const key of HIDDEN_COMPARTMENT.checks) registerCheckSituation(key, compartmentSituation, { everyRoll: true, quick: true });
+	registerCardControls(compartmentControls);
+	registerSaveConsequence("incinerated", resolveIncinerated);
+	registerPhase();
+	Hooks.on("preMoveToken", onPreMoveToken);
+	Hooks.on("renderChatMessageHTML", activateSolidNote);
 	Hooks.on("preUpdateItem", onPreUpdateItem);
 	Hooks.on("updateItem", (item, changes, _options, userId) => {
 		if (userId !== game.user.id || item.type !== "mechanism") return;
 		if (foundry.utils.hasProperty(changes, "system.power") || foundry.utils.hasProperty(changes, "system.lost") || foundry.utils.hasProperty(changes, "system.choice")
-			|| "carried" in (changes.system ?? {})) syncInvisible(item).catch((error) => console.error(error));
+			|| "carried" in (changes.system ?? {})) {
+			syncInvisible(item).catch((error) => console.error(error));
+			solidAgain(item, changes).catch((error) => console.error(error));
+		}
 	});
 }

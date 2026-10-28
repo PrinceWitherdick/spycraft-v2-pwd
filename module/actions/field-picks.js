@@ -10,6 +10,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { adjustGcDice, playerAgents } from "./action-dice.js";
 import { chooseOption, formDialog } from "./check.js";
+import { PICK_ITEM_FLAG, pickItemFlag, removePickItem } from "./pick-items.js";
 import { missionEpoch, refuse, sceneEpoch } from "./check-results.js";
 import {
 	controls, deliveryLocationOptions, formatStanding, grantCaliberRise, hasMissionAccess, postDelivery, removeGear, withinTools
@@ -149,7 +150,7 @@ export async function swapGear(actor) {
 			time,
 			source: t(`spycraft.pickSources.${source}`)
 		})
-	}));
+	}), { flags: pickItemFlag(actor, { category, caliber, source }) });
 }
 
 /**
@@ -217,7 +218,7 @@ export async function buyPickWithStanding(actor) {
 		title: t("spycraft.standingPick.card", { name: actor.name, caliber: caliberNumeral(caliber), category: categoryLabel(category) }),
 		result: t("spycraft.standingPick.paid", { cost: formatStanding(key, cost), left: formatStanding(key, actor.system[key]) }),
 		outcome: t("spycraft.standingPick.outcome", { time })
-	}), { flags: { [STANDING_FLAG]: { actor: actor.uuid, key, cost, refunded: false } } });
+	}), { flags: { [STANDING_FLAG]: { actor: actor.uuid, key, cost, refunded: false }, ...pickItemFlag(actor, { category, caliber, source: "reputation" }) } });
 }
 
 /**
@@ -232,6 +233,10 @@ export async function denyStandingPick(message) {
 	if (!actor) return refuse("spycraft.check.gone");
 	// Marked first, so a second click can't refund it twice.
 	await message.setFlag(SYSTEM_ID, STANDING_FLAG, { ...state, refunded: true });
+	// What it brought goes back with the refund, and no more can be added for it.
+	await removePickItem(message);
+	const picked = flagState(message, PICK_ITEM_FLAG);
+	if (picked) await message.setFlag(SYSTEM_ID, PICK_ITEM_FLAG, { ...picked, denied: true });
 	await actor.update({ [`system.${state.key}`]: actor.system[state.key] + state.cost });
 	await postNote(actor, t("spycraft.standingPick.denied", { name: actor.name, cost: formatStanding(state.key, state.cost) }));
 	return true;

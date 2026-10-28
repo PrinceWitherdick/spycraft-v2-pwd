@@ -11,23 +11,27 @@ import { postResult } from "./check-results.js";
 import { sendFor, sentBy } from "./companions.js";
 import { contagionName, exposeTo, runningContagions, treatContagion } from "./hazards.js";
 import { actorToken, targetedActor } from "./scene.js";
-import { placeDevice } from "./security.js";
+import { deviceState, moveDevice, pickDeviceSpot, placeDevice } from "./security.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { tokenCenter } from "./area.js";
 
 /**
  * Security and Tradecraft picks in play (module/rules/covert-gear.js, p285–290), from the gear sheet's "In play" part:
  * - a Security Device is set up where its owner stands, any device whose XP reward multiplier is no more than half the
- *   Threat Level, at the pick's Power Rating; it catches NPCs, not the team (module/actions/security.js);
+ *   Threat Level, at the pick's Power Rating; it catches NPCs, not the team, and its owner may move it (module/actions/security.js);
  * - a security drone, a Tier III standard NPC, comes to its owner (module/actions/companions.js);
  * - a Poison pick's 3 doses go into the character targeted, and its 3 antidotes cure that poison alone;
  * - the GC looks into a cover identity with a Complex Investigation/Research Task, which blows it once complete.
  * An NPC in its alternate identity raises the DC of checks aimed at it to see through it by 10 (p448).
  */
 
-/** Flags: what's left of a poison pick; the device a Security Device pick set up; a cover identity blown. */
+/**
+ * Flags: what's left of a poison pick; the device a Security Device pick set up (its card's id) and which device it
+ * is; a cover identity blown.
+ */
 const POISON_FLAG = "poisonStock";
 const DEVICE_FLAG = "placedDevice";
+const DEVICE_KEY_FLAG = "placedDeviceKey";
 const BLOWN_FLAG = "blown";
 
 /** The GM's side of a player's poison, antidote or device. */
@@ -45,7 +49,7 @@ const kindOf = (item) => (COVERT_KINDS.includes(item?.system?.pickKind) ? item.s
 
 /**
  * Set up a Security Device (p285): one whose XP reward multiplier is no more than half the team's Threat Level,
- * rounded up, at the pick's Power Rating, where the owner's token stands. The GC moves its area if it goes elsewhere.
+ * rounded up, at the pick's Power Rating, where the owner's token stands. Its owner moves it later with Move device.
  * @param {Item} item
  */
 async function setUpDevice(item) {
@@ -65,8 +69,30 @@ async function setUpDevice(item) {
 	const request = { action: "device", item: item.uuid, key, scene: token.parent.id, point: tokenCenter(token) };
 	const id = await askOrRun(QUERY, answer, request);
 	if (!id) return null;
-	await item.setFlag(SYSTEM_ID, DEVICE_FLAG, id);
+	await item.update({ [`flags.${SYSTEM_ID}`]: { [DEVICE_FLAG]: id, [DEVICE_KEY_FLAG]: key } });
 	return postResult(actor, item.name, [t("spycraft.covert.deviceSet", { name: actor.name, device: t(`spycraft.mission.devices.${key}`), pr: item.system.owned.device.power })]);
+}
+
+/**
+ * Move the device a Security Device pick set up somewhere else (M53): its owner picks the spot, and the GC's client
+ * moves it (module/actions/security.js moveDevice). Reinstalling it is the GC's to judge, as the book has no rule.
+ * @param {Item} item
+ */
+async function moveOwnDevice(item) {
+	const actor = item.parent;
+	const id = item.getFlag(SYSTEM_ID, DEVICE_FLAG);
+	if (!id) return null;
+	const key = item.getFlag(SYSTEM_ID, DEVICE_KEY_FLAG) ?? "";
+	const device = key ? t(`spycraft.mission.devices.${key}`) : item.name;
+	const spot = await pickDeviceSpot({ key, name: device, rotation: 0 });
+	if (!spot) return null;
+	const moved = await askOrRun(QUERY, answer, { action: "move", item: item.uuid, message: id, ...spot });
+	if (moved === "gone") {
+		await item.unsetFlag(SYSTEM_ID, DEVICE_FLAG);
+		return warn("spycraft.covert.deviceGone");
+	}
+	if (!moved) return null;
+	return postResult(actor, item.name, [t("spycraft.covert.deviceMoved", { name: actor.name, device })]);
 }
 
 /* -------------------------------------------- */
@@ -208,6 +234,16 @@ async function answer(request, { user }) {
 			});
 			return message?.id ?? null;
 		}
+		case "move": {
+			// Only the device this pick set up, and only while it's on the map.
+			if (!game.user.isGM || request.message !== item.getFlag(SYSTEM_ID, DEVICE_FLAG)) return null;
+			const message = game.messages.get(request.message);
+			const state = deviceState(message);
+			if (!state || state.removed) return "gone";
+			if (state.placedBy !== item.parent?.uuid) return null;
+			const moved = await moveDevice(message, { point: request.point, rotation: request.rotation, scene: request.scene });
+			return moved ? true : null;
+		}
 		default:
 			return null;
 	}
@@ -228,9 +264,13 @@ function covertPlay(item, { editable, button }) {
 	const lines = [];
 	const buttons = [];
 	if (kind === "securityDevice") {
-		const placed = game.messages.get(item.getFlag(SYSTEM_ID, DEVICE_FLAG) ?? "");
+		// The device's card is whispered to the GC, so a player's client goes by the flag alone.
+		const id = item.getFlag(SYSTEM_ID, DEVICE_FLAG) ?? "";
+		const card = game.messages.get(id);
+		const placed = Boolean(id) && (!card || !deviceState(card)?.removed);
 		lines.push(placed ? t("spycraft.covert.devicePlaced") : t("spycraft.covert.deviceLine", { most: agentDeviceLimit(currentThreatLevel()), pr: item.system.owned.device.power }));
 		if (editable && !placed) buttons.push(button("setUpDevice", "spycraft.covert.setUp", "fa-solid fa-shield-halved"));
+		if (editable && placed) buttons.push(button("moveDevice", "spycraft.covert.moveDevice", "fa-solid fa-arrows-up-down-left-right"));
 	}
 	if (kind === "drone") {
 		const sent = sentBy(item);
@@ -279,7 +319,7 @@ async function seeThroughSituation(_actor, { aimedAt }) {
 /** Called during init. */
 export function registerCovertGear() {
 	CONFIG.queries[QUERY] = answer;
-	registerGearPlay("covert", { order: 70, context: covertPlay, actions: { setUpDevice, deployDrone, dose, antidote, lookInto } });
+	registerGearPlay("covert", { order: 70, context: covertPlay, actions: { setUpDevice, moveDevice: moveOwnDevice, deployDrone, dose, antidote, lookInto } });
 	registerTaskKind("unmask", UNMASK_TASK);
 	for (const key of ["notice.awareness", "search.perception", "investigation.research"]) {
 		registerCheckSituation(key, seeThroughSituation, { everyRoll: true, quick: true });

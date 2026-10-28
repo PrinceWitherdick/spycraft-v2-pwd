@@ -1,0 +1,1724 @@
+{
+	"name": "Iris Tamaki",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Sextant",
+			"gender": "Female",
+			"age": "32",
+			"height": "5 ft. 5 in.",
+			"weight": "126 lb.",
+			"eyes": "Brown",
+			"hair": "Black, sun-streaked",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 13,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 13,
+				"bonus": 0
+			},
+			"int": {
+				"base": 13,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 12,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "98a720c99e95b651",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Northern Africa",
+					"South America",
+					"Western Asia",
+					"Southern Asia"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Mounts and Animal-Drawn Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Archaeology professor"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Engineering",
+					"Chemistry"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"exoticBlunt",
+			"handgun",
+			"unarmed",
+			"edged"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Ancient languages",
+			"Museum collections",
+			"A deep dislike of snakes"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 3,
+			"possessions": 2,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Fedora",
+				"Leather jacket",
+				"Satchel",
+				"Notebook",
+				"Pencil",
+				"Compass",
+				"Canteen",
+				"Matches",
+				"Rope",
+				"Flashlight",
+				"Pocketknife",
+				"Wristwatch",
+				"Wallet"
+			],
+			"missionItems": [],
+			"primaryWeapon": "03db6d06d9c38341",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "c24e603346c61a1a",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/explorer.svg",
+	"prototypeToken": {
+		"name": "Iris Tamaki",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/explorer.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Adaptable",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 4, 6, 8, 10, 12, 14, 16, 18 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "interests",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "2/4/6/8/10/12/14/16/18/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "actionDice",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "384b7d9c82cfac10",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.384b7d9c82cfac10",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.8e3840153503af6d"
+			}
+		},
+		{
+			"name": "Researcher",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Advanced Skill feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 1 extra Science skill focus.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 insight bonus on Science checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p26",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Advanced Skill feat",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "science",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "contact",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "science",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "4dddcf4860a2aefa",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.4dddcf4860a2aefa",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.744218e234073a67"
+			}
+		},
+		{
+			"name": "Explorer",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/explorer.svg",
+			"system": {
+				"description": "<p>A hands-on field researcher who is as comfortable in remote wilderness as in a crowded city. The Explorer relies on quick wits and contacts made around the world, shrugs off hardship, and speeds through research and long investigations.</p>",
+				"source": "Spycraft 2.0 Rulebook p33",
+				"tier": "base",
+				"abbreviation": "Exp",
+				"vitalityDie": 10,
+				"skillPoints": 6,
+				"proficiencies": 4,
+				"classSkills": [
+					"athletics",
+					"blend",
+					"cultures",
+					"drive",
+					"investigation",
+					"notice",
+					"resolve",
+					"science",
+					"search",
+					"security",
+					"streetwise",
+					"survival"
+				],
+				"coreAbility": "Connected",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 0,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 2,
+						"gear": "",
+						"abilities": "—                       All over the world, connected"
+					},
+					{
+						"bab": 1,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 0,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 3,
+						"gear": "1S",
+						"abilities": "Bookworm I (1/2)"
+					},
+					{
+						"bab": 2,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 1,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 3,
+						"gear": "1S",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 3,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 1,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 4,
+						"gear": "1S, 1G",
+						"abilities": "Uncanny dodge I"
+					},
+					{
+						"bab": 3,
+						"fortitude": 4,
+						"reflex": 3,
+						"will": 1,
+						"defense": 3,
+						"initiative": 3,
+						"wealth": 4,
+						"gear": "1S, 1G",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 4,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 2,
+						"defense": 4,
+						"initiative": 4,
+						"wealth": 5,
+						"gear": "1S, 1G",
+						"abilities": "Rugged +1"
+					},
+					{
+						"bab": 5,
+						"fortitude": 5,
+						"reflex": 4,
+						"will": 2,
+						"defense": 4,
+						"initiative": 4,
+						"wealth": 5,
+						"gear": "2S, 1G",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 2,
+						"defense": 5,
+						"initiative": 5,
+						"wealth": 6,
+						"gear": "2S, 1G",
+						"abilities": "Uncanny dodge II"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 3,
+						"defense": 5,
+						"initiative": 5,
+						"wealth": 6,
+						"gear": "2S, 1G, 1W",
+						"abilities": "Bonus feat, rugged +2"
+					},
+					{
+						"bab": 7,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 3,
+						"defense": 6,
+						"initiative": 6,
+						"wealth": 7,
+						"gear": "2S, 1G, 1W",
+						"abilities": "The notebook 1/session"
+					},
+					{
+						"bab": 8,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 3,
+						"defense": 7,
+						"initiative": 7,
+						"wealth": 7,
+						"gear": "2S, 1G, 1W",
+						"abilities": "Bonus feat, bookworm II (1/4)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 4,
+						"defense": 7,
+						"initiative": 7,
+						"wealth": 8,
+						"gear": "2S, 2G, 1W",
+						"abilities": "Rugged +3, uncanny dodge III"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 4,
+						"defense": 8,
+						"initiative": 8,
+						"wealth": 8,
+						"gear": "2S, 2G, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 10,
+						"fortitude": 9,
+						"reflex": 6,
+						"will": 4,
+						"defense": 8,
+						"initiative": 8,
+						"wealth": 9,
+						"gear": "3S, 2G, 1W",
+						"abilities": "Lifeline"
+					},
+					{
+						"bab": 11,
+						"fortitude": 9,
+						"reflex": 7,
+						"will": 5,
+						"defense": 9,
+						"initiative": 9,
+						"wealth": 9,
+						"gear": "3S, 2G, 1W",
+						"abilities": "Bonus feat, rugged +4"
+					},
+					{
+						"bab": 12,
+						"fortitude": 10,
+						"reflex": 7,
+						"will": 5,
+						"defense": 10,
+						"initiative": 10,
+						"wealth": 10,
+						"gear": "3S, 2G, 1W",
+						"abilities": "Uncanny dodge IV"
+					},
+					{
+						"bab": 12,
+						"fortitude": 10,
+						"reflex": 8,
+						"will": 5,
+						"defense": 10,
+						"initiative": 10,
+						"wealth": 10,
+						"gear": "3S, 2G, 2W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 13,
+						"fortitude": 11,
+						"reflex": 8,
+						"will": 6,
+						"defense": 11,
+						"initiative": 11,
+						"wealth": 11,
+						"gear": "3S, 2G, 2W",
+						"abilities": "Rugged +5"
+					},
+					{
+						"bab": 14,
+						"fortitude": 11,
+						"reflex": 8,
+						"will": 6,
+						"defense": 11,
+						"initiative": 11,
+						"wealth": 11,
+						"gear": "3S, 3G, 2W",
+						"abilities": "Bonus feat, bookworm III (1/10)"
+					},
+					{
+						"bab": 15,
+						"fortitude": 12,
+						"reflex": 9,
+						"will": 6,
+						"defense": 12,
+						"initiative": 12,
+						"wealth": 12,
+						"gear": "3S, 3G, 2W",
+						"abilities": "The notebook 2/session, uncanny dodge V"
+					}
+				],
+				"abilities": [
+					{
+						"name": "All Over the World",
+						"description": "<p>At Level 1, when you fail an Athletics or Cultures check without an error, you succeed anyway if the DC (or the opposing result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one. If more than one of your classes grants this ability, add those class levels together before adding 20.</p>",
+						"rules": [
+							{
+								"id": "succeed",
+								"kind": "effect",
+								"key": "autoSucceed",
+								"value": "@classLevel",
+								"when": {
+									"skill": [
+										"athletics",
+										"cultures"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Connected",
+						"description": "<p>By spending 1d6 hours and 1 action die, you track down someone you've dealt with before. This NPC works as an acquaintance-grade contact whose consultant has 1 skill of your choice. His starting disposition toward you is Friendly, but you must pay him $100 per hour of help, plus the cost of any of his gear or materials used up or destroyed along the way (a Streetwise/Haggle check can lower this cost). You can use this even somewhere remote, as long as at least 40 people are within 25 miles of you at the time.</p>",
+						"rules": [
+							{
+								"id": "find",
+								"kind": "action",
+								"key": "connected",
+								"label": "Find a contact",
+								"text": "Spend 1 action die and 1d6 hours to find someone you've dealt with: an acquaintance-grade contact with a consultant",
+								"dice": 1,
+								"contact": {
+									"grade": "acquaintance",
+									"consultant": true,
+									"repeat": true,
+									"hours": "1d6",
+									"theme": "Someone you've dealt with before (Connected). Friendly to you; paid $100 an hour of help, plus gear or materials used up."
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only with at least 40 people within 25 miles. Pick the consultant's skill on the contact, and pay him $100 an hour plus what he uses up (a Streetwise/Haggle check may cut it)."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bookworm",
+						"description": "<p>At Level 2, your Investigation/Research checks take 1/2 the standard time. At Level 11 they take 1/4 the standard time, and at Level 19 1/10 the standard time. In every case the minimum is 5 minutes.</p>",
+						"rules": [
+							{
+								"id": "half",
+								"kind": "effect",
+								"key": "timeScale",
+								"value": 0.5,
+								"when": {
+									"check": "investigation.research"
+								}
+							},
+							{
+								"id": "quarter",
+								"kind": "effect",
+								"key": "timeScale",
+								"value": 0.5,
+								"minStage": 2,
+								"when": {
+									"check": "investigation.research"
+								}
+							},
+							{
+								"id": "tenth",
+								"kind": "effect",
+								"key": "timeScale",
+								"value": 0.4,
+								"minStage": 3,
+								"when": {
+									"check": "investigation.research"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Research cut this way still takes at least 5 minutes."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You pick up 1 extra Basic Combat or Chance feat at every odd level from 3 through 19.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Basic Combat or Chance feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Uncanny Dodge",
+						"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>",
+						"rules": [
+							{
+								"id": "keep",
+								"kind": "effect",
+								"key": "keepDex",
+								"value": true
+							},
+							{
+								"id": "flank",
+								"kind": "effect",
+								"key": "neverFlanked",
+								"value": true,
+								"minStage": 2
+							},
+							{
+								"id": "devicesSave",
+								"kind": "modifier",
+								"roll": "save",
+								"value": 4,
+								"when": {
+									"save": "reflex",
+									"ask": true
+								},
+								"text": "Avoiding a security device",
+								"minStage": 3
+							},
+							{
+								"id": "devices",
+								"kind": "note",
+								"text": "+4 Defense against security devices' attacks.",
+								"minStage": 3
+							},
+							{
+								"id": "count",
+								"kind": "note",
+								"text": "Others' attacks and effects lower your Initiative Count by only half.",
+								"minStage": 4
+							},
+							{
+								"id": "never",
+								"kind": "note",
+								"text": "You're never flat-footed, and nobody may Coup de Grace you unless you're held, paralyzed or unconscious.",
+								"minStage": 5
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Rugged",
+						"description": "<p>Your Constitution score goes up by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+						"grants": [
+							{
+								"type": "attribute",
+								"key": "con",
+								"formula": "@cell.bonus",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "The Notebook",
+						"description": "<p>At Level 10, once per session, you may spend a full action checking your notes (a notebook, PDA or similar record) to cut the number of Challenges left in a Complex Task by your starting action dice. If that leaves 0 or fewer Challenges, the task is complete at once. At Level 20 you can use this twice per session, but only once per Complex Task.</p>",
+						"rules": [
+							{
+								"id": "notebook",
+								"kind": "action",
+								"key": "notebook",
+								"text": "Check your notes: cut a Complex Task's Challenges by your starting action dice (a full action)",
+								"label": "Cut Challenges",
+								"time": "full",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Lifeline",
+						"description": "<p>At Level 14, when you or an adjacent teammate has at least 1 vitality point and takes enough damage to go below 0 vitality, that character instead drops to exactly 0 vitality and becomes flat-footed. When you have at least 1 wound point and take enough damage to go below 0 wounds, you instead drop to exactly 0 wounds and become sprawled. Either way, the extra damage is lost. This works against lethal damage from any source, including attacks, falls and poison. There's no limit per round, but you can use it only a number of times per session equal to your class level.</p>",
+						"rules": [
+							{
+								"id": "lifeline",
+								"kind": "action",
+								"key": "lifeline",
+								"text": "You or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled)",
+								"label": "Hold at 0",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@classLevel"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only from 1 vitality or 1 wound or more; the extra damage is lost."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 6,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "98a720c99e95b651",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.98a720c99e95b651",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.3cfe07cc092e242e"
+			}
+		},
+		{
+			"_id": "6ff86d7f15daf965",
+			"type": "contact",
+			"name": "Excavator friend in Cairo",
+			"system": {
+				"gainedFrom": "origin",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c24e603346c61a1a.6ff86d7f15daf965"
+		},
+		{
+			"_id": "49b7a1238ccd46ed",
+			"type": "contact",
+			"name": "Museum curator back home",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c24e603346c61a1a.49b7a1238ccd46ed"
+		},
+		{
+			"name": "Depth of Study",
+			"type": "feat",
+			"img": "icons/tools/scribal/lens-blue.webp",
+			"system": {
+				"description": "<p>You gain 2 extra skill focuses, 2 skill fortes, or 1 of each.</p><p><em>Special:</em> You may take this feat more than once, each time gaining 2 more focuses or fortes.</p>",
+				"source": "Spycraft 2.0 Rulebook p202",
+				"tree": "advancedSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "focus",
+						"key": "any",
+						"value": 2,
+						"option": "focuses",
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "any",
+						"value": 1,
+						"option": "both",
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "forte",
+						"key": "any",
+						"value": 2,
+						"option": "fortes",
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "forte",
+						"key": "any",
+						"value": 1,
+						"option": "both",
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"options": [
+					{
+						"key": "focuses",
+						"label": "2 focuses"
+					},
+					{
+						"key": "fortes",
+						"label": "2 fortes"
+					},
+					{
+						"key": "both",
+						"label": "1 focus and 1 forte"
+					}
+				],
+				"repeatable": true,
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "advancedSkill",
+				"pickKind": "",
+				"choice": "focuses",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "6f7863b5b7d2fefe",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.6f7863b5b7d2fefe",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.4dfce40a7f51ed3c"
+			}
+		},
+		{
+			"name": "World Traveler",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Blend and Cultures gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "blend",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "cultures",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "blend",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "cultures",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"blend",
+								"cultures"
+							]
+						},
+						"text": "A Knowledge check about Blend or Cultures"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "d4cc7d2caec2d6b2",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.d4cc7d2caec2d6b2",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.412bd47c37f846d4"
+			}
+		},
+		{
+			"name": "Bullwhip",
+			"type": "weapon",
+			"img": "icons/weapons/clubs/club-simple-black.webp",
+			"system": {
+				"description": "<p>A Caliber II exotic blunt melee weapon.</p>",
+				"source": "Spycraft 2.0 Rulebook p252",
+				"caliber": 2,
+				"weight": 2,
+				"quantity": 1,
+				"complexity": "15/+0",
+				"year": "",
+				"streetValue": "$50",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "exoticBlunt",
+				"damage": "1 + 1d6 subdual",
+				"errorThreat": "1–2/20",
+				"ammo": "",
+				"recoil": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"qualities": "FIN, HOK (+2), RCH (+10 ft.), TRO, TRP (+2)",
+				"subCategory": "WP",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "03db6d06d9c38341",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.03db6d06d9c38341",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.6980cf2af3ca2914"
+			}
+		},
+		{
+			"name": "Climbing Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 15,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Climbing Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "ad845fb42cc5a249",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.ad845fb42cc5a249",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+			}
+		},
+		{
+			"name": "First Aid Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "First Aid Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "9c68f3026874ee18",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.9c68f3026874ee18",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
+			}
+		},
+		{
+			"name": "Field glasses",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>This heavy viewer sits on a tripod and extends your base visual range as listed in the pick's table entry.</p><p>Field glasses can take the following upgrades. Each is acquired separately, and one set can carry all three.</p><ul><li><strong>Night vision:</strong> the field glasses work as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the field glasses work as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the field glasses work as a standalone thermal sight.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 40,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1920s",
+				"streetValue": "$2,000",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"category": "T",
+				"powerRating": "",
+				"cap": "",
+				"range": "Wis × 100",
+				"sizeHands": "M/2h",
+				"battery": "",
+				"damageSave": "+5",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Set on its tripod, it makes your visual range increment Wis × 100 ft."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5ed0a450c2c3f013",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.5ed0a450c2c3f013",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.466fbc654c93148c"
+			}
+		},
+		{
+			"name": "Jeep",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1940s",
+				"streetValue": "$20,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "4/4",
+				"mph": "60/100",
+				"defenseSave": "9/+7",
+				"upgrades": 2,
+				"cargo": "800 lbs.",
+				"rangeFuel": "5/G",
+				"qualities": "DEP, OPN (1/2 cover), ORD",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "d5584d6a6983e2de",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.d5584d6a6983e2de",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.e47c71e4e2371408"
+			}
+		},
+		{
+			"_id": "cb72c1092d6a6e32",
+			"type": "subplot",
+			"name": "The rival collector",
+			"system": {
+				"kind": "nemesis",
+				"details": "A charming relic hunter who sells finds to whoever pays most, and always arrives second.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!c24e603346c61a1a.cb72c1092d6a6e32"
+		},
+		{
+			"name": "Climbing Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 15,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Climbing Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "24b0a35c31ee4761",
+			"sort": 0,
+			"_key": "!actors.items!c24e603346c61a1a.24b0a35c31ee4761",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "adventurerArchaeologist"
+		}
+	},
+	"_key": "!actors!c24e603346c61a1a"
+}

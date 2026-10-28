@@ -1,0 +1,269 @@
+/* Game Control tools (M8) and organizations (M9). system.json loads it after styles/spycraft.css, in its order. */
+
+/* -------------------------------------------- */
+/*  Game Control tools (M8)                      */
+/* -------------------------------------------- */
+
+.spycraft .spycraft-tag--muted {
+	opacity: 0.65;
+	border-style: dashed;
+}
+
+.spycraft-campaign .spycraft-campaign__row,
+.spycraft-ledger .spycraft-ledger__row,
+.spycraft-ledger .spycraft-ledger__mission {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.25rem 0;
+}
+
+.spycraft-campaign .spycraft-campaign__row select,
+.spycraft-ledger .spycraft-ledger__row select {
+	width: auto;
+	flex: 0 1 auto;
+}
+
+/* The page fills the window and only the list scrolls, so the genre picker, year and Save stay in view. */
+.spycraft-campaign .window-content {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.spycraft-campaign .spycraft-page {
+	flex: 1;
+	min-height: 0;
+}
+
+.spycraft-campaign .spycraft-campaign__list {
+	flex: 1;
+	min-height: 0;
+	margin: 0.5rem 0;
+	padding: 0 0.25rem 0 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.spycraft-campaign .spycraft-page > :not(.spycraft-campaign__list) {
+	flex: none;
+}
+
+.spycraft-campaign .spycraft-campaign__quality {
+	padding: 0.375rem 0;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft-campaign .spycraft-campaign__quality label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.spycraft-campaign .spycraft-campaign__tags {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin-left: 0.5rem;
+}
+
+.spycraft-campaign .spycraft-campaign__text {
+	margin: 0.125rem 0 0 1.75rem;
+	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft-campaign .spycraft-campaign__total {
+	margin-left: auto;
+	font-weight: bold;
+}
+
+.spycraft-campaign #spycraft-campaign-year {
+	width: 6rem;
+}
+
+.spycraft-ledger .spycraft-ledger__mission label,
+.spycraft-ledger .spycraft-ledger__row label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-ledger .spycraft-ledger__name {
+	flex: 1 1 14rem;
+}
+
+.spycraft-ledger input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-ledger .spycraft-ledger__numbers {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft-ledger .spycraft-ledger__row + .spycraft-ledger__row {
+	border-top: 1px solid var(--spycraft-faint);
+	padding-top: 0.25rem;
+}
+
+.spycraft-ledger .spycraft-ledger__exposure {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+}
+
+.spycraft-ledger .spycraft-ledger__qualities,
+.spycraft-ledger .spycraft-ledger__parts {
+	margin: 0.25rem 0;
+	padding-left: 1rem;
+}
+
+.spycraft-ledger .spycraft-ledger__drop {
+	outline: 1px dashed var(--spycraft-rule);
+	outline-offset: -2px;
+}
+
+.spycraft-ledger .spycraft-ledger__triumph {
+	margin-left: auto;
+	font-weight: normal;
+}
+
+.spycraft-ledger .spycraft-ledger__agents img,
+.spycraft-disposition img {
+	vertical-align: middle;
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft-ledger .spycraft-ledger__subplots {
+	white-space: nowrap;
+}
+
+.spycraft-ledger .spycraft-ledger__subplots input {
+	width: 2.75rem;
+}
+
+.spycraft .spycraft-disposition select {
+	width: auto;
+}
+
+.spycraft .spycraft-disposition td {
+	white-space: nowrap;
+}
+
+.spycraft .spycraft-book-text {
+	margin-top: 0.75rem;
+	border-top: 1px solid var(--spycraft-rule);
+	padding-top: 0.5rem;
+}
+
+.spycraft .spycraft-book-text summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+.spycraft .spycraft-book-text__body {
+	margin-top: 0.375rem;
+	white-space: pre-line;
+}
+
+.spycraft .spycraft-book-text__art {
+	float: right;
+	max-width: 40%;
+	max-height: 18rem;
+	margin: 0.375rem 0 0.5rem 0.75rem;
+	border: none;
+	object-fit: contain;
+}
+
+/* Organizations (M9) */
+
+.spycraft .spycraft-organization__ratings {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+
+.spycraft .spycraft-organization__ratings input {
+	width: 3.5rem;
+	text-align: center;
+}
+
+.spycraft .spycraft-organization__list select,
+.spycraft .spycraft-organization__list input[type="text"] {
+	width: 100%;
+}
+
+/* Room for the longest Site's name ("Satellite Network") in its select. */
+.spycraft .spycraft-organization__sites td:first-child {
+	min-width: 10.5rem;
+}
+
+.spycraft .spycraft-organization__picks {
+	margin-top: 0.5rem;
+}
+
+.spycraft .spycraft-organization__picks caption {
+	text-align: start;
+	font-weight: bold;
+}
+
+.spycraft .spycraft-organization__tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.35rem 0.5rem;
+}
+
+.spycraft .spycraft-organization__tools > label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-organization__locked {
+	align-items: center;
+	font-size: 0.85rem;
+}
+
+.spycraft .spycraft-organization__portrait {
+	width: 1.5rem;
+	height: 1.5rem;
+	border: none;
+	vertical-align: middle;
+	object-fit: cover;
+}
+
+/* A member's portrait beside its name, not above it. */
+.spycraft .spycraft-table td.spycraft-organization__member {
+	text-align: left;
+}
+
+.spycraft .spycraft-organization__member > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.spycraft .spycraft-membership__lines {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.2rem 0.75rem;
+	margin: 0.5rem 0 0;
+}
+
+.spycraft .spycraft-membership__lines dt {
+	font-weight: bold;
+}
+
+.spycraft .spycraft-membership__lines dd {
+	margin: 0;
+}
+
+.spycraft .spycraft-card__list {
+	margin: 0.25rem 0;
+	padding-inline-start: 1.25rem;
+}

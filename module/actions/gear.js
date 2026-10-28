@@ -25,6 +25,7 @@ import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
+import { pickItemFlag } from "./pick-items.js";
 import { refundTeammates, teammatesPay } from "./request-dice.js";
 import { formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
@@ -335,7 +336,9 @@ export async function requestCheck(actor) {
 		outcome,
 		success
 	});
-	return postCard(actor, content, { rolls: [...rolls, ...(delivery ? [delivery.roll] : [])] });
+	// A granted pick's item is added from its card (module/actions/pick-items.js).
+	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request" }) : undefined;
+	return postCard(actor, content, { rolls: [...rolls, ...(delivery ? [delivery.roll] : [])], flags });
 }
 
 /**
@@ -398,7 +401,7 @@ export async function grantCaliberRise(steps) {
 }
 
 /** The fields an owned item points with at the item it's installed in, loaded into or housed in. */
-const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing"];
+const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing", "includedWith"];
 
 /**
  * An agent's mission gear (p224): what came from mission, team, Request,

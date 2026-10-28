@@ -206,7 +206,13 @@ export async function moveWealth(actor) {
  * @property {number} price The starting price, after how soon it must sell.
  * @property {string} [item] An owned item's id.
  * @property {string} [tag]  A Common Item's name.
+ * @property {boolean} [restricted] A restricted item (an R before its street value), legal to sell only through
+ *   government channels (p227).
+ * @property {"market"|"government"} [channel] Where it's sold.
  */
+
+/** Where a sale is made: anywhere, or through government channels, the only legal place to sell restricted gear (p227). */
+const SALE_CHANNELS = Object.freeze(["market", "government"]);
 
 /** Item sources whose gear is the agent's own: Possessions, and the Lifestyle's vehicle (p219, p224). */
 const KIND_BY_SOURCE = Object.freeze({ possession: "possession", lifestyle: "vehicle" });
@@ -258,6 +264,7 @@ export async function sellAsset(actor) {
 	const form = await formDialog("sell", {
 		whatOptions: saleOptions(actor),
 		hasteOptions: Object.keys(SALE_HASTE).map((key) => ({ value: key, label: t(`spycraft.sell.haste.${key}`) })),
+		channelOptions: SALE_CHANNELS.map((key) => ({ value: key, label: t(`spycraft.sell.channels.${key}`) })),
 		times: Object.entries(SALES).map(([key, row]) => t("spycraft.sell.timesLine", {
 			kind: t(`spycraft.sell.kindNames.${key}`),
 			quick: unitText(...row.quick),
@@ -287,8 +294,11 @@ export async function sellAsset(actor) {
 		value,
 		price: saleStartingPrice(value, haste),
 		...(item ? { item: item.id } : {}),
-		...(["commonItem", "missionItem"].includes(kind) ? { tag: id } : {})
+		...(["commonItem", "missionItem"].includes(kind) ? { tag: id } : {}),
+		// Restricted gear sells legally only through government channels (p227).
+		...(item?.system.restricted ? { restricted: true, channel: SALE_CHANNELS.includes(form.channel) ? form.channel : "market" } : {})
 	};
+	if (sale.restricted && sale.channel !== "government") warn("spycraft.sell.illegal", { name: sale.name });
 	return rollSkillCheck(actor, "streetwise", { check: "haggle", cardExtra: { sale } });
 }
 
@@ -323,6 +333,7 @@ export async function completeSale(actor, sale) {
 	const item = sale.item ? actor.items.get(sale.item) : null;
 	if (sale.item && !item) return [t("spycraft.sell.gone", { name: sale.name })];
 	const lines = [];
+	if (sale.restricted) lines.push(t(sale.channel === "government" ? "spycraft.sell.legalChannel" : "spycraft.sell.illegalLine", { name: sale.name }));
 	const update = {};
 	if (sale.kind === "missionGear" || sale.kind === "missionItem") {
 		// Gear on loan costs standing, for each item, whatever helps (p224).

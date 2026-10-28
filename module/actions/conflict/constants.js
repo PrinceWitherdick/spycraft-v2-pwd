@@ -1,0 +1,35 @@
+import { SYSTEM_ID } from "../../system-id.js";
+
+// ---------- Shared constants ----------
+
+/** GM query that runs a conflict action for another user. */
+export const QUERY = `${SYSTEM_ID}.conflict`;
+
+/** The steps of a round (p365), plus a paused round and a lasting seduction waiting for its next (p60, p379). */
+export const STEPS = Object.freeze(["choose", "roll", "advantages", "prompts", "outside", "paused", "held"]);
+
+/** Starting setup for each conflict type: the GC's choices and each type's running state. */
+export const SETUP = Object.freeze({
+	// Each side's altitude in feet, which gives Smash to a powered aircraft above the rest (p367).
+	chase: { room: "open", ships: false, smash: { side: null, points: 0 }, altitude: { a: null, b: null } },
+	brainwashing: { approach: "mental" },
+	hacking: { access: "external", security: 5, priorBackDoor: null, backDoor: null, silhouettes: 0, accessPoint: null },
+	infiltration: { approach: "low", contactMinutes: 0 },
+	interrogation: {
+		force: "mental", risk: "moderate", repeat: false, situation: "imprisoned", hope: "none", duress: "none", incentive: "none",
+		moneyDoublings: 0, clues: 0
+	},
+	manhunt: { radius: "city", authority: "littleKnown", notoriety: "interesting", publicity: 0, modifiers: {}, clues: 0, fakeOuts: 0 },
+	seduction: {}
+});
+
+/** A manhunt's Prey-actions rows cover the last 24 hours, so they clear each round (Table 6.14). */
+export const DAILY_MODIFIERS = Object.freeze([
+	"publicTransport", "traceableCalls", "traceableId", "medical", "spentThousands", "spentTensOfThousands", "spentFiftyThousandsPlus", "traveled"
+]);
+
+/** A manhunt's Chase gives the Predator 2 dice for the chase's checks alone (p387). */
+export const CHASE_RESERVE = 2;
+
+/** The prompt id a helper's cooperative check is linked by. */
+export const helpId = (uuid) => `help:${uuid}`;

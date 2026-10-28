@@ -1,0 +1,1810 @@
+{
+	"name": "Noor Castellane",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Highwire",
+			"gender": "Female",
+			"age": "29",
+			"height": "5 ft. 7 in.",
+			"weight": "128 lb.",
+			"eyes": "Brown",
+			"hair": "Black, tied back",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 11,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 15,
+				"bonus": 0
+			},
+			"con": {
+				"base": 14,
+				"bonus": 0
+			},
+			"int": {
+				"base": 13,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 12,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 12,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "6dfb2d16bd439494",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Eastern Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Personal Ground Vehicles",
+					"Standard Ground Vehicles",
+					"Rotary-Wing Aircraft"
+				],
+				"fortes": [
+					{
+						"focus": "Personal Ground Vehicles",
+						"detail": ""
+					}
+				]
+			},
+			"electronics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Field operative"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Engineering"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed",
+			"edged"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Free climbing",
+			"Motorcycle racing"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 2,
+			"possessions": 2,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Climbing chalk",
+				"Sunglasses",
+				"Gloves",
+				"Cell phone",
+				"Lighter",
+				"Earpiece",
+				"Pocketknife",
+				"Flashlight",
+				"Duct tape",
+				"Change of clothes",
+				"Wallet",
+				"Keys"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "923ca6a844098070",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/intruder.svg",
+	"prototypeToken": {
+		"name": "Noor Castellane",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/intruder.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Daring",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Dexterity, –2 Intelligence.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p21",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "dex",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "initiative",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "actionDice",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "a744a9561a17f634",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.a744a9561a17f634",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.dad4504ccc94525e"
+			}
+		},
+		{
+			"name": "Thrill-Seeker",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.5768316ad19a73d3]{Lightning Reflexes} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 Drive skill focus in any personal vehicle category, plus 1 forte in that focus.</li><li>Your Speed goes up by 5 ft.</li><li>+1 insight bonus on Acrobatics and Athletics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Lightning Reflexes",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "drive",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "forte",
+						"key": "drive",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "your personal vehicle Drive focus",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "speed",
+						"key": "",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "acrobatics",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "athletics",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "48c7734afb82acb8",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.48c7734afb82acb8",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.4b2d06982061b1a0"
+			}
+		},
+		{
+			"name": "Intruder",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/intruder.svg",
+			"system": {
+				"description": "<p>The team's specialist in stealth, theft and getting hold of whatever gear the job calls for. The Intruder breaks into secure places, adapts fast when plans go wrong, and always seems to have the right tool on hand.</p>",
+				"source": "Spycraft 2.0 Rulebook p39",
+				"tier": "base",
+				"abbreviation": "Itr",
+				"vitalityDie": 8,
+				"skillPoints": 8,
+				"proficiencies": 3,
+				"classSkills": [
+					"acrobatics",
+					"athletics",
+					"blend",
+					"bluff",
+					"drive",
+					"electronics",
+					"mechanics",
+					"notice",
+					"science",
+					"search",
+					"security",
+					"sleightOfHand",
+					"sneak",
+					"streetwise",
+					"tactics"
+				],
+				"coreAbility": "Dexterous",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 0,
+						"reflex": 2,
+						"will": 0,
+						"defense": 2,
+						"initiative": 1,
+						"wealth": 1,
+						"gear": "1G",
+						"abilities": "Dexterous, gear prep"
+					},
+					{
+						"bab": 1,
+						"fortitude": 0,
+						"reflex": 3,
+						"will": 0,
+						"defense": 3,
+						"initiative": 1,
+						"wealth": 2,
+						"gear": "1G",
+						"abilities": "Evasion I (no damage with successful save)"
+					},
+					{
+						"bab": 2,
+						"fortitude": 1,
+						"reflex": 3,
+						"will": 1,
+						"defense": 3,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "1G, 1S",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 3,
+						"fortitude": 1,
+						"reflex": 4,
+						"will": 1,
+						"defense": 4,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "1G, 1S",
+						"abilities": "Uncanny dodge I"
+					},
+					{
+						"bab": 3,
+						"fortitude": 1,
+						"reflex": 4,
+						"will": 1,
+						"defense": 5,
+						"initiative": 3,
+						"wealth": 3,
+						"gear": "2G, 1S",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 4,
+						"fortitude": 2,
+						"reflex": 5,
+						"will": 2,
+						"defense": 6,
+						"initiative": 4,
+						"wealth": 3,
+						"gear": "2G, 1S, 1T",
+						"abilities": "Criminal mind"
+					},
+					{
+						"bab": 5,
+						"fortitude": 2,
+						"reflex": 5,
+						"will": 2,
+						"defense": 6,
+						"initiative": 4,
+						"wealth": 4,
+						"gear": "2G, 1S, 1T",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 6,
+						"fortitude": 2,
+						"reflex": 6,
+						"will": 2,
+						"defense": 7,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "2G, 2S, 1T",
+						"abilities": "Uncanny dodge II"
+					},
+					{
+						"bab": 6,
+						"fortitude": 3,
+						"reflex": 6,
+						"will": 3,
+						"defense": 8,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "2G, 2S, 1T",
+						"abilities": "Bonus feat, criminal mind"
+					},
+					{
+						"bab": 7,
+						"fortitude": 3,
+						"reflex": 7,
+						"will": 3,
+						"defense": 9,
+						"initiative": 6,
+						"wealth": 5,
+						"gear": "3G, 2S, 1T",
+						"abilities": "Wildcard gear 1/session"
+					},
+					{
+						"bab": 8,
+						"fortitude": 3,
+						"reflex": 7,
+						"will": 3,
+						"defense": 9,
+						"initiative": 7,
+						"wealth": 5,
+						"gear": "3G, 2S, 1T, 1W",
+						"abilities": "Bonus feat, evasion II (1/2 damage with failed save)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 4,
+						"reflex": 8,
+						"will": 4,
+						"defense": 10,
+						"initiative": 7,
+						"wealth": 6,
+						"gear": "3G, 2S, 1T, 1W",
+						"abilities": "Criminal mind, uncanny dodge III"
+					},
+					{
+						"bab": 9,
+						"fortitude": 4,
+						"reflex": 8,
+						"will": 4,
+						"defense": 11,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "3G, 2S, 2T, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 10,
+						"fortitude": 4,
+						"reflex": 9,
+						"will": 4,
+						"defense": 12,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "3G, 2S, 2T, 1W",
+						"abilities": "The great escape"
+					},
+					{
+						"bab": 11,
+						"fortitude": 5,
+						"reflex": 9,
+						"will": 5,
+						"defense": 12,
+						"initiative": 9,
+						"wealth": 7,
+						"gear": "3G, 3S, 2T, 1W",
+						"abilities": "Bonus feat, criminal mind"
+					},
+					{
+						"bab": 12,
+						"fortitude": 5,
+						"reflex": 10,
+						"will": 5,
+						"defense": 13,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "4G, 3S, 2T, 1W",
+						"abilities": "Uncanny dodge IV"
+					},
+					{
+						"bab": 12,
+						"fortitude": 5,
+						"reflex": 10,
+						"will": 5,
+						"defense": 14,
+						"initiative": 10,
+						"wealth": 8,
+						"gear": "4G, 3S, 2T, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 13,
+						"fortitude": 6,
+						"reflex": 11,
+						"will": 6,
+						"defense": 15,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "4G, 3S, 2T, 2W",
+						"abilities": "Criminal mind"
+					},
+					{
+						"bab": 14,
+						"fortitude": 6,
+						"reflex": 11,
+						"will": 6,
+						"defense": 15,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "4G, 3S, 2T, 2W",
+						"abilities": "Bonus feat, evasion III (take 10)"
+					},
+					{
+						"bab": 15,
+						"fortitude": 6,
+						"reflex": 12,
+						"will": 6,
+						"defense": 16,
+						"initiative": 12,
+						"wealth": 9,
+						"gear": "4G, 3S, 3T, 2W",
+						"abilities": "Uncanny dodge V, wildcard gear 2/session"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Dexterous",
+						"description": "<p>When an action die you spend boosts a Dexterity-based skill check, the boost is doubled up: roll 2 dice of that type and add both (for example, 1d4 becomes 2d4). This costs only the 1 action die.</p>",
+						"rules": [
+							{
+								"id": "doubled",
+								"kind": "effect",
+								"key": "doubledDice",
+								"value": {
+									"attributes": [
+										"dex"
+									]
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Gear Prep",
+						"description": "<p>At Level 1, you may choose 1 mission gear pick as though the mission's Caliber were 1 higher. On a Caliber V mission, you instead gain extra upgrades, up to your starting action dice, which you may apply to any of your mission gear picks.</p>",
+						"rules": [
+							{
+								"id": "picks",
+								"kind": "effect",
+								"key": "caliberUpPicks",
+								"value": [
+									{
+										"category": "",
+										"picks": 1
+									}
+								]
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Evasion",
+						"description": "<p>At Level 2, when you aren't flat-footed and an attack or event (such as an explosion or a grenade) allows a Reflex save to reduce its damage, you take no damage on a successful save. At Level 11, under the same conditions, you take only half damage (rounded down) on a failed save. At Level 19, you may take 10 with any Reflex save.</p>",
+						"rules": [
+							{
+								"id": "evasion",
+								"kind": "effect",
+								"key": "evasion",
+								"value": "@numeral"
+							},
+							{
+								"id": "take10",
+								"kind": "note",
+								"text": "You may take 10 on any Reflex save.",
+								"minStage": 3
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You pick up 1 extra Basic Combat or Covert feat at every odd level from 3 through 19.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Basic Combat or Covert feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Uncanny Dodge",
+						"description": "<p>At Level 4, you keep your Dexterity bonus to Defense (if any) while flat-footed or attacked by an invisible opponent, though being held still removes it. At Level 8, you can't be flanked. At Level 12, you gain a +4 bonus with Reflex saves to avoid security devices and a +4 bonus to Defense against attacks by security devices. At Level 16, any attack or effect that lowers your Initiative Count lowers it by only half the listed amount (rounded down); Initiative penalties from your own actions are unaffected. At Level 20, you're never flat-footed, and no one may use a Coup de Grace action on you unless you're held, paralyzed or unconscious (on top of the action's usual requirements). You may still make skill checks with the Concentration tag.</p>",
+						"rules": [
+							{
+								"id": "keep",
+								"kind": "effect",
+								"key": "keepDex",
+								"value": true
+							},
+							{
+								"id": "flank",
+								"kind": "effect",
+								"key": "neverFlanked",
+								"value": true,
+								"minStage": 2
+							},
+							{
+								"id": "devicesSave",
+								"kind": "modifier",
+								"roll": "save",
+								"value": 4,
+								"when": {
+									"save": "reflex",
+									"ask": true
+								},
+								"text": "Avoiding a security device",
+								"minStage": 3
+							},
+							{
+								"id": "devices",
+								"kind": "note",
+								"text": "+4 Defense against security devices' attacks.",
+								"minStage": 3
+							},
+							{
+								"id": "count",
+								"kind": "note",
+								"text": "Others' attacks and effects lower your Initiative Count by only half.",
+								"minStage": 4
+							},
+							{
+								"id": "never",
+								"kind": "note",
+								"text": "You're never flat-footed, and nobody may Coup de Grace you unless you're held, paralyzed or unconscious.",
+								"minStage": 5
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Criminal Mind",
+						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Booby Trap:</strong> Electronics or Mechanics checks to sabotage an item, and Security checks to set a trap, take you half the standard time (rounded down, minimum 1 half action).</li><li><strong>Improvisation:</strong> With a full action and no Gear check, you cobble together any 1 Common Item from whatever is at hand. Uses per mission: equal to your starting action dice.</li><li><strong>Master Thief:</strong> Once per session, when you would make an opposed check with an Intruder class skill in which you have 4 or more ranks, you may set your result at 1 more than your opponent's instead of rolling. The result can't be an error or a threat.</li><li><strong>Procure (city):</strong> In each mission's Intel Phase, you can keep 2 extra Reserve gear picks and/or Common Items in hand; this works even with a Wisdom modifier of +0 or less. Your Reserve gear picks arrive in half the standard delivery time (rounded up), and your Request checks treat the mission's Caliber as 1 higher (maximum Caliber IV).</li><li><strong>Skill Mastery:</strong> Pick 1 Intruder class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li><li><strong>Sprint:</strong> Your Speed rises by 10 ft.</li><li><strong>Stash It:</strong> You can hide 1 object weighing up to 1 lb. on your person by spending a full action on a Sleight of Hand/Conceal Item check. Even a successful search of you misses it unless the searcher also scores a threat.</li><li><strong>Tricky:</strong> If an adjacent opponent misses you with an attack by 5 or more, you can respond at once with a free Tire action against him (once per round). For that action you may use your Acrobatics (Dex) bonus instead of your Resolve (Con) bonus.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "boobyTrap",
+								"kind": "note",
+								"text": "Booby Trap: sabotage and trap-setting checks take half the time.",
+								"option": "boobyTrap"
+							},
+							{
+								"id": "improvisation",
+								"kind": "action",
+								"key": "improvisation",
+								"text": "Cobble a Common Item from what's at hand (a full action)",
+								"label": "Cobble an item",
+								"time": "full",
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"option": "improvisation"
+							},
+							{
+								"id": "masterThief",
+								"kind": "action",
+								"key": "masterThief",
+								"text": "Skip an opposed check with a class skill of 4+ ranks: 1 more than theirs",
+								"label": "Win opposed check",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": 1
+								},
+								"option": "masterThief"
+							},
+							{
+								"id": "procure",
+								"kind": "note",
+								"text": "Procure (city): keep 2 extra Reserve picks or Common Items; Reserve picks arrive in half the time; Request checks treat the Caliber 1 higher (at most IV).",
+								"option": "procure"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							},
+							{
+								"id": "sprint",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "speed",
+								"value": 10,
+								"option": "sprint"
+							},
+							{
+								"id": "stashIt",
+								"kind": "note",
+								"text": "Stash It: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on you that only a searcher's threat finds.",
+								"option": "stashIt"
+							},
+							{
+								"id": "tricky",
+								"kind": "note",
+								"text": "Tricky: an adjacent opponent who misses you by 5+ may be Tired as a free action (once a round), with Acrobatics (Dex).",
+								"option": "tricky"
+							}
+						],
+						"options": [
+							{
+								"key": "boobyTrap",
+								"label": "Booby Trap"
+							},
+							{
+								"key": "improvisation",
+								"label": "Improvisation"
+							},
+							{
+								"key": "masterThief",
+								"label": "Master Thief"
+							},
+							{
+								"key": "procure",
+								"label": "Procure"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							},
+							{
+								"key": "sprint",
+								"label": "Sprint"
+							},
+							{
+								"key": "stashIt",
+								"label": "Stash It"
+							},
+							{
+								"key": "tricky",
+								"label": "Tricky"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Wildcard Gear",
+						"description": "<p>From Level 10, once per session, you can use a free action to produce 1 piece of Combat, Electronic or Tradecraft gear, or a Gadget with 1 Mechanism, with a Caliber no higher than the mission's. The item must be Tiny or smaller. It counts as having been requested during the Intel Phase along with your other mission gear, can't be found by any search before you reveal it, and leaves play with the rest of your mission gear when the mission ends. At Level 20, you can do this twice per session, and the item can be up to Small.</p>",
+						"rules": [
+							{
+								"id": "wildcardGear",
+								"kind": "action",
+								"key": "wildcardGear",
+								"text": "Produce a Tiny (Small at Level 20) mission gear item you requested all along",
+								"label": "Produce gear",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "The Great Escape",
+						"description": "<p>From Level 14, when you're the Prey in a chase, a result 4 or more higher than your pursuer's lets you get away automatically, as though you had chosen the Victory Advantage.</p>",
+						"rules": [
+							{
+								"id": "escape",
+								"kind": "effect",
+								"key": "preyEscape",
+								"value": 4,
+								"when": {
+									"conflict": "chase",
+									"role": "prey"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 7,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "6dfb2d16bd439494",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.6dfb2d16bd439494",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.fb01086843279b91"
+			}
+		},
+		{
+			"_id": "ee327f236ed67b3e",
+			"type": "contact",
+			"name": "Retired mask maker",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!923ca6a844098070.ee327f236ed67b3e"
+		},
+		{
+			"name": "Lightning Reflexes",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Your base Reflex save bonus rises by 3. When you make an Initiative check, roll twice and use whichever result you like.</p>",
+				"source": "Spycraft 2.0 Rulebook p176",
+				"tree": "basicCombat",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "bonus",
+						"key": "reflex",
+						"value": 3,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "twice",
+						"kind": "effect",
+						"key": "initiativeTwice",
+						"value": true
+					}
+				],
+				"rulesVersion": 4,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "39f4fe172e624ea5",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.39f4fe172e624ea5",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.5768316ad19a73d3"
+			}
+		},
+		{
+			"name": "Equilibrium Basics",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>Whenever you take Total Defense, add a dodge bonus to Defense equal to how many Covert feats you have. Crossing a precarious surface at your full Speed or faster takes only 1 Acrobatics/Balance check. Whenever you fall, treat the distance as 20 ft. shorter (a 30 ft. fall deals damage as a 10 ft. fall).</p>",
+				"source": "Spycraft 2.0 Rulebook p196",
+				"tree": "covert",
+				"prerequisites": "Acrobatics 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@featCount.covert",
+						"when": {
+							"status": "totalDefense"
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Crossing a precarious surface at full Speed or more takes 1 Acrobatics/Balance check. Falls count 20 ft. shorter."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "6fb2c7dee77578f4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.6fb2c7dee77578f4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.0d1f2ae375c7fcc8"
+			}
+		},
+		{
+			"name": "Climbing Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 30 lbs.</strong> Includes Climbing Kit I, plus belay and ascent hardware (belayers, cams, quickdraws, ascenders, cordelettes), chalk, pitons and a hammer, and ice gear (crampons, ice axe and boots).</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 2,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Climbing Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "2d880c7a1b90ba43",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.2d880c7a1b90ba43",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d066692f701799fd"
+			}
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "dcc8b32caa5556b0",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.dcc8b32caa5556b0",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "2b2693d73bc1f21d",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.2b2693d73bc1f21d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+			}
+		},
+		{
+			"name": "Grapple gun, standard",
+			"type": "gear",
+			"img": "icons/equipment/head/gas-mask.webp",
+			"system": {
+				"description": "<p>Aim the grapple at a ledge or other protrusion it can catch on. Firing takes 1 full action and a standard ranged attack against DC 20. Once it's anchored, the rope gives you a vertical surface to climb (Athletics/Climb DC 15) or a horizontal line you can cross by climbing (Climb DC 20) or balancing (Acrobatics/Balance DC 25). Reeling the rope back in takes 2 full actions.</p><p><strong>Advanced winch model:</strong> activating the winch is a free action, and it hauls 1 character toward the grapple at 25 ft. per round. Retracting this model's rope takes just 1 full action.</p>",
+				"source": "Spycraft 2.0 Rulebook p233",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "25/+1",
+				"year": "1950s",
+				"streetValue": "$300",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"category": "S",
+				"powerRating": "",
+				"cap": "",
+				"range": "75 ft.",
+				"sizeHands": "D/1h",
+				"battery": "",
+				"damageSave": "+8",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Firing it is 1 full action and a ranged attack against DC 20. Anchored, its rope is a Climb DC 15 surface going up, or Climb DC 20 or Balance DC 25 going across. Reeling it in takes 2 full actions."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7882d478d7bd50c4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.7882d478d7bd50c4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.180d3921c81a038b"
+			}
+		},
+		{
+			"name": "Motorcycle, racing",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I personal ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p238",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$8,500",
+				"includes": [
+					"1 racing helmet"
+				],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "personalGround",
+				"size": "M (1×1)",
+				"occupancy": "1+1",
+				"accelerationTurning": "9/9",
+				"mph": "80/190",
+				"defenseSave": "10/+6",
+				"upgrades": 0,
+				"cargo": "25 lbs.",
+				"rangeFuel": "2/G",
+				"qualities": "HOT, OPN (no cover)",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "1d86495af512b18b",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.1d86495af512b18b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.d1c59afebc3e2625"
+			}
+		},
+		{
+			"_id": "4558e8cd6e8425a4",
+			"type": "subplot",
+			"name": "Disavowed",
+			"system": {
+				"kind": "discredited",
+				"details": "Framed for a job gone wrong, and hunted by your own agency.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!923ca6a844098070.4558e8cd6e8425a4"
+		},
+		{
+			"name": "Helmet, racing",
+			"type": "upgrade",
+			"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+			"system": {
+				"description": "<p>An armor upgrade from the pick tables.</p>",
+				"source": "Spycraft 2.0 Rulebook p235",
+				"caliber": 0,
+				"weight": 2,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1960s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "helmet",
+				"worn": false,
+				"target": "armor",
+				"cost": 1,
+				"availableFor": "",
+				"location": "",
+				"time": "",
+				"group": "",
+				"ground": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"air": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"water": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"damageReduction": "1/1",
+				"resistances": "BN1, FA1",
+				"defensePenalty": "",
+				"armorCheckPenalty": "–3",
+				"speed": "",
+				"noticeDc": "obvious",
+				"damage": "",
+				"errorThreat": "",
+				"sizeHands": "",
+				"qualities": "",
+				"installedIn": "",
+				"includedWith": "1d86495af512b18b",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"choice": "",
+				"fittedTo": ""
+			},
+			"effects": [],
+			"folder": null,
+			"sort": 1100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "07ec411abde46d0d",
+			"_key": "!actors.items!923ca6a844098070.07ec411abde46d0d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.upgrades.Item.0c3fcc9ac77d66cd"
+			}
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "9411c9e140e976f8",
+			"sort": 0,
+			"_key": "!actors.items!923ca6a844098070.9411c9e140e976f8",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
+		},
+		{
+			"name": "Climbing Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 15,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Climbing Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "ea38a83b9850a124",
+			"sort": 0,
+			"_key": "!actors.items!923ca6a844098070.ea38a83b9850a124",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "impossibleOperative"
+		}
+	},
+	"_key": "!actors!923ca6a844098070"
+}

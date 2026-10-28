@@ -1,0 +1,154 @@
+/* Gear (M4). system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Gear (M4) ---------- */
+
+.spycraft .spycraft-checkbox {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.spycraft .spycraft-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin-top: 0.35rem;
+}
+
+.spycraft .spycraft-buttons button {
+	flex: 1 1 12rem;
+}
+
+.spycraft-agent .spycraft-picks input[type="number"],
+.spycraft-agent .spycraft-trades input[type="number"] {
+	width: 3.5rem;
+}
+
+.spycraft-agent .spycraft-trades .form-fields {
+	flex-wrap: wrap;
+}
+
+.spycraft-agent .spycraft-trades .form-fields label {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+/* Core sets a select's line-height to the 2rem input height, which pushes the text low in this shorter box. */
+.spycraft-agent .spycraft-inventory select,
+.spycraft-agent .spycraft-mission-gear select {
+	flex: 0 0 9rem;
+	height: 1.6rem;
+	font-size: 0.8rem;
+	line-height: normal;
+}
+
+/* A weapon's draw/holster and drop buttons on a Mission Gear or Possessions line. */
+.spycraft-agent .spycraft-ready-group {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.2rem;
+}
+
+.spycraft-agent .spycraft-inventory__caliber {
+	flex: none;
+	min-width: 1.75rem;
+	text-align: center;
+	font-weight: bold;
+}
+
+.spycraft-agent .spycraft-item--unmet .spycraft-inventory__caliber {
+	color: var(--spycraft-bad);
+}
+
+/* Mission Gear's lines run down to the panel's bottom border, which stands for the last line's rule, as it does for the
+Subplots' grid. The Classic sheet's picks row drops its rule under the heads. */
+.spycraft-agent-classic .spycraft-mission-gear-panel:has(> .spycraft-mission-gear:last-child) {
+	padding-bottom: 0;
+}
+
+.spycraft-agent-classic .spycraft-mission-gear > .spycraft-item:last-child {
+	border-bottom: none;
+}
+
+.spycraft-agent-classic .spycraft-mission-gear-panel > .spycraft-picks thead th {
+	border-bottom: none;
+}
+
+.spycraft-agent-classic .spycraft-mission-gear-panel > .spycraft-picks tbody > tr:first-child > td {
+	border-top: none;
+}
+
+/* Mission Gear with no source yet counts against nothing, so it reads fainter until it's given one. */
+.spycraft-agent .spycraft-mission-gear .spycraft-item--unassigned > :not(select) {
+	opacity: 0.6;
+}
+
+.spycraft-agent .spycraft-inventory__toggle {
+	display: flex;
+	align-items: center;
+	gap: 0.15rem;
+	flex: none;
+}
+
+.spycraft-agent .spycraft-inventory .spycraft-item__text > .spycraft-muted,
+.spycraft-agent .spycraft-mission-gear .spycraft-item__text > .spycraft-muted {
+	font-size: 0.8rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft .spycraft-gear-item__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+	gap: 0.35rem 0.5rem;
+	align-items: end;
+}
+
+.spycraft .spycraft-gear-item__grid > label:not(.spycraft-checkbox) {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	font-size: 0.8rem;
+}
+
+/* An owned item's battery, software, seal, sabotage and resource choices, with what can be done with it (M33). */
+.spycraft .spycraft-gear-play > .spycraft-hint {
+	margin: 0.15rem 0;
+}
+
+.spycraft .spycraft-gear-play__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-top: 0.35rem;
+}
+
+.spycraft .spycraft-gear-play__buttons > button {
+	flex: 0 1 auto;
+	width: auto;
+	font-size: 0.8rem;
+}
+
+.spycraft .spycraft-qualities {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-qualities li {
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	cursor: help;
+}
+
+/* A quality inline in a table or item line, its rule on hover. */
+.spycraft .spycraft-quality {
+	cursor: help;
+}

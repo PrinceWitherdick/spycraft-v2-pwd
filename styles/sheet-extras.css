@@ -1,0 +1,210 @@
+/* The Wealth banner's Liquidate, attribute boxes, weapon and armor lines, and Title badges. system.json loads it after styles/spycraft.css, in its order. */
+
+/* The Wealth banner's Liquidate icon shows outside edit mode too, so its count stops short of it. */
+.spycraft-agent-classic .spycraft-panel > .spycraft-heading:has(> [data-action="liquidateWealth"]) > .spycraft-muted {
+	margin-right: 2rem;
+}
+
+/*
+ * The GC Toolkit's Agents panel: a card per agent, with the portrait, name, a
+ * line of level and Subplots, the attributes and the weapons and armor on the
+ * left, the Title the GC awards on the right, and the bullhorn at the far end.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	align-items: start;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.4rem 0.6rem;
+	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-radius: 4px;
+	background: var(--spycraft-faint);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent img {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border: none;
+	border-radius: 3px;
+	object-fit: cover;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name {
+	font-weight: bold;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-name .spycraft-muted {
+	font-weight: normal;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-meta {
+	font-size: var(--font-size-12, 0.85em);
+	opacity: 0.75;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-info {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-width: 0;
+}
+
+/* The six attributes as small boxes: the abbreviation over the score and its modifier. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stats {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 3.6rem));
+	gap: 0.3rem;
+	margin: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat {
+	padding: 0.1rem 0.2rem;
+	border: 1px solid color-mix(in srgb, slategrey 45%, transparent);
+	border-radius: 3px;
+	text-align: center;
+	line-height: 1.2;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dt {
+	font-size: var(--font-size-11, 0.75em);
+	font-weight: bold;
+	text-transform: uppercase;
+	opacity: 0.7;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dd {
+	margin: 0;
+	font-weight: bold;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat dd .spycraft-muted {
+	font-weight: normal;
+	font-size: var(--font-size-12, 0.85em);
+}
+
+/* A score a condition or injury has changed, as the record sheet's Temp Score would show it (p501). */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat.is-changed {
+	border-color: var(--spycraft-warn);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__stat.is-changed dd {
+	color: var(--spycraft-warn);
+}
+
+/* The weapons and armor, one line each with a glyph. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--font-size-13, 0.9em);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit li {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__kit i {
+	width: 1.1em;
+	margin-right: 0.3rem;
+	text-align: center;
+	opacity: 0.6;
+}
+
+/*
+ * The Title, as a round medal badge with no text: gold while the agent holds
+ * a Title, a dim outline while they hold none. The card's bullhorn is sized to
+ * match it.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__agent-row > button {
+	width: 2rem;
+	height: 2rem;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title {
+	position: relative;
+	min-height: 0;
+	padding: 0;
+	border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+	border-radius: 50%;
+	background: none;
+	font-size: 1rem;
+	line-height: 1;
+	color: color-mix(in srgb, currentColor 50%, transparent);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title.is-held {
+	border-color: #8a6d1d;
+	background: radial-gradient(circle at 35% 30%, #f3d77a, #c9a227 60%, #9c7a1a);
+	color: #3b2d06;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 35%);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title:hover {
+	border-color: var(--color-text-primary, currentColor);
+	color: var(--color-text-primary, currentColor);
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__title.is-held:hover {
+	border-color: #3b2d06;
+	color: #3b2d06;
+	filter: brightness(1.08);
+}
+
+/* The badge: green with an arrow when the next Title is in reach, red with a mark when the one held isn't earned. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge {
+	position: absolute;
+	top: -0.35rem;
+	right: -0.4rem;
+	display: grid;
+	place-items: center;
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	font-size: 0.6rem;
+	line-height: 1;
+	color: white;
+	box-shadow: 0 0 0 2px var(--color-cool-5, #1f1f1f);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge--ready {
+	background: var(--spycraft-good);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__badge--bad {
+	background: var(--spycraft-bad);
+}

@@ -1,0 +1,1725 @@
+{
+	"name": "Walter Imre",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Earshot",
+			"gender": "Male",
+			"age": "38",
+			"height": "5 ft. 9 in.",
+			"weight": "160 lb.",
+			"eyes": "Brown",
+			"hair": "Thinning brown",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 10,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 12,
+				"bonus": 0
+			},
+			"con": {
+				"base": 12,
+				"bonus": 0
+			},
+			"int": {
+				"base": 16,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 14,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 12,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "0abf8b91cc42661f",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Northern America",
+					"Western Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Personal Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Sound engineer",
+					"Private investigator"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Engineering",
+					"Programming"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Jazz saxophone",
+			"Audio equipment"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 1,
+			"possessions": 2,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Transparent raincoat",
+				"Headphones",
+				"Spare batteries",
+				"Soldering iron",
+				"Notebook",
+				"Pen",
+				"Cell phone",
+				"Wristwatch",
+				"Wallet",
+				"Keys",
+				"Thermos",
+				"Saxophone reed"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "33311428cb9750dc",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/snoop.svg",
+	"prototypeToken": {
+		"name": "Walter Imre",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/snoop.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Vigilant",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Wisdom, –2 Charisma.</li><li>+1 bonus on skill checks that decide surprise, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Notice checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "bonus",
+						"key": "surprise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "notice",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "9923b4e22c203c72",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.9923b4e22c203c72",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.2be4b74607090267"
+			}
+		},
+		{
+			"name": "Investigator",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.150902dee5523c9d]{Private Eye} as a bonus feat, even if you don't meet its prerequisites.</li><li>Twice per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>+1 insight bonus on Analysis and Notice checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Private Eye",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "analysis",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "notice",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "hint",
+						"kind": "action",
+						"key": "hint",
+						"text": "Ask the GC for a hint that earns the GC no dice; a refusal gives you 1 bonus action die",
+						"label": "Ask for a hint",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 2
+						},
+						"hint": 1
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "19bced7d2cbde19f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.19bced7d2cbde19f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.19f275013792c603"
+			}
+		},
+		{
+			"name": "Snoop",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/snoop.svg",
+			"system": {
+				"description": "<p>A surveillance and intelligence specialist who gathers information with cutting-edge technology and unravels opponents' plans. Each Snoop relies on a different blend of Intelligence, Wisdom and Charisma.</p>",
+				"source": "Spycraft 2.0 Rulebook p48",
+				"tier": "base",
+				"abbreviation": "Snp",
+				"vitalityDie": 8,
+				"skillPoints": 8,
+				"proficiencies": 2,
+				"classSkills": [
+					"analysis",
+					"blend",
+					"bluff",
+					"bureaucracy",
+					"computers",
+					"cultures",
+					"electronics",
+					"investigation",
+					"manipulate",
+					"networking",
+					"notice",
+					"science",
+					"search",
+					"senseMotive",
+					"sleightOfHand"
+				],
+				"coreAbility": "Astute",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 1,
+						"reflex": 1,
+						"will": 2,
+						"defense": 2,
+						"initiative": 1,
+						"wealth": 1,
+						"gear": "1T, 1G",
+						"abilities": "Astute, flawless search"
+					},
+					{
+						"bab": 1,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 3,
+						"defense": 3,
+						"initiative": 1,
+						"wealth": 2,
+						"gear": "2T, 1G",
+						"abilities": "Intuition I"
+					},
+					{
+						"bab": 1,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 3,
+						"defense": 3,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "2T, 1G",
+						"abilities": "Intercept communication 1/session"
+					},
+					{
+						"bab": 2,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 4,
+						"defense": 4,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "2T, 1G, 1R",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 2,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 4,
+						"defense": 5,
+						"initiative": 3,
+						"wealth": 3,
+						"gear": "2T, 2G, 1R",
+						"abilities": "Spookshow"
+					},
+					{
+						"bab": 3,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 5,
+						"defense": 6,
+						"initiative": 4,
+						"wealth": 3,
+						"gear": "3T, 2G, 1R",
+						"abilities": "Black hat (1 feat)"
+					},
+					{
+						"bab": 3,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 5,
+						"defense": 6,
+						"initiative": 4,
+						"wealth": 4,
+						"gear": "3T, 2G, 1R",
+						"abilities": "Intercept communication 2/session"
+					},
+					{
+						"bab": 4,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 6,
+						"defense": 7,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "3T, 2G, 1R, 1E",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 4,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 6,
+						"defense": 8,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "3T, 2G, 2R, 1E",
+						"abilities": "\"Abort!\" 1/session, spookshow"
+					},
+					{
+						"bab": 5,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 7,
+						"defense": 9,
+						"initiative": 6,
+						"wealth": 5,
+						"gear": "3T, 3G, 2R, 1E",
+						"abilities": "Big brother 1/mission"
+					},
+					{
+						"bab": 5,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 7,
+						"defense": 9,
+						"initiative": 7,
+						"wealth": 5,
+						"gear": "3T, 3G, 2R, 1E",
+						"abilities": "Intercept communication 3/session, intuition II"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 8,
+						"defense": 10,
+						"initiative": 7,
+						"wealth": 6,
+						"gear": "4T, 3G, 2R, 1E",
+						"abilities": "Black hat (2 feats), bonus feat"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 8,
+						"defense": 11,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "4T, 3G, 2R, 1E, 1V",
+						"abilities": "Spookshow"
+					},
+					{
+						"bab": 7,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 9,
+						"defense": 12,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "4T, 3G, 2R, 2E, 1V",
+						"abilities": "Eye in the sky"
+					},
+					{
+						"bab": 7,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 9,
+						"defense": 12,
+						"initiative": 9,
+						"wealth": 7,
+						"gear": "4T, 3G, 2R, 2E, 1V",
+						"abilities": "\"Abort!\" 2/session, intercept communication 4/session"
+					},
+					{
+						"bab": 8,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 10,
+						"defense": 13,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "4T, 3G, 3R, 2E, 1V",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 8,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 10,
+						"defense": 14,
+						"initiative": 10,
+						"wealth": 8,
+						"gear": "4T, 4G, 3R, 2E, 1V",
+						"abilities": "Spookshow"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 11,
+						"defense": 15,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "5T, 4G, 3R, 2E, 1V",
+						"abilities": "Black hat (3 feats)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 11,
+						"defense": 15,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "5T, 4G, 3R, 2E, 1V",
+						"abilities": "Intercept communication 5/session, intuition III"
+					},
+					{
+						"bab": 10,
+						"fortitude": 9,
+						"reflex": 9,
+						"will": 12,
+						"defense": 16,
+						"initiative": 12,
+						"wealth": 9,
+						"gear": "5T, 4G, 3R, 2E, 2V",
+						"abilities": "Big brother 2/session, bonus feat"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Astute",
+						"description": "<p>Each action die you spend to boost an Intelligence- or Wisdom-based skill check rolls as 2 dice, and you add both results (e.g. a Level 1 Snoop rolls 2d4 instead of 1d4).</p>",
+						"rules": [
+							{
+								"id": "doubled",
+								"kind": "effect",
+								"key": "doubledDice",
+								"value": {
+									"attributes": [
+										"int",
+										"wis"
+									]
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Flawless Search",
+						"description": "<p>At Level 1, when you fail a Analysis or Search check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants flawless search, total your levels in all of them before adding 20.</p>",
+						"rules": [
+							{
+								"id": "succeed",
+								"kind": "effect",
+								"key": "autoSucceed",
+								"value": "@classLevel",
+								"when": {
+									"skill": [
+										"analysis",
+										"search"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Intuition",
+						"description": "<p>At Level 2, as a 1-minute action, you may ask the GC for a hint, and the GC gains no action dice for giving it. A refusal earns you 1 bonus action die instead. This works as many times per mission as your starting action dice. A refusal gives you 2 action dice from Level 11, and 3 action dice from Level 19.</p>",
+						"rules": [
+							{
+								"id": "intuition",
+								"kind": "action",
+								"key": "intuition",
+								"text": "Ask the GC for a hint that earns the GC no dice (1 minute); a refusal gives you action dice equal to the stage",
+								"label": "Ask for a hint",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"hint": "@numeral"
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Intercept Communication",
+						"description": "<p>At Level 3, once per session, choose 1 specific location you know of. With no skill check, you secretly intercept the next phone call, email or other message sent to or from it (you must still decipher it if it's encrypted), and you learn the address, phone number or frequency it came from. You gain 1 more use per session at each of Levels 7, 11, 15 and 19.</p>",
+						"rules": [
+							{
+								"id": "interceptCommunication",
+								"kind": "action",
+								"key": "interceptCommunication",
+								"text": "Secretly intercept the next message to or from a known location",
+								"label": "Intercept a message",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You gain 1 extra Covert or Gear feat at each of Levels 4, 8, 12, 16 and 20.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Covert or Gear feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Spookshow",
+						"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Complex Substitution:</strong> Codes you create or request have their decryption DC raised by 5.</li><li><strong>Current Dossier:</strong> Whenever you successfully build or request a dossier on a special character, you also get a full list of that character's current mission gear.</li><li><strong>Intelligence Analysis:</strong> Research you do on a computer takes half the usual time (rounded up, minimum 1 minute).</li><li><strong>No Worries:</strong> When you make a skill check using Tradecraft gear, your error range drops by 2 (minimum 0).</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Snoop class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Spy vs. Spy:</strong> You may pick 1 Tradecraft gear pick as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, to spread across your Tradecraft mission gear picks.</li><li><strong>Subvert:</strong> Each round of a brainwash Conflict, before Strategies are chosen, you may make your opponent pick a Strategy different from the one he used last round, provided he has another option. If you do, you must also pick a Strategy different from your own last one.</li><li><strong>Wired for Sound:</strong> You can spend a full action on a Sleight of Hand/Conceal Item check to hide 1 object of up to 1 lb. on a person. Anyone inspecting that person misses the object, even on a successful inspection, unless the inspector also rolls a threat.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "complexSubstitution",
+								"kind": "note",
+								"text": "Complex Substitution: codes you create or request have a decryption DC 5 higher.",
+								"option": "complexSubstitution"
+							},
+							{
+								"id": "currentDossier",
+								"kind": "note",
+								"text": "Current Dossier: a dossier on a special character also lists their current mission gear.",
+								"option": "currentDossier"
+							},
+							{
+								"id": "intelligenceAnalysis",
+								"kind": "note",
+								"text": "Intelligence Analysis: research on a computer takes half the time (at least 1 minute).",
+								"option": "intelligenceAnalysis"
+							},
+							{
+								"id": "noWorries",
+								"kind": "modifier",
+								"roll": "skill",
+								"field": "error",
+								"value": -2,
+								"when": {
+									"ask": true
+								},
+								"text": "Using Tradecraft gear",
+								"option": "noWorries"
+							},
+							{
+								"id": "schmooze",
+								"kind": "note",
+								"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+								"option": "schmooze"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							},
+							{
+								"id": "spyVsSpy",
+								"kind": "note",
+								"text": "Spy vs. Spy: 1 Tradecraft pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades.",
+								"option": "spyVsSpy"
+							},
+							{
+								"id": "subvert",
+								"kind": "note",
+								"text": "Subvert: in a brainwashing, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+								"option": "subvert"
+							},
+							{
+								"id": "wiredForSound",
+								"kind": "note",
+								"text": "Wired for Sound: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on someone that only an inspector's threat finds.",
+								"option": "wiredForSound"
+							}
+						],
+						"options": [
+							{
+								"key": "complexSubstitution",
+								"label": "Complex Substitution"
+							},
+							{
+								"key": "currentDossier",
+								"label": "Current Dossier"
+							},
+							{
+								"key": "intelligenceAnalysis",
+								"label": "Intelligence Analysis"
+							},
+							{
+								"key": "noWorries",
+								"label": "No Worries"
+							},
+							{
+								"key": "schmooze",
+								"label": "Schmooze"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							},
+							{
+								"key": "spyVsSpy",
+								"label": "Spy vs. Spy"
+							},
+							{
+								"key": "subvert",
+								"label": "Subvert"
+							},
+							{
+								"key": "wiredForSound",
+								"label": "Wired for Sound"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Black Hat",
+						"description": "<p>From Level 6, you may pick 1 Tradecraft feat during the Intel Phase once per mission; you have it as a temporary feat until the mission ends. You gain 1 more use per mission at each of Levels 12 and 18.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "temporaryFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "A temporary Tradecraft feat in the Intel Phase, for the mission."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "\"Abort!\"",
+						"description": "<p>Starting at Level 9, you may cancel an action once per session when it results in an error for you or for a teammate who can see or hear you. The character instead takes any other action that needs at least as much time, and can't retry the cancelled action until the new one is done. Call it before the GC or an opposing player spends action dice activating the error as a critical failure. At Level 15, you may do this twice per session.</p>",
+						"rules": [
+							{
+								"id": "abort",
+								"kind": "action",
+								"key": "abort",
+								"text": "Cancel an action that errs, yours or a teammate's, before the error is activated",
+								"label": "Cancel an error",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Big Brother",
+						"description": "<p>At Level 10, once per mission, you may bug a single area (a building, a park, a street and so on) so thoroughly that everything that happens there is monitored and recorded. The area can be any shape, up to 4,000 cubic ft. per class level. Setup takes 1 minute per 10-ft. × 10-ft. zone if you can physically enter the area, or 15 minutes per zone if you can't. Once it's in place, all visual, audio and electronic communication into or out of the area is recorded automatically and relayed to a location of your choice, where you can review it whenever you like.</p><p>Investigation, Search, Security and Sense Motive checks you make via the feed to scrutinize a person or event get a +2 gear bonus. Anyone hunting for your bugs faces a Notice or Search DC equal to your class level + 30, and taking them out takes as long as putting them in. At Level 20, you may use this twice per mission and the gear bonus rises to +4.</p>",
+						"rules": [
+							{
+								"id": "bigBrother",
+								"kind": "action",
+								"key": "bigBrother",
+								"text": "Bug an area thoroughly: everything there is recorded and relayed",
+								"label": "Bug an area",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@cell.uses"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Checks through the feed gain +2 gear (+4 at Level 20); finding the bugs is DC class level + 30."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Eye in the Sky",
+						"description": "<p>At Level 14, you gain permanent, continuous and unlimited access to a Caliber V keyhole (satellite reconnaissance) resource.</p>",
+						"rules": [
+							{
+								"id": "keyhole",
+								"kind": "action",
+								"key": "keyhole",
+								"text": "Take your Caliber V keyhole reconnaissance for the mission: no action die, Request check or pick spent",
+								"label": "Spy satellite",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": 1
+								},
+								"freePick": {
+									"pack": "gear",
+									"name": "Reconnaissance, keyhole",
+									"caliber": 5
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 5,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0abf8b91cc42661f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.0abf8b91cc42661f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.396fb5cd2a91a90b"
+			}
+		},
+		{
+			"_id": "b70f66f02c292665",
+			"type": "contact",
+			"name": "Rival in the surveillance trade",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!33311428cb9750dc.b70f66f02c292665"
+		},
+		{
+			"name": "Private Eye",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Investigation and Security gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "investigation",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "security",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "investigation",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "security",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"investigation",
+								"security"
+							]
+						},
+						"text": "A Knowledge check about Investigation or Security"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "85b7708b1e485f7a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.85b7708b1e485f7a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.150902dee5523c9d"
+			}
+		},
+		{
+			"name": "Bug Basics",
+			"type": "feat",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>You gain a Possession (personal gear): 1 bug whose Caliber is no higher than 1/3 your career level (rounded up). Whenever you request bugs, you receive twice the usual number. When you try to hide a bug, your Sleight of Hand/Stash Item and Sneak/Stash Item checks get a +2 gear bonus, and every bug you plant has double its normal range increment.</p>",
+				"source": "Spycraft 2.0 Rulebook p210",
+				"tree": "tradecraft",
+				"prerequisites": "Sleight of Hand 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "stash",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 2,
+						"when": {
+							"check": [
+								"stashItemPerson",
+								"stashItemScenery"
+							],
+							"ask": true
+						},
+						"text": "You're hiding a bug"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A bug Possession (Caliber up to ⅓ your career level). Requested bugs come doubled, and bugs you plant have twice the range increment."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "62977a315e37d1be",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.62977a315e37d1be",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.ff7226a59881f349"
+			}
+		},
+		{
+			"name": "Microphone, parabolic",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Increases your base hearing range as shown in the pick's table entry.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 4,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1970s",
+				"streetValue": "$300",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "",
+				"cap": "",
+				"range": "Wis × 30",
+				"sizeHands": "T/2h",
+				"battery": "4 hrs.",
+				"damageSave": "+6",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "While you use it, your hearing range increment is Wis × 30 ft."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0b1c8f9db25780dc",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.0b1c8f9db25780dc",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.63b4aa9ab7a65264"
+			}
+		},
+		{
+			"name": "Bug, audio (×4)",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 2,
+				"weight": 0.1,
+				"quantity": 4,
+				"complexity": "25/+1",
+				"year": "1970s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "2",
+				"cap": "",
+				"range": "200 ft.",
+				"sizeHands": "F/1h",
+				"battery": "48 hrs.",
+				"damageSave": "+2",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "4cfeab7209fbcd5c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.4cfeab7209fbcd5c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d518858ff591db56"
+			}
+		},
+		{
+			"name": "Electronics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Electronics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "be4c9f145c8fb21a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.be4c9f145c8fb21a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.1031769955212037"
+			}
+		},
+		{
+			"name": "Receiver, audio/video",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Signals come in four types: radar, radio, sonar and thermal. Each has a range increment and a Power Rating of 1–10. Jamming gear also has a range increment and a Power Rating of 1–10.</p><p>With no interference, a signal is picked up automatically out to 5 of its range increments: a radio signal by any receiver tuned to its frequency, any other type by a sensor of the same type. From 6 to 10 range increments the signal is subject to degradation.</p><p><strong>Degradation.</strong> To pick up a degraded signal you need the proper gear and a successful Electronics (Int) check with the Hearing and/or Vision tags as appropriate. Count full or partial signal range increments from the signal's origin to your position:</p><table><tbody><tr><th>Range increments</th><th>DC</th></tr><tr><td>6</td><td>30 – (2 × signal Power Rating)</td></tr><tr><td>7</td><td>35 – (2 × signal Power Rating)</td></tr><tr><td>8</td><td>40 – (2 × signal Power Rating)</td></tr><tr><td>9</td><td>50 – (2 × signal Power Rating)</td></tr><tr><td>10</td><td>60 – (2 × signal Power Rating)</td></tr></tbody></table><p><strong>Interference.</strong> If a jamming signal overlaps a signal anywhere between its origin and the receiver or sensor, the signal loses Power Rating equal to the jammer's Power Rating minus the number of jamming range increments from the jammer's origin. A signal reduced to Power Rating 0 or less can't be received. For example, a Power Rating 5 signal at 7 increments would normally be DC 25; if a Power Rating 4 jammer crosses it 2 increments from the jammer, the signal drops to Power Rating 3 and the DC becomes 29.</p><p>Some surroundings act as jamming signals:</p><table><tbody><tr><th>Circumstance</th><th>Jamming Power Rating</th><th>Jamming range increment</th></tr><tr><td>High-tension wires</td><td>1</td><td>10 ft.</td></tr><tr><td>Urban area</td><td>2</td><td>1/4 mile</td></tr><tr><td>Factory complex</td><td>3</td><td>100 ft.</td></tr><tr><td>Thunderstorm</td><td>4</td><td>1/4 mile</td></tr><tr><td>Aurora borealis</td><td>4</td><td>1 mile</td></tr><tr><td>Mountain</td><td>5</td><td>N/A</td></tr><tr><td>Nuclear meltdown</td><td>8</td><td>10 miles</td></tr><tr><td>Nuclear detonation</td><td>10</td><td>10 miles</td></tr></tbody></table><ul><li><strong>Urban area:</strong> the full jamming Power Rating applies anywhere inside city limits; range increments count outward from the limits.</li><li><strong>Thunderstorm, aurora borealis:</strong> the range is measured horizontally only; directly beneath the weather the jamming Power Rating stays constant.</li><li><strong>Mountain:</strong> jams only when it stands directly between the signal's origin and the receiver or sensor.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 10,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1980s",
+				"streetValue": "$100",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "3",
+				"cap": "",
+				"range": "1 mile",
+				"sizeHands": "S/1h",
+				"battery": "10 hrs.",
+				"damageSave": "+5",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1e932d87025e110d",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.1e932d87025e110d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5383631a3255ffbb"
+			}
+		},
+		{
+			"name": "Van, delivery",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1930s/40s",
+				"streetValue": "$24,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×4)",
+				"occupancy": "1+1",
+				"accelerationTurning": "2/3",
+				"mph": "55/90",
+				"defenseSave": "9/+8",
+				"upgrades": 1,
+				"cargo": "3,000 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f6c890c96773a82e",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.f6c890c96773a82e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.7580f8c2af7a78bc"
+			}
+		},
+		{
+			"_id": "1d3a8ae7c2ce020f",
+			"type": "subplot",
+			"name": "Something I overheard",
+			"system": {
+				"kind": "fear",
+				"details": "A recording you made may get someone killed, and you can't stop replaying it.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!33311428cb9750dc.1d3a8ae7c2ce020f"
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "surveillanceExpert"
+		}
+	},
+	"_key": "!actors!33311428cb9750dc"
+}

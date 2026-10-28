@@ -223,6 +223,16 @@ Points that are easy to miss:
 - **Frightened:** a character who can't flee becomes sickened.
 - **First Aid:** a check of 20 or more stops bleeding.
 - **Smoke** between attacker and target adds its Defense bonus once, at its thickest (Table 5.14).
+- **Sight and hearing** (p352–353): a character sees out to 10 visual range increments of Wis × 10 ft. and hears out
+  to 10 hearing increments of Wis × 5 ft., at −2 an increment past the first. Table 5.14's light, noise, underwater and
+  weather rows change the increments, Vision- and Hearing-tagged checks (left and right modifier) and targets' Defense.
+  A visual increment below 0 ft. blinds.
+  - How the system reads it (M53): the weather groups describe one sky, so with several set each column takes the
+    worst; noise and light add. A scene's fog and a smoke cloud are the same row, counted once at the thicker. A check
+    with both tags (Notice/Awareness, Search/Perception) uses whichever sense serves better. Rain's hearing change is
+    rain's only, but its check modifier isn't. The weather is the scene's, the noise where the roller stands. A sense
+    shrunk to 0 ft. or less reaches no one some way off; pitch black is left to the light's own −8. An item detection
+    observer's distance is Table 2.43's 30 ft. at a time, so the senses don't count it again.
 
 ## Other rules
 

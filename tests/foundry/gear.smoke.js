@@ -216,7 +216,8 @@ describe("gear", () => {
 		const message = game.messages.contents.at(-1);
 		expect(message.rolls[0].total, "20 + Career Level 1 + Wis +1").toBe(22);
 		const element = await rendered(message);
-		expect(element.innerText).toContain("Rope");
+		// textContent, since the card's title is set in capitals.
+		expect(element.textContent).toContain("Rope");
 		expectClean(element, "the Gear check card");
 		// None left: a warning and no dialog.
 		find(sheet, "[data-action=gearCheck]").click();

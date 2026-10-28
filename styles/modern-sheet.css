@@ -1,0 +1,315 @@
+/* The Modern agent sheet. system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Modern agent sheet ---------- */
+
+/* The portrait, which the tab rail starts just below. */
+.spycraft-agent-modern {
+	--spycraft-portrait: 5.5rem;
+}
+
+.spycraft-agent-modern .spycraft-tab.active {
+	container-type: inline-size;
+}
+
+.spycraft-agent-modern .spycraft-header__img {
+	width: var(--spycraft-portrait);
+	height: var(--spycraft-portrait);
+	border-radius: 4px;
+}
+
+.spycraft-agent-modern .spycraft-header__text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	min-width: 12rem;
+}
+
+.spycraft-agent-modern .spycraft-header__type {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+.spycraft-agent-modern .spycraft-header__codename {
+	width: 14rem;
+	max-width: 100%;
+	height: 1.6rem;
+	font-size: 0.9rem;
+}
+
+/* The name and code name read as plain text until clicked, when the field's frame comes back. */
+.spycraft-agent-modern .spycraft-header__name:not(:focus),
+.spycraft-agent-modern .spycraft-header__codename:not(:focus) {
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+}
+
+/* Four tiles in a row, wrapping two over two when the window is too narrow for them beside the name. */
+.spycraft-agent-modern .spycraft-header__stats {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-content: center;
+	gap: 0.35rem;
+	max-width: 30rem;
+}
+
+.spycraft-agent-modern .spycraft-header__stats > .spycraft-stat {
+	min-width: 6.5rem;
+}
+
+.spycraft-agent-modern .spycraft-stat__value input {
+	width: 3.25rem;
+	height: 1.75rem;
+}
+
+.spycraft-agent-modern .spycraft-stat__of {
+	white-space: nowrap;
+}
+
+/* A rule under a table's heads rather than core's box around them. */
+.spycraft-agent-modern .spycraft-table > thead {
+	border: none;
+}
+
+.spycraft-agent-modern .spycraft-table > thead th {
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+/* Tiles stretch across their row rather than leave a gap at its end. */
+.spycraft-agent-modern .spycraft-stats {
+	grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+}
+
+/* The attributes in a column of their own, beside the saves, checks and base attacks stacked in another. */
+.spycraft-agent-modern .spycraft-core {
+	display: grid;
+	grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+	gap: 0.9rem 1.25rem;
+	align-items: start;
+}
+
+.spycraft-agent-modern .spycraft-stats--attributes {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.35rem;
+}
+
+/* One attribute per row: its name at the left, the score and modifier at the right. */
+.spycraft-agent-modern .spycraft-stats--attributes > .spycraft-stat {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 0.5rem;
+}
+
+.spycraft-agent-modern .spycraft-stats--attributes .spycraft-stat__value {
+	justify-self: end;
+}
+
+.spycraft-agent-modern .spycraft-stats--attributes .spycraft-stat__temp {
+	grid-column: 1 / -1;
+}
+
+/* The class abilities in a third column at the right, as tall as the other two and scrolling past that, so a long
+list doesn't push the combat numbers down the tab. */
+.spycraft-agent-modern .spycraft-core:has(> .spycraft-core__abilities) {
+	grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr) minmax(14rem, 20rem);
+}
+
+.spycraft-agent-modern .spycraft-core__abilities {
+	position: relative;
+	align-self: stretch;
+	min-height: 12rem;
+}
+
+.spycraft-agent-modern .spycraft-core__abilities > .spycraft-panel {
+	position: absolute;
+	inset: 0;
+	overflow-y: auto;
+}
+
+/* Too narrow for three: the abilities go under the other two, at their own height. */
+@container (max-width: 52rem) {
+	.spycraft-agent-modern .spycraft-core:has(> .spycraft-core__abilities) {
+		grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr);
+	}
+
+	.spycraft-agent-modern .spycraft-core__abilities {
+		grid-column: 1 / -1;
+		min-height: 0;
+	}
+
+	.spycraft-agent-modern .spycraft-core__abilities > .spycraft-panel {
+		position: static;
+		overflow-y: visible;
+	}
+}
+
+@container (max-width: 34rem) {
+	.spycraft-agent-modern .spycraft-core,
+	.spycraft-agent-modern .spycraft-core:has(> .spycraft-core__abilities) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* A score changed for now by a condition or injury, under the bought one. */
+.spycraft-agent-modern .spycraft-stat__temp {
+	font-size: 0.75rem;
+	color: var(--spycraft-warn);
+}
+
+/* Saves over checks over base attacks, three tiles each. */
+.spycraft-agent-modern .spycraft-stat-groups {
+	display: grid;
+	gap: 0.9rem;
+}
+
+/* Two panels side by side. */
+.spycraft-agent-modern .spycraft-pair {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+	gap: 0.9rem 1.25rem;
+	align-items: start;
+}
+
+.spycraft-agent-modern .spycraft-stat-groups .spycraft-stats {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The point buy under the attributes, in edit mode. */
+.spycraft-agent-modern .spycraft-point-buy {
+	margin-top: 0.35rem;
+}
+
+.spycraft-agent-modern .spycraft-point-buy__table {
+	width: auto;
+	margin-top: 0.25rem;
+}
+
+/* Weapons, armor and vehicles: the name at the left, the ammunition under a weapon's name. */
+.spycraft-agent-modern :is(.spycraft-weapons, .spycraft-armor, .spycraft-vehicle-list) tbody th {
+	width: 40%;
+}
+
+.spycraft-agent-modern :is(.spycraft-weapons, .spycraft-armor, .spycraft-vehicle-list) tbody th > .spycraft-muted {
+	display: block;
+}
+
+.spycraft-agent-modern .spycraft-weapon-name {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.spycraft-agent-modern .spycraft-weapon-name > .spycraft-muted {
+	margin-left: auto;
+}
+
+.spycraft-agent-modern .spycraft-ammo-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.1rem 0.75rem;
+	padding-left: 1.65rem;
+	font-size: 0.85em;
+}
+
+.spycraft-agent-modern .spycraft-weapons__qualities {
+	text-align: left;
+}
+
+/* The skills in two columns, or one when the tab is narrow. */
+.spycraft-agent-modern .spycraft-skill-columns {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+	gap: 0 1.25rem;
+	align-items: start;
+}
+
+.spycraft-agent-modern .spycraft-skills tbody tr:nth-child(even) {
+	background: var(--spycraft-faint);
+}
+
+.spycraft-agent-modern .spycraft-skills tbody th {
+	white-space: nowrap;
+}
+
+.spycraft-agent-modern .spycraft-skills th:first-child {
+	width: 1.25rem;
+}
+
+.spycraft-agent-modern .spycraft-skills input.spycraft-inline-edit {
+	width: 2.5rem;
+	height: 1.5rem;
+}
+
+/* The focuses' groups, and a known focus's Forte box beside it. */
+.spycraft-agent-modern .spycraft-focus-groups {
+	align-items: start;
+}
+
+.spycraft-agent-modern .spycraft-focus-row__forte {
+	flex: none;
+	font-size: 0.85em;
+	opacity: 0.85;
+}
+
+/* Headings inside panels, such as each class's abilities. */
+.spycraft-agent-modern .spycraft-caption {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.5rem 0 0.25rem;
+	border: none;
+	font-size: 0.95rem;
+}
+
+/* The profile and organization lines: a label over each field. */
+.spycraft-agent-modern .spycraft-line {
+	flex-direction: column-reverse;
+	justify-content: flex-end;
+	gap: 0.15rem;
+}
+
+.spycraft-agent-modern .spycraft-line__caption {
+	font-size: 0.8rem;
+	opacity: 0.75;
+}
+
+.spycraft-agent-modern .spycraft-line__value {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-height: var(--input-height, 1.75rem);
+}
+
+.spycraft-agent-modern .spycraft-line > input[type="checkbox"] {
+	align-self: flex-start;
+}
+
+/* Subplots and contacts. */
+.spycraft-agent-modern .spycraft-subplots .spycraft-item {
+	align-items: flex-start;
+}
+
+.spycraft-agent-modern .spycraft-subplots__done {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	flex: none;
+	font-size: 0.85em;
+}
+
+.spycraft-agent-modern .spycraft-contact-people {
+	margin: 0 0 0.35rem;
+	padding: 0 0 0 1rem;
+	list-style: none;
+}
+
+.spycraft-agent-modern .spycraft-contact__person {
+	padding: 0.1rem 0;
+}

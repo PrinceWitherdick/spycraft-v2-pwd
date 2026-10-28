@@ -17,7 +17,24 @@
     "spycraft.js"
   ],
   "styles": [
-    "styles/spycraft.css"
+    "styles/spycraft.css",
+    "styles/agent-sheet.css",
+    "styles/agent-sheet-sections.css",
+    "styles/modern-sheet.css",
+    "styles/item-sheets.css",
+    "styles/rolls.css",
+    "styles/gear.css",
+    "styles/combat.css",
+    "styles/conflicts.css",
+    "styles/game-control.css",
+    "styles/classic-sheet.css",
+    "styles/builder.css",
+    "styles/gc-toolkit.css",
+    "styles/catalog.css",
+    "styles/sheet-extras.css",
+    "styles/titles-and-respec.css",
+    "styles/combat-rounds.css",
+    "styles/readouts.css"
   ],
   "languages": [
     {
@@ -53,6 +70,13 @@
       "label": "Feats",
       "path": "packs/feats",
       "type": "Item",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "agents",
+      "label": "Premade Agents",
+      "path": "packs/agents",
+      "type": "Actor",
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     },
     {
@@ -124,13 +148,20 @@
       "path": "packs/macros",
       "type": "Macro",
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    },
+    {
+      "name": "journal",
+      "label": "Guides",
+      "path": "packs/journal",
+      "type": "JournalEntry",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     }
   ],
   "packFolders": [
     {
       "name": "Spycraft 2.0: Characters",
       "sorting": "m",
-      "packs": ["classes", "talents", "specialties", "feats"]
+      "packs": ["classes", "talents", "specialties", "feats", "agents"]
     },
     {
       "name": "Spycraft 2.0: Gear",
@@ -140,7 +171,7 @@
     {
       "name": "Spycraft 2.0: Game Control",
       "sorting": "m",
-      "packs": ["npcs", "organizations", "strategies", "macros"]
+      "packs": ["npcs", "organizations", "strategies", "macros", "journal"]
     }
   ],
   "documentTypes": {

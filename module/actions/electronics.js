@@ -1,8 +1,10 @@
 import { t, warn } from "../i18n.js";
 import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
 import {
-	INTERFERENCE, SIGNAL_TYPES, distanceToPath, networkTask, rangeFeet, signalReception, softwareFits, softwareLoad, virusDamage, virusRemoval
+	INTERFERENCE, SIGNAL_TYPES, decipherDc, distanceToPath, isEncrypted, networkTask, rangeFeet, signalReception, softwareFits, softwareLoad, virusDamage,
+	virusRemoval
 } from "../rules/electronics.js";
+import { codePowerFor } from "../rules/gear-feats.js";
 import { succeeded } from "../rules/check-card.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -150,7 +152,7 @@ const toFeet = (pixels) => pixels * (canvas.scene.grid.distance / canvas.scene.g
  * @param {{x: number, y: number}} to
  * @returns {{name: string, power: number, increment: number|null, feet: number}[]}
  */
-function jammersOnPath(from, to) {
+export function jammersOnPath(from, to) {
 	if (!canvas.ready) return [];
 	const found = [];
 	for (const token of canvas.tokens.placeables) {
@@ -204,10 +206,52 @@ export async function pickUpSignal(item) {
 	const reception = signalReception({ power: Number(form.power), increment: Number(form.increment), feet: Number(form.feet), jammers: all });
 	const type = t(`spycraft.electronics.signals.${form.type}`);
 	const line = t(`spycraft.electronics.reception.${reception.status}`, { type, increments: reception.increments, power: reception.power, dc: reception.dc });
-	await postResult(actor, t("spycraft.electronics.signalTitle", { item: item.name }), [line]);
+	// An encrypted radio's signal must be translated as well (p279); radar, sonar and thermal signals aren't radio.
+	const sender = reception.status === "lost" || form.type !== "radio" ? null : target?.actor ?? null;
+	const radios = encryptedRadios(sender);
+	const radio = radios.length ? await chooseItem({ title: t("spycraft.electronics.encrypted.title"), label: t("spycraft.electronics.encrypted.radio"), items: radios, actor: sender }) : null;
+	const decipher = radio ? encryptionDc(radio, actor) : null;
+	const data = radio ? { name: target.name, item: radio.name, dc: decipher } : null;
+	const lines = [line, ...(radio ? [t(reception.status === "clear" ? "spycraft.electronics.encrypted.line" : "spycraft.electronics.encrypted.degraded", data)] : [])];
+	await postResult(actor, t("spycraft.electronics.signalTitle", { item: item.name }), lines);
+	if (radio && reception.status === "clear") return rollDecipher(actor, radio);
 	if (reception.status !== "degraded") return null;
 	// Picking up a degraded signal is an Electronics (Int) check with the Hearing and/or Vision tags (p278).
 	return rollSkillCheck(actor, "electronics", { check: "", attribute: "int", dc: reception.dc });
+}
+
+/**
+ * The encrypted radios a character carries that still work (p279): the encrypted tactical radio, a SATCOM terminal.
+ * @param {Actor|null} actor
+ * @returns {Item[]}
+ */
+export const encryptedRadios = (actor) => (actor?.items ?? []).filter((item) => isEncrypted(item) && item.system.condition === "intact");
+
+/**
+ * The Decipher DC to translate an encrypted radio's signal (p279): 5 × its Power Rating, which Cryptographer counts 2
+ * lower (p210), radio encryption being a code.
+ * @param {number|Item} radio The radio, or its Power Rating.
+ * @param {Actor} decipherer
+ * @returns {number}
+ */
+export function encryptionDc(radio, decipherer) {
+	const power = typeof radio === "number" ? radio : radio?.system?.powerValue ?? 0;
+	return decipherDc(codePowerFor(power, decipherer?.system?.featEffects ?? {}));
+}
+
+/**
+ * Roll the Analysis/Decipher check that translates an encrypted radio's signal (p279): one roll, by whoever picked
+ * it up. Its DC is set here, so the check doesn't offer to crack a code as well.
+ * @param {Actor} actor
+ * @param {Item} radio
+ * @returns {Promise<ChatMessage|null>}
+ */
+export function rollDecipher(actor, radio) {
+	const power = radio.system.powerValue ?? 0;
+	return rollSkillCheck(actor, "analysis", {
+		check: "decipher", dc: encryptionDc(radio, actor),
+		cardExtra: { reason: t("spycraft.electronics.encrypted.reason", { power }), encrypted: { radio: radio.uuid, power } }
+	});
 }
 
 /**
@@ -332,7 +376,8 @@ function electronicsPlay(item, { actor, editable, button }) {
 			if (host) buttons.push(button("run", "spycraft.electronics.stop", "fa-solid fa-stop"));
 		}
 	}
-	if (editable && item.type === "gear" && system.powerValue && rangeFeet(system.range) && !system.jammer) {
+	// A Remote control Mechanism's remote is a signal too (p282).
+	if (editable && (item.type === "gear" || system.mechanism?.key === "remoteControl") && system.powerValue && rangeFeet(system.range) && !system.jammer) {
 		buttons.push(button("signal", "spycraft.electronics.listen", "fa-solid fa-tower-broadcast"));
 	}
 	return { lines, buttons };

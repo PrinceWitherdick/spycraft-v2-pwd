@@ -6,6 +6,7 @@
  * between the two layouts (module/sheets/agent-sheet-style.js).
  */
 import { weaponsOf } from "../../module/actions/attack.js";
+import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
@@ -541,5 +542,25 @@ describe("classic-sheet", () => {
 			await game.settings.set("core", "sheetClasses", defaults);
 			await setSetting("agentSheet", "modern");
 		}
+	});
+
+	it("offers Level up on the Front once the XP is there, and it opens the builder's level mode (p15, p29)", async () => {
+		const agent = await classicAgent();
+		const [soldier] = await giveItems(agent, "classes", "Soldier");
+		// Career Level 2 takes 3,000 XP.
+		await agent.update({ "system.advancement": [{ class: soldier.id, vitality: 6, attribute: "" }], "system.xp": 3000 });
+		expect(AgentBuilder.levelRefusal(agent), "nothing stops the level").toBe(null);
+		const sheet = await renderSheet(agent);
+		const front = find(sheet, ".tab[data-tab=front]");
+		const button = find(front, ".spycraft-agent-top [data-action=levelUp]");
+		expect(shown(button), "Level up on the Front").toBe(true);
+		expect(button.disabled).toBe(false);
+		expect(button.textContent.trim()).toBe(game.i18n.format("spycraft.builder.levelUp", { level: 2 }));
+		expectClean(front, "the Front with Level up");
+		await click(front, ".spycraft-agent-top [data-action=levelUp]");
+		const builder = await waitFor(() => foundry.applications.instances.get(windowId(agent, "level"))?.rendered
+			&& foundry.applications.instances.get(windowId(agent, "level")), { message: "the level window" });
+		expect(builder.preview.system.careerLevel).toBe(2);
+		await builder.close();
 	});
 });

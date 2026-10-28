@@ -25,13 +25,16 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, rollSkillCheck } from "./check.js";
 import { actionUpdate } from "./combat-actions.js";
+import { addStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { chaseVehicles } from "./conflict.js";
+import { registerDroneLinks } from "./drone-links.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
 import { driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
 import { vehicleCritical } from "./vehicle-damage.js";
+import { registerVehicleTravel } from "./vehicle-travel.js";
 import { wholeNumber } from "../rules/modifiers.js";
 
 /**
@@ -41,8 +44,11 @@ import { wholeNumber } from "../rules/modifiers.js";
  * immobilized or runs dry, a card asks its driver for the Maneuver check that
  * stops it safely, and the GC settles it; destroyed, or its rotors gone, it
  * crashes at once. A crash card rolls the vehicle's collision damage and asks
- * each of those aboard for the Reflex save that spares them half of it (p291–
- * 295, p336–337, p367).
+ * each of those aboard for the Reflex save that spares them half of it, and a
+ * collision asks the same of those aboard each vehicle in it. Whoever fires a
+ * firmpoint's weapon is exposed at ½ cover until their next count (p291–
+ * 295, p336–337, p367). Fuel on the clock is module/actions/vehicle-travel.js,
+ * drones' control links module/actions/drone-links.js.
  */
 
 /**
@@ -66,6 +72,18 @@ export function aboardOf(vehicle) {
 	const system = vehicle.system;
 	const uuids = [...new Set([system.driver, ...(system.occupants ?? [])].filter(Boolean))];
 	return uuids.map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+}
+
+/**
+ * Those physically inside a vehicle, whom a crash or collision throws about: everyone aboard, but a drone's driver
+ * is its operator, working it from afar (p294).
+ * @param {Actor} vehicle
+ * @returns {Actor[]}
+ */
+function ridersOf(vehicle) {
+	const aboard = aboardOf(vehicle);
+	if (!hasQuality(vehicle.system.qualityList ?? [], "DRN")) return aboard;
+	return aboard.filter((actor) => actor.uuid !== vehicle.system.driver);
 }
 
 /**
@@ -207,14 +225,18 @@ export async function refuelVehicle(vehicle) {
 }
 
 /**
- * Burn fuel in some vehicles: a minute each combat or chase round (p227, p367). One that runs dry says so; an air
- * vehicle running dry while moving makes a forced landing (the update hook below).
+ * Burn fuel in some vehicles: a minute each combat or chase round, or what their travel on the clock burns (p227,
+ * p367). One that runs dry says so; an air vehicle running dry while moving makes a forced landing (the update hook
+ * below).
  * @param {Iterable<Actor>} vehicles
- * @param {number} [minutes=FUEL_PER_ROUND]
+ * @param {number|((vehicle: Actor) => number)} [minutes=FUEL_PER_ROUND] The minutes each burns, the same for all or
+ *   each its own.
  */
 export async function burnFuel(vehicles, minutes = FUEL_PER_ROUND) {
-	const burning = [...new Set(vehicles)].filter((vehicle) => vehicle?.isOwner && vehicle.type === "vehicle" && vehicle.system.fuelHours > 0);
-	const burn = (vehicle) => ({ "system.fuelUsed": vehicle.system.fuelUsed + minutes });
+	const minutesOf = (vehicle) => Math.max(0, (typeof minutes === "function" ? minutes(vehicle) : minutes) || 0);
+	const burning = [...new Set(vehicles)].filter((vehicle) => vehicle?.isOwner && vehicle.type === "vehicle" && vehicle.system.fuelHours > 0 && minutesOf(vehicle) > 0);
+	const amounts = new Map(burning.map((vehicle) => [vehicle, minutesOf(vehicle)]));
+	const burn = (vehicle) => ({ "system.fuelUsed": vehicle.system.fuelUsed + amounts.get(vehicle) });
 	// World actors in one update; an unlinked token's actor (or a compendium's) updates on its own.
 	const inWorld = (vehicle) => !vehicle.isToken && !vehicle.inCompendium;
 	const world = burning.filter(inWorld);
@@ -373,15 +395,8 @@ export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason =
 		damage = roll.total;
 	}
 	const qualities = system.qualityList ?? [];
-	const occupants = aboardOf(vehicle);
-	const state = {
-		vehicle: vehicle.uuid, name: vehicle.name, reason, mph: speed, damage, formula: hit?.formula ?? "", dice: diceIn(hit?.formula),
-		// Uncomfortable makes the save harder unless it's open; a passenger trap adds 1 a die (p296).
-		ap: hit?.ap ?? 0, dc: crashDcFor(crashSaveDc(damage), qualities), protection: qualityValue(qualities, "APP") ?? 0,
-		trap: hasQuality(qualities, "PTP"),
-		occupants: occupants.map((actor) => ({ uuid: actor.uuid, name: actor.name }))
-	};
-	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
+	const occupants = ridersOf(vehicle);
+	const { message, state } = await postAboardSaves(vehicle, { kind: "crash", reason, mph: speed, damage, formula: hit?.formula ?? "", ap: hit?.ap ?? 0, rolls });
 	if (damage > 0) {
 		// Its dice, for collision damage cut a die (Demolition Derby, p194).
 		await applyDamage(vehicle, { amounts: [damage], types: ["collision"], ap: hit.ap || null, dice: state.dice, reason: t("spycraft.crash.title", { name: vehicle.name }) });
@@ -401,20 +416,60 @@ export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason =
 }
 
 /**
+ * Post the card that asks each of those aboard a vehicle for a Reflex save against half the damage it took (p367,
+ * p294–296): DC half that damage, 5 more in an uncomfortable vehicle that isn't open; a passenger trap adds 1 a die
+ * to a failure, advanced passenger protection's DR/— comes off it. A crash's, or a collision's: the book doesn't say
+ * what a collision does to those inside, and it's read as a crash for them (docs/rules/gear.md). It changes nothing
+ * itself; the vehicle's own damage is the caller's.
+ * @param {Actor} vehicle
+ * @param {object} input
+ * @param {"crash"|"collision"} input.kind
+ * @param {string} [input.reason] What the card says caused it.
+ * @param {number} input.mph
+ * @param {number} input.damage The vehicle's.
+ * @param {string} input.formula
+ * @param {number} [input.ap=0]
+ * @param {Roll[]} [input.rolls] Shown on the card.
+ * @returns {Promise<{message: ChatMessage, state: object}>}
+ */
+async function postAboardSaves(vehicle, { kind, reason = "", mph, damage, formula, ap = 0, rolls = [] }) {
+	const qualities = vehicle.system.qualityList ?? [];
+	const state = {
+		kind, vehicle: vehicle.uuid, name: vehicle.name, reason, mph, damage, formula, dice: diceIn(formula),
+		// Uncomfortable makes the save harder unless it's open; a passenger trap adds 1 a die (p296).
+		ap, dc: crashDcFor(crashSaveDc(damage), qualities), protection: qualityValue(qualities, "APP") ?? 0,
+		trap: hasQuality(qualities, "PTP"),
+		occupants: ridersOf(vehicle).map((actor) => ({ uuid: actor.uuid, name: actor.name }))
+	};
+	const message = await postCard(vehicle, await renderCrashCard(state), { rolls, flags: { [CRASH_FLAG]: state } });
+	return { message, state };
+}
+
+/**
+ * A crash card's title: a crash, or those aboard thrown about by a collision.
+ * @param {{kind?: string, name: string}} state
+ * @returns {string}
+ */
+const crashTitle = (state) => t(state.kind === "collision" ? "spycraft.collision.aboardTitle" : "spycraft.crash.title", { name: state.name });
+
+/**
  * @param {object} state
  * @returns {Promise<string>}
  */
 function renderCrashCard(state) {
+	const collided = state.kind === "collision";
 	const lines = [
 		...(state.reason ? [state.reason] : []),
-		state.damage > 0
-			? t("spycraft.crash.damage", { name: state.name, mph: state.mph, formula: state.formula, damage: state.damage, ap: state.ap })
-			: t("spycraft.crash.noDamage", { name: state.name, mph: state.mph }),
+		collided
+			? t("spycraft.collision.aboardDamage", { name: state.name, damage: state.damage })
+			: state.damage > 0
+				? t("spycraft.crash.damage", { name: state.name, mph: state.mph, formula: state.formula, damage: state.damage, ap: state.ap })
+				: t("spycraft.crash.noDamage", { name: state.name, mph: state.mph }),
 		...(state.damage > 0 && state.occupants.length ? [t("spycraft.crash.save", { dc: state.dc, half: Math.floor(state.damage / 2) })] : []),
 		...(state.damage > 0 && state.protection ? [t("spycraft.crash.protection", { dr: state.protection })] : []),
 		...(state.damage > 0 && state.trap ? [t("spycraft.vehicleUpgrades.passengerTrap", { dice: state.dice })] : [])
 	];
-	return renderCard("round-summary", { title: t("spycraft.crash.title", { name: state.name }), lines });
+	return renderCard("round-summary", { title: crashTitle(state), lines });
 }
 
 /**
@@ -438,18 +493,21 @@ function activateCrashCard(message, html) {
 		if (!actor) return;
 		await rollSave(actor, "reflex", {
 			dc: state.dc,
-			reason: t("spycraft.crash.title", { name: state.name }),
-			consequence: { type: "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, trap: Boolean(state.trap), name: state.name },
+			reason: crashTitle(state),
+			consequence: {
+				type: "crash", kind: state.kind ?? "crash", damage: state.damage, dice: state.dice, ap: state.ap, protection: state.protection, trap: Boolean(state.trap),
+				name: state.name
+			},
 			cardExtra: { [CRASH_FLAG]: { message: message.id } }
 		});
 	});
 }
 
 /**
- * What a failed save against a crash costs (p367): half the vehicle's damage, cut by Bail Out! and advanced
- * passenger protection, as collision damage with the crash's armor-piercing.
+ * What a failed save against a crash, or a collision, costs (p367): half the vehicle's damage, cut by Bail Out! and
+ * advanced passenger protection, as collision damage with the crash's armor-piercing.
  * @param {Actor} actor
- * @param {{damage: number, dice: number, ap: number, protection: number, trap?: boolean, name: string}} consequence
+ * @param {{kind?: string, damage: number, dice: number, ap: number, protection: number, trap?: boolean, name: string}} consequence
  * @param {{lines: string[]}} context
  */
 async function resolveCrash(actor, consequence, { lines }) {
@@ -457,10 +515,10 @@ async function resolveCrash(actor, consequence, { lines }) {
 		damage: consequence.damage, saved: false, dice: consequence.dice, bailOut: Boolean(actor.system.featEffects?.bailOut),
 		protection: consequence.protection, trap: Boolean(consequence.trap)
 	});
-	lines.push(t("spycraft.crash.hurt", { name: actor.name, amount }));
+	lines.push(t(consequence.kind === "collision" ? "spycraft.collision.hurt" : "spycraft.crash.hurt", { name: actor.name, amount }));
 	if (amount > 0) {
 		await applyDamage(actor, {
-			amounts: [amount], types: ["collision"], ap: consequence.ap || null, dice: consequence.dice ?? 0, reason: t("spycraft.crash.title", { name: consequence.name })
+			amounts: [amount], types: ["collision"], ap: consequence.ap || null, dice: consequence.dice ?? 0, reason: crashTitle(consequence)
 		});
 	}
 }
@@ -483,7 +541,9 @@ export async function crashOnFoot(actor, reason) {
 /**
  * A vehicle runs into the characters or vehicles the user targets (p336–337): each takes Table 5.6's damage for the
  * vehicle's Size at the speed between them, and the vehicle takes it for theirs. Damage cards come for the GC or
- * owners to apply. Hitting something immovable is a crash instead.
+ * owners to apply. Those aboard each vehicle in it are thrown about as in a crash: a Reflex save against half the
+ * damage their vehicle took (postAboardSaves; our reading, p367). An open vehicle's extra crash dice stay a crash's.
+ * Hitting something immovable is a crash instead.
  * @param {Actor} vehicle
  * @returns {Promise<void>}
  */
@@ -502,8 +562,10 @@ export async function collideVehicle(vehicle) {
 		const other = actor.type === "vehicle" ? { size: actor.system.sizeCategory || "M" } : { size: actor.system.size || "M", character: true };
 		const hits = collision(mover, other, mph);
 		const label = t("spycraft.collision.label", { a: vehicle.name, b: actor.name, mph });
-		await postCollisionDamage(actor, hits.struck, label);
-		await postCollisionDamage(vehicle, hits.mover, label);
+		const struckDamage = await postCollisionDamage(actor, hits.struck, label);
+		const moverDamage = await postCollisionDamage(vehicle, hits.mover, label);
+		if (actor.type === "vehicle") await postCollisionSaves(actor, { damage: struckDamage, hit: hits.struck, label, mph });
+		await postCollisionSaves(vehicle, { damage: moverDamage, hit: hits.mover, label, mph });
 	}
 }
 
@@ -512,30 +574,79 @@ export async function collideVehicle(vehicle) {
  * @param {Actor} target
  * @param {ReturnType<typeof collision>["mover"]} hit
  * @param {string} label
+ * @returns {Promise<number>} The damage rolled, 0 for none.
  */
 async function postCollisionDamage(target, hit, label) {
-	if (!hit) return;
+	if (!hit) return 0;
 	const roll = await new Roll(hit.formula).evaluate();
 	await postDamageCard(null, {
 		target: target.uuid, targetName: target.name, weapon: label, formula: hit.formula, hits: [{ total: roll.total, boosted: true }],
 		types: hit.types, ap: hit.ap || null, qualities: hit.takedown ? ["TKD"] : []
 	}, [roll]);
+	return roll.total;
+}
+
+/**
+ * Those aboard a vehicle in a collision save as in a crash, against the damage the vehicle took (our reading, p367).
+ * Nothing when nobody's aboard or it took none.
+ * @param {Actor} vehicle
+ * @param {object} input
+ * @param {number} input.damage
+ * @param {ReturnType<typeof collision>["mover"]} input.hit
+ * @param {string} input.label
+ * @param {number} input.mph
+ */
+async function postCollisionSaves(vehicle, { damage, hit, label, mph }) {
+	if (!(damage > 0) || !hit || !ridersOf(vehicle).length) return;
+	await postAboardSaves(vehicle, { kind: "collision", reason: label, mph, damage, formula: hit.formula, ap: hit.ap ?? 0 });
 }
 
 // ---------- Smash Defense ----------
 
 /**
  * A spent Smash point's +4 Defense ends as its holder's next Initiative Count starts (p367): a character's own, or
- * that of the vehicle they drive. One given this round stays.
+ * that of the vehicle they drive. So does a firmpoint gunner's exposure (p295), which is only ever the character's.
+ * One given this round stays.
  * @param {Actor} actor Whose count it is.
  * @param {number} round
  */
 export async function expireSmashDefense(actor, round) {
 	const aboard = vehicleAboard(actor);
+	const stale = (holder, status) => holder.effects.filter((effect) => effect.statuses.has(status) && (effect.getFlag(SYSTEM_ID, "round") ?? 0) < round);
 	for (const holder of [actor, aboard?.driver ? aboard.vehicle : null].filter(Boolean)) {
-		const stale = holder.effects.filter((effect) => effect.statuses.has("smashDefense") && (effect.getFlag(SYSTEM_ID, "round") ?? 0) < round);
-		if (stale.length && holder.isOwner) await holder.deleteEmbeddedDocuments("ActiveEffect", stale.map((effect) => effect.id));
+		const ended = [...stale(holder, "smashDefense"), ...(holder === actor ? stale(holder, "firmpointGunner") : [])];
+		if (ended.length && holder.isOwner) await holder.deleteEmbeddedDocuments("ActiveEffect", ended.map((effect) => effect.id));
 	}
+}
+
+// ---------- Firmpoints ----------
+
+/**
+ * Whether an agent's weapon sits on a firmpoint of their vehicle (p295): installed in their vehicle item and placed on
+ * a firmpoint as their loadout fits its mounts (module/rules/vehicle-upgrades.js mountWeapons).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export function onFirmpoint(actor, weapon) {
+	const host = weapon?.type === "weapon" ? weapon.system.installedIn : "";
+	if (!host) return false;
+	return (actor?.system?.loadout?.vehicleMounts?.[host]?.placed ?? []).some((entry) => entry.id === weapon.id && entry.mount === "firmpoint");
+}
+
+/**
+ * Whoever fires a firmpoint's weapon is exposed at ½ cover (p295) until their next Initiative Count starts
+ * (expireSmashDefense): the firmpointGunner status, in a started combat, marked with the round.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ */
+export async function markFirmpointGunner(actor, weapon) {
+	if (!actor?.isOwner || !onFirmpoint(actor, weapon)) return;
+	const combat = combatantOf(actor)?.combat;
+	if (!combat?.started) return;
+	const held = actor.effects.find((effect) => effect.statuses.has("firmpointGunner"));
+	if (held) await held.setFlag(SYSTEM_ID, "round", combat.round);
+	else await addStatuses(actor, ["firmpointGunner"], { flags: { round: combat.round } });
 }
 
 // ---------- Watching for trouble ----------
@@ -581,4 +692,7 @@ export function registerVehicles() {
 	Hooks.on("renderChatMessageHTML", activateCrashCard);
 	registerSaveConsequence("crash", resolveCrash);
 	registerSaveConsequence("bailOut", resolveBailOut);
+	// Fuel burned as the clock moves, and journeys (p227); drones' control links (p294, p297).
+	registerVehicleTravel();
+	registerDroneLinks();
 }

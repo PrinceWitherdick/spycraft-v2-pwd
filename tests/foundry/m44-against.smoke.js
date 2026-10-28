@@ -50,8 +50,11 @@ describe("m44-against", () => {
 		expect(state.reason).toContain("−4");
 		expect(state.apply.invisible).toBe(true);
 		const count = game.messages.size;
-		await withDice([[2, 20]], () => clickCard(card, "[data-card-extra=rollObservers]"));
-		const theirs = await newMessage(count, (message) => cardState(message)?.detection?.message === card.id, "the observer's check");
+		// The dice stay fixed until the observer's check is posted, however many steps its roll takes after the click.
+		const theirs = await withDice([[2, 20]], async () => {
+			await clickCard(card, "[data-card-extra=rollObservers]");
+			return newMessage(count, (message) => cardState(message)?.detection?.message === card.id, "the observer's check");
+		});
 		expect(cardOutcome(cardState(theirs)).result).toBeLessThan(cardOutcome(cardState(card)).result);
 		await applyResult(card);
 		await cardWith(loc("spycraft.detection.hiddenFrom", { name: agent.name, observers: npc.name }), count);

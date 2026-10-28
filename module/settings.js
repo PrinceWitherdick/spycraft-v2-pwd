@@ -4,6 +4,7 @@ import { MAX_LEVEL } from "./rules/core-tables.js";
 import { setInventedContagions } from "./rules/contagions.js";
 import { INITIATIVE_MODES } from "./rules/initiative.js";
 import { SYSTEM_ID } from "./system-id.js";
+import { STORE_DEFAULTS, getStored, isStoreKey, registerStoreHooks, setStored } from "./world-store.js";
 
 /**
  * World settings. All but the last the GC changes from the action dice panel
@@ -133,21 +134,22 @@ export function registerSettings() {
 		config: true,
 		type: whole({ min: 0, max: MAX_LEVEL, initial: 1 })
 	});
-	game.settings.register(SYSTEM_ID, SETTINGS.conflicts, {
-		scope: "world",
-		config: false,
-		type: Object,
-		default: {},
-		onChange: () => Hooks.callAll(CONFLICT_HOOK)
+	// Conflicts, intel, the mission ledger and log, codes and inventions live in the world store (module/world-store.js),
+	// which sends only what changed. Their settings stay registered so a world from before can move what they held.
+	for (const [key, value] of Object.entries(STORE_DEFAULTS)) {
+		game.settings.register(SYSTEM_ID, key, { scope: "world", config: false, type: Array.isArray(value) ? Array : Object, default: value });
+	}
+	registerStoreHooks({
+		[SETTINGS.conflicts]: () => Hooks.callAll(CONFLICT_HOOK),
+		[SETTINGS.intel]: () => Hooks.callAll(INTEL_HOOK),
+		[SETTINGS.mission]: () => {
+			Hooks.callAll(MISSION_HOOK);
+			// The mission's own qualities are in play too.
+			Hooks.callAll(CAMPAIGN_HOOK);
+		},
+		[SETTINGS.inventions]: (value) => setInventedContagions(value?.contagions)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
-	game.settings.register(SYSTEM_ID, SETTINGS.intel, {
-		scope: "world",
-		config: false,
-		type: Object,
-		default: { log: [], effects: [] },
-		onChange: () => Hooks.callAll(INTEL_HOOK)
-	});
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
 		config: false,
@@ -155,21 +157,11 @@ export function registerSettings() {
 		default: { qualities: [], year: null },
 		onChange: () => Hooks.callAll(CAMPAIGN_HOOK)
 	});
-	game.settings.register(SYSTEM_ID, SETTINGS.mission, {
-		scope: "world",
-		config: false,
-		type: Object,
-		default: {},
-		onChange: () => {
-			Hooks.callAll(MISSION_HOOK);
-			// The mission's own qualities are in play too.
-			Hooks.callAll(CAMPAIGN_HOOK);
-		}
-	});
+
 	// Written only with the mission's Caliber, just before it (module/actions/field-picks.js moveCaliber), so the
 	// Caliber's hook covers both.
 	game.settings.register(SYSTEM_ID, SETTINGS.caliberChanges, { scope: "world", config: false, type: Object, default: {} });
-	game.settings.register(SYSTEM_ID, SETTINGS.missionLog, { scope: "world", config: false, type: Array, default: [] });
+
 	// A review outlasts the mission, so it isn't in the ledger; the ledger shows it, and agents' picks read it.
 	game.settings.register(SYSTEM_ID, SETTINGS.review, {
 		scope: "world", config: false, type: Object, default: {}, onChange: () => Hooks.callAll(MISSION_HOOK)
@@ -207,11 +199,7 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
-	game.settings.register(SYSTEM_ID, SETTINGS.inventions, {
-		scope: "world", config: false, type: Object, default: { contagions: {} },
-		onChange: (value) => setInventedContagions(value?.contagions)
-	});
-	game.settings.register(SYSTEM_ID, SETTINGS.codes, { scope: "world", config: false, type: Object, default: {} });
+
 	game.settings.register(SYSTEM_ID, SETTINGS.linguistics, {
 		name: "spycraft.settings.linguistics.name",
 		hint: "spycraft.settings.linguistics.hint",
@@ -229,7 +217,7 @@ export function registerSettings() {
  * @param {string} key One of SETTINGS.
  * @returns {*}
  */
-export const getSetting = (key) => game.settings.get(SYSTEM_ID, key);
+export const getSetting = (key) => (isStoreKey(key) ? getStored(key) : game.settings.get(SYSTEM_ID, key));
 
 /**
  * @template T
@@ -250,5 +238,5 @@ export function safeSetting(key, fallback) {
  * @param {*} value
  * @param {object} [options] As for game.settings.set: `document: true` returns the Setting document.
  */
-export const setSetting = (key, value, options) => (options
+export const setSetting = (key, value, options) => (isStoreKey(key) ? setStored(key, value) : options
 	? game.settings.set(SYSTEM_ID, key, value, options) : game.settings.set(SYSTEM_ID, key, value));

@@ -49,6 +49,7 @@
 			<button type="button" data-action="accelerate" data-tooltip="{{localize 'spycraft.vehicle.accelerateHint'}}"><i class="fa-solid fa-gauge-high" inert></i> {{localize "spycraft.vehicle.accelerate"}}</button>
 			<button type="button" data-action="stop" {{#unless system.moving}}disabled{{/unless}}><i class="fa-solid fa-circle-stop" inert></i> {{localize "spycraft.vehicle.stop"}}</button>
 			<button type="button" data-action="refuel" data-tooltip="{{localize 'spycraft.vehicle.refuelHint'}}"><i class="fa-solid fa-gas-pump" inert></i> {{localize "spycraft.vehicle.refuel"}}</button>
+			<button type="button" data-action="travel" data-tooltip="{{localize 'spycraft.vehicle.travel.buttonHint'}}"><i class="fa-solid fa-road" inert></i> {{localize "spycraft.vehicle.travel.button"}}</button>
 			<button type="button" data-action="collide" data-tooltip="{{localize 'spycraft.vehicle.collideHint'}}"><i class="fa-solid fa-car-burst" inert></i> {{localize "spycraft.vehicle.collide"}}</button>
 			{{#if isGM}}<button type="button" data-action="crash" data-tooltip="{{localize 'spycraft.vehicle.crashHint'}}"><i class="fa-solid fa-explosion" inert></i> {{localize "spycraft.vehicle.crash"}}</button>{{/if}}
 		</div>
@@ -63,6 +64,10 @@
 		{{/if}}
 		{{#if jamming}}
 		<button type="button" data-action="jamming" data-tooltip="{{localize 'spycraft.vehicleUpgrades.jammingHint' power=jamming.power}}"><i class="fa-solid fa-tower-broadcast" inert></i> {{#if jamming.on}}{{localize "spycraft.vehicleUpgrades.jammingStop"}}{{else}}{{localize "spycraft.vehicleUpgrades.jammingStart"}}{{/if}}</button>
+		{{/if}}
+		{{#if drone}}
+		<p class="spycraft-hint{{#if drone.lost}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.vehicle.droneLink.hint'}}">{{drone.text}}</p>
+		<button type="button" data-action="checkLink" data-tooltip="{{localize 'spycraft.vehicle.droneLink.checkHint'}}"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.vehicle.droneLink.check"}}</button>
 		{{/if}}
 		{{#if vtl}}
 		<button type="button" data-action="vtl" data-tooltip="{{localize 'spycraft.vehicleUpgrades.vtlHint'}}"><i class="fa-solid fa-helicopter" inert></i> {{localize "spycraft.vehicleUpgrades.vtl" shift=vtl.shift}}</button>

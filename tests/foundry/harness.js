@@ -8,6 +8,7 @@
  * "no", so a test that means yes queues answerDialog(() => "yes").
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
+import { STORE_DEFAULTS, ensureStore, getStored, setStored, storeEntry } from "../../module/world-store.js";
 
 const tests = [];
 let batch = "";
@@ -67,21 +68,29 @@ const WORLD_COLLECTIONS = ["Actor", "Item", "Scene", "Combat", "ChatMessage", "F
 let created = [];
 for (const name of WORLD_COLLECTIONS) {
 	Hooks.on(`create${name}`, (document) => {
-		if (!document.parent && !document.pack) created.push(document);
+		// The world store is the system's own, made once (module/world-store.js), and its values are put back instead.
+		if (!document.parent && !document.pack && document !== storeEntry()) created.push(document);
 	});
 }
 
 const worldSettings = () => [...game.settings.settings.values()]
-	.filter((setting) => setting.namespace === SYSTEM_ID && setting.scope === "world");
+	.filter((setting) => setting.namespace === SYSTEM_ID && setting.scope === "world" && !Object.hasOwn(STORE_DEFAULTS, setting.key));
 
+/** The world settings, and what the world store holds in place of the settings it replaced. */
 function snapshotSettings() {
-	return new Map(worldSettings().map((setting) => [setting.key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, setting.key))]));
+	return {
+		settings: new Map(worldSettings().map((setting) => [setting.key, foundry.utils.deepClone(game.settings.get(SYSTEM_ID, setting.key))])),
+		store: new Map(Object.keys(STORE_DEFAULTS).map((key) => [key, foundry.utils.deepClone(getStored(key))]))
+	};
 }
 
-async function restoreSettings(snapshot) {
-	for (const [key, value] of snapshot) {
+async function restoreSettings({ settings, store }) {
+	for (const [key, value] of settings) {
 		const now = game.settings.get(SYSTEM_ID, key);
 		if (show(now) !== show(value)) await game.settings.set(SYSTEM_ID, key, value);
+	}
+	for (const [key, value] of store) {
+		if (show(getStored(key)) !== show(value)) await setStored(key, value);
 	}
 }
 
@@ -202,7 +211,13 @@ export async function importFromPack(pack, name) {
 export async function giveItems(actor, pack, names) {
 	const items = [];
 	for (const name of [].concat(names)) items.push((await fromPack(pack, name)).toObject());
-	return actor.createEmbeddedDocuments("Item", items);
+	const created = await actor.createEmbeddedDocuments("Item", items);
+	// Handed back in the order asked for, matched by name, since tests take them by position.
+	const left = [...created];
+	return items.map((data) => {
+		const index = left.findIndex((item) => item.name === data.name);
+		return index < 0 ? null : left.splice(index, 1)[0];
+	}).map((item, index) => item ?? created[index]);
 }
 
 let counter = 0;
@@ -262,6 +277,8 @@ export async function runTests({ grep = null } = {}) {
 	// hidden setting (module/sheets/agent-sheet-style.js). The Classic sheet's tests pick their own.
 	const agentSheet = game.settings.get(SYSTEM_ID, "agentSheet");
 	await game.settings.set(SYSTEM_ID, "agentSheet", "modern");
+	// The GC's client makes the world store as the world loads; a test shouldn't be the one that sees it made.
+	await ensureStore();
 	const consoleError = console.error;
 	console.error = (...parts) => {
 		pageErrors.push(parts.map((part) => part?.stack ?? String(part)).join(" "));

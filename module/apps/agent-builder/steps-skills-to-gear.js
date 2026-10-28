@@ -1,0 +1,362 @@
+import { AGENT_LOOKS, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../../config.js";
+import { signed, t } from "../../i18n.js";
+import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
+import { PERSONAL_SOURCES, possessionRoom } from "../../rules/gear.js";
+import { SIZE_ORDER } from "../../rules/gear-codes.js";
+import { grantsToChoose } from "../../rules/grants.js";
+import { standingKey } from "../../rules/mission.js";
+import { checkPrerequisites } from "../../rules/prerequisites.js";
+import { SUBPLOT_KINDS } from "../../rules/subplots.js";
+import { WEALTH_STATS, caliberNumeral } from "../../rules/wealth.js";
+import { featStatus, featTreeLabel } from "../../sheets/feat-labels.js";
+import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
+import { internals } from "./internals.js";
+import { draftItems } from "./shared.js";
+
+/**
+ * What the character builder's (module/apps/AgentBuilder.js) steps from the
+ * skills to the gear need. Each function takes the builder window.
+ */
+
+/**
+ * @param {string} key An attribute.
+ * @param {number} value
+ * @returns {string} e.g. "Str −1".
+ */
+const modifierLabel = (key, value) => `${t(`spycraft.attributesAbbr.${key}`)} ${signed(value)}`;
+
+/** Step 4: ranks, focuses and fortes, weapon proficiencies and contacts (p14, p20, p30, p99–100). */
+export function skillsContext(app) {
+	const system = app.preview.system;
+	const draft = app.draft.system;
+	const hasLevel = system.careerLevel >= 1;
+	const levelIndex = rankLevelIndex(app);
+	const levelRow = system.levels[levelIndex];
+	const contacts = draftItems(app, "contact").map((item) => ({
+		id: item._id,
+		name: item.name,
+		...contactMerges(item.system),
+		grade: t(`spycraft.agent.contactGrades.${app.preview.items.get(item._id)?.system.grade ?? "acquaintance"}`)
+	}));
+	// Level mode: the origin's choices the new level brings, such as Reliable's next class skill, which prices this
+	// level's ranks (p22), and any left from before.
+	const originPicks = app.mode === "level" ? app.draft.items.filter((item) => ORIGIN_TYPES.includes(item.type)).flatMap((item) =>
+		grantsToChoose(item.system.grants ?? [], system.careerLevel).map((index) => {
+			const grant = item.system.grants[index];
+			return {
+				itemId: item._id, index, choice: grant.choice,
+				summary: `${item.name}: ${describeGrant(grant, system.careerLevel)}`,
+				choiceOptions: grantChoiceOptions(grant.type)
+			};
+		})) : [];
+	return {
+		hasLevel,
+		levelIndex,
+		originPicks,
+		skillPointsLine: app.mode === "level" && levelRow
+			? t("spycraft.builder.levelSkillPointsLine", { level: levelRow.careerLevel, spent: levelRow.skillSpent, budget: levelRow.skillPoints })
+			: t("spycraft.agent.skillPoints", system.skillPoints),
+		skillPointsOver: (app.mode === "level" ? levelRow?.skillRemaining : system.skillPoints.remaining) < 0,
+		maxRanks: system.maxRanks,
+		skills: Object.entries(SKILLS).map(([key, config]) => {
+			const skill = system.skills[key];
+			const { bought, max } = skillRanks(app, key);
+			return {
+				key,
+				label: t(`spycraft.skills.${key}`),
+				focus: config.focus,
+				classSkill: skill.classSkill,
+				cost: skill.cost,
+				bought,
+				ranks: skill.ranks,
+				max,
+				atMin: !hasLevel || bought <= 0,
+				atMax: !hasLevel || bought >= max,
+				bonus: skill.bonuses.map(({ total }) => signed(total)).join("/"),
+				overMax: skill.overMax
+			};
+		}),
+		focusPoolLine: t("spycraft.agent.focusPool", system.focusPool),
+		focusGroups: Object.entries(FOCUS_OPTIONS).map(([key, options]) => {
+			const skill = system.skills[key];
+			const known = new Set(draft.skills[key].focuses);
+			const fortes = draft.skills[key].fortes.map((forte, index) => ({ ...forte, index }));
+			return {
+				key,
+				label: t(`spycraft.skills.${key}`),
+				count: t("spycraft.builder.focusCount", { used: skill.focusesUsed, earned: skill.focusesEarned }),
+				fortesLine: fortesLine(skill),
+				typed: options.length === 0,
+				addLabel: t(key === "profession" ? "spycraft.agent.addProfession" : "spycraft.agent.addFocus"),
+				rows: [...new Set([...options, ...known])].map((name) => ({
+					name,
+					known: known.has(name),
+					fortes: fortes.filter((forte) => forte.focus === name)
+				}))
+			};
+		}),
+		proficiencyLine: t("spycraft.builder.proficiencyLine", system.allowances.proficiencies),
+		proficiencies: PROFICIENCIES.map((key) => ({
+			key,
+			label: t(`spycraft.proficiencies.${key}`),
+			taken: draft.proficiencies.includes(key),
+			forte: draft.proficiencyFortes.includes(key)
+		})),
+		contactLine: t("spycraft.builder.contactLine", {
+			spent: system.contactAllowance.spent,
+			allowed: system.contactAllowance.allowed,
+			held: system.originContacts.held,
+			granted: system.originContacts.granted
+		}),
+		contacts
+	};
+}
+
+/** Ranks are bought at the Career Level being made, with its class's points (p66): Level 1 at creation. */
+export function rankLevelIndex(app) {
+	return app.mode === "level" ? app.draft.system.advancement.length - 1 : 0;
+}
+
+/**
+ * A skill's ranks bought at the level being made, and the most it can take there:
+ * no more than the maximum rank in all (Table 1.3), counting those bought before.
+ * @param {string} key
+ * @returns {{bought: number, max: number}}
+ */
+export function skillRanks(app, key) {
+	const levelIndex = rankLevelIndex(app);
+	const bought = app.draft.system.skills[key].bought;
+	const earlier = bought.slice(0, levelIndex).reduce((sum, ranks) => sum + (ranks ?? 0), 0);
+	return { bought: bought[levelIndex] ?? 0, max: Math.max(0, app.preview.system.skills[key].maxRanks - earlier) };
+}
+
+/**
+ * The fortes a focus skill's origin gives, and which part of it they go in.
+ * @param {object} skill The preview's derived skill.
+ * @returns {string}
+ */
+function fortesLine({ fortesGranted: count, fortesOpen: open, forteLimits: limits = [] }) {
+	if (!count) return "";
+	if (limits.length) return t("spycraft.builder.fortesLimited", { count, open, limit: limits.join("; ") });
+	return t("spycraft.builder.fortesGranted", { count, open });
+}
+
+/** Step 5: feats (p172–211): Level 1's, the Specialty's and any class bonus feats, with their prerequisites. */
+export function featsContext(app) {
+	const kit = internals(app);
+	const system = app.preview.system;
+	const facts = system.prerequisiteFacts;
+	const owned = draftItems(app, "feat");
+	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
+	const filter = kit.featFilter;
+	const catalog = kit.catalog.feat.map((entry) => {
+		const tree = entry.system.tree ?? "";
+		const prerequisites = entry.system.prerequisites ?? "";
+		const check = checkPrerequisites(entry.requirements, facts);
+		const taken = ownedNames.has(entry.name.toLowerCase());
+		return {
+			uuid: entry.uuid,
+			name: entry.name,
+			tree,
+			treeLabel: featTreeLabel(tree),
+			prerequisites: prerequisites || "—",
+			met: check.met,
+			unmet: check.met ? "" : t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") }),
+			taken,
+			hidden: !featShown({ name: entry.name, tree, met: check.met, taken }, filter)
+		};
+	});
+	return {
+		featLine: t("spycraft.agent.taken", system.allowances.feats),
+		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
+		featsOver: system.allowances.feats.taken > system.allowances.feats.allowed + system.allowances.feats.temporary,
+		classFeatsLine: system.allowances.feats.classes ? t("spycraft.builder.classFeats", { count: system.allowances.feats.classes }) : "",
+		originFeats: system.origin.feats.map((text) => {
+			const tree = originFeatTree(text);
+			const entry = tree ? null : kit.catalog.featsByName.get(text.toLowerCase());
+			return {
+				text,
+				tree: tree && featTreeLabel(tree),
+				filled: tree ? owned.some((feat) => feat.system.choiceTree === tree) : ownedNames.has(text.toLowerCase()),
+				uuid: entry?.uuid ?? ""
+			};
+		}),
+		owned: owned.map((feat) => ({
+			id: feat._id,
+			name: feat.name,
+			treeLabel: featTreeLabel(feat.system.tree),
+			choiceLabel: feat.system.choiceTree ? t("spycraft.builder.featFor", { tree: featTreeLabel(feat.system.choiceTree) }) : "",
+			...featStatus(system.featChecks[feat._id])
+		})),
+		filter,
+		treeOptions: [{ value: "", label: t("spycraft.builder.allTrees") }, ...FEAT_TREES.map((tree) => ({ value: tree, label: featTreeLabel(tree) }))],
+		catalog
+	};
+}
+
+/**
+ * Whether the feat list shows a feat under its filter.
+ * @param {{name: string, tree: string, met: boolean, taken: boolean}} feat
+ * @param {{search: string, tree: string, available: boolean}} filter
+ * @returns {boolean}
+ */
+export function featShown(feat, filter) {
+	if (filter.tree && feat.tree !== filter.tree) return false;
+	if (filter.available && (!feat.met || feat.taken)) return false;
+	return !filter.search || feat.name.toLowerCase().includes(filter.search.toLowerCase());
+}
+
+/** Step 6: Interests (p55), which the GC agrees to. */
+export function interestsContext(app) {
+	const system = app.preview.system;
+	return {
+		interests: app.draft.system.interests,
+		interestLine: t("spycraft.agent.taken", system.allowances.interests)
+	};
+}
+
+/** Step 7: Subplots (p55–61), which are optional and the GC may turn down. */
+export function subplotsContext(app) {
+	const system = app.preview.system;
+	return {
+		subplotLine: t("spycraft.builder.subplotLine", { open: system.subplotsOpen, allowed: system.allowances.subplots }),
+		kindOptions: Object.keys(SUBPLOT_KINDS).map((kind) => ({ value: kind, label: t(`spycraft.subplot.kinds.${kind}`) })),
+		subplots: draftItems(app, "subplot").map((item) => ({
+			id: item._id,
+			name: item.name,
+			kind: item.system.kind ?? "custom",
+			details: item.system.details ?? ""
+		}))
+	};
+}
+
+/** Step 8: the derived values (p61–62), worked out as the sheet does. */
+export function derivedContext(app) {
+	const system = app.preview.system;
+	const standing = standingKey(system.allegiance);
+	const row = (label, value) => ({ label: t(label), value });
+	return {
+		derived: [
+			row("spycraft.agent.vitality", system.vitality.max),
+			row("spycraft.agent.wounds", system.wounds.max),
+			row("spycraft.agent.defense", system.defense.total),
+			row("spycraft.agent.initiative", signed(system.initiative.total)),
+			...Object.keys(SAVES).map((save) => row(`spycraft.saves.${save}`, signed(system.saves[save].total))),
+			row("spycraft.agent.bab", signed(system.bab)),
+			row("spycraft.agent.melee", signed(system.attack.melee)),
+			row("spycraft.agent.ranged", signed(system.attack.ranged)),
+			row("spycraft.agent.knowledge", signed(system.knowledge)),
+			row("spycraft.agent.request", signed(system.request)),
+			row("spycraft.agent.gearCheck", signed(system.gearCheck)),
+			row("spycraft.agent.actionDice", `${system.actionDice.count}d${system.actionDice.die}`),
+			row("spycraft.agent.speed", t("spycraft.agent.feet", { value: system.speed })),
+			row("spycraft.agent.wealth", system.wealth.total),
+			row(`spycraft.agent.${standing}`, system[standing].toLocaleString(game.i18n.lang))
+		]
+	};
+}
+
+/** Step 9: the description, with Table 1.17's age category and Table 1.18's rolls (p62–63). */
+export function descriptionContext(app) {
+	const details = app.draft.system.details;
+	const category = ageCategory(ageYears(details.age));
+	const modifiers = Object.entries(category?.modifiers ?? {}).map(([key, value]) => modifierLabel(key, value)).join(", ");
+	return {
+		details: AGENT_LOOKS.map((key) => ({
+			key,
+			label: t(`spycraft.agent.details.${key}`),
+			value: details[key],
+			age: key === "age",
+			height: key === "height"
+		})),
+		ageLine: category
+			? t("spycraft.builder.ageLine", { category: t(`spycraft.builder.ageCategories.${category.key}`), modifiers: modifiers || t("spycraft.builder.noModifiers") })
+			: "",
+		ages: Object.entries(RANDOM_AGE).map(([key, formula]) => ({ key, formula, label: t(`spycraft.builder.randomAge.${key}`, { formula }) })),
+		heightRolls: Object.keys(HEIGHT_WEIGHT).map((gender) => ({ gender, label: t(`spycraft.builder.rollHeight.${gender}`) })),
+		size: app.draft.system.size,
+		sizeOptions: SIZE_ORDER.map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) }))
+	};
+}
+
+/**
+ * Step 10: gear at creation (p217–219): the Wealth split and what it
+ * gives, Possessions and the Lifestyle's personal vehicle, personal Common
+ * Items, the load carried, and the starting Reputation or Net Worth.
+ */
+export async function gearContext(app) {
+	const kit = internals(app);
+	const system = app.preview.system;
+	const { wealth, loadout } = system;
+	const lang = game.i18n.lang;
+	const personal = app.preview.items.filter((item) => PERSONAL_SOURCES.includes(item.system.pick?.source));
+	const slots = loadout.possessions.slots;
+	const room = possessionRoom(slots, personal.filter((item) => item.system.pick.source === "possession").map((item) => item.system.caliber));
+	const { vehicles } = loadout;
+	const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
+	const filter = kit.gearFilter;
+	const catalog = (await kit.gearCatalog()).map((entry) => {
+		const fits = entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom);
+		return { ...entry, fits, hidden: !gearShown({ ...entry, fits }, filter) };
+	});
+	const standing = standingKey(system.allegiance);
+	const { taken, allowed } = loadout.commonItems;
+	const fact = (label, value) => ({ label: t(label), value });
+	return {
+		// Personal Common Items and the starting Reputation or Net Worth come at creation only (p219).
+		creation: app.mode === "create",
+		wealthLine: t("spycraft.agent.wealthSummary", wealth),
+		wealthOver: wealth.unspent < 0,
+		wealthStats: WEALTH_STATS.map((key) => ({ key, label: t(`spycraft.wealth.${key}`), value: app.draft.system.wealth[key] })),
+		facts: [
+			fact("spycraft.agent.housing", t("spycraft.agent.housingValue", { count: wealth.housing })),
+			fact("spycraft.agent.appearance", signed(wealth.appearance)),
+			fact("spycraft.agent.vehicle", t("spycraft.agent.vehicleValue", { caliber: caliberNumeral(wealth.vehicle) })),
+			...(wealth.alternatives ? [fact("spycraft.agent.alternatives", t("spycraft.agent.alternativesValue", { count: wealth.alternatives }))] : []),
+			fact("spycraft.agent.possessions", wealth.possessionPicks),
+			fact("spycraft.agent.missionCash", `$${wealth.cash.toLocaleString(lang)}`),
+			fact("spycraft.builder.gearPicks", system.gearPicks || "—")
+		],
+		possessionLine: slots.map((slot) => t("spycraft.builder.possessionSlot", { caliber: caliberNumeral(slot.caliber), used: slot.used, count: slot.count }))
+			.join(" · "),
+		possessionsOver: loadout.possessions.unplaced > 0,
+		vehicleLine: t("spycraft.builder.vehicleLine", { held: vehicles.held, allowed: vehicles.allowed, caliber: caliberNumeral(vehicles.caliber) }),
+		vehiclesOver: vehicles.over > 0,
+		sourceOptions: PERSONAL_SOURCES.map((source) => ({ value: source, label: t(`spycraft.pickSources.${source}`) })),
+		personal: personal.sort((a, b) => b.system.caliber - a.system.caliber || a.name.localeCompare(b.name, lang)).map((item) => ({
+			id: item.id,
+			name: item.name,
+			img: item.img,
+			caliber: caliberNumeral(item.system.caliber),
+			source: item.system.pick.source,
+			sourceLabel: t(`spycraft.pickSources.${item.system.pick.source}`),
+			// A vehicle may be a Possession or the Lifestyle's personal vehicle.
+			vehicle: item.type === "vehicle"
+		})),
+		filter,
+		categoryOptions: [{ value: "", label: t("spycraft.builder.allCategories") },
+			...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: t(`spycraft.gearCategories.${letter}`) }))],
+		catalog,
+		commonItems: app.draft.system.gear.commonItems,
+		commonItemsLine: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
+		commonItemsOver: taken.creation > allowed.creation,
+		carryingLine: t("spycraft.loadout.carryingNow", {
+			weight: t("spycraft.loadout.weight", { weight: loadout.carrying.weight }),
+			load: t(`spycraft.loads.${loadout.carrying.load}`)
+		}),
+		encumbered: loadout.carrying.load !== "light",
+		standing: fact(`spycraft.agent.${standing}`, system[standing].toLocaleString(lang))
+	};
+}
+
+/**
+ * Whether the gear list shows an entry under its filter.
+ * @param {{name: string, category: string, fits: boolean}} entry
+ * @param {{search: string, category: string, fits: boolean}} filter
+ * @returns {boolean}
+ */
+export function gearShown(entry, filter) {
+	if (filter.category && entry.category !== filter.category) return false;
+	if (filter.fits && !entry.fits) return false;
+	return !filter.search || entry.name.toLowerCase().includes(filter.search.toLowerCase());
+}

@@ -50,6 +50,7 @@ const FOLDER = "Sent by Gear";
  * @property {object} [system] More for its data: skills, qualities, attributes, a trainer.
  * @property {string} [owner]  The UUID of the character it serves, beside whose token it's placed.
  * @property {boolean} [ownerControls=true] The owner's players may control it.
+ * @property {string} [board]  The UUID of a vehicle on the map it gets into once made (a skeleton crew, p291).
  */
 
 /**
@@ -123,7 +124,26 @@ async function makeCompanion(request, user) {
 	const actor = await Actor.implementation.create(data);
 	if (!actor) return null;
 	await placeBeside(actor, owner);
+	// A skeleton crew takes its place in the vehicle: its driver if it has none (p291).
+	const vehicle = request.board ? await fromUuid(request.board) : null;
+	if (vehicle?.type === "vehicle" && mayBoard(vehicle, { user, owner, resource })) {
+		const { boardVehicle } = await import("./vehicles.js");
+		await boardVehicle(vehicle, actor);
+	}
 	return actor;
+}
+
+/**
+ * Whether a companion may be put into a vehicle for a request: one the asking user owns, the one its owner is
+ * aboard, or one named as the item that sends it is (module/rules/resource-picks.js crewVehicleFor).
+ * @param {Actor} vehicle
+ * @param {{user: User, owner: Actor|null, resource: Item}} request
+ * @returns {boolean}
+ */
+export function mayBoard(vehicle, { user, owner, resource }) {
+	const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+	return vehicle.testUserPermission(user, "OWNER") || same(vehicle.name, resource?.name)
+		|| (Boolean(owner) && [vehicle.system.driver, ...(vehicle.system.occupants ?? [])].includes(owner.uuid));
 }
 
 /**

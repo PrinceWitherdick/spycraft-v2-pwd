@@ -23,6 +23,10 @@ describe("packs", () => {
 			for (const document of documents) {
 				// Macros have no rules to cite, only a command to run.
 				if (document.documentName === "Macro") expect(document.command, `${document.uuid} ${document.name} command`).toBeTruthy();
+				// The guides are our own writing, with a page or more each.
+				else if (document.documentName === "JournalEntry") expect(document.pages.size > 0, `${document.uuid} ${document.name} pages`).toBe(true);
+				// A premade agent is a character, not a rule: its items cite the book instead.
+				else if (document.type === "agent") expect(document.items.size > 0, `${document.uuid} ${document.name} items`).toBe(true);
 				else expect(document.system.source, `${document.uuid} ${document.name} source`).toBeTruthy();
 			}
 		}

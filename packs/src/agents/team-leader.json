@@ -1,0 +1,2165 @@
+{
+	"name": "Marcus Delane",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Keystone",
+			"gender": "Male",
+			"age": "37",
+			"height": "6 ft. 2 in.",
+			"weight": "205 lb.",
+			"eyes": "Dark brown",
+			"hair": "Black, cropped",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 12,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 12,
+				"bonus": 0
+			},
+			"con": {
+				"base": 12,
+				"bonus": 0
+			},
+			"int": {
+				"base": 14,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 14,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 14,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "b81d3efc4db2aed0",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Central America",
+					"Southern Asia",
+					"Northern America"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Rotary-Wing Aircraft",
+					"Heavy Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Army officer",
+					"Actor",
+					"Makeup artist"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Engineering",
+					"Chemistry"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [
+					2
+				],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"rifle",
+			"unarmed",
+			"submachineGun",
+			"shotgun",
+			"explosives"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Fine cigars",
+			"Low-budget monster films"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 2,
+			"possessions": 2,
+			"spendingCash": 2,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Cigars",
+				"Lighter",
+				"Leather gloves",
+				"Aviator sunglasses",
+				"Road maps",
+				"Wristwatch",
+				"Notebook",
+				"Pen",
+				"Wallet",
+				"Keys",
+				"Change of clothes",
+				"Flashlight"
+			],
+			"missionItems": [],
+			"primaryWeapon": "43b12b3f00763c5f",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "62634f6fc7745d8a",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/pointman.svg",
+	"prototypeToken": {
+		"name": "Marcus Delane",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/pointman.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Cunning",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Intelligence, –2 Wisdom.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You always treat Tactics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Networking checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p21",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "wis",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "classSkill",
+						"key": "tactics",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "resultCap",
+						"key": "tactics",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "networking",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "charm",
+						"kind": "action",
+						"key": "charm",
+						"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+						"label": "Improve disposition",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"shift": 1
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f08b690c5ebe8b0d",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.f08b690c5ebe8b0d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.78e336bcd44b7730"
+			}
+		},
+		{
+			"name": "Serviceman",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.43679faaaf11eb2e]{Officer} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Handgun and Rifle weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Suppressive Fire action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Officer",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "suppressiveFire",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "1 + floor(@careerLevel / 5)",
+						"when": {
+							"action": "suppressiveFire"
+						}
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "50ad38f3257c1e05",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.50ad38f3257c1e05",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.e1318fe192d24024"
+			}
+		},
+		{
+			"name": "Pointman",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/pointman.svg",
+			"system": {
+				"description": "<p>A cross-trained generalist whose job is to make the rest of the team better. The Pointman adds his own action dice to teammates' rolls, borrows skills and abilities from other classes, and leads by example, trading depth for breadth.</p>",
+				"source": "Spycraft 2.0 Rulebook p41",
+				"tier": "base",
+				"abbreviation": "Ptm",
+				"vitalityDie": 10,
+				"skillPoints": 6,
+				"proficiencies": 4,
+				"classSkills": [
+					"cultures",
+					"drive",
+					"notice",
+					"profession",
+					"science",
+					"tactics"
+				],
+				"coreAbility": "Generous",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 1,
+						"reflex": 1,
+						"will": 1,
+						"defense": 0,
+						"initiative": 1,
+						"wealth": 1,
+						"gear": "1R, 1S",
+						"abilities": "Generous, versatility (4 skills)"
+					},
+					{
+						"bab": 1,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 2,
+						"defense": 1,
+						"initiative": 1,
+						"wealth": 2,
+						"gear": "2R, 1S",
+						"abilities": "Assistance (1/2)"
+					},
+					{
+						"bab": 2,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 2,
+						"defense": 1,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "2R, 1S",
+						"abilities": "Lead 1/session"
+					},
+					{
+						"bab": 3,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 2,
+						"defense": 2,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "2R, 1S, 1W",
+						"abilities": "Orders I"
+					},
+					{
+						"bab": 3,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 3,
+						"defense": 2,
+						"initiative": 3,
+						"wealth": 3,
+						"gear": "2R, 2S, 1W",
+						"abilities": "Lead 2/session, versatility (5 skills)"
+					},
+					{
+						"bab": 4,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 3,
+						"defense": 2,
+						"initiative": 4,
+						"wealth": 3,
+						"gear": "3R, 2S, 1W",
+						"abilities": "Cross-class ability"
+					},
+					{
+						"bab": 5,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 4,
+						"defense": 3,
+						"initiative": 4,
+						"wealth": 4,
+						"gear": "3R, 2S, 1W",
+						"abilities": "Lead 3/session"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 4,
+						"defense": 3,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "3R, 2S, 1W, 1T",
+						"abilities": "Orders II"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 4,
+						"defense": 4,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "3R, 2S, 2W, 1T",
+						"abilities": "Cross-class ability, lead 4/session"
+					},
+					{
+						"bab": 7,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 5,
+						"defense": 4,
+						"initiative": 6,
+						"wealth": 5,
+						"gear": "3R, 3S, 2W, 1T",
+						"abilities": "Improved fortune (1 die), versatility (6 skills)"
+					},
+					{
+						"bab": 8,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 5,
+						"defense": 4,
+						"initiative": 7,
+						"wealth": 5,
+						"gear": "3R, 3S, 2W, 1T",
+						"abilities": "Assistance (1/4), lead 5/session"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 6,
+						"defense": 5,
+						"initiative": 7,
+						"wealth": 6,
+						"gear": "4R, 3S, 2W, 1T",
+						"abilities": "Cross-class ability, orders III"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 6,
+						"defense": 5,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "4R, 3S, 2W, 1T, 1G",
+						"abilities": "Lead 6/session"
+					},
+					{
+						"bab": 10,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 6,
+						"defense": 6,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "4R, 3S, 2W, 2T, 1G",
+						"abilities": "Serendipity 1/session"
+					},
+					{
+						"bab": 11,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 7,
+						"defense": 6,
+						"initiative": 9,
+						"wealth": 7,
+						"gear": "4R, 3S, 2W, 2T, 1G",
+						"abilities": "Cross-class ability, lead 7/session, versatility (7 skills)"
+					},
+					{
+						"bab": 12,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 7,
+						"defense": 6,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "4R, 3S, 3W, 2T, 1G",
+						"abilities": "Orders IV"
+					},
+					{
+						"bab": 12,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 8,
+						"defense": 7,
+						"initiative": 10,
+						"wealth": 8,
+						"gear": "4R, 4S, 3W, 2T, 1G",
+						"abilities": "Lead 8/session"
+					},
+					{
+						"bab": 13,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 8,
+						"defense": 7,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "5R, 4S, 3W, 2T, 1G",
+						"abilities": "Cross-class ability"
+					},
+					{
+						"bab": 14,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 8,
+						"defense": 8,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "5R, 4S, 3W, 2T, 1G",
+						"abilities": "Assistance (1/10), lead 9/session"
+					},
+					{
+						"bab": 15,
+						"fortitude": 9,
+						"reflex": 9,
+						"will": 9,
+						"defense": 8,
+						"initiative": 12,
+						"wealth": 9,
+						"gear": "5R, 4S, 3W, 2T, 2G",
+						"abilities": "Improved fortune (2 dice), orders V, versatility (8 skills)"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Generous",
+						"description": "<p>When a teammate who can see or hear you makes a roll, you may spend and roll 1 of your own action dice to boost his result. You roll the die and apply your own action die modifiers, never the teammate's. A single roll can benefit from this only once, even if the team has several Pointmen.</p>",
+						"rules": [
+							{
+								"id": "boost",
+								"kind": "effect",
+								"key": "boostOthers",
+								"value": true
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only a teammate who can see or hear you."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Versatility",
+						"description": "<p>At Level 1, choose 4 cross-class skills; they become Pointman class skills for you. At Levels 5, 10, 15 and 20, choose 1 more.</p>",
+						"grants": [
+							{
+								"type": "classSkill",
+								"key": "acrobatics",
+								"option": "acrobatics",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "analysis",
+								"option": "analysis",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "athletics",
+								"option": "athletics",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "blend",
+								"option": "blend",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "bluff",
+								"option": "bluff",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "bureaucracy",
+								"option": "bureaucracy",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "computers",
+								"option": "computers",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "cultures",
+								"option": "cultures",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "drive",
+								"option": "drive",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "electronics",
+								"option": "electronics",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "falsify",
+								"option": "falsify",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "impress",
+								"option": "impress",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "intimidate",
+								"option": "intimidate",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "investigation",
+								"option": "investigation",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "manipulate",
+								"option": "manipulate",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "mechanics",
+								"option": "mechanics",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "medicine",
+								"option": "medicine",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "networking",
+								"option": "networking",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "notice",
+								"option": "notice",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "profession",
+								"option": "profession",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "resolve",
+								"option": "resolve",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "science",
+								"option": "science",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "search",
+								"option": "search",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "security",
+								"option": "security",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "senseMotive",
+								"option": "senseMotive",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "sleightOfHand",
+								"option": "sleightOfHand",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "sneak",
+								"option": "sneak",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "streetwise",
+								"option": "streetwise",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "survival",
+								"option": "survival",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "classSkill",
+								"key": "tactics",
+								"option": "tactics",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [],
+						"options": [
+							{
+								"key": "acrobatics",
+								"label": "Acrobatics"
+							},
+							{
+								"key": "analysis",
+								"label": "Analysis"
+							},
+							{
+								"key": "athletics",
+								"label": "Athletics"
+							},
+							{
+								"key": "blend",
+								"label": "Blend"
+							},
+							{
+								"key": "bluff",
+								"label": "Bluff"
+							},
+							{
+								"key": "bureaucracy",
+								"label": "Bureaucracy"
+							},
+							{
+								"key": "computers",
+								"label": "Computers"
+							},
+							{
+								"key": "cultures",
+								"label": "Cultures"
+							},
+							{
+								"key": "drive",
+								"label": "Drive"
+							},
+							{
+								"key": "electronics",
+								"label": "Electronics"
+							},
+							{
+								"key": "falsify",
+								"label": "Falsify"
+							},
+							{
+								"key": "impress",
+								"label": "Impress"
+							},
+							{
+								"key": "intimidate",
+								"label": "Intimidate"
+							},
+							{
+								"key": "investigation",
+								"label": "Investigation"
+							},
+							{
+								"key": "manipulate",
+								"label": "Manipulate"
+							},
+							{
+								"key": "mechanics",
+								"label": "Mechanics"
+							},
+							{
+								"key": "medicine",
+								"label": "Medicine"
+							},
+							{
+								"key": "networking",
+								"label": "Networking"
+							},
+							{
+								"key": "notice",
+								"label": "Notice"
+							},
+							{
+								"key": "profession",
+								"label": "Profession"
+							},
+							{
+								"key": "resolve",
+								"label": "Resolve"
+							},
+							{
+								"key": "science",
+								"label": "Science"
+							},
+							{
+								"key": "search",
+								"label": "Search"
+							},
+							{
+								"key": "security",
+								"label": "Security"
+							},
+							{
+								"key": "senseMotive",
+								"label": "Sense Motive"
+							},
+							{
+								"key": "sleightOfHand",
+								"label": "Sleight of Hand"
+							},
+							{
+								"key": "sneak",
+								"label": "Sneak"
+							},
+							{
+								"key": "streetwise",
+								"label": "Streetwise"
+							},
+							{
+								"key": "survival",
+								"label": "Survival"
+							},
+							{
+								"key": "tactics",
+								"label": "Tactics"
+							}
+						],
+						"slots": "cell"
+					},
+					{
+						"name": "Assistance",
+						"description": "<p>At Level 2, you may raise the error range of a teammate's skill check by 1 to cut the time it takes to 1/2 standard (rounded up, minimum 5 minutes). At Level 11, you may raise it by 2 to cut the time to 1/4 standard (rounded up, minimum 5 minutes). At Level 19, you may raise it by 3 to cut the time to 1/10 standard (rounded up, minimum 1 round). Checks made within a Dramatic Conflict can't be sped up this way; any other skill check can. You can help only 1 teammate at a time and can't take other non-free actions while doing so.</p>",
+						"rules": [
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Raise a teammate's check's error range by the stage to cut its time to 1/2, 1/4 or 1/10 (not in Conflicts); one at a time."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Lead",
+						"description": "<p>At Level 3, once per session, when your team makes a team skill check, you choose which teammate rolls it. Alternatively, as a half action, you may lend 1 focus or weapon proficiency you have to a teammate or ally until the session ends. You get 1 more use per session at every odd level from 5 through 19.</p>",
+						"rules": [
+							{
+								"id": "lead",
+								"kind": "action",
+								"key": "lead",
+								"text": "Choose who rolls a team check, or lend a focus or proficiency for the session (a half action)",
+								"label": "Lead the team",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Orders",
+						"description": "<p>Starting at Level 4, you can spend a free action once per session to give specific instructions (a concrete task, not a vague call for help) to allies, as many as your Charisma modifier + 1 (minimum 1). Until the order is carried out, any teammate or ally able to see or hear you adds a +1 synergy bonus to skill checks that further it (the GC decides which checks qualify). You gain the bonus too on checks that support your own order, and if you're the only one who benefits you needn't say anything aloud. At Level 8 the bonus becomes +2 and you may use this twice per session; at Level 12, +3 and 3 times; at Level 16, +4 and 4 times; at Level 20, +5 and 5 times.</p>",
+						"rules": [
+							{
+								"id": "orders",
+								"kind": "action",
+								"key": "orders",
+								"text": "Give orders: allies furthering them gain synergy equal to the stage",
+								"label": "Give orders",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@numeral"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "As many allies as your Cha modifier + 1 (at least 1); the GC decides which checks further them."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Cross-Class Ability",
+						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 base class ability from the lists below. Most can be taken only once; entries showing 2 or more grades (such as ×1, ×2) can be taken again, gaining 1 grade per pick.</p><ul><li><strong>Advocate:</strong> Absolute Certainty; Behind the Scenes I; Networks; By Any Means.</li><li><strong>Explorer:</strong> All Over the World; Bookworm I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Faceman:</strong> 1,000 Faces; Cold Read 1/session; Quick Change 2/session; Masks.</li><li><strong>Hacker:</strong> 'L337; Master Key I; Trap Door 1/session; Bonus Feat.</li><li><strong>Intruder:</strong> Gear Prep; Evasion I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Scientist:</strong> Intense Study ×1, ×2; Ph.D. (1 skill); Bright Idea 1/session.</li><li><strong>Scout:</strong> Stalker; Rough Living +1; Bonus Feat; Sneak Attack 1 die.</li><li><strong>Sleuth:</strong> Human Nature; Sources I; Little Details 1/session; Bonus Feat.</li><li><strong>Snoop:</strong> Flawless Search; Intuition I; Intercept Communication 1/session; Bonus Feat.</li><li><strong>Soldier:</strong> Fight On ×1, ×2; Fortunes of War I; Armor Use I.</li><li><strong>Wheelman:</strong> Custom Ride; Manual Adjustment I; Driving School; Vehicle Familiarity +1.</li></ul><p>You can't pick a cross-class ability you already have from the class it comes from. If you later gain, through levels in that class, an ability you already have as a cross-class ability, you don't gain it again and it doesn't improve; make a new cross-class choice instead. For a cross-class ability that depends on class level, you count as having the minimum level in the emulated class needed to gain it. Actual levels in that class don't add to this assumed level, but once your actual levels there equal or exceed it, use your actual levels instead. If the GC bars a base class from the campaign, its options are unavailable; the GC may also allow options for base classes from other sources.</p>",
+						"rules": [
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Pick a base class ability from the lists (p41) at each gain; add its effects by hand, counting the minimum class level that gives it."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Improved Fortune",
+						"description": "<p>From Level 10, the whole team, including you, begins each mission with 1 more action die than usual, of the type set by your career level. This also improves any class ability that depends on a character's starting action dice. No character's starting action dice can rise by more than 3 through this ability, however many Pointmen are on the team. At Level 20, the increase becomes 2 dice.</p>",
+						"rules": [
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Abilities that count a teammate's starting action dice count these extra dice too."
+							},
+							{
+								"id": "team",
+								"kind": "effect",
+								"key": "teamStartingDice",
+								"value": 1
+							},
+							{
+								"id": "team20",
+								"kind": "effect",
+								"key": "teamStartingDice",
+								"value": 1,
+								"minLevel": 20
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Serendipity",
+						"description": "<p>At Level 14, once per session at a moment of crisis, the GC may step in unprompted with something that helps your team, such as a partner-grade contact turning up, a major clue, a 4-die event that hampers your opponents, or a skill check that succeeds automatically (even for an untrained character, or one who wasn't making a check). You may pass such an automatic success on to teammates and allies with your Lead ability. Once per session you may also ask to use this ability by proposing a lucky event to the GC. The GC may refuse by offering you 4 action dice instead. Accepting them earns you no XP and gives the GC no extra action dice, and it counts as your use of Serendipity for the session.</p>",
+						"rules": [
+							{
+								"id": "serendipity",
+								"kind": "action",
+								"key": "serendipity",
+								"text": "A lucky break from the GC, or ask for one (the GC may offer 4 action dice instead)",
+								"label": "Lucky break",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 6,
+				"picks": [
+					{
+						"ability": "versatility",
+						"option": "acrobatics"
+					},
+					{
+						"ability": "versatility",
+						"option": "analysis"
+					},
+					{
+						"ability": "versatility",
+						"option": "athletics"
+					},
+					{
+						"ability": "versatility",
+						"option": "blend"
+					}
+				]
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "b81d3efc4db2aed0",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.b81d3efc4db2aed0",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.dd663d30f4d3c406"
+			}
+		},
+		{
+			"_id": "570ae7cd806b3650",
+			"type": "contact",
+			"name": "Old commanding officer",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!62634f6fc7745d8a.570ae7cd806b3650"
+		},
+		{
+			"name": "Officer",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Intimidate and Tactics gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "intimidate",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "tactics",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "intimidate",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "tactics",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"intimidate",
+								"tactics"
+							]
+						},
+						"text": "A Knowledge check about Intimidate or Tactics"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "26dfc3ae50c1326e",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.26dfc3ae50c1326e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.43679faaaf11eb2e"
+			}
+		},
+		{
+			"name": "Surge of Speed",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Once per round, you may take 1 extra half action that isn't an attack as a free action. The number of uses you get each session equals your starting action dice.</p>",
+				"source": "Spycraft 2.0 Rulebook p177",
+				"tree": "basicCombat",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "surge",
+						"kind": "action",
+						"key": "surge",
+						"text": "An extra half action that isn't an attack",
+						"label": "Extra half action",
+						"time": "free",
+						"extraHalf": true,
+						"uses": {
+							"per": "session",
+							"max": "@startingDice"
+						}
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0a7d978b54677aa5",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.0a7d978b54677aa5",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.a859244a3d98c51f"
+			}
+		},
+		{
+			"name": "Colt M1911A1, .45 ACP",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A simple, dependable .45 service pistol, widely copied, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p257",
+				"caliber": 2,
+				"weight": 2.5,
+				"quantity": 1,
+				"complexity": "15/+0",
+				"year": "1911",
+				"streetValue": "$575",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "servicePistol",
+				"damage": "1d12",
+				"errorThreat": "1/19–20",
+				"ammo": "7M7",
+				"recoil": "11",
+				"range": "25 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "DEP, TKD",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "43b12b3f00763c5f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.43b12b3f00763c5f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.1a50bba3b61d1991"
+			}
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "449c0b607f6cd8ca",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.449c0b607f6cd8ca",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
+		},
+		{
+			"name": "Radio, tactical or headset",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>Radios follow the standard rules for signals and jamming (see Signals and Jamming). Translating an encrypted radio's signal requires a successful Analysis/Decipher check (DC 5 × the radio's Power Rating).</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1940s",
+				"streetValue": "$75",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "E",
+				"powerRating": "2",
+				"cap": "",
+				"range": "1 mile",
+				"sizeHands": "T/1h",
+				"battery": "8 hrs.",
+				"damageSave": "+5",
+				"reputation": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "4aed5929d6449e43",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.4aed5929d6449e43",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd0ffdfff1c9c3ed"
+			}
+		},
+		{
+			"name": "First Aid Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "First Aid Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1fadf81e84dc12b4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.1fadf81e84dc12b4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
+			}
+		},
+		{
+			"name": "Van, delivery",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1930s/40s",
+				"streetValue": "$24,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×4)",
+				"occupancy": "1+1",
+				"accelerationTurning": "2/3",
+				"mph": "55/90",
+				"defenseSave": "9/+8",
+				"upgrades": 1,
+				"cargo": "3,000 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "030cf3b2bb65019a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.030cf3b2bb65019a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.7580f8c2af7a78bc"
+			}
+		},
+		{
+			"_id": "aa25d71ca47673db",
+			"type": "subplot",
+			"name": "On the run",
+			"system": {
+				"kind": "wanted",
+				"details": "Convicted of a crime the unit didn't commit, and still dodging the military police.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!62634f6fc7745d8a.aa25d71ca47673db"
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "6091b3f080b2d542",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.6091b3f080b2d542",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
+		},
+		{
+			"name": "Demolitions Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Demolitions Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "f4bfc6615f123fc1",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.f4bfc6615f123fc1",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd6e54fd5f4cf144"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "teamLeader"
+		}
+	},
+	"_key": "!actors!62634f6fc7745d8a"
+}

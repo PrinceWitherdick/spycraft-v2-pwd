@@ -10,6 +10,8 @@ import {
 	accelerateVehicle, bailOut, boardVehicle, collideVehicle, crashVehicle, leaveVehicle, refuelVehicle, stopVehicle
 } from "../actions/vehicles.js";
 import { SIGNATURE_KINDS, entryFeet, movementOf } from "../rules/vehicles.js";
+import { checkDroneLink, droneLinkLines, droneLinkNow } from "../actions/drone-links.js";
+import { travelVehicle } from "../actions/vehicle-travel.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes } from "./actor-sheets.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
@@ -44,6 +46,8 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			accelerate: VehicleSheet.#onAccelerate,
 			stop: VehicleSheet.#onStop,
 			refuel: VehicleSheet.#onRefuel,
+			travel: VehicleSheet.#onTravel,
+			checkLink: VehicleSheet.#onCheckLink,
 			collide: VehicleSheet.#onCollide,
 			crash: VehicleSheet.#onCrash,
 			boost: VehicleSheet.#onBoost,
@@ -97,9 +101,11 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			entryHint: t("spycraft.vehicle.entryHint", { feet: entryFeet(system.vehicleType, system.qualityList ?? []) }),
 			speedNow: t("spycraft.vehicle.speedNow", { mph: system.mph, cruise: speeds.cruise ?? "—", top: speeds.top ?? "—" }),
 			fuelNow: system.fuelHours == null ? "" : t("spycraft.vehicle.fuelNow", {
-				hours: fuelShown(system.fuelHours), minutes: system.fuelUsed
+				hours: fuelShown(system.fuelHours), minutes: fuelShown(system.fuelUsed)
 			}),
 			isGM: game.user.isGM,
+			// A drone's control link and how it stands (p294, p297).
+			drone: this.#droneContext(),
 			// Table 4.75's signatures, as Defense and search DC, and Table 4.76's hazards where it stands.
 			signatures: SIGNATURE_KINDS[movement].map((kind) => `${t(`spycraft.vehicle.signatureKinds.${kind}`)} ${signatureOf(actor, kind, { speeds })}`).join(", "),
 			hazards: {
@@ -150,6 +156,16 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			reminders: REMINDER_QUALITIES.filter((code) => hasQuality(qualities, code))
 				.map((code) => t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
 		};
+	}
+
+	/**
+	 * A drone's control link in words (p294, p297), or null for a vehicle that isn't a drone.
+	 * @returns {{text: string, lost: boolean}|null}
+	 */
+	#droneContext() {
+		const now = droneLinkNow(this.actor);
+		if (!now) return null;
+		return { text: droneLinkLines(this.actor, now).join(" "), lost: now.status === "outOfRange" || now.status === "jammed" };
 	}
 
 	/**
@@ -218,6 +234,16 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	static async #onRefuel() {
 		await refuelVehicle(this.actor);
+	}
+
+	/** Travel for a while at a speed: the clock moves on and the fuel burns (p227). */
+	static async #onTravel() {
+		await travelVehicle(this.actor);
+	}
+
+	/** Check a drone's control link (p294, p297). */
+	static async #onCheckLink() {
+		await checkDroneLink(this.actor);
 	}
 
 	/** Run into the targeted tokens (p336). */

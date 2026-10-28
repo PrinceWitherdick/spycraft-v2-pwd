@@ -11,7 +11,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { unitText } from "../i18n.js";
 import { askFields, offerInstead, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { postResult, sceneEpoch } from "./check-results.js";
-import { runningComputers } from "./electronics.js";
+import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
 
 /**
  * Codes (module/rules/codes.js, p113, p155–156). A Science (Mathematics) check made outside a code offers to start
@@ -20,7 +20,7 @@ import { runningComputers } from "./electronics.js";
  * The active GC's client works the code out again from those checks whenever one changes. A finished code joins the
  * world's codes, and its maker gains it as Tradecraft gear. An Analysis (Decipher) check made outside a Complex Task
  * offers to crack one of the world's codes, as a Complex Task at its DC, error range and Challenges, each Challenge
- * taking Table 2.16's time.
+ * taking Table 2.16's time, or to translate an encrypted radio's signal with the one check (p279).
  */
 
 /** Flag holding a code card's state, and the part of a Mathematics check card's state that names it. */
@@ -241,21 +241,28 @@ const worldCodes = () => getSetting(SETTINGS.codes) ?? {};
 
 /**
  * A Decipher check's situation: outside a Complex Task, it offers to crack one of the world's codes, as a task at the
- * code's DC, error range and Challenges (p113, p156).
+ * code's DC, error range and Challenges (p113, p156), or to translate an encrypted radio's signal (p279). The latter
+ * is offered when the character targeted carries an encrypted radio, or alongside the world's codes; a check rolled
+ * from a signal card already has its DC.
  * @param {Actor} actor
- * @param {{complexTask: object|null}} context
+ * @param {{complexTask: object|null, aimedAt: Actor|null, cardExtra: object|null}} context
  */
-async function decipherSituation(actor, { complexTask }) {
-	if (complexTask) return null;
+async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
+	if (complexTask || cardExtra?.encrypted) return null;
 	const codes = Object.entries(worldCodes());
-	if (!codes.length) return null;
+	const radios = encryptedRadios(aimedAt);
+	if (!codes.length && !radios.length) return null;
 	const choice = await offerInstead({
 		title: t("spycraft.code.crackTitle"),
 		label: t("spycraft.code.offer"),
-		options: [{ value: "crack", label: t("spycraft.code.offers.crack") }],
+		options: [
+			...(codes.length ? [{ value: "crack", label: t("spycraft.code.offers.crack") }] : []),
+			{ value: "signal", label: t("spycraft.electronics.encrypted.offer") }
+		],
 		roll: t("spycraft.code.offers.roll")
 	});
 	if (!choice) return choice;
+	if (choice === "signal") return encryptedSignal(actor, aimedAt, radios);
 	const computers = computerOptions(actor);
 	const form = await askFields({
 		title: t("spycraft.code.crackTitle"),
@@ -279,6 +286,34 @@ async function decipherSituation(actor, { complexTask }) {
 		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, codePower), maker: code.maker, done: false }
 	});
 	return false;
+}
+
+/**
+ * Translating an encrypted radio's signal (p279): a single Decipher check, DC 5 × the radio's Power Rating, which
+ * Cryptographer counts 2 lower (p210). The radio is one the character targeted carries, or its Power Rating is typed.
+ * @param {Actor} actor
+ * @param {Actor|null} aimedAt
+ * @param {Item[]} radios The encrypted radios aimedAt carries.
+ * @returns {Promise<import("./check.js").CheckSituation|false>}
+ */
+async function encryptedSignal(actor, aimedAt, radios) {
+	const options = [
+		...radios.map((item) => ({ value: item.id, label: t("spycraft.electronics.encrypted.radioOption", { name: aimedAt.name, item: item.name, power: item.system.powerValue ?? 0 }) })),
+		{ value: "", label: t("spycraft.electronics.encrypted.typed") }
+	];
+	const form = await askFields({
+		title: t("spycraft.electronics.encrypted.title"),
+		icon: "fa-solid fa-tower-broadcast",
+		hint: t("spycraft.electronics.encrypted.hint"),
+		fields: [
+			{ name: "radio", label: t("spycraft.electronics.encrypted.radio"), value: options[0].value, options },
+			{ name: "power", label: t("spycraft.electronics.encrypted.power"), value: radios[0]?.system.powerValue ?? 5, min: 0 }
+		]
+	});
+	if (!form) return false;
+	const radio = radios.find((item) => item.id === form.radio);
+	const power = radio ? radio.system.powerValue ?? 0 : Math.max(0, Math.trunc(Number(form.power)) || 0);
+	return { dc: encryptionDc(power, actor), reason: t("spycraft.electronics.encrypted.reason", { power }) };
 }
 
 /**

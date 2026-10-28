@@ -15,6 +15,7 @@ import {
 	reduceDamage,
 	qualitySaveBonus
 } from "../rules/damage.js";
+import { incorporealHit } from "../rules/gadgets.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import { cutHit, ownDamageCuts, planDazzle, planFatal, planInjury, planSpecialHit, planStandardHit, shotAmount } from "../rules/hits.js";
 import { REACTIVE_ARMOR_DR, flammableFire } from "../rules/vehicle-qualities.js";
@@ -44,9 +45,9 @@ import { vehicleCrewEffects } from "./vehicle-feats.js";
 
 /**
  * @typedef {import("../rules/hits.js").Hit & {
- *   strength?: number, muscle?: boolean, reason?: string, source?: string, silent?: boolean
+ *   strength?: number, muscle?: boolean, reason?: string, source?: string, silent?: boolean, fromIncorporeal?: boolean
  * }} Hit `strength` and `muscle` are for an item's save; `source` keys the fluid
- *   Initiative the hit costs; `silent` posts no report.
+ *   Initiative the hit costs; `silent` posts no report; `fromIncorporeal`: an incorporeal attacker dealt it (p282).
  */
 
 /**
@@ -229,11 +230,21 @@ export async function applyDamage(actor, hit) {
 		return false;
 	}
 	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
-	const landed = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
-	if (!landed) {
+	const kept = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
+	if (!kept) {
 		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })], rolls: [] });
 		return false;
 	}
+	// Incorporeal: physical damage passes through, and a fall sinks the character in instead (p281–282).
+	const phased = incorporealHit(kept, { incorporeal: Boolean(actor.system.featEffects?.incorporeal), fromIncorporeal: Boolean(hit.fromIncorporeal) });
+	if (phased.passed.length && !hit.silent) {
+		const types = phased.passed.map((type) => t(`spycraft.damageTypes.${type}`).toLocaleLowerCase(game.i18n.lang)).join(", ");
+		const lines = [t("spycraft.gadgets.passesThrough", { name: actor.name, types })];
+		if (phased.sunk) lines.push(t("spycraft.gadgets.sinksIn", { name: actor.name, feet: phased.sunk }));
+		await postReport(actor, { title, reason: hit.reason, lines, rolls: [] });
+	}
+	const landed = phased.hit;
+	if (!landed) return false;
 	const dice = foundryDice();
 	const target = hitTarget(actor);
 	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).

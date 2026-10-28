@@ -6,7 +6,10 @@ import { cardOutcome } from "../rules/check-card.js";
 import { attackDefense } from "../rules/combat.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { damageSaveDc } from "../rules/damage.js";
-import { DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceNumbers, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage } from "../rules/security.js";
+import {
+	DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceNumbers, doorBound, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage,
+	turnsArea
+} from "../rules/security.js";
 import { deviceCatches } from "../rules/covert-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { createRegion, feetBetween, pickPoint, tokenCenter } from "./area.js";
@@ -24,7 +27,8 @@ import { sensorMaskAgainst } from "./gadgets.js";
  * Security devices in play (Table 7.9, p439–441). The GC places a lock,
  * sensor or trap on the map from the GC Toolkit or a ledger row: a Region the
  * GC alone sees covers its target area, and a card whispered to the GC keeps
- * its state and buttons.
+ * its state and buttons. Its Move button (or an agent's own device's owner, from the gear sheet) puts its area
+ * somewhere else, and a lock or contact plate on the door nearest there.
  * - A sensor trips as an agent's token moves into it: automatically (∆∆), on a
  *   failed Reflex save (a tripwire, ΩΩ), or when its Awareness check beats the
  *   character's best opposing skill, Armor Check Penalty included (**). It then
@@ -138,7 +142,7 @@ export async function placeDevice({ key = "", pr = 2, dice = 1, perDie = 0 } = {
 	const point = at ?? (await pickPoint(deviceName(state), 0.5, "charge", "spycraft.security.placeHint"));
 	if (!point) return null;
 	state.point = { x: Math.round(point.x), y: Math.round(point.y) };
-	if (numbers.group === "locks" || ["portal", "lock"].includes(numbers.area.kind)) {
+	if (doorBound(numbers.area)) {
 		const door = nearestDoor(scene, point);
 		if (door) {
 			state.door = door.uuid;
@@ -147,15 +151,118 @@ export async function placeDevice({ key = "", pr = 2, dice = 1, perDie = 0 } = {
 			ui.notifications.info(t("spycraft.security.noDoor"));
 		}
 	}
-	state.region = await createRegion(scene, {
+	state.region = await createDeviceRegion(scene, state, point, owner ? CONST.REGION_VISIBILITY.ALWAYS : CONST.REGION_VISIBILITY.GAMEMASTER);
+	return postCard(null, await renderDevice(state), { mode: "gm", flags: { [FLAG]: state } });
+}
+
+/**
+ * Draw a device's target area as a Region.
+ * @param {Scene} scene
+ * @param {object} state
+ * @param {{x: number, y: number}} point
+ * @param {number} visibility A CONST.REGION_VISIBILITY.
+ * @returns {Promise<string|null>} The Region's uuid.
+ */
+function createDeviceRegion(scene, state, point, visibility) {
+	return createRegion(scene, {
 		name: deviceName(state),
 		color: COLOR,
-		shapes: [deviceShape(scene, point, numbers.area, state.rotation)],
-		visibility: owner ? CONST.REGION_VISIBILITY.ALWAYS : CONST.REGION_VISIBILITY.GAMEMASTER,
+		shapes: [deviceShape(scene, point, numbersOf(state).area, state.rotation)],
+		visibility,
 		displayMeasurements: false,
 		flags: { [SYSTEM_ID]: { securityRegion: true } }
 	});
-	return postCard(null, await renderDevice(state), { mode: "gm", flags: { [FLAG]: state } });
+}
+
+/** A device's statuses that still work: neither disabled, broken nor open. */
+const working = (state) => !["disabled", "broken", "open"].includes(state.status);
+
+/**
+ * Move a placed device's target area elsewhere (M53). The book has no rule for it: moving a device is installing it
+ * again, whose Installation check, time and cost stay the GC's call. Its Region moves, turned the way given; a lock,
+ * contact plate or portal sensor lets go of its door (a lock unlocks it, unless another lock still holds it) and
+ * takes the door nearest its new place, which a working lock locks. GC only.
+ * @param {ChatMessage} message The device's card.
+ * @param {object} where
+ * @param {{x: number, y: number}} where.point In pixels.
+ * @param {number|null} [where.rotation] Degrees, for a cone or a line; the device's own when not given.
+ * @param {string|null} [where.scene] The scene's id; the device's own when not given.
+ * @returns {Promise<object|null>} The device's state now.
+ */
+export async function moveDevice(message, { point, rotation = null, scene: sceneId = null } = {}) {
+	if (!game.user.isGM) return null;
+	const state = deviceState(message);
+	const scene = game.scenes.get(sceneId ?? state?.scene ?? "");
+	if (!state || state.removed || !point || !scene) return null;
+	const numbers = numbersOf(state);
+	const at = { x: Math.round(point.x), y: Math.round(point.y) };
+	const change = { point: at, scene: scene.id, rotation: rotation == null ? state.rotation ?? 0 : Math.trunc(Number(rotation)) || 0 };
+	const region = state.region ? fromUuidSync(state.region) : null;
+	if (region && region.parent === scene) {
+		await region.update({ shapes: [deviceShape(scene, at, numbers.area, change.rotation)] });
+	} else {
+		// Off to another scene: a new Region there, seen as the old one was.
+		const visibility = region?.visibility ?? (state.placedBy ? CONST.REGION_VISIBILITY.ALWAYS : CONST.REGION_VISIBILITY.GAMEMASTER);
+		if (region) await region.delete();
+		change.region = await createDeviceRegion(scene, { ...state, ...change }, at, visibility);
+	}
+	let entry = t("spycraft.security.moved");
+	if (doorBound(numbers.area)) {
+		await releaseDoor(message, state);
+		const door = nearestDoor(scene, at);
+		change.door = door?.uuid ?? null;
+		if (door && numbers.group === "locks" && working(state)) await door.update({ ds: CONST.WALL_DOOR_STATES.LOCKED });
+		entry = t(door ? "spycraft.security.movedDoor" : "spycraft.security.movedNoDoor");
+	}
+	return updateDevice(message, change, entry);
+}
+
+/**
+ * A working lock moving off its door unlocks it, unless another working lock still holds it shut.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function releaseDoor(message, state) {
+	const door = state.door ? fromUuidSync(state.door) : null;
+	if (!door || findDevice(state.key)?.group !== "locks" || !working(state) || door.ds !== CONST.WALL_DOOR_STATES.LOCKED) return;
+	const held = placedDevices(state.scene).some((other) => {
+		const device = deviceState(other);
+		return other.id !== message.id && device.door === state.door && findDevice(device.key)?.group === "locks" && working(device);
+	});
+	if (!held) await door.update({ ds: CONST.WALL_DOOR_STATES.CLOSED });
+}
+
+/**
+ * Let the user pick where a device goes now on the scene they view, and which way a cone or line of squares turns.
+ * @param {object} device
+ * @param {string} device.key The device's key (Table 7.9).
+ * @param {string} device.name Its name as shown.
+ * @param {number} [device.rotation=0] Which way it faces now.
+ * @returns {Promise<{point: {x: number, y: number}, rotation: number, scene: string}|null>} Null if called off.
+ */
+export async function pickDeviceSpot({ key, name, rotation = 0 }) {
+	if (!canvas.ready) return null;
+	const point = await pickPoint(name, 0.5, "charge", "spycraft.security.moveHint");
+	if (!point) return null;
+	let facing = rotation;
+	if (turnsArea(deviceNumbers(key, 1)?.area)) {
+		const turned = await askNumber({
+			title: t("spycraft.security.moveTitle", { device: name }), label: t("spycraft.security.rotation"), hint: t("spycraft.security.rotationHint"), value: facing
+		});
+		if (turned !== null) facing = turned;
+	}
+	return { point, rotation: facing, scene: canvas.scene.id };
+}
+
+/**
+ * The device card's Move: the GC picks the spot, and the device moves there.
+ * @param {ChatMessage} message
+ * @returns {Promise<object|null>}
+ */
+async function pickMove(message) {
+	const state = deviceState(message);
+	const spot = state ? await pickDeviceSpot({ key: state.key, name: deviceName(state), rotation: state.rotation ?? 0 }) : null;
+	return spot ? moveDevice(message, spot) : null;
 }
 
 /**
@@ -709,6 +816,7 @@ function activateDevice(message, html) {
 	if (active && group !== "locks") add("disable", "fa-solid fa-scissors");
 	if (!active || state.status === "triggered") add("rearm", "fa-solid fa-rotate-left");
 	if (state.point) add("show", "fa-solid fa-location-crosshairs");
+	if (state.point) add("move", "fa-solid fa-arrows-up-down-left-right");
 	add("remove", "fa-solid fa-trash");
 	appendControls(html, controls, "securityAction", async (button) => {
 		const current = game.messages.get(message.id) ?? message;
@@ -732,6 +840,7 @@ function activateDevice(message, html) {
 				return watcher === null ? null : updateDevice(current, { watcher: watcher || null });
 			}
 			case "show": return panToPoint(now.scene, now.point);
+			case "move": return pickMove(current);
 			case "remove": {
 				await regionFor(now, "remove");
 				return updateDevice(current, { removed: true }, t("spycraft.security.removed"));

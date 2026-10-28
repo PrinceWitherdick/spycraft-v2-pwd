@@ -11,8 +11,9 @@ import { GM_TOOLKIT_IMAGE } from "../module/actions/gm-toolkit.js";
 import { REQUEST_MACRO_COMMAND, REQUEST_MACRO_IMAGE, TOOLKIT_MACRO_COMMAND } from "../module/actions/toolkit-macro.js";
 import { NEW_AGENT_IMAGE, NEW_AGENT_MACRO_COMMAND } from "../module/apps/new-agent-macro.js";
 import { IMPORT_MACRO_COMMAND, IMPORT_MACRO_IMG } from "../module/importer/macro.js";
-import { ARMOR_SLOTS, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
+import { ARMOR_SLOTS, ATTRIBUTES, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
 import { CHECKS } from "../module/rules/checks-table.js";
+import { ARCHETYPES } from "../module/archetypes/index.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
@@ -23,11 +24,11 @@ import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
 import { STRATEGIES, findStrategy } from "../module/rules/conflict-strategies.js";
 import { CONFLICT_KEYS } from "../module/rules/conflicts.js";
-import { sourcePage } from "../module/rules/book-text.js";
+import { EXPECTED_PAGES, sourcePage } from "../module/rules/book-text.js";
 import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisites.js";
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { VEHICLE_UPGRADE_EFFECTS } from "../module/rules/vehicle-upgrades.js";
-import { SYSTEM_PATH } from "../module/system-id.js";
+import { SYSTEM_ID, SYSTEM_PATH } from "../module/system-id.js";
 import { TEST_MACROS, TEST_MACRO_IMG } from "../module/test-macros.js";
 import { ROOT, readPack, systemFile } from "../scripts/files.js";
 import { PLACEHOLDER_CLASS_ICONS } from "../scripts/parse/documents.js";
@@ -61,7 +62,7 @@ describe("compendium sources", () => {
 		expect(new Set(ids).size).toBe(ids.length);
 		for (const doc of documents[name]) {
 			expect(doc._id).toMatch(/^[A-Za-z0-9]{16}$/);
-			expect(doc._key).toMatch(new RegExp(`^!(items|folders|actors|macros)!${doc._id}$`));
+			expect(doc._key).toMatch(new RegExp(`^!(items|folders|actors|macros|journal)!${doc._id}$`));
 		}
 	});
 
@@ -443,6 +444,62 @@ describe("sample Agencies (p396–397)", () => {
 	});
 });
 
+describe("premade agents (scripts/premades.js)", () => {
+	const agents = documents.agents.filter((doc) => doc._key.startsWith("!actors!"));
+	const lang = JSON.parse(readFileSync(join(ROOT, "languages/en.json"), "utf8"));
+	const archetypeOf = (doc) => ARCHETYPES.find(({ key }) => key === doc.flags?.[SYSTEM_ID]?.archetype);
+	const itemIds = new Map(Object.entries(documents).map(([pack, docs]) => [pack, new Set(docs.map((doc) => doc._id))]));
+
+	it("hold one agent for each archetype", () => {
+		expect(agents.map((doc) => doc.flags[SYSTEM_ID].archetype).sort()).toEqual(ARCHETYPES.map(({ key }) => key).sort());
+		for (const doc of agents) expect(doc.type, doc.name).toBe("agent");
+	});
+
+	it("are built at Level 1 by their archetype's plan", () => {
+		for (const doc of agents) {
+			const archetype = archetypeOf(doc);
+			const named = (type) => doc.items.filter((item) => item.type === type).map((item) => item.name);
+			expect(doc.system.advancement, doc.name).toHaveLength(1);
+			expect(doc.items.find((item) => item._id === doc.system.advancement[0].class)?.name, doc.name).toBe(archetype.classes[0]);
+			expect(named("class"), doc.name).toEqual([archetype.classes[0]]);
+			expect(named("talent"), doc.name).toEqual([archetype.talent]);
+			expect(named("specialty"), doc.name).toEqual([archetype.specialty]);
+			expect(named("feat").length, doc.name).toBeGreaterThan(0);
+			for (const key of ATTRIBUTES) expect(doc.system.attributes[key].base, `${doc.name} ${key}`).toBe(archetype.attributes[key]);
+			expect(doc.items.some((item) => item.system.pick?.source === "possession"), `${doc.name} Possessions`).toBe(true);
+			expect(doc.system.proficiencies.length, `${doc.name} proficiencies`).toBeGreaterThan(0);
+		}
+	});
+
+	it("embed items under their own keys, naming the compendium entries they came from", () => {
+		for (const doc of agents) {
+			const ids = new Set(doc.items.map((item) => item._id));
+			expect(ids.size, doc.name).toBe(doc.items.length);
+			for (const item of doc.items) {
+				expect(item._key, `${doc.name}: ${item.name}`).toBe(`!actors.items!${doc._id}.${item._id}`);
+				const source = item._stats?.compendiumSource;
+				// Contacts and subplots are made on the agent; everything else comes from a pack.
+				if (["contact", "subplot"].includes(item.type)) continue;
+				const [, pack, id] = String(source).match(/^Compendium\.[\w-]+\.(\w+)\.Item\.(\w+)$/) ?? [];
+				expect(itemIds.get(pack)?.has(id), `${doc.name}: ${item.name} from ${source}`).toBe(true);
+			}
+			for (const id of [doc.system.gear.primaryWeapon, doc.system.gear.secondaryWeapon].filter(Boolean)) expect(ids.has(id), `${doc.name} weapon box`).toBe(true);
+		}
+	});
+
+	it("have names and code names of their own, not the characters that inspired them (docs/LEGAL.md)", () => {
+		const inspirations = Object.values(lang.spycraft.archetypes).map((entry) => entry?.inspiredBy).filter(Boolean).join(" ").toLowerCase();
+		const names = agents.flatMap((doc) => [doc.name, doc.system.details.codeName]);
+		expect(new Set(names).size).toBe(names.length);
+		for (const doc of agents) {
+			expect(doc.system.details.codeName, doc.name).toBeTruthy();
+			for (const word of `${doc.name} ${doc.system.details.codeName}`.split(/\s+/)) {
+				expect(inspirations, `${doc.name}: ${word}`).not.toMatch(new RegExp(`\\b${word.toLowerCase()}\\b`));
+			}
+		}
+	});
+});
+
 describe("macros", () => {
 	const lang = JSON.parse(readFileSync(join(ROOT, "languages/en.json"), "utf8"));
 	const text = (key) => key.split(".").reduce((value, part) => value?.[part], lang);
@@ -504,6 +561,68 @@ describe("Dramatic Conflict Strategies", () => {
 		const setUps = strategies().filter((doc) => doc.system.key === "setUp");
 		expect(setUps.length).toBe(STRATEGIES.filter((row) => row.key === "setUp").length);
 		expect(new Set(setUps.map((doc) => doc.system.conflict)).size).toBe(setUps.length);
+	});
+});
+
+describe("guides (the journal pack)", () => {
+	const entries = () => documents.journal.filter((doc) => doc._key.startsWith("!journal!"));
+	const pages = () => entries().flatMap((entry) => entry.pages.map((page) => ({ entry, page })));
+	/** A page's words, with the markup dropped. */
+	const words = (html) => html.replace(/<[^>]+>/g, " ");
+	/** The elements whose tags must open and close in step. */
+	const PAIRED = ["p", "h2", "h3", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "em"];
+
+	it("hold the player's guide, the GC's guide and the rules quick reference, each with several pages", () => {
+		expect(entries().map((entry) => entry.name).sort()).toEqual(["GC's Guide", "Player's Guide", "Rules Quick Reference"]);
+		for (const entry of entries()) expect(entry.pages.length, entry.name).toBeGreaterThanOrEqual(3);
+	});
+
+	it("key each page under its entry, as HTML text pages in order", () => {
+		const ids = pages().map(({ page }) => page._id);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (const { entry, page } of pages()) {
+			expect(page._id).toMatch(/^[A-Za-z0-9]{16}$/);
+			expect(page._key).toBe(`!journal.pages!${entry._id}.${page._id}`);
+			expect(page, `${entry.name}: ${page.name}`).toMatchObject({ type: "text", text: { format: 1 } });
+			expect(page.name.trim(), entry.name).not.toBe("");
+			expect(words(page.text.content).trim(), `${entry.name}: ${page.name}`).not.toBe("");
+		}
+		for (const entry of entries()) {
+			const sorts = entry.pages.map((page) => page.sort);
+			expect(sorts, entry.name).toEqual([...sorts].sort((a, b) => a - b));
+		}
+	});
+
+	it("close every tag they open", () => {
+		for (const { entry, page } of pages()) {
+			for (const tag of PAIRED) {
+				const opened = page.text.content.match(new RegExp(`<${tag}[ >]`, "g"))?.length ?? 0;
+				const closed = page.text.content.match(new RegExp(`</${tag}>`, "g"))?.length ?? 0;
+				expect(closed, `${entry.name}: ${page.name} <${tag}>`).toBe(opened);
+			}
+		}
+	});
+
+	it("say GC, never GM, and hold no unlocalized text or product names", () => {
+		for (const { entry, page } of pages()) {
+			for (const text of [page.name, words(page.text.content)]) {
+				expect(text, `${entry.name}: ${page.name}`).not.toMatch(/\bGMs?\b/);
+				// Localization keys, Handlebars and format placeholders, and what a failed lookup prints.
+				expect(text, `${entry.name}: ${page.name}`).not.toMatch(/\bspycraft\.\w|\{\{|\{\w+\}|\bundefined\b|\bNaN\b|\[object Object\]/);
+				expect(text, `${entry.name}: ${page.name}`).not.toMatch(/\b(Spycraft|AEG|Alderac|Crafty Games)\b/i);
+			}
+		}
+	});
+
+	it("cite only pages the book has", () => {
+		for (const { entry, page } of pages()) {
+			for (const [, first, last] of words(page.text.content).matchAll(/\bp(\d+)(?:–(\d+))?\b/g)) {
+				for (const cited of [first, last].filter(Boolean).map(Number)) {
+					expect(cited, `${entry.name}: ${page.name}`).toBeGreaterThan(0);
+					expect(cited, `${entry.name}: ${page.name}`).toBeLessThanOrEqual(EXPECTED_PAGES);
+				}
+			}
+		}
 	});
 });
 
@@ -613,8 +732,11 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 		// Vehicle upgrades, and Mechanisms a vehicle houses (a hidden turret), change their vehicle (p283, p298–299).
 		const vehicleish = (doc) => (doc.type === "upgrade" && doc.system.target === "vehicle") || doc.type === "mechanism";
 		const vehicleRule = (rule) => VEHICLE_UPGRADE_EFFECTS.includes(rule.key) || rule.key === "gainQualities";
+		// Armor upgrades may change their armor's weight (Weight reduction, p287).
+		const weightRule = (doc, rule) => doc.type === "upgrade" && doc.system.target === "armor" && ["weightScale", "weightRoundUp"].includes(rule.key);
 		const misplaced = withRules.filter((doc) => !weaponish(doc))
-			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined || (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)))))
+			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined
+				|| (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)) && !weightRule(doc, rule))))
 			.map((doc) => doc.name);
 		expect(misplaced).toEqual([]);
 	});

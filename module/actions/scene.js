@@ -40,6 +40,12 @@ export function onClockTick(listener) {
 }
 
 /**
+ * Wait for the clock ticks already begun on this client to finish (the active GC's; elsewhere nothing is waiting).
+ * @returns {Promise<void>}
+ */
+export const clockSettled = () => clockTick;
+
+/**
  * One clock tick: every listener in turn, sharing one sweep of the actors in play.
  * @param {number} elapsed The seconds the clock moved.
  */

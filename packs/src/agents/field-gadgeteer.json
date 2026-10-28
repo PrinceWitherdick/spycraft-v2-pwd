@@ -1,0 +1,2271 @@
+{
+	"name": "Desmond Okoye",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Spanner",
+			"gender": "Male",
+			"age": "33",
+			"height": "5 ft. 10 in.",
+			"weight": "165 lb.",
+			"eyes": "Dark brown",
+			"hair": "Black",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 10,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 13,
+				"bonus": 0
+			},
+			"int": {
+				"base": 15,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 11,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "d8c12d0de4476d50",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Northern America",
+					"Central America"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Personal Watercraft",
+					"Personal Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Field agent",
+					"Bomb disposal technician"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"science": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Chemistry",
+					"Engineering",
+					"Fabrication"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"unarmed",
+			"hurled"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Ice hockey",
+			"Tinkering"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 2,
+			"possessions": 2,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Swiss army knife",
+				"Duct tape",
+				"Paper clips",
+				"Chewing gum",
+				"Matches",
+				"Flashlight",
+				"Rope",
+				"Rubber bands",
+				"Pocket mirror",
+				"Wristwatch",
+				"Wallet",
+				"Keys",
+				"Notebook"
+			],
+			"missionItems": [],
+			"primaryWeapon": "",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "781ef3f297cc860d",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/scientist.svg",
+	"prototypeToken": {
+		"name": "Desmond Okoye",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/scientist.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Clever",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Intelligence, –2 Constitution.</li><li>+1 bonus on skill checks that decide surprise, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus on Reflex saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p20",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "con",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "bonus",
+						"key": "surprise",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "reflex",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1d45b037e02bf2dc",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.1d45b037e02bf2dc",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.533e3a3cb02d5e9f"
+			}
+		},
+		{
+			"name": "Tradesman",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Gear feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain the Science (Fabrication) skill focus.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 insight bonus on Mechanics and Profession checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p28",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Gear feat",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "focus",
+						"key": "science",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "contact",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "mechanics",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "profession",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f1d2d04b0116233f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.f1d2d04b0116233f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.5ffc38a6f7ae7506"
+			}
+		},
+		{
+			"name": "Scientist",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/scientist.svg",
+			"system": {
+				"description": "<p>The team's field intellect, who brings current research and broad expertise to bear on almost any problem. Intelligence is the key attribute, with Wisdom a close second.</p>",
+				"source": "Spycraft 2.0 Rulebook p43",
+				"tier": "base",
+				"abbreviation": "Sci",
+				"vitalityDie": 8,
+				"skillPoints": 8,
+				"proficiencies": 2,
+				"classSkills": [
+					"analysis",
+					"bureaucracy",
+					"computers",
+					"cultures",
+					"drive",
+					"electronics",
+					"falsify",
+					"mechanics",
+					"medicine",
+					"notice",
+					"profession",
+					"resolve",
+					"science",
+					"search",
+					"tactics"
+				],
+				"coreAbility": "Professor",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 0,
+						"reflex": 0,
+						"will": 2,
+						"defense": 2,
+						"initiative": 0,
+						"wealth": 2,
+						"gear": "1G, 1E",
+						"abilities": "Intense study, professor"
+					},
+					{
+						"bab": 1,
+						"fortitude": 0,
+						"reflex": 0,
+						"will": 3,
+						"defense": 3,
+						"initiative": 0,
+						"wealth": 3,
+						"gear": "2G, 1E",
+						"abilities": "Ph.D. (1 skill)"
+					},
+					{
+						"bab": 1,
+						"fortitude": 1,
+						"reflex": 1,
+						"will": 3,
+						"defense": 3,
+						"initiative": 1,
+						"wealth": 3,
+						"gear": "2G, 1E",
+						"abilities": "Bright idea 2/session"
+					},
+					{
+						"bab": 2,
+						"fortitude": 1,
+						"reflex": 1,
+						"will": 4,
+						"defense": 4,
+						"initiative": 1,
+						"wealth": 4,
+						"gear": "2G, 1E, 1S",
+						"abilities": "Intense study"
+					},
+					{
+						"bab": 2,
+						"fortitude": 1,
+						"reflex": 1,
+						"will": 4,
+						"defense": 5,
+						"initiative": 1,
+						"wealth": 4,
+						"gear": "2G, 2E, 1S",
+						"abilities": "Research project"
+					},
+					{
+						"bab": 3,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 5,
+						"defense": 6,
+						"initiative": 2,
+						"wealth": 5,
+						"gear": "3G, 2E, 1S",
+						"abilities": "Brilliant +1"
+					},
+					{
+						"bab": 3,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 5,
+						"defense": 6,
+						"initiative": 2,
+						"wealth": 5,
+						"gear": "3G, 2E, 1S",
+						"abilities": "Bright idea 4/session"
+					},
+					{
+						"bab": 4,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 6,
+						"defense": 7,
+						"initiative": 2,
+						"wealth": 6,
+						"gear": "3G, 2E, 1S, 1R",
+						"abilities": "Intense study"
+					},
+					{
+						"bab": 4,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 6,
+						"defense": 8,
+						"initiative": 3,
+						"wealth": 6,
+						"gear": "3G, 2E, 2S, 1R",
+						"abilities": "Brilliant +2, research project"
+					},
+					{
+						"bab": 5,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 7,
+						"defense": 9,
+						"initiative": 3,
+						"wealth": 7,
+						"gear": "3G, 3E, 2S, 1R",
+						"abilities": "Know it all 1/mission"
+					},
+					{
+						"bab": 5,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 7,
+						"defense": 9,
+						"initiative": 3,
+						"wealth": 7,
+						"gear": "3G, 3E, 2S, 1R",
+						"abilities": "Bright idea 6/session, Ph.D. (2 skills)"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 8,
+						"defense": 10,
+						"initiative": 4,
+						"wealth": 8,
+						"gear": "4G, 3E, 2S, 1R",
+						"abilities": "Brilliant +3, intense study"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 8,
+						"defense": 11,
+						"initiative": 4,
+						"wealth": 8,
+						"gear": "4G, 3E, 2S, 1R, 1V",
+						"abilities": "Research project"
+					},
+					{
+						"bab": 7,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 9,
+						"defense": 12,
+						"initiative": 4,
+						"wealth": 9,
+						"gear": "4G, 3E, 2S, 2R, 1V",
+						"abilities": "10-second solution 1/session"
+					},
+					{
+						"bab": 7,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 9,
+						"defense": 12,
+						"initiative": 5,
+						"wealth": 9,
+						"gear": "4G, 3E, 2S, 2R, 1V",
+						"abilities": "Bright idea 8/session, brilliant +4"
+					},
+					{
+						"bab": 8,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 10,
+						"defense": 13,
+						"initiative": 5,
+						"wealth": 10,
+						"gear": "4G, 3E, 3S, 2R, 1V",
+						"abilities": "Intense study"
+					},
+					{
+						"bab": 8,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 10,
+						"defense": 14,
+						"initiative": 5,
+						"wealth": 10,
+						"gear": "4G, 4E, 3S, 2R, 1V",
+						"abilities": "Research project"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 11,
+						"defense": 15,
+						"initiative": 6,
+						"wealth": 11,
+						"gear": "5G, 4E, 3S, 2R, 1V",
+						"abilities": "Brilliant +5"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 11,
+						"defense": 15,
+						"initiative": 6,
+						"wealth": 11,
+						"gear": "5G, 4E, 3S, 2R, 1V",
+						"abilities": "Bright idea 10/session, Ph.D. (3 skills)"
+					},
+					{
+						"bab": 10,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 12,
+						"defense": 16,
+						"initiative": 6,
+						"wealth": 12,
+						"gear": "5G, 4E, 3S, 2R, 2V",
+						"abilities": "Intense study, know it all 2/mission"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Intense Study",
+						"description": "<p>You gain 1 extra Basic Skill or Advanced Skill feat at each of Levels 1, 4, 8, 12, 16 and 20. You must meet the feat's prerequisites, but your career level counts as up to 2 higher when checking them.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Each is a Basic or Advanced Skill feat; your career level counts up to 2 higher for its prerequisites."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Professor",
+						"description": "<p>At the start of each session, select Basic Skill feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate may use the selected feats as temporary feats.</p>",
+						"rules": [
+							{
+								"id": "lend",
+								"kind": "action",
+								"key": "professor",
+								"label": "Lend feats",
+								"text": "Lend Basic Skill feats you hold, up to your starting action dice, to every teammate as temporary feats for the session",
+								"uses": {
+									"per": "session",
+									"max": 1
+								},
+								"max": "@startingDice",
+								"lend": {
+									"tree": "basicSkill"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Ph.D.",
+						"description": "<p>At Levels 2, 11 and 19, pick 1 Scientist class skill. Your maximum rank in it becomes your career level + 8. Feats and other abilities can't raise this cap any further, though it still rises with your career level. You also gain a synergy bonus with Knowledge checks related to the skill, equal to half your ranks in it (rounded down).</p>",
+						"grants": [
+							{
+								"type": "maxRank",
+								"key": "acrobatics",
+								"value": 5,
+								"option": "acrobatics",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "analysis",
+								"value": 5,
+								"option": "analysis",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "athletics",
+								"value": 5,
+								"option": "athletics",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "blend",
+								"value": 5,
+								"option": "blend",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "bluff",
+								"value": 5,
+								"option": "bluff",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "bureaucracy",
+								"value": 5,
+								"option": "bureaucracy",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "computers",
+								"value": 5,
+								"option": "computers",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "cultures",
+								"value": 5,
+								"option": "cultures",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "drive",
+								"value": 5,
+								"option": "drive",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "electronics",
+								"value": 5,
+								"option": "electronics",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "falsify",
+								"value": 5,
+								"option": "falsify",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "impress",
+								"value": 5,
+								"option": "impress",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "intimidate",
+								"value": 5,
+								"option": "intimidate",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "investigation",
+								"value": 5,
+								"option": "investigation",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "manipulate",
+								"value": 5,
+								"option": "manipulate",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "mechanics",
+								"value": 5,
+								"option": "mechanics",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "medicine",
+								"value": 5,
+								"option": "medicine",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "networking",
+								"value": 5,
+								"option": "networking",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "notice",
+								"value": 5,
+								"option": "notice",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "profession",
+								"value": 5,
+								"option": "profession",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "resolve",
+								"value": 5,
+								"option": "resolve",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "science",
+								"value": 5,
+								"option": "science",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "search",
+								"value": 5,
+								"option": "search",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "security",
+								"value": 5,
+								"option": "security",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "senseMotive",
+								"value": 5,
+								"option": "senseMotive",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "sleightOfHand",
+								"value": 5,
+								"option": "sleightOfHand",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "sneak",
+								"value": 5,
+								"option": "sneak",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "streetwise",
+								"value": 5,
+								"option": "streetwise",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "survival",
+								"value": 5,
+								"option": "survival",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							},
+							{
+								"type": "maxRank",
+								"key": "tactics",
+								"value": 5,
+								"option": "tactics",
+								"choice": "",
+								"levels": "",
+								"text": "",
+								"formula": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [
+							{
+								"id": "knowledge",
+								"kind": "modifier",
+								"roll": "knowledge",
+								"type": "synergy",
+								"value": "floor(@ranks.@option / 2)",
+								"eachOption": true,
+								"when": {
+									"topic": "@option"
+								},
+								"text": "About one of your Ph.D. skills"
+							}
+						],
+						"options": [
+							{
+								"key": "acrobatics",
+								"label": "Acrobatics"
+							},
+							{
+								"key": "analysis",
+								"label": "Analysis"
+							},
+							{
+								"key": "athletics",
+								"label": "Athletics"
+							},
+							{
+								"key": "blend",
+								"label": "Blend"
+							},
+							{
+								"key": "bluff",
+								"label": "Bluff"
+							},
+							{
+								"key": "bureaucracy",
+								"label": "Bureaucracy"
+							},
+							{
+								"key": "computers",
+								"label": "Computers"
+							},
+							{
+								"key": "cultures",
+								"label": "Cultures"
+							},
+							{
+								"key": "drive",
+								"label": "Drive"
+							},
+							{
+								"key": "electronics",
+								"label": "Electronics"
+							},
+							{
+								"key": "falsify",
+								"label": "Falsify"
+							},
+							{
+								"key": "impress",
+								"label": "Impress"
+							},
+							{
+								"key": "intimidate",
+								"label": "Intimidate"
+							},
+							{
+								"key": "investigation",
+								"label": "Investigation"
+							},
+							{
+								"key": "manipulate",
+								"label": "Manipulate"
+							},
+							{
+								"key": "mechanics",
+								"label": "Mechanics"
+							},
+							{
+								"key": "medicine",
+								"label": "Medicine"
+							},
+							{
+								"key": "networking",
+								"label": "Networking"
+							},
+							{
+								"key": "notice",
+								"label": "Notice"
+							},
+							{
+								"key": "profession",
+								"label": "Profession"
+							},
+							{
+								"key": "resolve",
+								"label": "Resolve"
+							},
+							{
+								"key": "science",
+								"label": "Science"
+							},
+							{
+								"key": "search",
+								"label": "Search"
+							},
+							{
+								"key": "security",
+								"label": "Security"
+							},
+							{
+								"key": "senseMotive",
+								"label": "Sense Motive"
+							},
+							{
+								"key": "sleightOfHand",
+								"label": "Sleight of Hand"
+							},
+							{
+								"key": "sneak",
+								"label": "Sneak"
+							},
+							{
+								"key": "streetwise",
+								"label": "Streetwise"
+							},
+							{
+								"key": "survival",
+								"label": "Survival"
+							},
+							{
+								"key": "tactics",
+								"label": "Tactics"
+							}
+						],
+						"slots": "cell"
+					},
+					{
+						"name": "Bright Idea",
+						"description": "<p>At Level 3, twice per session, you may roll an Intelligence- or Wisdom-based skill check twice and use whichever result you prefer. You gain 2 more uses per session at each of Levels 7, 11, 15 and 19 (10 per session at Level 19).</p>",
+						"rules": [
+							{
+								"id": "brightIdea",
+								"kind": "action",
+								"key": "brightIdea",
+								"text": "Roll an Int- or Wis-based skill check twice and keep either",
+								"label": "Roll twice",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Research Project",
+						"description": "<p>At Levels 5, 9, 13 and 17, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Elbow Grease:</strong> Electronics and Mechanics checks you make to repair an item get a +4 gear bonus.</li><li><strong>Electronics Familiarity:</strong> All your Electronics checks get a +1 bonus.</li><li><strong>Faculty (city):</strong> A number of academic assistants equal to your starting action dice can be called in once per mission, each a Tier II academic NPC. At the GC's discretion they help with any non-combat task they're skilled and equipped for until the end of the next scene; the whole group departs together the moment any member suffers a critical injury or fails a Damage save or Morale check. When one of them makes a skill check that needs a kit, he's assumed to have 1 suitable grade I kit.</li><li><strong>Improvisation:</strong> As a full action, you can make any 1 Common Item out of whatever is at hand, with no Gear check. You may do this as many times per mission as your starting action dice.</li><li><strong>No Worries:</strong> When you make a skill check using Electronic gear, your error range drops by 2 (minimum 0).</li><li><strong>Professional Recognition:</strong> Any NPC who has 8 or more ranks in Science and a focus matching one of your Science focuses has his disposition toward you improved by 1 grade automatically.</li><li><strong>Schmooze:</strong> You gain 1 new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Scientist class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "elbowGrease",
+								"kind": "modifier",
+								"roll": "skill",
+								"type": "gear",
+								"value": 4,
+								"when": {
+									"check": [
+										"electronics.repair",
+										"mechanics.repair"
+									]
+								},
+								"option": "elbowGrease"
+							},
+							{
+								"id": "electronicsFamiliarity",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 1,
+								"when": {
+									"skill": "electronics"
+								},
+								"option": "electronicsFamiliarity"
+							},
+							{
+								"id": "faculty",
+								"kind": "note",
+								"text": "Faculty (city): once a mission, academic assistants (Tier II) equal to your starting action dice, until the next scene ends.",
+								"option": "faculty"
+							},
+							{
+								"id": "improvisation",
+								"kind": "action",
+								"key": "improvisation",
+								"text": "Cobble a Common Item from what's at hand (a full action)",
+								"label": "Cobble an item",
+								"time": "full",
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"option": "improvisation"
+							},
+							{
+								"id": "noWorries",
+								"kind": "modifier",
+								"roll": "skill",
+								"field": "error",
+								"value": -2,
+								"when": {
+									"ask": true
+								},
+								"text": "Using Electronic gear",
+								"option": "noWorries"
+							},
+							{
+								"id": "professionalRecognition",
+								"kind": "note",
+								"text": "Professional Recognition: NPCs with 8+ ranks in the field and a matching focus start a grade friendlier.",
+								"option": "professionalRecognition"
+							},
+							{
+								"id": "schmooze",
+								"kind": "note",
+								"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+								"option": "schmooze"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							}
+						],
+						"options": [
+							{
+								"key": "elbowGrease",
+								"label": "Elbow Grease"
+							},
+							{
+								"key": "electronicsFamiliarity",
+								"label": "Electronics Familiarity"
+							},
+							{
+								"key": "faculty",
+								"label": "Faculty"
+							},
+							{
+								"key": "improvisation",
+								"label": "Improvisation"
+							},
+							{
+								"key": "noWorries",
+								"label": "No Worries"
+							},
+							{
+								"key": "professionalRecognition",
+								"label": "Professional Recognition"
+							},
+							{
+								"key": "schmooze",
+								"label": "Schmooze"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Brilliant",
+						"description": "<p>Your Intelligence increases by 1 at each of Levels 6, 9, 12, 15 and 18.</p>",
+						"grants": [
+							{
+								"type": "attribute",
+								"key": "int",
+								"formula": "@cell.bonus",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Know It All",
+						"description": "<p>Starting at Level 10, you may pick any 2 Advanced Skill feats once per mission as a free action, and you have them as temporary feats until the mission ends. From Level 20, you can do this twice per mission.</p>",
+						"rules": [
+							{
+								"id": "knowItAll",
+								"kind": "action",
+								"key": "knowItAll",
+								"text": "Gain 2 Advanced Skill feats as temporary feats until the mission ends",
+								"label": "Gain 2 skill feats",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "10-Second Solution",
+						"description": "<p>At Level 14, once per session, you may declare before rolling that 1 Intelligence-based skill check is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it. The check also takes half the usual time (rounded down, minimum 1 full action). You can't use this on a check made as part of a Complex Task or Dramatic Conflict.</p>",
+						"rules": [
+							{
+								"id": "twenty",
+								"kind": "effect",
+								"key": "autoNatural20",
+								"value": true,
+								"when": {
+									"attribute": "int"
+								},
+								"uses": {
+									"per": "session",
+									"max": 1
+								},
+								"text": "10-Second Solution: an automatic natural 20 (not in a Complex Task or Conflict)"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "The check takes half the time."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 5,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "d8c12d0de4476d50",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.d8c12d0de4476d50",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.a9bd7595f8435d04"
+			}
+		},
+		{
+			"_id": "7708f0921612ebe4",
+			"type": "contact",
+			"name": "Old school friend in the fire service",
+			"system": {
+				"gainedFrom": "origin",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!781ef3f297cc860d.7708f0921612ebe4"
+		},
+		{
+			"_id": "2c3b084878b55dce",
+			"type": "contact",
+			"name": "Grandfather who taught you everything",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!781ef3f297cc860d.2c3b084878b55dce"
+		},
+		{
+			"name": "Clean and Polished",
+			"type": "feat",
+			"img": "icons/svg/item-bag.svg",
+			"system": {
+				"description": "<p>Opponents must spend 1 more action die than normal to activate an error involving one of your Possessions (personal gear). A Possession that spends more than 24 hours away from your person loses this benefit until you spend 1 hour cleaning and adjusting it.</p>",
+				"source": "Spycraft 2.0 Rulebook p199",
+				"tree": "gear",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "errorCost",
+						"kind": "effect",
+						"key": "errorCost",
+						"value": 1,
+						"when": {
+							"ask": true
+						},
+						"text": "Made with one of your Possessions: its error costs 1 more die"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "On an attack with one of your Possessions, its error costs 1 more die too. A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "gear",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1c45ab66af80f839",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.1c45ab66af80f839",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.c9e55de25d4623a8"
+			}
+		},
+		{
+			"name": "Techie",
+			"type": "feat",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
+			"system": {
+				"description": "<p>Your skill checks and Knowledge checks with Computers and Electronics gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
+				"prerequisites": "",
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "computers",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "electronics",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "computers",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "electronics",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"computers",
+								"electronics"
+							]
+						},
+						"text": "A Knowledge check about Computers or Electronics"
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "21c2f7c6db746637",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.21c2f7c6db746637",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.e002b19a88717ef0"
+			}
+		},
+		{
+			"name": "Duct Tape and Bubblegum",
+			"type": "feat",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>While you're piloting or riding in a vehicle, it gains a bonus with Damage saves equal to half your Mechanics ranks (rounded up). A vehicle can benefit from only 1 Duct Tape and Bubblegum feat at a time.</p>",
+				"source": "Spycraft 2.0 Rulebook p194",
+				"tree": "chase",
+				"prerequisites": "Mechanics 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "save",
+						"kind": "effect",
+						"key": "aboardSave",
+						"value": "ceil(@ranks.mechanics / 2)"
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "91e5bfc63b15919c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.91e5bfc63b15919c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.ba5119c5b95b00d2"
+			}
+		},
+		{
+			"name": "Mechanics Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 100 lbs.</strong> Includes Mechanics Kit I, plus a diagnostic machine, a timing light, power tools, shop lights, a hot glue gun, an air blower, a crowbar, a snake light and a paint sprayer.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 2,
+				"weight": 100,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Mechanics Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "164dcad5aeb30313",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.164dcad5aeb30313",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.6651048ca9acd717"
+			}
+		},
+		{
+			"name": "Chemistry Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 30 lbs.</strong> Basic lab gear: a microscope, scales and balances, glassware and dishes, an alcohol lamp, a multimeter and thermometer, and legal chemical samples.</p>",
+				"source": "Spycraft 2.0 Rulebook p215",
+				"caliber": 1,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Chemistry Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f7284a92c03b56d7",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.f7284a92c03b56d7",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.6749517c926864d7"
+			}
+		},
+		{
+			"name": "Electronics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Electronics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "76b7d2a3ce9f0993",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.76b7d2a3ce9f0993",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.1031769955212037"
+			}
+		},
+		{
+			"name": "Climbing Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 15,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Climbing Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "073eef3d0344d9ef",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.073eef3d0344d9ef",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+			}
+		},
+		{
+			"name": "Jeep",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1940s",
+				"streetValue": "$20,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "4/4",
+				"mph": "60/100",
+				"defenseSave": "9/+7",
+				"upgrades": 2,
+				"cargo": "800 lbs.",
+				"rangeFuel": "5/G",
+				"qualities": "DEP, OPN (1/2 cover), ORD",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "92278ed0a9ee642c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!781ef3f297cc860d.92278ed0a9ee642c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.e47c71e4e2371408"
+			}
+		},
+		{
+			"name": "Mechanics Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 30 lbs.</strong> A toolbox of hand tools, a car jack, gauges and markers, tape, glue and wire, lubricants and cleaners, gaskets, tubing and clamps, a tap and die set, safety gear, a tarp, and a jerry can with 1 hour's fuel.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "E",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Mechanics Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "c69d645f93e30b35",
+			"sort": 0,
+			"_key": "!actors.items!781ef3f297cc860d.c69d645f93e30b35",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
+			}
+		},
+		{
+			"name": "Chemistry Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 30 lbs.</strong> Basic lab gear: a microscope, scales and balances, glassware and dishes, an alcohol lamp, a multimeter and thermometer, and legal chemical samples.</p>",
+				"source": "Spycraft 2.0 Rulebook p215",
+				"caliber": 1,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Chemistry Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "691ec7acaa274982",
+			"sort": 0,
+			"_key": "!actors.items!781ef3f297cc860d.691ec7acaa274982",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.6749517c926864d7"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "fieldGadgeteer"
+		}
+	},
+	"_key": "!actors!781ef3f297cc860d"
+}

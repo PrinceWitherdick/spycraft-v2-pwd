@@ -1012,7 +1012,7 @@
         "returnedLine": "The GC sent this build back:",
         "returnedCard": "The GC sent {name} back to be changed.",
         "approvedCard": "The GC approved {name}.",
-        "approvedLevelsCard": "The GC approved {name}. Gain each level up to Career Level {level} with Level up on the Career tab.",
+        "approvedLevelsCard": "The GC approved {name}. Gain each level up to Career Level {level} with Level up on the agent sheet.",
         "withdraw": "Withdraw",
         "withdrawHint": "Take the build back from the GC to change it, then send it again.",
         "sendBack": "Send back",
@@ -1098,7 +1098,11 @@
       "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
       "restrictedOptions": "{count} mission items aren't on the GC's restricted list (Table 7.8).",
       "upgradeQuality": "{upgrade} needs a weapon with the {qualities} quality, which {weapon} hasn't got (Table 4.60).",
-      "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}."
+      "drained": "Drained of {levels} Career Level(s): the agent counts as Level {level} until a mission's end recovers them (p343). Feats forfeit with them: {feats}.",
+      "upgradeBarred": "{upgrade} can't go on {weapon}: weapon upgrades never go on explosives or grenade, missile or rocket launchers (p317).",
+      "upgradeBarredQuality": "{upgrade} can't go on a weapon with the {qualities} quality, which {weapon} has (Table 4.60).",
+      "upgradeFit": "{upgrade} doesn't fit {weapon}: it's for {availableFor} (Tables 4.60, 4.62).",
+      "upgradeLocation": "{weapon} has {used} upgrades in its {location} location, which takes {allowed} (Table 4.80)."
     },
     "class": {
       "tier": "Tier",
@@ -1839,6 +1843,8 @@
         "noDodge": "the target loses its dodge bonus",
         "antiAircraft": "an aircraft loses its Acceleration lead in Defense",
         "coneBlast": "spreads as a cone from the attacker",
+        "burrow": "burrows (a Burrow Mechanism)",
+        "incorporeal": "incorporeal: physical damage passes through",
         "bailOut": "crash damage 1 lower a die on a failed Reflex save",
         "flurry": "{value} Standard Attacks in one action",
         "noStrengthDamage": "no Strength modifier to damage",
@@ -1964,6 +1970,8 @@
         "reworkedAction": "Reworked Action",
         "ruggedUpgrade": "loses fragile, or gains rugged",
         "speedloader": "a full Reload in one half action",
+        "weightScale": "weight ×{value}",
+        "weightRoundUp": "weight rounded up",
         "actionTime": "Some actions cost less",
         "sideCountsDouble": "Your side counts double for numerical advantage",
         "sideNeverOutnumbered": "Your side can't be outnumbered",
@@ -2777,7 +2785,8 @@
       "armorType": "Armor type",
       "target": "For",
       "ammoKind": "Ammunition",
-      "ammoLoad": "Load"
+      "ammoLoad": "Load",
+      "scale": "Scale"
     },
     "gearKinds": {
       "none": "None of these",
@@ -2903,7 +2912,21 @@
         "towed": "Towed or trailer-mounted",
         "tripod": "Tripod-mounted"
       },
-      "mounted": "{mount}: costs {cost} upgrades, street value {value}."
+      "mounted": "{mount}: costs {cost} upgrades, street value {value}.",
+      "scales": {
+        "none": "Standard",
+        "small": "For a Small character",
+        "large": "For a Large character"
+      },
+      "scaleHint": "Scaled for a Small character, a melee weapon is a Size smaller, a threat range of 19–20 or wider narrows by 1, and its damage loses 1 from its flat bonus or else steps its die down. Scaled for a Large character, it's a Size larger, its die steps up, and it costs 1 more upgrade (p302).",
+      "scaled": {
+        "small": "Scaled for a Small character: {size}, threat {threat}, damage {damage}.",
+        "large": "Scaled for a Large character: {size}, threat {threat}, damage {damage}. It costs 1 more upgrade."
+      },
+      "fittedTo": "Fitted to",
+      "fittedNobody": "No one yet: whoever installs it",
+      "fittedOther": "Someone else ({name})",
+      "fittedToHint": "A custom grip or stock helps only the character it was fitted to. Anyone else using the weapon takes its penalty (p318). Installing it fits it to whoever has it."
     },
     "gadgets": {
       "choice": "Chosen when requested",
@@ -2921,8 +2944,50 @@
         "gearPick": "The gear pick built into the Housing as a miniature (p281).",
         "commonItem": "The Common Item built into the Housing as a miniature (p281).",
         "invisible": "Who or what it makes invisible: you, or 1 item up to Medium Size (p283).",
-        "sensors": "The 2 kinds of security sensor it masks you from (p283)."
+        "sensors": "The 2 kinds of security sensor it masks you from (p283).",
+        "burrower": "Who gains the burrow quality while it's on: you, or the Housing, whose Strength is its Damage save (p280).",
+        "stored": "The 1 item hidden in it, at least 1 Size smaller than the Housing (p281)."
       },
+      "theHousing": "The Housing",
+      "burrowYou": "You burrow through anything with a 1-in. Damage save of {through} or less (half your Strength), and nothing without burrow follows you through {sealed} or less. Use the Burrow movement action; you can't Run while burrowing.",
+      "burrowHousing": "The Housing burrows through anything with a 1-in. Damage save of {through} or less (its Strength is its Damage save, {save}), and the tunnel fills behind it through {sealed} or less. Moving it is the GC's to describe.",
+      "compartmentNothing": "Nothing",
+      "compartmentFind": "Finding the hidden compartment takes a Notice/Awareness or Search/Perception check, DC {dc} (Vision).",
+      "compartmentTooBig": "{item} doesn't fit: the compartment holds only an item at least 1 Size smaller than the Housing ({size}).",
+      "compartmentButton": "Hidden compartments: {target}",
+      "compartmentTitle": "Hidden compartments on {target}",
+      "compartmentFound": "{name} finds the hidden compartment in {target}'s {housing}, and {item} inside ({result} against DC {dc}).",
+      "compartmentFoundEmpty": "{name} finds the hidden compartment in {target}'s {housing}, empty ({result} against DC {dc}).",
+      "compartmentMissed": "{name} misses the hidden compartment in {target}'s {housing} ({result} against DC {dc}).",
+      "incineratorLine": "Destroys objects with a Damage save of +{destroys} or less and breaks those up to +{breaks}. A character inside makes a Fortitude save (DC {dc}): failure destroys the body, success deals {damage} fire damage.",
+      "incinerate": "Incinerate",
+      "incinerateTitle": "{item}: what's inside?",
+      "incinerateHint": "Tick what's inside {housing} or its hidden compartment. It all burns, and the space itself is fireproofed.",
+      "incinerateInside": "{name} is inside",
+      "incinerateNothing": "Nothing is ticked, so nothing burns.",
+      "incinerateEmpty": "Nothing inside but a character.",
+      "incinerated": {
+        "destroyed": "{item} is destroyed, leaving no forensic evidence (Damage save {save}).",
+        "broken": "{item} is broken (Damage save {save}).",
+        "intact": "{item} comes through intact (Damage save {save})."
+      },
+      "incinerateReason": "{item}: flash-burned inside {housing}",
+      "incinerateBurns": "{name} survives and takes {amount} fire damage.",
+      "bodyDestroyed": "{name}'s body is destroyed, leaving no forensic evidence.",
+      "murder": "That's murder: {name} loses {cost}.",
+      "incorporealOn": "Incorporeal: physical damage passes through you, a fall sinks you into what you land on, and the Phase movement action walks through walls. Holding your breath inside things is yours to track.",
+      "passesThrough": "{name} is incorporeal: the {types} damage passes through.",
+      "sinksIn": "{name} sinks {feet} ft. into the surface instead.",
+      "phase": "Phase (incorporeal)",
+      "cantPhase": "{name} isn't incorporeal, so can't move through walls.",
+      "solidAgain": "{name} is solid again. If any part of them is inside a character or object, the GC says which.",
+      "trappedLimb": "A limb inside",
+      "trappedTorso": "Head or torso inside",
+      "trappedLimbDone": "{name} is entangled until the limb comes free, or they turn incorporeal again. A limb pulled free is lost for good.",
+      "trappedTorsoDone": "{name} drops to {wounds} wound points and dies.",
+      "outOfReach": "The Housing isn't carried: carry it, or build a Remote control into it, to work its Mechanisms.",
+      "byRemote": "The Housing isn't carried: its Mechanisms are worked by remote control.",
+      "remoteWalks": "The Housing walks at a Speed of {speed} ft. under remote control. Moving it is the GC's to describe.",
       "sensors": {
         "chemicalSniffer": "Chemical sniffer",
         "electricEye": "Electric eye",
@@ -3416,7 +3481,36 @@
       "noSquare": "There's no empty square beside the grapple for {name} to land in.",
       "noSecond": "{name} has no other opponent beside them to grapple.",
       "chooseSecond": "Which opponent does {name} grapple next?",
-      "goesForSecond": "{name} goes for {target}: a new grapple check follows."
+      "goesForSecond": "{name} goes for {target}: a new grapple check follows.",
+      "gear": {
+        "which": "Which piece of {target}'s gear does {name} take hold of?",
+        "whichHint": "Only non-weapon gear that isn't concealed, covered or stashed is listed. Weapons are for Disarm.",
+        "how": "What does {name} do with {item}?",
+        "none": "{target} has no visible non-weapon gear for {name} to use.",
+        "actions": {
+          "switchOn": "Switch it on",
+          "switchOff": "Switch it off",
+          "powerUp": "Power it up",
+          "powerDown": "Power it down",
+          "use": "Use it (spends 1 use)",
+          "unbuckle": "Unbuckle it (DR halved)",
+          "other": "Something else (the GC decides)"
+        },
+        "done": {
+          "switchOn": "{name} switches on {target}'s {item}.",
+          "switchOff": "{name} switches off {target}'s {item}.",
+          "powerUp": "{name} powers up {target}'s {item}.",
+          "powerDown": "{name} powers down {target}'s {item}; anything running on it stops.",
+          "use": "{name} uses {target}'s {item}; it has 1 use fewer.",
+          "unbuckle": "{name} unbuckles {target}'s {item}: its DR is halved, rounded down, until {target} spends a half action outside the grapple to adjust it.",
+          "other": "{name} uses {target}'s {item} some other way. The GC decides what that does."
+        },
+        "failed": "{name} grabs {target}'s {item}, but it doesn't respond.",
+        "unbuckledLine": "Unbuckled: DR halved until adjusted (a half action outside a grapple).",
+        "buckle": "Buckle",
+        "buckled": "{name} adjusts {item}, and it protects fully again.",
+        "buckleInGrapple": "{name} is in a grapple. Armor can only be adjusted outside one."
+      }
     },
     "standOff": {
       "title": "Stand off",
@@ -3857,7 +3951,8 @@
       "retreat": "Retreat",
       "rout": "Rout",
       "surrender": "Surrender",
-      "smashDefense": "Smash Defense"
+      "smashDefense": "Smash Defense",
+      "firmpointGunner": "Firing from a firmpoint (½ cover)"
     },
     "cover": {
       "none": "None",
@@ -4657,6 +4752,7 @@
         "stun": "stunned and deafened",
         "blind": "blinded",
         "coverFire": "suppressed for a round",
+        "incinerated": "body destroyed, or the fire damage",
         "presence": "the NPC's presence",
         "blastStun": "stunned by the blast",
         "ignite": "on fire",
@@ -4863,8 +4959,47 @@
       "accelerated": "{name} speeds up by {gain} MPH, to {speed} MPH (top {top}).",
       "stop": "Stop",
       "refuel": "Refuel",
-      "refuelHint": "Fill the tank: the minutes combat and chase rounds burned, and the hours fuel hits spilled.",
+      "refuelHint": "Fill the tank: the fuel rounds and travel burned, and the hours fuel hits spilled.",
       "outOfFuel": "{name} has run out of fuel.",
+      "travel": {
+        "button": "Travel",
+        "buttonHint": "Travel for a while at a speed: the game clock moves on and the fuel burns, an hour of fuel an hour at or under cruising speed and 2 above it (p227).",
+        "title": "{name}: travel",
+        "hint": "How long, and how fast. Cruising {cruise} MPH, top {top} MPH here. Above cruising speed it burns fuel twice as fast.",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "mph": "Speed (MPH)",
+        "ok": "Travel",
+        "inRounds": "{name} is in a fight or a chase, where each round burns a minute of fuel. Travel once it's over.",
+        "cardTitle": "{name} travels",
+        "line": "{name} travels {hours} hours at {mph} MPH: {miles} miles.",
+        "fast": "Above its cruising speed of {cruise} MPH, it burns fuel twice as fast (p227).",
+        "fuel": "It burns {burned} hours of fuel, leaving {left}.",
+        "noFuel": "{name} has no fuel range to keep track of.",
+        "dry": "{name} runs dry after {miles} miles."
+      },
+      "droneLink": {
+        "hint": "A drone is controlled by cable or by radio with a Signal Rating, out to its maximum range (p294, p297). Its driver is the operator. Out of range, or once jamming takes a radio link's Signal Rating to 0, it loses its control signal and stops. A cable can't be jammed.",
+        "check": "Check the link",
+        "checkHint": "Measure from the operator's token to the drone's and look for jamming on the way. It's checked again whenever either token moves or jamming gear is switched on or off.",
+        "title": "{name}: control link",
+        "radio": "Radio control, Signal Rating {signal}, out to {range}.",
+        "cable": "Cable control, out to {range}.",
+        "unknownRange": "a range the GC sets",
+        "miles": "{miles} miles",
+        "feet": "{feet} ft.",
+        "distance": "{operator} is {distance} away.",
+        "jamming": "Jamming from {jammers} leaves Signal Rating {signal}.",
+        "stops": "{name} stops moving, hovering or circling if it flies, until its link is back and it's sped up again.",
+        "restored": "The control signal to {name} is back.",
+        "status": {
+          "linked": "{name} has its control signal.",
+          "outOfRange": "{name} is out of range and loses its control signal.",
+          "jammed": "The control signal to {name} is jammed.",
+          "unknown": "{name} and {operator} aren't on the same scene, so the GC judges the link.",
+          "noOperator": "Nobody operates {name}. Its operator is its driver."
+        }
+      },
       "collide": "Collide",
       "collideHint": "Run into the tokens you target. Each side takes Table 5.6's damage for the other's Size at the speed between them (p336–337). To hit something immovable, crash instead.",
       "crash": "Crash",
@@ -6824,6 +6959,9 @@
       "level5Agents": "(TEST ONLY) Level 5 Agents",
       "missing": "This copy of the system has no test scripts, so no test macros were added."
     },
+    "worldStore": {
+      "name": "Spycraft world data (kept by the system)"
+    },
     "welcome": {
       "title": "Welcome to {system}",
       "intro": "The system plays fine on its own, but a few free modules make the table livelier. Install the ones you want from Foundry's setup screen under Add-on Modules, then turn them on in this world with Manage Modules and reload.",
@@ -7232,7 +7370,16 @@
       "gone": "{name} is gone from the sheet, so there's nothing to hand over.",
       "wealthLoss": "{name} loses {points} {stat} point(s).",
       "standingLoss": "Selling gear on loan costs {name} {loss} when the mission ends.",
-      "charged": "{name} sold {items} piece(s) of mission gear, which cost Reputation or Net Worth: now {now}."
+      "charged": "{name} sold {items} piece(s) of mission gear, which cost Reputation or Net Worth: now {now}.",
+      "channel": "Sold through",
+      "channelHint": "A restricted item (an R before its street value) can only be sold legally through government channels (p227).",
+      "channels": {
+        "market": "The open or black market",
+        "government": "Government channels"
+      },
+      "illegal": "{name} is restricted: selling it outside government channels is illegal (p227).",
+      "legalChannel": "{name} is restricted, and goes legally through government channels.",
+      "illegalLine": "{name} is restricted, and this sale outside government channels is illegal (p227)."
     },
     "swap": {
       "offer": "The Caliber rose this scene, so the agents meet their Faction or network to swap gear. Each piece of mission gear turned in buys a new pick from its category, up to Caliber {caliber}, with no cost or Request check. It needs rapid communication and 1 minute.",
@@ -7442,6 +7589,10 @@
         "sight": {
           "name": "Map reading: who sees whom",
           "hint": "Walls decide who's in sight, and distances who's nearest: an enraged character must attack the nearest opponent and passes out after 5 rounds with none in sight, and fixation and fear end once their source has been out of sight long enough (p343–344)."
+        },
+        "senses": {
+          "name": "Map reading: weather, noise and distance",
+          "hint": "The scene's weather and the noise a Region or the scene sets change Vision- and Hearing-tagged checks, sight and hearing ranges, and targets' Defense. A check aimed at someone takes −2 for each range increment past the first (Table 5.14, p352–353)."
         }
       },
       "vehicleGround": "Ground for vehicles",
@@ -7450,8 +7601,24 @@
         "fog": "Fog or smoke",
         "precipitation": "Rain or snow",
         "storm": "Storm",
-        "wind": "Wind"
-      }
+        "wind": "Wind",
+        "fall": "Rain or snow is"
+      },
+      "falls": {
+        "rain": "Rain",
+        "snow": "Snow"
+      },
+      "fallHint": "Whether the rain or snow above is rain or snow. Only rain drowns out sound (Table 5.14, p353).",
+      "noise": "Ambient noise",
+      "noiseHint": "The noise here, for the hearing range and Hearing-tagged checks made here (Table 5.14, p353). Light is the usual baseline.",
+      "noises": {
+        "none": "None (soundproofed silence)",
+        "light": "Light (a nearby conversation)",
+        "moderate": "Moderate (a loud stereo, an engine revving)",
+        "heavy": "Heavy (rotors, a passing train)",
+        "extreme": "Extreme (an air raid siren)"
+      },
+      "outOfSenses": "{name} is beyond {target}'s sight and hearing: {feet} ft. is more than 10 range increments (p352)."
     },
     "dramatic": {
       "startTitle": "Dramatic scene",
@@ -8150,7 +8317,11 @@
       "crewCame": "{count} vehicle crew members take their places in {vehicle}.",
       "crewHere": "Crewed by {name}.",
       "crewLine": "Its skeleton crew is {count} Tier I vehicle crew members.",
-      "callCrew": "Call the skeleton crew"
+      "callCrew": "Call the skeleton crew",
+      "boardCrew": "Board the crew",
+      "crewAboard": "They're aboard {vehicle}.",
+      "crewNotAboard": "They aren't in a vehicle on the map yet. Get in the vehicle or target its token, then board them.",
+      "crewNoVehicle": "Get into the {vehicle} on the map, or target its token, so the crew knows which vehicle to board."
     },
     "gearFeats": {
       "none": {
@@ -8179,11 +8350,14 @@
     "covert": {
       "noToken": "{name} needs a token on the scene to set a device up.",
       "device": "Device",
-      "deviceHint": "Devices whose XP multiplier is ×{most} or less, at Power Rating {pr}. It goes where the token stands; the GC can move it.",
+      "deviceHint": "Devices whose XP multiplier is ×{most} or less, at Power Rating {pr}. It goes where the token stands; you can move it later.",
       "deviceSet": "{name} sets up a {device} at Power Rating {pr}. It catches NPCs, not the team.",
       "devicePlaced": "The device is set up: the GC's card for it is in the chat log.",
       "deviceLine": "Any security device whose XP multiplier is ×{most} or less, at Power Rating {pr}.",
       "setUp": "Set it up",
+      "moveDevice": "Move device",
+      "deviceMoved": "{name} moves the {device} elsewhere. Any Installation check, time or cost is the GC's call.",
+      "deviceGone": "The device is gone from the map.",
       "droneLine": "A Tier III security drone, a standard NPC.",
       "deploy": "Deploy the drone",
       "unknownPoison": "{item} names no poison on Table 4.70.",
@@ -8401,7 +8575,7 @@
       "rough": "Above half its cruising MPH, it takes a Vehicle Damage result each round.",
       "impassable": "{name} can't travel over this ground (Table 4.76).",
       "damaged": "{name} takes a Vehicle Damage result from the ground it's crossing so fast (Table 4.76).",
-      "weatherHint": "Weather that vehicles' Maneuver checks feel, for every vehicle on the scene (Table 4.76, p295).",
+      "weatherHint": "The weather over the whole scene: vehicles' Maneuver checks feel it (Table 4.76, p295), and so do sight, hearing and Defense (Table 5.14, p353).",
       "ground": {
         "broken": "Broken (rocky desert, bombed-out forest)",
         "rough": "Rough (dirt track, gravel)",
@@ -8510,7 +8684,10 @@
       "mph": "Speed between them (MPH)",
       "mphHint": "The relative speed: the sum of both speeds head-on, the difference from behind (p336).",
       "label": "Collision: {a} and {b} at {mph} MPH",
-      "noTargets": "Target the tokens the vehicle runs into first."
+      "noTargets": "Target the tokens the vehicle runs into first.",
+      "aboardTitle": "Those aboard {name} are thrown about",
+      "aboardDamage": "{name} takes {damage} collision damage. Those aboard are thrown about as in a crash.",
+      "hurt": "{name} takes {amount} from the collision."
     },
     "events": {
       "intelOnly": "Under Review comes only in a mission's Intel Phase (p406).",
@@ -8932,6 +9109,11 @@
       "disabledByGc": "Disabled by the GC.",
       "rearmed": "Armed again.",
       "removed": "Taken off the map.",
+      "moveHint": "Click where the device goes now. Moving it is installing it again: the Installation check, time and cost are the GC's call.",
+      "moveTitle": "Move {device}",
+      "moved": "Moved.",
+      "movedDoor": "Moved to another door.",
+      "movedNoDoor": "Moved, but there's no door within a square: it guards nothing on the map.",
       "watcher": "Who watches the feed",
       "automated": "No one: its own Awareness",
       "controls": {
@@ -8943,6 +9125,7 @@
         "disable": "Disable",
         "rearm": "Rearm",
         "show": "Show",
+        "move": "Move",
         "remove": "Remove"
       }
     },
@@ -9009,6 +9192,18 @@
       "networkName": "Networking {machines} computers",
       "networkLine": "{machines} machines; highest Power Rating {power}.",
       "listen": "Pick Up a Signal",
+      "encrypted": {
+        "offer": "Translate an encrypted signal",
+        "title": "Encrypted Signal",
+        "hint": "An encrypted radio's signal is translated with a successful Decipher check, DC 5 × the radio's Power Rating (p279). Cryptographer counts it 2 lower.",
+        "radio": "Radio",
+        "typed": "Another radio (type its Power Rating)",
+        "power": "Radio's Power Rating",
+        "radioOption": "{name}'s {item} (Power Rating {power})",
+        "reason": "Translating an encrypted signal (Power Rating {power})",
+        "line": "{name}'s {item} is encrypted: translating its signal takes a Decipher check, DC {dc}.",
+        "degraded": "{name}'s {item} is encrypted: once the signal is picked up, translating it takes a Decipher check, DC {dc}."
+      },
       "signalTitle": "Signal: {item}",
       "signalHint": "Clear within 5 range increments; an Electronics (Int) check at 6 to 10; lost beyond. Jammers and interference lower its Power Rating.",
       "jammerFound": "{name} (Power Rating {power}) is switched on {feet} ft. from the signal's path.",
@@ -9182,7 +9377,9 @@
       "optimizedLine": "Optimized: Power Rating {power} (+{boost}) this scene.",
       "saveAfterUse": "Save After Use",
       "restore": "Set Back",
-      "faultLine": "Faulty: +{error} error range, −{power} Power Rating. It counts as broken until repaired."
+      "faultLine": "Faulty: +{error} error range, −{power} Power Rating. It counts as broken until repaired.",
+      "modifyReasonTime": "Installing {upgrade} on {item} ({time})",
+      "installTime": "Installing it takes {time}."
     },
     "training": {
       "tooManySkills": "Skill training's ranks go into 3 skills at most (p284).",
@@ -11515,6 +11712,19 @@
       },
       "noRetry": "A question can't be asked again, and can't become a team or cooperative check (p101).",
       "retry": "It may be tried again only with the GC's leave, once every {minutes} minutes (p101)."
+    },
+    "included": {
+      "perTeam": "{item} comes one per team member: {count} in all.",
+      "given": "{item} comes with {items}.",
+      "byHand": "{item} also comes with {items}: add them by hand."
+    },
+    "pickItem": {
+      "button": "Add the Item",
+      "title": "{name}: what arrives",
+      "label": "{category}, Caliber {caliber} or lower",
+      "confirm": "Add to the Sheet",
+      "none": "No gear of that category and Caliber is in the compendiums or the world.",
+      "added": "{item} arrives for {name}."
     }
   }
 }

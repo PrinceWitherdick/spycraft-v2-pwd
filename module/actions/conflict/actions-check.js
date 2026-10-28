@@ -1,0 +1,279 @@
+import { postNote } from "../../chat/cards.js";
+import { signed, t } from "../../i18n.js";
+import { edgeLapsed } from "../../rules/conflict-scenes.js";
+import { findStrategy } from "../../rules/conflict-strategies.js";
+import { CONFLICT_TYPES, ROLES, SIDES, otherSide, resolveRound, roundLength, sideOf, smashAfter } from "../../rules/conflicts.js";
+import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
+import { SETTINGS, getSetting, setSetting } from "../../settings.js";
+import { documentOf as actorOf } from "../vehicle-feats.js";
+import {
+	controlsSide,
+	featMoveProblem,
+	flatBonus,
+	flightTieBonus,
+	groupPairs,
+	isManeuverCheck,
+	rememberPick,
+	sideModifiers,
+	sideStrategies
+} from "./reading.js";
+import { helperRolls, readRoll, syncHelp } from "./rolls.js";
+import { durationLabel, postConflictCard, save, sideName } from "./run.js";
+import { conflictBarred } from "./changes.js";
+import { leadEnding, markEnded, postEnding } from "./endings.js";
+import { buildPairs, conflictEffects, suggestedLead } from "./setup.js";
+import { HANDLERS } from "./handlers.js";
+import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
+
+// ---------- The actions ----------
+
+/**
+ * Whether a step may run on its own: a group's pairs run each step together (p366, p385).
+ * @param {object} conflict
+ * @param {object} data
+ * @returns {object|null} A warning, or null.
+ */
+export const needsGroup = (conflict, data) => (conflict.group && !data?.internal ? { warning: "spycraft.conflict.useGroup" } : null);
+
+Object.assign(HANDLERS, {
+	create: {
+		gm: true,
+		create: true,
+		async run(_conflict, data) {
+			if (!CONFLICT_TYPES[data.type]) return null;
+			const pairs = buildPairs(data);
+			// A Prey who held out bars the Predator from trying again this mission; the GC can lift it in the Intel window.
+			if (pairs.some(conflictBarred)) return { warning: "spycraft.conflict.barred" };
+			for (const conflict of pairs) await save(conflict);
+			for (const conflict of pairs) {
+				await postConflictCard(conflict, {
+					title: t("spycraft.conflict.begins"),
+					lines: [
+						{ text: t("spycraft.conflict.predatorIs", { name: conflict.sides.a.label }) },
+						{ text: t("spycraft.conflict.preyIs", { name: conflict.sides.b.label }) },
+						{ text: t("spycraft.conflict.startingLead", { lead: conflict.lead }) },
+						...(conflict.setup.accessPoint ? [{ text: t("spycraft.conflict.throughAccessPoint", { hours: conflict.setup.accessPoint.hours }) }] : []),
+						...(conflict.combat ? [{ text: t("spycraft.conflict.withCombat") }] : [])
+					]
+				});
+			}
+			return { id: pairs[0].id };
+		}
+	},
+
+	/** The GM changes a number or choice in the tracker. */
+	patch: {
+		gm: true,
+		async run(conflict, { path, value }) {
+			if (!/^(name|lead|combat|setup\.[\w.]+|sides\.[ab]\.(label|bonus|roller|helpers|reserve|computer|stats\.\w+|software\.\w+|covers|org\.\w+))$/.test(path)) return null;
+			foundry.utils.setProperty(conflict, path, value);
+			PATCH_RULES[conflict.type]?.(conflict, path, value);
+			// A side's computer gives it its Power Rating (Table 6.6, p373).
+			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
+			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
+			// Before anyone has rolled, the first round's length follows the setup.
+			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = roundLength(conflict);
+			await save(conflict);
+			return null;
+		}
+	},
+
+	useSuggestedLead: {
+		gm: true,
+		async run(conflict) {
+			conflict.lead = suggestedLead(conflict).lead;
+			await save(conflict);
+		}
+	},
+
+	/** A side picks its Strategy in secret (p365). */
+	pick: {
+		async run(conflict, { side, strategy }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			if (conflict.status !== "active" || conflict.step !== "choose") return { warning: "spycraft.conflict.notNow" };
+			const option = sideStrategies(conflict, side).find((entry) => entry.strategy.key === strategy);
+			if (!option) return { warning: "spycraft.conflict.badStrategy" };
+			if (option.met === false) return { warning: "spycraft.conflict.requirementsUnmet" };
+			// A fresh id each time, so a client holding an older pick for this side can tell.
+			const pick = foundry.utils.randomID();
+			await rememberPick(conflict, side, strategy, pick);
+			conflict.picked[side] = pick;
+			await save(conflict);
+			return { picked: pick };
+		}
+	},
+
+	/**
+	 * A feat's or class ability's move in a conflict (module/actions/vehicle-feats.js): call the opponent's Strategy
+	 * (Driving Instincts, p195), lower every chase participant's ratings (Photo Finish, p195), hold a beaten opponent to
+	 * their Strategy (Ghost in the Machine, p39), or make both sides change theirs (Shortest Way to the Heart, p70).
+	 */
+	featMove: {
+		async run(conflict, { side, move, strategy = "", value = 0 }, user) {
+			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
+			const problem = featMoveProblem(conflict, side, move, strategy);
+			if (problem) return { warning: problem };
+			const other = otherSide(side);
+			const words = { name: sideName(conflict, side), other: sideName(conflict, other) };
+			if (move === "photoFinish") {
+				// Every participant of every pair, the mover's side included (p195).
+				const pairs = groupPairs(conflict);
+				for (const pair of pairs) for (const key of SIDES) pair.sides[key].stats = photoFinished(pair.sides[key].stats);
+				await save(...pairs);
+			} else {
+				if (move === "call") conflict.calls = { ...(conflict.calls ?? {}), [side]: { strategy, value: Math.max(0, Math.trunc(Number(value) || 0)) } };
+				if (move === "lock") conflict.lockNext = { ...(conflict.lockNext ?? {}), [other]: "same" };
+				if (move === "change") conflict.locks = { ...(conflict.locks ?? {}), [side]: "different", [other]: "different" };
+				await save(conflict);
+			}
+			const strategyName = strategy ? t(`spycraft.conflict.strategies.${strategy}`) : "";
+			await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t(`spycraft.vehicleFeats.moves.${move}`, { ...words, strategy: strategyName, by: PHOTO_FINISH }) }] });
+			return { done: true };
+		}
+	},
+
+	/** Both sides show their Strategies at once (p365). */
+	reveal: {
+		gm: true,
+		async run(conflict, data) {
+			const grouped = needsGroup(conflict, data);
+			if (grouped) return grouped;
+			if (conflict.step !== "choose" || !SIDES.every((side) => conflict.picked[side])) return { warning: "spycraft.conflict.notBothPicked" };
+			const picks = foundry.utils.deepClone(getSetting(SETTINGS.conflictPicks) ?? {});
+			const mine = picks[conflict.id] ?? {};
+			const lost = SIDES.filter((side) => mine[side]?.round !== conflict.round || mine[side]?.pick !== conflict.picked[side]
+				|| !findStrategy(conflict.type, mine[side]?.strategy));
+			if (lost.length) {
+				// This client never saw the pick (another GM's browser, say): ask for it again.
+				for (const side of lost) conflict.picked[side] = false;
+				await save(conflict);
+				return { warning: "spycraft.conflict.pickLost" };
+			}
+			for (const side of SIDES) conflict.strategies[side] = mine[side].strategy;
+			// Driving Instincts: a right call costs the opponent the caller's Chase feats on their next Maneuver check (p195).
+			const calls = SIDES.filter((side) => conflict.calls?.[side]).map((side) => {
+				const penalty = calledPenalty(conflict.calls[side], conflict.strategies[otherSide(side)]);
+				if (penalty) conflict.sides[otherSide(side)].called = Math.min(conflict.sides[otherSide(side)].called ?? 0, penalty);
+				return { text: t(penalty ? "spycraft.vehicleFeats.calledRight" : "spycraft.vehicleFeats.calledWrong", { name: sideName(conflict, side), other: sideName(conflict, otherSide(side)), penalty: signed(penalty) }) };
+			});
+			delete picks[conflict.id];
+			await setSetting(SETTINGS.conflictPicks, picks);
+
+			conflict.duration = roundLength(conflict, { predatorStrategy: conflict.strategies[conflict.predator] });
+			// Some manhunt Strategies stir up publicity whatever the result (Table 6.16 †† and ∆).
+			if (conflict.type === "manhunt") {
+				for (const side of SIDES) {
+					const change = findStrategy("manhunt", conflict.strategies[side])?.publicity ?? 0;
+					conflict.setup.publicity = Math.max(0, (conflict.setup.publicity ?? 0) + change);
+				}
+			}
+			conflict.step = "roll";
+			const ending = leadEnding(conflict);
+			if (ending) markEnded(conflict, ending.winner);
+			await save(conflict);
+			const lines = SIDES.map((side) => {
+				const strategy = findStrategy(conflict.type, conflict.strategies[side]);
+				return {
+					text: t("spycraft.conflict.chose", {
+						name: sideName(conflict, side),
+						strategy: t(`spycraft.conflict.strategies.${strategy.key}`),
+						modifier: signed(sideModifiers(conflict, side).modifier)
+					})
+				};
+			});
+			lines.push(...calls);
+			lines.push({ text: t("spycraft.conflict.roundLength", { length: durationLabel(conflict.duration) }) });
+			await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines });
+			if (ending) await postEnding(conflict, ending);
+		}
+	},
+
+	/** The GC rolls for a side with no character: d20 + its bonus and the round's modifiers. */
+	flatRoll: {
+		gm: true,
+		async run(conflict, { side }) {
+			if (conflict.step !== "roll" || !SIDES.includes(side)) return { warning: "spycraft.conflict.notNow" };
+			const bonus = flatBonus(conflict, side) + sideModifiers(conflict, side).modifier;
+			const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+			const natural = roll.dice[0]?.total ?? roll.total - bonus;
+			// A flat side's natural 20 counts as a critical success and a natural 1 as a critical failure.
+			conflict.flat[side] = { result: roll.total, bonus, natural, critical: natural === 20, criticalFailure: natural === 1, success: null };
+			await save(conflict);
+			await postNote(null, t("spycraft.conflict.flatRolled", { name: sideName(conflict, side), total: roll.total }), { rolls: [roll], mode: "public" });
+		}
+	},
+
+	/** Equal results and bonuses: each side rolls a d20, again until they differ (p93). */
+	rollOff: {
+		gm: true,
+		async run(conflict) {
+			const rolls = [];
+			do {
+				for (const side of SIDES) {
+					const roll = await new Roll("1d20").evaluate();
+					rolls.push(roll);
+					conflict.rollOff[side] = roll.total;
+				}
+			} while (conflict.rollOff.a === conflict.rollOff.b);
+			await save(conflict);
+			await postNote(null, t("spycraft.conflict.rolledOff", {
+				a: sideName(conflict, "a"), b: sideName(conflict, "b"), aRoll: conflict.rollOff.a, bRoll: conflict.rollOff.b
+			}), { rolls, mode: "public" });
+		}
+	},
+
+	/**
+	 * Compare the rolls (p365): the winner, the margin, and critical results'
+	 * shift to the Lead. Helpers must have rolled, and their help reaches the
+	 * leaders' cards first (p93). A chase's Smash follows the Maneuver threats
+	 * and the winner (p367).
+	 */
+	resolve: {
+		gm: true,
+		async run(conflict, data) {
+			const grouped = needsGroup(conflict, data);
+			if (grouped) return grouped;
+			if (conflict.step !== "roll") return { warning: "spycraft.conflict.notNow" };
+			if (SIDES.some((side) => [...helperRolls(conflict, side).values()].some((roll) => !roll))) return { warning: "spycraft.conflict.waitingForHelpers" };
+			for (const side of SIDES) await syncHelp(conflict, side);
+			const rolls = Object.fromEntries(SIDES.map((side) => [side, readRoll(conflict, side)]));
+			if (SIDES.some((side) => !rolls[side])) return { warning: "spycraft.conflict.waitingForRolls" };
+			const byRole = Object.fromEntries(ROLES.map((role) => {
+				const side = sideOf(conflict, role);
+				return [role, { ...rolls[side], rollOff: conflict.rollOff[side], tieBonus: flightTieBonus(conflict, side, rolls[side]) }];
+			}));
+			const round = resolveRound(byRole);
+			if (round.needsRollOff) return { warning: "spycraft.conflict.needsRollOff" };
+			conflict.results = rolls;
+			if (conflict.type === "chase") {
+				const threats = SIDES.filter((side) => rolls[side].threat && (conflict.flat?.[side] || String(rolls[side].check ?? "").startsWith("maneuver")));
+				const before = conflict.setup.smash;
+				conflict.setup.smash = smashAfter(conflict.setup.smash, round.winner ? sideOf(conflict, round.winner) : null, threats);
+				altitudeWithSmash(conflict, before);
+				// Last round's Attack and Defense have had their full round once this opposed check is settled (p369).
+				for (const side of SIDES) if (edgeLapsed(conflict.sides[side].edge, conflict.round, true)) delete conflict.sides[side].edge;
+			}
+			if (round.noContest) {
+				// Both sides' help went wrong: nobody wins the round (p93).
+				conflict.outcome = null;
+				conflict.step = "outside";
+				await save(conflict);
+				await postConflictCard(conflict, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.noContest"), tone: "bad" }] });
+				return null;
+			}
+			const winner = sideOf(conflict, round.winner);
+			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift, ruined: SIDES.filter((side) => rolls[side].ruined) };
+			conflict.lead += round.shift;
+			conflict.step = "advantages";
+			// A called Strategy's penalty lasts until the side's next Maneuver check, this one (Driving Instincts, p195).
+			for (const side of SIDES) {
+				if (conflict.sides[side].called && isManeuverCheck(conflict, side)) delete conflict.sides[side].called;
+			}
+			// The Great Escape: a Prey who wins a chase round by 4 or more gets away, as with Victory (p41).
+			const escaped = conflict.type === "chase" && round.winner === "prey" && greatEscape(round.margin, conflictEffects(conflict, winner).preyEscape);
+			if (escaped) markEnded(conflict, winner);
+			await save(conflict);
+			if (escaped) await postEnding(conflict, { winner, reason: "spycraft.conflict.greatEscape" });
+		}
+	}
+});

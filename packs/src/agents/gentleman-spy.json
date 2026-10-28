@@ -1,0 +1,1740 @@
+{
+	"name": "Julian Ashcombe",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Silverleaf",
+			"gender": "Male",
+			"age": "34",
+			"height": "6 ft. 1 in.",
+			"weight": "178 lb.",
+			"eyes": "Grey",
+			"hair": "Dark brown",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 12,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 12,
+				"bonus": 0
+			},
+			"int": {
+				"base": 12,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 10,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 16,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "8dcde16054055d04",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Western Europe",
+					"Eastern Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Naval officer"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Chemistry"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed",
+			"edged",
+			"submachineGun"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Baccarat and high-stakes cards",
+			"Vintage champagne",
+			"Fast cars"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 4,
+			"possessions": 2,
+			"spendingCash": 3,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Tailored dinner jacket",
+				"Cigarette case",
+				"Lighter",
+				"Wristwatch",
+				"Cufflinks",
+				"Silk tie",
+				"Passport",
+				"Sunglasses",
+				"Fountain pen",
+				"Hip flask"
+			],
+			"missionItems": [],
+			"primaryWeapon": "abfea9114bdffe96",
+			"secondaryWeapon": ""
+		},
+		"notes": ""
+	},
+	"_id": "ffc85eadee060758",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/faceman.svg",
+	"prototypeToken": {
+		"name": "Julian Ashcombe",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/faceman.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Witty",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Charisma, –2 Strength.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>+1 threat range on Bluff checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p23",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "cha",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "interests",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "2/6/10/14/18",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "bluff",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "charm",
+						"kind": "action",
+						"key": "charm",
+						"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+						"label": "Improve disposition",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"shift": 1
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "1d01e85af1459b95",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.1d01e85af1459b95",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.af8f1448fad42214"
+			}
+		},
+		{
+			"name": "Playboy",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.015eda12b954eca6]{Personal Lieutenant} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>Once per mission you can obtain a gaggle of civilians Resource pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Lifestyle, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p26",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "Personal Lieutenant",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "lifestyle",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "charm",
+						"kind": "action",
+						"key": "charm",
+						"text": "Improve a non-villain NPC's disposition 1 grade, no check",
+						"label": "Improve disposition",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"shift": 1
+					},
+					{
+						"id": "pick",
+						"kind": "action",
+						"key": "freePick",
+						"text": "Take a gaggle of civilians Resource pick: no action die, Request check or pick spent",
+						"label": "Free civilians",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"freePick": {
+							"pack": "gear",
+							"name": "Civilians, gaggle",
+							"caliber": 5
+						}
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "fb300f047f8384a9",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.fb300f047f8384a9",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.91de6601bf1afc8e"
+			}
+		},
+		{
+			"name": "Faceman",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/faceman.svg",
+			"system": {
+				"description": "<p>A disguise expert and con artist built for infiltration, stings and face-to-face deception. The Faceman slips into other identities, shifts how people feel about the team, and calls in friends when a job needs extra hands.</p>",
+				"source": "Spycraft 2.0 Rulebook p35",
+				"tier": "base",
+				"abbreviation": "Fac",
+				"vitalityDie": 10,
+				"skillPoints": 6,
+				"proficiencies": 4,
+				"classSkills": [
+					"blend",
+					"bluff",
+					"bureaucracy",
+					"cultures",
+					"falsify",
+					"impress",
+					"manipulate",
+					"networking",
+					"notice",
+					"profession",
+					"search",
+					"senseMotive"
+				],
+				"coreAbility": "Doublespeak",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 1,
+						"reflex": 0,
+						"will": 1,
+						"defense": 1,
+						"initiative": 2,
+						"wealth": 2,
+						"gear": "",
+						"abilities": "—                  1,000 Faces, doublespeak"
+					},
+					{
+						"bab": 1,
+						"fortitude": 2,
+						"reflex": 0,
+						"will": 2,
+						"defense": 1,
+						"initiative": 3,
+						"wealth": 3,
+						"gear": "1T",
+						"abilities": "Cold read 1/session"
+					},
+					{
+						"bab": 2,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 2,
+						"defense": 2,
+						"initiative": 4,
+						"wealth": 3,
+						"gear": "1T",
+						"abilities": "Quick change 2/session"
+					},
+					{
+						"bab": 3,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 2,
+						"defense": 2,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "1T, 1R",
+						"abilities": "Masks"
+					},
+					{
+						"bab": 3,
+						"fortitude": 3,
+						"reflex": 1,
+						"will": 3,
+						"defense": 3,
+						"initiative": 5,
+						"wealth": 4,
+						"gear": "1T, 1R",
+						"abilities": "Backup I"
+					},
+					{
+						"bab": 4,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 3,
+						"defense": 4,
+						"initiative": 6,
+						"wealth": 5,
+						"gear": "1T, 1R",
+						"abilities": "Smooth operator (1 feat)"
+					},
+					{
+						"bab": 5,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 4,
+						"defense": 4,
+						"initiative": 7,
+						"wealth": 5,
+						"gear": "2T, 1R",
+						"abilities": "Quick change 4/session"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 4,
+						"defense": 5,
+						"initiative": 8,
+						"wealth": 6,
+						"gear": "2T, 1R",
+						"abilities": "Masks"
+					},
+					{
+						"bab": 6,
+						"fortitude": 4,
+						"reflex": 3,
+						"will": 4,
+						"defense": 5,
+						"initiative": 9,
+						"wealth": 6,
+						"gear": "2T, 1R, 1W",
+						"abilities": "Backup II, smooth operator (2 feats)"
+					},
+					{
+						"bab": 7,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 5,
+						"defense": 6,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "2T, 1R, 1W",
+						"abilities": "Bald-faced lie 1/session"
+					},
+					{
+						"bab": 8,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 5,
+						"defense": 7,
+						"initiative": 10,
+						"wealth": 7,
+						"gear": "2T, 1R, 1W",
+						"abilities": "Cold read 2/session, quick change 6/session"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 6,
+						"defense": 7,
+						"initiative": 11,
+						"wealth": 8,
+						"gear": "2T, 2R, 1W",
+						"abilities": "Masks, smooth operator (3 feats)"
+					},
+					{
+						"bab": 9,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 6,
+						"defense": 8,
+						"initiative": 12,
+						"wealth": 8,
+						"gear": "2T, 2R, 1W",
+						"abilities": "Backup III"
+					},
+					{
+						"bab": 10,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 6,
+						"defense": 8,
+						"initiative": 13,
+						"wealth": 9,
+						"gear": "3T, 2R, 1W",
+						"abilities": "Doppelganger 1/mission"
+					},
+					{
+						"bab": 11,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 7,
+						"defense": 9,
+						"initiative": 14,
+						"wealth": 9,
+						"gear": "3T, 2R, 1W",
+						"abilities": "Quick change 8/session, smooth operator (4 feats)"
+					},
+					{
+						"bab": 12,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 7,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 10,
+						"gear": "3T, 2R, 1W",
+						"abilities": "Masks"
+					},
+					{
+						"bab": 12,
+						"fortitude": 8,
+						"reflex": 5,
+						"will": 8,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 10,
+						"gear": "3T, 2R, 2W",
+						"abilities": "Backup IV"
+					},
+					{
+						"bab": 13,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 8,
+						"defense": 11,
+						"initiative": 16,
+						"wealth": 11,
+						"gear": "3T, 2R, 2W",
+						"abilities": "Smooth operator (5 feats)"
+					},
+					{
+						"bab": 14,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 8,
+						"defense": 11,
+						"initiative": 17,
+						"wealth": 11,
+						"gear": "3T, 3R, 2W",
+						"abilities": "Cold read 3/session, quick change 10/session"
+					},
+					{
+						"bab": 15,
+						"fortitude": 9,
+						"reflex": 6,
+						"will": 9,
+						"defense": 12,
+						"initiative": 18,
+						"wealth": 12,
+						"gear": "3T, 3R, 2W",
+						"abilities": "Bald-faced lie 2/session, masks"
+					}
+				],
+				"abilities": [
+					{
+						"name": "1,000 Faces",
+						"description": "<p>At Level 1, you gain the @UUID[Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f]{Flawless Identity} feat. In addition, once you've successfully disguised yourself (with the Falsify skill) as a special character, you can add that character as an extra persona for your Flawless Identity feat until the mission ends. You can do this a number of times per mission equal to your starting action dice.</p>",
+						"grants": [
+							{
+								"type": "feat",
+								"text": "Flawless Identity",
+								"key": "",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"formula": "",
+								"option": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [
+							{
+								"id": "persona",
+								"kind": "action",
+								"key": "thousandFaces",
+								"label": "Add a persona",
+								"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"time": "free"
+							}
+						],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Doublespeak",
+						"description": "<p>As a free action, you may spend 1 action die to shift a target's disposition toward you and each of your allies 1 grade better or worse until the end of the scene. You can't use this on the same character more than once per scene, and it can't raise anyone's disposition toward you or your allies above Supportive.</p>",
+						"rules": [
+							{
+								"id": "shift",
+								"kind": "action",
+								"key": "doublespeak",
+								"label": "Doublespeak",
+								"text": "Shift a targeted NPC's disposition toward your team 1 grade either way for the scene, no better than Supportive",
+								"time": "free",
+								"dice": 1,
+								"shift": 1,
+								"shiftLasts": "scene",
+								"shiftTeam": true,
+								"shiftEither": true,
+								"shiftCap": "supportive"
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Cold Read",
+						"description": "<p>At Level 2, once per session, when you first meet a character, you may spend 1 free action to ask the GC a number of personal questions about that character equal to your starting action dice (his job, his tastes and so on). The target can withhold any answer by spending 1 action die per question; once he does, you can't ask him that question with this ability again for the rest of the mission. At Levels 11 and 19, you gain 1 additional use per session.</p>",
+						"rules": [
+							{
+								"id": "coldRead",
+								"kind": "action",
+								"key": "coldRead",
+								"text": "Ask the GC personal questions about a character you've just met",
+								"label": "Ask about a stranger",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Quick Change",
+						"description": "<p>Starting at Level 3, twice per session, a Falsify/Disguise or Sneak/Hide check whose normal time is 2d4 minutes or less takes you only a free action, and you ignore any kit requirement. You get 2 more uses per session at each of Levels 7, 11, 15 and 19.</p>",
+						"rules": [
+							{
+								"id": "quickChange",
+								"kind": "action",
+								"key": "quickChange",
+								"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
+								"label": "Quick disguise or hide",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Masks",
+						"description": "<p>At Levels 4, 8, 12, 16 and 20, choose 1 of the options below. Each option can be taken only once.</p><ul><li><strong>Convincing:</strong> When an opponent succeeds with a skill check that would see through your disguise or cover, you can spend 1 action die to force a re-roll (once per session). This doesn't work against a critical success.</li><li><strong>Favor for a Favor:</strong> Honorable characters can be targeted by your Bribe checks with no penalty, a number of times per mission equal to your starting action dice. Results and costs work as normal, but the money goes toward helping the target in a way he finds ethical instead of into his pocket.</li><li><strong>Fake It:</strong> For 10 minutes, you pass yourself off as having a skill you lack, with a +20 bonus on Bluff/Deception checks to pretend you're using it. This doesn't let you actually use the skill; you only look like you can. Uses per session: equal to your starting action dice.</li><li><strong>Follow My Lead:</strong> Whenever you're with a disguised teammate, he gains an insight bonus equal to your Charisma modifier (minimum +1) on his Falsify/Disguise check result.</li><li><strong>Old Debts:</strong> Friends you summon with Backup arrive in only 1d4 hours and start Helpful toward you instead of Supportive.</li><li><strong>Ready for the Worst:</strong> Surprise checks get a +5 synergy bonus for you whenever you're in disguise.</li><li><strong>Schmooze:</strong> You gain a new associate-grade contact.</li><li><strong>Skill Mastery:</strong> Pick 1 Faceman class skill. Its error range drops by 2 (minimum 1), and taking 10 with it doesn't double the time needed.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "convincing",
+								"kind": "action",
+								"key": "convincing",
+								"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
+								"label": "Force disguise re-roll",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": 1
+								},
+								"option": "convincing"
+							},
+							{
+								"id": "favorForAFavor",
+								"kind": "note",
+								"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+								"option": "favorForAFavor"
+							},
+							{
+								"id": "fakeIt",
+								"kind": "action",
+								"key": "fakeIt",
+								"text": "Pass as having a skill for 10 minutes: +20 Bluff/Deception to pretend",
+								"label": "Fake a skill",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@startingDice"
+								},
+								"option": "fakeIt"
+							},
+							{
+								"id": "followMyLead",
+								"kind": "note",
+								"text": "Follow My Lead: a disguised teammate with you adds your Cha modifier (at least +1) as insight to Falsify/Disguise.",
+								"option": "followMyLead"
+							},
+							{
+								"id": "oldDebts",
+								"kind": "note",
+								"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+								"option": "oldDebts"
+							},
+							{
+								"id": "readyForTheWorst",
+								"kind": "note",
+								"text": "Ready for the Worst: +5 synergy on surprise checks while disguised.",
+								"option": "readyForTheWorst"
+							},
+							{
+								"id": "schmooze",
+								"kind": "note",
+								"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+								"option": "schmooze"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							}
+						],
+						"options": [
+							{
+								"key": "convincing",
+								"label": "Convincing"
+							},
+							{
+								"key": "favorForAFavor",
+								"label": "Favor for a Favor"
+							},
+							{
+								"key": "fakeIt",
+								"label": "Fake It"
+							},
+							{
+								"key": "followMyLead",
+								"label": "Follow My Lead"
+							},
+							{
+								"key": "oldDebts",
+								"label": "Old Debts"
+							},
+							{
+								"key": "readyForTheWorst",
+								"label": "Ready for the Worst"
+							},
+							{
+								"key": "schmooze",
+								"label": "Schmooze"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Backup",
+						"description": "<p>At Level 5, once per session, you may call on a friend for help. He turns up 1d6 hours after the call, is Supportive toward you, and lends a hand with 1 task that can be wrapped up before the scene ends. When you call him, decide what type of Tier I standard NPC he is; he has a Grade VIII skill you pick and 1 Caliber I gear pick you choose, and he takes the item with him when the scene is over. At Level 9 you may call up to 2 friends per session, each a Tier II NPC with a Caliber II item. At Level 13 it's up to 3 per session, Tier III with a Caliber III item, and at Level 17 up to 4 per session, Tier IV with a Caliber IV item.</p>",
+						"rules": [
+							{
+								"id": "backup",
+								"kind": "action",
+								"key": "backup",
+								"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+								"label": "Call a friend",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@numeral"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "A standard NPC of Tier and gear Caliber equal to the stage, with a Grade VIII skill you pick."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Smooth Operator",
+						"description": "<p>Starting at Level 6, you can pick up 1 temporary Style feat of your choice during the Intel Phase, once per mission; it lasts until the mission is over. You get 1 more use per mission at each of Levels 9, 12, 15 and 18.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "temporaryFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "A temporary Style feat in the Intel Phase, for the mission."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bald-Faced Lie",
+						"description": "<p>From Level 10, once per session, when you tell an NPC 1 lie, he accepts it as true for a number of minutes equal to your class level. After that he may begin to doubt it, depending on the situation and the GC's judgment. It can't make anyone accept something he knows for certain is false. A special character whose career level equals or exceeds yours may make a Will save (DC 10 + your class level) and, on a success, sees through the lie when you tell it. At Level 20 you can use this twice per session.</p>",
+						"rules": [
+							{
+								"id": "baldFacedLie",
+								"kind": "action",
+								"key": "baldFacedLie",
+								"text": "An NPC accepts 1 lie as true for minutes equal to your class level",
+								"label": "Sell a lie",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Doppelganger",
+						"description": "<p>At Level 14, once per mission, pick 1 character you've targeted with 1,000 Faces. While you play that persona, you use the target's character sheet in place of your own, including attribute scores, feats and skills. If the target's career level is higher than yours, the persona's career level drops to your class level, and it loses the statistics, abilities and other features of the higher levels (this affects only your imitation, not the real character). You can't copy special powers such as birthrights, mysticism or psionics; implanted gear or permanent modifications such as implants, augmentations and chems, unless you have them yourself; a character of another species; or another character's Doppelganger ability.</p>",
+						"rules": [
+							{
+								"id": "doppelganger",
+								"kind": "action",
+								"key": "doppelganger",
+								"text": "Play a 1,000 Faces persona with its own character sheet",
+								"label": "Play a persona",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 5,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "8dcde16054055d04",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.8dcde16054055d04",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.d9a4050ab20e13db"
+			}
+		},
+		{
+			"_id": "dd9b124564989852",
+			"type": "contact",
+			"name": "Old friend in the service",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!ffc85eadee060758.dd9b124564989852"
+		},
+		{
+			"name": "Personal Lieutenant",
+			"type": "feat",
+			"img": "icons/skills/social/diplomacy-handshake.webp",
+			"system": {
+				"description": "<p>You create 1 special character to act as your personal lieutenant. The lieutenant's career level is half yours (rounded down, minimum 0), and its attributes are bought with 32 points. It is built with an Origin, classes, skill points, feats and Wealth, yet it receives none of the following: Wealth, mission gear, core abilities, contacts, Interests and Subplots. None of its character options can ever shift mission Caliber. It always starts with 1 action die and can never gain more. For every 2 levels you gain after taking this feat, your lieutenant gains 1 level. A personal lieutenant can never take the Animal Partner or Personal Lieutenant feats.</p><p>Your lieutenant always counts as one of your teammates, and its disposition toward you is Helpful.</p><p>If your lieutenant dies, you lose Reputation equal to your career level, or Net Worth equal to that number × $50,000, whichever applies to you. At the start of the next mission you create a new lieutenant NPC under these same rules.</p>",
+				"source": "Spycraft 2.0 Rulebook p206",
+				"tree": "style",
+				"prerequisites": "Career Level 6",
+				"waived": false,
+				"rules": [
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A lieutenant: a special character at half your career level, 32-point attributes, built normally but with no Wealth, mission gear, core abilities, contacts, Interests or Subplots, and 1 action die. It gains a level for every 2 you gain. Losing it costs Reputation or Net Worth; it's replaced next mission."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "8335a5ed83dfead4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.8335a5ed83dfead4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.015eda12b954eca6"
+			}
+		},
+		{
+			"name": "Flawless Identity",
+			"type": "feat",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>You gain a number of specific, named alternate identities equal to your starting action dice. Each comes with full background documentation equal to a cover identity with a Power Rating of 6. You define the identities when you take this feat and can replace them only during a mission's Intel Phase. Each identity has 1 Profession focus and 2 Interests, chosen when the identity is created, which you can use only while you're in that identity.</p><p>Getting into character takes 1 minute and 1 action die; dropping back to your own identity takes 1 free action. While in character, your real personality is buried but still directs what you do. You keep all your feats and skill ranks, but may choose to suppress or lower any of them to suit the role. You answer questions as the identity would, and denying knowledge of things you did out of character or as another identity doesn't count as lying. Each identity sincerely remembers harmless, hard-to-check activities that fill the gaps in its history, and instinctively avoids situations and actions that could expose it (such as ones needing skills the identity doesn't have). While you're in character, only a successful brainwashing attempt can uncover your true personality, and even that only proves you aren't who you claim to be.</p>",
+				"source": "Spycraft 2.0 Rulebook p211",
+				"tree": "tradecraft",
+				"prerequisites": "Career Level 6",
+				"waived": false,
+				"rules": [
+					{
+						"id": "character",
+						"kind": "action",
+						"key": "flawlessIdentity",
+						"text": "Get into an alternate identity (1 minute, 1 action die)",
+						"label": "Assume identity",
+						"time": "free"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Alternate identities equal to your starting action dice, each documented as a Power Rating 6 cover with a Profession focus and 2 Interests; only brainwashing uncovers you while in character."
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "99ce4cdb1eab7056",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.99ce4cdb1eab7056",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.d7c21b9e42b40b8f"
+			}
+		},
+		{
+			"name": "Mark",
+			"type": "feat",
+			"img": "icons/skills/social/diplomacy-handshake.webp",
+			"system": {
+				"description": "<p>As a free action, choose 1 character in your line of sight and name 3 skills: you learn that character's total bonus with each of them. You get 1 use of this per session for each Style feat you have.</p>",
+				"source": "Spycraft 2.0 Rulebook p205",
+				"tree": "style",
+				"prerequisites": "Sense Motive 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "read",
+						"kind": "action",
+						"key": "markRead",
+						"text": "Learn a character's bonus with 3 skills you name",
+						"label": "Learn 3 skills",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": "@featCount.style"
+						}
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5c6b1f578b637dbd",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.5c6b1f578b637dbd",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.ca92a4bcc109fb1d"
+			}
+		},
+		{
+			"name": "Walther PPK, .32 ACP",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A slim, easily concealed backup pistol. The PPK is a shorter version that works exactly like the PP.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
+				"caliber": 1,
+				"weight": 1.3,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1931",
+				"streetValue": "$450",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "backupPistol",
+				"damage": "1d6+1",
+				"errorThreat": "1–2/20",
+				"ammo": "7M8",
+				"recoil": "8",
+				"range": "15 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "DST",
+				"subCategory": "",
+				"upgrades": 1,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "abfea9114bdffe96",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.abfea9114bdffe96",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.20fb135d19abe4d5"
+			}
+		},
+		{
+			"name": "Tuxedo liner",
+			"type": "armor",
+			"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+			"system": {
+				"description": "<p>This armor is fitted to its wearer. Adding either personal tailoring upgrade to it costs half the normal amount (rounded up).</p>",
+				"source": "Spycraft 2.0 Rulebook p234",
+				"caliber": 2,
+				"weight": 3,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1990s",
+				"streetValue": "$1,000",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "armor",
+				"armorType": "P",
+				"damageReduction": "1/2",
+				"resistances": "",
+				"defensePenalty": "–1",
+				"armorCheckPenalty": "0",
+				"speed": "",
+				"noticeDc": "20",
+				"upgrades": 0,
+				"worn": false,
+				"rules": [
+					{
+						"id": "tailoring",
+						"kind": "note",
+						"text": "Personal tailoring costs half as many upgrades for it (round up)."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"under": "",
+				"breach": 0,
+				"airUsed": 0,
+				"unbuckled": false
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "cf9fb24516680760",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.cf9fb24516680760",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.armor.Item.8e4ce91d1169828e"
+			}
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "93e1f5c317836d26",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.93e1f5c317836d26",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7e62da285842b458",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.7e62da285842b458",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+			}
+		},
+		{
+			"name": "Car, sports (luxury)",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber II standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 2,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1980s",
+				"streetValue": "$80,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "6/5",
+				"mph": "70/155",
+				"defenseSave": "9/+7",
+				"upgrades": 0,
+				"cargo": "125 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "HOT, LUX",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f180654067052365",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!ffc85eadee060758.f180654067052365",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.8035e2ee9c4c5ec3"
+			}
+		},
+		{
+			"_id": "6324d384363cff8b",
+			"type": "subplot",
+			"name": "The one who got away",
+			"system": {
+				"kind": "nemesis",
+				"details": "A rival operative who knows every trick you do, and keeps turning up.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!ffc85eadee060758.6324d384363cff8b"
+		},
+		{
+			"name": "Cover identity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "$500",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
+					},
+					{
+						"kind": "note",
+						"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "676c277ea2a84afe",
+			"sort": 0,
+			"_key": "!actors.items!ffc85eadee060758.676c277ea2a84afe",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "gentlemanSpy"
+		}
+	},
+	"_key": "!actors!ffc85eadee060758"
+}

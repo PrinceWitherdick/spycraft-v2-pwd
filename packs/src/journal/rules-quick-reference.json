@@ -1,0 +1,165 @@
+{
+	"_id": "nxpdY2fW3TByf0uP",
+	"_key": "!journal!nxpdY2fW3TByf0uP",
+	"name": "Rules Quick Reference",
+	"pages": [
+		{
+			"_id": "E0mFZ3Tv1l3hg9GN",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.E0mFZ3Tv1l3hg9GN",
+			"name": "The core mechanic",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>A summary of the rules for use at the table, in the system's own words. Page numbers are the rulebook PDF's (second printing), 2 ahead of the number printed on the page; the system's tooltips use the same numbers.</p>\n<h2>The check (p89–99)</h2>\n<p>Roll a d20, add the bonus, and compare the total with the DC. Most DCs fall between 10 and 60. A natural 20 isn't an automatic success, and a natural 1 isn't an automatic failure.</p>\n<h2>Result caps (Table 2.4, p93)</h2>\n<p>A skill check's result can't go past a cap set by the character's ranks in the skill. Action dice spent on a capped check add on top of the cap.</p>\n<table>\n<thead><tr><th>Ranks in the skill</th><th>Highest result</th></tr></thead>\n<tbody>\n<tr><td>None</td><td>15</td></tr>\n<tr><td>1 to 3</td><td>20</td></tr>\n<tr><td>4 to 6</td><td>30</td></tr>\n<tr><td>7 to 9</td><td>40</td></tr>\n<tr><td>10 to 12</td><td>50</td></tr>\n<tr><td>13 or more</td><td>60</td></tr>\n</tbody>\n</table>\n<h2>Threats and errors (p98)</h2>\n<ul>\n<li><strong>Threat</strong>: the check succeeds and the natural roll falls in the threat range (20 to begin with). The roller may spend action dice to make it a <strong>critical success</strong> (a <strong>critical hit</strong> on an attack).</li>\n<li><strong>Error</strong>: the check fails and the natural roll falls in the error range (1 to begin with). The opponent, usually the GC, may spend action dice to make it a <strong>critical failure</strong> (a <strong>critical miss</strong> on an attack).</li>\n<li>An untrained check widens the error range by 2 (p94). A total below 0 counts as an error.</li>\n<li>Standard NPCs can activate their own threats only with the <em>prodigy</em> quality (skill checks) or <em>treacherous</em> (attacks).</li>\n<li><strong>Triumph</strong> (p99): a result of 75 or more. The team gains 10% more XP for the mission, once, and the check has extra effects. In an opposed check only the winner can score one.</li>\n</ul>\n<h2>Modifiers (p98)</h2>\n<p>Named modifiers don't stack with others of their type: only the best bonus and the worst penalty of each type count. The types are discretionary (the GC's, −4 to +4, one per check), insight, gear (±4), morale (±4), size and synergy (up to +5). Unnamed modifiers all stack.</p>\n<h2>Taking 10 or 20 (p99–100)</h2>\n<p>Instead of rolling, a character may take 10 (twice the usual time) or 20 (twenty times), where the check allows it. Neither is allowed while distracted, with an error range of 1–2 or wider, for Concentration checks or for opposed checks. Neither can threaten or be boosted.</p>"
+			},
+			"sort": 100000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "kvhjDK8nIOMSy6Xl",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.kvhjDK8nIOMSy6Xl",
+			"name": "Action dice",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>An agent's dice (Table 1.3, p29; p63–65)</h2>\n<table>\n<thead><tr><th>Career Level</th><th>0</th><th>1–5</th><th>6–10</th><th>11–15</th><th>16–20</th></tr></thead>\n<tbody><tr><th>Dice each session</th><td>2d4</td><td>3d4</td><td>4d6</td><td>5d8</td><td>6d10</td></tr></tbody>\n</table>\n<ul>\n<li>The team gets 1 more die each for every 2 points the mission's Threat Level is above the team's average level.</li>\n<li>Dice <strong>explode</strong>: on the highest face, roll again and add.</li>\n<li>Unspent dice are lost at the end of the session. The GC awards more in play; each die awarded is worth 25 XP, up to 25 × Career Level a mission.</li>\n<li>Dice are spent only on the character's own rolls and abilities.</li>\n</ul>\n<h2>Spending them</h2>\n<ul>\n<li><strong>Boost</strong> a check after rolling, until its outcome is described. Only 1 die on a damage roll, and none on attribute or vitality rolls or a check taken 10 or 20.</li>\n<li><strong>Defense</strong>: +2 for as many rounds as the die shows, one die at a time.</li>\n<li><strong>Activate</strong> your own threat, or an opponent's error.</li>\n<li><strong>Heal</strong> outside combat: each die heals vitality equal to its roll, or 2 wounds. In combat, only through the Refresh action.</li>\n<li><strong>Request</strong> gear: a die for each point of the Caliber requested.</li>\n<li><strong>Hail Mary</strong> (p65): 1 die cancels the untrained error penalty, 3 lift the result cap, 4 make a passive or secret check active.</li>\n</ul>\n<h2>The GC's dice (p399–400)</h2>\n<p>Each session the GC starts with 1 die per agent plus 2 per point of the mission's Caliber, and gains one for each hint given, each rise in Caliber, each Subplot activated and each die awarded to an agent. The die's size depends on whom it's spent for:</p>\n<table>\n<thead><tr><th>Standard NPC</th><th>Minion</th><th>Henchman</th><th>Mastermind</th><th>Boosting a DC</th></tr></thead>\n<tbody><tr><td>d4</td><td>d6</td><td>d8</td><td>d10</td><td>d12</td></tr></tbody>\n</table>\n<p>A story-critical NPC's die is one size larger. The GC spends dice to boost an NPC's roll or Defense, raise a DC (before the check), activate an NPC's threat or its opponent's error, heal an NPC, spare a special NPC death or capture (4 dice), add campaign qualities, prompt a dramatic scene (4 dice) and set off events.</p>\n<h2>Dramatic scenes (p400, p426)</h2>\n<p>The GC's dice explode on 1 as well as on the highest face. Opponents' Initiative Counts double, to at most 50. The GC may put up to 3 dice on one DC. Anyone who dies in a dramatic scene can't come back.</p>"
+			},
+			"sort": 200000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "ukGWpLphSDDsSowA",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.ukGWpLphSDDsSowA",
+			"name": "Kinds of check",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Who sees the roll (p91)</h2>\n<ul>\n<li><strong>Active</strong>: the player rolls and sees the result.</li>\n<li><strong>Secret</strong>: the GC rolls; the player may still boost it, blind.</li>\n<li><strong>Passive</strong>: the GC rolls, often without the player knowing. No boosts and no synergy.</li>\n</ul>\n<h2>Several characters at once (p93–94)</h2>\n<ul>\n<li><strong>Opposed</strong>: each side rolls and the higher result wins. Ties go to the higher bonus, then a roll-off.</li>\n<li><strong>Cooperative</strong>: helpers roll against DC 15 (or the leader's result − 10). Each who succeeds gives the leader +1, to +5 at most, and +1 more for a critical. A helper's critical failure ruins the attempt.</li>\n<li><strong>Team</strong>: one roll for the group, with the highest bonus when one success is enough, or the lowest when everyone must succeed.</li>\n<li><strong>Directed</strong>: a tutor's check, taking 10 times as long. Watchers with at least 4 ranks fewer than the tutor gain +2.</li>\n</ul>\n<h2>Ranks and focuses (p94)</h2>\n<ul>\n<li>Without ranks a check is untrained: +2 error range.</li>\n<li>The focus skills (Cultures, Drive, Profession, Science) need the right focus; without it, use half your ranks and count as untrained. The result cap still uses full ranks.</li>\n<li>A forte gives +1. Only one forte counts on a check.</li>\n<li><strong>Synergy</strong>: +1 for every 5 ranks in a related skill, to +5. Only the best synergy counts.</li>\n</ul>\n<h2>Knowledge (Table 2.6, p101)</h2>\n<p>There is no Knowledge skill: the bonus is Career Level + Int modifier, and the checks are passive.</p>\n<table>\n<thead><tr><th>DC</th><th>What's known</th></tr></thead>\n<tbody>\n<tr><td>10</td><td>Common, easy</td></tr>\n<tr><td>20</td><td>Uncommon, basic</td></tr>\n<tr><td>30</td><td>Rare, involved</td></tr>\n<tr><td>40</td><td>Obscure, complex</td></tr>\n<tr><td>50</td><td>All but lost, mind-bending</td></tr>\n</tbody>\n</table>\n<h2>Complex Tasks (p101–102)</h2>\n<p>A big job takes 2 to 10 successes, called Challenges. A critical success counts as 2; a critical failure undoes as many completed Challenges as the dice spent on it. Under pressure each Challenge needs a Resolve check first.</p>\n<h2>Other checks</h2>\n<ul>\n<li><strong>Request</strong> (p221): Career Level + Cha modifier against DC 10 × the Caliber asked for.</li>\n<li><strong>Gear</strong>: Career Level + Wis modifier.</li>\n<li><strong>Multi-tasking</strong> (p100): −5 (less with Resolve ranks) and +3 error range.</li>\n<li><strong>Retries</strong> (p99, p104): each check says whether a failure may be tried again, and many grow harder with each try.</li>\n</ul>"
+			},
+			"sort": 300000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "Z7x0OcULxlqTQkif",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.Z7x0OcULxlqTQkif",
+			"name": "Combat: the round",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Order of combat (p325)</h2>\n<ol>\n<li>Work out who's flat-footed, the distance between the sides, and who is aware of whom.</li>\n<li>A surprise round, if one side catches the other unaware: the winners of an opposed team stealth check each take one action.</li>\n<li>Initiative: d20 + Initiative bonus. It can't threaten or err.</li>\n<li>Rounds, in Initiative order, highest count first.</li>\n</ol>\n<h2>Each round</h2>\n<p>A character has 1 full action or 2 half actions, plus a bonus 5-ft. step if they don't otherwise move. A Press adds a half action; reeling costs the next 2 half actions; a nauseated character has 1 half action. There are no attacks of opportunity (p345).</p>\n<h2>Fluid Initiative (Table 5.2, p326)</h2>\n<p>Counts change every round by what the character did and suffered, at most 10 either way, applied at the round's end.</p>\n<table>\n<thead><tr><th>Event</th><th>Count</th></tr></thead>\n<tbody>\n<tr><td>Aim, Brace</td><td>+1</td></tr>\n<tr><td>Regroup</td><td>+5 + Int modifier</td></tr>\n<tr><td>A Triumph</td><td>+10</td></tr>\n<tr><td>Kick; difficult terrain; a 1-handed weapon in both hands; a tactical weapon</td><td>−2</td></tr>\n<tr><td>Called Shot, Stand Off</td><td>−5</td></tr>\n<tr><td>A weapon used untrained</td><td>−4</td></tr>\n<tr><td>Each final attack; each die spent on your critical miss or failure</td><td>−2</td></tr>\n<tr><td>Losing wounds (−5 from a critical hit); a failed save (−5 against stress or an explosion)</td><td>−2</td></tr>\n<tr><td>A critical injury</td><td>−10</td></tr>\n<tr><td>Bleeding / fatigued / exhausted, each round</td><td>−1 / −3 / −10</td></tr>\n</tbody>\n</table>\n<ul>\n<li><strong>0 or less</strong>: reeling and flat-footed; the count rises by 20.</li>\n<li><strong>50 or more</strong>: the next action must be a Press.</li>\n<li><strong>Press</strong> (count 25+): drop 20 for an extra half action now, once a round.</li>\n<li><strong>Delay</strong>: act later this round.</li>\n<li><strong>Ready</strong>: a full action naming a half action and its trigger.</li>\n<li><strong>Regroup</strong> and <strong>Refresh</strong> take the whole round, free of conditions. Refresh lets a die heal if no one attacks first.</li>\n</ul>\n<p>In the static variant (p327) counts stay put but for Regroup and character options, with no Press and no reeling.</p>\n<h2>Common actions (Table 5.15, p354)</h2>\n<table>\n<thead><tr><th>Half action</th><th>Full action</th><th>Free</th></tr></thead>\n<tbody><tr>\n<td>Standard Attack, Kick, Disarm, Trip, Aim, Brace, Anticipate, Diversion, move, Crouch, Drop Prone, Stand Up, Draw a weapon, Reload, Feint</td>\n<td>Autofire, Strafe, Pummel, Grapple, Coup de Grace, Cover Fire, Suppressive Fire, Ready, Joint Action, Run, Withdraw, Bull Rush, Total Defense</td>\n<td>Press, Delay, Stand Off, drop a held item; the tricks Burst, Called Shot, Cheap Shot, Bounce and Fight Defensively</td>\n</tr></tbody>\n</table>\n<p>Once a round, a character taking a movement action may also take one Incidental action, such as drawing a weapon or reloading, for free.</p>"
+			},
+			"sort": 400000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "eRxenggNGpPDw5yv",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.eRxenggNGpPDw5yv",
+			"name": "Combat: attacks",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>The attack (p329–332)</h2>\n<p>d20 + attack bonus against the target's Defense: melee and unarmed attacks add Str, ranged attacks Dex. There are no automatic hits or misses. Defense is 10 + the class bonus + Dex modifier + Size, less any armor penalty.</p>\n<h2>Modifiers</h2>\n<ul>\n<li><strong>Range</strong>: −2 for each range increment past the first. Ranges run Melee (reach), CQB (to 30 ft.) and beyond.</li>\n<li><strong>Firing into or out of melee</strong>: −4 and +2 error range, each.</li>\n<li><strong>Flanking</strong>: +2 in melee or +1 at range, with a teammate directly opposite the target.</li>\n<li><strong>Untrained</strong> with the weapon: its category's penalty, +2 error range and −4 Initiative.</li>\n<li><strong>Recoil</strong> above the shooter's Str: −1 in single shot, or the difference otherwise. Bracing counts as +2 Str, both hands +4.</li>\n<li><strong>Helpless target</strong>: +4 from Melee Range.</li>\n</ul>\n<h2>Cover (Table 5.10, p347)</h2>\n<table>\n<thead><tr><th>Cover</th><th>¼</th><th>½</th><th>¾</th><th>Total</th></tr></thead>\n<tbody>\n<tr><th>Defense</th><td>+2</td><td>+4</td><td>+6</td><td>+8</td></tr>\n<tr><th>Reflex saves</th><td>+1</td><td>+2</td><td>+3</td><td>+4</td></tr>\n</tbody>\n</table>\n<p>A shot that misses only because of cover hits the cover, which makes a Damage save; what gets through reaches the target.</p>\n<h2>More than one hit</h2>\n<ul>\n<li><strong>Burst</strong>: 2 hits at 5 over Defense, 3 at 10 over.</li>\n<li><strong>Autofire</strong>: up to 10 volleys at −1 each; 1 hit, plus 1 for every 4 over Defense.</li>\n<li><strong>Strafe</strong>: one check against each target along a line of squares, each square adding +2 to the Defense.</li>\n<li><strong>Cover Fire</strong>: 5 shots; the target makes a Will save (DC 10 + the attacker's ranged bonus) or takes −4 on attacks and skill checks for a round.</li>\n<li><strong>Suppressive Fire</strong>: 5 shots into a square; anyone moving through draws a final attack at −4.</li>\n</ul>\n<h2>Criticals (p331–332)</h2>\n<ul>\n<li>A <strong>critical hit</strong> costs 1 die (more against big items and armored vehicles). Against a special character with vitality left, 1 die sends the damage to wounds; with none left, 1 die adds a critical injury. Against a standard character each die is a failed Damage save.</li>\n<li>A <strong>critical miss</strong> is bought by the opponent, its effect from Table 5.4 by the attack's kind and the dice spent: stumbling, a dropped or jammed weapon, hitting someone nearby, and worse.</li>\n<li>An attack <strong>Triumph</strong> (75+) is a free 1-die critical hit, costs onlookers stress, and calls for Morale checks (p332–333).</li>\n</ul>"
+			},
+			"sort": 500000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "bacwGhSxrV9KDErm",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.bacwGhSxrV9KDErm",
+			"name": "Damage, vitality and wounds",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Special characters (p333)</h2>\n<p>Agents and special NPCs have <strong>vitality</strong> (from their class dice and Con) and <strong>wounds</strong> (their Con score). An ordinary hit takes vitality; a critical hit, or damage once vitality is gone, takes wounds.</p>\n<table>\n<thead><tr><th>Wounds</th><th>State</th></tr></thead>\n<tbody>\n<tr><td>Vitality at 0, or wounds below maximum</td><td>Fatigued</td></tr>\n<tr><td>0</td><td>Unconscious</td></tr>\n<tr><td>−1 or less</td><td>Dying: a d% roll against Con each round to stabilize</td></tr>\n<tr><td>−10</td><td>Dead</td></tr>\n<tr><td>−25</td><td>Body destroyed</td></tr>\n</tbody>\n</table>\n<h2>Massive damage (p333–334)</h2>\n<p>A single hit of 25 or more calls for a Fortitude save against half the damage. Failing it rolls 1d20 + the damage on the Table of Ouch for a critical injury; at 50 or more the wounds also drop to −9.</p>\n<table>\n<thead><tr><th>Result</th><th>Injury</th></tr></thead>\n<tbody>\n<tr><td>35 or less</td><td>Bleeding (heals with the scene)</td></tr>\n<tr><td>36–40</td><td>Broken limb</td></tr>\n<tr><td>41–45</td><td>Internal rupture (−2 to Str, Dex or Con)</td></tr>\n<tr><td>46–50</td><td>Maimed limb</td></tr>\n<tr><td>51–55</td><td>Brain damage (−2 to Int, Wis or Cha)</td></tr>\n<tr><td>56–60</td><td>System trauma (sickened)</td></tr>\n<tr><td>61–65</td><td>Nerve damage (nauseated)</td></tr>\n<tr><td>66+</td><td>Spinal injury (paralyzed)</td></tr>\n</tbody>\n</table>\n<p>All but bleeding take missions to heal, unless surgery shortens them.</p>\n<h2>Standard NPCs, animals and items (p333–334)</h2>\n<p>No vitality: each hit calls for a <strong>Damage save</strong>, d20 + bonus against 10 + half the damage taken so far this scene. Failing it kills, or knocks out if the damage is subdual or stress. The <em>tough</em> quality adds failures to get through first. Items break, then are destroyed.</p>\n<h2>Damage reduction and types (p334–340)</h2>\n<ul>\n<li><strong>DR</strong> takes off damage of every type. Armor lists two numbers: against melee, unarmed and hurled attacks (grenades aside), and against everything else. <strong>AP</strong> cuts DR for that hit. DR counts double against subdual, and a hit it stops entirely still deals 1 subdual.</li>\n<li><strong>Resistance</strong> to a type comes off after DR.</li>\n<li>Bang, cold, flash, heat, stress and vacuum ignore characters' DR. Cold, electrical and heat count as subdual. Some types also cost stress.</li>\n</ul>\n<h2>Stress and subdual (Tables 5.8–5.9, p341)</h2>\n<p>Stress builds against Wisdom and subdual against Constitution. Each time the total passes a multiple of the score, a save follows: Will for stress, Fortitude for subdual. A critical hit forces one regardless.</p>\n<table>\n<thead><tr><th>Multiple passed</th><th>1st</th><th>2nd</th><th>3rd</th><th>4th</th><th>5th</th></tr></thead>\n<tbody>\n<tr><th>Save DC</th><td>12</td><td>16</td><td>20</td><td>24</td><td>28</td></tr>\n<tr><th>Failed stress save</th><td>Shaken I</td><td>Shaken II</td><td>Shaken III</td><td>Shaken IV</td><td>Drained</td></tr>\n<tr><th>Failed subdual save: out for</th><td>rounds</td><td>minutes</td><td>hours</td><td>days</td><td>weeks</td></tr>\n</tbody>\n</table>\n<p>A failed subdual save knocks the character out for that unit times half the margin of failure.</p>"
+			},
+			"sort": 600000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "9heiIwVe7uaxRUQv",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.9heiIwVe7uaxRUQv",
+			"name": "Conditions",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>Conditions (p342–344) stack, and some bring others with them. Repeating one can worsen it: fatigued twice is exhausted, baffled twice incompetent, enraged twice frenzied, and shaken numbers add. Otherwise the longer duration counts.</p>\n<table>\n<thead><tr><th>Condition</th><th>In short</th></tr></thead>\n<tbody>\n<tr><td>Flat-footed</td><td>Vulnerable until the character acts or is hit.</td></tr>\n<tr><td>Vulnerable</td><td>Loses a positive Dex bonus and every dodge bonus to Defense.</td></tr>\n<tr><td>Helpless</td><td>Vulnerable; attacks from Melee Range get +4.</td></tr>\n<tr><td>Blinded</td><td>Vulnerable; result cap 20 lower on sight-based checks; its targets gain Defense against it, and its attackers +2; half Speed.</td></tr>\n<tr><td>Deafened</td><td>−8 with hearing-based checks.</td></tr>\n<tr><td>Fatigued / Exhausted</td><td>−2 / −6 Str and Dex; no running; exhausted also halves Speed.</td></tr>\n<tr><td>Shaken I–IV</td><td>I: −4 with Cha- and Wis-based checks, no taking 10 or 20. II adds: action dice cost 1 more, −4 Initiative. III: dice cost 2 more, −4 Reflex and Will saves. IV: no action dice at all, −4 attacks.</td></tr>\n<tr><td>Sickened</td><td>−2 with attacks, skill checks, damage and saves.</td></tr>\n<tr><td>Nauseated</td><td>1 half action a round and 1 final attack at most; no Concentration checks.</td></tr>\n<tr><td>Stunned</td><td>No actions, vulnerable, drops what it holds.</td></tr>\n<tr><td>Dazed</td><td>No actions.</td></tr>\n<tr><td>Prone</td><td>−2 in melee, harder to hit from far off; moves only by the 5-ft. step.</td></tr>\n<tr><td>Sprawled</td><td>Vulnerable, −2 attacks, can't move until it gets up.</td></tr>\n<tr><td>Held / Pinned</td><td>Can't move; may only try to break free. Pinned characters are easier to hit up close.</td></tr>\n<tr><td>Entangled</td><td>−2 attacks, −4 Dex checks, half Speed, no running, jumping or tumbling.</td></tr>\n<tr><td>Bleeding</td><td>1 subdual damage a round, or 1d4 lethal in a round it moved or attacked, until it stops. A First Aid result of 20 or more stops it.</td></tr>\n<tr><td>Enraged / Frenzied</td><td>Must attack the nearest opponent (frenzied: the nearest character) with lethal damage; no Tumble, Concentration or Language checks, Fight Defensively, Regroup, Refresh or Withdraw. Ends with the scene.</td></tr>\n<tr><td>Frightened / Terrified</td><td>Flees its source, and is sickened when it can't; terrified also drops what it holds. Ends with the scene.</td></tr>\n<tr><td>Fixated</td><td>Aware of nothing but its focus; ends on any damage.</td></tr>\n<tr><td>Hidden / Invisible</td><td>Unseen by some or all; attackers count as blinded against the invisible.</td></tr>\n<tr><td>Unconscious, Sleeping, Paralyzed</td><td>Helpless. A sleeper wakes when hurt or roused.</td></tr>\n</tbody>\n</table>\n<p>Saves against a condition already held get a bonus: +8 against baffled or enraged, +6 against fatigued or exhausted. The defensive stances aren't conditions: Fight Defensively gives +2 dodge for −4 attacks and checks, and Total Defense gives +4 dodge.</p>"
+			},
+			"sort": 700000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "AP36VvaPZsjwqlYS",
+			"_key": "!journal.pages!nxpdY2fW3TByf0uP.AP36VvaPZsjwqlYS",
+			"name": "Chases and Dramatic Conflicts",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>The shared engine (p365)</h2>\n<p>Two sides, the <strong>Predator</strong> and the <strong>Prey</strong>, contest a <strong>Lead</strong> from 0 to 10. The Predator wins by driving it to 0, the Prey by pushing it to 10. Each round:</p>\n<ol>\n<li>Each side secretly chooses a Strategy whose requirements it meets.</li>\n<li>The sides make an opposed check, with the Strategies' modifiers. A critical success or failure moves the Lead 1; other threats and errors don't count.</li>\n<li>The winner takes 1 Advantage, plus 1 for every 4 points of margin. Taking the same Advantage again often makes it stronger.</li>\n<li>Outside actions follow.</li>\n</ol>\n<p>Either side may concede, and a side working together gains Tactics synergy.</p>\n<table>\n<thead><tr><th>Conflict</th><th>Predator</th><th>Prey</th></tr></thead>\n<tbody>\n<tr><td>Chase (p366)</td><td colspan=\"2\">A Maneuver check by how each travels: Athletics on foot, Acrobatics on a personal vehicle, Drive, Survival on an animal, Tactics for a crewed vehicle</td></tr>\n<tr><td>Brainwashing (p370)</td><td>Manipulate</td><td>Resolve</td></tr>\n<tr><td>Hacking (p373)</td><td>Computers</td><td>Computers</td></tr>\n<tr><td>Infiltration (p377)</td><td>Bureaucracy</td><td>The organization's Security</td></tr>\n<tr><td>Interrogation (p382)</td><td>Intimidate</td><td>Resolve</td></tr>\n<tr><td>Manhunt (p384)</td><td>Investigation</td><td>Blend</td></tr>\n<tr><td>Seduction (p389)</td><td>Impress</td><td>Sense Motive</td></tr>\n</tbody>\n</table>\n<h2>Chases (p366–369)</h2>\n<p>A chase round lasts 6 seconds, like a combat round. The Maneuvering Room sets how fast everyone can go, a bonus for the faster vehicle, and the Crisis DC:</p>\n<table>\n<thead><tr><th>Room (Table 6.1)</th><th>Speed (of the slowest top speed)</th><th>Top speed bonus</th><th>Crisis DC</th></tr></thead>\n<tbody>\n<tr><td>Open</td><td>Full</td><td>+6</td><td>15</td></tr>\n<tr><td>Close</td><td>¾</td><td>+4</td><td>20</td></tr>\n<tr><td>Crowded</td><td>½</td><td>+2</td><td>30</td></tr>\n<tr><td>Tight</td><td>¼</td><td>+0</td><td>40</td></tr>\n</tbody>\n</table>\n<p>The starting Lead is 5: 4 if the Predator is 2 or more ahead in Acceleration (in Open or Close Room) or Turning (in Crowded or Tight), 6 if the Prey is. Each Lead point is a distance, set by the slowest kind of vehicle involved (Table 6.2): 20 ft. on foot, 40 ft. for personal ground vehicles, 50 ft. for standard ones, up to a mile for ships.</p>\n<h2>Organizations (p391–397)</h2>\n<p>An organization has five Power Ratings up to 10: Goals, History, Image, Sites and Tools. Its Security, which opposes an infiltrator, is 2 × its Sites or Tools Rating.</p>"
+			},
+			"sort": 800000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		}
+	],
+	"folder": null,
+	"sort": 300000,
+	"ownership": {
+		"default": 2
+	},
+	"flags": {}
+}

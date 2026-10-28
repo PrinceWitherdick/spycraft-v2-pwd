@@ -1,0 +1,192 @@
+import { ammoAp, blankFraction, rockSalt, shotDamage } from "../../rules/ammo.js";
+import {
+	laserDamage,
+	sizeReach,
+	attackKind,
+	attributeDamage,
+	drAgainst,
+	strengthToDamage,
+	unarmedDamage
+} from "../../rules/combat.js";
+import { DAMAGE_KINDS, parseDamage } from "../../rules/damage.js";
+import { parseQualities, qualityValue } from "../../rules/gear-codes.js";
+import { ammoProfile } from "../ammo.js";
+import { attackArea } from "../area.js";
+import { cqbRangeOf } from "../campaign.js";
+import { rangeBand } from "../../rules/campaign-qualities.js";
+import { num, underwaterOf } from "../check.js";
+import { actorSize } from "../grapple.js";
+import { warheadHit } from "../../rules/vehicle-qualities.js";
+import { maximizeDice, perDieDamage } from "../../rules/feat-rules.js";
+import { SQUARE } from "./situation.js";
+import { basicsFor } from "./weapons.js";
+
+/** The damage a hit will deal, worked out when the attack is made (p331, p341, p349, p357, p360, p322–323). */
+
+/**
+ * The damage a hit will deal, worked out when the attack is made (p331,
+ * p341, p349, p357, p360): the weapon's or unarmed dice, the attribute
+ * bonus, improvised and condition penalties, Pummel's doubling and sneak
+ * attack dice. Special ammunition then changes it (p322–323): its own dice,
+ * hollow points' +1d4, non-lethal and low-explosive damage types, a blank's
+ * and shot's loss with distance, rock salt, armor-piercing and DR.
+ * @param {Actor} actor
+ * @param {object} input
+ * @param {import("../ammo.js").AmmoProfile} input.profile
+ * @param {object[]} input.qualities The weapon's qualities and the round's.
+ * @param {number} input.feet        Distance to the target, 0 if unknown.
+ * @param {number} input.increments  The range increment the target is in.
+ * @returns {object} What the damage card needs; see rollDamage.
+ */
+export function damageFor(actor, {
+	weapon, kind, basics, action, trick, form, twoHands, strength, profile, qualities, feet, increments, command = null, thrown = 0, featDamage = [], sneakGiven = 0
+}) {
+	const system = weapon?.system;
+	const effects = profile.effects;
+	const has = (code) => qualities.some((quality) => quality.code === code);
+	const proficientUnarmed = actor.type !== "agent" || actor.system.proficiencies.has("unarmed");
+	let spec = weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage) : { formula: "", types: [], ap: null, min: null };
+	// Shot loses a die per range increment after the second (p323).
+	// A feat may deal its own damage in place of the weapon's standard damage, such as Style Over Caliber's (p185).
+	if (weapon && effects.baseDamage) spec = { ...spec, formula: effects.baseDamage };
+	let formula = effects.shot ? shotDamage(spec.formula, increments) : spec.formula;
+	let types = spec.types;
+	// Unarmed attacks, and knuckles that add their damage to them (p331, p303).
+	if (!weapon || has("NKL")) {
+		// Martial Arts and Master's Art deal more with bare hands (p188–189), and a trick may deal its own instead (Atemi, p190).
+		const trained = effects.unarmedDamage && proficientUnarmed ? { formula: effects.unarmedDamage, type: "lethal" } : unarmedDamage(proficientUnarmed);
+		const unarmed = !weapon && effects.baseDamage ? { ...trained, formula: effects.baseDamage } : trained;
+		formula = weapon && spec.formula ? `${unarmed.formula} + ${spec.formula.replace(/^\+\s*/, "")}` : unarmed.formula;
+		types = weapon && spec.types.some((type) => type !== "lethal") ? spec.types : [unarmed.type];
+		if (!weapon) spec = { ...spec, types };
+	}
+	// A trick that changes each die, such as Double Jab's 2 less (p186), whether the dice are the weapon's or the fist's.
+	if (effects.damagePerDie) formula = perDieDamage(formula, effects.damagePerDie);
+	// Non-lethal rounds deal subdual, low-explosive ones explosive, rock salt by distance (p323).
+	const salt = effects.rockSalt ? rockSalt(feet > 0 ? feet : null) : null;
+	if (effects.types) types = [...effects.types];
+	// A feat's own damage types (Atemi's and Brush's subdual, p190–191).
+	if (effects.damageTypes?.length) types = [...effects.damageTypes];
+	if (salt) types = salt.types;
+	// Switching lethal and subdual (p347); Pummel is always subdual (p360).
+	if (form.convert && types.length === 1 && DAMAGE_KINDS[types[0]]?.convert) types = [types[0] === "subdual" ? "lethal" : "subdual"];
+	if (action === "pummel") types = ["subdual"];
+	// An animal told to subdue turns all its damage to subdual (p453).
+	if (command === "subdue") types = ["subdual"];
+	// Laser damage, and so its armor-piercing, loses a die per range increment past the first (p340).
+	if (types.includes("laser")) formula = laserDamage(formula, increments);
+
+	const improvised = Boolean(form.improvised);
+	const finesse = Boolean(form.finesse) && has("FIN") && basics.trained;
+	// Darts and shuriken add no Strength to their damage (p306–307).
+	let flat = strengthToDamage(kind, types, improvised) && !effects.noStrengthDamage
+		? attributeDamage({ strength, dexMod: actor.system.attributes.dex.mod, twoHands, finesse, kick: action === "kick" })
+		: 0;
+	if (improvised && !effects.noImprovisedPenalty) flat -= 2;
+	flat += actor.system.conditionEffects?.damage ?? 0;
+	// Feats' and abilities' damage: flat bonuses before multipliers, dice after (p331).
+	for (const modifier of featDamage) if (typeof modifier.value === "number") flat += modifier.value;
+	const featDice = featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value).map((modifier) => modifier.value);
+	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
+	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);
+	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323).
+	const multiplier = (action === "pummel" ? 2 : 1) * (effects.damageScale ?? 1);
+	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
+	// converted between lethal and subdual. A ranged or thrown attack adds them only within CQB Range, which
+	// gladiators and gunmen move (p341, p409).
+	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: sizeReach(actorSize(actor), SQUARE), cqb: cqbRangeOf(actor) }) === "long";
+	// Feats' sneak attack dice (Wolf Pack Mastery's against the flanked, p178) join the player's own.
+	// No Quarter's dice given up for threat range don't roll (p197).
+	const sneak = action === "standardAttack" && !farShot && !form.convert
+		? Math.max(0, Math.max(0, Math.trunc(num(form.sneak))) + (effects.sneakDice ?? 0) - sneakGiven) : 0;
+	// Whack adds to each die of subdual sneak attack damage (p198).
+	const sneakPerDie = (effects.sneakPerDie ?? 0) + (types.includes("subdual") ? effects.subdualSneakPerDie ?? 0 : 0);
+	const apQuality = qualities.find((quality) => quality.code === "AP");
+	const keen = has("KEN") && basics.trained ? qualityValue(qualities, "KEN") ?? 0 : 0;
+	const strMod = actor.system.attributes.str.mod;
+
+	// Flat bonuses go on before multipliers, rolled ones after (p331): hollow points' die and sneak attack dice.
+	let text = formula;
+	if (text && flat) text = `${text} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
+	if (text && multiplier > 1) text = `(${text}) * ${multiplier}`;
+	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
+	for (const dice of featDice) if (text) text = `${text} + ${dice}`;
+	// Deadly Precision adds to each sneak attack die (p196).
+	// Darts and shuriken deal 1 point a die of it (p306–307).
+	if (text && sneak) {
+		text = effects.sneakFlat ? `${text} + ${sneak * (1 + sneakPerDie)}`
+			: `${text} + ${sneak}d6${sneakPerDie ? ` + ${sneak * sneakPerDie}` : ""}`;
+	}
+	// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
+	if (text && multiplier > 0 && multiplier < 1) text = `ceil((${text}) * ${multiplier})`;
+	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
+	if (text && effects.blank) {
+		const fraction = blankFraction(feet > 0 ? feet : null);
+		text = fraction === 1 ? text : fraction ? `floor((${text}) * ${fraction})` : "0";
+	}
+	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);
+	const unnerving = unnervingStress(actor, kind);
+	return {
+		formula: text,
+		// The weapon's own dice at their highest, bonus dice still rolled, for an unactivated threat (Cheap Shot, p68).
+		...(effects.threatMaxDamage && formula && text && !effects.blank ? { maxFormula: text.replace(formula, () => maximizeDice(formula)) } : {}),
+		types,
+		ap: ammoAp(ap, effects),
+		against: drAgainst(kind, types),
+		// A low-explosive round fails a target's Damage save once at most, however badly (p323).
+		blast: has("BLS") && !effects.singleFailure,
+		// A tactical weapon's HE or HEAT warhead, which reactive armor answers (p296).
+		warhead: warheadHit(weapon?.system.category ?? "unarmed", profile.kind ?? "standard", types),
+		// The area it fills on the map, if any (module/actions/area.js).
+		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula, effects }),
+		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
+		keen,
+		subdualDcBonus: action === "pummel" ? Math.max(1, strMod) : 0,
+		// Feats that make the hit's Damage and Fortitude saves harder, or its blast's Reflex save (This… is my Boom Stick!,
+		// Bombard, p182, p185), and a miss that rolls deviation twice (p182–183).
+		saveDcBonus: effects.saveDcBonus ?? 0,
+		reduceDcBonus: effects.reduceDcBonus ?? 0,
+		deviationTwice: Boolean(effects.deviationTwice),
+		sneak: sneak > 0,
+		min: effects.blank ? 0 : spec.min,
+		strength,
+		muscle: strengthToDamage(kind, types) || kind === "unarmed",
+		drMultiplier: effects.drMultiplier ?? 1,
+		takedownOver: effects.takedownOver ?? null,
+		// Rock salt's stress comes as a second card, one roll per hit (p323), and so does an unnerving NPC's 1d4 a
+		// grade with every unarmed or melee hit (p453).
+		followUp: salt ? { formula: salt.stress, types: ["stress"] }
+			: unnerving ? { formula: unnerving, types: ["stress"] }
+				// A feat's damage of its own with each hit (Menacing Stance's stress, Punishing Stance's subdual, p178, p180).
+				: effects.followUpDamage ?? null,
+		trick
+	};
+}
+
+/**
+ * The stress an unnerving NPC's unarmed or melee hit adds (p453).
+ * @param {Actor} actor
+ * @param {string} kind
+ * @returns {string} A formula, or "" for none.
+ */
+function unnervingStress(actor, kind) {
+	const dice = actor.type === "npc" && (kind === "unarmed" || kind === "melee") ? actor.system.unnerving ?? 0 : 0;
+	return dice > 0 ? `${dice}d4` : "";
+}
+
+/**
+ * A weapon's damage for an ordinary Standard Attack, as a swarm deals it
+ * (p453), with nothing chosen in a dialog.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {object} As damageFor.
+ */
+export function standardDamage(actor, weapon) {
+	const category = weapon?.system.category ?? "unarmed";
+	const profile = ammoProfile(actor, weapon);
+	const qualities = [...(weapon?.system.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
+	return damageFor(actor, {
+		weapon, kind: attackKind(category), basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
+		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1
+	});
+}

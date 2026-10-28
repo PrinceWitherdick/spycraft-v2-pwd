@@ -6,6 +6,7 @@
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
 
@@ -231,10 +232,10 @@ export const cardWith = (text, count = 0) => newMessage(count, (message) => mess
 export const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
 /** A system setting's value. */
-export const setting = (key) => game.settings.get(SYSTEM_ID, key);
+export const setting = (key) => getSetting(key);
 
 /** Change a system setting (the harness puts world settings back after the test). */
-export const setSetting = (key, value) => game.settings.set(SYSTEM_ID, key, value);
+export const setSetting = (key, value) => setSettingOf(key, value);
 
 /** A player user (the harness deletes it after the test). */
 export const makePlayer = () => CONFIG.User.documentClass.create({ name: `Smoke player ${foundry.utils.randomID(4)}`, role: CONST.USER_ROLES.PLAYER });

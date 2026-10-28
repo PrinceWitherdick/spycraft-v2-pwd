@@ -1,0 +1,1629 @@
+{
+	"name": "Rafael Quintero",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Canopy",
+			"gender": "Male",
+			"age": "28",
+			"height": "5 ft. 11 in.",
+			"weight": "182 lb.",
+			"eyes": "Dark brown",
+			"hair": "Black",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 15,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 14,
+				"bonus": 0
+			},
+			"int": {
+				"base": 10,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 9,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "5b502171921f67e4",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Southern Asia"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Rotary-Wing Aircraft"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Soldier"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Chemistry"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"edged",
+			"exoticHurled",
+			"rifle",
+			"unarmed",
+			"handgun",
+			"tactical"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Solitude",
+			"Survival crafts"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 1,
+			"possessions": 1,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Headband",
+				"Army jacket",
+				"Canteen",
+				"Rope",
+				"Fishing line",
+				"Matches",
+				"Compass",
+				"Poncho",
+				"Needle and thread",
+				"Dog tags",
+				"Water purification tablets",
+				"Camouflage paint"
+			],
+			"missionItems": [],
+			"primaryWeapon": "a379b366797b880f",
+			"secondaryWeapon": "d74c0f332f22df0f"
+		},
+		"notes": ""
+	},
+	"_id": "39ae751ae70d2afa",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/scout.svg",
+	"prototypeToken": {
+		"name": "Rafael Quintero",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/scout.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Fit",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>+2 Strength, –2 Intelligence.</li><li>Your Speed goes up by 5 ft.</li><li>You always treat Athletics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Fortitude saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p21",
+				"grants": [
+					{
+						"type": "attribute",
+						"key": "str",
+						"choice": "",
+						"value": 2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "attribute",
+						"key": "int",
+						"choice": "",
+						"value": -2,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "speed",
+						"key": "",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "classSkill",
+						"key": "athletics",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "resultCap",
+						"key": "athletics",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "fortitude",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "ad22a04c9d9f32b7",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.ad22a04c9d9f32b7",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.5d3118614b35f6e5"
+			}
+		},
+		{
+			"name": "Hunter",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Terrain feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Add the Rifle weapon proficiency to those you know.</li><li>When working out your subdual damage thresholds, treat your Constitution as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p25",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Terrain feat",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "speed",
+						"key": "",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "subdualThreshold",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "subdualThreshold",
+						"value": "1 + floor(@careerLevel / 6)"
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "a6d15a36c4786b69",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.a6d15a36c4786b69",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.ab21d3b96465681d"
+			}
+		},
+		{
+			"name": "Scout",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/scout.svg",
+			"system": {
+				"description": "<p>A wilderness and guerrilla specialist who turns terrain and weather to the team's advantage and draws enemies into ambushes and coordinated attacks. Wisdom and Constitution matter most.</p>",
+				"source": "Spycraft 2.0 Rulebook p45",
+				"tier": "base",
+				"abbreviation": "Sco",
+				"vitalityDie": 12,
+				"skillPoints": 4,
+				"proficiencies": 5,
+				"classSkills": [
+					"athletics",
+					"cultures",
+					"drive",
+					"notice",
+					"resolve",
+					"search",
+					"sneak",
+					"survival",
+					"tactics"
+				],
+				"coreAbility": "Trailblazer",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 0,
+						"fortitude": 2,
+						"reflex": 2,
+						"will": 0,
+						"defense": 1,
+						"initiative": 2,
+						"wealth": 0,
+						"gear": "",
+						"abilities": "—                Stalker, trailblazer"
+					},
+					{
+						"bab": 1,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 0,
+						"defense": 1,
+						"initiative": 3,
+						"wealth": 0,
+						"gear": "1S",
+						"abilities": "Rough living +2"
+					},
+					{
+						"bab": 2,
+						"fortitude": 3,
+						"reflex": 3,
+						"will": 1,
+						"defense": 2,
+						"initiative": 4,
+						"wealth": 1,
+						"gear": "1S",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 3,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 1,
+						"defense": 2,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "1S, 1W",
+						"abilities": "Sneak attack +1d6"
+					},
+					{
+						"bab": 3,
+						"fortitude": 4,
+						"reflex": 4,
+						"will": 1,
+						"defense": 3,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "1S, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 4,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 2,
+						"defense": 4,
+						"initiative": 6,
+						"wealth": 2,
+						"gear": "1S, 1W",
+						"abilities": "Huntsman"
+					},
+					{
+						"bab": 5,
+						"fortitude": 5,
+						"reflex": 5,
+						"will": 2,
+						"defense": 4,
+						"initiative": 7,
+						"wealth": 2,
+						"gear": "2S, 1W",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 2,
+						"defense": 5,
+						"initiative": 8,
+						"wealth": 2,
+						"gear": "2S, 1W",
+						"abilities": "Sneak attack +2d6"
+					},
+					{
+						"bab": 6,
+						"fortitude": 6,
+						"reflex": 6,
+						"will": 3,
+						"defense": 5,
+						"initiative": 9,
+						"wealth": 3,
+						"gear": "2S, 1W, 1V",
+						"abilities": "Bonus feat, huntsman"
+					},
+					{
+						"bab": 7,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 3,
+						"defense": 6,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "2S, 1W, 1V",
+						"abilities": "Master tracker 1/session"
+					},
+					{
+						"bab": 8,
+						"fortitude": 7,
+						"reflex": 7,
+						"will": 3,
+						"defense": 7,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "2S, 1W, 1V",
+						"abilities": "Bonus feat, rough living +4"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 4,
+						"defense": 7,
+						"initiative": 11,
+						"wealth": 4,
+						"gear": "2S, 2W, 1V",
+						"abilities": "Huntsman, sneak attack +3d6"
+					},
+					{
+						"bab": 9,
+						"fortitude": 8,
+						"reflex": 8,
+						"will": 4,
+						"defense": 8,
+						"initiative": 12,
+						"wealth": 4,
+						"gear": "2S, 2W, 1V",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 10,
+						"fortitude": 9,
+						"reflex": 9,
+						"will": 4,
+						"defense": 8,
+						"initiative": 13,
+						"wealth": 4,
+						"gear": "3S, 2W, 1V",
+						"abilities": "Overrun 1/session"
+					},
+					{
+						"bab": 11,
+						"fortitude": 9,
+						"reflex": 9,
+						"will": 5,
+						"defense": 9,
+						"initiative": 14,
+						"wealth": 5,
+						"gear": "3S, 2W, 1V",
+						"abilities": "Bonus feat, huntsman"
+					},
+					{
+						"bab": 12,
+						"fortitude": 10,
+						"reflex": 10,
+						"will": 5,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "3S, 2W, 1V",
+						"abilities": "Sneak attack +4d6"
+					},
+					{
+						"bab": 12,
+						"fortitude": 10,
+						"reflex": 10,
+						"will": 5,
+						"defense": 10,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "3S, 2W, 2V",
+						"abilities": "Bonus feat"
+					},
+					{
+						"bab": 13,
+						"fortitude": 11,
+						"reflex": 11,
+						"will": 6,
+						"defense": 11,
+						"initiative": 16,
+						"wealth": 6,
+						"gear": "3S, 2W, 2V",
+						"abilities": "Huntsman"
+					},
+					{
+						"bab": 14,
+						"fortitude": 11,
+						"reflex": 11,
+						"will": 6,
+						"defense": 11,
+						"initiative": 17,
+						"wealth": 6,
+						"gear": "3S, 3W, 2V",
+						"abilities": "Bonus feat, rough living +6"
+					},
+					{
+						"bab": 15,
+						"fortitude": 12,
+						"reflex": 12,
+						"will": 6,
+						"defense": 12,
+						"initiative": 18,
+						"wealth": 6,
+						"gear": "3S, 3W, 2V",
+						"abilities": "Master tracker 2/session, sneak attack +5d6"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Stalker",
+						"description": "<p>At Level 1, when you fail a Survival or Tactics check without suffering an error, you succeed anyway as long as the DC (or the opposing check result) is no higher than your class level + 20. If the check has several grades of success, you get only the lowest successful one.</p><p>If more than one of your classes grants stalker, total your levels in all of them before adding 20.</p>",
+						"rules": [
+							{
+								"id": "succeed",
+								"kind": "effect",
+								"key": "autoSucceed",
+								"value": "@classLevel",
+								"when": {
+									"skill": [
+										"survival",
+										"tactics"
+									]
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Trailblazer",
+						"description": "<p>At the start of each session, select Terrain feats you have, up to a number equal to your starting action dice. Until the session ends, each teammate has the selected feats as temporary feats.</p>",
+						"rules": [
+							{
+								"id": "lend",
+								"kind": "action",
+								"key": "trailblazer",
+								"label": "Lend feats",
+								"text": "Lend Terrain feats you hold, up to your starting action dice, to every teammate as temporary feats for the session",
+								"uses": {
+									"per": "session",
+									"max": 1
+								},
+								"max": "@startingDice",
+								"lend": {
+									"tree": "terrain"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Rough Living",
+						"description": "<p>At Level 2, you gain a +2 bonus to Defense and a +2 bonus with saves against cold, fire and heat damage, starvation, thirst, underwater hazards and nature's fury. Both bonuses rise by a further +2 at Level 11 and again at Level 19 (+6 in total).</p>",
+						"rules": [
+							{
+								"id": "defense",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "defense",
+								"value": "@cell.bonus"
+							},
+							{
+								"id": "saves",
+								"kind": "modifier",
+								"roll": "save",
+								"value": "@cell.bonus",
+								"when": {
+									"ask": true
+								},
+								"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Bonus Feat",
+						"description": "<p>You gain 1 extra Basic Combat or Terrain feat at each of Levels 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>",
+						"rules": [
+							{
+								"id": "feats",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@gained"
+							},
+							{
+								"id": "trees",
+								"kind": "note",
+								"text": "Each is a Basic Combat or Terrain feat."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Sneak Attack",
+						"description": "<p>At Level 4, each successful attack you make can deal 1 die (1d6) of sneak attack damage. You add 1 more die at each of Levels 8, 12, 16 and 20 (5d6 at Level 20).</p>",
+						"rules": [
+							{
+								"id": "dice",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "sneakAttack",
+								"value": "@gained"
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Huntsman",
+						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 of these options. You can't take the same option twice.</p><ul><li><strong>Game Hunter:</strong> Your threat range increases by 3 when you attack an animal.</li><li><strong>Keen Senses:</strong> You can pick up opponents by scent alone. Your visual, hearing and scent ranges each grow by 20 ft.</li><li><strong>Low-Light Vision:</strong> You ignore every vision penalty from low ambient light except for the None light level.</li><li><strong>Rough Riding:</strong> Any ground vehicle you control counts as having the off-road quality.</li><li><strong>Silent Rush:</strong> Your Speed increases by 10 ft. while you move through terrain covered by one of your Terrain feats.</li><li><strong>Skill Mastery:</strong> Pick 1 Scout class skill. Your error range with it drops by 2 (minimum 1), and taking 10 with it no longer doubles the time required.</li><li><strong>Trail Signs:</strong> Your Survival/Tracking checks take no error range penalty when you move at up to your full Speed.</li><li><strong>Woodcraft:</strong> The insight bonus from each of your Terrain feats increases by a further +1.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "gameHunter",
+								"kind": "modifier",
+								"roll": "attack",
+								"field": "threat",
+								"value": 3,
+								"when": {
+									"ask": true
+								},
+								"text": "Attacking an animal",
+								"option": "gameHunter"
+							},
+							{
+								"id": "keenSenses",
+								"kind": "note",
+								"text": "Keen Senses: you can find opponents by scent alone; your visual, hearing and scent ranges grow by 20 ft.",
+								"option": "keenSenses"
+							},
+							{
+								"id": "lowLightVision",
+								"kind": "note",
+								"text": "Low-Light Vision: you ignore low light's vision penalties except at None.",
+								"option": "lowLightVision"
+							},
+							{
+								"id": "roughRiding",
+								"kind": "note",
+								"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+								"option": "roughRiding"
+							},
+							{
+								"id": "silentRush",
+								"kind": "note",
+								"text": "Silent Rush: +10 ft. Speed in terrain one of your Terrain feats covers.",
+								"option": "silentRush"
+							},
+							{
+								"id": "skillMastery",
+								"kind": "note",
+								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"option": "skillMastery"
+							},
+							{
+								"id": "trailSigns",
+								"kind": "note",
+								"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+								"option": "trailSigns"
+							},
+							{
+								"id": "woodcraft",
+								"kind": "note",
+								"text": "Woodcraft: each Terrain feat's insight bonus is 1 higher.",
+								"option": "woodcraft"
+							}
+						],
+						"options": [
+							{
+								"key": "gameHunter",
+								"label": "Game Hunter"
+							},
+							{
+								"key": "keenSenses",
+								"label": "Keen Senses"
+							},
+							{
+								"key": "lowLightVision",
+								"label": "Low-Light Vision"
+							},
+							{
+								"key": "roughRiding",
+								"label": "Rough Riding"
+							},
+							{
+								"key": "silentRush",
+								"label": "Silent Rush"
+							},
+							{
+								"key": "skillMastery",
+								"label": "Skill Mastery"
+							},
+							{
+								"key": "trailSigns",
+								"label": "Trail Signs"
+							},
+							{
+								"key": "woodcraft",
+								"label": "Woodcraft"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Master Tracker",
+						"description": "<p>At Level 10, once per session, you may succeed at a Sneak/Hide check with a DC of up to your class level + 20 without rolling. Alternatively, in a manhunt Conflict, you may spend the use to choose the Take Him Strategy. At Level 20, you have 2 uses per session.</p>",
+						"rules": [
+							{
+								"id": "masterTracker",
+								"kind": "action",
+								"key": "masterTracker",
+								"text": "Succeed at a Sneak/Hide check up to DC class level + 20, or choose Take Him in a manhunt",
+								"label": "Sure tracking",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Overrun",
+						"description": "<p>At Level 14, once per session, you may declare as a free action that you're overrunning. You can only do so at the start of the first round of combat. While you're overrunning, whenever an opponent drops to 0 or fewer wounds from an attack made by you or by a teammate who can see or hear you, the attacker may immediately make another final attack with the same weapon against a different opponent. This keeps going until you and your teammates have made a combined number of these final attacks equal to your class level. You can only use this in terrain covered by one of your Terrain feats.</p>",
+						"rules": [
+							{
+								"id": "overrun",
+								"kind": "action",
+								"key": "overrun",
+								"text": "Overrun, at the start of the first round, in your Terrain feats' terrain",
+								"label": "Opening Overrun",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses"
+								}
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Whenever you or a teammate who sees or hears you drops an opponent to 0 wounds or less, they may make a final attack on another, up to your class level in all."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 4,
+				"picks": []
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5b502171921f67e4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.5b502171921f67e4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.da2f7e087b321b5c"
+			}
+		},
+		{
+			"_id": "eaeb94442c6b9da1",
+			"type": "contact",
+			"name": "Old colonel who trained you",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!39ae751ae70d2afa.eaeb94442c6b9da1"
+		},
+		{
+			"name": "Jungle Training",
+			"type": "feat",
+			"img": "icons/svg/mountain.svg",
+			"system": {
+				"description": "<p>While you're in jungle terrain, your Survival checks and your checks to navigate or determine surprise get a +2 insight bonus. Your Survival skill also grants a synergy bonus to Sneak/Hide checks you make in any non-urban terrain. Ambushes you plan in jungle terrain impose a –2 penalty on each opponent's checks to determine surprise. Your overland speed in jungle terrain is worked out as though your Speed were 10 ft. higher.</p>",
+				"source": "Spycraft 2.0 Rulebook p209",
+				"tree": "terrain",
+				"prerequisites": "Survival 3",
+				"waived": false,
+				"rules": [
+					{
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "survival",
+							"terrain": "jungle"
+						},
+						"text": "You're in jungle terrain"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In jungle terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to Sneak/Hide in any non-urban terrain; overland speed there counts your Speed 10 ft. higher."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "terrain",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "5dbb7ed206717175",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.5dbb7ed206717175",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.fe6edaabe15042d8"
+			}
+		},
+		{
+			"name": "Toughness",
+			"type": "feat",
+			"img": "icons/svg/combat.svg",
+			"system": {
+				"description": "<p>Add your base Fortitude save bonus to your vitality points.</p><p><em>Special:</em> You may take this feat up to 3 times.</p>",
+				"source": "Spycraft 2.0 Rulebook p178",
+				"tree": "basicCombat",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "vitality",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "vitality",
+						"value": "@base.fortitude"
+					}
+				],
+				"repeatable": true,
+				"rulesVersion": 4,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "2d0f021574a12b5c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.2d0f021574a12b5c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.8d2895fcfe43e8d2"
+			}
+		},
+		{
+			"name": "Knife, survival (dagger)",
+			"type": "weapon",
+			"img": "icons/weapons/swords/machete.webp",
+			"system": {
+				"description": "<p>A standard fighting knife, also covering daggers, bayonets and similar field blades.</p>",
+				"source": "Spycraft 2.0 Rulebook p253",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "",
+				"streetValue": "$30",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "edged",
+				"damage": "1d6+1",
+				"errorThreat": "1/19–20",
+				"ammo": "",
+				"recoil": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"qualities": "AP (1), BLD",
+				"subCategory": "KN",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "a379b366797b880f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.a379b366797b880f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.66d4014824bdd4d6"
+			}
+		},
+		{
+			"name": "Bow, compound",
+			"type": "weapon",
+			"img": "icons/weapons/thrown/grenade-round.webp",
+			"system": {
+				"description": "<p>A Caliber I exotic hurled weapon.</p><h3>Hurled Weapons</h3><p>Before throwing a grenade, molotov cocktail or thrown bomb, you must spend 1 half action readying it. An attack with one that isn't already ready (any grenade not in your hand, for instance) therefore takes 2 half actions.</p>",
+				"source": "Spycraft 2.0 Rulebook p254",
+				"caliber": 1,
+				"weight": 12,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1940s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "exoticHurled",
+				"damage": "as arrow",
+				"errorThreat": "1/19–20",
+				"ammo": "30M2",
+				"recoil": "",
+				"range": "100 ft. × 2",
+				"sizeHands": "S/2h",
+				"qualities": "INJ (ammo)",
+				"subCategory": "BW",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "d74c0f332f22df0f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.d74c0f332f22df0f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.244ce01ad802f6ac"
+			}
+		},
+		{
+			"name": "Climbing Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 30 lbs.</strong> Includes Climbing Kit I, plus belay and ascent hardware (belayers, cams, quickdraws, ascenders, cordelettes), chalk, pitons and a hammer, and ice gear (crampons, ice axe and boots).</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 2,
+				"weight": 30,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Climbing Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "62beade337bd127c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.62beade337bd127c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d066692f701799fd"
+			}
+		},
+		{
+			"name": "Motorcycle, dirt (×2)",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I personal ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p238",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 2,
+				"complexity": "17/+0",
+				"year": "1950s",
+				"streetValue": "$1,750",
+				"includes": [
+					"2 racing helmets"
+				],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "personalGround",
+				"size": "M (1×1)",
+				"occupancy": "1+1",
+				"accelerationTurning": "6/8",
+				"mph": "35/55",
+				"defenseSave": "10/+6",
+				"upgrades": 0,
+				"cargo": "25 lbs.",
+				"rangeFuel": "3/G",
+				"qualities": "OPN (no cover), ORD",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "cc30c01367741d99",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.cc30c01367741d99",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.4f6cd5975d815a9e"
+			}
+		},
+		{
+			"_id": "606832820bdae05e",
+			"type": "subplot",
+			"name": "First blood",
+			"system": {
+				"kind": "compulsion",
+				"details": "When cornered or pushed around, you fight back far harder than you should.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!39ae751ae70d2afa.606832820bdae05e"
+		},
+		{
+			"name": "Helmet, racing",
+			"type": "upgrade",
+			"img": "icons/equipment/chest/breastplate-collared-steel-grey.webp",
+			"system": {
+				"description": "<p>An armor upgrade from the pick tables.</p>",
+				"source": "Spycraft 2.0 Rulebook p235",
+				"caliber": 0,
+				"weight": 2,
+				"quantity": 2,
+				"complexity": "17/+0",
+				"year": "1960s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "helmet",
+				"worn": false,
+				"target": "armor",
+				"cost": 1,
+				"availableFor": "",
+				"location": "",
+				"time": "",
+				"group": "",
+				"ground": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"air": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"water": {
+					"streetValue": "",
+					"time": "",
+					"complexity": ""
+				},
+				"damageReduction": "1/1",
+				"resistances": "BN1, FA1",
+				"defensePenalty": "",
+				"armorCheckPenalty": "–3",
+				"speed": "",
+				"noticeDc": "obvious",
+				"damage": "",
+				"errorThreat": "",
+				"sizeHands": "",
+				"qualities": "",
+				"installedIn": "",
+				"includedWith": "cc30c01367741d99",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"choice": "",
+				"fittedTo": ""
+			},
+			"effects": [],
+			"folder": null,
+			"sort": 1100,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"includesGiven": true
+				}
+			},
+			"_id": "15b3bc3dc2cb4538",
+			"_key": "!actors.items!39ae751ae70d2afa.15b3bc3dc2cb4538",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.upgrades.Item.0c3fcc9ac77d66cd"
+			}
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "jungleCommando"
+		}
+	},
+	"_key": "!actors!39ae751ae70d2afa"
+}

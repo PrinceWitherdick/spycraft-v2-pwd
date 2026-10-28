@@ -58,7 +58,8 @@
 				"id": "firstReadyCount",
 				"kind": "effect",
 				"key": "firstReadyCount",
-				"value": 2
+				"value": 2,
+				"fitted": "owner"
 			},
 			{
 				"id": "disarmResist",
@@ -69,7 +70,8 @@
 				"when": {
 					"item": true,
 					"action": "disarmResist"
-				}
+				},
+				"fitted": "owner"
 			},
 			{
 				"kind": "note",
@@ -77,10 +79,21 @@
 				"when": {
 					"item": true
 				},
-				"text": "Custom handle: +1 gear bonus to resist a Disarm of it, Initiative Count +2 the first time you ready it each combat; anyone else takes −1 with it."
+				"text": "Custom handle: +1 gear bonus to resist a Disarm of it, and Initiative Count +2 the first time you ready it each combat.",
+				"fitted": "owner"
+			},
+			{
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": -1,
+				"when": {
+					"item": true
+				},
+				"fitted": "other"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

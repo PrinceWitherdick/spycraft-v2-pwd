@@ -116,7 +116,8 @@ async function land(message, uuid) {
 			});
 		}
 		const stress = fallStress({ feet, dice: count, lethal: !water });
-		if (stress) {
+		// An incorporeal character sinks into what they land on rather than striking it (p282).
+		if (stress && !actor.system.featEffects?.incorporeal) {
 			await applyDamage(actor, { amounts: [stress], types: ["stress"], ignoreDr: true, reason: t("spycraft.fall.cardTitle") });
 			lines.push(t("spycraft.fall.stress", { amount: stress }));
 		}

@@ -70,6 +70,18 @@ const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.st
  */
 
 /**
+ * An item's rules for whoever holds it: a fitted grip's or stock's bonuses only for the one it's fitted to, and its
+ * penalty only for anyone else (`fitted`: "owner" or "other", p318).
+ * @param {object[]} rules
+ * @param {boolean} foreign It was fitted to someone else.
+ * @returns {object[]}
+ */
+export function fittedRules(rules, foreign) {
+	if (!(rules ?? []).some((rule) => rule.fitted)) return rules ?? [];
+	return rules.filter((rule) => !rule.fitted || (rule.fitted === "other") === Boolean(foreign));
+}
+
+/**
  * An owned gear item as the rules read it.
  * @param {{id: string, type: string, name: string, system: object}} item
  * @returns {GearEntry}
@@ -77,7 +89,7 @@ const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.st
 export function gearEntryOf(item) {
 	const system = item.system ?? {};
 	return {
-		id: item.id, type: item.type, name: item.name, rules: system.rules ?? [], carried: system.carried, worn: system.worn, slot: system.slot ?? "",
+		id: item.id, type: item.type, name: item.name, rules: fittedRules(system.rules, system.foreign), carried: system.carried, worn: system.worn, slot: system.slot ?? "",
 		installedIn: system.installedIn || system.runsOn || "", condition: system.condition ?? "intact", idle: Boolean(system.idle), caliber: system.caliber ?? 0,
 		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready,
 		// A Mechanism's Housing, and what was chosen when it was requested, which its rules read as @pick (p280–283).

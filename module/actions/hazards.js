@@ -647,7 +647,8 @@ export async function treatContagion(actor, id, effect, healer) {
 		const line = await exposeTo(healer, entry.contagion, t("spycraft.area.caughtFrom", { name: actor.name }), entry.delivery ?? "");
 		if (line) lines.push(line);
 	}
-	if (effect.runOut) await tickContagions();
+	// The onset ran out, so the patient's save is called for now rather than at the clock's next tick.
+	if (effect.runOut) await tickContagions({ inPlay: () => [actor] });
 	return lines;
 }
 

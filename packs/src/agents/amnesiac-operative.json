@@ -1,0 +1,1721 @@
+{
+	"name": "Tomas Reyne",
+	"type": "agent",
+	"system": {
+		"details": {
+			"codeName": "Driftglass",
+			"gender": "Male",
+			"age": "31",
+			"height": "5 ft. 11 in.",
+			"weight": "172 lb.",
+			"eyes": "Hazel",
+			"hair": "Close-cropped brown",
+			"campaign": ""
+		},
+		"attributes": {
+			"str": {
+				"base": 14,
+				"bonus": 0
+			},
+			"dex": {
+				"base": 14,
+				"bonus": 0
+			},
+			"con": {
+				"base": 14,
+				"bonus": 0
+			},
+			"int": {
+				"base": 12,
+				"bonus": 0
+			},
+			"wis": {
+				"base": 13,
+				"bonus": 0
+			},
+			"cha": {
+				"base": 10,
+				"bonus": 0
+			}
+		},
+		"advancement": [
+			{
+				"class": "f35d1834b3d76d4c",
+				"vitality": 0,
+				"attribute": ""
+			}
+		],
+		"xp": 1000,
+		"actionDice": {
+			"value": 0,
+			"spent": 0,
+			"awarded": 0
+		},
+		"vitality": {
+			"damage": 0
+		},
+		"wounds": {
+			"damage": 0
+		},
+		"stress": 0,
+		"subdual": 0,
+		"injuries": [],
+		"attributeDamage": {
+			"str": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"dex": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"con": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"int": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"wis": {
+				"temporary": 0,
+				"permanent": 0
+			},
+			"cha": {
+				"temporary": 0,
+				"permanent": 0
+			}
+		},
+		"exposure": {
+			"cold": 0,
+			"heat": 0
+		},
+		"skills": {
+			"acrobatics": {
+				"bought": [],
+				"misc": 0
+			},
+			"analysis": {
+				"bought": [],
+				"misc": 0
+			},
+			"athletics": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"blend": {
+				"bought": [],
+				"misc": 0
+			},
+			"bluff": {
+				"bought": [],
+				"misc": 0
+			},
+			"bureaucracy": {
+				"bought": [],
+				"misc": 0
+			},
+			"computers": {
+				"bought": [],
+				"misc": 0
+			},
+			"cultures": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Western Europe",
+					"Eastern Europe"
+				],
+				"fortes": []
+			},
+			"drive": {
+				"bought": [
+					4
+				],
+				"misc": 0,
+				"focuses": [
+					"Standard Ground Vehicles",
+					"Personal Ground Vehicles"
+				],
+				"fortes": []
+			},
+			"electronics": {
+				"bought": [],
+				"misc": 0
+			},
+			"falsify": {
+				"bought": [],
+				"misc": 0
+			},
+			"impress": {
+				"bought": [],
+				"misc": 0
+			},
+			"intimidate": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"investigation": {
+				"bought": [],
+				"misc": 0
+			},
+			"manipulate": {
+				"bought": [],
+				"misc": 0
+			},
+			"mechanics": {
+				"bought": [],
+				"misc": 0
+			},
+			"medicine": {
+				"bought": [],
+				"misc": 0
+			},
+			"networking": {
+				"bought": [],
+				"misc": 0
+			},
+			"notice": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"profession": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Sailor"
+				],
+				"fortes": []
+			},
+			"resolve": {
+				"bought": [
+					4
+				],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
+				"misc": 0,
+				"focuses": [
+					"Mathematics"
+				],
+				"fortes": []
+			},
+			"search": {
+				"bought": [],
+				"misc": 0
+			},
+			"security": {
+				"bought": [],
+				"misc": 0
+			},
+			"senseMotive": {
+				"bought": [],
+				"misc": 0
+			},
+			"sleightOfHand": {
+				"bought": [],
+				"misc": 0
+			},
+			"sneak": {
+				"bought": [],
+				"misc": 0
+			},
+			"streetwise": {
+				"bought": [],
+				"misc": 0
+			},
+			"survival": {
+				"bought": [],
+				"misc": 0
+			},
+			"tactics": {
+				"bought": [],
+				"misc": 0
+			}
+		},
+		"proficiencies": [
+			"handgun",
+			"unarmed",
+			"edged",
+			"blunt",
+			"rifle",
+			"submachineGun",
+			"shotgun"
+		],
+		"proficiencyFortes": [],
+		"interests": [
+			"Languages",
+			"Sailing"
+		],
+		"languages": [],
+		"interestUses": 0,
+		"featUses": [],
+		"stance": "",
+		"marks": [],
+		"subplots": [],
+		"crossroads": "",
+		"liquidationMissions": 0,
+		"drained": 0,
+		"size": "M",
+		"missionLevel": null,
+		"nature": "",
+		"modularFeats": 0,
+		"purchasedFeats": 0,
+		"cakewalkChecks": [],
+		"personalShifts": [],
+		"contacts": [],
+		"allegiance": "faction",
+		"faction": "",
+		"organization": {
+			"id": "",
+			"leader": false,
+			"goalDice": []
+		},
+		"reputation": 2,
+		"netWorth": 100000,
+		"wealth": {
+			"lifestyle": 1,
+			"possessions": 1,
+			"spendingCash": 1,
+			"liquidated": 0,
+			"sales": {
+				"mission": "",
+				"possessions": 0,
+				"commonItems": 0
+			}
+		},
+		"cashLedger": [],
+		"gear": {
+			"reserve": {
+				"picks": {
+					"E": 0,
+					"G": 0,
+					"R": 0,
+					"S": 0,
+					"T": 0,
+					"V": 0,
+					"W": 0
+				},
+				"items": 0,
+				"bonusPicks": 0,
+				"bonusItems": 0
+			},
+			"sold": [],
+			"teamPick": "",
+			"upgradeTrades": {
+				"E": 0,
+				"G": 0,
+				"R": 0,
+				"S": 0,
+				"T": 0,
+				"V": 0,
+				"W": 0
+			},
+			"commonItems": [
+				"Go-bag",
+				"Several passports",
+				"Cash in four currencies",
+				"Hooded jacket",
+				"Cheap cell phone",
+				"Pen",
+				"Road map",
+				"Wristwatch",
+				"Water bottle",
+				"Change of clothes",
+				"Duct tape",
+				"Lighter",
+				"Keys"
+			],
+			"missionItems": [],
+			"primaryWeapon": "88aea9f5dee4d342",
+			"secondaryWeapon": "df6981a4462e50ce"
+		},
+		"notes": ""
+	},
+	"_id": "934fb25f8d4ee95a",
+	"img": "systems/spycraft-v2-pwd/assets/icons/classes/soldier.svg",
+	"prototypeToken": {
+		"name": "Tomas Reyne",
+		"displayName": 30,
+		"actorLink": true,
+		"width": 1,
+		"height": 1,
+		"depth": 1,
+		"texture": {
+			"src": "systems/spycraft-v2-pwd/assets/icons/classes/soldier.svg",
+			"anchorX": 0.5,
+			"anchorY": 0.5,
+			"fit": "contain",
+			"scaleX": 1,
+			"scaleY": 1,
+			"tint": "#ffffff",
+			"alphaThreshold": 0.75
+		},
+		"lockRotation": false,
+		"rotation": 0,
+		"alpha": 1,
+		"disposition": -1,
+		"displayBars": 0,
+		"bar1": {
+			"attribute": "vitality"
+		},
+		"bar2": {
+			"attribute": "wounds"
+		},
+		"light": {
+			"negative": false,
+			"priority": 0,
+			"alpha": 0.5,
+			"angle": 360,
+			"bright": 0,
+			"color": null,
+			"coloration": 1,
+			"dim": 0,
+			"attenuation": 0.5,
+			"luminosity": 0.5,
+			"saturation": 0,
+			"contrast": 0,
+			"shadows": 0,
+			"animation": {
+				"type": null,
+				"speed": 5,
+				"intensity": 5,
+				"reverse": false
+			},
+			"darkness": {
+				"min": 0,
+				"max": 1
+			}
+		},
+		"sight": {
+			"enabled": false,
+			"range": 0,
+			"angle": 360,
+			"visionMode": "basic",
+			"color": null,
+			"attenuation": 0.1,
+			"brightness": 0,
+			"saturation": 0,
+			"contrast": 0
+		},
+		"detectionModes": {},
+		"occludable": {
+			"radius": 0
+		},
+		"ring": {
+			"enabled": false,
+			"colors": {
+				"ring": null,
+				"background": null
+			},
+			"effects": 1,
+			"subject": {
+				"scale": 1,
+				"texture": null
+			}
+		},
+		"turnMarker": {
+			"mode": 1,
+			"animation": null,
+			"src": null,
+			"disposition": false
+		},
+		"movementAction": null,
+		"flags": {},
+		"randomImg": false,
+		"appendNumber": false,
+		"prependAdjective": false
+	},
+	"items": [
+		{
+			"name": "Mysterious",
+			"type": "talent",
+			"img": "icons/svg/sun.svg",
+			"system": {
+				"description": "<ul><li>Your base Defense goes up by 1.</li><li>You always treat Networking as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Blend checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p22",
+				"grants": [
+					{
+						"type": "defense",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "classSkill",
+						"key": "networking",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "resultCap",
+						"key": "networking",
+						"choice": "",
+						"value": 5,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "blend",
+						"choice": "",
+						"value": 1,
+						"levels": "5/10/15/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "968497efcf03490e",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.968497efcf03490e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.talents.Item.9b6cb83389a2c3cf"
+			}
+		},
+		{
+			"name": "Special Ops",
+			"type": "specialty",
+			"img": "icons/svg/book.svg",
+			"system": {
+				"description": "<ul><li>You gain 1 Covert feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Explosives weapon proficiency to those you know.</li><li>Once per session, you may cut the overland travel time of 1 trip to 3/4 of normal (round down).</li><li>+1 insight bonus on Sneak and Tactics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p27",
+				"grants": [
+					{
+						"type": "feat",
+						"key": "",
+						"choice": "",
+						"value": 0,
+						"levels": "",
+						"text": "any Covert feat",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "proficiency",
+						"key": "",
+						"choice": "",
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "sneak",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "insight",
+						"key": "tactics",
+						"choice": "",
+						"value": 1,
+						"levels": "4/8/12/16/20",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"featOption": "",
+						"eachOption": false
+					}
+				],
+				"rules": [
+					{
+						"id": "trip",
+						"kind": "action",
+						"key": "trip",
+						"text": "Cut 1 overland trip to 3/4 of its time (rounded down)",
+						"label": "Shorter trip",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						}
+					}
+				],
+				"rulesVersion": 1
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "01621cd497fc27ea",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.01621cd497fc27ea",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.specialties.Item.2eb9c7898859be35"
+			}
+		},
+		{
+			"name": "Soldier",
+			"type": "class",
+			"img": "systems/spycraft-v2-pwd/assets/icons/classes/soldier.svg",
+			"system": {
+				"description": "<p>The team's front-line fighter, who supplies the firepower to take down any threat and keeps going when others fall. Strength, Dexterity and Constitution matter most.</p>",
+				"source": "Spycraft 2.0 Rulebook p51",
+				"tier": "base",
+				"abbreviation": "Sol",
+				"vitalityDie": 12,
+				"skillPoints": 4,
+				"proficiencies": 6,
+				"classSkills": [
+					"athletics",
+					"drive",
+					"intimidate",
+					"notice",
+					"profession",
+					"resolve",
+					"search",
+					"survival",
+					"tactics"
+				],
+				"coreAbility": "Accurate",
+				"prerequisites": "",
+				"table": [
+					{
+						"bab": 1,
+						"fortitude": 1,
+						"reflex": 0,
+						"will": 2,
+						"defense": 0,
+						"initiative": 2,
+						"wealth": 0,
+						"gear": "1W",
+						"abilities": "Accurate, fight on"
+					},
+					{
+						"bab": 2,
+						"fortitude": 2,
+						"reflex": 0,
+						"will": 3,
+						"defense": 1,
+						"initiative": 3,
+						"wealth": 0,
+						"gear": "1W",
+						"abilities": "Fortunes of war I"
+					},
+					{
+						"bab": 3,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 3,
+						"defense": 1,
+						"initiative": 4,
+						"wealth": 1,
+						"gear": "1W, 1S",
+						"abilities": "Fight on"
+					},
+					{
+						"bab": 4,
+						"fortitude": 2,
+						"reflex": 1,
+						"will": 4,
+						"defense": 2,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "1W, 1S",
+						"abilities": "Armor use I"
+					},
+					{
+						"bab": 5,
+						"fortitude": 3,
+						"reflex": 1,
+						"will": 4,
+						"defense": 2,
+						"initiative": 5,
+						"wealth": 1,
+						"gear": "2W, 1S",
+						"abilities": "Fight on"
+					},
+					{
+						"bab": 6,
+						"fortitude": 3,
+						"reflex": 2,
+						"will": 5,
+						"defense": 2,
+						"initiative": 6,
+						"wealth": 2,
+						"gear": "2W, 1S, 1V",
+						"abilities": "Weapon specialist"
+					},
+					{
+						"bab": 7,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 5,
+						"defense": 3,
+						"initiative": 7,
+						"wealth": 2,
+						"gear": "2W, 1S, 1V",
+						"abilities": "Fight on"
+					},
+					{
+						"bab": 8,
+						"fortitude": 4,
+						"reflex": 2,
+						"will": 6,
+						"defense": 3,
+						"initiative": 8,
+						"wealth": 2,
+						"gear": "2W, 2S, 1V",
+						"abilities": "Armor use II"
+					},
+					{
+						"bab": 9,
+						"fortitude": 4,
+						"reflex": 3,
+						"will": 6,
+						"defense": 4,
+						"initiative": 9,
+						"wealth": 3,
+						"gear": "2W, 2S, 1V",
+						"abilities": "Fight on, weapon specialist"
+					},
+					{
+						"bab": 10,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 7,
+						"defense": 4,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "3W, 2S, 1V",
+						"abilities": "Portable cover (1/4 cover)"
+					},
+					{
+						"bab": 11,
+						"fortitude": 5,
+						"reflex": 3,
+						"will": 7,
+						"defense": 4,
+						"initiative": 10,
+						"wealth": 3,
+						"gear": "3W, 2S, 1V, 1R",
+						"abilities": "Fight on, fortunes of war II"
+					},
+					{
+						"bab": 12,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 8,
+						"defense": 5,
+						"initiative": 11,
+						"wealth": 4,
+						"gear": "3W, 2S, 1V, 1R",
+						"abilities": "Armor use III, weapon specialist"
+					},
+					{
+						"bab": 13,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 8,
+						"defense": 5,
+						"initiative": 12,
+						"wealth": 4,
+						"gear": "3W, 2S, 2V, 1R",
+						"abilities": "Fight on"
+					},
+					{
+						"bab": 14,
+						"fortitude": 6,
+						"reflex": 4,
+						"will": 9,
+						"defense": 6,
+						"initiative": 13,
+						"wealth": 4,
+						"gear": "3W, 2S, 2V, 1R",
+						"abilities": "One in a million 1/session"
+					},
+					{
+						"bab": 15,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 9,
+						"defense": 6,
+						"initiative": 14,
+						"wealth": 5,
+						"gear": "3W, 3S, 2V, 1R",
+						"abilities": "Fight on, weapon specialist"
+					},
+					{
+						"bab": 16,
+						"fortitude": 7,
+						"reflex": 5,
+						"will": 10,
+						"defense": 6,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "4W, 3S, 2V, 1R",
+						"abilities": "Armor use IV"
+					},
+					{
+						"bab": 17,
+						"fortitude": 8,
+						"reflex": 5,
+						"will": 10,
+						"defense": 7,
+						"initiative": 15,
+						"wealth": 5,
+						"gear": "4W, 3S, 2V, 1R",
+						"abilities": "Fight on"
+					},
+					{
+						"bab": 18,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 11,
+						"defense": 7,
+						"initiative": 16,
+						"wealth": 6,
+						"gear": "4W, 3S, 2V, 2R",
+						"abilities": "Weapon specialist"
+					},
+					{
+						"bab": 19,
+						"fortitude": 8,
+						"reflex": 6,
+						"will": 11,
+						"defense": 8,
+						"initiative": 17,
+						"wealth": 6,
+						"gear": "4W, 3S, 2V, 2R",
+						"abilities": "Fight on, fortunes of war III"
+					},
+					{
+						"bab": 20,
+						"fortitude": 9,
+						"reflex": 6,
+						"will": 12,
+						"defense": 8,
+						"initiative": 18,
+						"wealth": 6,
+						"gear": "4W, 3S, 3V, 2R",
+						"abilities": "Armor use V, portable cover (1/2 cover)"
+					}
+				],
+				"abilities": [
+					{
+						"name": "Accurate",
+						"description": "<p>Each action die you spend to boost an attack check rolls as 2 dice, and you add both results (e.g. a Level 1 Soldier rolls 2d4 instead of 1d4).</p>",
+						"rules": [
+							{
+								"id": "doubled",
+								"kind": "effect",
+								"key": "doubledDice",
+								"value": {
+									"attack": true
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Fight On",
+						"description": "<p>You gain your choice of 2 extra weapon proficiencies or 1 extra Basic, Melee, Ranged or Unarmed Combat feat at each of Levels 1, 3, 5, 7, 9, 11, 13, 15, 17 and 19.</p>",
+						"grants": [
+							{
+								"type": "proficiency",
+								"formula": "2 * @optionCount.proficiencies",
+								"option": "proficiencies",
+								"key": "",
+								"choice": "",
+								"value": 1,
+								"levels": "",
+								"text": "",
+								"minLevel": 0,
+								"featOption": "",
+								"eachOption": false
+							}
+						],
+						"rules": [
+							{
+								"id": "feat",
+								"kind": "effect",
+								"key": "bonusFeats",
+								"value": "@optionCount.feat",
+								"option": "feat"
+							}
+						],
+						"options": [
+							{
+								"key": "feat",
+								"label": "A Basic, Melee, Ranged or Unarmed Combat feat"
+							},
+							{
+								"key": "proficiencies",
+								"label": "2 weapon proficiencies"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Fortunes of War",
+						"description": "<p>At Level 2, you gain damage reduction 1/—. As a free action, you may double this DR for 1 full round, as many times per session as your starting action dice. At Level 11, the DR becomes 2/— (4/— when doubled). At Level 19, it becomes 3/— (6/— when doubled).</p>",
+						"rules": [
+							{
+								"id": "drMelee",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "drMelee",
+								"value": "@numeral"
+							},
+							{
+								"id": "drRanged",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "drRanged",
+								"value": "@numeral"
+							},
+							{
+								"id": "fortunesOfWar",
+								"kind": "action",
+								"key": "fortunesOfWar",
+								"text": "Double your Fortunes of War DR for 1 full round",
+								"label": "Double DR",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@startingDice"
+								},
+								"mark": "fortunesOfWar",
+								"duration": "round"
+							},
+							{
+								"id": "doubledMelee",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "drMelee",
+								"value": "@numeral",
+								"when": {
+									"mark": "fortunesOfWar"
+								}
+							},
+							{
+								"id": "doubledRanged",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "drRanged",
+								"value": "@numeral",
+								"when": {
+									"mark": "fortunesOfWar"
+								}
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Armor Use",
+						"description": "<p>At Level 4, while you wear armor you gain a +1 bonus to Defense, and your armor check penalty drops by 1 (minimum 0). You also receive 1 piece of Caliber I armor for free as part of your mission gear during each mission's Intel Phase.</p><p>The Defense bonus becomes +2 at Level 8, +3 at Level 12, +4 at Level 16 and +5 at Level 20. The free armor may come from Calibers I–II at Level 8, I–III at Level 12, I–IV at Level 16 and any Caliber at Level 20.</p>",
+						"rules": [
+							{
+								"id": "defense",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "defense",
+								"value": "@numeral",
+								"when": {
+									"armor": [
+										"P",
+										"M",
+										"F"
+									]
+								}
+							},
+							{
+								"id": "acp",
+								"kind": "modifier",
+								"roll": "derived",
+								"target": "armorAcp",
+								"value": 1,
+								"when": {
+									"armor": [
+										"P",
+										"M",
+										"F"
+									]
+								}
+							},
+							{
+								"id": "gear",
+								"kind": "note",
+								"text": "A free piece of armor in each Intel Phase, of a Caliber up to the stage (any at the fifth)."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "Weapon Specialist",
+						"description": "<p>At Level 6, choose 1 weapon proficiency you have and 1 of these options, which applies only with weapons covered by that proficiency. At Levels 9, 12, 15 and 18, choose either 1 more option or 1 more weapon proficiency you have. Every option you've gained applies to weapons covered by every proficiency you've chosen. You can't take the same option twice.</p><ul><li><strong>Big Stick:</strong> 1 Weapon gear pick covered by your chosen proficiencies is made as though the mission's Caliber were 1 higher. In a Caliber V mission, you instead gain extra upgrades equal to your starting action dice, which may go on any of your Weapon mission gear picks.</li><li><strong>Foibles:</strong> When attacked with a weapon covered by your chosen proficiencies, you get an extra DR 1/— and a +1 dodge bonus to Defense.</li><li><strong>Killer Instinct:</strong> Each attack you make with a covered weapon deals an extra 1d4 damage. For ranged attacks, this applies only when the target is within CQB range.</li><li><strong>Most Deadly:</strong> Activating a critical hit with a covered weapon costs you 1 fewer action die (minimum 0).</li><li><strong>Mow Down:</strong> Once per round, you may make 1 extra final attack against a standard character with a covered weapon.</li><li><strong>No Worries:</strong> Your error range with covered weapons drops by 2 (minimum 0).</li><li><strong>Showdown:</strong> Using a covered weapon, you can take a Stand Off action with no action die spent, as many times per session as your starting action dice.</li></ul>",
+						"grants": [],
+						"rules": [
+							{
+								"id": "bigStick",
+								"kind": "note",
+								"text": "Big Stick: 1 Weapon pick of your proficiencies as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades equal to your starting action dice.",
+								"option": "bigStick"
+							},
+							{
+								"id": "foibles",
+								"kind": "note",
+								"text": "Foibles: attacked with a weapon of your proficiencies, you gain DR 1/— and +1 dodge.",
+								"option": "foibles"
+							},
+							{
+								"id": "killerInstinct",
+								"kind": "modifier",
+								"roll": "damage",
+								"value": "1d4",
+								"when": {
+									"ask": true
+								},
+								"text": "A weapon of your specialist proficiencies (ranged: within CQB Range)",
+								"option": "killerInstinct"
+							},
+							{
+								"id": "mostDeadly",
+								"kind": "effect",
+								"key": "critCost",
+								"value": -1,
+								"when": {
+									"ask": true
+								},
+								"text": "A weapon of your specialist proficiencies",
+								"option": "mostDeadly"
+							},
+							{
+								"id": "mowDown",
+								"kind": "note",
+								"text": "Mow Down: once a round, an extra final attack against a standard character with a weapon of your proficiencies.",
+								"option": "mowDown"
+							},
+							{
+								"id": "noWorries",
+								"kind": "modifier",
+								"roll": "attack",
+								"field": "error",
+								"value": -2,
+								"when": {
+									"ask": true
+								},
+								"text": "A weapon of your specialist proficiencies",
+								"option": "noWorries"
+							},
+							{
+								"id": "showdown",
+								"kind": "action",
+								"key": "showdown",
+								"text": "A Stand Off with a weapon of your proficiencies, no action die",
+								"label": "Free Stand Off",
+								"time": "free",
+								"uses": {
+									"per": "session",
+									"max": "@startingDice"
+								},
+								"option": "showdown"
+							},
+							{
+								"id": "proficiency",
+								"kind": "note",
+								"text": "Your specialist options also cover another weapon proficiency you have.",
+								"option": "proficiency"
+							}
+						],
+						"options": [
+							{
+								"key": "bigStick",
+								"label": "Big Stick"
+							},
+							{
+								"key": "foibles",
+								"label": "Foibles"
+							},
+							{
+								"key": "killerInstinct",
+								"label": "Killer Instinct"
+							},
+							{
+								"key": "mostDeadly",
+								"label": "Most Deadly"
+							},
+							{
+								"key": "mowDown",
+								"label": "Mow Down"
+							},
+							{
+								"key": "noWorries",
+								"label": "No Worries"
+							},
+							{
+								"key": "showdown",
+								"label": "Showdown"
+							},
+							{
+								"key": "proficiency",
+								"label": "Another proficiency"
+							}
+						],
+						"slots": ""
+					},
+					{
+						"name": "Portable Cover",
+						"description": "<p>At Level 10, you and every teammate within 10 ft. of you always count as having 1/4 scenery cover, even out in the open. Being flat-footed strips the benefit from you and your teammates until your next action begins. Level 20 upgrades it to 1/2 scenery cover and extends it to teammates within 15 ft.</p>",
+						"rules": [
+							{
+								"id": "quarter",
+								"kind": "effect",
+								"key": "sideCover",
+								"value": {
+									"steps": 1,
+									"within": 10
+								},
+								"when": {
+									"notStatus": "flatFooted"
+								}
+							},
+							{
+								"id": "half",
+								"kind": "effect",
+								"key": "sideCover",
+								"value": {
+									"steps": 2,
+									"within": 15
+								},
+								"when": {
+									"notStatus": "flatFooted"
+								},
+								"minLevel": 20
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "Scenery cover for you and teammates near you. Once you're flat-footed it's gone until your next action starts."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					},
+					{
+						"name": "One in a Million",
+						"description": "<p>At Level 14, once per session, you may declare before rolling that 1 attack check, Fortitude save or skill check whose key ability is Strength or Constitution is an automatic natural 20. It counts as a threat you may activate as a critical success, and nothing can force you to re-roll it.</p>",
+						"rules": [
+							{
+								"id": "skill",
+								"kind": "effect",
+								"key": "autoNatural20",
+								"value": true,
+								"when": {
+									"attribute": [
+										"str",
+										"con"
+									]
+								},
+								"uses": {
+									"per": "session",
+									"max": 1,
+									"pool": "oneInAMillion"
+								},
+								"text": "One in a Million: an automatic natural 20"
+							},
+							{
+								"id": "attack",
+								"kind": "effect",
+								"key": "attackNatural20",
+								"value": true,
+								"uses": {
+									"per": "session",
+									"max": 1,
+									"pool": "oneInAMillion"
+								},
+								"text": "One in a Million: an automatic natural 20"
+							},
+							{
+								"id": "note",
+								"kind": "note",
+								"text": "A Fortitude save may be the natural 20 instead; nothing can force a re-roll."
+							}
+						],
+						"grants": [],
+						"options": [],
+						"slots": ""
+					}
+				],
+				"rulesVersion": 4,
+				"picks": [
+					{
+						"ability": "fight on",
+						"option": "feat"
+					}
+				]
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "f35d1834b3d76d4c",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.f35d1834b3d76d4c",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.classes.Item.555206a0b3810eb6"
+			}
+		},
+		{
+			"_id": "395a3d0dd5403f80",
+			"type": "contact",
+			"name": "Stranger who gave you a ride",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!934fb25f8d4ee95a.395a3d0dd5403f80"
+		},
+		{
+			"name": "Concealed Carry",
+			"type": "feat",
+			"img": "icons/svg/invisible.svg",
+			"system": {
+				"description": "<p>When you're frisked, every item you have stashed on your person counts as 2 Size categories smaller.</p>",
+				"source": "Spycraft 2.0 Rulebook p195",
+				"tree": "covert",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "smaller",
+						"kind": "effect",
+						"key": "stashSizeSteps",
+						"value": 2,
+						"when": {
+							"check": "sleightOfHand.stashItemPerson"
+						}
+					}
+				],
+				"rulesVersion": 3,
+				"held": "permanent",
+				"choiceTree": "covert",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "45f4a95db491c68b",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.45f4a95db491c68b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.fb7a4002846c1484"
+			}
+		},
+		{
+			"name": "Improvised Weapon Basics",
+			"type": "feat",
+			"img": "icons/svg/sword.svg",
+			"system": {
+				"description": "<p>You get +3 on Gear checks to find improvised weapons, and you take no gear penalty on attack checks or damage when fighting with an improvised weapon.</p>",
+				"source": "Spycraft 2.0 Rulebook p181",
+				"tree": "meleeCombat",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "improvised",
+						"kind": "effect",
+						"key": "noImprovisedPenalty",
+						"value": true
+					},
+					{
+						"id": "find",
+						"kind": "note",
+						"text": "+3 on Gear checks to find an improvised weapon."
+					}
+				],
+				"rulesVersion": 1,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "ac1adddb3ad5d7b0",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.ac1adddb3ad5d7b0",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.991b5b346c0b57e9"
+			}
+		},
+		{
+			"name": "Brawling Basics",
+			"type": "feat",
+			"img": "icons/skills/melee/unarmed-punch-fist.webp",
+			"system": {
+				"description": "<p>You gain a +2 bonus with Initiative checks, plus the stance and grapple trick below.</p><p><strong>Coiled Stance (Stance):</strong> Against opponents whose Reflex save bonus is lower than yours, your unarmed attack checks gain a +2 bonus, and you may take a second bonus 5-ft. step each round.</p><p><strong>Head Butt (Grapple Trick):</strong> Whenever you deal unarmed damage to an opponent you are holding or pinning, you may also deal flash damage equal to twice that amount. When you are pinned yourself, you may spend 1 full action to deal flash damage to your grappler equal to twice your standard unarmed damage.</p>",
+				"source": "Spycraft 2.0 Rulebook p187",
+				"tree": "unarmedCombat",
+				"prerequisites": "",
+				"waived": false,
+				"rules": [
+					{
+						"id": "initiative",
+						"kind": "modifier",
+						"roll": "initiative",
+						"value": 2
+					},
+					{
+						"id": "coiled",
+						"kind": "stance",
+						"key": "coiledStance",
+						"text": "Coiled Stance"
+					},
+					{
+						"id": "coiledAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": 2,
+						"when": {
+							"stance": "coiledStance",
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"ask": true
+						},
+						"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
+					},
+					{
+						"id": "coiledStep",
+						"kind": "note",
+						"when": {
+							"stance": "coiledStance"
+						},
+						"text": "Coiled Stance: you may take a second bonus 5-ft. step each round."
+					},
+					{
+						"id": "headButt",
+						"kind": "trick",
+						"key": "headButt",
+						"text": "Head Butt",
+						"group": "grapple",
+						"needs": "opponentHeld",
+						"damage": {
+							"from": "unarmed",
+							"times": 2,
+							"types": [
+								"flash"
+							]
+						},
+						"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
+					}
+				],
+				"rulesVersion": 2,
+				"held": "permanent",
+				"choiceTree": "",
+				"grants": [],
+				"options": [],
+				"pickKind": "",
+				"repeatable": false,
+				"choice": "",
+				"pick": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "28bc60c4eb9c7494",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.28bc60c4eb9c7494",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.f69495ccc9430479"
+			}
+		},
+		{
+			"name": "SiG-Sauer P226, 9mm P",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A 9mm service pistol favored by elite military units, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p257",
+				"caliber": 2,
+				"weight": 1.6,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1983",
+				"streetValue": "$830",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "servicePistol",
+				"damage": "1d10+1",
+				"errorThreat": "1–2/20",
+				"ammo": "15M4",
+				"recoil": "16",
+				"range": "25 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "DEP, RGD",
+				"subCategory": "",
+				"upgrades": 2,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "88aea9f5dee4d342",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.88aea9f5dee4d342",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.f044a4e388e82bb2"
+			}
+		},
+		{
+			"name": "Knife, survival (dagger)",
+			"type": "weapon",
+			"img": "icons/weapons/swords/machete.webp",
+			"system": {
+				"description": "<p>A standard fighting knife, also covering daggers, bayonets and similar field blades.</p>",
+				"source": "Spycraft 2.0 Rulebook p253",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "",
+				"streetValue": "$30",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "edged",
+				"damage": "1d6+1",
+				"errorThreat": "1/19–20",
+				"ammo": "",
+				"recoil": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"qualities": "AP (1), BLD",
+				"subCategory": "KN",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"scale": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "df6981a4462e50ce",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.df6981a4462e50ce",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.66d4014824bdd4d6"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "79946bd899654474",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.79946bd899654474",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+			}
+		},
+		{
+			"name": "Car, compact",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1970s",
+				"streetValue": "$15,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "4/4",
+				"mph": "65/100",
+				"defenseSave": "9/+7",
+				"upgrades": 3,
+				"cargo": "100 lbs.",
+				"rangeFuel": "8/G",
+				"qualities": "",
+				"perTeam": false,
+				"includedWith": "",
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "39a3a0c8987e9262",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!934fb25f8d4ee95a.39a3a0c8987e9262",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.917bed7c558ea8b8"
+			}
+		},
+		{
+			"_id": "aa1a65dda4df76ad",
+			"type": "subplot",
+			"name": "Who am I?",
+			"system": {
+				"kind": "amnesia",
+				"details": "Pulled from the sea with bullets in your back and a bank account number under your skin.",
+				"description": "",
+				"source": "",
+				"crossroads": "",
+				"active": false,
+				"raise": 0,
+				"finale": false,
+				"missionsActive": 0,
+				"progress": 0,
+				"challenges": 0,
+				"challengeCards": [],
+				"target": 0,
+				"drop": 0,
+				"immune": false,
+				"npc": "",
+				"completed": false,
+				"failed": false,
+				"awarded": false
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!934fb25f8d4ee95a.aa1a65dda4df76ad"
+		}
+	],
+	"effects": [],
+	"folder": null,
+	"sort": 0,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {
+		"spycraft-v2-pwd": {
+			"archetype": "amnesiacOperative"
+		}
+	},
+	"_key": "!actors!934fb25f8d4ee95a"
+}

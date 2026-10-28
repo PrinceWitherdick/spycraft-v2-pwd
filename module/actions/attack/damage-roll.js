@@ -1,0 +1,195 @@
+import { recordCheckChange } from "../../chat/check-card.js";
+import { postDamageCard } from "../../chat/damage-card.js";
+import { t, warn } from "../../i18n.js";
+import { cardOutcome, coverHitOf } from "../../rules/check-card.js";
+import { criticalEffectDice, hitsFor, strafeHits, totalCover } from "../../rules/combat.js";
+import { doublesDice } from "../../rules/classes.js";
+import { animateHits } from "../animations.js";
+import { askText, chooseOption } from "../check.js";
+import { firstRound } from "../feat-rules.js";
+
+/** Rolling a hit's damage from its attack card and posting the damage cards (p331, p363). */
+
+/**
+ * Ask which of several targets a Strafe's critical hit lands on (p363).
+ * @param {{uuid: string, name: string}[]} targets
+ * @returns {Promise<string|null>} The chosen target's uuid, or null if cancelled.
+ */
+function askCriticalTarget(targets) {
+	return chooseOption({ title: t("spycraft.attack.criticalTarget"), options: targets.map((entry) => ({ value: entry.uuid, label: entry.name })) });
+}
+
+/**
+ * Whether an attack card's check scored a threat or a critical.
+ * @param {object} state
+ * @returns {boolean}
+ */
+function threatened(state) {
+	const outcome = cardOutcome(state);
+	return Boolean(outcome.threat || outcome.critical);
+}
+
+/**
+ * Whether an attack card's check scored a threat that wasn't activated as a critical hit (Cheap Shot, p68).
+ * @param {object} state
+ * @returns {boolean}
+ */
+function unactivatedThreat(state) {
+	const outcome = cardOutcome(state);
+	return Boolean(outcome.threat) && !outcome.critical && outcome.success === true;
+}
+
+/**
+ * Post a damage card for some rolled hits on one target.
+ * @param {object} state        The attack card's state.
+ * @param {object} input
+ * @param {string} input.formula
+ * @param {Roll[]} input.rolls
+ * @param {{uuid: string, name: string}|null} input.target
+ * @param {number} input.criticalDice
+ * @param {string} input.source The attack card's id.
+ * @param {{formula: string, types: string[]}} [input.as] A follow-up's own formula and types, such as rock salt's stress.
+ * @param {{total: boolean}|null} [input.cover] The hit lands on the target's cover first (p347).
+ * @returns {Promise<ChatMessage|null>}
+ */
+function postHits(state, { formula, rolls, target, criticalDice, source, as = null, cover = null }) {
+	const attack = state.attack;
+	// A Strafe target may carry damage of its own, worked out at its distance.
+	const damage = target?.damage ?? attack.damage;
+	const floor = as ? 0 : damage.min ?? 1;
+	const hits = rolls.map((roll) => ({ total: Math.max(floor, roll.total), boosted: false }));
+	// Non-lethal rounds gain takedown on a hit of more than 10 (p323).
+	const takedown = damage.takedownOver != null && hits.some((hit) => hit.total > damage.takedownOver);
+	const attacker = fromUuidSync(state.actor);
+	const card = {
+		attacker: state.actor,
+		attackerName: attacker?.name ?? "",
+		target: target?.uuid ?? null,
+		targetName: target?.name ?? "",
+		weapon: attack.ammoName ? `${attack.weapon.name} (${attack.ammoName})` : attack.weapon.name,
+		formula,
+		hits,
+		types: damage.types,
+		ap: damage.ap,
+		against: damage.against,
+		criticalDice,
+		// Bulletproof and gritty move a critical injury's price against a player or special character (p408–409).
+		injuryCost: target?.injuryCost ?? attack.damage.injuryCost ?? 0,
+		cover,
+		calledShot: damage.trick === "calledShot",
+		blast: damage.blast,
+		area: damage.area ?? null,
+		// Where a hit thrown at a square goes off.
+		aim: attack.aim ?? null,
+		qualities: [...damage.qualities, ...(takedown ? ["TKD"] : [])],
+		keen: damage.keen,
+		subdualDcBonus: damage.subdualDcBonus,
+		saveDcBonus: damage.saveDcBonus ?? 0,
+		sneak: damage.sneak,
+		strength: damage.strength,
+		muscle: damage.muscle,
+		drMultiplier: damage.drMultiplier ?? 1,
+		warhead: Boolean(damage.warhead),
+		// A damage roll's boosts double by their own rules (Ferocious, Shoot First), not the attack check's (p65, p67, p71).
+		perDie: doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
+			|| (attack.improvised && doublesDice(attacker?.system.doubledDice, { damage: attack.kind })) ? 2 : 1,
+		// A feat's or trick's saves on a hit (module/actions/feat-rules.js).
+		onHit: (damage.onHit ?? []).filter((rule) => (rule.on !== "threat" || threatened(state)) && (rule.on !== "unactivated" || unactivatedThreat(state))),
+		// An unarmed hit touches the target, which passes contagious diseases (p337).
+		touch: attack.kind === "unarmed",
+		source,
+		applied: []
+	};
+	// A follow-up is plain damage of its own, with none of the weapon's extras.
+	if (as) {
+		Object.assign(card, {
+			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1, warhead: false
+		});
+	}
+	return postDamageCard(attacker, card, rolls);
+}
+
+/**
+ * Roll a hit's damage from its attack card: once per hit, each at least 1
+ * (p331), and post the damage card. A Strafe rolls once for each target it
+ * hit, with a critical landing on one of them (p363). Rock salt's stress
+ * follows on a card of its own (p323).
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+export async function rollDamage(message, state) {
+	const outcome = cardOutcome(state);
+	// An attack that hits the cover deals its damage to the cover first (p347).
+	const coverHit = coverHitOf(state, outcome);
+	if (outcome.success !== true && !coverHit) return;
+	const attack = state.attack;
+	const cover = attack.target?.cover ?? 0;
+	// Damage cards that land on the cover know whether it's total cover, which only damage past it gets through.
+	const coverCard = coverHit ? { total: totalCover(cover) } : null;
+	let formula = attack.damage.formula;
+	if (!formula) {
+		formula = await askText({ title: t("spycraft.attack.damageFormula") });
+		if (!formula || !Roll.validate(formula)) return;
+	}
+	// The critical's effect counts the dice past its price, not a henchman's or a vehicle's surcharge; a laser's
+	// free activation and a Triumph's free critical count as 1 die (p331, p333, p340, p449–450).
+	const free = outcome.criticalDice - state.threatDice;
+	const effectAt = (price) => (outcome.critical ? criticalEffectDice({ threatDice: state.threatDice, threatCost: price, free }) : 0);
+	const criticalDice = effectAt(state.threatCost);
+	const roll = (text, count) => Promise.all(Array.from({ length: count }, () => new Roll(text).evaluate()));
+
+	// Who takes how many hits: each Strafe target hit once, or the one target.
+	let volleys;
+	if (attack.targets?.length) {
+		const struck = strafeHits(outcome.result, attack.targets, { gatling: attack.gatling, step: attack.strafeStep ?? undefined }).map((entry, index) => ({ ...attack.targets[index], ...entry }))
+			.filter((entry) => entry.hit);
+		if (!struck.length) return;
+		// The card offered the critical at the easiest target's range and price; it lands only where both are met
+		// (p449–450). A Triumph's free critical lands anywhere (p333).
+		const eligible = criticalDice
+			? struck.filter((entry) => outcome.triumph || (state.natural >= (entry.threat ?? state.threat) && state.threatDice >= (entry.threatCost ?? state.threatCost)))
+			: [];
+		if (criticalDice && !eligible.length) warn("spycraft.attack.criticalNoTarget");
+		const critical = eligible.length > 1 ? await askCriticalTarget(eligible) : eligible[0]?.uuid ?? null;
+		if (eligible.length > 1 && !critical) return;
+		// A gatling lands more than one on a target it beats by 5 or more (p303).
+		volleys = struck.map((entry) => ({
+			target: entry, count: Math.max(1, entry.hits ?? 1), criticalDice: entry.uuid === critical ? effectAt(entry.threatCost ?? state.threatCost) : 0
+		}));
+	} else {
+		// A miss into the cover lands as it would have with no cover in the way.
+		const margin = outcome.result - state.dc + (outcome.success === true ? 0 : cover);
+		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin, ...attack })), criticalDice }];
+	}
+
+	const posted = [];
+	for (const volley of volleys) {
+		const damage = volley.target?.damage ?? attack.damage;
+		// An unactivated threat may deal the weapon's dice at their highest (Cheap Shot, p68).
+		const own = (damage.maxFormula && unactivatedThreat(state) ? damage.maxFormula : null) ?? (damage.formula || formula);
+		const rolls = await roll(own, volley.count);
+		posted.push(await postHits(state, {
+			formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id, cover: coverCard
+		}));
+		const followUp = damage.followUp;
+		if (followUp) {
+			const stress = await roll(followUp.formula, volley.count);
+			posted.push(await postHits(state, {
+				formula: own, rolls: stress, target: volley.target, criticalDice: 0, source: message.id, as: followUp, cover: coverCard
+			}));
+		}
+	}
+	const cards = posted.filter(Boolean);
+	if (!cards.length) return;
+	// The attack card may be the GM's, rolled for this player's agent; then the GM records it. If not, every card
+	// this roll posted goes, so none is left to apply twice.
+	if (!(await recordCheckChange(message, { type: "damage", message: cards[0].id }))) {
+		await Promise.all(cards.map((card) => card.delete()));
+		warn("spycraft.check.changeRefused");
+		return;
+	}
+	const attacker = fromUuidSync(state.actor);
+	const weapon = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
+	// A weapon deleted since the attack has nothing left to animate.
+	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0]);
+}

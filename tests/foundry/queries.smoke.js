@@ -282,8 +282,9 @@ describe("queries", () => {
 		expect(setting("conflictPicks")[id]?.a?.strategy, "the pick on the GM's client").toBe("goGoGo");
 		// The player's own client remembers which card they picked, and only that.
 		await waitFor(() => playerHas(`${tracker} .spycraft-strategy-card--picked[data-strategy=goGoGo]`), { message: "the player's pick marked" });
-		const seen = await asPlayer(({ id: conflictId, system }) => ({
-			strategy: game.settings.get(system, "conflicts")[conflictId]?.strategies.a,
+		// Conflicts are in the world store (module/world-store.js), which the player's client reads through settings.js.
+		const seen = await asPlayer(async ({ id: conflictId, system }) => ({
+			strategy: (await import(foundry.utils.getRoute(`systems/${system}/module/settings.js`))).getSetting("conflicts")[conflictId]?.strategies.a,
 			picks: game.settings.get(system, "conflictPicks")[conflictId] ?? null
 		}), { id, system: SYSTEM_ID });
 		expect(seen).toEqual({ strategy: "", picks: { a: { round: picked.round, strategy: "goGoGo", pick: picked.picked.a } } });

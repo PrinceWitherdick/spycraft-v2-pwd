@@ -1,0 +1,165 @@
+{
+	"_id": "jezYHHcKXV7PZmEx",
+	"_key": "!journal!jezYHHcKXV7PZmEx",
+	"name": "Player's Guide",
+	"pages": [
+		{
+			"_id": "y3iE33UhlriCbN2F",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.y3iE33UhlriCbN2F",
+			"name": "Start here",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>This guide walks you through playing an agent: making one, reading the sheet, rolling, fighting on the map and taking part in Dramatic Conflicts. The <strong>Rules Quick Reference</strong> beside it in this compendium sums up the numbers.</p>\n<h2>What the system does for you</h2>\n<p>Almost every roll is made from a sheet, a window or a chat card, and the system works out the result: the modifiers that apply, whether it's a threat or an error, and in many cases what the result then does. A chat card shows each roll with its parts, and its buttons carry the roll on: boosting it with action dice, activating a threat, rolling damage, applying the result.</p>\n<p>What the system can't judge is left to your GC. You'll see this as a note on a card, a box to tick in a dialog, or a line under <em>Things to check</em> at the top of your sheet.</p>\n<h2>Where to find things</h2>\n<ul>\n<li><strong>Your hotbar.</strong> Slot 1 holds the <em>New Agent</em> macro, which opens the character builder.</li>\n<li><strong>The Token tools</strong> on the left of the map. Three of the buttons there are for everyone: <em>Dramatic Conflicts</em> (the chess knight), <em>Intel</em> (the figure in a hat) and the catalog browser (the magnifying glass). The catalog browser can also be opened from the button at the top of the Compendium tab.</li>\n<li><strong>Compendiums.</strong> Classes, Talents, Specialties, feats, gear, weapons, armor, vehicles, upgrades and the Dramatic Conflict Strategy cards. Each entry's description is short and written for this system, and it cites the rulebook page it comes from.</li>\n<li><strong>Tooltips.</strong> Hover over a number on the sheet to see what it's made of, and over a button to see what it does. Page numbers in tooltips and cards are the PDF's page numbers, which run 2 ahead of the numbers printed on the pages.</li>\n</ul>\n<h2>Optional modules</h2>\n<p>Your GC may turn on modules for 3D dice and weapon animations. Nothing depends on them: every roll and result works the same with or without them.</p>"
+			},
+			"sort": 100000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "4VMvVxkvX1WVJVaC",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.4VMvVxkvX1WVJVaC",
+			"name": "Making an agent",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Opening the builder</h2>\n<p>Run the <strong>New Agent</strong> macro from your hotbar. It opens the builder for a new agent, and you don't need permission to create actors for it. The builder keeps your draft: close it whenever you like, and the macro opens it again where you left off. An agent the GC made for you shows a <em>Build</em> button on its sheet instead, which opens the same builder.</p>\n<h2>The steps</h2>\n<p>The builder follows the book's order of creation, one step per page, with a rail down the side showing which steps are done, which are done with something to confirm, and which still need something:</p>\n<ol>\n<li><strong>Concept.</strong> Name the agent and say whom they work for. A Faction agent tracks Reputation; a Freelancer tracks Net Worth.</li>\n<li><strong>Attributes.</strong> Every score starts at 8 and you spend points to raise them, up to 18. Your Talent and your agent's age adjust the scores afterwards.</li>\n<li><strong>Origin.</strong> One Talent and one Specialty. Some of their benefits ask you to choose what they apply to.</li>\n<li><strong>Class.</strong> The base class for Career Level 1. Its vitality die, skill points and weapon proficiencies shape the steps after it.</li>\n<li><strong>Skills.</strong> Buy ranks with the class's skill points (1 a rank in a class skill, 2 in any other), then choose focuses, fortes, weapon proficiencies and contacts.</li>\n<li><strong>Feats.</strong> The feat Level 1 gives, your Specialty's feat, and any bonus feats from the class. The list can be narrowed to the feats you can take now.</li>\n<li><strong>Interests.</strong> Things your agent knows well or cares about.</li>\n<li><strong>Subplots.</strong> Optional personal stories, up to the number your level allows.</li>\n<li><strong>Derived values.</strong> Vitality, wounds, Defense, saves and the rest, worked out from your choices so far. Check that they look right.</li>\n<li><strong>Description.</strong> Looks and age. The age category can change attributes, and there are buttons to roll a random age, height and weight.</li>\n<li><strong>Gear.</strong> Split your Wealth between Lifestyle, Possessions and Spending Cash, then choose your Possessions, the personal vehicle your Lifestyle gives, and personal Common Items (as many as your Wisdom score).</li>\n</ol>\n<p>Mission gear isn't chosen here. You pick it at the start of each mission (see <em>Gear and the mission</em>).</p>\n<h2>Archetypes</h2>\n<p>The Concept step offers ready-made archetypes, at least one for every base class. Each card names the kind of spy it's modeled on and the classes it grows into. Choosing one fills every step for you, by the same rules a hand-built agent follows, and you can change anything afterwards. An archetype also plans Career Levels 1 to 10, so each later level fills itself in from that plan when you level up.</p>\n<h2>Starting level</h2>\n<p>Your GC sets the level games start at. Level 1 is usual, and Level 0 suits a game about initial training (the agent has only an origin and 6 vitality). If the game starts above Level 1, the builder makes your Level 1 agent first, and you then gain each level after it in turn.</p>\n<h2>Sending the agent to the GC</h2>\n<p>When every step is done, <strong>Send to the GC</strong> passes the build to your GC, who approves it or sends it back with a note saying what to change. You're told by a whisper either way. While it waits you can <strong>Withdraw</strong> it to make changes and send it again. Once it's approved, the whisper's button opens your new agent.</p>"
+			},
+			"sort": 200000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "2ywb2TeUkoSjLDTK",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.2ywb2TeUkoSjLDTK",
+			"name": "Gear and the mission",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Kinds of gear</h2>\n<ul>\n<li><strong>Possessions</strong> are your agent's own gear, on hand every mission. The GC approves each one.</li>\n<li><strong>The personal vehicle</strong> comes with your Lifestyle.</li>\n<li><strong>Common Items</strong> are everyday things no pick is needed for.</li>\n<li><strong>Mission gear</strong> is picked fresh at the start of each mission, during the Intel Phase, at the mission's Caliber. Your classes give you picks in each category, and Charisma can add or take away some.</li>\n</ul>\n<h2>Getting items onto the sheet</h2>\n<p>Drag an item from a gear compendium, or from the catalog browser, onto your sheet. Then set where it <em>came from</em> (a mission pick, a Possession and so on): that decides what it counts against and whether it goes back when the mission ends. Gear with no source doesn't count against any picks yet, and is marked until you set one.</p>\n<h2>The Gear Picks window</h2>\n<p>On the Back of the sheet, the button in the Mission Gear box opens your picks by category: what each class gives, what you've spent, and your Reserve. It also holds the team pick (three agents each give up a pick for one chosen as if the Caliber were 1 higher) and picks traded for upgrades. An agent built from an archetype has a <strong>Signature kit</strong> button that spends the picks left on that archetype's favorite gear, at the best Caliber the mission allows.</p>\n<h2>During the mission</h2>\n<ul>\n<li><strong>Request check.</strong> Picks you held back in Reserve can be called in later with a Request check, from the Request check row on the Front. It spends the Reserve pick and an action die for each point of Caliber you ask for, and teammates may chip in dice. If it's granted, the card says when the item arrives and offers to add it to your sheet.</li>\n<li><strong>Gear check.</strong> A Reserve Common Item can be spent on a Gear check. Success means your agent had the item on them all along.</li>\n<li>Once the Intel Phase ends, new gear comes only by Request.</li>\n<li>When the Caliber rises, each agent gains a Reserve pick and Reserve Common Items, and may swap mission gear when the scene ends.</li>\n</ul>\n<h2>Weapons in hand</h2>\n<p>Weapons are stowed, drawn or dropped. Draw and holster them from their lines in the Mission Gear box; attacking with a stowed weapon draws it first. Drawing costs a half action in combat, and you have two hands for weapons.</p>\n<h2>At the end of the mission</h2>\n<p>The GC's <em>End mission</em> takes back all mission gear and clears your Reserve, team picks and the mission's Common Items. Your Possessions stay.</p>"
+			},
+			"sort": 300000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "463Vto2f2Wyw1vHy",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.463Vto2f2Wyw1vHy",
+			"name": "The agent sheet",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>Agents open on the <strong>Classic</strong> sheet, laid out like the rulebook's record sheet. A second, Modern layout exists but is on hold, so it can't be chosen at the moment. The sheet has four tabs: <strong>Front</strong>, <strong>Back</strong>, <strong>Notes</strong> and <strong>Settings</strong>.</p>\n<h2>The Front</h2>\n<ul>\n<li><strong>The top lines</strong>: name, code name, your three class lines, Talent, Specialty, player name and Base Speed. Under them, <em>Things to check</em> lists anything the sheet thinks is wrong or unfinished.</li>\n<li><strong>Attributes</strong>, with the score and modifier, and beside them the temporary score and modifier whenever a condition or injury is changing them.</li>\n<li><strong>Vitality and wounds</strong>, with their totals and current values, and <strong>subdual and stress</strong> beside them with their thresholds. You can type current values in directly.</li>\n<li><strong>Defense</strong> and <strong>Initiative</strong>, then the <strong>Knowledge</strong>, <strong>Request</strong> and <strong>Gear</strong> check bonuses, and your <strong>action dice</strong>: the total, the die type and how many you've spent.</li>\n<li><strong>Saving throws</strong> and <strong>base attacks</strong>.</li>\n<li><strong>The Primary and Secondary Weapon boxes</strong>, with each weapon's ammunition under it, and the <strong>armor</strong> you wear.</li>\n<li><strong>Skills</strong>, with their ranks, focuses and fortes.</li>\n</ul>\n<p>A label in a box is usually a button: click a save, Initiative, a check bonus, a skill or a weapon's name to roll it. Hover over any total to see what it's made of.</p>\n<h2>The Back</h2>\n<p>The left column holds your profile (Faction or Freelance, looks, XP, Reputation or Net Worth, Interests), Subplots, contacts, mission gear and carrying capacity. The right column holds proficiencies, class abilities, feat abilities, Wealth, and the Vehicle and Vehicle Weapon boxes.</p>\n<p>Feats and abilities with something to do in play show buttons: an action to take, a stance to enter, a use to spend. The sheet counts their uses per round, scene, session or mission.</p>\n<h2>The header menu</h2>\n<p>The menu in the sheet's title bar holds a few things you'll want now and then:</p>\n<ul>\n<li><strong>Heal vitality</strong> and <strong>Heal wounds</strong> with action dice, outside combat.</li>\n<li><strong>Boost Defense with a die</strong>: +2 Defense for as many rounds as the die rolls.</li>\n<li><strong>Find an improvised weapon</strong>: 1 action die and a Gear check.</li>\n<li><strong>Rest</strong>, which heals vitality and wounds and lets stress and subdual wear off with time, and marks sleep, meals and drinks.</li>\n</ul>\n<p>The switch beside it turns on edit mode, which shows the point buy and the skill-point spending.</p>\n<h2>Levelling up</h2>\n<p>Agents level up between missions, at most one level a mission, once they have the XP. Each level is made in the builder's level mode, one choice at a time: the class it goes in, the vitality roll, any attribute point, ranks, feats, Interests and Wealth. The Level up button sits on the Front, just under the agent's top lines. Until the level is allowed it's greyed out, and hovering over it says why. A level begun and closed is kept, and the button then carries on with it.</p>"
+			},
+			"sort": 400000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "hR8Gz6K9bXWEc5Aq",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.hR8Gz6K9bXWEc5Aq",
+			"name": "Rolling checks and action dice",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Making a check</h2>\n<p>Click a skill on the Front. The roll dialog opens with:</p>\n<ul>\n<li><strong>Check.</strong> Each skill holds several checks, each with its own key attribute and rules. Pick the one you mean.</li>\n<li><strong>Check type.</strong> Active checks are yours to see. Secret and passive checks are rolled blind, so only the GC sees the result.</li>\n<li><strong>Focus and forte</strong>, for skills that use them. Without the right focus you use half your ranks and count as untrained.</li>\n<li><strong>Synergy</strong> from a related skill, and <strong>modifiers</strong> by type. Only the best bonus and the worst penalty of each named type count.</li>\n<li><strong>Gear</strong>, for checks that need a kit.</li>\n<li><strong>Roll or take</strong> 10 or 20, where the check allows it.</li>\n<li><strong>Hail Mary</strong>: spend 1 action die to drop the untrained error penalty, 3 to lift the result cap, or 4 to make a passive or secret check active.</li>\n<li><strong>From the table</strong>, on checks whose DC comes from one of the rulebook's tables: pick the rows and they fill in the DC and any changes to the error range.</li>\n</ul>\n<p>The dialog also counts failed tries at the same check this scene, refuses a check the rules say can't be tried again, and shows your chance of success under the DC.</p>\n<h2>The card</h2>\n<p>The chat card shows the natural roll, the total and what went into it, the result cap, and the threat and error ranges. Its buttons:</p>\n<ul>\n<li><strong>Boost</strong> adds an action die to the result.</li>\n<li><strong>Activate threat</strong> spends dice to turn a successful threat into a critical success. You can add more dice to it afterwards.</li>\n<li><strong>Activate error</strong> is your opponent's button, usually the GC's: it turns your failed error into a critical failure.</li>\n<li><strong>Apply the result</strong> carries out what the check does, for the checks the system can resolve. Usually the GC presses it; for some checks on your own agent, such as healing yourself, you may press it once the GC can no longer activate an error.</li>\n</ul>\n<p>The GC may raise the DC with a die before you do anything else with the card.</p>\n<h2>Other rolls</h2>\n<ul>\n<li><strong>Saves</strong> and <strong>Initiative</strong> roll from their rows on the Front. Rolling Initiative joins you to the combat if you aren't in it yet.</li>\n<li><strong>Knowledge checks</strong> roll from the Knowledge row. The dialog asks what the check is for, and the card says what the result gives you, such as how long the answer takes to recall or how many questions it answers. They're passive, so the GC sees the result.</li>\n<li><strong>When the GC asks for a roll</strong>, you get a card with a Roll button, and often a small window as well. Your usual dialog opens with the GC's DC and adjustments already set. The DC may be hidden until you've rolled.</li>\n<li><strong>Group checks</strong> and <strong>Complex Tasks</strong> are posted by the GC as cards, and each person rolls their part from the card.</li>\n</ul>\n<h2>Action dice</h2>\n<p>Your pool depends on your Career Level and is refilled when the GC starts a session. Unspent dice are lost when the session ends. Dice explode: roll the highest face and you roll again and add. The Front's Spent box keeps count.</p>\n<p>You spend them to boost your own rolls, to activate your threats and your opponents' errors, to raise your Defense, to heal outside combat, on Request checks and on Hail Marys. Some feats and abilities spend them too. The GC awards more in play for good roleplay and bold choices; each awarded die is also worth XP.</p>"
+			},
+			"sort": 500000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "C784KDIApRAbTyUY",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.C784KDIApRAbTyUY",
+			"name": "Combat on the map",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>When a fight starts</h2>\n<p>The combat tracker pops out in its own window when a combat starts on the scene you're viewing (you can turn this off in the Settings tab). Roll Initiative from the tracker or from your sheet's Initiative row.</p>\n<h2>Fluid Initiative</h2>\n<p>Initiative counts move every round. What you do adds to or takes from your count (Aim +1, a Called Shot −5, losing wounds −2 and so on), held to 10 either way a round, and the change is applied as the round ends. At 0 or below you're reeling; at 50 or more your next action must be a Press.</p>\n<p>The lightning bolt on your row in the tracker opens your <strong>Fluid Initiative</strong> window. It shows this round's pending change and what it's made of, your half actions left, and the Initiative actions: <em>Press</em>, <em>Delay to</em>, <em>Ready</em> (then <em>Trigger</em> when it happens), <em>Regroup</em>, <em>Refresh</em>, <em>Aim</em>, <em>Brace</em>, <em>Anticipate</em>, <em>Diversion</em> and <em>Joint Action</em>.</p>\n<h2>Your turn</h2>\n<p>Each round you have 1 full action or 2 half actions, plus a bonus 5-ft. step if you don't otherwise move. Moving your token is charged as a movement action as you drag it. A Run leaves you flat-footed, and you must stop when you reach a square beside an opponent who can act. There are no attacks of opportunity: careless actions leave you flat-footed or vulnerable instead.</p>\n<h2>Attacking</h2>\n<ol>\n<li><strong>Target</strong> the token you mean to hit. A line runs to it with the distance, and a panel estimates each of your weapons' chances. Your GC may hide targets' Defense from it.</li>\n<li><strong>Click the weapon's name</strong> on the Front. The attack dialog opens with the action (Standard Attack, Autofire, Kick, Pummel, Strafe, Suppressive Fire, Cover Fire, Grapple, Disarm, Coup de Grace, or setting a charge), any trick (Burst, Called Shot, Cheap Shot, Bounce), and boxes for aiming, bracing, flanking, cover, firing into melee and the rest. Many are filled in from the map.</li>\n<li><strong>The attack card</strong> says hit or miss against the target's Defense. On a hit, roll damage from it. The damage card's <em>Apply</em> button deals it to the target, who may then have saves to make.</li>\n</ol>\n<p>Shots are counted per weapon, and Reload refills from your ammunition. A threat on a hit can be activated for a critical hit, and the GC can activate an error as a critical miss.</p>\n<h2>Being hurt</h2>\n<p>Ordinary hits take vitality; critical hits and damage past 0 vitality take wounds. Conditions appear as status effects on your token and change your numbers on their own. The card that brings a condition often says how to end it.</p>\n<h2>Catching your breath</h2>\n<p>In a fight, action dice heal only through the <em>Refresh</em> action, which takes the whole round and needs you free of conditions. If no one attacks you before your next count, you spend a die to heal.</p>"
+			},
+			"sort": 600000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "iF1Ued0AsbaKoBro",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.iF1Ued0AsbaKoBro",
+			"name": "Dramatic Conflicts",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>Chases, brainwashing, hacking, infiltration, interrogation, manhunts and seductions are played as Dramatic Conflicts: a contest of chosen Strategies rather than blow by blow. The GC starts one, and everyone takes part from the <strong>Dramatic Conflicts</strong> window (the chess knight in the Token tools).</p>\n<h2>The board</h2>\n<p>The bar along the top is the <strong>Lead</strong>, from 0 to 10. One side is the Predator, who wins by driving the Lead to 0; the other is the Prey, who wins by pushing it to 10. Under it are the round, its length, facts such as a chase's distance, and the round's steps. A line tells you what to do now.</p>\n<h2>A round</h2>\n<ol>\n<li><strong>Choose.</strong> You see your side's hand of Strategy cards. Cards whose requirements you don't meet are dimmed and say why. Pick one in secret; the other side sees only that you've picked.</li>\n<li><strong>Reveal.</strong> The GC turns both cards over once each side has chosen.</li>\n<li><strong>Roll.</strong> Both sides make the opposed check from the window, with the Strategies' and the situation's modifiers.</li>\n<li><strong>Advantages.</strong> The winner picks Advantages with the − and + counters: 1, and 1 more for every 4 points they won by. Picking the same one again escalates it, and its text changes to say by how much.</li>\n<li><strong>Checks.</strong> Some Advantages call for more rolls, such as a Crisis, which are rolled from the window.</li>\n</ol>\n<p>Either side may concede. The conflict ends when the Lead reaches either end, an Advantage decides it, or the GC ends it, and a card says how it came out.</p>\n<h2>Intel</h2>\n<p>The <strong>Intel</strong> window (the figure in a hat) shows what your agents have found out about organizations, and the effects that outlast a conflict, such as a back door left in a computer.</p>\n<p>The Dramatic Conflict Strategies compendium holds every card, foldered by conflict, if you want to read them ahead of time.</p>"
+			},
+			"sort": 700000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "NLHbkWvWLD8VZPGA",
+			"_key": "!journal.pages!jezYHHcKXV7PZmEx.NLHbkWvWLD8VZPGA",
+			"name": "Between missions, and what the GC approves",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>After a mission</h2>\n<p>The GC works out the mission's reward in the mission ledger and pays it out. Your XP lands on the Back of the sheet, along with any change to Reputation or Net Worth. The line beside your XP says how much the next level needs, and marks it when you have enough.</p>\n<p>Levels are gained between missions, one a mission. Your Subplots, contacts and Interests carry on from mission to mission; temporary attribute damage heals when a mission ends.</p>\n<h2>What the GC approves</h2>\n<p>The system checks the rules, but some things are the GC's to agree to:</p>\n<ul>\n<li>your finished build, and a level taken with requirements still unmet;</li>\n<li>each Interest, and any Subplot (the GC may turn one down);</li>\n<li>your agent's age, and any unusual height or weight;</li>\n<li>each Possession;</li>\n<li>retries and taking 10 or 20 where a check says they need approval;</li>\n<li>when a Subplot is activated or raised, which happens during a mission's Intel Phase;</li>\n<li>Crossroads Titles, which the GC awards from the GC Toolkit once you've finished a Crossroads Subplot.</li>\n</ul>\n<p>When in doubt, ask. Cards that need a decision usually say whose it is.</p>"
+			},
+			"sort": 800000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		}
+	],
+	"folder": null,
+	"sort": 100000,
+	"ownership": {
+		"default": 2
+	},
+	"flags": {}
+}

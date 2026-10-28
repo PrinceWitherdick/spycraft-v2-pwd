@@ -3,13 +3,15 @@
  * Mechanisms built into it, each a Gadget pick. What the Mechanisms do beyond their columns is written as rules on
  * each pack entry (module/rules/gear-rules.js); this file holds what the rules can't say: which Mechanism an entry
  * is, which need switching on, the gadget's Knowledge DC and Damage save, the Mechanisms a failed save loses, the
- * Attack Mechanism's attack, Healing, EMP, Skill check, Incinerator and the miniature gear pick's changes. Pure
+ * Attack Mechanism's attack, Healing, EMP, Skill check, Incinerator, Burrow, Hidden compartment, Incorporeal, Remote
+ * control and the miniature gear pick's changes. Pure
  * functions with no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
 import { parseRange } from "./combat.js";
 import { GADGET_HOUSINGS } from "./gear.js";
 import { SIZE_ORDER } from "./gear-codes.js";
+import { burrowing } from "./npc-qualities.js";
 
 /**
  * Each Mechanism of Table 4.10 (p230–231), by the start of its name:
@@ -27,7 +29,7 @@ const MECHANISMS = [
 	["attack", { key: "attack", activation: true, use: true, choice: "damageType" }],
 	["attribute boost", { key: "attributeBoost", activation: true, choice: "attribute" }],
 	["battery life boost", { key: "batteryLifeBoost", option: true }],
-	["burrow", { key: "burrow", activation: true }],
+	["burrow", { key: "burrow", activation: true, choice: "burrower" }],
 	["chemical transfer", { key: "chemicalTransfer", activation: true, use: true }],
 	["common item, miniature", { key: "commonItemMiniature", choice: "commonItem" }],
 	["damage reduction", { key: "damageReduction" }],
@@ -41,7 +43,7 @@ const MECHANISMS = [
 	["flight", { key: "flight", activation: true }],
 	["gear pick, miniature", { key: "gearPickMiniature", choice: "gearPick" }],
 	["healing", { key: "healing", activation: true, use: true }],
-	["hidden compartment", { key: "hiddenCompartment" }],
+	["hidden compartment", { key: "hiddenCompartment", choice: "stored" }],
 	["hologram", { key: "hologram", activation: true }],
 	["incinerator", { key: "incinerator", activation: true, use: true }],
 	["incorporeal", { key: "incorporeal", activation: true }],
@@ -260,6 +262,112 @@ export function incinerated(grade, save) {
 	if (save <= row.destroys) return "destroyed";
 	return save <= row.breaks ? "broken" : "intact";
 }
+
+/**
+ * An Incinerator's grade, by its name as Table 4.10 prints it ("Incinerator, high-grade").
+ * @param {string} name
+ * @returns {"low"|"high"}
+ */
+export const incineratorGrade = (name) => (/high/i.test(String(name ?? "")) ? "high" : "low");
+
+/** Incinerating a living character or animal is murder (p281): 10 Reputation, or $500,000 Net Worth. */
+export const INCINERATOR_MURDER = Object.freeze({ reputation: 10, netWorth: 500000 });
+
+/**
+ * What murder by Incinerator costs the character who did it (p281), in whichever of Reputation or Net Worth they
+ * keep.
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} [scale=1] The campaign's money scale, for Net Worth.
+ * @returns {number}
+ */
+export const murderCost = (key, scale = 1) => (key === "netWorth" ? Math.round(INCINERATOR_MURDER.netWorth * (Number(scale) || 1)) : INCINERATOR_MURDER.reputation);
+
+/* -------------------------------------------- */
+/*  Burrow, Hidden compartment (p280–281)        */
+/* -------------------------------------------- */
+
+/**
+ * What a Burrow Mechanism lets its user tunnel through (p280, p448), from the actor effects its rules make: each
+ * Burrow switched on adds who it was requested for, "housing" for the Housing and anything else (its "@pick" left
+ * unchosen) for the user.
+ * @param {string[]|undefined} burrowers The `burrow` actor effect.
+ * @param {number} strength The user's Strength score.
+ * @returns {{through: number, sealedUpTo: number}|null}
+ */
+export function userBurrow(burrowers, strength) {
+	return (burrowers ?? []).some((who) => who !== "housing") ? burrowing(strength) : null;
+}
+
+/**
+ * What a Housing with Burrow tunnels through (p280): its Strength is its Damage save bonus.
+ * @param {number|null} save The gadget's Damage save.
+ * @returns {{through: number, sealedUpTo: number}|null}
+ */
+export const housingBurrow = (save) => (save === null || save === undefined ? null : burrowing(save));
+
+/** Finding a gadget's hidden compartment: Notice/Awareness or Search/Perception, DC 25, with the Vision tag (p281). */
+export const HIDDEN_COMPARTMENT = Object.freeze({ dc: 25, checks: Object.freeze(["notice.awareness", "search.perception"]) });
+
+/**
+ * Whether an item fits a hidden compartment (p281): at least 1 Size category smaller than the Housing. An unknown
+ * Size can't be told, so it isn't held against the item.
+ * @param {string} housingSize Size letters.
+ * @param {string} itemSize
+ * @returns {boolean|null} Null when either Size is unknown.
+ */
+export function fitsCompartment(housingSize, itemSize) {
+	const housing = SIZE_ORDER.indexOf(housingSize);
+	const item = SIZE_ORDER.indexOf(itemSize);
+	if (housing < 0 || item < 0) return null;
+	return item < housing;
+}
+
+/* -------------------------------------------- */
+/*  Incorporeal, Remote control (p281–282)       */
+/* -------------------------------------------- */
+
+/**
+ * The damage types an incorporeal character lets pass through (p281): those of physical attacks — weapons, blows,
+ * collisions and falls, a blast's concussion and fragments, and acid, a substance that must touch. Energy and
+ * whatever needs no physical connection (fire, heat, cold, electricity, lasers, flash, bang, vacuum, stress,
+ * contagion) affects them normally.
+ */
+export const PHYSICAL_DAMAGE = Object.freeze(["lethal", "subdual", "collision", "falling", "explosive", "acid", "sneakAttack"]);
+
+/**
+ * What an incorporeal character takes of a hit (p281–282): its physical types pass through, unless an incorporeal
+ * attacker dealt it (they affect each other normally); falling damage ignored sinks them that many feet into what
+ * they land on. A hit mixing physical and other types keeps the others. Harm from within that no DR stops (dying,
+ * bleeding, smoke, hunger, exertion) isn't an attack, so it still lands.
+ * @param {{amounts: number[], types?: string[], ignoreDr?: boolean, toWounds?: boolean}} hit
+ * @param {object} input
+ * @param {boolean} input.incorporeal       The character hit is incorporeal.
+ * @param {boolean} [input.fromIncorporeal] An incorporeal attacker dealt it.
+ * @returns {{hit: object|null, passed: string[], sunk: number}} The hit left (null for none), the types that passed,
+ *   and the feet sunk.
+ */
+export function incorporealHit(hit, { incorporeal, fromIncorporeal = false }) {
+	const types = hit.types?.length ? hit.types : ["lethal"];
+	if (!incorporeal || fromIncorporeal || hit.ignoreDr || hit.toWounds) return { hit, passed: [], sunk: 0 };
+	const passed = types.filter((type) => PHYSICAL_DAMAGE.includes(type));
+	if (!passed.length) return { hit, passed, sunk: 0 };
+	const kept = types.filter((type) => !PHYSICAL_DAMAGE.includes(type));
+	const sunk = passed.includes("falling") ? (hit.amounts ?? []).reduce((total, amount) => total + (Number(amount) || 0), 0) : 0;
+	return { hit: kept.length ? { ...hit, types: kept } : null, passed, sunk };
+}
+
+/** A formerly incorporeal character whose head or torso is inside an object drops to −20 wound points (p282). */
+export const SOLID_AGAIN_WOUNDS = -20;
+
+/** The Caliber III Remote control gives the Housing a 20-ft. walking Speed (p282). */
+export const REMOTE_WALK = Object.freeze({ caliber: 3, speed: 20 });
+
+/**
+ * The walking Speed a Remote control gives its Housing (p282).
+ * @param {number} caliber
+ * @returns {number|null}
+ */
+export const remoteWalk = (caliber) => (Number(caliber) >= REMOTE_WALK.caliber ? REMOTE_WALK.speed : null);
 
 /* -------------------------------------------- */
 /*  Sensor mask and Silence                      */

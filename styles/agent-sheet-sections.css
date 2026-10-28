@@ -1,0 +1,711 @@
+/* The agent sheet's skills, Wealth, contacts, class abilities and feat prerequisites. system.json loads it after styles/spycraft.css, in its order. */
+
+/* Skills. */
+.spycraft-agent .spycraft-skill--untrained th,
+.spycraft-agent .spycraft-skill--untrained td.spycraft-strong {
+	opacity: 0.7;
+}
+
+/* The ticks, focus marks and focus lists also appear in the builder's Skills step. */
+.spycraft-agent .spycraft-tick,
+.spycraft-builder .spycraft-tick {
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.7rem;
+	border: 1.5px solid var(--spycraft-ink);
+	vertical-align: middle;
+}
+
+.spycraft-agent .spycraft-tick--on,
+.spycraft-builder .spycraft-tick--on {
+	background: var(--spycraft-ink);
+}
+
+.spycraft-agent .spycraft-focus-mark,
+.spycraft-builder .spycraft-focus-mark {
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
+	margin-left: 0.2rem;
+	background: var(--spycraft-ink);
+	vertical-align: middle;
+}
+
+.spycraft-agent .spycraft-focus-groups,
+.spycraft-builder .spycraft-focus-groups {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+	gap: 0.5rem 1.5rem;
+}
+
+/* Science under Profession in the sheet's third column, as on the record sheet (p501), and the
+conditions under the other two. */
+.spycraft-agent-classic .spycraft-focus-groups {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	align-items: start;
+}
+
+.spycraft-agent-classic .spycraft-focus-column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+/* Cultures, Drive, Profession and Science set heavier than their column heads, as on the record sheet (p501).
+Signika's heaviest face is 700, so a stroke round the letters thickens them past it. */
+.spycraft-agent-classic .spycraft-focus-group > .spycraft-caption {
+	-webkit-text-stroke: 0.04em currentColor;
+}
+
+/* Only the title: the focus count beside it stays light. */
+.spycraft-agent-classic .spycraft-focus-group > .spycraft-caption > .spycraft-muted {
+	-webkit-text-stroke: 0;
+}
+
+.spycraft-agent-classic .spycraft-focus-column:nth-child(3) {
+	grid-column: 3;
+	grid-row: 1 / span 2;
+}
+
+.spycraft-agent-classic .spycraft-focus-conditions {
+	grid-column: 1 / span 2;
+	grid-row: 2;
+	margin-top: 0.5rem;
+}
+
+.spycraft-agent .spycraft-tick-list,
+.spycraft-builder .spycraft-tick-list {
+	display: grid;
+	grid-template-columns: 1fr;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft-agent .spycraft-tick-list label {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.05rem 0;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+.spycraft-agent .spycraft-tick-list input,
+.spycraft-agent .spycraft-tick-table input {
+	width: 1rem;
+	height: 1rem;
+	margin: 0;
+}
+
+.spycraft-agent-classic .spycraft-tick-table thead th {
+	font-size: 0.65rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* The heads float over the ticks with no frame: neither core's border around the head nor the rules under it. */
+.spycraft-agent-classic .spycraft-table.spycraft-tick-table > thead,
+.spycraft-agent-classic .spycraft-table.spycraft-tick-table > thead th {
+	border: none;
+	border-radius: 0;
+}
+
+.spycraft-agent-classic .spycraft-tick-table td {
+	width: 4.5rem;
+}
+
+/* Underlined text lines, with the caption beneath: the header and the profile. */
+.spycraft-agent .spycraft-lines {
+	flex: 1;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.3rem 0.9rem;
+	min-width: 0;
+}
+
+.spycraft-agent .spycraft-line {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+
+.spycraft-agent .spycraft-line--wide {
+	grid-column: span 2;
+}
+
+/* The Dossier's profile: six columns, so the agent's looks share one line as on the record sheet (p502). */
+.spycraft-agent .spycraft-lines--profile {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.spycraft-agent .spycraft-lines--profile > .spycraft-line {
+	grid-column: span 2;
+}
+
+.spycraft-agent .spycraft-lines--profile > .spycraft-line--narrow {
+	grid-column: span 1;
+}
+
+.spycraft-agent .spycraft-lines--profile > .spycraft-line--half,
+.spycraft-agent .spycraft-lines--profile > .spycraft-line--wide {
+	grid-column: span 3;
+}
+
+.spycraft-agent .spycraft-lines--profile > .spycraft-line--row-start {
+	grid-column-start: 1;
+}
+
+.spycraft-agent .spycraft-lines--profile > .spycraft-line--full {
+	grid-column: 1 / -1;
+}
+
+/* The header: the record sheet's name, class and origin columns, then its logo once imported. */
+.spycraft-agent-classic .spycraft-lines--record {
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.35fr) minmax(0, 1fr);
+	align-items: end;
+}
+
+.spycraft-agent-classic .spycraft-lines--logo {
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.spycraft-agent-classic .spycraft-header__logo {
+	grid-column: 4;
+	grid-row: 1 / span 3;
+	align-self: center;
+	justify-self: center;
+	width: 100%;
+	max-height: 5.5rem;
+	object-fit: contain;
+	border: none;
+}
+
+.spycraft-agent-classic .spycraft-line > input,
+.spycraft-agent-classic .spycraft-line > select,
+.spycraft-agent-classic .spycraft-line__value {
+	box-sizing: border-box;
+	height: 1.7rem;
+	padding: 0 0.15rem;
+	border: none;
+	border-bottom: 1.5px solid var(--spycraft-ink);
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	font-size: 0.95rem;
+}
+
+.spycraft-agent-classic .spycraft-line__value {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.spycraft-agent-classic .spycraft-line__value input {
+	width: 5rem;
+	height: auto;
+	padding: 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	font-size: inherit;
+}
+
+/* A choice on the line, such as Size: no fill or box of its own, only its arrow. */
+.spycraft-agent-classic .spycraft-line__value select {
+	height: auto;
+	padding-block: 0;
+	border: none;
+	background-color: transparent;
+	box-shadow: none;
+	font-size: inherit;
+}
+
+.spycraft-agent-classic .spycraft-line--name > input {
+	height: 2rem;
+	font-size: 1.35rem;
+	font-weight: bold;
+}
+
+/* Wealth. */
+/* Laid out as the record sheet's, across the full width with square corners: Total and the three statistics as
+label-and-box pairs butted together, then Spending Cash and appearance side by side, then Lifestyle, then
+Possessions, each under a black header. Number boxes stay square, and the labels shrink their text to fit, the
+same size everywhere. */
+.spycraft-agent-classic .spycraft-wealth {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+}
+
+.spycraft-agent-classic .spycraft-wealth-row {
+	display: flex;
+	flex-wrap: nowrap;
+	gap: 0;
+}
+
+/* The Total row sits 2px under the banner and 2px over Spending Cash. The panel's own gap would add to the
+banner's margin. */
+.spycraft-agent-classic .spycraft-panel:has(> .spycraft-wealth) {
+	gap: 0;
+}
+
+.spycraft-agent-classic .spycraft-panel > .spycraft-heading:has(+ .spycraft-wealth) {
+	margin-bottom: 2px;
+}
+
+.spycraft-agent-classic .spycraft-wealth > .spycraft-wealth-row:first-child + * {
+	margin-top: 2px;
+}
+
+.spycraft-agent-classic .spycraft-wealth-row > .spycraft-sum {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft-agent-classic .spycraft-wealth .spycraft-chip,
+.spycraft-agent-classic .spycraft-wealth .spycraft-box {
+	border-radius: 0;
+}
+
+/* A block, not a flex box, so a label that still doesn't fit ends in an ellipsis. */
+.spycraft-agent-classic .spycraft-wealth .spycraft-chip {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	line-height: var(--spycraft-box-height);
+	padding-inline: 0.45em;
+	font-size: clamp(0.55rem, 2.3cqi, 0.85rem);
+	text-align: center;
+	text-overflow: ellipsis;
+}
+
+/* A black header over its contents, unboxed. Side by side, two share the row equally. */
+.spycraft-agent-classic .spycraft-wealth-block {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin: 0;
+}
+
+.spycraft-agent-classic .spycraft-wealth-row > .spycraft-wealth-block {
+	flex: 1 1 0;
+}
+
+/* The heavy rule between Spending Cash and Appearance, as on the record sheet (p502). */
+.spycraft-agent-classic .spycraft-wealth-row > .spycraft-wealth-block + .spycraft-wealth-block {
+	border-left: var(--spycraft-record-line) solid var(--spycraft-ink);
+}
+
+.spycraft-agent-classic .spycraft-wealth-block > .spycraft-chip {
+	flex: none;
+	margin: 0;
+	border: none;
+	text-align: center;
+}
+
+.spycraft-agent-classic .spycraft-wealth-block__body {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0.35rem 0.5rem;
+}
+
+.spycraft-agent-classic .spycraft-wealth-block__body .spycraft-facts {
+	margin: 0;
+}
+
+.spycraft-agent-classic .spycraft-wealth-block__body .spycraft-items {
+	margin-top: 0.35rem;
+}
+
+.spycraft-agent-classic .spycraft-wealth-block__body--value {
+	overflow: hidden;
+	padding-block: 0;
+	color: var(--spycraft-ink);
+	font-size: 1.1rem;
+	font-weight: bold;
+	line-height: var(--spycraft-box-height);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The box's fill runs the label's full height: no rule over and under it to add to the label's ink, and not Foundry's
+inset shadow on inputs. */
+.spycraft-agent-classic .spycraft-wealth-row .spycraft-box {
+	flex: none;
+	width: var(--spycraft-box-height);
+	min-width: 0;
+	padding: 0;
+	border-block-width: 0;
+	box-shadow: none;
+}
+
+.spycraft-agent-classic .spycraft-wealth-row input.spycraft-box {
+	-moz-appearance: textfield;
+}
+
+.spycraft-agent-classic .spycraft-wealth-row input.spycraft-box::-webkit-inner-spin-button,
+.spycraft-agent-classic .spycraft-wealth-row input.spycraft-box::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+/* Contacts: a grade label column beside an entry line. The contacts stand one under the next, 1px under the Contacts
+banner, and run down to the panel's bottom border: the panel stands for their outside, as it does for the Subplots'
+grid. */
+.spycraft-agent-classic .spycraft-panel--contacts {
+	gap: 0;
+	padding-bottom: 0;
+}
+
+.spycraft-agent-classic .spycraft-panel--contacts > .spycraft-heading {
+	margin-bottom: 1px;
+}
+
+.spycraft-agent-classic .spycraft-contact:last-child > tbody > tr:last-child > * {
+	border-bottom: none;
+}
+
+.spycraft-agent-classic .spycraft-contact thead th {
+	position: relative;
+	border-bottom: none;
+	padding: 0.1rem 2rem;
+	background: color-mix(in srgb, var(--spycraft-ink) 85%, transparent);
+	color: var(--spycraft-on-ink);
+	font-size: 0.75rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	opacity: 1;
+}
+
+.spycraft-agent-classic .spycraft-contact thead .spycraft-icon {
+	position: absolute;
+	right: 0.35rem;
+	color: inherit;
+}
+
+.spycraft-agent-classic .spycraft-contact tbody th {
+	width: 7.5rem;
+	font-size: 0.7rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* Each row as tall as an entry line on the record sheet, filled or not. */
+.spycraft-agent-classic .spycraft-contact tbody td {
+	height: 1.9rem;
+}
+
+/* Grades the contact hasn't reached stay drawn but fade back. */
+.spycraft-agent-classic .spycraft-contact__unreached th {
+	opacity: 0.5;
+}
+
+/* One of the contact's people with its call at the right; a second at the same grade stacks under the first. */
+.spycraft-agent .spycraft-contact__person {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.4rem;
+}
+
+.spycraft-agent .spycraft-contact__person .spycraft-row-actions {
+	width: auto;
+}
+
+.spycraft-agent .spycraft-row-actions {
+	width: 1%;
+	white-space: nowrap;
+	text-align: right;
+}
+
+.spycraft-agent .spycraft-row-actions button {
+	width: auto;
+	padding: 0 0.5rem;
+	line-height: 1.5rem;
+}
+
+/* Subplot items: a GM's activation badge, and the Subplot's standing under its name. */
+.spycraft-agent .spycraft-tag--on {
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+}
+
+.spycraft-agent .spycraft-subplots a.spycraft-tag {
+	cursor: pointer;
+}
+
+.spycraft-agent .spycraft-subplots__summary {
+	font-size: 0.75rem;
+}
+
+/* Subplots stand in a grid of three rows of two, each Subplot's Completed box in a narrow cell of its own at its right,
+under a "Completed" head (p502). The rows stand as tall as Carrying Capacity's. A cell's height here includes its
+padding. */
+.spycraft-agent-classic .spycraft-subplots {
+	table-layout: fixed;
+}
+
+/* The panel stands for the grid's outside on all four sides: the grid runs down to the panel's bottom border, and
+drops its rules under the heads and under its last row. */
+.spycraft-agent-classic .spycraft-panel:has(> .spycraft-subplots) {
+	padding-bottom: 0;
+}
+
+.spycraft-agent-classic .spycraft-subplots thead th {
+	border-bottom: none;
+}
+
+.spycraft-agent-classic .spycraft-subplots tbody > tr:first-child > td {
+	border-top: none;
+}
+
+.spycraft-agent-classic .spycraft-subplots tbody > tr:last-child > td {
+	border-bottom: none;
+}
+
+.spycraft-agent-classic .spycraft-subplots th.spycraft-subplots__done {
+	width: 5.5rem;
+	text-align: center;
+}
+
+.spycraft-agent-classic .spycraft-subplots tbody td {
+	height: 2.1rem;
+	padding: 0.15rem 0.3rem;
+	vertical-align: middle;
+}
+
+.spycraft-agent-classic .spycraft-subplots td.spycraft-subplots__item {
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.spycraft-agent-classic .spycraft-subplots td.spycraft-subplots__done {
+	text-align: center;
+}
+
+.spycraft-agent-classic .spycraft-subplots td.spycraft-subplots__done > input[type="checkbox"] {
+	margin: 0;
+}
+
+/* The roll and delete icons ride at the right of the Subplot's text, just before its Completed box. */
+.spycraft-agent-classic .spycraft-subplots__actions {
+	float: right;
+	white-space: nowrap;
+}
+
+.spycraft-agent .spycraft-roll {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+}
+
+.spycraft-agent .spycraft-levels select {
+	width: 100%;
+}
+
+.spycraft-agent .spycraft-abilities {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A touch less above than below, since the font's capitals sit low in their line. */
+.spycraft-agent .spycraft-abilities > li {
+	padding: 0.2rem 0 0.3rem;
+	border-bottom: 1px solid var(--spycraft-faint);
+}
+
+/* Each ability's line, folded or not, is the same height with everything on it centered. */
+.spycraft-agent .spycraft-abilities > li:not(:has(> details)),
+.spycraft-agent .spycraft-abilities .spycraft-ability > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.75rem;
+}
+
+/* The rows' arrows and their class's arrow share one column at the right edge. */
+.spycraft-agent .spycraft-abilities .spycraft-ability > summary::after,
+.spycraft-agent .spycraft-abilities-toggle {
+	width: 1rem;
+	font-size: 0.75rem;
+	line-height: 1;
+	text-align: center;
+}
+
+/* ---------- Class abilities and feat prerequisites ---------- */
+
+/* The arrow beside a class's name opens or closes all its abilities. */
+.spycraft-agent .spycraft-abilities-caption {
+	align-items: center;
+}
+
+.spycraft .spycraft-abilities-toggle {
+	flex-shrink: 0;
+	margin-left: auto;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+}
+
+.spycraft .spycraft-abilities-toggle i {
+	transition: transform 0.15s ease;
+}
+
+.spycraft .spycraft-abilities-toggle--open i {
+	transform: rotate(90deg);
+}
+
+.spycraft .spycraft-ability__name {
+	font-weight: bold;
+	margin-right: 0.5rem;
+}
+
+.spycraft .spycraft-ability__text {
+	padding: 0.25rem 0 0.25rem 1rem;
+}
+
+.spycraft .spycraft-ability__text p {
+	margin: 0 0 0.25rem;
+}
+
+/* The book's opening line on what an ability is like, above its rules. */
+.spycraft .spycraft-ability__flavor {
+	font-style: italic;
+}
+
+/* A feat's row, which opens onto its description when it has one. */
+.spycraft .spycraft-item.spycraft-feat {
+	display: block;
+}
+
+.spycraft .spycraft-feat__row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+/* Every fold in the system's sheets, windows and chat cards puts its arrow at the right end of the line, pointing down when open. */
+.spycraft details > summary,
+.spycraft-card details > summary {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+	list-style: none;
+}
+
+.spycraft details > summary::-webkit-details-marker,
+.spycraft-card details > summary::-webkit-details-marker {
+	display: none;
+}
+
+.spycraft details > summary::after,
+.spycraft-card details > summary::after {
+	content: "\f054";
+	margin-left: auto;
+	font-family: var(--font-awesome);
+	font-weight: 900;
+	font-size: 0.75em;
+	opacity: 0.6;
+	transition: rotate 0.15s;
+}
+
+.spycraft details[open] > summary::after,
+.spycraft-card details[open] > summary::after {
+	rotate: 90deg;
+}
+
+.spycraft .spycraft-ability__fields {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.25rem 0;
+}
+
+.spycraft .spycraft-ability-editor textarea {
+	width: 100%;
+	font-family: monospace;
+	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft .spycraft-tag {
+	padding: 0 0.375rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft .spycraft-warning-text {
+	color: var(--spycraft-bad);
+}
+
+.spycraft .spycraft-item--unmet .spycraft-item__name {
+	color: var(--spycraft-bad);
+}
+
+.spycraft .spycraft-requirements {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.spycraft .spycraft-requirement {
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+}
+
+.spycraft .spycraft-requirement--unmet {
+	border-color: var(--spycraft-bad);
+	color: var(--spycraft-bad);
+}
+
+.spycraft .spycraft-requirement--met {
+	background: var(--spycraft-faint);
+}
+
+.spycraft .spycraft-requirement--unknown {
+	border-style: dashed;
+}
+
+.spycraft-agent .spycraft-origin {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+}
+
+.spycraft-agent .spycraft-grants {
+	margin: 0.25rem 0 0;
+	padding-left: 1.1rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-agent .spycraft-facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.2rem 1rem;
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-agent .spycraft-facts dt {
+	opacity: 0.75;
+}
+
+.spycraft-agent .spycraft-facts dd {
+	margin: 0;
+	font-weight: bold;
+}

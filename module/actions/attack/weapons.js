@@ -1,0 +1,145 @@
+import { signed } from "../../i18n.js";
+import { scaledIncrement } from "../../rules/ammo.js";
+import { combatProfile } from "../../rules/character.js";
+import { canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
+import { attackBasics } from "../../rules/weapons.js";
+import { activeCampaign } from "../campaign.js";
+import { gearEntryOf } from "../../rules/gear-rules.js";
+import { hostModifiers } from "../../rules/vehicle-qualities.js";
+import { rangeStep } from "../../rules/weapon-handling.js";
+import { SQUARE } from "./situation.js";
+
+/** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
+
+/**
+ * An agent's or NPC's weapons, and unarmed, as the dialog lists them.
+ * @param {Actor} actor
+ * @returns {Item[]}
+ */
+export function weaponsOf(actor) {
+	return actor.items.filter((item) => item.type === "weapon").sort((a, b) => a.sort - b.sort);
+}
+
+/**
+ * A weapon that belongs on a vehicle: a vehicle weapon, or one installed in a vehicle (p248, p299).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export const isVehicleWeapon = (item) => (item.system.category === "vehicle") || Boolean(item.system.installedIn);
+
+/**
+ * The weapons in an agent's Primary and Secondary Weapon boxes (p501): the ones
+ * chosen for them, or else the first in sheet order. Vehicle weapons go with
+ * their vehicle.
+ * @param {Actor} actor
+ * @returns {{weapons: Item[], primary: Item|undefined, secondary: Item|undefined}}
+ */
+export function weaponSlots(actor) {
+	const gear = actor.system.gear;
+	const weapons = weaponsOf(actor).filter((item) => !isVehicleWeapon(item));
+	const chosen = (id, taken) => (id ? weapons.find((item) => (item.id === id) && (item !== taken)) : undefined);
+	let primary = chosen(gear.primaryWeapon);
+	let secondary = chosen(gear.secondaryWeapon, primary);
+	const others = weapons.filter((item) => (item !== primary) && (item !== secondary));
+	primary ??= others.shift();
+	secondary ??= others.shift();
+	return { weapons, primary, secondary };
+}
+
+/**
+ * How the attacker uses a weapon (Table 4.77, p301): the attribute, and whether they're trained. An NPC's
+ * proficiencies are derived (module/rules/npc.js): every one for an NPC that fights (p454).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {boolean} [indirect=false] Fired at a square out of sight (p302).
+ */
+export function basicsFor(actor, weapon, indirect = false) {
+	return attackBasics(weapon?.system.category ?? "unarmed", {
+		proficiencies: [...(actor.system.proficiencies ?? [])], qualities: weapon?.system.qualityList ?? [],
+		subCategory: weapon?.system.subCategory ?? "", indirect
+	});
+}
+
+/**
+ * How the attacker fires a weapon at a target in sight and, for one capable
+ * of indirect fire, at a square out of sight, which uses Indirect with Int
+ * (p302, p316). A weapon only its Indirect proficiency allows can still fire.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{code: string}[]} [qualities] The weapon's qualities, with its round's.
+ * @returns {{sighted: object, outOfSight: object|null, allowed: boolean}}
+ */
+export function fireBasics(actor, weapon, qualities = weapon?.system.qualityList ?? []) {
+	const sighted = basicsFor(actor, weapon);
+	const outOfSight = canFireIndirect(weapon?.system.category ?? "unarmed", qualities) ? basicsFor(actor, weapon, true) : null;
+	return { sighted, outOfSight, allowed: sighted.allowed || Boolean(outOfSight?.allowed) };
+}
+
+/**
+ * An actor's combat profile (module/rules/character.js): its base attack,
+ * Size modifier, and the armor and helmet a Called Shot has to get past.
+ * @param {Actor|null|undefined} actor
+ * @returns {import("../../rules/character.js").CombatProfile}
+ */
+export const combatOf = (actor) => actor?.system.combat ?? combatProfile();
+
+/**
+ * The attack modifiers a weapon takes from the vehicle it's installed in, such as a drone's −4 (p294).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {object[]} For an attack's rule modifiers.
+ */
+export function installedModifiers(actor, weapon) {
+	const host = weapon?.system.installedIn ? actor.items.get(weapon.system.installedIn) : null;
+	// Simulator Jockey ignores a drone's penalty (p195).
+	return host && !actor.system?.featEffects?.droneControl ? hostModifiers(gearEntryOf(host)) : [];
+}
+
+/**
+ * A weapon's range increment and how many increments it reaches (p303,
+ * p349): the weapon's increment, or 5 ft. × (Str modifier + 1, at least 2)
+ * for a thrown melee weapon; special ammunition's scaling and frangible's 2
+ * increments less (p322); gunmen's doubled increments (p409). Also the penalty
+ * per increment past the first: −3 for mortars and rocket launchers (p300, p317).
+ * @param {object|undefined} system The weapon's system data.
+ * @param {string} category
+ * @param {object} input
+ * @param {number} input.thrown    Hands a thrown melee weapon takes; 0 if not thrown.
+ * @param {number} input.strMod
+ * @param {object} input.effects   The loaded round's effects (ammoProfile).
+ * @returns {{increment: number|null, limit: number, step: number}}
+ */
+export function weaponRange(system, category, { thrown, strMod, effects }) {
+	const range = parseRange(system?.range);
+	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320).
+	const printed = system?.rangeIncrement ?? range.increment;
+	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
+	const increment = base ? base * activeCampaign().rangeIncrements : base;
+	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
+	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }) };
+}
+
+/**
+ * The attack bonus a sheet shows for a weapon: the base, the key attribute
+ * and any untrained penalty (Table 4.77, p301).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {{label: string, allowed: boolean, trained: boolean}}
+ */
+export function attackLabel(actor, weapon) {
+	const { sighted, allowed } = fireBasics(actor, weapon);
+	return { label: signed(attackBonus(actor, weapon)), allowed, trained: sighted.trained };
+}
+
+/**
+ * An actor's standing attack bonus with a weapon: the base, the key
+ * attribute, any untrained penalty and Size (Table 4.77, p301).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {number}
+ */
+export function attackBonus(actor, weapon) {
+	const basics = basicsFor(actor, weapon);
+	const { baseAttack, sizeModifier } = combatOf(actor);
+	return baseAttack + (actor.system.attributes[basics.attribute]?.mod ?? 0) + basics.penalty + sizeModifier;
+}

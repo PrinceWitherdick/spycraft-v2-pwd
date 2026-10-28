@@ -285,6 +285,11 @@ export const EFFECTS = Object.freeze({
 	squareOnly: { scope: "attack", merge: "any" },
 	// A gadget's Attack Mechanism fired as a cone blast, which spreads from the attacker (module/actions/gadgets.js, p281).
 	coneBlast: { scope: "attack", merge: "any" },
+	// Gadget Mechanisms switched on (module/rules/gadgets.js, p280–282): who a Burrow was requested for ("housing", or
+	// its unchosen "@pick" for the user), which gives the user the burrow NPC quality (system.burrow); and Incorporeal,
+	// which lets physical damage pass through (module/actions/damage.js) and opens the Phase movement action.
+	burrow: { scope: "actor", merge: "set" },
+	incorporeal: { scope: "actor", merge: "any" },
 	// What an upgrade does to the weapon it's installed in (upgradedWeapon): qualities gained and lost, keen, hook and
 	// inaccurate raised by so much (or gained at it), Recoil changed by points, a percentage (at least 1) or a
 	// multiple, the error range, fire modes added, rail and optics locations added, the range increment's feet added,
@@ -312,6 +317,9 @@ export const EFFECTS = Object.freeze({
 	ruggedUpgrade: { scope: "item", merge: "any" },
 	// A speedloader: a revolver fully reloaded in one Reload (p321).
 	speedloader: { scope: "item", merge: "any" },
+	// An item's weight as an upgrade leaves it: a multiple, rounded down to the pound unless it says up (p287, p318–321).
+	weightScale: { scope: "item", merge: "product" },
+	weightRoundUp: { scope: "item", merge: "any" },
 	// What a vehicle upgrade does to its vehicle (module/rules/vehicle-upgrades.js upgradedVehicle, p298–299): the
 	// Acceleration and Turning Ratings (a ground vehicle's only, for groundTurning), top MPH by a percentage, fuel range in hours, the Damage save bonus by points
 	// or a percentage, firmpoints added, a hidden turret's hardpoints (p283), the Turning a punctured tire costs

@@ -575,22 +575,32 @@ function inventoryEntry(item) {
 		grade: system.grade,
 		portable: system.portable,
 		installedIn: system.installedIn,
+		// What it came with: an item's `includes` cost no pick of their own.
+		includedWith: system.includedWith ?? "",
 		worn: system.worn,
 		slot: system.slot,
 		armorType: system.armorType,
-		dr: system.dr,
+		// Unbuckled armor's DR halves with what's built into it (p359), so the loadout starts from the buckled DR.
+		dr: system.buckledDr ?? system.dr,
+		unbuckled: Boolean(system.unbuckled),
 		resistances: system.resistanceList,
 		defense: system.defense,
 		acp: system.acp,
 		speed: system.speedModifier,
 		// Vehicles, their weapons, upgrades and hidden turrets (module/rules/vehicle-upgrades.js vehicleGearProblems).
 		...(item.type === "vehicle" ? { mounts: system.mounts, vehicleType: system.vehicleType, printedQualities: system.printedQualityList ?? [], fuel: system.fuel } : {}),
-		...(item.type === "weapon" ? { weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null } : {}),
-		// An upgrade's fit, and what it's made for, such as "any firearm with the TBR quality" (Table 4.60).
+		...(item.type === "weapon" ? {
+			weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null,
+			// What Available For and Table 4.80 read (module/rules/gear-fit.js), and a melee weapon's scale (p302, p317).
+			subCategory: system.subCategory ?? "", hands: system.hands ?? null, fireModes: system.fireModes ?? [], ammoOptions: system.ammoOptions ?? [],
+			errorRange: system.errorRange ?? null, locations: system.locations ?? null, scale: system.weaponScale ?? ""
+		} : {}),
+		// An upgrade's fit, and what it's made for, such as "any firearm with the TBR quality" (Table 4.60), and where it goes.
 		...(item.type === "upgrade" ? {
 			target: system.target, group: system.group, variants: { ground: system.ground, air: system.air, water: system.water },
-			availableFor: system.availableFor ?? ""
+			availableFor: system.availableFor ?? "", location: system.location ?? "", detonator: Boolean(system.detonator)
 		} : {}),
+		...(item.type === "ammunition" ? { availableFor: system.availableFor ?? "" } : {}),
 		...(item.type === "mechanism" ? { turret: (system.rules ?? []).some((rule) => rule.key === "hiddenHardpoints") } : {})
 	};
 }

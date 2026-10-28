@@ -136,7 +136,9 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		// The dice each shot rolled, for damage cut a die (Fall Guy's collisions, p83), and whether an attacker dealt it
 		// (Adrenaline Junkie, p83).
 		dice: formulaDice(state.formula),
-		attack: Boolean(state.attacker)
+		attack: Boolean(state.attacker),
+		// Incorporeal characters affect each other normally (p282).
+		fromIncorporeal: Boolean(state.attacker && fromUuidSync(state.attacker)?.system?.featEffects?.incorporeal)
 	};
 }
 

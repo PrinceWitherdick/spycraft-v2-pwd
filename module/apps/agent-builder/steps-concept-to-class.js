@@ -1,0 +1,313 @@
+import { ATTRIBUTES, ORIGIN_TYPES, SAVES } from "../../config.js";
+import { archetypeCards } from "../../actions/archetypes.js";
+import { activeCampaign } from "../../actions/campaign.js";
+import { signed, t } from "../../i18n.js";
+import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
+import { abilityKey, abilityTitles, tierRules } from "../../rules/classes.js";
+import { pointBuyCost } from "../../rules/core-tables.js";
+import { STARTING_LEVELS } from "../../rules/creation.js";
+import { isOpenGrant } from "../../rules/grants.js";
+import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
+import { internals } from "./internals.js";
+import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, startingLevelSetting } from "./shared.js";
+
+/**
+ * What the character builder's (module/apps/AgentBuilder.js) steps from the
+ * Concept to the class need, in both modes, and level mode's review. Each
+ * function takes the builder window.
+ */
+
+/** Step 0: who the agent is, whom they work for, and the level the game starts at (p14, p29). */
+export function conceptContext(app) {
+	const system = app.draft.system;
+	return {
+		name: app.draft.name,
+		codeName: system.details.codeName,
+		campaign: system.details.campaign,
+		allegiance: system.allegiance,
+		allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
+		isFaction: system.allegiance === "faction",
+		faction: system.faction,
+		startingLevel: app.draft.startingLevel,
+		levelOptions: STARTING_LEVELS.map((level) => ({ value: level, label: t(`spycraft.builder.startingLevels.${level}`) })),
+		// The level a game starts at is the GC's (p29).
+		levelLocked: !game.user.isGM,
+		startingLevelLine: startingLevelSetting() > 1 ? t("spycraft.builder.startingAbove", { level: startingLevelSetting() }) : "",
+		archetypes: archetypeCards(app.draft.archetype),
+		archetypeLevels: ARCHETYPE_LEVELS
+	};
+}
+
+/** Step 1: the point buy (Table 1.1, p17), with the Talent's and age's changes beside each score. */
+export function attributesContext(app) {
+	const system = app.preview.system;
+	return {
+		pointBuyLine: t("spycraft.agent.pointBuy", system.pointBuy),
+		pointsOver: system.pointBuy.remaining < 0,
+		attributes: ATTRIBUTES.map((key) => {
+			const attribute = system.attributes[key];
+			const base = app.draft.system.attributes[key].base;
+			return {
+				key,
+				label: t(`spycraft.attributes.${key}`),
+				base,
+				min: POINT_BUY_MIN,
+				max: POINT_BUY_MAX,
+				atMin: base <= POINT_BUY_MIN,
+				atMax: base >= POINT_BUY_MAX,
+				cost: pointBuyCost(base) ?? "—",
+				talent: attribute.talent ? signed(attribute.talent) : "",
+				aging: attribute.aging ? signed(attribute.aging) : "",
+				score: attribute.permanent,
+				mod: signed(attribute.permanentMod)
+			};
+		})
+	};
+}
+
+/**
+ * Step 2: one Talent and one Specialty (p19–28), every one a row with what
+ * it gives, and the held one with the choices its grants leave open.
+ */
+export async function originContext(app) {
+	const kit = internals(app);
+	const level = app.preview.system.careerLevel;
+	const halves = await Promise.all(ORIGIN_TYPES.map(async (type) => {
+		const [item] = draftItems(app, type);
+		const source = item?._stats?.compendiumSource ?? "";
+		const held = item && {
+			id: item._id,
+			name: item.name,
+			chosen: true,
+			description: await kit.enrich(item._id, item.system.description),
+			source: item.system.source,
+			grants: item.system.grants.map((grant, index) => {
+				const open = isOpenGrant(grant);
+				return {
+					index,
+					summary: describeGrant(grant, Math.max(1, level)),
+					open,
+					choice: grant.choice,
+					choiceOptions: open ? grantChoiceOptions(grant.type) : []
+				};
+			})
+		};
+		const rows = await Promise.all(kit.catalog[type].map(async (entry) => {
+			if (held && (entry.uuid === source || (!source && entry.name === item.name))) return { ...held, uuid: entry.uuid };
+			return { uuid: entry.uuid, name: entry.name, description: await kit.enrich(entry.uuid, entry.system.description) };
+		}));
+		// An origin from elsewhere (dropped on the sheet before) stays shown.
+		if (held && !rows.some((row) => row.chosen)) rows.unshift(held);
+		return { type, label: t(`spycraft.agent.${type}`), rows };
+	}));
+	return { halves };
+}
+
+/** Step 3: the base class for Career Level 1 (p28–54), or none at Level 0. */
+export async function classContext(app) {
+	const kit = internals(app);
+	const [chosen] = draftItems(app, "class");
+	const source = chosen?._stats?.compendiumSource;
+	const classes = await Promise.all(kit.catalog.class.filter((entry) => tierRules(entry.system.tier).canBeFirst).map(async (entry) => ({
+		...entry,
+		line: t("spycraft.builder.classLine", {
+			die: entry.system.vitalityDie ?? "—",
+			points: entry.system.skillPoints ?? "—",
+			proficiencies: entry.system.proficiencies ?? "—"
+		}),
+		about: await classAbout(app, entry, entry.uuid),
+		chosen: Boolean(chosen) && (entry.uuid === source || entry.name === chosen.name)
+	})));
+	return {
+		levelZero: app.draft.startingLevel < 1,
+		classes,
+		chosen: chosen && await chosenClassContext(app, chosen._id)
+	};
+}
+
+/**
+ * What a class card's fold tells about the class before it's chosen: its
+ * description, class skills, core ability (p28) and an expert class's
+ * prerequisites (p66).
+ * @param {{system: object}} cls A class item's data, or a catalog entry.
+ * @param {string} key What the class is known by, for the fold and its enriched texts.
+ */
+async function classAbout(app, cls, key) {
+	const kit = internals(app);
+	const system = cls.system;
+	const core = system.coreAbility ? (system.abilities ?? []).find((ability) => abilityKey(ability.name) === abilityKey(system.coreAbility)) : null;
+	return {
+		key: `class.${key}`,
+		description: await kit.enrich(`${key}.about`, system.description),
+		classSkills: [...(system.classSkills ?? [])].map((skill) => t(`spycraft.skills.${skill}`)).sort().join(", "),
+		coreAbility: system.coreAbility ?? "",
+		coreDescription: await kit.enrich(`${key}.aboutCore`, core?.description),
+		prerequisites: system.prerequisites ?? ""
+	};
+}
+
+/**
+ * The chosen class at a class level: that row of its table, class skills and
+ * core ability.
+ * @param {string} id
+ * @param {number} [classLevel=1]
+ */
+async function chosenClassContext(app, id, classLevel = 1) {
+	const kit = internals(app);
+	const item = app.preview.items.get(id);
+	if (!item) return null;
+	const system = item.system;
+	const row = system.rows[classLevel - 1] ?? {};
+	const core = system.ability(system.coreAbility);
+	return {
+		rowCaption: t("spycraft.builder.classLevelRow", { level: classLevel }),
+		id,
+		name: item.name,
+		img: item.img,
+		tier: t(`spycraft.tiers.${system.tier}`),
+		vitality: t("spycraft.builder.classVitality", { die: system.vitalityDie }),
+		skillPoints: t("spycraft.builder.classSkillPoints", { points: system.skillPoints }),
+		proficiencies: t("spycraft.builder.classProficiencies", { count: system.proficiencies }),
+		row: [
+			[t("spycraft.agent.bab"), signed(row.bab ?? 0)],
+			...Object.keys(SAVES).map((save) => [t(`spycraft.saves.${save}`), signed(row[save] ?? 0)]),
+			[t("spycraft.agent.defense"), signed(row.defense ?? 0)],
+			[t("spycraft.agent.initiative"), signed(row.initiative ?? 0)],
+			[t("spycraft.agent.wealth"), row.wealth ?? 0],
+			[t("spycraft.builder.gearPicks"), row.gear || "—"]
+		].map(([label, value]) => ({ label, value })),
+		abilities: abilityTitles(row.abilities) || "—",
+		classSkills: [...system.classSkills].map((key) => t(`spycraft.skills.${key}`)).sort().join(", "),
+		coreAbility: system.coreAbility,
+		core: Boolean(system.coreAbility),
+		coreDescription: await kit.enrich(`${id}.core`, core?.description)
+	};
+}
+
+/**
+ * Level mode's class: the classes the level may go to (p29, p66–67), the
+ * one chosen at its new class level, and its vitality die, rolled at every
+ * level but the first (p61, p66).
+ */
+export async function levelClassContext(app) {
+	const kit = internals(app);
+	const advancement = app.draft.system.advancement;
+	const index = advancement.length - 1;
+	const level = index + 1;
+	const entry = advancement[index];
+	const held = draftItems(app, "class");
+	const heldSources = new Set(held.flatMap((item) => [item._stats?.compendiumSource, item.name]).filter(Boolean));
+	const before = advancement.slice(0, -1);
+	const card = async (cls, action) => {
+		const { allowed, unmet } = kit.classEntry(cls);
+		const classLevel = before.filter((other) => cls._id && other.class === cls._id).length + 1;
+		return {
+			...action,
+			name: cls.name,
+			img: cls.img,
+			tier: t(`spycraft.tiers.${cls.system.tier}`),
+			line: t("spycraft.builder.levelClassLine", {
+				level: classLevel,
+				die: cls.system.vitalityDie ?? "—",
+				points: cls.system.skillPoints ?? "—"
+			}),
+			allowed,
+			unmet: unmet.join("; "),
+			about: await classAbout(app, cls, cls._id ?? cls.uuid),
+			chosen: Boolean(cls._id) && entry.class === cls._id
+		};
+	};
+	// The classes the agent has, then those it may enter at this Career Level: a base class, an expert
+	// class from Level 5 (p67). One the agent has isn't offered again.
+	const heldCards = await Promise.all(held.map((item) => card(item, { classId: item._id })));
+	const newCards = await Promise.all(kit.catalog.class
+		.filter((entry) => !heldSources.has(entry.uuid) && !heldSources.has(entry.name))
+		.filter((entry) => level >= tierRules(entry.system.tier).minCareerLevel && (level > 1 || tierRules(entry.system.tier).canBeFirst))
+		.map((entry) => card(entry, { uuid: entry.uuid })));
+	const row = app.preview.system.levels[index];
+	const chosen = row && !row.missing ? await chosenClassContext(app, row.classId, row.classLevel) : null;
+	const fragile = activeCampaign().fragile;
+	return {
+		level,
+		heldCards,
+		newCards,
+		chosen: chosen && {
+			...chosen,
+			// A class's core ability comes only with the agent's first base and first expert class (p28).
+			core: row.classLevel === 1 && app.preview.system.classes.find((cls) => cls.id === row.classId)?.core,
+			vitality: {
+				index,
+				first: row.first,
+				fixed: !row.first && fragile,
+				die: row.die,
+				roll: entry.vitality || "",
+				gained: row.vitality ?? "—"
+			}
+		}
+	};
+}
+
+/** Level mode's attribute point (Table 1.3, p29): +1 to any attribute. */
+export function levelAttributesContext(app) {
+	const system = app.preview.system;
+	const index = app.draft.system.advancement.length - 1;
+	const raised = app.draft.system.advancement[index].attribute;
+	return {
+		index,
+		raised,
+		attributeOptions: ATTRIBUTES.map((key) => ({ value: key, label: t(`spycraft.attributes.${key}`) })),
+		attributes: ATTRIBUTES.map((key) => {
+			const score = system.attributes[key].permanent;
+			return {
+				label: t(`spycraft.attributes.${key}`),
+				score,
+				mod: signed(system.attributes[key].permanentMod),
+				raised: key === raised
+			};
+		})
+	};
+}
+
+/**
+ * The numbers the review sets side by side, before and after the level.
+ * @param {object} system An agent's derived values.
+ * @returns {{label: string, value: string}[]}
+ */
+export function reviewRows(system) {
+	const row = (label, value) => ({ label: t(label), value: String(value) });
+	return [
+		row("spycraft.agent.careerLevel", system.careerLevel),
+		row("spycraft.agent.vitality", system.vitality.max),
+		row("spycraft.agent.wounds", system.wounds.max),
+		row("spycraft.agent.defense", system.defense.total),
+		row("spycraft.agent.initiative", signed(system.initiative.total)),
+		...Object.keys(SAVES).map((save) => row(`spycraft.saves.${save}`, signed(system.saves[save].total))),
+		row("spycraft.agent.bab", signed(system.bab)),
+		row("spycraft.agent.knowledge", signed(system.knowledge)),
+		row("spycraft.agent.request", signed(system.request)),
+		row("spycraft.agent.gearCheck", signed(system.gearCheck)),
+		row("spycraft.agent.actionDice", `${system.actionDice.count}d${system.actionDice.die}`),
+		row("spycraft.agent.maxRanksShort", system.maxRanks),
+		row("spycraft.agent.wealth", system.wealth.total),
+		row("spycraft.builder.gearPicks", system.gearPicks || "—"),
+		row("spycraft.builder.subplotsAllowed", system.allowances.subplots)
+	];
+}
+
+/** Level mode's review: the agent before and after the level, and the class abilities it brings. */
+export function reviewContext(app) {
+	const kit = internals(app);
+	const system = app.preview.system;
+	const after = reviewRows(system);
+	const row = system.levels.at(-1);
+	const item = row && !row.missing ? app.preview.items.get(row.classId) : null;
+	return {
+		rows: after.map((entry, index) => {
+			const before = kit.before.rows[index]?.value ?? "—";
+			return { ...entry, before, changed: before !== entry.value };
+		}),
+		abilities: item ? (abilityTitles(item.system.rows[row.classLevel - 1]?.abilities) || "—") : "—",
+		className: item ? `${item.name} ${row.classLevel}` : "—",
+		nextXp: system.nextLevel.xp == null ? "—" : system.nextLevel.xp.toLocaleString(game.i18n.lang)
+	};
+}

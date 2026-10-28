@@ -1,0 +1,153 @@
+/* Combat rounds: actions, Initiative actions, surprise, and feats' rules. system.json loads it after styles/spycraft.css, in its order. */
+
+/* ---------- Combat rounds: actions, Initiative actions, surprise ---------- */
+
+.spycraft-fluid-app .spycraft-fluid__budget {
+	justify-content: space-between;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pips {
+	display: inline-flex;
+	gap: 0.25rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip {
+	flex: none;
+	width: 0.9rem;
+	height: 0.9rem;
+	min-height: 0;
+	padding: 0;
+	border: 2px solid var(--color-border, #7a7971);
+	border-radius: 50%;
+	background: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip--spent {
+	background: transparent;
+}
+
+.spycraft-fluid-app .spycraft-fluid__pip--extra {
+	border-style: dashed;
+}
+
+.spycraft-fluid-app .spycraft-fluid__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__buttons button {
+	flex: 1 1 45%;
+	font-size: 0.85rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__joint {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+}
+
+.spycraft-fluid-app .spycraft-fluid__joint summary {
+	cursor: pointer;
+}
+
+.spycraft-fluid-actions {
+	margin-left: 0.15rem;
+	letter-spacing: 0.05rem;
+	color: var(--color-level-success, #2e7d32);
+}
+
+.spycraft-choose-many {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	max-height: 20rem;
+	overflow-y: auto;
+}
+
+/* Feats' and class abilities' rules (module/rules/feat-rules.js): the sheet's list and the roll dialog's boxes. */
+
+.spycraft .spycraft-feat-rules {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+	font-size: 0.85rem;
+}
+
+.spycraft .spycraft-feat-toggles {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spycraft .spycraft-feat-toggles__entry {
+	display: flex;
+	align-items: baseline;
+	gap: 0.35rem;
+	flex-wrap: wrap;
+}
+
+.spycraft .spycraft-ability__pick {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+}
+
+.spycraft .spycraft-feat-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 0.25rem 0;
+}
+
+/* A long action's label is a few words (module/rules/feat-rules.js), but a feat written by hand may give a
+   sentence, so a button grows to fit it rather than core's one-line height: icon at the top left, the words
+   wrapping beside it, uses at the right. */
+.spycraft .spycraft-feat-buttons button {
+	display: flex;
+	align-items: baseline;
+	justify-content: flex-start;
+	gap: 0.4rem;
+	max-width: 100%;
+	height: auto;
+	min-height: var(--button-size, 1.75rem);
+	padding: 0.25rem 0.5rem;
+	line-height: 1.3;
+	text-align: left;
+	white-space: normal;
+}
+
+.spycraft .spycraft-feat-buttons button > i {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.spycraft .spycraft-feat-buttons__label {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft .spycraft-feat-buttons__uses {
+	flex-shrink: 0;
+	margin-left: auto;
+	padding-left: 0.25rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The label and uses trimmed to their capitals and centred, so the words sit on the button's middle rather than a
+line box with more room under them than over (1.1px high, measured); the icon centres on them. A wrapped label
+grows the button evenly about its lines. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft .spycraft-feat-buttons button {
+		align-items: center;
+	}
+
+	.spycraft .spycraft-feat-buttons__label,
+	.spycraft .spycraft-feat-buttons__uses {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft .spycraft-feat-buttons button.spycraft-active {
+	outline: 2px solid var(--color-border-highlight, currentColor);
+}

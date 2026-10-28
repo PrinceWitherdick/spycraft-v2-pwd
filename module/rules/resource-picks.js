@@ -306,3 +306,22 @@ export function skeletonCrew({ occupancy, source, team = 1 }) {
 	return Math.max(0, seats - (source === "mission" ? Math.max(0, Math.trunc(team) || 0) : 1));
 }
 
+/**
+ * The vehicle on the map a skeleton crew boards (p291): the one its owner is aboard; else the only vehicle in play
+ * named as the owner's vehicle is (ignoring case); else none, and the GC seats them. Nothing else ties an agent's
+ * vehicle pick to a vehicle on the map.
+ * @template {{name: string}} V
+ * @param {object} input
+ * @param {string} input.itemName The owner's vehicle pick's name.
+ * @param {V|null} [input.ownerVehicle] The vehicle the owner is aboard.
+ * @param {V[]} [input.vehicles] The vehicles in play.
+ * @returns {V|null}
+ */
+export function crewVehicleFor({ itemName, ownerVehicle = null, vehicles = [] }) {
+	if (ownerVehicle) return ownerVehicle;
+	const key = String(itemName ?? "").trim().toLowerCase();
+	if (!key) return null;
+	const named = vehicles.filter((vehicle) => String(vehicle?.name ?? "").trim().toLowerCase() === key);
+	return named.length === 1 ? named[0] : null;
+}
+

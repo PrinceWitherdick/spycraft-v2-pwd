@@ -1,0 +1,328 @@
+/* The record sheet's ammunition, weapon and vehicle bands, and its focus boxes. system.json loads it after styles/spycraft.css, in its order. */
+
+/* As wide as the capacity after the slash, which the shots loaded never exceed. Specific enough to beat the
+tables' 3.5rem number fields. */
+.spycraft-agent .spycraft-table .spycraft-ammo__shots input[type="number"] {
+	box-sizing: content-box;
+	width: calc(var(--spycraft-shot-digits, 2) * 1ch);
+	/* Just taller than its digits, so the box shown on focus leaves room above and below it in the row. */
+	height: 1.3em;
+	padding: 0 1px;
+	line-height: 1.3em;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+/* The Primary and Secondary Weapon boxes: the weapon's pick beside its roll button, then its two ammo slots
+in ink heads over boxes, like the columns above them (p501). */
+.spycraft-agent-classic .spycraft-weapon__name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+/* With a choice of weapon, the pick fills the cell so its arrow sits against the column's right rule. */
+.spycraft-agent-classic .spycraft-weapon__name:has(select) {
+	display: flex;
+}
+
+/* The weapon's column is a quarter of the box, ending halfway across the first Ammo Special box under it, as on
+the record sheet (p501). A zero max-width keeps a long name from widening it past its share; the title wraps
+and the name is cut short instead. The Armor and Protective Gear box under them lines its names up with theirs. */
+.spycraft-agent-classic .spycraft-slot :is(thead th.spycraft-grid-table__title, tbody > tr:first-child > th),
+.spycraft-agent-classic .spycraft-armor :is(thead th.spycraft-grid-table__title, tbody > tr > th) {
+	width: 25%;
+	max-width: 0;
+}
+
+.spycraft-agent-classic .spycraft-armor tbody > tr > th {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The Vehicle and Vehicle Weapon boxes' tabs are wider, 31% of the box (p502), which keeps "Vehicle weapon" on
+one line. */
+.spycraft-agent-classic :is(.spycraft-vehicle-slot, .spycraft-weapons--vehicle) :is(thead th.spycraft-grid-table__title, tbody > tr:first-child > th) {
+	width: 31%;
+}
+
+.spycraft-agent-classic .spycraft-slot tbody > tr:first-child > th {
+	overflow: hidden;
+}
+
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name {
+	display: flex;
+	min-width: 0;
+}
+
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > :is(button, .spycraft-icon) {
+	flex: none;
+}
+
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > a:not(.spycraft-icon) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* What a vehicle weapon is mounted on, on the Classic sheet's Back, gives way before the name does. */
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > .spycraft-muted {
+	flex: 0 1000 auto;
+	min-width: 0;
+	margin-left: 0.3rem;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+/* The weapon choice looks like the Size choice: no fill or box, only its arrow. */
+.spycraft-agent-classic .spycraft-weapon__name select {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+	height: auto;
+	padding-block: 0;
+	padding-inline: 0 0.15rem;
+	text-align: left;
+	border: none;
+	background-color: transparent;
+	box-shadow: none;
+	font-size: inherit;
+	font-weight: bold;
+}
+
+/* The statistics between the weapon and its qualities keep to one line and only as wide as they need, so the
+qualities get the rest of the row. */
+.spycraft-agent-classic .spycraft-slot:not(.spycraft-weapons--vehicle) thead th:not(.spycraft-grid-table__title, :last-child) {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.spycraft-agent-classic .spycraft-slot:not(.spycraft-weapons--vehicle) tbody > tr:first-child > td:not(.spycraft-slot__qualities, .spycraft-placeholder) {
+	white-space: nowrap;
+}
+
+/* A long list of qualities takes smaller, tighter lettering, so two lines of it fit the row's height and the row
+stands as tall as the boxes beside it. A third line is cut off instead. */
+.spycraft-agent-classic .spycraft-slot td.spycraft-slot__qualities {
+	padding-block: 0;
+	font-size: 0.7rem;
+	line-height: 1.15;
+}
+
+.spycraft-agent-classic .spycraft-slot td.spycraft-slot__qualities > span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+/* The band's heads sit right under the row, as on the record sheet. */
+.spycraft-agent-classic .spycraft-slot tr.spycraft-slot__band td {
+	padding: 0;
+	background: none;
+}
+
+/* Like the columns above: the page shows between the ink heads, and an ink rule divides the boxes under them. */
+.spycraft-agent-classic .spycraft-ammo-band {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* A vehicle's band holds the four columns after MPH (p502). */
+.spycraft-agent-classic .spycraft-ammo-band--vehicle {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.spycraft-agent-classic .spycraft-ammo-band__head {
+	padding: 0.15rem 0.3rem;
+	/* A clear strip at the left, as over the weapon's columns. */
+	background: linear-gradient(to right, transparent var(--spycraft-record-line), var(--spycraft-ink) var(--spycraft-record-line));
+	color: var(--spycraft-on-ink);
+	/* As the column heads above it. */
+	font-size: 0.61rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The rule is a gradient, like those above, so it lines up with the gap over it. The boxes are as tall as the
+record's squares, which fits the Shots field and Reload button, and center their words in it. */
+.spycraft-agent-classic .spycraft-ammo-band__cell {
+	box-sizing: border-box;
+	min-height: var(--spycraft-box-height);
+	padding: 0.1rem 0.3rem;
+	background: linear-gradient(to right, var(--spycraft-ink) var(--spycraft-record-line), transparent var(--spycraft-record-line));
+	line-height: 1.4rem;
+	text-align: center;
+	align-content: center;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The first head and box sit against the box's own left rule. */
+.spycraft-agent-classic .spycraft-ammo-band__head:first-child {
+	background: var(--spycraft-ink);
+}
+
+.spycraft-agent-classic .spycraft-ammo-band__head + .spycraft-ammo-band__cell {
+	background: none;
+}
+
+.spycraft-agent-classic .spycraft-ammo-band__cell.spycraft-ammo__shots {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+}
+
+/* The Reload button sits against the column's right rule, out of the flow, so the shots stay centered. */
+.spycraft-agent-classic .spycraft-ammo-band__cell.spycraft-ammo__shots > button {
+	position: absolute;
+	top: 50%;
+	right: 4px;
+	transform: translateY(-50%);
+}
+
+/* Agent sheet and builder: Known and Forte boxes beside each focus (p501). */
+.spycraft-agent .spycraft-focus-row,
+.spycraft-builder .spycraft-focus-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.15rem 0.5rem;
+	padding: 0.05rem 0.25rem;
+	border-radius: 3px;
+}
+
+/* Zebra stripes like the skills table, counting only the focus rows so the column heads don't shift them. */
+.spycraft-agent .spycraft-focus-row:nth-child(even of .spycraft-focus-row:not(.spycraft-focus-row--head)),
+.spycraft-builder .spycraft-focus-row:nth-child(even of .spycraft-focus-row:not(.spycraft-focus-row--head)) {
+	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
+}
+
+.spycraft-agent .spycraft-focus-row label {
+	border-bottom: none;
+}
+
+.spycraft-agent .spycraft-focus-row__name,
+.spycraft-builder .spycraft-focus-row__name {
+	flex: 1 1 auto;
+}
+
+/* Foundry fills a disabled box with grey, which reads as ticked on the paper sheet; show it empty and faded. */
+.spycraft-agent input[type="checkbox"]:disabled:not(:checked) {
+	--checkbox-background-color: transparent;
+	opacity: 0.4;
+}
+
+/* The record sheet's Known and Forte columns, before the focus (p501). */
+.spycraft-agent-classic .spycraft-focus-row__box {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.4rem;
+	flex: none;
+}
+
+/* Drawn as the skills table's class-skill tick, and the proficiencies table's boxes to match. Foundry's own box
+is a pseudo-element glyph wider than the input, which pushed it off the column's center. */
+.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"],
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"] {
+	display: block;
+	width: 0.7rem;
+	height: 0.7rem;
+	margin: 0;
+	border: 1.5px solid var(--spycraft-ink);
+	border-radius: 0;
+	background: none;
+}
+
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"] {
+	margin: 0 auto;
+}
+
+.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]:checked,
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]:checked {
+	background: var(--spycraft-ink);
+}
+
+.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]::before,
+.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]::after,
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]::before,
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]::after {
+	content: none;
+}
+
+.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]:focus-visible,
+.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--input-focus-outline-color);
+	outline-offset: 1px;
+}
+
+/* The focuses, and the heads over them, in 4.2pt capitals, as on the record sheet (p501). */
+.spycraft-agent-classic .spycraft-focus-list {
+	font-size: 0.73rem;
+}
+
+.spycraft-agent-classic .spycraft-focus-row__name {
+	text-transform: uppercase;
+}
+
+.spycraft-agent-classic .spycraft-focus-row--head {
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.spycraft-agent .spycraft-forte,
+.spycraft-builder .spycraft-forte {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+}
+
+.spycraft-agent .spycraft-tick-list .spycraft-forte input[type="text"],
+.spycraft-builder .spycraft-tick-list .spycraft-forte input[type="text"] {
+	width: 8rem;
+	height: auto;
+}
+
+.spycraft-agent .spycraft-focus-row select {
+	flex: 1 1 auto;
+}
+
+/* A quiet dashed bar under a list that adds a row to it, such as another Profession; the builder uses it too. */
+.spycraft-agent .spycraft-add-row,
+.spycraft-builder .spycraft-add-row {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	width: 100%;
+	height: auto;
+	margin-top: 0.25rem;
+	padding: 0.1rem 0.5rem;
+	border: 1px dashed var(--spycraft-rule);
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font-size: 0.73rem;
+	line-height: 1.4;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+
+.spycraft-agent .spycraft-add-row:hover,
+.spycraft-agent .spycraft-add-row:focus-visible,
+.spycraft-builder .spycraft-add-row:hover,
+.spycraft-builder .spycraft-add-row:focus-visible {
+	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
+	box-shadow: none;
+}

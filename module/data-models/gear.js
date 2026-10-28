@@ -21,7 +21,7 @@ import {
 import { WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { WEAPON_MOUNTS, fullReloads, hardpointsNeeded, mountedPrice, mountedStreetValue, mountsFor } from "../rules/weapon-handling.js";
 import { countField, htmlField, rulesField, textField } from "./fields.js";
-import { qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
+import { fittedRules, qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
 import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
@@ -36,8 +36,10 @@ import { epochs } from "../actions/feat-rules.js";
 import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { sealedSuit } from "../rules/sealed.js";
+import { unbuckledDr } from "../rules/grapple.js";
 import { mechanismKind, miniatureChanges, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
 import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
+import { SCALED_CATEGORIES, WEAPON_SCALES, scaledDamage, scaledWeapon, upgradedWeight } from "../rules/gear-fit.js";
 
 const fields = foundry.data.fields;
 
@@ -131,6 +133,8 @@ function gearSchema() {
 		streetValue: textField(),
 		// Other entries that come with this one, by name, e.g. a gas mask with NBC gear.
 		includes: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
+		// On an agent: the owned item this one came with, which costs no pick of its own and goes back with it.
+		includedWith: textField(),
 		// On an agent: where it came from (PICK_SOURCES) and the category it counts against,
 		// when that isn't the item's own (a kit, say, comes from any category, p217).
 		pick: new fields.SchemaField({
@@ -211,7 +215,7 @@ function applyMiniature(model) {
 	const changes = miniatureOf(model);
 	model.miniature = changes;
 	if (!changes) return;
-	model.carriedWeight = miniatureWeight(model.weight, changes.weightScale);
+	model.carriedWeight = miniatureWeight(model.carriedWeight ?? model.weight, changes.weightScale);
 	const parts = model.complexityParts ?? { dc: null, error: null };
 	model.complexityParts = { dc: parts.dc === null ? null : parts.dc + changes.complexity.dc, error: (parts.error ?? 0) + changes.complexity.error };
 	if (model.batteryLife) model.batteryLife = scaledBattery(model.batteryLife, changes.batteryScale);
@@ -277,6 +281,19 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return workingPower(printed, { boost, lost: this.fault?.power ?? 0 });
 	}
 
+	/**
+	 * The upgrades installed in this item on its owner, with their rules (module/rules/gear-rules.js): a weapon's, and an
+	 * armor's, whose weight they change (p287).
+	 * @returns {{name: string, rules: object[]}[]}
+	 */
+	get installedUpgrades() {
+		const id = this.parent?.id;
+		const items = this.parent?.parent?.items;
+		if (!id || !items) return [];
+		return items.filter((item) => item.type === "upgrade" && item.system.installedIn === id && item.system.condition === "intact")
+			.map((item) => ({ name: item.name, rules: fittedRules(item.system.rules, item.system.foreign) }));
+	}
+
 	/** The category this item's pick counts against (p213). */
 	get pickCategory() {
 		return this.pick.category || this.defaultCategory;
@@ -312,6 +329,16 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		this.complexityParts = parseComplexity(this.complexity);
 		this.carriedWeight = this.weight;
 	}
+}
+
+/**
+ * An item's carried weight as its upgrades' weight rules leave it (p287, p318–321).
+ * @param {GearItemModel} model
+ * @param {object} effects upgradeEffects' for what's installed in it.
+ */
+function applyUpgradeWeight(model, effects) {
+	if (effects.weightScale === undefined) return;
+	model.carriedWeight = upgradedWeight(model.weight, [{ scale: effects.weightScale, round: effects.weightRoundUp ? "up" : "down" }]);
 }
 
 /**
@@ -525,7 +552,9 @@ export class WeaponModel extends GearItemModel {
 			// On an agent or NPC: a weapon that comes apart (a mortar, p317) taken apart, and the half actions spent so far
 			// assembling it or taking it apart (module/actions/field-gear.js).
 			apart: new fields.BooleanField({ required: true, initial: false }),
-			assemblySpent: countField()
+			assemblySpent: countField(),
+			// A melee weapon scaled for a Small or Large character (p302): Size, threat range and damage change.
+			scale: new fields.StringField({ required: true, blank: true, initial: "", choices: WEAPON_SCALES })
 		};
 	}
 
@@ -545,26 +574,20 @@ export class WeaponModel extends GearItemModel {
 		return super._preUpdate(changes, options, user);
 	}
 
-	/**
-	 * The upgrades installed in this weapon on its owner, with their rules (module/rules/gear-rules.js).
-	 * @returns {{name: string, rules: object[]}[]}
-	 */
-	get installedUpgrades() {
-		const id = this.parent?.id;
-		const items = this.parent?.parent?.items;
-		if (!id || !items) return [];
-		return items.filter((item) => item.type === "upgrade" && item.system.installedIn === id && item.system.condition === "intact")
-			.map((item) => ({ name: item.name, rules: item.system.rules ?? [] }));
-	}
-
 	/** @override */
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		const category = WEAPON_CATEGORIES[this.category];
 		const ranges = parseErrorThreat(this.errorThreat);
-		const { size, hands } = parseSizeHands(this.sizeHands);
+		const printedSize = parseSizeHands(this.sizeHands);
+		const hands = printedSize.hands;
+		// Scaled for a Small or Large character, a melee weapon's Size, threat range and damage change (p302).
+		this.weaponScale = SCALED_CATEGORIES.includes(this.category) ? this.scale : "";
+		const scaled = scaledWeapon({ sizeCategory: printedSize.size, threatRange: ranges.threat }, this.weaponScale);
+		const size = scaled.sizeCategory;
+		this.damageText = scaledDamage(this.damage, this.weaponScale);
 		this.hands = hands;
-		this.threatRange = ranges.threat;
+		this.threatRange = scaled.threatRange;
 		this.ammoOptions = parseAmmo(this.ammo);
 		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials });
 		this.proficiency = category.proficiency;
@@ -595,6 +618,7 @@ export class WeaponModel extends GearItemModel {
 		this.speedloader = upgraded.speedloader;
 		// Readying it, seeing in the dark, bracing and assembling it, as its upgrades and own rules leave them (M49).
 		this.handling = weaponHandling(effects);
+		applyUpgradeWeight(this, effects);
 		// Rugged and fragile change the weapon's Damage saves (p304).
 		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);
 		// Towed costs 25% more, a tripod 10%, rounded up, for a weapon with the quality that allows it (p304).
@@ -629,7 +653,9 @@ export class ArmorModel extends GearItemModel {
 			// On an agent: a sealed suit's breach, as the damage that breached it (the DC to re-seal it, 0 while sealed),
 			// and the minutes of air it has used or lost (p286).
 			breach: countField(),
-			airUsed: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 })
+			airUsed: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
+			// On an agent: unbuckled by an opponent's Manipulate Opponent's Gear, until a half action adjusts it (p359).
+			unbuckled: new fields.BooleanField({ required: true, initial: false })
 		};
 	}
 
@@ -644,12 +670,19 @@ export class ArmorModel extends GearItemModel {
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		deriveArmorColumns(this);
+		// Weight reduction lightens it (p287).
+		const installed = this.installedUpgrades;
+		if (installed.some((upgrade) => upgrade.rules.length)) applyUpgradeWeight(this, upgradeEffects(installed, { caliber: this.caliber }));
 		// A sealed suit's air, and while it's breached, what's left of its protection (p286).
 		const sealed = sealedSuit({ rules: this.rules, breach: this.breach, airUsed: this.airUsed, dr: this.dr, resistanceList: this.resistanceList });
 		this.sealed = sealed.sealed;
 		this.airMinutes = sealed.air;
 		this.airLeft = sealed.airLeft;
 		if (sealed.breached) Object.assign(this, { dr: sealed.dr, resistanceList: sealed.resistanceList });
+		// Unbuckled in a grapple, it protects with ½ its DR, rounded down (p359). `buckledDr` is what it gives once
+		// adjusted: the loadout halves that together with the upgrades built into it (module/rules/gear.js).
+		this.buckledDr = this.dr;
+		if (this.unbuckled && this.dr) this.dr = unbuckledDr(this.dr);
 		// Whether it shows under what's worn over it, and the Notice/Search DC to spot it (p227).
 		this.concealment = armorConcealment({ noticeDc: this.noticeDc, armorType: this.armorType, under: this.under });
 		applyMiniature(this);
@@ -699,9 +732,38 @@ export class UpgradeModel extends GearItemModel {
 			errorThreat: textField(),
 			sizeHands: textField(),
 			qualities: textField(),
-			// On an agent: the owned item it's installed on.
-			installedIn: textField()
+			// On an agent: the owned item it's installed on, and the character it was fitted to as it went in, whose
+			// grips and stocks help only them (p318).
+			installedIn: textField(),
+			fittedTo: textField()
 		};
+	}
+
+	/** Fitted to a character other than the one holding it: a custom grip's or stock's penalty is theirs (p318). */
+	get foreign() {
+		const holder = this.parent?.parent;
+		return Boolean(this.fittedTo && holder && this.fittedTo !== holder.id);
+	}
+
+	/**
+	 * An upgrade that arrives installed is fitted to whoever has it, unless it was fitted to someone already.
+	 * @override
+	 */
+	async _preCreate(data, options, user) {
+		if ((await super._preCreate(data, options, user)) === false) return false;
+		const holder = this.parent?.parent;
+		if (holder && this._source.installedIn && !this._source.fittedTo) this.updateSource({ fittedTo: holder.id });
+	}
+
+	/**
+	 * Installing an upgrade fits it to its holder, unless it was fitted to someone already (p318).
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const system = changes.system ?? {};
+		const holder = this.parent?.parent;
+		if (holder && system.installedIn && !this._source.fittedTo && !("fittedTo" in system)) system.fittedTo = holder.id;
+		return super._preUpdate(changes, options, user);
 	}
 
 	/** @override */

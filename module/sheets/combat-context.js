@@ -92,7 +92,7 @@ export function combatContext(actor) {
 	return {
 		weapons: weaponsOf(actor).map((item) => ({
 			...weaponRow(actor, item),
-			details: [item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
+			details: [item.system.damageText ?? item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
 			qualities: qualityTags(item)
 		})),
 		unarmed: attackLabel(actor, null).label,

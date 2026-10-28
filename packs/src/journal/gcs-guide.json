@@ -1,0 +1,222 @@
+{
+	"_id": "D3NWVPNhsOHPgzOp",
+	"_key": "!journal!D3NWVPNhsOHPgzOp",
+	"name": "GC's Guide",
+	"pages": [
+		{
+			"_id": "sk3pPJDSTQTeVOFv",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.sk3pPJDSTQTeVOFv",
+			"name": "Setting up a world",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>This guide is for the Game Control: where the GC's tools are and what each one does. The <strong>Player's Guide</strong> covers what your players see, and the <strong>Rules Quick Reference</strong> sums up the numbers.</p>\n<h2>What a new world gets</h2>\n<ul>\n<li><strong>The GC Toolkit</strong>, an actor only GCs can see, made by the active GC's browser the first time the world loads. Each GC is given it as their character, so the C key opens it. It's also on a button in the Actors directory header.</li>\n<li><strong>Hotbar macros</strong> for each GC: Import Book in slot 0, GC Toolkit in slot 1 and Request a Roll in slot 2. Players get New Agent in their slot 1. A macro already in a slot moves along to make room, once; after that the bar is yours to arrange.</li>\n<li><strong>A welcome card</strong>, shown only to GCs, naming the optional modules for 3D dice and weapon animations and whether each is on.</li>\n</ul>\n<h2>The Token tools</h2>\n<p>The system adds buttons to the Token controls on the left of the map. These are for GCs only:</p>\n<ul>\n<li><strong>Action Dice</strong> (the dice): the GC's dice and the mission and session controls.</li>\n<li><strong>Mission Ledger</strong> (the journal): the mission's XP, exposure and payout.</li>\n<li><strong>Group Check</strong> (the group): team, cooperative, opposed, directed and Innuendo checks.</li>\n<li><strong>Request a Roll</strong> (the bullhorn): ask agents for a check, save or Knowledge check.</li>\n<li><strong>Hazards</strong> (the flame): put a fire, smoke, gas or a light on the map.</li>\n</ul>\n<p>These are for everyone: <strong>Dramatic Conflicts</strong> (the chess knight), <strong>Intel</strong> (the figure in a hat) and the catalog browser (the magnifying glass). In the catalog, NPCs and agencies are listed for GCs alone.</p>\n<h2>Compendiums</h2>\n<p>The system's compendiums sit in three folders: character options (classes, Talents, Specialties, feats), gear (gear, gadget Mechanisms, armor, weapons, vehicles, upgrades and ammunition) and Game Control (sample NPCs, sample agencies, Dramatic Conflict Strategies, macros and these guides). Players can read all of them but the NPCs and agencies.</p>\n<p>Every entry cites the rulebook page it comes from. Descriptions are short and in the system's own words; the importer can add the book's own text from your copy (see <em>The importer and the rulebook reader</em>).</p>"
+			},
+			"sort": 100000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "DSEqB8UhF7gjfp8A",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.DSEqB8UhF7gjfp8A",
+			"name": "The GC Toolkit",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>The GC Toolkit is the GC's own sheet. There is one per world, and it can't be deleted.</p>\n<h2>The banner</h2>\n<ul>\n<li><strong>The book</strong> opens your copy of the rulebook in Foundry's PDF viewer. With no copy chosen yet it's dimmed, and opens the setup instead.</li>\n<li><strong>The bullhorn</strong> opens Request a Roll for every agent whose player is logged in.</li>\n</ul>\n<h2>The Agents panel</h2>\n<p>A card for every agent in the world: portrait, name and players, Career Level, Subplots completed, the six attributes as conditions leave them (a changed score is marked), the weapons in their Primary and Secondary Weapon boxes, and the armor they wear. Click the name to open the sheet. Each card's own bullhorn asks just that agent for a roll.</p>\n<h2>Crossroads Titles</h2>\n<p>The medal on each card opens that agent's Crossroads Titles: what each Title needs (Career Level, Subplots completed and the Title before it), how much its Crossroads Subplot's Threat Level rises each time it's activated, and what it gives. Award one from there once the agent has finished its Subplot. A badge on the medal marks a Title held but not yet earned, or the next Title in reach. Under the Routine campaign quality the panel notes that Titles give nothing.</p>\n<h2>The Settings page</h2>\n<p>The Toolkit's Settings tab gathers the system's settings in one place (see <em>World settings</em>).</p>"
+			},
+			"sort": 200000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "xX1eS7Wpg671VpkT",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.xX1eS7Wpg671VpkT",
+			"name": "The Action Dice panel",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>Open it from the dice in the Token tools. It's the GC's control desk for the session and the mission.</p>\n<h2>The GC's dice</h2>\n<ul>\n<li><strong>The pool</strong>, with − and + to correct it.</li>\n<li><strong>Die size</strong> and <strong>Spend and roll</strong>: pick the die for whom you're spending on (d4 for a standard NPC, d6 for a minion, d8 for a henchman, d10 for a mastermind, d12 to boost a DC) and roll it. Most spends are made from the cards and sheets they belong to instead: a DC boost on a check card, an NPC's Defense from its sheet's header menu, a raised count in a dramatic scene.</li>\n<li><strong>Hint</strong>: you gain a die for each hint you give.</li>\n</ul>\n<h2>The mission</h2>\n<ul>\n<li><strong>Mission Caliber</strong>, with <strong>Raise</strong> and <strong>Lower</strong>. Raising it gives you 2 dice, gives each agent a Reserve pick and Reserve Common Items, and offers a gear swap when the scene ends. Lowering it keeps gear already chosen but holds new picks and Requests to the lower Caliber.</li>\n<li><strong>New mission</strong> sets the Caliber and starts the Intel Phase. <strong>End mission</strong> takes back every agent's mission gear, Reserve, team picks and this mission's Common Items, and heals temporary attribute damage. Return gear before starting the next mission.</li>\n<li><strong>Mission ledger</strong> opens the ledger.</li>\n<li><strong>Threat Level</strong>: leave it blank for the team's default, or shift it by up to 2.</li>\n<li><strong>Dramatic scene</strong>: tick it to make the scene dramatic, scripted (a complication worth XP) or prompted (4 of your dice). It ends with the scene.</li>\n<li><strong>Intel Phase</strong>: shows whether the briefing and gear picks are under way. New mission ticks it and the first scene's end clears it, but you can set it by hand.</li>\n</ul>\n<h2>Scene tools</h2>\n<ul>\n<li><strong>End scene</strong>: standard NPCs lose their damage, and injuries that heal with the scene are gone.</li>\n<li><strong>Deal damage</strong>: damage that doesn't come from an attack, applied to the selected tokens. <strong>Fall</strong> works out a fall's damage.</li>\n<li><strong>Morale</strong>: Resolve/Morale checks for the selected tokens.</li>\n<li><strong>Terminal situation</strong>: outside combat, a helpless or vulnerable victim who can't get away. Select the opponent's token and target the victim's.</li>\n<li><strong>Complex Task</strong>: post a task card for a character, with its check, DC, Challenges and pressure.</li>\n<li><strong>Event</strong>: spend dice on a GC event (a hazard, the weather, a surprise attack, a shoddy item and the rest).</li>\n<li><strong>Security</strong>: place a lock, sensor or trap on the map.</li>\n<li><strong>Encounter</strong>: roll how far apart groups are when they meet.</li>\n<li><strong>Odds</strong>: a roll's chance against a DC or Defense.</li>\n<li><strong>Pockets</strong>: roll what's in the selected NPCs' pockets. The table's results are the book's own text, so they're named only once the importer has read your copy.</li>\n</ul>\n<h2>The agents' dice</h2>\n<p>Each agent whose player is logged in is listed with their dice, with − and + to correct them and <strong>Award</strong> to give them one (you gain one too, and it's worth XP to them). Under the Black and White campaign quality there's also a button for an exemplary act. <strong>Start session</strong> refills every agent's dice to their Career Level's count and sets yours to 1 per agent plus 2 per point of Caliber.</p>"
+			},
+			"sort": 300000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "VSWU1CrOJljiNdCY",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.VSWU1CrOJljiNdCY",
+			"name": "Missions, the ledger and the Intel Phase",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Running a mission</h2>\n<ol>\n<li><strong>New mission</strong> on the Action Dice panel sets the Caliber and starts the Intel Phase.</li>\n<li><strong>The Intel Phase</strong> is the briefing. Agents choose their mission gear. Only now may you add campaign qualities for your dice, put the team Under Review, and activate or raise Subplots.</li>\n<li><strong>The first End scene</strong> ends the Intel Phase. From then on gear comes by Request check, and players' cakewalk picks lock (you can still change them).</li>\n<li><strong>Play the scenes.</strong> Standard and dramatic scenes, each ended with End scene.</li>\n<li><strong>Pay out</strong> from the ledger, then <strong>End mission</strong>.</li>\n</ol>\n<h2>The mission ledger</h2>\n<p>The ledger designs the mission's XP reward as the book's mission design chapter does, and keeps it as play goes on.</p>\n<ul>\n<li><strong>Mission</strong>: its name, the number of scenes, the dramatic scenes scripted, and the Caliber and Threat Level.</li>\n<li><strong>Antagonists</strong>: drag NPCs in. Each type counts once. Tick <em>Defeated</em> when one is beaten or thwarted.</li>\n<li><strong>Objectives</strong>: each with its type and grade, critical or secondary, and ticked <em>Met</em> or <em>Failed</em> as play goes. A failed critical objective is flagged as exposure.</li>\n<li><strong>Complications</strong>: exposure objectives, gear restrictions (which take or limit picks), security devices (with a button to place each on the map), a time limit, and campaign qualities, each either <em>Scripted</em> into the mission (it changes the XP) or <em>Added in play</em> for your dice (it doesn't).</li>\n<li><strong>Mission bundle</strong>: picks and Common Items handed out, which take XP off.</li>\n<li><strong>Base XP</strong>, checked against 750 a scene, and how it's handed out: as each antagonist and objective is beaten, or all at the end.</li>\n<li><strong>Rewards</strong>, an agent to a row: a Triumph scored, dice awarded, Subplots active and completed (counted from the agent's Dossier unless you type them), any adjustment, and the Accomplishment check for Reputation or Net Worth. Each row can be charged an exposure infraction.</li>\n<li><strong>Award</strong> pays everyone out and logs the mission.</li>\n</ul>\n<h2>Exposure</h2>\n<p>With the exposure setting on, the system whispers you a card when an agent breaks one of the mission's exposure objectives: drawing or using a weapon, hurting a bystander, attacking a teammate, failing a critical objective. The card has a button to charge it.</p>\n<h2>Subplots in play</h2>\n<p>Agents' Subplots are items on their Dossier. Activating one gives you a die, within the limits on how many a mission. Several kinds play themselves out: Compulsion and Fear roll their saves, Debt charges stress and can send collectors, Discredited records the fall, Wanted posts an event, and Nemesis and Impending Doom hold surprise dice.</p>"
+			},
+			"sort": 400000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "MGv2q0oCSWKswqzg",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.MGv2q0oCSWKswqzg",
+			"name": "NPCs and organizations",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Building an NPC</h2>\n<p>Create an NPC actor and open its <strong>Stat block</strong> tab. NPCs are built the book's way, from grades rather than numbers:</p>\n<ul>\n<li><strong>Type</strong>: standard NPC, special NPC or animal. An NPC group is a type met in numbers, such as a squad. A standard NPC can stand for a crowd.</li>\n<li><strong>Threat Level</strong>: leave it at 0 to follow the mission's, or set one to hold the NPC there. <strong>Tier</strong> shifts the Threat Level its statistics are read at (Tier III is the norm). A squad commander reads 2 higher and names the squad it leads.</li>\n<li><strong>Grades</strong> I to X for each statistic, shown with the bonus they give at this Threat Level.</li>\n<li><strong>Attributes</strong>, <strong>qualities</strong> (each with its XP, and a note when it needs a choice), <strong>skilled</strong> skills, <strong>equipment</strong> by Caliber, and feats or an origin dropped on the sheet.</li>\n<li><strong>XP reward</strong>, worked out as you go, with your adjustment of up to 10 either way.</li>\n<li><strong>The stat block</strong> as text, to copy into your notes, and <strong>Import stat block</strong> to build an NPC from one written the book's way.</li>\n</ul>\n<p>The sheet's other tabs are <strong>Combat</strong> (attacks, saves, conditions and injuries), <strong>Skills</strong>, <strong>Disposition</strong> and <strong>Notes</strong>. <em>Things to check</em> at the top lists anything that breaks the NPC rules.</p>\n<h2>Sample NPCs</h2>\n<p>The Sample NPCs compendium holds the book's sample NPCs and animals, the security drone and the vehicle crew member, ready to drag onto a scene. They follow the mission's Threat Level like any other NPC.</p>\n<h2>NPCs in play</h2>\n<ul>\n<li>A standard NPC has no vitality: each hit calls for a Damage save against the damage it has taken this scene, shown in its header.</li>\n<li>A special NPC's sheet can <strong>cheat fate</strong> for 4 of your dice: it escapes death or capture, counts as defeated for XP, and can't return this mission.</li>\n<li>The header menu spends your dice on an NPC's Defense or healing, as an agent's spends theirs.</li>\n<li>The <strong>Disposition</strong> tab holds the NPC's grade toward each agent. Social checks move it themselves, at most 2 grades a mission, and villains are immune.</li>\n</ul>\n<h2>Organizations</h2>\n<p>An organization actor has the five Power Ratings (Goals, History, Image, Sites, Tools), with its goals, turning points, Image facets, Sites and Tools chosen against them. The sheet shows the total, the market value and the Agency pool. Drop agents and NPCs on it to make them members; leaders and members see what membership gives them. A Faction agent's gear is limited by its organization's Tools, and Dramatic Conflicts take a side's Ratings from its organization.</p>\n<p>The Sample Agencies compendium holds the book's four example agencies, built as generic organizations.</p>"
+			},
+			"sort": 500000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "SYPLDmlNq7qArPRB",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.SYPLDmlNq7qArPRB",
+			"name": "Running combat",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Starting a fight</h2>\n<p>Put the tokens in a combat as usual. When it starts, the tracker pops out in a window for everyone who has that setting on. The tracker's encounter menu (the combat's context menu) can set up a <strong>surprise round</strong>, ticking who may act in it, and make <strong>one Initiative check</strong> for chosen opponents, for every opponent, or for each kind of opponent.</p>\n<h2>Fluid Initiative</h2>\n<p>Each combatant row shows the round's pending change to its count, whether it must Press, its half actions left, and anything readied or joined. The lightning bolt opens the combatant's Fluid Initiative window, where its Initiative actions are taken and odd changes can be added by hand. Counts change as the round ends, held to 10 either way. The static variant, set in the world settings, keeps counts fixed except for Regroup and character options.</p>\n<h2>Dramatic scenes</h2>\n<p>In a dramatic scene opponents' counts double (to at most 50), your dice explode on a 1 as well as on their highest face, you may spend a die to raise an opponent's count at any time, you may put dice on an NPC's Defense after it's hit, and you may put up to 3 dice on one DC.</p>\n<h2>Reading the map</h2>\n<p>Many rules read the scene: cover from walls, walls stopping blasts, terrain and special surfaces from Regions, light and darkness, weather and noise, who can see whom, occupied squares, numerical advantage, grapples moving tokens, fliers' turns and animals at doors. Each is a world setting you can turn off, and every dialog the map fills in stays editable.</p>\n<h2>Damage and conditions</h2>\n<ul>\n<li>Attack cards roll damage, and the damage card's <em>Apply</em> button deals it, with armor, resistances, thresholds and saves worked out. A report card says what happened.</li>\n<li>Conditions are token status effects. They change the character's numbers on their own. Rage, fixation and fear post a card as they arrive, saying what they do and offering another character's roll to end them.</li>\n<li><strong>Deal damage</strong> and <strong>Fall</strong> on the Action Dice panel cover damage from outside an attack. The <strong>Hazards</strong> tool starts a fire, a smoke or gas cloud, or a light on the map; fires and clouds spread and call for saves as rounds pass.</li>\n<li><strong>Event</strong> and <strong>Security</strong> bring an explosion, random fire, a runaway vehicle, or devices that trip as agents walk in.</li>\n</ul>\n<h2>When it's over</h2>\n<p><strong>End scene</strong> clears standard NPCs' damage and the injuries that heal with the scene. Retreat, rout and surrender from failed Morale checks last until the combat ends.</p>"
+			},
+			"sort": 600000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "GfGVDpepL4BB4ENT",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.GfGVDpepL4BB4ENT",
+			"name": "Chases and Dramatic Conflicts",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Starting a conflict</h2>\n<p>Open the <strong>Dramatic Conflicts</strong> window from the chess knight and choose <strong>New conflict</strong>. Pick the type (chase, brainwashing, hacking, infiltration, interrogation, manhunt or seduction), the characters on each side and who is the Predator. A side with no one on it is yours: give it a name and the bonus it rolls with, such as an organization's Security. The window suggests the starting Lead the rules give.</p>\n<h2>Running the round</h2>\n<p>The window steps through the round for everyone: <em>Choose</em>, <em>Reveal</em>, <em>Roll</em>, <em>Advantages</em>, the checks they call for, then the next round. Players pick their own side's Strategies; you pick for the sides you run. <strong>Reveal</strong> once both have chosen (ask first about abilities that act before the reveal). With several pairs at once, <strong>Reveal every pair</strong>.</p>\n<p>The GC controls drawer, collapsed at the bottom, holds the setup and each side's fields (a chase's Maneuvering Room, how each side travels, the computers in a hack, an interrogation's modifiers and so on), changes waiting to be applied, and <strong>End</strong> and <strong>Delete</strong>.</p>\n<h2>What the system carries out</h2>\n<ul>\n<li>Requirements on each card, checked against the side's characters, Wealth, feats, vehicles, cover identities, software and organization Ratings.</li>\n<li>Each conflict's own state: Maneuvering Room, Smash, distance and speed in chases; approaches; hack timing, back doors and traces; interrogation and manhunt modifiers; cover identities, Twists and Pauses.</li>\n<li>Crises, stress for the losers, bonus dice, concessions, and each conflict's ending on a card.</li>\n<li>Fights the conflict starts, such as a Showdown, which hold the conflict until the combat ends.</li>\n</ul>\n<h2>Intel</h2>\n<p>The <strong>Intel</strong> window shows you everything any side has found out and who knows it, a log of what was learned, and effects that outlast a conflict (back doors, silhouettes, access points, and a Prey holding out, which bars another try this mission; you can lift a bar here). <strong>Reveal…</strong> tells agents secrets they found another way, such as through Research or a contact, and <strong>Add note</strong> logs anything else. Players see only what their own agents know.</p>"
+			},
+			"sort": 700000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "1iUP6ybK9rDtAMir",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.1iUP6ybK9rDtAMir",
+			"name": "Group checks and roll requests",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>Request a Roll</h2>\n<p>From the bullhorn (in the Token tools, on the GC Toolkit, or in hotbar slot 2). Pick the check, save or Knowledge check, the DC and any adjustments to its threat range, error range and modifier, and the agents to ask. You can hide the DC from players, choose who sees the card, and give a reason. Each player gets a card with a Roll button and, if you like, a window that pops up; their usual dialog opens with your settings in it.</p>\n<h2>The Group Check window</h2>\n<p>From the group icon in the Token tools. Choose the kind:</p>\n<ul>\n<li><strong>Team</strong>: one roll for everyone, with the highest bonus when one success is enough or the lowest when all must succeed.</li>\n<li><strong>Cooperative</strong>: the leader rolls, and each helper who succeeds adds to the leader's result.</li>\n<li><strong>Opposed</strong>: every side rolls, each with its own check if need be, and the highest wins. Ties can be broken or left to stand.</li>\n<li><strong>Directed</strong>: a tutor's check, taking ten times as long, that gives watchers a bonus.</li>\n<li><strong>Innuendo</strong>: one sends a hidden message, the rest try to read it, and only you learn who understood.</li>\n</ul>\n<p>NPC groups on the scene can take part, rolling with their own or their commander's bonus, and a side of yours can roll a flat bonus. <strong>Post to chat</strong> sends the card, and each roll is made from it.</p>\n<h2>Complex Tasks</h2>\n<p><strong>Complex Task</strong> on the Action Dice panel posts a task card: the check, DC, number of Challenges, how much a failure widens the error range, any pressure and any time limit on the game clock. The character rolls each Challenge from the card, which keeps count.</p>"
+			},
+			"sort": 800000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "eet1QUfN06eSjUEp",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.eet1QUfN06eSjUEp",
+			"name": "World settings",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<h2>The Settings page</h2>\n<p>The GC Toolkit's Settings tab shows the system's settings, each writing the same setting Foundry's own window does:</p>\n<ul>\n<li><strong>The game</strong>: Initiative (Fluid or the static variant), the Starting Career Level, whether players' attack estimates show targets' DC, flagging exposure as it happens, and tracking sleep, food and water on the game clock. The <strong>Campaign qualities</strong> button chooses the season's qualities.</li>\n<li><strong>The rulebook</strong>: choosing the rulebook PDF the book button opens, and the importer.</li>\n<li><strong>This browser</strong>, for each person: reopening windows on reload, popping the combat tracker out, attack estimates on targets, and who's aboard a selected vehicle.</li>\n<li><strong>Testing</strong>: the test macros.</li>\n</ul>\n<p><strong>All settings</strong> opens Foundry's Configure Settings, which also holds the map-reading switches (cover, blasts, terrain, surfaces, light, occupied squares, numerical advantage, nowhere to flee, grapples, flight, doors, sight, and weather, noise and distance) and the optional Linguistics rule.</p>\n<h2>Campaign qualities</h2>\n<p>Campaign qualities bend the rules to suit a genre. The season's are chosen from the settings and hold for every mission; a mission's own are scripted in the ledger or added in play for your dice. They exclude each other where the book says, and the window suggests a handful for each genre. Most apply themselves: XP and levelling, action dice, DCs, damage, ranges, gear Caliber and more.</p>"
+			},
+			"sort": 900000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "ZZaLjbZChAnMvOGS",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.ZZaLjbZChAnMvOGS",
+			"name": "The importer and the rulebook reader",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>Both are optional, and both use your own copy of the rulebook. Nothing from the book ships with the system.</p>\n<h2>The importer</h2>\n<p>Run <strong>Import Book</strong> from hotbar slot 0, or <strong>Read my rulebook</strong> in the settings. Choose your PDF of the second printing. It's read in your browser, and it finds each compendium entry's own text, each class's portrait and the record sheet's logo. Item sheets then show the book's text under <em>From the book</em>, below the system's own description, and the Pockets table names its results.</p>\n<p>The text and a copy of the PDF are saved in the Data folder, outside the system's folder. Foundry serves that folder, so anyone signed in to your Foundry could fetch them: keep them to your own table. <strong>Forget the text</strong> removes it.</p>\n<h2>The rulebook reader</h2>\n<p>The book on the GC Toolkit's banner opens the rulebook in Foundry's PDF viewer, with its outline and search. Choose which file it reads under <strong>Choose the rulebook PDF</strong> in the settings: copy one from your computer into the Data folder, or pick one already on the server. The importer sets it up too.</p>\n<p>The book's own page references and its index become links that turn to the right page. An open reader follows the world's file on every GC's screen, and reopens after a reload.</p>\n<p>Page numbers throughout the system are PDF page numbers of the second printing, 2 ahead of those printed on the page. A PDF with a different page count is warned about, since its pages may not line up.</p>"
+			},
+			"sort": 1000000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		},
+		{
+			"_id": "GuKMJhk9wkEH9O1D",
+			"_key": "!journal.pages!D3NWVPNhsOHPgzOp.GuKMJhk9wkEH9O1D",
+			"name": "Test macros",
+			"type": "text",
+			"title": {
+				"show": true,
+				"level": 1
+			},
+			"text": {
+				"format": 1,
+				"content": "<p>The system has GC-only macros for trying things out, which delete and rebuild actors. A world only gets them once you turn on <strong>Test macros</strong> on the Settings page, under Testing, and turning it off removes them again. They need a copy of the system that includes its tests folder. Keep them out of campaign worlds.</p>\n<p>They sit in the Macro Directory's <em>For Testing Purposes</em> folder, never on the hotbar, and players can't run them.</p>\n<h2>(TEST ONLY) Level 5 Agents</h2>\n<p>Builds one Level 5 agent for each base class into a folder of its own, replacing the ones from its last run. Each starts with its own class and multiclasses into one or two others, gets a made-up name and code name, buys its skills, feats, proficiencies and Interests level by level, splits its Wealth, and is equipped from the gear compendiums at the current mission Caliber. Each is owned by one of four test players, which the first run creates. A whisper lists anything each sheet still warns about.</p>"
+			},
+			"sort": 1100000,
+			"ownership": {
+				"default": -1
+			},
+			"flags": {}
+		}
+	],
+	"folder": null,
+	"sort": 200000,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

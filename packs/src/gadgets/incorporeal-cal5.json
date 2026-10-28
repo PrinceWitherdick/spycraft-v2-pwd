@@ -31,9 +31,15 @@
 				"id": "incorporeal",
 				"kind": "note",
 				"text": "Incorporeal (on/off: half action): physical attacks against you are touch attacks and deal no damage; you pass through solid matter, walking or climbing through it, and ignore falling damage (sinking that many feet into what you land on). Turning it off inside an object entangles a limb in it, or drops you to −20 wounds if your head or torso is inside. Battery: 5 minutes."
+			},
+			{
+				"id": "phased",
+				"kind": "effect",
+				"key": "incorporeal",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "6b84ca20127df69b",

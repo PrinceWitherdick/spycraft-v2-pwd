@@ -1,6 +1,6 @@
 /**
  * `npm run overlap`: check that compendium text is in our own words
- * (docs/LEGAL.md). For every description in packs/src, finds the longest run
+ * (docs/LEGAL.md). For every description and journal page in packs/src, finds the longest run
  * of consecutive words it shares with your extracted pages, and lists those
  * at or over a threshold. Runs through name lists (a class's menu of other
  * classes' abilities, say) are expected; sentences shouldn't be.
@@ -69,8 +69,10 @@ function main() {
 	const flagged = [];
 	for (const pack of values.file ? [] : readdirSync(PACKS_SRC)) {
 		for (const doc of readPack(pack).values()) {
-			if (!doc.system) continue;
-			const texts = [[doc.name, doc.system.description], ...(doc.system.abilities ?? []).map((ability) => [`${doc.name} / ${ability.name}`, ability.description])];
+			// A journal entry's text is in its pages (packs/src/journal).
+			const texts = doc.pages ? doc.pages.map((page) => [`${doc.name} / ${page.name}`, page.text?.content])
+				: doc.system ? [[doc.name, doc.system.description], ...(doc.system.abilities ?? []).map((ability) => [`${doc.name} / ${ability.name}`, ability.description])]
+					: [];
 			for (const [name, text] of texts) {
 				const shared = longestShared(text, grams);
 				if (shared.length >= min) flagged.push({ name: `${pack}: ${name}`, ...shared });

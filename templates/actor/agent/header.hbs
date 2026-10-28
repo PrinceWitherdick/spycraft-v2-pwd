@@ -51,6 +51,15 @@
 		</button>
 	</p>
 	{{/if}}
+	{{#if levelUp}}
+	{{!-- Every choice a level brings, made in the builder's level mode before the next (p15, p29), as the Modern
+	sheet's Career tab offers it. The hint sits on the line, since a disabled button shows no tooltip. --}}
+	<p class="spycraft-build-offer" {{#if levelUp.hint}}data-tooltip="{{levelUp.hint}}"{{/if}}>
+		<button type="button" class="spycraft-button" data-action="levelUp" {{disabled levelUp.disabled}}>
+			<i class="fa-solid fa-arrow-up-right-dots" inert></i> {{levelUp.label}}
+		</button>
+	</p>
+	{{/if}}
 	{{#if header.warnings.length}}
 	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
 		{{#each header.warnings}}

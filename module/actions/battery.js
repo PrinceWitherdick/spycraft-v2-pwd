@@ -59,13 +59,15 @@ async function rollDrain(item, power, now) {
  * Switch a timed item on or off. A depleted item rolls the d20 as it's turned
  * on, and a dry one won't turn on until it's recharged (p225).
  * @param {Item} item
+ * @param {object} [options]
+ * @param {boolean} [options.free=false] Someone else does it, as a grapple benefit (p359): it costs its owner no action.
  * @returns {Promise<boolean>} Whether it's on now.
  */
-export async function togglePower(item) {
+export async function togglePower(item, { free = false } = {}) {
 	const battery = batteryOf(item);
 	if (battery?.kind !== "time" || !item.isOwner) return false;
 	// A gadget Mechanism takes a half action to switch on or off (p280).
-	if (item.type === "mechanism" && item.system.mechanism?.activation && item.parent) await takeAction(item.parent, "half");
+	if (!free && item.type === "mechanism" && item.system.mechanism?.activation && item.parent) await takeAction(item.parent, "half");
 	const now = game.time.worldTime;
 	if (item.system.power.on) {
 		// Shutting it off also ends an Optimize check's boost (p122, p129).

@@ -75,9 +75,14 @@
 				"kind": "effect",
 				"key": "inaccurateStep",
 				"value": 3
+			},
+			{
+				"kind": "effect",
+				"key": "weightScale",
+				"value": 0.6
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

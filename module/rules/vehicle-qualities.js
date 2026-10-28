@@ -6,7 +6,8 @@
  * Pure: no Foundry globals. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { hasQuality } from "./gear-codes.js";
+import { jammingCut } from "./electronics.js";
+import { hasQuality, plain } from "./gear-codes.js";
 
 /** Chaff and flares widen thermal- and radar-guided missiles' error range until the round ends (p294). */
 export const COUNTERMEASURES_ERROR = 2;
@@ -315,6 +316,99 @@ export function visibilityRules(qualities = [], name = "") {
 	const value = Number.parseInt(String(quality.param ?? "").replace("–", "-"), 10);
 	if (!Number.isFinite(value)) return [{ id: "vehicle-PVI", kind: "note", text: `${name}: no windows; nobody aboard can see out` }];
 	return [{ id: "vehicle-PVI", kind: "modifier", roll: "skill", value: Math.min(0, value), when: { tags: ["VIS"] }, text: `${name}: poor visibility` }];
+}
+
+/** Feet in a mile. */
+const MILE = 5280;
+
+/** All vehicle jamming gear has a range increment of 5 miles (p296). */
+export const VEHICLE_JAMMING_INCREMENT = 5 * MILE;
+
+// ---------- Drone links (p294, p297, p278) ----------
+
+/**
+ * How each drone in the vehicle tables is controlled (p297): by cable or by radio with a Signal Rating, out to a
+ * maximum range in feet. The tables' quality says only "DRN (radio)" or "DRN (cable)". Keyed by the drone's name.
+ */
+export const DRONE_LINKS = Object.freeze({
+	"drone, recon": Object.freeze({ kind: "radio", signal: 4, feet: 3 * MILE }),
+	"drone, rov": Object.freeze({ kind: "cable", signal: null, feet: 2500 }),
+	"drone, eod": Object.freeze({ kind: "cable", signal: null, feet: 500 }),
+	"uav, close-range": Object.freeze({ kind: "radio", signal: 3, feet: 15 * MILE }),
+	"uav, mid-range": Object.freeze({ kind: "radio", signal: 4, feet: 40 * MILE }),
+	"uav, high-endurance": Object.freeze({ kind: "radio", signal: 5, feet: 100 * MILE }),
+	"uav, tilt-rotor": Object.freeze({ kind: "radio", signal: 3, feet: 7 * MILE })
+});
+
+/**
+ * @typedef {object} DroneLink  How a drone is controlled (p294, p297).
+ * @property {"radio"|"cable"} kind
+ * @property {number|null} signal Its radio Signal Rating; null for a cable, or when it isn't known.
+ * @property {number|null} feet   Its maximum range; null when it isn't known.
+ */
+
+/**
+ * A drone's control link (p294, p297): DRONE_LINKS' entry for its name, else what its quality says ("DRN (radio 4)"
+ * gives the Signal Rating; a bare "DRN" is taken as radio). A name that contains a table drone's name is read as it.
+ * Null for a vehicle that isn't a drone.
+ * @param {object} input
+ * @param {{code: string, param?: string}[]} [input.qualityList]
+ * @param {string} [input.name]
+ * @returns {DroneLink|null}
+ */
+export function droneLink({ qualityList = [], name = "" }) {
+	const quality = qualityList.find((entry) => entry.code === "DRN");
+	if (!quality) return null;
+	const key = plain(name).toLowerCase();
+	const listed = DRONE_LINKS[key] ?? Object.entries(DRONE_LINKS).find(([entry]) => key.includes(entry))?.[1] ?? null;
+	const param = plain(quality.param ?? "").toLowerCase();
+	const kind = param.includes("cable") ? "cable" : param.includes("radio") ? "radio" : listed?.kind ?? "radio";
+	const rating = Number.parseInt(param.match(/\d+/)?.[0] ?? "", 10);
+	const signal = kind === "cable" ? null : Number.isFinite(rating) ? rating : listed?.kind === "radio" ? listed.signal : null;
+	return { kind, signal, feet: listed && listed.kind === kind ? listed.feet : null };
+}
+
+/**
+ * Whether a drone still has its control signal (p294, p278). Its maximum range is a flat limit: beyond it, the link
+ * is lost. A radio link is jammed once the jamming signals overlapping it take its Signal Rating to 0 or below (each
+ * jammer's Power Rating less its whole range increments to the path, jammingCut); a cable can't be jammed. With no
+ * distance to measure (the two on different scenes), the GC judges it.
+ * @param {object} input
+ * @param {DroneLink|null} input.link
+ * @param {number|null} input.feet The distance between the operator and the drone.
+ * @param {{power: number, increment: number|null, feet: number}[]} [input.jammers]
+ * @returns {{status: "linked"|"outOfRange"|"jammed"|"unknown", signal: number|null}|null} `signal` is what's left of
+ *   a radio link's Signal Rating.
+ */
+export function droneLinkStatus({ link, feet, jammers = [] }) {
+	if (!link) return null;
+	const signal = link.kind === "radio" && Number.isFinite(link.signal) ? link.signal - jammers.reduce((sum, jammer) => sum + jammingCut(jammer), 0) : null;
+	if (signal !== null && signal <= 0) return { status: "jammed", signal };
+	if (!Number.isFinite(feet)) return { status: "unknown", signal };
+	if (Number.isFinite(link.feet) && feet > link.feet) return { status: "outOfRange", signal };
+	return { status: "linked", signal };
+}
+
+// ---------- Cover aboard (p295, p296) ----------
+
+/** Cover in quarters, as the attack dialog counts it (module/rules/combat.js COVER). */
+const COVER_STEPS = Object.freeze({ none: 0, quarter: 1, half: 2, threeQuarters: 3 });
+
+/** Whoever fires a weapon on a firmpoint is exposed at ½ cover (p295). */
+export const FIRMPOINT_COVER = COVER_STEPS.half;
+
+/**
+ * The cover a character aboard a vehicle has against an attack (p295–296), in quarters: ½ while they're exposed
+ * firing a firmpoint's weapon, which is the cover they have whatever the vehicle; otherwise an open vehicle's cover
+ * (openCover's bracket). 0 for anyone else: an enclosed vehicle's occupants are attacked through it, which the GC rules.
+ * @param {object} input
+ * @param {boolean} [input.gunner=false] Fired a firmpoint's weapon since their last Initiative Count.
+ * @param {"none"|"quarter"|"half"|"threeQuarters"|null} [input.open=null] openCover's for their vehicle.
+ * @returns {number}
+ */
+export function aboardCoverStep({ gunner = false, open = null }) {
+	if (gunner) return FIRMPOINT_COVER;
+	return COVER_STEPS[open] ?? 0;
 }
 
 /** Vehicle qualities the GC runs, listed on the vehicle sheet as reminders (p294–297). */

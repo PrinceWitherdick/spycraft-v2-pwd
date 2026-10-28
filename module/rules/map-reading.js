@@ -102,3 +102,167 @@ export function sideOdds({ own, opposed, ownDouble = false, opposedDouble = fals
 export function cornered(open) {
 	return open.length > 0 && !open.some(Boolean);
 }
+
+/* -------------------------------------------- */
+/*  Sight and hearing (Table 5.14)               */
+/* -------------------------------------------- */
+
+/** Visual range increments are Wis × 10 ft., hearing ones Wis × 5 ft. (p352). */
+export const SENSE_BASE = Object.freeze({ vision: 10, hearing: 5 });
+
+/** How many range increments a character sees and hears out to (p352). */
+export const SENSE_INCREMENTS = 10;
+
+/**
+ * Table 5.14's ambient noise (p353): the change to the hearing range increment, in feet, and to Hearing-tagged checks.
+ */
+export const AMBIENT_NOISE = Object.freeze({
+	none: Object.freeze({ hearing: 20, hear: 0 }),
+	light: Object.freeze({ hearing: 0, hear: 0 }),
+	moderate: Object.freeze({ hearing: -5, hear: -1 }),
+	heavy: Object.freeze({ hearing: -10, hear: -2 }),
+	extreme: Object.freeze({ hearing: -20, hear: -4 })
+});
+
+/**
+ * Table 5.14's weather (p353), in the groups the scene's weather flags use (module/rules/vehicles.js HAZARD_WEATHER):
+ * the change to the visual and hearing range increments, in feet, to Vision-tagged (`vision`) and Hearing-tagged
+ * (`hear`) checks, and to the Defense of a target in it. Rain's hearing change is rain's only (`rainOnly`): snow falls
+ * quietly.
+ */
+export const SENSE_WEATHER = Object.freeze({
+	fog: Object.freeze({
+		light: Object.freeze({ visual: -10, hearing: 0, vision: -1, hear: 0, defense: 1 }),
+		moderate: Object.freeze({ visual: -20, hearing: 0, vision: -2, hear: 0, defense: 2 }),
+		dense: Object.freeze({ visual: -40, hearing: 0, vision: -4, hear: 0, defense: 4 })
+	}),
+	precipitation: Object.freeze({
+		light: Object.freeze({ visual: -10, hearing: -5, vision: -1, hear: -1, defense: 1, rainOnly: true }),
+		moderate: Object.freeze({ visual: -20, hearing: -10, vision: -2, hear: -2, defense: 2, rainOnly: true }),
+		heavy: Object.freeze({ visual: -40, hearing: -20, vision: -4, hear: -4, defense: 4, rainOnly: true })
+	}),
+	storm: Object.freeze({
+		blizzard: Object.freeze({ visual: -60, hearing: 0, vision: -6, hear: 0, defense: 6 }),
+		dustStorm: Object.freeze({ visual: -60, hearing: 0, vision: -6, hear: 0, defense: 6 }),
+		hurricane: Object.freeze({ visual: -80, hearing: -30, vision: -8, hear: 0, defense: 8 }),
+		snowstorm: Object.freeze({ visual: -40, hearing: 0, vision: -4, hear: 0, defense: 4 }),
+		thunderstorm: Object.freeze({ visual: -60, hearing: -20, vision: -6, hear: 0, defense: 6 })
+	}),
+	wind: Object.freeze({
+		light: Object.freeze({ visual: 0, hearing: -5, vision: 0, hear: -1, defense: 0 }),
+		moderate: Object.freeze({ visual: 0, hearing: -10, vision: 0, hear: -2, defense: 0 }),
+		strong: Object.freeze({ visual: 0, hearing: -15, vision: 0, hear: -3, defense: 0 }),
+		severe: Object.freeze({ visual: 0, hearing: -30, vision: 0, hear: -6, defense: 0 }),
+		tornado: Object.freeze({ visual: 0, hearing: -60, vision: 0, hear: -12, defense: 0 })
+	})
+});
+
+/**
+ * @typedef {object} SenseConditions
+ * @property {number} visual  The change to the visual range increment, in feet.
+ * @property {number} hearing The change to the hearing range increment, in feet.
+ * @property {number} vision  The modifier to Vision-tagged checks.
+ * @property {number} hear    The modifier to Hearing-tagged checks.
+ * @property {number} defense The Defense bonus of a target in it.
+ */
+
+/**
+ * What a scene's weather and the noise around a character do to their senses (Table 5.14, p353). The weather groups
+ * describe one sky, so a storm's row already holds its rain and wind: each column takes the worst the set groups give,
+ * rather than adding them up. Noise is a row of its own, and adds. Fog is the table's "fog (or smoke)": smoke the
+ * character already stands in (its status's Vision penalty and Defense, module/rules/conditions.js) counts toward the
+ * fog's, so the thicker of the two applies once.
+ * @param {object} [input]
+ * @param {Record<string, string>} [input.weather] Each set group's level, as the scene's weather flags hold them.
+ * @param {boolean} [input.snow=false] The rain or snow group is snow.
+ * @param {string} [input.noise] An AMBIENT_NOISE key; "" or unknown is light, Table 5.14's baseline.
+ * @param {number} [input.smoke=0] The smoke status's Defense bonus where the character stands (1, 2 or 4).
+ * @returns {SenseConditions}
+ */
+export function senseConditions({ weather = {}, snow = false, noise = "", smoke = 0 } = {}) {
+	const rows = [];
+	for (const [group, level] of Object.entries(weather ?? {})) {
+		const row = SENSE_WEATHER[group]?.[level];
+		if (!row) continue;
+		const quiet = row.rainOnly && snow ? { hearing: 0 } : {};
+		// Smoke already counted takes its share off the fog's penalty and Defense.
+		const smoked = group === "fog" && smoke > 0
+			? { vision: Math.min(0, row.vision + smoke), defense: Math.max(0, row.defense - smoke) }
+			: {};
+		rows.push({ ...row, ...quiet, ...smoked });
+	}
+	const worst = (key) => Math.min(0, ...rows.map((row) => row[key]));
+	const sound = AMBIENT_NOISE[noise] ?? AMBIENT_NOISE.light;
+	return {
+		visual: worst("visual"),
+		hearing: worst("hearing") + sound.hearing,
+		vision: worst("vision"),
+		hear: worst("hear") + sound.hear,
+		defense: Math.max(0, ...rows.map((row) => row.defense))
+	};
+}
+
+/**
+ * A character's visual and hearing range increments (p352, p450): Wis × 10 ft. and Wis × 5 ft., or an improved
+ * sense's own base, changed by the light, weather and noise. One that comes to 0 ft. or less is 0: it reaches nothing,
+ * as below 0 a character is blinded until it improves (Table 5.14's footnote). Pitch black leaves no visual increment
+ * at all (null), which the light's own penalty covers.
+ * @param {object} input
+ * @param {number} input.wis The Wisdom score.
+ * @param {number} [input.vision=0]  An improved vision base, in feet (0 for none).
+ * @param {number} [input.hearing=0] An improved hearing base, in feet (0 for none).
+ * @param {number|null} [input.light=0] The light's change to the visual increment; null when it leaves none.
+ * @param {SenseConditions} [input.conditions]
+ * @returns {{visual: number|null, hearing: number}} In feet; 0 for a sense shrunk to nothing, null in pitch black.
+ */
+export function senseIncrements({ wis, vision = 0, hearing = 0, light = 0, conditions = senseConditions() }) {
+	const score = Math.max(0, Number(wis) || 0);
+	const reach = (feet) => Math.max(0, feet);
+	const visual = light === null ? null : reach((vision || score * SENSE_BASE.vision) + light + conditions.visual);
+	return { visual, hearing: reach((hearing || score * SENSE_BASE.hearing) + conditions.hearing) };
+}
+
+/**
+ * The range penalty for sensing something some way off (p349, p352): −2 for each increment beyond the first, out to
+ * 10 increments. Past the 10th the sense doesn't reach; the penalty stays the 10th's.
+ * @param {number|null} feet
+ * @param {number|null} increment
+ * @returns {{penalty: number, increments: number, out: boolean}}
+ */
+export function senseRange(feet, increment) {
+	if (!increment || !(feet > 0)) return { penalty: 0, increments: 1, out: false };
+	const increments = Math.max(1, Math.ceil(feet / increment));
+	const counted = Math.min(increments, SENSE_INCREMENTS);
+	return { penalty: counted > 1 ? -2 * (counted - 1) : 0, increments, out: increments > SENSE_INCREMENTS };
+}
+
+/**
+ * What the weather, noise and distance do to a skill check (Table 5.14, p352–353). A Vision-tagged check takes the
+ * vision side, a Hearing-tagged one the hearing side. A check with both tags (Notice/Awareness, Search/Perception) is
+ * made with whichever sense serves better: its better total, and it's out of reach only when both are. A sense shrunk
+ * to nothing (an increment of 0) reaches no one some way off; pitch black's missing visual increment is left to the
+ * light's penalty, and a sense with no target to measure to takes no range.
+ * @param {object} input
+ * @param {string[]} input.tags The check's tags.
+ * @param {SenseConditions} input.conditions
+ * @param {{visual: number|null, hearing: number|null}|null} [input.increments] The roller's, for a check aimed at someone.
+ * @param {number|null} [input.feet] How far off the one aimed at stands; null when it isn't known.
+ * @param {number} [input.light=0] The light's modifier, which is the vision side's.
+ * @returns {{modifier: number, out: boolean, sense: "vision"|"hearing"|null}}
+ */
+export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0 }) {
+	const sides = [];
+	const side = (sense, modifier, increment) => {
+		const known = feet !== null && feet !== undefined;
+		const range = !known || increment === null || increment === undefined ? null : senseRange(feet, increment);
+		// Shrunk to nothing, the sense reaches no one who isn't right there.
+		const gone = known && increment === 0 && feet > 0;
+		sides.push({ sense, modifier: modifier + (range?.penalty ?? 0), out: gone || Boolean(range?.out) });
+	};
+	if (tags.includes("VIS")) side("vision", conditions.vision + light, increments?.visual);
+	if (tags.includes("HER")) side("hearing", conditions.hear, increments?.hearing);
+	if (!sides.length) return { modifier: 0, out: false, sense: null };
+	const usable = sides.filter((entry) => !entry.out);
+	const best = (usable.length ? usable : sides).reduce((a, b) => (b.modifier > a.modifier ? b : a));
+	return { modifier: best.modifier, out: !usable.length, sense: best.sense };
+}

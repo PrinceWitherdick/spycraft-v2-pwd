@@ -104,7 +104,24 @@ seen stays shut. The client setting "Reopen Windows on Reload" turns this off.
 - `gmToolkit`: the GC's own sheet, one per world. See "The GC Toolkit" below.
 - `organization`: a Faction, the Agency or any other organization, with its five Power Ratings and
   what they unfold into. Agents and NPCs name the one they belong to (M9). The GC's mission ledger is
-  a world setting, not a document (M8).
+  kept in the world store, not a document of its own (M8, M55).
+
+**The world store (M55, `module/world-store.js`).** The large world state used to be world settings:
+`conflicts`, `intel`, `mission`, `missionLog`, `codes` and `inventions`. A setting is sent whole to every
+client whenever it changes, so these now live in the flags of one JournalEntry, marked
+`flags.<system>.worldStore` and kept out of the Journal sidebar. Players can observe it, as they could
+read the settings.
+- `getSetting` and `setSetting` (module/settings.js) send these keys to the store, so callers didn't
+  change. Each key fires the same hook its setting's `onChange` did.
+- A write sends only what changed (`storeChanges`), with a `ForcedDeletion` for each key that went.
+- Values are stored encoded. Keys are escaped, since an update splits keys at dots (UUIDs) and reads
+  `-=`/`==` as operators. Arrays become objects keyed by index with a `__list` length, so adding a
+  mission to the log sends one entry, not the whole log.
+- The active GC's client makes the store on `ready`, or at the first write. It copies the old settings
+  into it and puts them back to their defaults. Until the store exists, reads fall back to the settings.
+  The settings stay registered so an older world can still move its values.
+- The smoke harness snapshots and restores the store's values as it does the settings', and
+  `setting()`/`setSetting()` in tests/foundry/helpers.js go through settings.js.
 
 **Items:**
 - `class`: base, expert or master. Its levels live on the item. An agent can own several, and
@@ -922,7 +939,8 @@ Deal damage (a hand-rolled damage card for fires and blasts) and Fall (see below
 - Flanking is worked out from where the tokens stand. A teammate able to fight counts when they're
   directly opposite the target (the line from the attacker through the target's middle runs into
   their square) and within CQB Range (p343). The `flanked` status is only a marker. Uncanny Dodge's
-  "never flanked" isn't modelled.
+  "never flanked" is the `neverFlanked` feat effect (the Explorer's, Intruder's and Triggerman's
+  classes grant it), which turns flanking off against them (`neverFlanked` in attack.js).
 - A character used as cover (a hostage) takes the hit's damage and saves with their Con score as
   the cover's Damage save bonus (p347). Damage that penetrates passes through to the target in full.
 - A Called Shot ignores "damage reduction provided by armor and other gear" (p357). An NPC's
@@ -1028,8 +1046,8 @@ and each only starts things off: the dialogs stay editable.
   end in an opponent's (p186).
 - *Fleeing* (p344): a terrified character whose every neighbouring square is walled off or taken is cornered, and
   makes no attack.
-- Not read: visual and hearing range increments (Wis × 10 and × 5 ft., p352), scent, and Table 5.14's weather and
-  noise; those stay the GC's.
+- *Senses* (Table 5.14, p352–353, M53): the visual and hearing range increments, the scene's weather and the noise
+  where the roller stands. See "Sight and hearing" under M53. Scent stays the GC's.
 
 **Targeting readout:** `module/actions/targeting.js`, the estimate in `module/actions/attack-estimate.js`, and the pure
 parts in `module/rules/targeting.js`. When a user targets tokens, their own canvas shows a line from their token (the
@@ -1106,7 +1124,7 @@ Settings page), turns it off.
   - characters left waiting in a grapple's square once its neighbours fill;
   - the defending side's helpers before a grapple starts;
   - a participant who "helps another escape";
-  - Manipulate Gear, which is still only reported.
+  - what Manipulate Gear's "something else" does (M53 handles power, uses and buckles).
 - Underwater's bends, euphoria and pressure damage depend on depth and time below, which the system
   doesn't track; they're the GC's.
 - The adjacency stop and a Run's reach are checked only for players' moves on square grids; the GC
@@ -1560,7 +1578,7 @@ book's printed XP differs from the formula, the difference (up to ±10) is their
   - a Strategy as a card model (`strategyCardData`) and the order of a hand (`handOrder`).
 - `strategy-cards.js`: the importer's reader for the cards (see "The in-app importer").
 
-**What a conflict stores.** Conflicts are plain objects in the `conflicts` world setting, by id,
+**What a conflict stores.** Conflicts are plain objects in the world store's `conflicts` (once a world setting), by id,
 and only the active GC writes them. A conflict has two sides, `a` and `b`, and `predator` names the
 hunting side, so a Swap changes one key. Each side holds its characters (UUIDs), who rolls (or a
 flat bonus for a GC side, such as an infiltrated organization's Security), and what its Strategies'
@@ -1688,7 +1706,7 @@ what sides learn and what outlasts a conflict.
   applying it asks the GC to write down what was learned.
 - **Relocate** (p380) asks which Sites moved, those the Predator found first, and takes their
   `located` from the Predator's knowers.
-- **The record.** Every reveal and note goes in the Intel log (the `intel` world setting's `log`)
+- **The record.** Every reveal and note goes in the Intel log (the world store's `intel.log`)
   with what was learned. A stat block or profile is kept as text: an NPC's stat block from
   `npcStatBlock`, or a rival agent's Origin, attributes, classes and feats. A card whispered to the
   GC and the knowers' owners says the same.
@@ -2328,7 +2346,7 @@ hour, and an explosion multiplies by whole hours (at least 1). `mph` is derived.
 **Readings:** see `docs/rules/gear.md` ("Vehicles outside chases").
 
 **Still left to the GC:** a ground vehicle out of fuel (the card says so), jumping from a moving vehicle, what a
-bail-out lands on, collisions' effect on those aboard, a submarine's dive hiding its radar and thermal signature,
+bail-out lands on, a submarine's dive hiding its radar and thermal signature,
 and searching for a vehicle with sensors (the sheet shows its signature DC).
 
 ## Feats that lapse, and the skill table's unused fields (M31)
@@ -2623,7 +2641,7 @@ strike's weapon damage comes from (typed from its entry).
   `contagion`, `isDisease` and `spreadsBy` read.
 
 **The data:** agents store `cashLedger` ({mission, amount, reason}); only the current mission's entries count. The
-world setting `inventions` holds `{contagions}`, set into the rules at setup and on change.
+world store's `inventions` holds `{contagions}`, set into the rules at setup and on change.
 
 **In play** (`module/actions/`):
 - `table-picker.js`: `pickTableRows`, the window both kinds of table use (a drop-down, boxes or counts per group,
@@ -2946,7 +2964,7 @@ its own outcome.
 - `checks-table.js` gains `pjiFree` for the investments that spend no money (Disable, Sabotage, Mathematics,
   Programming), and `applyDue` in `check-card.js` takes `apply.tiers`: an Apply only for the tiers that do something.
 
-**The data:** the world setting `codes` holds `{id: {name, challenges, power, dc, error, caliber, maker, card}}`. A
+**The data:** the world store's `codes` holds `{id: {name, challenges, power, dc, error, caliber, maker, card}}`. A
 built item carries the `built` flag. A code's gear item carries the `code` flag, its id.
 
 **In play** (`module/actions/`):
@@ -3151,8 +3169,7 @@ reads its siblings' source data, since they may not be prepared yet. The actor m
 item each names once a preparation (`SpycraftActor#prepareEmbeddedDocuments`, `miniatureMechanisms`), so each item
 looks itself up rather than searching the rest.
 
-**Still left to the GC:** Flight's movement, Incorporeal, Burrow, Hologram, Hidden compartment, Incinerator, Chemical
-transfer, Remote and Voice control, X-ray vision, Weather control, Proteus modification, Media-safe, Ahead of its time
+**Still left to the GC:** Flight's movement, Hologram, Chemical transfer, Voice control, X-ray vision, Weather control, Proteus modification, Media-safe, Ahead of its time
 and Upgraded, all as notes; what an EMP does to a vehicle; a miniature Common Item's columns.
 
 ### Vehicle upgrades and qualities (p247, p294–298)
@@ -3678,6 +3695,89 @@ infiltration it came from (`parent`) or the Subplot it plays out (`subplot`, `gr
 **Left to the GC:** a pilot's multi-tasking with vehicle weapons (p98), the mastermind only after a transfer to the
 HQ, a Showdown's location and its squad's size, a Confront's Possessions only, a Raid's escape, a converted
 infiltrator's service, and the Romance NPC's appearance each mission.
+
+## Vehicle, gadget and senses leftovers (M53)
+
+### Fuel on the clock and drone links (p227, p278, p294, p297)
+- **Rules** (`module/rules/vehicles.js`): `fuelBurnRate(speed, cruise)` (2 above cruising), `travelFuelMinutes` and
+  `rangeHours`, which reads the R/F column's days (×24), years (×8,760) and rounds ("2r", a minute each) and gives null
+  for N/A, PD or a trailer's negative entry. `harmedVehicle` reads the range through it. `maneuverRules` gives a drone
+  a −10 result cap beside its +1 error range (p127), unless the driver has Simulator Jockey.
+- **The vehicle**: `fuelUsed` is a plain non-negative number, so a short clock tick's fraction of a minute counts.
+- **On the clock** (`module/actions/vehicle-travel.js`, `registerVehicleTravel` from `registerVehicles`): an
+  `onClockTick` listener on the active GC burns `travelFuelMinutes` for each moving vehicle through `burnFuel`, which
+  now takes minutes per vehicle. `roundBurners` leaves out vehicles in an active chase and vehicles on a scene with a
+  started combat, since rounds advance world time and already burn a minute each. The sheet's Travel
+  (`travelVehicle`) asks for the time and MPH, then runs `runTravel` here or on the active GC (`vehicleTravel`
+  query): it sets moving and speed, advances the clock, waits for `clockSettled()` (scene.js) and posts the card.
+- **Drone links** (`DRONE_LINKS`, `droneLink`, `droneLinkStatus` in `module/rules/vehicle-qualities.js`;
+  `module/actions/drone-links.js`): the link comes from the drone's name or a number in its quality ("DRN (radio
+  4)"). `droneLinkNow` measures the driver's token to the drone's on their shared scene and gathers the jammers on the
+  path: vehicles' jamming gear (5-mile increment, p296) and carried jammers (`jammersOnPath`, now exported).
+  `checkDroneLink` stops a lost drone with `stopVehicle` (not a loss of control) and keeps the status in the drone's
+  `droneLink` flag, so the automatic checks (token moves, `system.jamming`, a jammer's power) post only on a change.
+
+### Gadget Mechanisms, the rest (p280–282)
+- **Rules** (`module/rules/gadgets.js`): `userBurrow` and `housingBurrow` (the Housing's Strength is its Damage save),
+  `HIDDEN_COMPARTMENT` and `fitsCompartment` (strictly smaller on `SIZE_ORDER`), `incineratorGrade` and `murderCost`
+  beside M42's `incinerated`, `PHYSICAL_DAMAGE` and `incorporealHit` (the hit that's left, and the feet a fall sinks),
+  `SOLID_AGAIN_WOUNDS`, `remoteWalk`. Burrow's choice is `burrower`, a Hidden compartment's `stored`.
+- **Actor effects**: `burrow` (the Burrow entry's rule, `["@pick"]`, a list so it isn't evaluated as a number; an
+  unchosen Mechanism means its user) and `incorporeal`. `rules/agent.js` derives `system.burrow`, which exertion.js's
+  `burrowLimit` already reads. Idle Mechanisms' rules don't count, so each lasts while its Mechanism is on.
+- **In play** (`module/actions/gadgets.js`): `housingReach` ("hand", "remote", "away") gates `gadgetPlay`'s buttons.
+  `compartmentSituation` (notice.awareness, search.perception; every roll and quick) stores `compartmentSpot` on the
+  card, and a `registerCardControls` provider gives the GC its button once. `incinerate` uses `chooseMany` and
+  `useCharge`, marks destroyed items `traceless`, and a ticked character saves with the `incinerated` consequence.
+  `applyDamage` runs `incorporealHit` after `campaignHit` (`damage-card.js` passes whether the attacker is
+  incorporeal), `falling.js` skips the fall's stress, `registerPhase` adds `CONFIG.Token.movement.actions.phase`
+  (`walls: null`, only for the incorporeal), and `solidAgain` posts the GC's note as the last Incorporeal goes off.
+
+### Sight and hearing (Table 5.14, p352–353)
+- **Rules** (`module/rules/map-reading.js`): `SENSE_WEATHER` (Table 5.14's weather in `HAZARD_WEATHER`'s groups,
+  rain's hearing change `rainOnly`) and `AMBIENT_NOISE`. `senseConditions` takes each column's worst set weather
+  group, adds the noise, and counts smoke the character stands in against fog once. `senseIncrements` gives the
+  visual and hearing increments (null for one that reaches nothing), `senseRange` −2 an increment out to 10, and
+  `senseCheck` the modifier for a check's VIS and HER tags: the better side for both, the light on the vision side.
+- **In play** (`module/actions/map-reading.js`): the `senses` map feature. `sceneWeather`, `noiseAt` (a Region's
+  flag, else the scene's), `senseModifier(actor, {tags, aimedAt})`, which `conditionChoices` (check.js) adds where it
+  added the light alone (with senses off, still the light on a VIS check), and `weatherDefense` beside `lightDefense`
+  in `defenseFor`. The scene's sheet gains `weather.fall` (rain or snow) and `noise`, a Region's sheet `noise`.
+  `defaultCheck` takes `aimedAt`, which `rollQuickCheck` passes, so quick checks read the target's conditions too.
+
+### Vehicles in a fight, crews, grapples, encryption and devices
+- **Collisions.** `postAboardSaves` (vehicles.js) builds the crash card's state with a `kind` ("crash" or
+  "collision"). `collideVehicle` gets the rolled totals back from `postCollisionDamage` and posts saves for the mover
+  and any struck vehicle with someone aboard; only a crash stops the vehicle and rolls an open vehicle's extra dice.
+- **Cover aboard.** `aboardCoverStep` (rules/vehicle-qualities.js) and `aboardCoverOf(actor)` feed `targetSituation`'s
+  cover step. `markFirmpointGunner`, at the end of `rollAttack`, gives the `firmpointGunner` status (a `round` flag)
+  in a started combat when the weapon is placed on a firmpoint in `loadout.vehicleMounts`; `expireSmashDefense`
+  removes it as the gunner's count starts.
+- **Crews.** `crewVehicleFor` (rules/resource-picks.js) picks the vehicle. A `CompanionRequest` may carry `board`,
+  which `makeCompanion` boards when the asking user may (`mayBoard`); `boardCrew` is the gear sheet's button, through
+  the `boardCrew` query for a vehicle the user doesn't own.
+- **Manipulate Opponent's Gear** (`module/actions/grapple-gear.js`): `gearManipulations(entry)` and `unbuckledDr`
+  (rules/grapple.js). `manipulableGear` treats as concealed anything installed in another item, armor whose
+  concealment is "hidden" and a miniature not out. `manipulateGear` runs on the GC's client from `takeBenefits`;
+  `togglePower` gained `{free}` so the loser pays no half action. Armor's `unbuckled` field halves `dr`
+  (`buckledDr` keeps the whole); `deriveLoadout` halves each worn piece after its built-in upgrades. The Buckle
+  button is refused in a grapple.
+- **Encryption.** `isEncrypted` (rules/electronics.js, by name). `encryptedRadios`, `encryptionDc` (through
+  `codePowerFor`, so Cryptographer counts) and `rollDecipher` in actions/electronics.js; `pickUpSignal` rolls it on a
+  clear signal. `decipherSituation` (codes.js) offers `signal` and skips checks from the signal card.
+- **Devices.** `doorBound` and `turnsArea` (rules/security.js). `moveDevice(message, {point, rotation, scene})` is
+  GC-only: it reshapes the Region or remakes it on another scene, lets a door-bound device's old door go (a lock
+  unlocks it unless another working lock holds it) and binds the nearest new door. `pickDeviceSpot` and the card's
+  `move` control; an agent's own device moves through covert-gear.js's `move` query, checked against the item's
+  `placedDevice`/`placedDeviceKey` flags, which also decide "placed" on the player's sheet.
+
+**Readings of the book to know about:** see `docs/rules/gear.md` and `docs/rules/combat.md` ("M53").
+
+**Left to the GC:** cut cables, a drone and operator on different scenes, Table 4.65's interference, ground vehicles
+running dry, jerry cans, crew versus passenger seats, leaping free (p365), Impact collisions; a Housing on the map,
+holding breath and touch attacks while incorporeal, walls' saves; underwater clarity and depth, Wind Rider, Night
+Training, Firefighter Training, binoculars, scent and blinding by a shrunken visual increment; "something else" done
+with gear, NPCs' DR from qualities, helmets; a moved device's Installation check, time and cost.
 
 ## Complex Tasks (M12)
 

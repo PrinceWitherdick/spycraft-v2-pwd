@@ -171,26 +171,32 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
   "Any 2 Caliber I Electronic picks" at Caliber III, or 2–3 lower Mechanisms on the gadget table.
   These can't be split again.
 
-## Approximate row counts
+## Entries in the packs
 
-| Category | Rows |
-|---|---|
-| Electronic | ~70 |
-| Gadget mechanisms | ~40 |
-| Resources | ~30 |
-| Security | ~30 |
-| Armor + upgrades | ~60 |
-| Tradecraft | ~60 |
-| Vehicles | ~200 |
-| Vehicle upgrades | ~20 |
-| Vehicle weapons | ~70 |
-| Melee / Hurled | ~95 |
-| Firearms | ~250–300 |
-| Heavy / explosive | ~50 |
-| Weapon upgrades | ~75 |
-| Detonators + ammo | ~70 |
+These were counted from `packs/src` in October 2026 (M55). A Gadget Mechanism has an entry for each Caliber it
+comes in.
 
-That's more than 1,000 rows. They need a table parser, not hand entry (see `docs/extraction.md`).
+| Category | Entries | Pack |
+|---|---|---|
+| Electronic | 74 | gear |
+| Resources | 59 | gear |
+| Security | 29 | gear |
+| Tradecraft | 87 | gear |
+| Kits | 48 | gear |
+| Gadget Mechanisms | 108 | gadgets |
+| Armor | 43 | armor |
+| Armor upgrades | 22 | upgrades |
+| Vehicles | 209 | vehicles |
+| Vehicle upgrades | 33 | upgrades |
+| Vehicle weapons | 62 | upgrades |
+| Melee and hurled weapons | 100 | weapons |
+| Firearms | 292 | weapons |
+| Heavy weapons and explosives | 64 | weapons |
+| Weapon upgrades | 99 | upgrades |
+| Ammunition and detonators | 169 | upgrades |
+
+That's about 1,500 entries, read from the book's tables by `npm run parse` (see `docs/extraction.md`), not entered by
+hand.
 
 **PI caution:** generic real-world items and models are fine. Named setting gadgets are not.
 
@@ -205,9 +211,17 @@ as data"). These are how the system reads the book:
   vision or thermal sight with magnification works as the same sight. A day/night sight does too.
 - **The crew's qualities:** the system can't tell crew from passengers, so a vehicle's ejection seats and hot are
   offered to everyone aboard as a box in the roll dialog, which a passenger leaves off (p294–295).
-- **Not applied:** weight changes from upgrades, and the "anyone else using it" penalties of fitted grips and
-  stocks. They're reminders. A timed item's on/off state is kept for its battery (M33), but its rules apply whether
-  it's on or off, until its power runs dry.
+- **Weight and fitted gear (M52):**
+  - Upgrades change weight with `weightScale` and `weightRoundUp`.
+  - Fitted grips and stocks mark rules `fitted: "owner"` or `"other"`. The upgrade's `fittedTo` is set when it's
+    installed.
+- A timed item's on/off state is kept for its battery (M33), but its rules apply whether it's on or off, until its
+  power runs dry.
+- **How M52 reads fit:**
+  - A firearm takes 1 barrel upgrade (Table 4.60's "barrel" location).
+  - "Machine gun" takes in SAWs.
+  - Bows and crossbows are exotic hurled weapons of the BW sub-category.
+  - A name like "Cannon, 75mm" fits only the vehicle weapon of that name, or a personal weapon of that family.
 
 ## Vehicles outside chases (p291–295, p336, p367, M30)
 
@@ -510,3 +524,62 @@ How the system reads these:
 - **Caltrops'** Speed penalty lasts the story's scene (the GC's End Scene). The square they cover is where the throw
   lands; the set's count isn't changed.
 - **Backblast** (p317) has no rule beyond giving the position away, so it stays a note on the card.
+
+## Vehicle, gadget and gear leftovers (p227, p278–282, p291–297, p336–337, p359, M53)
+
+- **Fuel (p227):** the R/F column is hours of fuel at cruising speed; each hour above cruising uses 2. A combat or
+  chase round uses a minute.
+- **Drones (p294, p297, p127):** a drone is run by cable or by radio with a Signal Rating, out to its maximum range
+  (recon 3 mi., close-range UAV 15 mi., mid-range 40 mi., high-endurance 100 mi., tilt-rotor 7 mi., ROV 2,500 ft., EOD
+  500 ft.). A lost signal stops it. Its Maneuver checks have +1 error range and a result cap 10 lower.
+- **Collisions (p336–337), firmpoints (p295), open vehicles (p296), skeleton crews (p291):** see "How the system reads
+  these" below.
+- **Gadgets (p280–282):** Burrow gives the burrow quality to its user or the Housing (whose Strength is its Damage save);
+  a Hidden compartment holds 1 item a Size smaller, found at DC 25; an Incinerator destroys or breaks what's inside by
+  Damage save and grade, and a character inside saves at DC 18 or 24 or is destroyed; Incorporeal lets physical attacks
+  pass through, walks through solid matter and ignores falls; a Remote control works the gadget from afar.
+- **Manipulate Opponent's Gear (p359):** 1 piece of the loser's non-weapon gear that isn't concealed, covered or
+  stashed is readied, switched on or off, or used. Unbuckled armor has ½ its DR until a half action outside a grapple.
+- **Radio encryption (p279):** an Analysis/Decipher check at DC 5 × the radio's Power Rating translates the signal.
+
+How the system reads these:
+- **Fuel above cruising** is a rate: time above cruising burns twice as fast, to the second, not in whole hours. Any
+  vehicle marked moving burns as the clock moves, except one in a chase or on a scene whose combat has started, which
+  burns by the round instead. Days are 24 hours, years 365 days, and "r" is rounds, a minute each; N/A, PD and a
+  trailer's negative entry have no tank to track.
+- **A drone's range** is a flat limit: the table gives no increment, so there's no degraded band. A radio link is lost
+  when jamming takes its Signal Rating to 0 or below (p278), a vehicle's jamming gear reaching in 5-mile increments
+  (p296). A cable can't be jammed. A lost signal stops the drone (an aircraft hovers or circles, not a forced landing),
+  and finding it again doesn't restart it. The Signal Rating and range come from the drone's name, or a number in its
+  quality ("DRN (radio 4)"). Simulator Jockey's "standard penalty" is read as both the error range and the result cap.
+- **A collision** does nothing the book names to the people inside a vehicle. It's read as a crash for them: a Reflex
+  save at half the damage their vehicle took, and half of it on a failure, with Bail Out!, passenger traps and advanced
+  passenger protection as for a crash. An open vehicle's extra dice and the forced stop stay a crash's. A drone's
+  driver is its operator, working it from afar, so neither a crash nor a collision throws them about.
+- **The firmpoint gunner's ½ cover** lasts until the start of their next Initiative Count, as Smash Defense does,
+  whatever the vehicle. Outside a started combat there's no count to end it, so it isn't given. **An open vehicle's**
+  occupants have its listed cover against attacks; attacks on an enclosed vehicle's occupants stay the GC's.
+- **A skeleton crew** boards the vehicle its owner is aboard, else the one vehicle in play with the pick's name, else
+  waits for the gear sheet's button. Nothing else ties an agent's vehicle pick to a vehicle on the map.
+- **Burrow** left unchosen means its user, as Invisibility's "Yourself" does.
+- **Physical attacks** against an incorporeal character are read as these damage types: lethal, subdual, collision,
+  falling, explosive, acid and sneak attack. Fire, heat, cold, electrical, laser, flash, bang, vacuum, stress and
+  contagion need no physical connection. A fall's stress is falling damage too. Harm from within that no DR stops
+  (dying, bleeding, smoke, hunger, exertion) isn't an attack, so it still lands. The book's "touch attack" is defined
+  nowhere, so it stays the GC's.
+- **An Incinerator's murder** is a victim who wasn't already dead destroyed on a failed save; the Reputation or Net
+  Worth follows the user's allegiance. A destroyed body takes −25 wounds and is dead, and the head or torso left inside
+  an object as Incorporeal ends is −20 wounds and dead at every Size. It burns what its user ticks: their own items and
+  one targeted character; the Housing is fireproofed.
+- **A Hidden compartment** can be found only in a carried Housing or a Common Item.
+- **Away from its Housing,** a gadget's buttons work only through an intact Remote control. A Common Item Housing is
+  always to hand.
+- **"Ready … non-weapon gear":** non-weapon gear has no ready state, so Manipulate Gear acts on what's out: power,
+  uses and buckles, with "something else" for the GC. Covered is armor under its layer, concealed a miniature not out,
+  stashed an upgrade installed in something or gear not carried. Disguised armor is worn openly, so it counts.
+- **Unbuckled DR** is the armor as worn, built-in upgrades included, halved once and rounded down.
+- **Radio encryption** is a code, so Cryptographer counts its Power Rating 2 lower. It's one Decipher check by whoever
+  picked the signal up, not a Complex Task. Only items named "encrypted" count, and only a radio signal: radar, sonar
+  and thermal signals aren't asked to be deciphered.
+- **Moving a security device** has no rule: it's installing it again, so the area moves (to another scene too) while
+  the Installation check, time and cost stay the GC's. A lock unlocks its old door unless another working lock holds it.
