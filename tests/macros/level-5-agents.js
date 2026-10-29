@@ -9,9 +9,14 @@
  * contact gets a made-up name, each agent a code name, and each agent is
  * owned by one of a few test players, whose names fill its Player Name.
  *
+ * Then an example of each other actor sheet, tied to the agents: a sample
+ * Agency from the compendium that the agents join (the first one leading it
+ * and holding its goal dice), a subsidiary cell under it, NPCs who join the
+ * cell, and vehicles with agents at the wheel and aboard.
+ *
  * The GM's "(TEST ONLY) Level 5 Agents" macro runs this file, which the system
- * copies into it when the world loads (module/test-macros.js). The agents go in the
- * "Level 5 test agents" folder, and a run first deletes the ones it made
+ * copies into it when the world loads (module/test-macros.js). Everything goes in
+ * the "Level 5 test agents" folder, and a run first deletes what it made
  * last time. The test players are made on the first run and kept for later
  * ones. A whisper lists what each agent's sheet still warns about.
  */
@@ -28,7 +33,7 @@ const SPLITS = [[3, 2], [4, 1], [2, 3], [3, 1, 1], [2, 2, 1]];
 const load = (path) => import(foundry.utils.getRoute(`systems/${game.system.id}/module/${path}`));
 const [
 	{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign }, { isOpenGrant }, { grantChoiceOptions },
-	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { toolLimit }
+	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { goalDiceGrant, toolLimit }
 ] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
 	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
@@ -95,6 +100,26 @@ const COMMON_ITEMS = [
 const EVERYDAY_VEHICLES = /^(Car, (?!race|police)|Motorcycle|Moped|SUV|Jeep|Pickup truck, (light|full-size|sport)|Van, mini)/;
 /** Weapons no one keeps at home or carries about. */
 const HEAVY_WEAPONS = ["explosive", "flamethrower", "gpmg", "grenadeLauncher", "hmg", "missileLauncher", "mortar", "rocketLauncher", "saw"];
+
+/** The example organizations, from the compendium: the Agency the agents join, and a cell under it. */
+const AGENCY = "Transnational Intelligence Service";
+const CELL = "Isolated Cell";
+/** Example NPCs from the compendium; the first leads the cell and the next two join it. */
+const NPCS = ["Crime Lord", "Hitman", "Bodyguard", "Cyborg", "Dog, Work"];
+/**
+ * Example vehicles from the compendium, each crewed by agents (by index): the first drives, the
+ * rest ride along. A drone's driver is its operator.
+ */
+const VEHICLES = [
+	{ name: "Car, mid-size sedan", crew: [0, 1, 2] },
+	{ name: "Helicopter, light transport", crew: [3, 4] },
+	{ name: "Drone, recon", crew: [5] },
+	{ name: "Motorcycle, touring", crew: [] }
+];
+/** A vehicle pick's statistics, which a vehicle actor copies. */
+const VEHICLE_STATS = [
+	"vehicleType", "size", "occupancy", "accelerationTurning", "mph", "defenseSave", "upgrades", "cargo", "rangeFuel", "qualities", "complexity"
+];
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const shuffled = (list) => [...list].sort(() => Math.random() - 0.5);
@@ -412,6 +437,96 @@ async function buildAgent(cls, { bases, talents, specialties, feats, gear, folde
 	return { actor, name: classLine, origin: `${talent.name} ${specialty.name}`, player: player.name, warnings, notes };
 }
 
+/** A compendium document by name. */
+async function fromPack(name, entry) {
+	const source = game.packs.get(`${game.system.id}.${name}`);
+	const row = source.index.find((other) => other.name === entry);
+	if (!row) throw new Error(`no "${entry}" in the ${name} compendium`);
+	return source.getDocument(row._id);
+}
+
+/** A compendium actor as a world actor in the folder, marked so the next run replaces it. */
+const exampleData = (document, folder, changes = {}) => foundry.utils.mergeObject(
+	{ ...game.actors.fromCompendium(document), folder: folder.id, flags: { [game.system.id]: { [FLAG]: true } } },
+	changes
+);
+
+/**
+ * An example of each other actor sheet, tied to the agents: the Agency they join, a cell under it
+ * that NPCs join, and vehicles they drive and ride in (p289, p391–396).
+ * @param {Actor[]} agents
+ * @param {Folder} folder
+ * @returns {Promise<{actor: Actor|null, label: string, notes: string[]}[]>}
+ */
+async function buildExamples(agents, folder) {
+	const examples = [];
+	const attempt = async (label, build) => {
+		try {
+			examples.push({ actor: await build(), label, notes: [] });
+		} catch (error) {
+			console.error(`Level ${LEVEL} test agents | ${label}`, error);
+			examples.push({ actor: null, label, notes: [`failed: ${error.message}`] });
+		}
+	};
+
+	// The Agency: every agent joins, the first leads it and holds the goal dice it grants (p391).
+	let agency = null;
+	await attempt("organization", async () => {
+		agency = await Actor.implementation.create(exampleData(await fromPack("organizations", AGENCY), folder));
+		await Actor.implementation.updateDocuments(agents.map((actor, index) => ({
+			_id: actor.id,
+			"system.organization": { id: agency.id, leader: index === 0 }
+		})));
+		// An update that changes the organization drops the goal dice held (module/actions/organization.js),
+		// so they're granted in one of their own.
+		const goalDice = goalDiceGrant(agency.system.goals, agency.system.ratings.goals);
+		const [leader] = agents;
+		if (leader && goalDice.length) {
+			await leader.update({ "system.organization.goalDice": goalDice });
+			await agency.update({ "system.goalDiceGranted": true });
+		}
+		return agency;
+	});
+
+	// A cell under the Agency, so its sheet lists a subsidiary, which the first NPCs join.
+	let cell = null;
+	await attempt("subsidiary", async () => {
+		cell = await Actor.implementation.create(exampleData(await fromPack("organizations", CELL), folder, {
+			system: { parent: agency?.id ?? "" }
+		}));
+		return cell;
+	});
+
+	for (const [index, name] of NPCS.entries()) {
+		await attempt("NPC", async () => {
+			const membership = cell && index < 3 ? { organization: { id: cell.id, leader: index === 0 } } : {};
+			return Actor.implementation.create(exampleData(await fromPack("npcs", name), folder, { system: membership }));
+		});
+	}
+
+	// Vehicles with agents at the wheel and aboard, owned as the driver is.
+	for (const { name, crew } of VEHICLES) {
+		await attempt("vehicle", async () => {
+			const source = (await fromPack("vehicles", name)).toObject();
+			const [driver, ...occupants] = crew.map((index) => agents[index]).filter(Boolean);
+			return Actor.implementation.create({
+				name: source.name,
+				type: "vehicle",
+				img: source.img,
+				folder: folder.id,
+				ownership: driver ? { ...driver.ownership } : { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
+				flags: { [game.system.id]: { [FLAG]: true } },
+				system: {
+					...Object.fromEntries(VEHICLE_STATS.map((key) => [key, source.system[key]])),
+					driver: driver?.uuid ?? "",
+					occupants: occupants.map((actor) => actor.uuid)
+				}
+			});
+		});
+	}
+	return examples;
+}
+
 async function main() {
 	if (!game.user.isGM) {
 		ui.notifications.warn("Only the GM can run the Level 5 test agents macro.");
@@ -421,8 +536,8 @@ async function main() {
 	const folder = game.folders.find((entry) => entry.type === "Actor" && entry.name === FOLDER)
 		?? await FolderClass.create({ name: FOLDER, type: "Actor" });
 	// Earlier runs named their agents "L5 <class>" and didn't flag them.
-	const stale = folder.contents.filter((actor) => actor.type === "agent"
-		&& (actor.getFlag(game.system.id, FLAG) || actor.name.startsWith(`L${LEVEL} `)));
+	const stale = game.actors.filter((actor) => actor.getFlag(game.system.id, FLAG)
+		|| (actor.folder?.id === folder.id && actor.type === "agent" && actor.name.startsWith(`L${LEVEL} `)));
 	if (stale.length) await Actor.implementation.deleteDocuments(stale.map((actor) => actor.id));
 
 	const [classes, talents, specialties, feats, ...gearPacks] = await Promise.all(
@@ -459,11 +574,19 @@ async function main() {
 		const issues = [...warnings, ...notes.map((note) => `<em>${note}</em>`)];
 		return `<li>${title}${issues.length ? `<ul>${issues.map((issue) => `<li>${issue}</li>`).join("")}</ul>` : " ✔"}</li>`;
 	});
+
+	ui.notifications.info("Building the example organizations, NPCs and vehicles…");
+	const examples = await buildExamples(results.map((result) => result.actor).filter(Boolean), folder);
+	const exampleRows = examples.map(({ actor, label, notes }) => (actor
+		? `<li>@UUID[${actor.uuid}]{${actor.name}} <em>(${label})</em></li>`
+		: `<li><strong>${label}</strong>: <em>${notes.join("; ")}</em></li>`));
+
 	await ChatMessage.create({
-		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul>`,
+		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul><h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>`,
 		whisper: [game.user.id]
 	});
-	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${bases.length} Level ${LEVEL} agents.`);
+	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${bases.length} Level ${LEVEL} agents`
+		+ ` and ${examples.filter((example) => example.actor).length} of ${examples.length} examples.`);
 }
 
 await main();

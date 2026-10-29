@@ -154,4 +154,9 @@ it stays deleted. To add another test macro, put its script in `tests/macros/` a
   mission Caliber, and personal Common Items. Each one leads with its base class and multiclasses into
   one or two others, with the splits varying from agent to agent (3/2, 4/1, 2/3, 3/1/1, 2/2/1). Each
   agent is owned by one of four test players, "Sam (test)", "Jordan (test)" and so on, which fills its
-  Player Name. The first run creates those users, and later runs reuse them.
+  Player Name. The first run creates those users, and later runs reuse them. The same run also makes
+  an example of each other actor sheet, tied to the agents: the Transnational Intelligence Service
+  from the compendium, which every agent joins (the first leads it and holds its goal dice), an
+  Isolated Cell under it, five NPCs (Crime Lord, Hitman and Bodyguard join the cell; Cyborg and a
+  work dog don't), and four vehicles: a sedan, a helicopter and a recon drone crewed by agents, and an
+  uncrewed motorcycle. The whisper links each of them too.

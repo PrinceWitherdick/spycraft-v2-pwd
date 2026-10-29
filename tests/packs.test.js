@@ -29,7 +29,7 @@ import { parsePrerequisites, referencedFeats } from "../module/rules/prerequisit
 import { VEHICLE_QUALITIES, VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES, WEAPON_QUALITIES } from "../module/rules/weapons.js";
 import { VEHICLE_UPGRADE_EFFECTS } from "../module/rules/vehicle-upgrades.js";
 import { SYSTEM_ID, SYSTEM_PATH } from "../module/system-id.js";
-import { TEST_MACROS, TEST_MACRO_IMG } from "../module/test-macros.js";
+import { TEST_MACROS, TEST_MACRO_FLAG, TEST_MACRO_IMG } from "../module/test-macros.js";
 import { ROOT, readPack, systemFile } from "../scripts/files.js";
 import { PLACEHOLDER_CLASS_ICONS } from "../scripts/parse/documents.js";
 
@@ -522,6 +522,13 @@ describe("macros", () => {
 		expect(macros).toHaveLength(SEEDED.length + TESTS.length);
 		for (const macro of [...SEEDED, ...TESTS]) {
 			expect(macros.map(shape), `${text(macro.name)}: copy its script into packs/src/macros`).toContainEqual({ ...macro, name: text(macro.name), type: "script" });
+		}
+	});
+
+	it("mark the test macros, so an imported copy's script follows its file", () => {
+		for (const { key, name } of TEST_MACROS) {
+			const macro = macros.find((doc) => doc.name === text(name));
+			expect(macro?.flags?.[SYSTEM_ID]?.[TEST_MACRO_FLAG], text(name)).toBe(key);
 		}
 	});
 

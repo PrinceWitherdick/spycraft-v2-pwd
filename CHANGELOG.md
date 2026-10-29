@@ -64,7 +64,8 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - The GC Toolkit: campaign qualities, the mission ledger, mission tools, disposition, GC action dice and
   dramatic scenes, and an optional importer that reads your own copy of the rulebook (M8, M25, M32).
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
-- Test macros, which a world setting turns on, ship with every release.
+- Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
+  an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.
 
 ### Under the hood
 - Conflicts, intel, the mission ledger and log, codes and inventions are kept in one hidden journal entry

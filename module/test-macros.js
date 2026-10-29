@@ -29,7 +29,8 @@ export const TEST_MACROS = Object.freeze([
  */
 async function readScript(src) {
 	try {
-		const response = await fetch(foundry.utils.getRoute(src));
+		// Not from the browser's cache, so an edited script reaches the macro on the next load.
+		const response = await fetch(foundry.utils.getRoute(src), { cache: "no-store" });
 		return response.ok ? (await response.text()).trim() : "";
 	} catch {
 		return "";
@@ -45,6 +46,28 @@ async function testFolder() {
 }
 
 /**
+ * Whether a macro came from this system's compendiums, or wears the test macros' icon, as only
+ * a copy of one would. A GC's own macro that happens to share a name is neither.
+ * @param {Macro} macro
+ * @returns {boolean}
+ */
+const fromSystem = (macro) => macro.img === TEST_MACRO_IMG
+	|| String(macro._stats?.compendiumSource ?? "").startsWith(`Compendium.${SYSTEM_ID}.`);
+
+/**
+ * Mark a test macro imported from the Macros compendium before its entry carried the flag, so
+ * its script follows the file like a given one's. A world that has a marked copy is left alone.
+ */
+async function adoptImportedCopies() {
+	for (const { key, name } of TEST_MACROS) {
+		if (seededMacro(TEST_MACRO_FLAG, key)) continue;
+		const copy = game.macros.find((macro) => macro.type === "script" && macro.name === t(name)
+			&& !macro.getFlag(SYSTEM_ID, TEST_MACRO_FLAG) && fromSystem(macro));
+		if (copy) await copy.setFlag(SYSTEM_ID, TEST_MACRO_FLAG, key);
+	}
+}
+
+/**
  * Give the world each test macro, once, while the Test macros setting is on:
  * a GM who deletes one keeps it deleted. While it exists its script follows
  * the file, even with the setting off, since a world given one before the
@@ -57,6 +80,7 @@ async function testFolder() {
 export async function ensureTestMacros({ notify = false } = {}) {
 	if (!isSeedingGM()) return;
 
+	await adoptImportedCopies();
 	const on = getSetting(SETTINGS.testMacros);
 	const seeded = getSetting(SETTINGS.testMacrosSeeded);
 	let unread = false;

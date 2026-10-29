@@ -2,7 +2,7 @@
  * The GC's test macros (tests/macros/, module/test-macros.js): each script run as its macro would
  * run it, and what it makes checked.
  */
-import { describe, expect, it } from "./harness.js";
+import { describe, expect, it, waitFor } from "./harness.js";
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 
@@ -36,5 +36,31 @@ describe("test-macros", () => {
 			expect(classes.every((id) => levelled.has(id)), `${actor.name}'s levels in each class`).toBe(true);
 			expect(actor.system.advancement.length, `${actor.name}'s Career Level`).toBe(5);
 		}
-	}, { timeout: 300_000 });
+
+		// An example of each other actor sheet, tied to the agents.
+		const of = (type) => folder.contents.filter((actor) => actor.type === type);
+		const [agency, cell] = ["Transnational Intelligence Service", "Isolated Cell"].map((name) => of("organization").find((actor) => actor.name === name));
+		expect(agency, "the Agency").toBeTruthy();
+		expect(cell, "the cell").toBeTruthy();
+		expect(cell.system.parentId, "the cell's parent").toBe(agency.id);
+		expect(agents.every((actor) => actor.system.organization.id === agency.id), "every agent in the Agency").toBe(true);
+		expect(agents.filter((actor) => actor.system.organization.leader).length, "one leader").toBe(1);
+		expect(agents.some((actor) => actor.system.organization.goalDice.length), "a member with goal dice").toBe(true);
+		const npcs = of("npc");
+		expect(npcs.length, "the NPCs").toBe(5);
+		expect(npcs.filter((actor) => actor.system.organization.id === cell.id).length, "NPCs in the cell").toBe(3);
+		const vehicles = of("vehicle");
+		expect(vehicles.length, "the vehicles").toBe(4);
+		expect(vehicles.filter((actor) => actor.system.driver).length, "vehicles with drivers").toBe(3);
+		for (const actor of [agency, cell, ...npcs, ...vehicles]) {
+			await actor.sheet.render({ force: true });
+			await waitFor(() => actor.sheet.rendered, { message: `${actor.name}'s sheet` });
+			await actor.sheet.close();
+		}
+
+		// A second run replaces everything rather than adding to it.
+		await runMacro("level-5-agents.js");
+		const flagged = game.actors.filter((actor) => actor.getFlag(game.system.id, "testAgent"));
+		expect(flagged.length, "one set of test actors").toBe(agents.length + 2 + 5 + 4);
+	}, { timeout: 600_000 });
 });
