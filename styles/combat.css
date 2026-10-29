@@ -164,14 +164,13 @@ scrolls under its search box. */
 	align-items: center;
 }
 
-/* The NPC and organization sheets' tab rails hang off their right edge, as the agent sheet's does, so the window mustn't clip them. */
-.spycraft-npc.application,
-.spycraft-organization.application {
+/* The NPC, organization and Classic vehicle sheets (.spycraft-rail-sheet) hang their tab rail off their right edge, as
+the agent sheet does, so the window mustn't clip it. */
+.spycraft-rail-sheet.application {
 	overflow: visible;
 }
 
-.spycraft-npc .window-content,
-.spycraft-organization .window-content {
+.spycraft-rail-sheet .window-content {
 	position: relative;
 	display: flex;
 	flex: 1;
@@ -185,8 +184,7 @@ scrolls under its search box. */
  * Foundry clips a window's content, so the open tab scrolls inside it under a
  * header and tabs that stay put, its sections spaced as on the agent sheet.
  */
-.spycraft-npc .spycraft-tab.active,
-.spycraft-organization .spycraft-tab.active {
+.spycraft-rail-sheet .spycraft-tab.active {
 	flex: 1;
 	display: flex;
 	flex-direction: column;

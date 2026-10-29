@@ -38,5 +38,6 @@ comment, as `module/rules/core-tables.js` does.
 | OGL and designations | 471 |
 | Index | 472–477 |
 | Dramatic Conflict strategy cards | 478–493 |
-| Worksheets and record sheets (images only, no text layer) | 494–497 |
-| Ads and blanks | 498–502 |
+| Worksheets (images only, no text layer): Mission Design 494, NPC/Animal Record Sheet 495, Organization Record Worksheet 496, Initiative Tracking Sheet 497 | 494–497 |
+| Ads | 498–500 |
+| The agent record sheet (images only) | 501–502 |

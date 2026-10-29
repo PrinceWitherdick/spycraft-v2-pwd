@@ -30,7 +30,7 @@
  * them on the same ink tile as our own icons, in either theme.
  */
 .spycraft img[src*="icons/svg/"] {
-	background-color: #231f1a;
+	background-color: var(--spycraft-icon-tile);
 }
 
 .spycraft .spycraft-item__text {
@@ -128,19 +128,6 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	--spycraft-rail-top: calc(var(--spycraft-portrait) + 1rem);
 }
 
-.spycraft-agent .spycraft-warnings {
-	margin: 0;
-	padding: 0.35rem 0.5rem;
-	list-style: none;
-	font-size: 0.85rem;
-	border-left: 3px solid var(--spycraft-bad);
-	background: var(--spycraft-faint);
-}
-
-.spycraft-agent .spycraft-warnings i {
-	color: var(--spycraft-bad);
-}
-
 /*
  * The tab rail: an icon-only panel off the window's right edge, below the
  * portrait, like the Stonetop and dnd5e sheets. It's open on the left where it
@@ -168,7 +155,7 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	border: 1px solid var(--color-border);
 	border-left: none;
 	border-radius: 0 6px 6px 0;
-	box-shadow: 0 0 10px #000;
+	box-shadow: 0 0 10px var(--spycraft-shadow-strong);
 	/* Cut the shadow off at the seam so none of it falls to the left. */
 	clip-path: inset(-12px -12px -12px 0);
 }
@@ -205,7 +192,7 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 0.9rem;
+	gap: var(--spycraft-panel-gap, 0.9rem);
 	min-height: 0;
 	overflow-y: auto;
 	/* It reaches into the window's right padding so its scrollbar sits on the window's edge. Foundry's thin scrollbar and
@@ -241,14 +228,14 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 .spycraft-agent-classic .spycraft-classic-columns {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr));
-	gap: 0.9rem 1.25rem;
+	gap: var(--spycraft-panel-gap, 0.9rem) 1.25rem;
 	align-items: start;
 }
 
 .spycraft-agent-classic .spycraft-classic-column {
 	display: flex;
 	flex-direction: column;
-	gap: 0.9rem;
+	gap: var(--spycraft-panel-gap, 0.9rem);
 	min-width: 0;
 }
 
@@ -306,8 +293,8 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	height: var(--toggle-height);
 	padding: var(--toggle-padding);
 	border-radius: calc(var(--toggle-height) / 2);
-	background: #555;
-	box-shadow: 0 0 8px rgb(0 0 0 / 45%);
+	background: var(--spycraft-toggle-off);
+	box-shadow: 0 0 8px var(--spycraft-shadow);
 	transition: background 250ms ease;
 }
 
@@ -318,19 +305,19 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	width: var(--thumb-size);
 	height: var(--thumb-size);
 	border-radius: 50%;
-	background: white;
-	box-shadow: 0 0 6px rgb(0 0 0 / 45%);
+	background: var(--spycraft-toggle-thumb);
+	box-shadow: 0 0 6px var(--spycraft-shadow);
 	transition: margin-left 250ms ease;
 }
 
 .spycraft-edit-toggle__thumb i {
 	font-size: 8px;
-	color: #777;
+	color: var(--spycraft-toggle-glyph);
 	transition: color 250ms ease;
 }
 
 .spycraft-edit-toggle input:checked + .spycraft-edit-toggle__track {
-	background: #3ba55d;
+	background: var(--spycraft-toggle-on);
 }
 
 .spycraft-edit-toggle input:checked + .spycraft-edit-toggle__track .spycraft-edit-toggle__thumb {
@@ -338,7 +325,7 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 }
 
 .spycraft-edit-toggle input:checked + .spycraft-edit-toggle__track i {
-	color: #c9a227;
+	color: var(--spycraft-toggle-glyph-on);
 }
 
 .spycraft-edit-toggle input:focus-visible + .spycraft-edit-toggle__track {
@@ -347,40 +334,10 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 }
 
 /*
- * The record-sheet look, after the book's printed agent sheet (p501–502) but
- * in our own type and shapes: solid ink banners over bordered blocks, ink
- * label chips, boxed numbers with small captions, and underlined text lines.
- * "Ink" is the theme's text colour, so the dark theme inverts cleanly.
+ * The record-sheet look, after the book's printed agent sheet (p501–502) but in our own type and shapes. Its tokens
+ * and the pieces every Classic sheet shares (panels, banners, chips, boxes, ticks, add bars, ink heads) are in
+ * classic.css; docs/design/classic-style.md is the guide. What follows is the agent sheet's own layout.
  */
-.spycraft-agent,
-.spycraft-builder {
-	--spycraft-ink: var(--color-text-primary, #191813);
-	--spycraft-on-ink: var(--background, #fcfcfa);
-}
-
-.spycraft-agent-classic {
-	--spycraft-box-fill: color-mix(in srgb, var(--background, #fff) 80%, white);
-	--spycraft-box-height: 1.9rem;
-	/* The rules around and between the weapon and armor boxes' columns (p501), a whole pixel so the gaps between
-	the ink heads line up with the rules under them. */
-	--spycraft-record-line: 2px;
-}
-
-/* Blocks and their banners. */
-.spycraft-agent-classic .spycraft-panel {
-	/* The side padding, which a table in the panel reaches back across (below). */
-	--spycraft-panel-inset: 0.5rem;
-	padding: 0 var(--spycraft-panel-inset) 0.5rem;
-	border: 1.5px solid var(--spycraft-ink);
-	border-radius: 4px;
-}
-
-/* A panel drawn without its heading or border, like the record sheet's unboxed lines. */
-.spycraft-agent-classic .spycraft-panel--bare {
-	--spycraft-panel-inset: 0;
-	padding: 0;
-	border: none;
-}
 
 /* A panel's tables fill its width, out to the border on both sides, as its banner does. The panel's border stands
 for the cells' outer rules, so they drop theirs. */
@@ -400,90 +357,6 @@ for the cells' outer rules, so they drop theirs. */
 
 .spycraft-agent-classic .spycraft-panel > .spycraft-table tr > :last-child {
 	border-right: none;
-}
-
-/* A block, not the headings' usual flex row, so its line can be trimmed to the capitals and they sit in the
-banner's middle; a line box leaves more room under capitals than over them. */
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading {
-	position: relative;
-	display: block;
-	margin: 0 -0.5rem 0.25rem;
-	padding: 0.2rem 2.25rem;
-	border: none;
-	background: var(--spycraft-ink);
-	color: var(--spycraft-on-ink);
-	/* The body's sans, not Foundry's serif h2 face, whose bold reads as light; so it matches the chips. */
-	font-family: var(--font-body, sans-serif);
-	font-size: 1rem;
-	font-weight: 800;
-	line-height: 1;
-	letter-spacing: 0.08em;
-	text-align: center;
-	text-transform: uppercase;
-}
-
-/* The trimmed line is shorter, so the padding makes up the difference. */
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-agent-classic .spycraft-panel > .spycraft-heading {
-		padding-block: calc(0.2rem + 0.2em);
-		text-box: trim-both cap alphabetic;
-	}
-}
-
-/* A count like "2 of 4" sits just right of the title without taking room on its line, so the title alone is
-centered. Its left is left to the static position, after the title; it wraps short of the banner's right end,
-and short of the add icon when there is one. */
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading > .spycraft-muted {
-	position: absolute;
-	top: 50%;
-	translate: 0 -50%;
-	margin: 0 0.35rem 0 0.5rem;
-	letter-spacing: normal;
-	text-align: left;
-	text-transform: none;
-	opacity: 0.8;
-}
-
-.spycraft-agent-classic.spycraft-editing .spycraft-panel > .spycraft-heading:has(> .spycraft-icon:last-child) > .spycraft-muted {
-	margin-right: 2rem;
-}
-
-/* Trimmed like the title, so centering its box centers its figures on the title's capitals, not a line box
-with more room under them than over. */
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-agent-classic .spycraft-panel > .spycraft-heading > .spycraft-muted {
-		text-box: trim-both cap alphabetic;
-	}
-}
-
-/* Pinned to the banner's right end, halfway down. */
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading .spycraft-icon:last-child {
-	position: absolute;
-	top: 50%;
-	right: 0.35rem;
-	margin: 0;
-	color: inherit;
-	translate: 0 -50%;
-}
-
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading .spycraft-hint--bad {
-	color: var(--color-level-error, #ff8a7a);
-}
-
-/* The record sheet's larger banners (p501): Skills and Conditions in 8.6pt capitals, Focuses and Fortes in 6.3pt. */
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading.spycraft-heading--large {
-	font-size: 1.5rem;
-	line-height: 1.2;
-}
-
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading.spycraft-heading--medium {
-	font-size: 1.1rem;
-}
-
-/* A large banner's count, like Skills' points spent, the size of a medium banner's (Focuses and Fortes): the
-muted 0.85em of its 1.1rem. */
-.spycraft-agent-classic .spycraft-panel > .spycraft-heading.spycraft-heading--large > .spycraft-muted {
-	font-size: calc(1.1rem * 0.85);
 }
 
 /* The Classic sheet's Back at the record sheet's sizes (p502), on the Agent tab's scale (below): every banner there is
@@ -508,31 +381,12 @@ muted 0.85em of its 1.1rem. */
 /* Its thin bars, Contact #1 and Spending Cash, Lifestyle and Possessions: 8.8pt tall with 5pt capitals, in solid ink. */
 .spycraft-agent-classic .spycraft-classic-page[data-tab="back"] .spycraft-contact thead th,
 .spycraft-agent-classic .spycraft-classic-page[data-tab="back"] .spycraft-wealth-block > .spycraft-chip {
-	min-height: 0;
+	/* The chip's words are trimmed to their capitals, so its height is set here, not by its line. */
+	min-height: 1.03rem;
 	padding-block: 0;
 	background: var(--spycraft-ink);
 	font-size: 0.87rem;
 	line-height: 1.03rem;
-}
-
-/* Skills and Focuses/Fortes, and the open panels (Proficiencies, Class Abilities, Feat Abilities and Wealth),
-keep their black banner but drop the box around it, so their content runs out to the banner's edges. */
-.spycraft-agent-classic .spycraft-record__skills > .spycraft-panel,
-.spycraft-agent-classic .spycraft-panel--open {
-	--spycraft-panel-inset: 0;
-	padding-inline: 0;
-	border: none;
-}
-
-.spycraft-agent-classic .spycraft-record__skills > .spycraft-panel > .spycraft-heading,
-.spycraft-agent-classic .spycraft-panel--open > .spycraft-heading {
-	margin-inline: 0;
-}
-
-/* Mission Gear's and Carrying Capacity's first lines sit 1px under their banners: the banner's margin takes back the
-panel's gap. */
-.spycraft-agent-classic .spycraft-panel--flush > .spycraft-heading {
-	margin-bottom: calc(1px - 0.35rem);
 }
 
 /* Carrying Capacity's footer: the load carried, DR and armor check in a row of equal columns, each label over its
@@ -573,42 +427,6 @@ pages), wherever the panel is drawn. A cell's height here includes its padding. 
 	height: 2.1rem;
 }
 
-/* A labelled box inside a banner, like Max Ranks, halfway down its right end. */
-.spycraft-agent-classic .spycraft-heading__box {
-	position: absolute;
-	top: 50%;
-	right: 0.25rem;
-	translate: 0 -50%;
-	display: flex;
-	align-items: center;
-	gap: 0.35rem;
-	padding: 0 0.4rem;
-	border-radius: 3px;
-	background: var(--spycraft-on-ink);
-	color: var(--spycraft-ink);
-	/* The banner's size, not a larger banner's. */
-	font-size: 1rem;
-	letter-spacing: normal;
-}
-
-.spycraft-agent-classic .spycraft-heading__box small {
-	font-size: 0.6rem;
-	line-height: 1;
-}
-
-/* The label and figure trimmed to their capitals, so centering their boxes centers the capitals in the box, not
-line boxes with more room under them than over; the padding keeps the box its untrimmed 1.2rem. */
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-agent-classic .spycraft-heading__box {
-		padding-block: calc((1.2rem - 0.683rem) / 2);
-		line-height: 1;
-	}
-
-	.spycraft-agent-classic .spycraft-heading__box > * {
-		text-box: trim-both cap alphabetic;
-	}
-}
-
 /* Small caps captions: over a group of rows, and under a line or box. */
 .spycraft-agent-classic .spycraft-caption {
 	display: flex;
@@ -645,74 +463,6 @@ line boxes with more room under them than over; the padding keeps the box its un
 	opacity: 0.8;
 }
 
-/* Label chips; a chip that rolls is a button. */
-.spycraft-agent-classic .spycraft-chip {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	box-sizing: border-box;
-	width: auto;
-	min-height: var(--spycraft-box-height);
-	margin: 0;
-	padding: 0 0.5rem;
-	border: none;
-	border-radius: 3px;
-	background: var(--spycraft-ink);
-	color: var(--spycraft-on-ink);
-	font-size: 0.85rem;
-	font-weight: 800;
-	line-height: 1.1;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	white-space: nowrap;
-	box-shadow: none;
-}
-
-/* Core sizes buttons to its --button-size, which grows with the font; a chip is its box's height. */
-.spycraft-agent-classic button.spycraft-chip {
-	height: auto;
-	cursor: pointer;
-}
-
-.spycraft-agent-classic button.spycraft-chip:hover,
-.spycraft-agent-classic button.spycraft-chip:focus-visible {
-	opacity: 0.85;
-	box-shadow: none;
-}
-
-/* Boxed numbers, typed or derived. */
-.spycraft-agent-classic .spycraft-box {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	box-sizing: border-box;
-	min-width: 2.4rem;
-	height: var(--spycraft-box-height);
-	padding: 0 0.25rem;
-	border: 1.5px solid var(--spycraft-ink);
-	border-radius: 4px;
-	background: var(--spycraft-box-fill);
-	color: var(--spycraft-ink);
-	font-size: 0.95rem;
-	font-weight: bold;
-	white-space: nowrap;
-}
-
-.spycraft-agent-classic input.spycraft-box {
-	width: 3rem;
-	text-align: center;
-}
-
-.spycraft-agent-classic .spycraft-box--total {
-	min-width: 2.75rem;
-	border-width: 2px;
-	font-size: 1.1rem;
-}
-
-.spycraft-agent-classic .spycraft-box--temp {
-	border-style: dashed;
-}
-
 /* The record sheet's boxes are squares, all but the attribute scores (p501). */
 .spycraft-agent-classic .spycraft-record .spycraft-box {
 	width: var(--spycraft-box-height);
@@ -724,16 +474,6 @@ line boxes with more room under them than over; the padding keeps the box its un
 	width: auto;
 	min-width: 2.9rem;
 	padding: 0 0.25rem;
-}
-
-.spycraft-agent-classic .spycraft-record input.spycraft-box {
-	-moz-appearance: textfield;
-}
-
-.spycraft-agent-classic .spycraft-record input.spycraft-box::-webkit-inner-spin-button,
-.spycraft-agent-classic .spycraft-record input.spycraft-box::-webkit-outer-spin-button {
-	-webkit-appearance: none;
-	margin: 0;
 }
 
 /* A "total = parts" row. */
@@ -753,22 +493,6 @@ line boxes with more room under them than over; the padding keeps the box its un
 /* A label chip touches the box after it, as on the record sheet (p501). */
 .spycraft-agent-classic .spycraft-sum > .spycraft-chip {
 	margin-right: -0.3rem;
-}
-
-/* Square where they meet, so the chip and its box read as one piece. */
-.spycraft-agent-classic .spycraft-sum > .spycraft-chip,
-.spycraft-agent-classic .spycraft-health > .spycraft-chip,
-.spycraft-agent-classic .spycraft-attribute-table tbody th .spycraft-chip {
-	border-top-right-radius: 0;
-	border-bottom-right-radius: 0;
-}
-
-.spycraft-agent-classic .spycraft-sum > .spycraft-chip + .spycraft-box,
-.spycraft-agent-classic .spycraft-sum > .spycraft-chip + .spycraft-cell > .spycraft-box,
-.spycraft-agent-classic .spycraft-health > .spycraft-chip + .spycraft-box,
-.spycraft-agent-classic .spycraft-attribute-table tbody td:nth-child(2) .spycraft-box {
-	border-top-left-radius: 0;
-	border-bottom-left-radius: 0;
 }
 
 /* Long labels ("Knowledge check bonus") take two lines, as on the record sheet. */
@@ -859,7 +583,7 @@ spread down the attribute table. When the tab is too narrow for three columns, t
 	display: flex;
 	flex: none;
 	flex-direction: column;
-	gap: 0.9rem;
+	gap: var(--spycraft-panel-gap, 0.9rem);
 	/* Square boxes a little larger than elsewhere, so a total like +23 fits. */
 	--spycraft-box-height: 2.1rem;
 	/* Just wide enough for "Fortitude" and "Initiative". */
@@ -1405,7 +1129,7 @@ for it on the left. */
 
 .spycraft-agent-classic .spycraft-attribute-table td.spycraft-attribute-table__temp {
 	/* The record sheet's grey, the same in either theme (p501). */
-	background: #939598;
+	background: var(--spycraft-temp-band);
 }
 
 .spycraft-agent-classic .spycraft-attribute-table tbody tr:first-child td.spycraft-attribute-table__temp {
@@ -1462,21 +1186,9 @@ for it on the left. */
 	font-size: 0.85rem;
 }
 
-/* Tables with ink column heads: weapons, armor, skills, loads. Kept to two classes, so the record's boxes, which
-draw their own lines, outweigh these with one more. */
+/* Tables with ink column heads (classic.css): weapons, armor, skills, loads. */
 .spycraft-agent-classic .spycraft-grid-table {
 	border-collapse: collapse;
-}
-
-.spycraft-agent-classic .spycraft-grid-table thead th {
-	padding: 0.15rem 0.3rem;
-	background: var(--spycraft-ink);
-	color: var(--spycraft-on-ink);
-	font-size: 0.65rem;
-	font-weight: bold;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	opacity: 1;
 }
 
 .spycraft-agent-classic .spycraft-grid-table td,
@@ -1514,7 +1226,7 @@ in one when the sheet is resized too narrow for two. */
 .spycraft-agent-classic .spycraft-table.spycraft-skills tbody tr:nth-child(even),
 .spycraft-agent-classic .spycraft-table.spycraft-tick-table tbody tr:nth-child(even),
 .spycraft-agent-classic .spycraft-table.spycraft-picks tbody tr:nth-child(even) {
-	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
+	background: var(--spycraft-tint);
 }
 
 /* The heads are plain ink captions on the paper, without rules, sitting on the rows below, as the record sheet's do;
@@ -1636,7 +1348,8 @@ middle and sits below the row's, and the cell centers it. */
 	margin: 0 auto;
 }
 
-.spycraft .spycraft-skills .spycraft-skill-name {
+/* A skill's name is its roll button, written as plain text: in the agents' skill tables and the Classic NPC's Record. */
+.spycraft :is(.spycraft-skills, .spycraft-npc-record__skills) .spycraft-skill-name {
 	display: inline;
 	width: auto;
 	height: auto;
@@ -1654,8 +1367,8 @@ middle and sits below the row's, and the cell centers it. */
 	cursor: pointer;
 }
 
-.spycraft .spycraft-skills .spycraft-skill-name:hover,
-.spycraft .spycraft-skills .spycraft-skill-name:focus-visible {
+.spycraft :is(.spycraft-skills, .spycraft-npc-record__skills) .spycraft-skill-name:hover,
+.spycraft :is(.spycraft-skills, .spycraft-npc-record__skills) .spycraft-skill-name:focus-visible {
 	text-decoration: underline;
 	text-shadow: 0 0 6px var(--color-shadow-primary);
 }
@@ -1665,6 +1378,6 @@ middle and sits below the row's, and the cell centers it. */
 }
 
 .spycraft-agent .spycraft-load--current {
-	background: color-mix(in srgb, var(--spycraft-ink) 15%, transparent);
+	background: var(--spycraft-tint-strong);
 	font-weight: bold;
 }

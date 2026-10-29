@@ -41,13 +41,22 @@
 		{{/if}}
 	</section>
 
+	{{!-- The Classic sheet keeps the parent and subsidiaries in its Worksheet's Subsidiaries box. --}}
+	{{#unless classic}}
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.structure"}}</h2>
 		<div class="spycraft-lines">
+			{{#if editMode}}
 			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
 				<select name="system.parent">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
 				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
 			</label>
+			{{else}}
+			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
+				<span class="spycraft-line__value">{{#if parent}}<a data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</a>{{else}}{{localize "spycraft.organization.noParent"}}{{/if}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
+			</div>
+			{{/if}}
 		</div>
 		{{#if subsidiaries.length}}
 		<p>{{localize "spycraft.organization.subsidiaries"}}
@@ -55,4 +64,5 @@
 		</p>
 		{{/if}}
 	</section>
+	{{/unless}}
 </section>

@@ -9,6 +9,9 @@
  */
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { STORE_DEFAULTS, ensureStore, getStored, setStored, storeEntry } from "../../module/world-store.js";
+import { dialogButton, renderSheet, waitFor, waits } from "./dom.js";
+
+export { renderSheet, waitFor };
 
 const tests = [];
 let batch = "";
@@ -147,10 +150,7 @@ Hooks.on("renderDialogV2", (dialog) => {
 		dialogLog.push(entry);
 		const answer = dialogAnswers.shift();
 		const action = answer ? await answer(dialog, element) : undefined;
-		const buttons = [...element.querySelectorAll("footer button[data-action], .form-footer button[data-action]")];
-		const button = (action && buttons.find((b) => b.dataset.action === action))
-			?? buttons.find((b) => b.classList.contains("default") || b.autofocus)
-			?? buttons[0];
+		const button = dialogButton(element, action);
 		entry.answered = button?.dataset.action ?? null;
 		button?.click();
 	}, 50);
@@ -169,17 +169,8 @@ export function stage(label) {
 	currentStage = label;
 }
 
-/** Wait until the predicate is truthy, or throw after the timeout. */
-export async function waitFor(predicate, { timeout = 10_000, message = "condition" } = {}) {
-	const start = Date.now();
-	while (Date.now() - start < timeout) {
-		if (aborted) throw new AssertionError(`abandoned after timing out, waiting for ${message}`);
-		const value = await predicate();
-		if (value) return value;
-		await new Promise((resolve) => setTimeout(resolve, 50));
-	}
-	throw new AssertionError(`timed out waiting for ${message}`);
-}
+// waitFor (dom.js) stops at its next try once a test has timed out, and fails as an assertion.
+Object.assign(waits, { abandoned: () => aborted, Failure: AssertionError });
 
 /** The newest chat message and its rendered element in the chat log. */
 export async function lastCard() {
@@ -224,14 +215,6 @@ let counter = 0;
 /** A world actor of the given type, with extra data merged in. */
 export function makeActor(type, data = {}) {
 	return Actor.create(foundry.utils.mergeObject({ name: `Smoke ${type} ${++counter}`, type }, data));
-}
-
-/** Render a document's sheet and resolve once it's in the DOM. */
-export async function renderSheet(document) {
-	const sheet = document.sheet;
-	await sheet.render({ force: true });
-	await waitFor(() => sheet.rendered && sheet.element?.isConnected, { message: `${document.name}'s sheet` });
-	return sheet;
 }
 
 /**

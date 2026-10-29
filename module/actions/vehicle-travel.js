@@ -52,9 +52,9 @@ function roundBurners() {
 async function burnTravelFuel({ inPlay, elapsed }) {
 	if (!(elapsed > 0)) return;
 	const byRound = roundBurners();
-	const moving = inPlay({ type: "vehicle" }).filter((vehicle) => vehicle.system.moving && vehicle.system.mph > 0 && vehicle.system.fuelHours > 0 && !byRound(vehicle));
+	const moving = inPlay({ type: "vehicle" }).filter((vehicle) => vehicle.system.moving && vehicle.system.currentMph > 0 && vehicle.system.fuelHours > 0 && !byRound(vehicle));
 	if (!moving.length) return;
-	await burnFuel(moving, (vehicle) => travelFuelMinutes({ seconds: elapsed, speed: vehicle.system.mph, cruise: speedsOf(vehicle).cruise }));
+	await burnFuel(moving, (vehicle) => travelFuelMinutes({ seconds: elapsed, speed: vehicle.system.currentMph, cruise: speedsOf(vehicle).cruise }));
 }
 
 /**
@@ -79,7 +79,7 @@ export async function travelVehicle(vehicle) {
 		fields: [
 			{ name: "hours", label: t("spycraft.vehicle.travel.hours"), value: 1, min: 0 },
 			{ name: "minutes", label: t("spycraft.vehicle.travel.minutes"), value: 0, min: 0 },
-			{ name: "mph", label: t("spycraft.vehicle.travel.mph"), value: system.moving && system.mph > 0 ? system.mph : cruise ?? top, min: 1 }
+			{ name: "mph", label: t("spycraft.vehicle.travel.mph"), value: system.moving && system.currentMph > 0 ? system.currentMph : cruise ?? top, min: 1 }
 		],
 		ok: t("spycraft.vehicle.travel.ok")
 	});

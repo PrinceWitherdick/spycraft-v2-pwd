@@ -12,7 +12,7 @@ import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./setti
  */
 export class ClassicAgentSheet extends SettingsTabMixin(AgentSheet) {
 	static DEFAULT_OPTIONS = {
-		classes: ["spycraft-agent-classic"]
+		classes: ["spycraft-classic", "spycraft-agent-classic"]
 	};
 
 	static PARTS = {

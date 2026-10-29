@@ -25,6 +25,25 @@ export const GEAR_COLUMNS = {
 	vehicle: ["size", "occupancy", "accelerationTurning", "mph", "defenseSave", { key: "upgrades", number: true }, "cargo", "rangeFuel", "qualities"]
 };
 
+/**
+ * The record sheet's Vehicle box heads (p502): the row that runs to the vehicle's speed, then the band over the rest.
+ * Each column's short head, and its full name for the tooltip where the head is shortened. The agent sheets' vehicle
+ * boxes and list and the Classic vehicle sheet's Record use them.
+ */
+export const VEHICLE_RECORD_HEADS = Object.freeze({
+	head: Object.freeze([
+		{ key: "size", short: "spycraft.gearColumns.size" },
+		{ key: "occupancy", short: "spycraft.agent.record.occupancy", long: "spycraft.gearColumns.occupancy" },
+		{ key: "accelerationTurning", short: "spycraft.agent.record.accelerationTurning", long: "spycraft.gearColumns.accelerationTurning" },
+		{ key: "mph", short: "spycraft.gearColumns.mph" }
+	]),
+	band: Object.freeze([
+		{ key: "defenseSave", short: "spycraft.agent.record.defenseSave", long: "spycraft.gearColumns.defenseSave" },
+		{ key: "cargo", short: "spycraft.gearColumns.cargo" },
+		{ key: "rangeFuel", short: "spycraft.agent.record.rangeFuel", long: "spycraft.gearColumns.rangeFuel" }
+	])
+});
+
 /** An upgrade's columns depend on what it's for (Tables 4.14, 4.28, 4.60–4.61). */
 export const UPGRADE_COLUMNS = {
 	weapon: [{ key: "cost", number: true }, "availableFor", "location", "time", "damage", "errorThreat", "sizeHands", "qualities"],

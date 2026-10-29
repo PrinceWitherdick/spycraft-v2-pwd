@@ -4737,6 +4737,48 @@
         "dramatic": "{name} died in a dramatic scene and can't cheat fate.",
         "note": "The GC spends {cost} dice: {name} cheats fate and escapes.",
         "returning": "{name} cheated fate this mission and shouldn't return until the next."
+      },
+      "classicTabs": {
+        "record": "Record",
+        "combat": "Combat",
+        "build": "Stat block",
+        "disposition": "Disposition",
+        "notes": "Notes"
+      },
+      "editMode": "Edit mode: change the name, picture, category, grades, attributes, qualities, skills, equipment and who the NPC is",
+      "motivation": "Motivation",
+      "appearance": "Appearance",
+      "yes": "Yes",
+      "missionLevel": "The mission's ({level})",
+      "record": {
+        "title": "NPC/Animal Record Sheet",
+        "name": "NPC/Group/Animal Name",
+        "xpReward": "XP Reward",
+        "standard": "Standard NPC",
+        "special": "Special NPC",
+        "animal": "Animal",
+        "ticked": "Ticked",
+        "unticked": "Not ticked",
+        "motivation": "Motivation",
+        "appearance": "Appearance",
+        "statistics": "Statistics",
+        "initiative": "Initiative",
+        "defense": "Defense",
+        "damageSave": "Damage Save Bonus",
+        "competence": "Competence",
+        "attack": "Attack",
+        "resilience": "Resilience",
+        "vitality": "Vitality/Wound Points",
+        "noGrade": "This kind of NPC doesn't have this grade",
+        "skills": "Skills",
+        "otherSkill": "Roll",
+        "otherSkillHint": "Roll the skill picked beside this button, for one the list doesn't name",
+        "wealth": "Wealth",
+        "qualities": "Qualities",
+        "onBuild": "Edit on the Stat block tab",
+        "gear": "Gear",
+        "gearOnBuild": "Add weapons, gear and equipment on the Stat block tab",
+        "equipmentLine": "{kind} to pick: {counts}"
       }
     },
     "save": {
@@ -5018,6 +5060,14 @@
         "radar": "radar",
         "sonar": "sonar",
         "thermal": "thermal"
+      },
+      "classicTabs": {
+        "record": "Record",
+        "notes": "Notes"
+      },
+      "editMode": "Edit mode: change the name, picture, type, the vehicle's statistics and its upgrades",
+      "record": {
+        "driver": "Driver"
       }
     },
     "vehicleDamage": {
@@ -6992,6 +7042,7 @@
       "none": "None",
       "noTarget": "No organization",
       "noParent": "None: it answers to no one",
+      "editMode": "Edit mode: change the name, concept, picture, Ratings, goals, history, Image, Sites and Tools",
       "membership": "Organization",
       "membershipHint": "The organization this character belongs to (p391). A character belongs to one at a time.",
       "organization": "Organization",
@@ -7008,6 +7059,25 @@
         "assets": "Assets",
         "members": "Members",
         "notes": "Notes"
+      },
+      "classicTabs": {
+        "worksheet": "Worksheet",
+        "members": "Members",
+        "notes": "Notes"
+      },
+      "worksheet": {
+        "title": "Organization Record Worksheet",
+        "name": "Organization name",
+        "concept": "Organization concept",
+        "supportedActivity": "Supported activity",
+        "supportedSkillCheck": "Supported skill check",
+        "supportedRequestCheck": "Supported request check",
+        "awareness": "Awareness",
+        "awarenessHint": "Canvass Area: {canvass}. Research: {research}.",
+        "notes": "Notes",
+        "subsidiaries": "Subsidiaries",
+        "rating": "Rating",
+        "ratingName": "{rating} Rating"
       },
       "ratings": {
         "goals": "Goals",

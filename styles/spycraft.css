@@ -15,6 +15,17 @@
 	/* The sides of a Dramatic Conflict, in its window and on the Strategy sheet's card. */
 	--spycraft-predator: var(--spycraft-selected);
 	--spycraft-prey: #2f6e9e;
+	/* The tile behind Foundry's white core icons, so they show on paper in either theme. */
+	--spycraft-icon-tile: #231f1a;
+	/* A drop shadow, like the tab rail's and the edit switch's. */
+	--spycraft-shadow: rgb(0 0 0 / 45%);
+	--spycraft-shadow-strong: #000;
+	/* The title bar's edit switch: grey when locked, green when editing, with a white thumb whose lock turns gold. */
+	--spycraft-toggle-off: #555;
+	--spycraft-toggle-on: #3ba55d;
+	--spycraft-toggle-thumb: white;
+	--spycraft-toggle-glyph: #777;
+	--spycraft-toggle-glyph-on: #c9a227;
 }
 
 body.theme-dark .spycraft.application:not(.theme-light),

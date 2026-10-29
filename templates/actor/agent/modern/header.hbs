@@ -32,11 +32,5 @@
 		</button>
 	</p>
 	{{/if}}
-	{{#if header.warnings.length}}
-	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.agent.warnings'}}">
-		{{#each header.warnings}}
-		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
-		{{/each}}
-	</ul>
-	{{/if}}
+	{{> spycraft-warnings label="spycraft.agent.warnings"}}
 </div>

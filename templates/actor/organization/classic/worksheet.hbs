@@ -1,0 +1,305 @@
+{{!-- The Classic sheet's Worksheet: the book's Organization Record Worksheet (p496), box for box. The worksheet has no
+      Ratings, so each box's Rating sits at its banner's right end, and the totals go under the name and concept.
+      Locked, each entry reads as text on its rule; a Site's Operational box stays live, since that changes in play.
+      Each box is ruled out to its Rating, as the paper form is to its lines. --}}
+<section class="tab spycraft-tab spycraft-classic-page {{tabs.worksheet.cssClass}}" data-tab="worksheet" data-group="primary">
+	<section class="spycraft-panel spycraft-worksheet__identity">
+		<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.organization.worksheet.title"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr>
+					<th scope="row">{{localize "spycraft.organization.worksheet.name"}}</th>
+					<td>
+						{{#if editMode}}
+						<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.organization.worksheet.name'}}" autocomplete="off">
+						{{else}}
+						<span class="spycraft-worksheet__name">{{actor.name}}</span>
+						{{/if}}
+					</td>
+					<td class="spycraft-worksheet__portrait" rowspan="2">
+						<img src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row">{{localize "spycraft.organization.worksheet.concept"}}</th>
+					<td>
+						{{#if editMode}}
+						<input type="text" name="system.concept" value="{{system.concept}}" aria-label="{{localize 'spycraft.organization.worksheet.concept'}}" autocomplete="off">
+						{{else}}
+						{{system.concept}}
+						{{/if}}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<div class="spycraft-pairs">
+			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.totalHint'}}">
+				<span class="spycraft-chip">{{localize "spycraft.organization.total"}}</span><span class="spycraft-box">{{system.total}}</span>
+			</span>
+			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.marketValueHint'}}">
+				<span class="spycraft-chip">{{localize "spycraft.organization.marketValue"}}</span><span class="spycraft-box spycraft-box--wide">{{header.marketValue}}</span>
+			</span>
+			<span class="spycraft-worksheet__pool" data-tooltip="{{localize 'spycraft.organization.poolHint'}}">{{header.pool}}</span>
+		</div>
+		{{> spycraft-org-rating-actions}}
+		{{> spycraft-warnings label="spycraft.agent.warnings"}}
+	</section>
+
+	{{!-- Goals (p391): up to the Rating, each supporting one kind of event or check. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			<span data-tooltip="{{goalsLine}}">{{localize "spycraft.organization.goalsHeading"}}</span>
+			{{> spycraft-worksheet-rating key="goals"}}
+		</h2>
+		<table class="spycraft-table spycraft-worksheet__table">
+			<colgroup><col class="spycraft-worksheet__col-name"><col class="spycraft-worksheet__col-supports"><col></colgroup>
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.organization.goal"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.supportedActivity"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.notes"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each goals}}
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.goalsInactive}}"{{/if}}>
+					{{#if @root.editMode}}
+					<td><select name="system.goals.{{index}}.key" aria-label="{{localize 'spycraft.organization.goal'}}">{{selectOptions @root.goalOptions selected=key}}</select></td>
+					<td>{{activity}}</td>
+					<td>
+						<div class="spycraft-worksheet__cell">
+							<input type="text" name="system.goals.{{index}}.means" value="{{means}}" aria-label="{{localize 'spycraft.organization.means'}}" autocomplete="off">
+							{{> spycraft-org-delete-entry list="goals"}}
+						</div>
+					</td>
+					{{else}}
+					<td>{{label}}</td>
+					<td>{{activity}}</td>
+					<td>{{means}}</td>
+					{{/if}}
+				</tr>
+				{{/each}}
+				{{#each goalBlanks}}<tr class="spycraft-worksheet__blank"><td></td><td></td><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		{{#if editMode}}
+		<button type="button" class="spycraft-add-row" data-action="addEntry" data-list="goals"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.organization.addGoal"}}</button>
+		{{/if}}
+	</section>
+
+	{{!-- History (p392–393): turning points up to the Rating, each boosting one check. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			<span data-tooltip="{{localize 'spycraft.organization.historyHint'}}">{{localize "spycraft.organization.historyHeading"}}</span>
+			{{> spycraft-worksheet-rating key="history"}}
+		</h2>
+		<table class="spycraft-table spycraft-worksheet__table">
+			<colgroup><col class="spycraft-worksheet__col-name"><col class="spycraft-worksheet__col-supports"><col></colgroup>
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.organization.turningPoint"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.supportedSkillCheck"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.notes"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each turningPoints}}
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.historyInactive}}"{{/if}}>
+					{{#if @root.editMode}}
+					<td><select name="system.turningPoints.{{index}}.key" aria-label="{{localize 'spycraft.organization.turningPoint'}}">{{selectOptions @root.turningPointOptions selected=key}}</select></td>
+					<td>
+						{{#if triumphant}}
+						<select name="system.turningPoints.{{index}}.check" aria-label="{{localize 'spycraft.organization.worksheet.supportedSkillCheck'}}">{{selectOptions @root.checkOptions selected=check}}</select>
+						{{else}}{{supports}}{{/if}}
+					</td>
+					<td>
+						<div class="spycraft-worksheet__cell">
+							<input type="text" name="system.turningPoints.{{index}}.details" value="{{details}}" aria-label="{{localize 'spycraft.organization.details'}}" autocomplete="off">
+							{{> spycraft-org-delete-entry list="turningPoints"}}
+						</div>
+					</td>
+					{{else}}
+					<td>{{label}}</td>
+					<td>{{supports}}</td>
+					<td>{{details}}</td>
+					{{/if}}
+				</tr>
+				{{/each}}
+				{{#each historyBlanks}}<tr class="spycraft-worksheet__blank"><td></td><td></td><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		{{#if editMode}}
+		<button type="button" class="spycraft-add-row" data-action="addEntry" data-list="turningPoints"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.organization.addTurningPoint"}}</button>
+		{{/if}}
+	</section>
+
+	{{!-- Image (p394–395): how well the public knows each facet. The Canvass Area and Research modifiers are in each
+	      Awareness cell's tooltip, and the bonus picks follow. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			<span data-tooltip="{{imageLine}}">{{localize "spycraft.organization.imageHeading"}}</span>
+			{{> spycraft-worksheet-rating key="image"}}
+		</h2>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__image">
+			<colgroup><col class="spycraft-worksheet__col-label"><col class="spycraft-worksheet__col-awareness"><col></colgroup>
+			<thead>
+				<tr>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.organization.facet"}}</span></th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.awareness"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.notes"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each facets}}
+				<tr>
+					<th scope="row">{{label}}</th>
+					<td data-tooltip="{{effects}}">
+						{{#if @root.editMode}}
+						<select name="system.image.{{key}}" aria-label="{{label}}">{{selectOptions @root.levelOptions selected=level}}</select>
+						{{else}}
+						{{levelLabel}}
+						{{/if}}
+					</td>
+					<td>
+						{{#if @root.editMode}}
+						<input type="text" name="system.imageNotes.{{key}}" value="{{note}}" aria-label="{{localize 'spycraft.organization.worksheet.notes'}}" autocomplete="off">
+						{{else}}
+						{{note}}
+						{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__picks" data-tooltip="{{localize 'spycraft.organization.picksHint'}}">
+			<colgroup><col class="spycraft-worksheet__col-label"><col><col></colgroup>
+			<thead>
+				<tr>
+					<th scope="col"><span class="sr-only">{{localize "spycraft.organization.picksCaption"}}</span></th>
+					<th scope="col">{{localize "spycraft.organization.coverIdentity"}}</th>
+					<th scope="col">{{localize "spycraft.organization.legalImmunity"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each picks}}
+				<tr><th scope="row">{{label}}</th><td>{{coverIdentity}}</td><td>{{legalImmunity}}</td></tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+
+	{{!-- Sites (p395–396): up to the Rating. The box before each Site says whether it operates. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			<span data-tooltip="{{localize 'spycraft.organization.sitesHint'}}">{{localize "spycraft.organization.sitesHeading"}}</span>
+			{{> spycraft-worksheet-rating key="sites"}}
+		</h2>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__sites">
+			<colgroup><col class="spycraft-worksheet__col-name"><col class="spycraft-worksheet__col-supports"><col></colgroup>
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.organization.site"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.supportedRequestCheck"}}</th>
+					<th scope="col">{{localize "spycraft.organization.worksheet.notes"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each sites}}
+				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.sitesInactive}}"{{/if}}>
+					<td>
+						<div class="spycraft-worksheet__cell">
+							<input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}" data-tooltip="{{localize 'spycraft.organization.operational'}}">
+							{{#if @root.editMode}}
+							<select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select>
+							{{else}}
+							<span>{{label}}</span>
+							{{/if}}
+						</div>
+					</td>
+					<td>{{request}} <span class="spycraft-muted">({{categories}})</span></td>
+					<td>
+						{{#if @root.editMode}}
+						<div class="spycraft-worksheet__cell">
+							<input type="text" name="system.sites.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.organization.siteName'}}" placeholder="{{localize 'spycraft.organization.siteName'}}" autocomplete="off">
+							{{> spycraft-org-delete-entry list="sites"}}
+						</div>
+						{{else}}
+						{{name}}
+						{{/if}}
+					</td>
+				</tr>
+				{{/each}}
+				{{#each siteBlanks}}<tr class="spycraft-worksheet__blank"><td></td><td></td><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		{{#if editMode}}
+		<button type="button" class="spycraft-add-row" data-action="addEntry" data-list="sites"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.organization.addSite"}}</button>
+		{{/if}}
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
+					<th scope="row">{{localize "spycraft.organization.headquarters"}}</th>
+					<td>
+						{{#if editMode}}
+						<input type="text" name="system.headquarters" value="{{system.headquarters}}" aria-label="{{localize 'spycraft.organization.headquarters'}}" autocomplete="off">
+						{{else}}
+						{{system.headquarters}}
+						{{/if}}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</section>
+
+	{{!-- Tools (p396): the highest Caliber members may have in each gear category. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			<span data-tooltip="{{localize 'spycraft.organization.toolsHint'}}">{{localize "spycraft.organization.toolsHeading"}}</span>
+			<span class="spycraft-muted">{{toolsLine}}</span>
+			{{> spycraft-worksheet-rating key="tools"}}
+		</h2>
+		<div class="spycraft-worksheet__tools">
+			{{#each tools}}
+			{{#if @root.editMode}}
+			<label class="spycraft-pair">
+				<span class="spycraft-chip">{{label}}</span><span class="spycraft-box"><select name="system.tools.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions options selected=value}}</select></span>
+			</label>
+			{{else}}
+			<span class="spycraft-pair">
+				<span class="spycraft-chip">{{label}}</span><span class="spycraft-box">{{numeral}}</span>
+			</span>
+			{{/if}}
+			{{/each}}
+		</div>
+		{{> spycraft-org-tools-locked}}
+	</section>
+
+	{{!-- Subsidiaries (p152, p396), and the organization this one answers to. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.organization.worksheet.subsidiaries"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__lines">
+			<tbody>
+				{{#each subsidiaries}}
+				<tr><td><a data-action="openActor" data-actor-id="{{id}}">{{name}}</a></td></tr>
+				{{/each}}
+				{{#each subsidiaryBlanks}}<tr class="spycraft-worksheet__blank"><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
+					<th scope="row">{{localize "spycraft.organization.parent"}}</th>
+					<td>
+						{{#if editMode}}
+						<select name="system.parent" aria-label="{{localize 'spycraft.organization.parent'}}">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
+						{{else if parent}}
+						<a data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</a>
+						{{else}}
+						{{localize "spycraft.organization.noParent"}}
+						{{/if}}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</section>
+</section>

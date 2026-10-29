@@ -1,0 +1,252 @@
+# The Classic sheets' style guide
+
+Every Classic sheet uses the same look, taken from the Classic agent sheet:
+- the agent sheet itself, and its Gear Picks window;
+- the NPC, organization and vehicle worksheets.
+
+The look follows the book's printed record sheets (p495, p496, p501–502), drawn in our own type and shapes:
+- solid ink banners over bordered panels;
+- ink label chips butted to boxed numbers;
+- small uppercase captions;
+- square ink ticks;
+- ruled rows.
+
+This guide names the pieces and the rules for using them. Use it when adding a Classic sheet, or a panel to one.
+
+`tests/classic-style.test.js` holds the line:
+- every token is set in one place;
+- every piece is drawn in one place;
+- no stylesheet names a raw colour;
+- this guide names every token and piece.
+
+## Where the styles live
+
+| File | What it holds |
+|---|---|
+| `styles/classic.css` | The tokens, and every shared piece below. Loaded straight after `spycraft.css`, so the files after it can adjust a piece in context. |
+| `styles/agent-sheet.css`, `agent-sheet-sections.css`, `classic-sheet.css` | The agent sheet's own layout: the record grid, the attribute table, the weapon and armor boxes, the skills, Wealth and contacts. |
+| `styles/classic-worksheet.css` | The worksheets' own layout: their identity panels, ruled tables, label tables, column widths, and each sheet's section. |
+
+Every Classic window carries the class `spycraft-classic`, beside its family's class:
+- `spycraft-agent-classic` for the agent sheet and Gear Picks;
+- `spycraft-worksheet-sheet` for the worksheets, plus each sheet's own class (`spycraft-npc-classic` and the like).
+
+Shared pieces are scoped to `.spycraft-classic`. A family's layout is scoped to its family's class.
+
+## Principles
+
+- **Ink is the theme's text colour,** and paper is the window's background. The dark theme then inverts the whole sheet without any rule of its own.
+  - Never write a colour. Use a token, or a theme variable with a fallback: `var(--color-text-primary, #191813)`.
+- **Sizes come from the printed sheet.** The agent's record measures its boxes against the book's: 18pt there, 2.1rem here.
+  - Signika's capitals are about 0.67em tall. So capitals *h* pt tall on the sheet take a font size of *h* × 2.1 / 18 / 0.67 rem (see `agent-sheet.css`, at the record).
+  - Cite the page in the rule's comment.
+- **Words sit on the middle of their capitals,** not on their line box. A chip, box or banner trims its text with `text-box: trim-both cap alphabetic`, inside `@supports`.
+  - The trim only reaches block containers, so a trimmed piece is `display: block` or `inline-block`, never flex or grid. `align-content: center` then centres the trimmed line.
+  - A trimmed piece sets its height with `height` or `min-height`, never with `line-height`. The trim throws the line's leading away.
+- **Pieces are styled once, in `classic.css`.** A sheet may adjust a piece in context: a size the book gives, a width its column needs, a margin. It doesn't draw the piece again from scratch.
+- **Text is in our own words.** See `docs/LEGAL.md`.
+
+## Tokens
+
+All are set on the window in `classic.css`.
+- The first group is on `.spycraft-agent, .spycraft-builder, .spycraft-classic`, since the builder and the Modern agent sheet draw ticks and add bars too.
+- The rest are on `.spycraft-classic`.
+
+| Token | Value | Use |
+|---|---|---|
+| `--spycraft-ink` | `var(--color-text-primary)` | Banners, chips, borders, rules, ticks. |
+| `--spycraft-on-ink` | `var(--background)` | Words on ink. |
+| `--spycraft-tint` | ink at 6% | A hover, a zebra stripe, a focused field. |
+| `--spycraft-tint-strong` | ink at 15% | A stronger wash, like the load carried now. |
+| `--spycraft-box-fill` | the paper, a little lighter | A box's fill. |
+| `--spycraft-box-height` | 1.9rem | A chip's and a box's height. |
+| `--spycraft-row-height` | 1.7rem | A ruled worksheet row. |
+| `--spycraft-rule-width` | 1.5px | A panel's, box's or tick's border. |
+| `--spycraft-record-line` | 2px | The agent's weapon and armor boxes' rules (p501). |
+| `--spycraft-radius` | 4px | Panels and boxes. |
+| `--spycraft-chip-radius` | 3px | Chips, boxes in banners. |
+| `--spycraft-temp-band` | `#939598` | The grey band behind the temporary attribute boxes (p501). |
+| `--spycraft-panel-gap` | 0.9rem | Between stacked panels. |
+
+`spycraft.css` holds the tokens every sheet shares:
+- `--spycraft-rule`, `--spycraft-faint`, `--spycraft-bad`, `--spycraft-paper`, and so on;
+- the edit switch's colours (`--spycraft-toggle-*`);
+- `--spycraft-shadow` and `--spycraft-shadow-strong`;
+- `--spycraft-icon-tile`, the tile behind core's white icons.
+
+A sheet may set a token again only for a reason the test lists:
+- The agent's record sets `--spycraft-box-height` to 2.1rem, so a total like +23 fits.
+- Chat cards (`rolls.css`) set their own fixed `--spycraft-ink` and `--spycraft-on-ink`. They aren't sheets.
+
+`--spycraft-panel-inset` is a panel's own setting, not a token. It's 0.5rem, and 0 on bare, open and worksheet box panels.
+
+## Type
+
+All lettering is the body font (Signika), never Foundry's serif heading face. Chips, banners and heads are uppercase.
+
+| What | Size | Weight | Letter spacing |
+|---|---|---|---|
+| Banner | 1rem; `--medium` 1.1rem; `--large` 1.5rem | 800 | 0.08em |
+| Chip | 0.85rem; `--compact` 0.6rem | 800 | 0.05em |
+| Box | 0.95rem; `--total` 1.1rem | bold | — |
+| Ink column head | 0.65rem | bold | 0.04em |
+| Tick label | 0.7rem | bold | 0.04em |
+| Add bar | 0.73rem | normal | 0.04em |
+| Caption under or over a box | 0.6rem, at 0.8 opacity | normal | 0.04em |
+
+The agent's record sets its own sizes from the book: chips at 1.1rem, captions at 0.575rem and heads at 0.61rem. Those live in `agent-sheet.css`.
+
+## Pieces
+
+### Panel and banner
+
+```html
+<section class="spycraft-panel">
+	<h2 class="spycraft-heading">Feat Abilities <span class="spycraft-muted">2 of 4</span>
+		<a class="spycraft-icon spycraft-edit-only" data-action="createItem"><i class="fa-solid fa-plus" inert></i></a></h2>
+	…
+</section>
+```
+
+- `.spycraft-panel`: a 1.5px ink border at the 4px radius, with a 0.5rem inset.
+- The banner, `.spycraft-panel > .spycraft-heading`:
+  - a solid ink block reaching across the inset, with paper capitals centred on their capitals;
+  - a count (`.spycraft-muted`) sits just right of the title without moving it;
+  - a trailing `.spycraft-icon` is pinned to the right end.
+- Variants:
+  - `.spycraft-heading--medium` and `.spycraft-heading--large` for bigger banners, and for a worksheet's title bar.
+  - `.spycraft-panel--bare`: no border or banner, like the record's unboxed lines.
+  - `.spycraft-panel--open`: the banner without the box around it, so the content runs to the banner's edges.
+  - `.spycraft-panel--flush`: the first line sits 1px under the banner.
+- On the worksheets, `.spycraft-worksheet__box-panel` runs the banner and rows out to the border with nothing between, as the book's boxes do.
+
+### A box in a banner
+
+```html
+<span class="spycraft-heading__box"><small>Rating</small><span>7</span></span>
+```
+
+`.spycraft-heading__box` is a paper box at the banner's right end, halfway down: Max Ranks, an organization's Rating, an NPC's Wealth grade.
+- It is 1.2rem tall whether it shows a figure or a field.
+- A worksheet banner holding one gets 6.5rem of room either side, so the title stays clear of it.
+
+### Chip, box and pair
+
+```html
+<span class="spycraft-pair">
+	<span class="spycraft-chip">Vitality</span>
+	<span class="spycraft-box spycraft-box--input"><input type="number" …></span>
+	<span class="spycraft-box">/ 12</span>
+</span>
+```
+
+**`.spycraft-chip`** is an ink label:
+- an `inline-block`, at least the box height;
+- its words trimmed to their capitals and centred both ways;
+- a one-line label stays on one line.
+
+A chip that rolls is a `<button class="spycraft-chip">`. It shows a pointer, and fades to 0.85 on hover.
+
+`.spycraft-chip--compact` is for a long label in a narrow column, like the NPC's statistics: 0.6rem capitals that wrap.
+
+**`.spycraft-box`** is a boxed number:
+- a 1.5px ink border, the 4px radius, the box fill;
+- the box height, at least 2.4rem wide;
+- bold figures trimmed to their capitals.
+
+Box variants:
+- `.spycraft-box--total`: a 2px border and 1.1rem figures.
+- `.spycraft-box--temp`: a dashed border.
+- `.spycraft-box--wide`: at least 7rem wide.
+- `.spycraft-box--input`: a typed number fills the box. A `<select>` in a box fills it the same way.
+- On the agent's record, boxes are squares (`.spycraft-record .spycraft-box`), and attribute scores are `.spycraft-box--score`.
+
+**`.spycraft-pair`** butts a chip to its boxes as one piece:
+- the corners where they meet are squared;
+- a second box shares the first one's rule.
+
+`.spycraft-pairs` lays pairs in a wrapping row.
+
+The agent's record joins chips and boxes the same way inside its own rows (`.spycraft-sum`, `.spycraft-health` and the attribute table), with captions over the boxes (`.spycraft-cell`).
+
+### Ticks
+
+```html
+<span class="spycraft-tick spycraft-tick--on"></span>
+<label class="spycraft-tick-label"><input type="checkbox" name="system.moving"> <span>Moving</span></label>
+```
+
+**`.spycraft-tick`** is a square ink tick: 0.7rem, with a 1.5px border. `.spycraft-tick--on` fills it.
+
+Checkboxes in Classic tables are drawn as the same square, in place of Foundry's glyph:
+- the agent's tick tables and focus boxes;
+- worksheet tables;
+- `.spycraft-tick-label`.
+
+**`.spycraft-tick-label`** is a tick and its label in a row. The box sits on the middle of the label's capitals.
+
+### Add bar
+
+```html
+<button type="button" class="spycraft-add-row" data-action="addEntry"><i class="fa-solid fa-plus" inert></i> Add a goal</button>
+```
+
+`.spycraft-add-row` is a quiet dashed bar under a list. It adds a row to the list.
+- Its hover is the tint.
+- It may be an `<a>` when it switches tabs.
+- Under a worksheet box's rows it is inset from the border.
+
+### Ink column heads and ruled tables
+
+- **Ink column heads.** Heads over the agent's grid tables (`.spycraft-grid-table`), a worksheet's ruled table (`.spycraft-worksheet__table`) and the Members list are ink, with paper capitals at 0.65rem.
+  - On a worksheet they run on from the banner as one black block, and trim to their capitals.
+- **Ruled rows.**
+  - A worksheet row is `--spycraft-row-height` tall, ruled in 1px ink.
+  - The panel's border stands for the outer rules.
+  - Blank rows (`.spycraft-worksheet__blank`) fill a box out to its Rating.
+- **Label tables.** `.spycraft-worksheet__labels` puts an ink label cell beside an underlined line: name, concept, headquarters.
+- **Fields.** A field on a rule, or in a box, has no box, fill or shadow of its own. It takes the tint on hover and focus, and number fields drop their spin buttons.
+
+### Warnings
+
+`.spycraft-warnings` is a list with a red rule down its left and the faint fill, each line led by a warning icon.
+
+## Layout
+
+- Panels stack with `--spycraft-panel-gap` between them.
+- The agent's record lays out as a named grid. It drops its third column below 60rem (`@container`).
+- Window widths:
+
+  | Sheet | Width |
+  |---|---|
+  | Agent | 1240px |
+  | NPC and organization | 760px |
+  | Vehicle | 640px |
+
+- The worksheets' boxes keep their full height and the tab scrolls, so a short window never clips a box's rows.
+- Rows laid out across use `gap`, never margins. Zero any framework margin under list entries.
+
+## Edit mode
+
+Both families take the title bar's edit switch (`addEditToggle`, `actor-sheets.js`). It sets `spycraft-editing` on the window.
+
+- **The agent sheet** hides edit-only controls with CSS:
+  - controls are marked `.spycraft-edit-only`;
+  - its fields stay live in play.
+- **The worksheets** re-render through `EditModeMixin` (`module/sheets/edit-mode.js`):
+  - templates branch on `editMode`, showing fields when unlocked and text when locked;
+  - only what changes in play stays live when locked.
+
+A new worksheet uses `EditModeMixin`.
+
+## Checklist for a new Classic sheet
+
+1. Give the window `spycraft-classic`, its family's class and its own class.
+2. Build it from the pieces above. Add a piece to `classic.css`, and to this guide, only when no existing one fits.
+3. Put the sheet's layout in its family's file, under its own class. Adjust pieces only in context: sizes, widths, margins.
+4. Use tokens for colours, borders, radii and heights.
+5. Run `npm test` and `npm run lint`.
+6. Run the `text-centring` audit at 1×, 1.25× and 1.5× on the new markup.
+   - No chip, box, banner, tick or add bar may sit more than 1px off its middle.
+   - No icon row may be more than 1.5px off.
+7. Run the sheet's smoke batch. The worksheets' smoke tests check chips and boxes stand level (`expectPairsLevel`, `tests/foundry/helpers.js`).

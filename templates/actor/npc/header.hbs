@@ -1,8 +1,12 @@
 <div class="spycraft-agent-top">
 	<header class="spycraft-header">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
 		<div class="spycraft-header__text">
+			{{#if editMode}}
 			<input class="spycraft-header__name" type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+			{{else}}
+			<h1 class="spycraft-header__name">{{actor.name}}</h1>
+			{{/if}}
 			<p class="spycraft-header__type">
 				{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span>
 			</p>
@@ -26,11 +30,5 @@
 			{{/if}}
 		</div>
 	</header>
-	{{#if header.warnings.length}}
-	<ul class="spycraft-warnings" aria-label="{{localize 'spycraft.npc.warnings.title'}}">
-		{{#each header.warnings}}
-		<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
-		{{/each}}
-	</ul>
-	{{/if}}
+	{{> spycraft-warnings label="spycraft.npc.warnings.title"}}
 </div>

@@ -14,13 +14,18 @@ import { checkDroneLink, droneLinkLines, droneLinkNow } from "../actions/drone-l
 import { travelVehicle } from "../actions/vehicle-travel.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes } from "./actor-sheets.js";
+import { EditModeMixin } from "./edit-mode.js";
 import { GEAR_COLUMNS } from "./gear-columns.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
+/** The pick table's columns a vehicle types in, and its Complexity, which a Hotwire check reads (p159). */
+const COLUMNS = Object.freeze([...GEAR_COLUMNS.vehicle, "complexity"]
+	.map((column) => (typeof column === "string" ? { key: column, number: false } : column)));
+
 /**
- * A vehicle on the map (p289): the pick table's columns, the actor driving
+ * The Modern vehicle sheet. A vehicle on the map (p289): the pick table's columns, the actor driving
  * it and those aboard (drop them on the sheet to get them in), its cargo, its
  * speed and fuel, the Damage saves it has failed, and what vehicle damage
  * results have done to it (p292–293). Those aboard get out or bail out from
@@ -29,8 +34,10 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * and weather do to it (Tables 4.75–4.76). Vehicle upgrades and gadget
  * Mechanisms dropped on it change its numbers (module/rules/vehicle-upgrades.js),
  * and its boost, jamming gear and VTOL trim are worked from here (p283, p294–299).
+ * Locked, its build reads as text; the title bar's edit switch shows the fields. What changes in play stays live. The
+ * Classic sheet (ClassicVehicleSheet.js) lays the same context out in the record sheet's boxes.
  */
-export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-vehicle"],
 		position: { width: 560, height: 640 },
@@ -63,6 +70,18 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		sheet: { template: templatePath("actor/vehicle-sheet.hbs"), scrollable: [""] }
 	};
 
+	static EDIT_MODE_HINT = "spycraft.vehicle.editMode";
+
+	/**
+	 * A new, empty vehicle opens unlocked: none of its columns typed, and nothing installed.
+	 * @override
+	 */
+	_startsUnlocked() {
+		const source = this.actor.system._source;
+		return COLUMNS.every(({ key }) => [undefined, null, "", 0].includes(source[key]))
+			&& !this.actor.items.some((item) => item.type === "upgrade" || item.type === "mechanism");
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
@@ -76,11 +95,9 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			actor,
 			system,
 			typeOptions: Object.fromEntries(VEHICLE_TYPES.map((type) => [type, `spycraft.vehicleTypes.${type}`])),
-			// The pick table's columns, and its Complexity, which a Hotwire check reads (p159).
-			columns: [...GEAR_COLUMNS.vehicle, "complexity"].map((column) => {
-				const key = typeof column === "string" ? column : column.key;
-				return { key, label: t(`spycraft.gearColumns.${key}`), value: system[key], number: typeof column !== "string" && column.number };
-			}),
+			typeLabel: t(`spycraft.vehicleTypes.${system.vehicleType}`),
+			// As typed, from the source data rather than what the model derives from it.
+			columns: COLUMNS.map(({ key, number }) => ({ key, label: t(`spycraft.gearColumns.${key}`), value: system._source[key], number: Boolean(number) })),
 			driver: driver?.name ?? "",
 			// Everyone else aboard (p291).
 			occupants: system.occupants.map((uuid) => ({ uuid, name: fromUuidSync(uuid)?.name ?? t("spycraft.vehicle.gone") })),
@@ -99,7 +116,7 @@ export class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			countermeasures: hasQuality(system.qualityList, "CHF") ? { active: launchedThisRound(actor) } : null,
 			// Getting in or out, speed and fuel (p291–293, p227).
 			entryHint: t("spycraft.vehicle.entryHint", { feet: entryFeet(system.vehicleType, system.qualityList ?? []) }),
-			speedNow: t("spycraft.vehicle.speedNow", { mph: system.mph, cruise: speeds.cruise ?? "—", top: speeds.top ?? "—" }),
+			speedNow: t("spycraft.vehicle.speedNow", { mph: system.currentMph, cruise: speeds.cruise ?? "—", top: speeds.top ?? "—" }),
 			fuelNow: system.fuelHours == null ? "" : t("spycraft.vehicle.fuelNow", {
 				hours: fuelShown(system.fuelHours), minutes: fuelShown(system.fuelUsed)
 			}),

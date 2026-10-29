@@ -1,3 +1,5 @@
+{{!-- How the NPC feels about each character (p459), and who it is. The disposition selects and the GC's buttons stay
+      live; locked, the rest reads as text. The Classic sheet's Record has the motivation and appearance. --}}
 <section class="tab spycraft-tab {{tabs.disposition.cssClass}}" data-tab="disposition" data-group="primary">
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.disposition.title"}}</h2>
@@ -56,6 +58,17 @@
 		{{#if @root.isGM}}
 		<button type="button" data-action="question" data-tooltip="{{localize 'spycraft.snitch.buttonHint'}}"><i class="fa-solid fa-comment-dots" inert></i> {{localize "spycraft.snitch.button"}}</button>
 		{{/if}}
+		{{#if editMode}}
+		{{#unless classic}}
+		<label class="spycraft-disposition__interests">
+			{{localize "spycraft.npc.motivation"}}
+			<input type="text" name="system.motivation" value="{{system.motivation}}" autocomplete="off">
+		</label>
+		<label class="spycraft-disposition__interests">
+			{{localize "spycraft.npc.appearance"}}
+			<input type="text" name="system.appearance" value="{{system.appearance}}" autocomplete="off">
+		</label>
+		{{/unless}}
 		<label class="spycraft-disposition__interests" data-tooltip="{{localize 'spycraft.interests.npcHint'}}">
 			{{localize "spycraft.agent.interests"}}
 			<input type="text" name="system.interests" value="{{disposition.interests}}" autocomplete="off">
@@ -83,5 +96,24 @@
 			</label>
 			{{/if}}
 		</div>
+		{{else}}
+		<dl class="spycraft-npc__facts">
+			{{#unless classic}}
+			{{#if system.motivation}}<dt>{{localize "spycraft.npc.motivation"}}</dt><dd>{{system.motivation}}</dd>{{/if}}
+			{{#if system.appearance}}<dt>{{localize "spycraft.npc.appearance"}}</dt><dd>{{system.appearance}}</dd>{{/if}}
+			{{/unless}}
+			<dt data-tooltip="{{localize 'spycraft.interests.npcHint'}}">{{localize "spycraft.agent.interests"}}</dt><dd>{{#if disposition.interests}}{{disposition.interests}}{{else}}—{{/if}}</dd>
+			<dt data-tooltip="{{localize 'spycraft.talk.region.hint'}}">{{localize "spycraft.talk.region.label"}}</dt><dd>{{disposition.regionLabel}}</dd>
+			{{#if disposition.languages}}
+			<dt data-tooltip="{{localize 'spycraft.talk.languages.npcHint'}}">{{disposition.languages.caption}}</dt><dd>{{#if disposition.languages.value}}{{disposition.languages.value}}{{else}}—{{/if}}</dd>
+			{{/if}}
+			{{#if disposition.nature}}
+			<dt data-tooltip="{{localize 'spycraft.campaign.natureHint'}}">{{localize "spycraft.campaign.nature"}}</dt><dd>{{disposition.natureLabel}}</dd>
+			{{/if}}
+			{{#if @root.isGM}}{{#if disposition.honorable}}
+			<dt data-tooltip="{{localize 'spycraft.campaign.honorableHint'}}">{{localize "spycraft.campaign.honorableNpc"}}</dt><dd>{{localize "spycraft.npc.yes"}}</dd>
+			{{/if}}{{/if}}
+		</dl>
+		{{/if}}
 	</section>
 </section>

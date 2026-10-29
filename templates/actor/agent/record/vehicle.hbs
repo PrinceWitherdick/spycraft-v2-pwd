@@ -6,10 +6,7 @@ drawn empty, as the Classic sheet's Back always has it. --}}
 		<thead>
 			<tr>
 				<th scope="col" class="spycraft-grid-table__title">{{localize "spycraft.agent.record.vehicle"}}</th>
-				{{> spycraft-col short="spycraft.gearColumns.size"}}
-				{{> spycraft-col short="spycraft.agent.record.occupancy" long="spycraft.gearColumns.occupancy"}}
-				{{> spycraft-col short="spycraft.agent.record.accelerationTurning" long="spycraft.gearColumns.accelerationTurning"}}
-				{{> spycraft-col short="spycraft.gearColumns.mph"}}
+				{{#each @root.vehicleHeads.head}}{{> spycraft-col}}{{/each}}
 			</tr>
 		</thead>
 		{{#if placeholder}}
@@ -25,9 +22,7 @@ drawn empty, as the Classic sheet's Back always has it. --}}
 			<tr class="spycraft-slot__band">
 				<td colspan="5">
 					<div class="spycraft-ammo-band spycraft-ammo-band--vehicle">
-						<span class="spycraft-ammo-band__head" data-tooltip="{{localize 'spycraft.gearColumns.defenseSave'}}">{{localize "spycraft.agent.record.defenseSave"}}</span>
-						<span class="spycraft-ammo-band__head">{{localize "spycraft.gearColumns.cargo"}}</span>
-						<span class="spycraft-ammo-band__head" data-tooltip="{{localize 'spycraft.gearColumns.rangeFuel'}}">{{localize "spycraft.agent.record.rangeFuel"}}</span>
+						{{#each @root.vehicleHeads.band}}<span class="spycraft-ammo-band__head"{{#if long}} data-tooltip="{{localize long}}"{{/if}}>{{localize short}}</span>{{/each}}
 						<span class="spycraft-ammo-band__head">{{localize "spycraft.gearColumns.qualities"}}</span>
 						{{#each band}}<span class="spycraft-ammo-band__cell">{{this}}</span>{{/each}}
 						<span class="spycraft-ammo-band__cell">{{> spycraft-quality-tags}}</span>

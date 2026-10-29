@@ -12,8 +12,11 @@ import { bailOut, boardVehicle, burnFuel, leaveVehicle } from "../../module/acti
 import { cardState } from "../../module/chat/check-card.js";
 import { breakingPoint } from "../../module/rules/damage.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { clickCard, flagOf, newMessage, tokenOf, viewScene, withDice } from "./helpers.js";
+import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import {
+	change, clickCard, editToggle, expectClassicDefault, expectNamesOnce, expectPairsLevel, flagOf, inked, loc, newMessage, onModern, openTab, setEditMode, SLOW, tokenOf, viewScene, withDice
+} from "./helpers.js";
+import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /** A mid-size car going 80 in a 50 MPH cruise, with a driver and a passenger. */
 async function speedingCar(extra = {}) {
@@ -173,4 +176,84 @@ describe("the crew card on the map (p291)", () => {
 		expect(vehicleCrewCards().length, "no card once released").toBe(0);
 		expect(document.querySelector("#hud .spycraft-vehicle-crew__card"), "the card gone").toBe(null);
 	});
+});
+
+/** A car's columns, as the vehicle tables give them. */
+const SMOKE_CAR = {
+	vehicleType: "standardGround", size: "M", occupancy: "1+4", accelerationTurning: "3/3", mph: "50/100", defenseSave: "10/+5", upgrades: 2,
+	cargo: "M", rangeFuel: "5/G", qualities: "RDD (crew)", complexity: "15/+0"
+};
+
+/** What a locked vehicle sheet still lets you type, since it changes in play. */
+const LIVE_FIELDS = [
+	"system.cargoAboard", "system.speed", "system.draftAnimals", "system.moving", "system.failedSaves", "system.onFire"
+].map((name) => `[name='${name}']`).concat("[name^='system.harm.']").join(", ");
+
+describe("the Classic vehicle sheet (p502's Vehicle box)", () => {
+	it("vehicles open the Classic sheet, and Configure Sheet offers Modern", async () => {
+		const vehicle = await makeActor("vehicle", { name: "Smoke Classic car" });
+		const sheet = await expectClassicDefault(vehicle, ["record", "notes"], { blank: "vehicle" });
+		const record = sheet.element.querySelector(".tab[data-tab=record]");
+		// The Vehicle box's heads, in ink, then the crew, damage and upgrades boxes under ink banners.
+		const heads = [...record.querySelectorAll(".spycraft-vehicle-record__box thead th")];
+		expect(heads[0].textContent.trim(), "the Vehicle head").toBe(loc("spycraft.agent.record.vehicle"));
+		expect(heads.map((head) => head.textContent.trim()), "the heads").toContain(loc("spycraft.agent.record.defenseSave"));
+		for (const head of heads) expect(inked(head), `${head.textContent.trim()} in ink`).toBe(true);
+		const banners = [...record.querySelectorAll(":scope > .spycraft-panel > .spycraft-heading")];
+		expect(banners.map((banner) => banner.textContent.trim()), "the boxes").toEqual([
+			loc("spycraft.vehicle.driving"), loc("spycraft.vehicle.harm"), loc("spycraft.vehicleUpgrades.title")
+		]);
+		for (const banner of banners) expect(inked(banner), `${banner.textContent.trim()} in ink`).toBe(true);
+		await setEditMode(sheet, false);
+		expect(sheet.element.querySelector(".tab[data-tab=record] .spycraft-worksheet__name")?.textContent, "the name as text").toBe("Smoke Classic car");
+		expectClean(sheet.element, "the Classic vehicle sheet");
+	}, SLOW);
+
+	it("a vehicle with its numbers opens locked, still plays, and edits once unlocked, on Classic and Modern", async () => {
+		const car = await makeActor("vehicle", { name: "Smoke locked car", system: SMOKE_CAR });
+		const sheet = await checkSheet(car);
+		expect(editToggle(sheet)?.checked, "a car with its numbers opens locked").toBe(false);
+		const record = () => sheet.element.querySelector(".tab[data-tab=record]");
+		expect(record().querySelector(`input:not(:is(${LIVE_FIELDS})), select`), "no build fields locked").toBe(null);
+		expect(record().textContent, "its MPH as text").toContain("50/100");
+		// What changes in play stays live.
+		change(record().querySelector("[name='system.moving']"), true);
+		await waitFor(() => car.system.moving, { message: "moving" });
+		change(record().querySelector("[name='system.harm.engine']"), 1);
+		await waitFor(() => car.system.harm.engine === 1, { message: "the engine hit" });
+		change(record().querySelector("[name='system.failedSaves']"), 1);
+		await waitFor(() => car.system.failedSaves === 1, { message: "a failed save" });
+		// Unlocked, its numbers are fields.
+		await setEditMode(sheet, true);
+		await checkSheet(car);
+		await openTab(sheet, "record");
+		change(record().querySelector("input[name='system.mph']"), "60/120");
+		await waitFor(() => car.system._source.mph === "60/120", { message: "the MPH" });
+		expectNamesOnce(sheet, "the Classic sheet unlocked");
+		await sheet.close({ animate: false });
+		// The Modern sheet, locked as text and then with its fields.
+		await onModern(car);
+		const modern = await checkSheet(car);
+		expect(modern.constructor.name, "on Modern").toBe("VehicleSheet");
+		expect(modern.element.querySelector(`.window-content input:not(:is(${LIVE_FIELDS})), .window-content select`), "Modern locked").toBe(null);
+		await setEditMode(modern, true);
+		await checkSheet(car);
+		expectNamesOnce(modern, "the Modern sheet unlocked");
+		await modern.close({ animate: false });
+	}, SLOW);
+
+	it("the Classic vehicle sheet's chips, boxes and ticks line up", async () => {
+		const car = await makeActor("vehicle", { name: "Smoke level car", system: SMOKE_CAR });
+		const sheet = await renderSheet(car);
+		for (const on of [false, true]) {
+			if (on) await setEditMode(sheet, true);
+			const record = sheet.element.querySelector(".tab[data-tab=record]");
+			expectPairsLevel(record);
+			for (const tick of record.querySelectorAll(".spycraft-tick-label")) {
+				const box = tick.querySelector("input").getBoundingClientRect();
+				const text = tick.querySelector(":scope > span:last-child").getBoundingClientRect();
+				expect(Math.abs((box.top + box.bottom) / 2 - (text.top + text.bottom) / 2), `${tick.textContent.trim()} centred`).toBeLessThan(1);
+			}
+		}
+	}, SLOW);
 });

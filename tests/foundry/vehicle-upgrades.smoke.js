@@ -11,7 +11,7 @@ import { crashVehicle, vehicleRound } from "../../module/actions/vehicles.js";
 import { vehicleCritical } from "../../module/actions/vehicle-damage.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { flagOf, linked, newMessage, rollGcCheck, viewScene, warningKeys, withDice } from "./helpers.js";
+import { flagOf, linked, newMessage, rollGcCheck, setEditMode, viewScene, warningKeys, withDice } from "./helpers.js";
 
 /** A plain Medium car: Acceleration 3, Turning 3, 50/100 MPH, Defense 10, save +5, 5 hours of gas. */
 const CAR = { vehicleType: "standardGround", size: "M", mph: "50/100", accelerationTurning: "3/3", defenseSave: "10/+5", rangeFuel: "5/G" };
@@ -30,8 +30,12 @@ describe("upgrades on a vehicle (p298–299)", () => {
 		await waitFor(() => car.system.upgradedQualities.includes("CMF (desert)"), { message: "the chosen terrain reaches the vehicle" });
 		expect(car.system.upgradedQualities.split(", ").sort()).toEqual(["CMF (desert)", "RDD (crew)"]);
 		const sheet = await renderSheet(car);
-		const rows = sheet.element.querySelectorAll(".spycraft-vehicle__upgrades [data-item-id]");
+		const rows = sheet.element.querySelectorAll("[data-upgrades] [data-item-id]");
 		expect([...rows].map((row) => row.dataset.itemId).sort()).toEqual([security.id, paint.id].sort());
+		// The car has its numbers, so its sheet opens locked: the choice reads as text, and the edit switch shows its field.
+		expect(sheet.element.querySelector("input[data-item-choice]"), "no choice field locked").toBe(null);
+		expect(sheet.element.querySelector("[data-upgrades]").textContent).toContain("desert");
+		await setEditMode(sheet, true);
 		expect(sheet.element.querySelector("input[data-item-choice]")?.value).toBe("desert");
 		await sheet.close();
 	});

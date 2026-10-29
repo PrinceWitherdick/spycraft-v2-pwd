@@ -1,3 +1,7 @@
+{{!-- The NPC built as the book builds one (p443–454). Locked, it reads as text; the edit switch shows the fields. A
+      removable quality's Item lost box stays live, since that happens in play. The Classic sheet's Record edits the
+      category, grades and skilled skills, so with `classic` they're left out here: a field named twice would save as a
+      list. --}}
 <section class="tab spycraft-tab {{tabs.build.cssClass}}" data-tab="build" data-group="primary">
 	{{#each choiceLists}}
 	<datalist id="{{@root.rootId}}-choice-{{key}}">
@@ -6,8 +10,11 @@
 	{{/each}}
 
 	<section class="spycraft-panel">
+		{{#if editMode}}
 		<div class="spycraft-npc__grid">
+			{{#unless classic}}
 			<label>{{localize "spycraft.npc.category"}} <select name="system.category">{{selectOptions categoryOptions selected=system.category localize=true}}</select></label>
+			{{/unless}}
 			{{#unless system.special}}
 			<label data-tooltip="{{localize 'spycraft.npc.groupHint'}}"><input type="checkbox" name="system.group" {{checked system.group}}> {{localize "spycraft.npc.group"}}</label>
 			<label data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}
@@ -28,8 +35,23 @@
 			{{/if}}
 			{{/if}}
 		</div>
+		{{else}}
+		<dl class="spycraft-npc__facts">
+			{{#unless classic}}<dt>{{localize "spycraft.npc.category"}}</dt><dd>{{categoryLabel}}</dd>{{/unless}}
+			{{#unless system.special}}
+			{{#if system.group}}<dt data-tooltip="{{localize 'spycraft.npc.groupHint'}}">{{localize "spycraft.npc.group"}}</dt><dd>{{localize "spycraft.npc.yes"}}</dd>{{/if}}
+			{{#if system.crowd}}<dt data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}</dt><dd>{{system.crowd}}{{#if system.crowdRow}} <span class="spycraft-muted">{{crowdSummary}}</span>{{/if}}</dd>{{/if}}
+			{{/unless}}
+			<dt data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}</dt><dd>{{#if system.threatLevel}}{{system.threatLevel}}{{else}}{{localize "spycraft.npc.missionLevel" level=missionLevel}}{{/if}}</dd>
+			<dt data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}}</dt><dd>{{tierLabel}}</dd>
+			{{#if hasCommander}}{{#if system.commander}}
+			<dt data-tooltip="{{localize 'spycraft.npc.commanderHint'}}">{{localize "spycraft.npc.commander"}}</dt><dd>{{#if squadName}}{{squadName}}{{else}}{{localize "spycraft.npc.ownSquad"}}{{/if}}</dd>
+			{{/if}}{{/if}}
+		</dl>
+		{{/if}}
 	</section>
 
+	{{#unless classic}}
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.grades"}}</h2>
 		<table class="spycraft-table spycraft-npc-grades">
@@ -44,22 +66,27 @@
 				{{#each grades}}
 				<tr>
 					<th scope="row">{{label}}</th>
-					<td><select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions options selected=grade}}</select></td>
+					<td>{{#if @root.editMode}}<select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions options selected=grade}}</select>{{else}}{{numeral}}{{/if}}</td>
 					<td class="spycraft-strong">{{bonus}}</td>
 				</tr>
 				{{/each}}
 			</tbody>
 		</table>
 	</section>
+	{{/unless}}
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.attributes"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.npc.attributesHint"}}</p>
 		<div class="spycraft-npc__grid">
 			{{#each attributes}}
+			{{#if @root.editMode}}
 			<label>{{label}} <input type="number" name="system.attributes.{{key}}.base" value="{{base}}" min="2" max="30" step="1">
 				<span class="spycraft-muted">{{#if talent}}{{talent}} → {{value}} {{/if}}{{mod}}</span>
 			</label>
+			{{else}}
+			<span>{{label}} <strong>{{base}}</strong> <span class="spycraft-muted">{{#if talent}}{{talent}} → {{value}} {{/if}}{{mod}}</span></span>
+			{{/if}}
 			{{/each}}
 		</div>
 	</section>
@@ -73,12 +100,20 @@
 					<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
 					<td>
 						{{#if rankLabel}}
+						{{#if @root.editMode}}
 						<label>{{rankLabel}} <input type="number" name="system.qualities.{{index}}.rank" value="{{rank}}" min="{{minRank}}" {{#if maxRank}}max="{{maxRank}}"{{/if}} step="1"></label>
+						{{else}}
+						{{rankLabel}} {{rank}}
+						{{/if}}
 						{{/if}}
 					</td>
 					<td>
 						{{#if choice}}
+						{{#if @root.editMode}}
 						<input type="text" name="system.qualities.{{index}}.choice" value="{{value}}" {{#if list}}list="{{@root.rootId}}-choice-{{list}}"{{/if}} placeholder="{{localize 'spycraft.npc.choice'}}" aria-label="{{label}}: {{localize 'spycraft.npc.choice'}}">
+						{{else}}
+						{{value}}
+						{{/if}}
 						{{/if}}
 						{{#if attack}}<span class="spycraft-muted">{{attack}}</span>{{/if}}
 						{{#if removable}}
@@ -90,7 +125,9 @@
 						{{#if canMakeWeapon}}
 						<button type="button" class="spycraft-icon-button" data-action="makeWeapon" data-tooltip="{{localize 'spycraft.npc.makeWeaponHint'}}" aria-label="{{localize 'spycraft.npc.makeWeapon'}}"><i class="fa-solid fa-paw" inert></i></button>
 						{{/if}}
+						{{#if @root.editMode}}
 						<button type="button" class="spycraft-icon-button" data-action="deleteQuality" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+						{{/if}}
 					</td>
 				</tr>
 				{{/each}}
@@ -104,7 +141,7 @@
 				{{/each}}
 			</tbody>
 		</table>
-		{{#if editable}}
+		{{#if editMode}}
 		<p class="spycraft-button-row">
 			<select data-new-quality aria-label="{{localize 'spycraft.npc.addQuality'}}">{{selectOptions qualityOptions}}</select>
 			<button type="button" class="spycraft-button" data-action="addQuality"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.npc.addQuality"}}</button>
@@ -112,6 +149,7 @@
 		{{/if}}
 	</section>
 
+	{{#unless classic}}
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.skilled"}}</h2>
 		<p class="spycraft-hint">{{localize "spycraft.npc.skilledHint"}}</p>
@@ -119,23 +157,32 @@
 			<tbody>
 				{{#each skilled}}
 				<tr data-index="{{index}}">
+					{{#if @root.editMode}}
 					<td><select name="system.skilled.{{index}}.skill" aria-label="{{localize 'spycraft.agent.skill'}}">{{selectOptions @root.skillOptions selected=skill}}</select></td>
 					<td><select name="system.skilled.{{index}}.grade" data-dtype="Number" aria-label="{{localize 'spycraft.npc.grade'}}">{{selectOptions @root.gradeOptions selected=grade}}</select></td>
 					<td>{{#if focusSkill}}<input type="text" name="system.skilled.{{index}}.focus" value="{{focus}}" placeholder="{{localize 'spycraft.npc.focus'}}" aria-label="{{localize 'spycraft.npc.focus'}}">{{/if}}</td>
+					{{else}}
+					<td>{{label}}</td>
+					<td>{{numeral}}</td>
+					<td>{{focus}}</td>
+					{{/if}}
 					<td class="spycraft-strong">{{bonus}}</td>
 					<td class="spycraft-row-buttons">
+						{{#if @root.editMode}}
 						<button type="button" class="spycraft-icon-button" data-action="deleteSkilled" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+						{{/if}}
 					</td>
 				</tr>
 				{{/each}}
 			</tbody>
 		</table>
-		{{#if editable}}
+		{{#if editMode}}
 		<p class="spycraft-button-row">
 			<button type="button" class="spycraft-button" data-action="addSkilled"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.npc.addSkill"}}</button>
 		</p>
 		{{/if}}
 	</section>
+	{{/unless}}
 
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.equipment"}}</h2>
@@ -153,14 +200,18 @@
 				<tr>
 					<th scope="row" data-tooltip="{{startLabel}}">{{label}}</th>
 					{{#each counts}}
-					<td><input type="number" name="system.equipment.{{../kind}}.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{../label}} {{caliber}}"></td>
+					<td>{{#if @root.editMode}}<input type="number" name="system.equipment.{{../kind}}.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{../label}} {{caliber}}">{{else}}{{value}}{{/if}}</td>
 					{{/each}}
 					<td class="spycraft-strong">{{xp}}</td>
 				</tr>
 				{{/each}}
 			</tbody>
 		</table>
+		{{#if editMode}}
 		<label data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <input type="number" name="system.equipment.ammo" value="{{system.equipment.ammo}}" min="0" step="1"></label>
+		{{else}}
+		<p data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <strong>{{system.equipment.ammo}}</strong></p>
+		{{/if}}
 	</section>
 
 	<section class="spycraft-panel">
@@ -172,7 +223,9 @@
 				<img src="{{img}}" alt="" width="24" height="24">
 				<a data-action="editItem">{{name}}</a>
 				<span class="spycraft-muted">{{typeLabel}}</span>
+				{{#if @root.editMode}}
 				<button type="button" class="spycraft-icon-button" data-action="deleteItem" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+				{{/if}}
 			</li>
 			{{/each}}
 		</ul>
@@ -192,10 +245,17 @@
 				<span class="spycraft-stat__value">{{value}}</span>
 			</div>
 			{{/each}}
+			{{#if editMode}}
 			<label class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">
 				<span class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
 				<span class="spycraft-stat__value"><input type="number" name="system.xpAdjustment" value="{{system.xpAdjustment}}" min="-10" max="10" step="1"></span>
 			</label>
+			{{else if system.xpAdjustment}}
+			<div class="spycraft-stat" data-tooltip="{{localize 'spycraft.npc.xpAdjustmentHint'}}">
+				<span class="spycraft-stat__label">{{localize "spycraft.npc.xpAdjustment"}}</span>
+				<span class="spycraft-stat__value">{{system.xpAdjustment}}</span>
+			</div>
+			{{/if}}
 		</div>
 	</section>
 
@@ -205,11 +265,11 @@
 		<p class="spycraft-npc__statblock">{{statBlock}}</p>
 		<p class="spycraft-button-row">
 			<button type="button" class="spycraft-button" data-action="copyStatBlock"><i class="fa-solid fa-copy" inert></i> {{localize "spycraft.npc.copy"}}</button>
-			{{#if editable}}
+			{{#if editMode}}
 			<button type="button" class="spycraft-button" data-action="importStatBlock"><i class="fa-solid fa-file-import" inert></i> {{localize "spycraft.npc.import"}}</button>
 			{{/if}}
 		</p>
 	</section>
 
-	{{> spycraft-membership}}
+	{{> spycraft-membership locked=(not editMode)}}
 </section>

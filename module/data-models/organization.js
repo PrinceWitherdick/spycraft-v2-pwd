@@ -42,6 +42,8 @@ const toolsField = () => new fields.SchemaField(Object.fromEntries(CATEGORY_LETT
 export class OrganizationModel extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
 		return {
+			// What the organization is, in a line: the worksheet's Organization Concept (p496).
+			concept: textField(),
 			ratings: new fields.SchemaField(Object.fromEntries(RATINGS.map((key) => [
 				key,
 				countField({ initial: FOUNDING_RATING, max: RATING_MAX })
@@ -63,6 +65,8 @@ export class OrganizationModel extends foundry.abstract.TypeDataModel {
 				facet,
 				new fields.StringField({ required: true, initial: DEFAULT_IMAGE_LEVEL, choices: Object.keys(IMAGE_LEVELS) })
 			]))),
+			// The GC's note on each facet: the Organization Record Worksheet's Image notes (p496).
+			imageNotes: new fields.SchemaField(Object.fromEntries(IMAGE_FACETS.map((facet) => [facet, textField()]))),
 			// Table 6.21 (p395): up to the Sites Rating. A Site that's been shut down gives nothing.
 			sites: new fields.ArrayField(new fields.SchemaField({
 				key: keyField(SITES),

@@ -35,9 +35,11 @@ import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, intere
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
+import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { dossierLists } from "./dossier-context.js";
 import { describeGrant } from "./grant-labels.js";
 import { membershipContext } from "./membership-context.js";
+import { EditModeMixin } from "./edit-mode.js";
 import { qualityTags } from "./quality-tags.js";
 
 /**
@@ -121,7 +123,11 @@ const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addP
  * shows but doesn't let the player type comes from `deriveAgent` via the
  * AgentModel.
  */
-export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+	/** The edit switch shows the point buy and the skill-point spending, by CSS (`.spycraft-edit-only`). */
+	static EDIT_MODE_HINT = "spycraft.sheet.editMode";
+	static EDIT_MODE_REDRAWS = false;
+
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-agent"],
 		// Wide enough for the Classic sheet's Front: its three columns and two columns of skills, each of the record sheet's eleven (p501).
@@ -181,9 +187,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** Enriched descriptions by key, with the text and secrets they came from, so a redraw enriches only what changed. */
 	#enriched = new Map();
 
-	/** Whether the header's edit switch is on, which shows the point buy and the skill-point spending. */
-	#editMode = false;
-
 	/** The timer that hides a tab's scrollbar once it stops scrolling. */
 	#scrollFade = null;
 
@@ -205,6 +208,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			actor,
 			system,
 			header: this.#headerContext(),
+			vehicleHeads: VEHICLE_RECORD_HEADS,
 			attributes: ATTRIBUTES.map((key) => ({
 				key,
 				label: t(`spycraft.attributes.${key}`),
@@ -562,8 +566,9 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			return {
 				id: item.id,
 				name: item.name,
-				columns: [vehicle.size, vehicle.occupancy, vehicle.accelerationTurning, vehicle.mph],
-				band: [vehicle.defenseSave, vehicle.cargo, vehicle.rangeFuel],
+				// In the order of the heads the templates print over them.
+				columns: VEHICLE_RECORD_HEADS.head.map(({ key }) => vehicle[key]),
+				band: VEHICLE_RECORD_HEADS.band.map(({ key }) => vehicle[key]),
 				qualities: qualityTags(item),
 				weapons: vehicleWeapons.filter((weapon) => weapon.system.installedIn === item.id).map(weaponContext)
 			};
@@ -1048,32 +1053,6 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		}));
 	}
 
-	/**
-	 * Add the edit switch to the left of the window title. It shows
-	 * or hides the `.spycraft-edit-only` parts through a class on the window, so it needs no redraw.
-	 * @override
-	 */
-	async _renderFrame(options) {
-		const frame = await super._renderFrame(options);
-		frame.classList.toggle("spycraft-editing", this.#editMode);
-		if (!this.isEditable) return frame;
-		const toggle = document.createElement("label");
-		toggle.className = "spycraft-edit-toggle";
-		toggle.dataset.tooltip = t("spycraft.sheet.editMode");
-		toggle.innerHTML = `<input type="checkbox" aria-label="${t("spycraft.sheet.editMode")}">`
-			+ `<span class="spycraft-edit-toggle__track"><span class="spycraft-edit-toggle__thumb"><i class="fa-solid fa-wrench" inert></i></span></span>`;
-		const checkbox = toggle.querySelector("input");
-		checkbox.checked = this.#editMode;
-		checkbox.addEventListener("change", () => {
-			this.#editMode = checkbox.checked;
-			frame.classList.toggle("spycraft-editing", this.#editMode);
-		});
-		// Keep the header from dragging or minimizing the window, and the form from submitting, when the switch is used.
-		for (const type of ["pointerdown", "dblclick", "change"]) toggle.addEventListener(type, (event) => event.stopPropagation());
-		this.window.title.before(toggle);
-		return frame;
-	}
-
 	/** @override */
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
@@ -1308,7 +1287,7 @@ export class AgentSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static async #onOpenFeat(_event, target) {
 		const feat = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
 		if (!feat) return;
-		if (this.#editMode) feat.sheet.render(true);
+		if (this.editMode) feat.sheet.render(true);
 		else await postItemCard(feat, [featTreeLabel(feat.system.tree)]);
 	}
 

@@ -204,7 +204,7 @@ record's squares, which fits the Shots field and Reload button, and center their
 /* Zebra stripes like the skills table, counting only the focus rows so the column heads don't shift them. */
 .spycraft-agent .spycraft-focus-row:nth-child(even of .spycraft-focus-row:not(.spycraft-focus-row--head)),
 .spycraft-builder .spycraft-focus-row:nth-child(even of .spycraft-focus-row:not(.spycraft-focus-row--head)) {
-	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
+	background: var(--spycraft-tint);
 }
 
 .spycraft-agent .spycraft-focus-row label {
@@ -229,41 +229,6 @@ record's squares, which fits the Shots field and Reload button, and center their
 	justify-content: center;
 	width: 2.4rem;
 	flex: none;
-}
-
-/* Drawn as the skills table's class-skill tick, and the proficiencies table's boxes to match. Foundry's own box
-is a pseudo-element glyph wider than the input, which pushed it off the column's center. */
-.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"],
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"] {
-	display: block;
-	width: 0.7rem;
-	height: 0.7rem;
-	margin: 0;
-	border: 1.5px solid var(--spycraft-ink);
-	border-radius: 0;
-	background: none;
-}
-
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"] {
-	margin: 0 auto;
-}
-
-.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]:checked,
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]:checked {
-	background: var(--spycraft-ink);
-}
-
-.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]::before,
-.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]::after,
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]::before,
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]::after {
-	content: none;
-}
-
-.spycraft-agent-classic .spycraft-focus-row__box input[type="checkbox"]:focus-visible,
-.spycraft-agent-classic .spycraft-tick-table input[type="checkbox"]:focus-visible {
-	outline: 2px solid var(--input-focus-outline-color);
-	outline-offset: 1px;
 }
 
 /* The focuses, and the heads over them, in 4.2pt capitals, as on the record sheet (p501). */
@@ -295,34 +260,4 @@ is a pseudo-element glyph wider than the input, which pushed it off the column's
 
 .spycraft-agent .spycraft-focus-row select {
 	flex: 1 1 auto;
-}
-
-/* A quiet dashed bar under a list that adds a row to it, such as another Profession; the builder uses it too. */
-.spycraft-agent .spycraft-add-row,
-.spycraft-builder .spycraft-add-row {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.35rem;
-	width: 100%;
-	height: auto;
-	margin-top: 0.25rem;
-	padding: 0.1rem 0.5rem;
-	border: 1px dashed var(--spycraft-rule);
-	border-radius: 3px;
-	background: transparent;
-	color: inherit;
-	font-size: 0.73rem;
-	line-height: 1.4;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	cursor: pointer;
-}
-
-.spycraft-agent .spycraft-add-row:hover,
-.spycraft-agent .spycraft-add-row:focus-visible,
-.spycraft-builder .spycraft-add-row:hover,
-.spycraft-builder .spycraft-add-row:focus-visible {
-	background: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
-	box-shadow: none;
 }

@@ -10,7 +10,10 @@ import { organizationSecurity } from "../../module/rules/conflicts.js";
 import { memberPicks, RATINGS } from "../../module/rules/organizations.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
-import { cardWith, change, click, clickCard, fill, fillNext, flagOf, loc, newMessage, openTab, pause, setSetting, sheetOn, SLOW } from "./helpers.js";
+import {
+	cardWith, change, click, clickCard, editToggle, expectClassicDefault, expectPairsLevel, expectScrollsUnsquashed, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
+	setEditMode, setSetting, sheetOn, SLOW
+} from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 const PICK_FLAG = "organizationPick";
@@ -18,15 +21,23 @@ const PICK_FLAG = "organizationPick";
 /** The bonus pick items an organization gave an actor. */
 const picksOf = (actor) => actor.items.filter((item) => flagOf(item, PICK_FLAG));
 
+/** The sample Agencies in the organizations pack. */
+const AGENCIES = ["Global Protectorate", "Isolated Cell", "Servant of a Minor Power", "Transnational Intelligence Service"];
+
 describe("org", () => {
-	it("each sample Agency imports and its sheet renders every tab clean", async () => {
-		for (const name of ["Global Protectorate", "Isolated Cell", "Servant of a Minor Power", "Transnational Intelligence Service"]) {
-			const organization = await importFromPack("organizations", name);
+	it("each sample Agency imports and its Modern sheet renders every tab clean", async () => {
+		for (const name of AGENCIES) {
+			const organization = await onModern(await importFromPack("organizations", name));
 			const system = organization.system;
 			expect(system.total, `${name} total`).toBe(RATINGS.reduce((sum, key) => sum + system.ratings[key], 0));
 			// Only a Triumphant turning point waiting for the GC to pick its check is flagged (the Global Protectorate's).
 			expect(system.warnings.filter((entry) => entry.key !== "spycraft.organization.warnings.triumphantCheck"), `${name} warnings`).toHaveLength(0);
+			// A sample Agency has goals, so its sheet opens locked, as text. Check it that way, then with its fields.
 			const sheet = await checkSheet(organization);
+			expect(editToggle(sheet)?.checked, `${name} opens locked`).toBe(false);
+			expect(sheet.element.querySelector(".window-content input[type=text], .window-content select"), `${name} shows no text fields locked`).toBe(null);
+			await setEditMode(sheet, true);
+			await checkSheet(organization);
 			// Only as many goals, turning points and Sites as the Ratings allow count (p391–396).
 			expect(system.active.sites.length, `${name} active Sites`).toBe(Math.min(system.sites.length, system.ratings.sites));
 			const assets = await openTab(sheet, "assets");
@@ -40,9 +51,10 @@ describe("org", () => {
 	}, SLOW);
 
 	it("the sheet edits a Rating and adds a goal", async () => {
-		const organization = await importFromPack("organizations", "Isolated Cell");
+		const organization = await onModern(await importFromPack("organizations", "Isolated Cell"));
 		const sheet = await sheetOn(organization, "power");
 		const goals = organization.system.goals.length;
+		await setEditMode(sheet, true);
 		change(sheet.element.querySelector("input[name='system.ratings.goals']"), 3);
 		await waitFor(() => organization.system.ratings.goals === 3, { message: "the Goals Rating" });
 		await click(sheet, "[data-action=addEntry][data-list=goals]");
@@ -53,6 +65,34 @@ describe("org", () => {
 		const muted = await waitFor(() => sheet.element.querySelector(".tab[data-tab=power] tr.spycraft-muted[data-index='1']"), { message: "the muted goal" });
 		expect(muted.dataset.tooltip, "the muted goal's tooltip").toContain(loc("spycraft.organization.ratings.goals"));
 		expectClean(sheet.element, "the organization sheet after edits");
+	}, SLOW);
+
+	it("locked, the sheet reads as text; unlocked, it shows its fields", async () => {
+		const organization = await onModern(await importFromPack("organizations", "Isolated Cell"));
+		const sheet = await sheetOn(organization, "power");
+		const name = sheet.element.querySelector("h1.spycraft-header__name");
+		expect(name?.textContent, "the name as a title").toBe(organization.name);
+		const goal = organization.system.goals[0];
+		const tab = sheet.element.querySelector(".tab[data-tab=power]");
+		expect(tab.textContent, "the first goal in words").toContain(loc(`spycraft.organization.goals.${goal.key}`));
+		for (const action of ["addEntry", "deleteEntry", "editImage"]) {
+			expect(sheet.element.querySelector(`.window-content [data-action=${action}]`), `no ${action} locked`).toBe(null);
+		}
+		await setEditMode(sheet, true);
+		expect(sheet.element.querySelector("select[name='system.goals.0.key']")?.value, "the first goal's select").toBe(goal.key);
+		expect(sheet.element.querySelector("[data-action=addEntry][data-list=goals]"), "the add button").toBeTruthy();
+		expect(sheet.element.classList.contains("spycraft-editing"), "the window marked").toBe(true);
+		// A redraw keeps the mode.
+		await sheet.render();
+		expect(editToggle(sheet).checked, "kept through a redraw").toBe(true);
+		expect(sheet.element.querySelector("input[name='name']"), "the name field kept").toBeTruthy();
+		await setEditMode(sheet, false);
+		expect(sheet.element.querySelector("h1.spycraft-header__name"), "the title back").toBeTruthy();
+		// An empty organization has nothing to read, so it opens with its fields.
+		const blank = await makeActor("organization", { name: "Smoke Blank Org" });
+		const blankSheet = await renderSheet(blank);
+		expect(editToggle(blankSheet)?.checked, "a new organization opens unlocked").toBe(true);
+		expect(blankSheet.element.querySelector("input[name='name']"), "its name field").toBeTruthy();
 	}, SLOW);
 
 	it("an agent joins by a drop, gets its bonus picks, leads, and leaves", async () => {
@@ -182,13 +222,133 @@ describe("org", () => {
 			expect(organization.system.ratings[key], key).toBe(ratings[key] - 2);
 			expect(subsidiary.system.ratings[key], key).toBe(1);
 		}
-		// The subsidiary's sheet names its parent, and the parent's lists it.
+		// The subsidiary's Worksheet names its parent in the Subsidiaries box, and the parent's lists it there. The new
+		// subsidiary has no goals, so it opens unlocked.
 		const childView = await checkSheet(subsidiary);
-		childView.changeTab("members", "primary", { force: true });
-		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=members].active select[name='system.parent']"), { message: "the parent select" });
+		await openTab(childView, "worksheet");
+		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=worksheet].active select[name='system.parent']"), { message: "the parent select" });
 		expect(parentSelect.value, "the parent chosen").toBe(organization.id);
-		const parentView = await sheetOn(organization, "members");
-		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=members] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
+		const parentView = await sheetOn(organization, "worksheet");
+		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=worksheet] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
+		// The Modern sheet keeps them on its Members tab.
+		await parentView.close({ animate: false });
+		const modernView = await sheetOn(await onModern(organization), "members");
+		await waitFor(() => modernView.element.querySelector(`.tab[data-tab=members] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary on Modern" });
+	}, SLOW);
+
+	it("organizations open the Classic sheet, the book's worksheet, and Configure Sheet offers Modern", async () => {
+		const organization = await makeActor("organization", { name: "Smoke Classic Org" });
+		const sheet = await expectClassicDefault(organization, ["worksheet", "members", "notes"]);
+		// The worksheet's boxes in its order (p496), each under an ink banner with its column heads in the same ink.
+		const worksheet = sheet.element.querySelector(".tab[data-tab=worksheet]");
+		const banners = [...worksheet.querySelectorAll(":scope > .spycraft-panel > .spycraft-heading")];
+		expect(banners.map((banner) => banner.firstElementChild?.textContent.trim() || banner.textContent.trim()), "the boxes").toEqual([
+			loc("spycraft.organization.worksheet.title"), loc("spycraft.organization.goalsHeading"), loc("spycraft.organization.historyHeading"),
+			loc("spycraft.organization.imageHeading"), loc("spycraft.organization.sitesHeading"), loc("spycraft.organization.toolsHeading"),
+			loc("spycraft.organization.worksheet.subsidiaries")
+		]);
+		for (const banner of banners) expect(inked(banner), `${banner.textContent.trim()} in ink`).toBe(true);
+		for (const head of worksheet.querySelectorAll(".spycraft-worksheet__table thead th")) {
+			expect(getComputedStyle(head).backgroundColor, "a column head in the banner's ink").toBe(getComputedStyle(banners[1]).backgroundColor);
+		}
+		// The Image facets' labels are ink cells, and each of the five Ratings sits in its box's banner.
+		expect(worksheet.querySelectorAll(".spycraft-worksheet__image tbody th")).toHaveLength(5);
+		for (const label of worksheet.querySelectorAll(".spycraft-worksheet__image tbody th")) expect(inked(label), "an ink label cell").toBe(true);
+		expect(worksheet.querySelectorAll(".spycraft-heading [name^='system.ratings.']"), "the Ratings in the banners").toHaveLength(RATINGS.length);
+		// The Members tab leaves the parent to the Worksheet.
+		const members = await openTab(sheet, "members");
+		expect(members.querySelector("[name='system.parent']"), "no parent on the Members tab").toBe(null);
+		expect(inked(members.querySelector(".spycraft-panel > .spycraft-heading")), "the Members banner in ink").toBe(true);
+		expectClean(sheet.element, "the Classic sheet");
+	}, SLOW);
+
+	it("each sample Agency renders clean on the Classic sheet, locked and unlocked", async () => {
+		for (const name of AGENCIES) {
+			const organization = await importFromPack("organizations", name);
+			const system = organization.system;
+			const sheet = await checkSheet(organization);
+			expect(sheet.constructor.name, `${name}'s sheet`).toBe("ClassicOrganizationSheet");
+			expect(editToggle(sheet)?.checked, `${name} opens locked`).toBe(false);
+			// Locked, only the Sites' Operational boxes stay live, since that changes in play.
+			const worksheet = await openTab(sheet, "worksheet");
+			expect(worksheet.querySelector("input:not([type=checkbox]), select"), `${name} shows no fields locked`).toBe(null);
+			expect(worksheet.querySelectorAll("[name$='.operational']").length, `${name} Operational boxes`).toBe(system.sites.length);
+			expect(worksheet.querySelector(".spycraft-worksheet__name")?.textContent, `${name} by name`).toBe(organization.name);
+			// Each box is ruled out to its Rating.
+			const [goals, history] = worksheet.querySelectorAll(".spycraft-worksheet__table");
+			const sites = worksheet.querySelector(".spycraft-worksheet__sites");
+			expect(goals.querySelectorAll("tbody tr").length, `${name} goal rows`).toBe(Math.max(system.goals.length, system.ratings.goals));
+			expect(history.querySelectorAll("tbody tr").length, `${name} history rows`).toBe(Math.max(system.turningPoints.length, system.ratings.history));
+			expect(sites.querySelectorAll("tbody tr").length, `${name} Site rows`).toBe(Math.max(system.sites.length, system.ratings.sites));
+			expect(worksheet.querySelectorAll(".spycraft-worksheet__tools .spycraft-pair"), `${name} Tools`).toHaveLength(7);
+			await setEditMode(sheet, true);
+			await checkSheet(organization);
+			const fields = await openTab(sheet, "worksheet");
+			expect(fields.querySelectorAll("[name^='system.image.']"), `${name} Awareness`).toHaveLength(5);
+			expect(fields.querySelectorAll("[name^='system.imageNotes.']"), `${name} Image notes`).toHaveLength(5);
+			expect(fields.querySelectorAll("[name^='system.tools.']"), `${name} Tools fields`).toHaveLength(7);
+			expect(fields.querySelector("[name='system.headquarters']"), `${name} headquarters`).toBeTruthy();
+			await sheet.close({ animate: false });
+		}
+	}, SLOW);
+
+	it("the Classic sheet edits the concept, notes and Ratings, and adds and removes rows", async () => {
+		const organization = await importFromPack("organizations", "Isolated Cell");
+		const sheet = await sheetOn(organization, "worksheet");
+		await setEditMode(sheet, true);
+		const worksheet = () => sheet.element.querySelector(".tab[data-tab=worksheet]");
+		change(worksheet().querySelector("input[name='system.concept']"), "Smoke concept");
+		await waitFor(() => organization.system.concept === "Smoke concept", { message: "the concept" });
+		change(worksheet().querySelector("input[name='system.imageNotes.methods']"), "Smoke methods note");
+		await waitFor(() => organization.system.imageNotes.methods === "Smoke methods note", { message: "the Methods note" });
+		change(worksheet().querySelector("input[name='system.goals.0.means']"), "Smoke means");
+		await waitFor(() => organization.system.goals[0].means === "Smoke means", { message: "the goal's notes" });
+		// Raising the Goals Rating rules another blank row.
+		const rating = organization.system.ratings.goals;
+		const rows = () => worksheet().querySelectorAll(".spycraft-worksheet__table")[0].querySelectorAll("tbody tr").length;
+		const before = rows();
+		change(worksheet().querySelector(".spycraft-heading input[name='system.ratings.goals']"), rating + 1);
+		await waitFor(() => organization.system.ratings.goals === rating + 1, { message: "the Goals Rating" });
+		await waitFor(() => rows() === Math.max(organization.system.goals.length, rating + 1), { message: "the rows to the new Rating" });
+		expect(rows(), "one more row ruled").toBe(Math.max(before, rating + 1));
+		const goals = organization.system.goals.length;
+		await click(sheet, ".tab[data-tab=worksheet] [data-action=addEntry][data-list=goals]");
+		await waitFor(() => organization.system.goals.length === goals + 1, { message: "the new goal" });
+		await click(sheet, `.tab[data-tab=worksheet] tr[data-index='${goals}'] [data-action=deleteEntry][data-list=goals]`);
+		await waitFor(() => organization.system.goals.length === goals, { message: "the goal removed" });
+		// Locked, the notes read as text, and the Awareness cell names the checks' modifiers.
+		await setEditMode(sheet, false);
+		expect(worksheet().textContent, "the concept").toContain("Smoke concept");
+		expect(worksheet().textContent, "the Methods note").toContain("Smoke methods note");
+		const awareness = worksheet().querySelector(".spycraft-worksheet__image tbody tr:nth-child(2) td");
+		expect(awareness.dataset.tooltip, "the Awareness tooltip").toContain(loc("spycraft.checks.canvassArea"));
+		// The Modern sheet shows the concept under the name.
+		await sheet.close({ animate: false });
+		const modern = await renderSheet(await onModern(organization));
+		expect(modern.element.querySelector(".spycraft-organization__concept")?.textContent, "the concept on Modern").toBe("Smoke concept");
+		expectClean(modern.element, "the Modern sheet");
+	}, SLOW);
+
+	it("a short Classic sheet scrolls its Worksheet rather than squashing its boxes", async () => {
+		const organization = await importFromPack("organizations", "Global Protectorate");
+		// Every box keeps its full height: none is cut short to fit the window.
+		const tab = await expectScrollsUnsquashed(await sheetOn(organization, "worksheet"), "worksheet", 500);
+		expect(getComputedStyle(tab).overflowY, "a scrolling tab").toBe("auto");
+		// The last box can be scrolled into view.
+		tab.scrollTop = tab.scrollHeight;
+		const last = [...tab.querySelectorAll(":scope > .spycraft-panel")].at(-1).getBoundingClientRect();
+		expect(last.bottom, "the Subsidiaries box reached").toBeLessThan(tab.getBoundingClientRect().bottom + 1);
+	}, SLOW);
+
+	it("the Classic sheet's chips and boxes line up", async () => {
+		const organization = await importFromPack("organizations", "Transnational Intelligence Service");
+		const sheet = await sheetOn(organization, "worksheet");
+		for (const on of [false, true]) {
+			if (on) await setEditMode(sheet, true);
+			// Each Tools chip and the totals' chips stand as tall as their boxes, butted to them, and each Rating box sits
+			// halfway down its banner.
+			expectPairsLevel(sheet.element.querySelector(".tab[data-tab=worksheet]"));
+		}
 	}, SLOW);
 
 	it("Tools limit a Faction agent's mission gear and Request checks", async () => {

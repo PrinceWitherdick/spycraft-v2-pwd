@@ -1,0 +1,526 @@
+/*
+ * The worksheet sheets: the Classic organization sheet (the book's Organization Record Worksheet, p496), the Classic
+ * NPC sheet (its NPC/Animal Record Sheet, p495) and the Classic vehicle sheet (the record sheet's Vehicle box, p502).
+ * Their panels, banners, chips, boxes, ticks, add bars and ink heads are the Classic agent sheet's, from classic.css;
+ * this file lays the worksheets out. Each window carries .spycraft-worksheet-sheet, and the rules one sheet alone needs
+ * follow under its own class. Each box is an ink banner whose column heads run on in the same ink, over ruled rows that
+ * reach the box's border; label cells are ink with paper text. docs/design/classic-style.md is the guide.
+ */
+
+/* ---------- Boxes and their banners ---------- */
+
+/* A box keeps its full height, so a short window scrolls the tab. A flex item that clips, as the worksheet's boxes do,
+would otherwise shrink to fit and cut its rows off. */
+.spycraft-worksheet-sheet .spycraft-tab > * {
+	flex: none;
+}
+
+/* The worksheet's boxes: the banner and the rows run out to the border, with nothing between them. */
+.spycraft-worksheet-sheet .spycraft-worksheet__box-panel,
+.spycraft-worksheet-sheet .spycraft-worksheet__identity {
+	--spycraft-panel-inset: 0;
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__box-panel > .spycraft-heading,
+.spycraft-worksheet-sheet .spycraft-worksheet__identity > .spycraft-heading {
+	margin: 0;
+}
+
+/* A banner holding a box at its right end, like a Rating: room either side, so the centred title stays clear of it. */
+.spycraft-worksheet-sheet .spycraft-panel > .spycraft-heading:has(> .spycraft-heading__box) {
+	padding-inline: 6.5rem;
+}
+
+/* ---------- Ruled tables ---------- */
+
+/* The column heads (ink, from classic.css) run on from the banner: one black block, as on the worksheet. */
+.spycraft-worksheet-sheet .spycraft-worksheet__table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+/* A cell is a block container, so its heads trim to their capitals, and the cell's middle is theirs. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-worksheet-sheet .spycraft-worksheet__table thead th {
+		padding-block: 0.3rem;
+		line-height: 1;
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__table td {
+	box-sizing: border-box;
+	height: var(--spycraft-row-height);
+	padding: 0 0.35rem;
+	border: 1px solid var(--spycraft-ink);
+	border-top: none;
+	font-size: 0.85rem;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+/* The box's border stands for the cells' outer rules. */
+.spycraft-worksheet-sheet .spycraft-worksheet__table tr > :first-child {
+	border-left: none;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__table tr > :last-child {
+	border-right: none;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__box-panel > .spycraft-worksheet__table:last-child tbody tr:last-child > * {
+	border-bottom: none;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__col-name {
+	width: 24%;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__col-supports {
+	width: 30%;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__col-label {
+	width: 7rem;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__col-awareness {
+	width: 24%;
+}
+
+/* Row labels, like the Image's facets: ink cells with paper capitals. */
+.spycraft-worksheet-sheet .spycraft-worksheet__table tbody th,
+.spycraft-worksheet-sheet .spycraft-worksheet__labels th {
+	box-sizing: border-box;
+	padding: 0 0.4rem;
+	border: none;
+	border-bottom: 1px solid color-mix(in srgb, var(--spycraft-on-ink) 35%, var(--spycraft-ink));
+	background: var(--spycraft-ink);
+	color: var(--spycraft-on-ink);
+	font-size: 0.65rem;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	text-align: left;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* The bonus picks sit under the facets as a second table; its heads are a thin ink bar. */
+.spycraft-organization-classic .spycraft-worksheet__picks thead th {
+	border-top: 1px solid var(--spycraft-on-ink);
+}
+
+/* An entry's text field and its trash button, or a Site's Operational box and its choice, on one line. */
+.spycraft-worksheet-sheet .spycraft-worksheet__cell {
+	display: flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-width: 0;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__cell > :is(input[type="text"], select, span) {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* Fields sit on the rules (classic.css), a little shorter than the row. */
+.spycraft-worksheet-sheet :is(.spycraft-worksheet__table, .spycraft-worksheet__labels) :is(input:is([type="text"], [type="number"]), select) {
+	width: 100%;
+	height: calc(var(--spycraft-row-height) - 0.3rem);
+	padding: 0 0.15rem;
+	font-size: 0.85rem;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__cell .spycraft-icon-button {
+	flex: none;
+}
+
+/* A label cell beside a line: Organization name and concept, Headquarters, Answers to. */
+.spycraft-worksheet-sheet .spycraft-worksheet__labels {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__labels th {
+	width: 10rem;
+	height: var(--spycraft-box-height);
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__labels td {
+	box-sizing: border-box;
+	height: var(--spycraft-box-height);
+	padding: 0 0.4rem;
+	border: none;
+	border-bottom: 1px solid var(--spycraft-ink);
+	font-size: 0.95rem;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__labels tr:last-child > * {
+	border-bottom: none;
+}
+
+/* A label table under a ruled one, like Headquarters under the Sites, or under the add bar after them: a rule
+between them. */
+.spycraft-worksheet-sheet * + .spycraft-worksheet__labels {
+	border-top: 1px solid var(--spycraft-ink);
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__labels :is(input:is([type="text"], [type="number"]), select) {
+	height: calc(var(--spycraft-box-height) - 0.3rem);
+	font-size: 0.95rem;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__name {
+	font-size: 1.1rem;
+	font-weight: bold;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__labels .spycraft-worksheet__name ~ *,
+.spycraft-worksheet-sheet .spycraft-worksheet__identity .spycraft-worksheet__labels input[name="name"] {
+	font-weight: bold;
+}
+
+/* The portrait beside the name and concept, as tall as their two rows. */
+.spycraft-worksheet-sheet .spycraft-worksheet__labels td.spycraft-worksheet__portrait {
+	width: calc(2 * var(--spycraft-box-height));
+	padding: 0;
+	border-bottom: none;
+	border-left: 1px solid var(--spycraft-ink);
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__portrait img {
+	display: block;
+	width: calc(2 * var(--spycraft-box-height));
+	height: calc(2 * var(--spycraft-box-height));
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__portrait img[data-action] {
+	cursor: pointer;
+}
+
+/* ---------- Rows of pairs ---------- */
+
+/* A row of pairs (classic.css), like the totals under an organization's name: ruled off from the rows above. */
+.spycraft-worksheet-sheet .spycraft-panel > .spycraft-pairs {
+	padding: 0.5rem 0.5rem 0;
+	border-top: 1px solid var(--spycraft-ink);
+}
+
+/* A row of pairs straight under a box's banner: the banner is its top rule, and the box's border its bottom. */
+.spycraft-worksheet-sheet .spycraft-worksheet__box-panel > .spycraft-heading + .spycraft-pairs {
+	border-top: none;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__box-panel > .spycraft-pairs:last-child {
+	padding-bottom: 0.5rem;
+}
+
+/* The Tools: a grid of pairs, each chip taking its column's spare room. */
+.spycraft-organization-classic .spycraft-worksheet__tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: 0.4rem 0.6rem;
+	padding: 0.5rem;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__tools .spycraft-chip {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__pool {
+	flex: 1 1 12rem;
+	min-width: 0;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__identity > .spycraft-button-row {
+	margin: 0;
+	padding: 0.5rem;
+}
+
+.spycraft-worksheet-sheet .spycraft-worksheet__identity > .spycraft-warnings {
+	margin: 0 0.5rem 0.5rem;
+}
+
+.spycraft-organization-classic .spycraft-worksheet__box-panel > .spycraft-organization__locked {
+	margin: 0;
+	padding: 0 0.5rem 0.5rem;
+}
+
+/* The add bar (classic.css) under a box's rows, inset from its border. */
+.spycraft-worksheet-sheet .spycraft-panel > .spycraft-add-row {
+	width: auto;
+	margin: 0.35rem 0.5rem;
+}
+
+/* ---------- The Members tab ---------- */
+
+/* Its tables take the ink heads, and its banners the boxes' (classic.css); its rows are ruled in ink. */
+.spycraft-organization-classic .spycraft-organization__list td {
+	border-bottom: 1px solid var(--spycraft-ink);
+}
+
+/* ---------- The Classic NPC sheet (p495) ---------- */
+
+/* The XP Reward beside the name: a narrower ink label, the figure in bold. */
+.spycraft-npc-classic .spycraft-worksheet__labels th.spycraft-npc-record__xp-label {
+	width: 6rem;
+	border-left: 1px solid var(--spycraft-ink);
+}
+
+.spycraft-npc-classic .spycraft-worksheet__labels td.spycraft-npc-record__xp {
+	width: 3.5rem;
+	font-weight: bold;
+	text-align: center;
+}
+
+/* The portrait runs down beside all four lines. */
+.spycraft-npc-classic .spycraft-worksheet__labels td.spycraft-worksheet__portrait {
+	width: calc(3 * var(--spycraft-box-height));
+	vertical-align: top;
+}
+
+.spycraft-npc-classic .spycraft-worksheet__portrait img {
+	width: calc(3 * var(--spycraft-box-height));
+	height: calc(4 * var(--spycraft-box-height));
+}
+
+/* Standard NPC, Special NPC, Animal, then what it is in words. */
+.spycraft-npc-classic .spycraft-npc-record__ticks {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 1rem;
+	min-height: var(--spycraft-box-height);
+}
+
+.spycraft-npc-classic .spycraft-npc-record__type {
+	margin-left: auto;
+	font-size: 0.8rem;
+}
+
+.spycraft-npc-classic .spycraft-worksheet__identity > .spycraft-warnings {
+	margin-top: 0.5rem;
+}
+
+/* Statistics: four pairs a line, each a compact label chip (its long labels wrap), its grade and its bonus, lined up
+in columns. */
+.spycraft-npc-classic .spycraft-npc-record__stats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.spycraft-npc-classic .spycraft-npc-record__stats + .spycraft-npc-record__stats {
+	border-top: none;
+}
+
+/* The second line has three, as on the paper form: Vitality/Wound Points, the longest label, takes the last two
+columns. */
+.spycraft-npc-classic .spycraft-npc-record__stats > :nth-child(3):last-child {
+	grid-column: span 2;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-chip {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-box {
+	min-width: 2.2rem;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-box:has(> select) {
+	min-width: 3rem;
+}
+
+/* What it has taken, under the grades. */
+.spycraft-npc-classic .spycraft-npc-record__health {
+	border-top: 1px dashed var(--spycraft-rule);
+	margin-top: 0.5rem;
+}
+
+/* Skills and Gear: a long rule and a short box for the bonus at its end. */
+.spycraft-npc-classic .spycraft-npc-record__col-bonus {
+	width: 4.5rem;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__col-roll {
+	width: 2.2rem;
+}
+
+.spycraft-npc-classic .spycraft-worksheet__table td.spycraft-npc-record__bonus,
+.spycraft-npc-classic .spycraft-npc-record__gear td.spycraft-strong {
+	border-left: 1px solid var(--spycraft-ink);
+	font-weight: bold;
+	text-align: center;
+}
+
+/* The skill-name button's plain-text reset is agent-sheet.css's; the Record sets it bold, on its own line. */
+.spycraft-npc-classic .spycraft-npc-record__skills .spycraft-skill-name {
+	display: block;
+	flex: none;
+	font-weight: bold;
+	line-height: 1;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__skills .spycraft-worksheet__cell > .spycraft-muted {
+	flex: 0 1 auto;
+	line-height: 1;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-npc-classic .spycraft-npc-record__skills .spycraft-worksheet__cell > :is(.spycraft-skill-name, .spycraft-muted) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-npc-classic .spycraft-npc-record__skills .spycraft-worksheet__cell > select.spycraft-npc-record__grade {
+	flex: 0 0 4rem;
+}
+
+/* Knowledge, and a roll for any skill the list doesn't name. */
+.spycraft-npc-classic .spycraft-npc-record__rolls {
+	align-items: center;
+	margin: 0;
+	padding: 0.5rem;
+	border-top: 1px solid var(--spycraft-ink);
+}
+
+.spycraft-npc-classic .spycraft-add-row + .spycraft-npc-record__rolls {
+	border-top: none;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__rolls > select {
+	flex: 0 1 12rem;
+	width: auto;
+	margin-left: auto;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__rolls > button {
+	flex: none;
+	width: auto;
+}
+
+/* Qualities: an ink label down the side of its two lines. */
+.spycraft-npc-classic .spycraft-npc-record__qualities .spycraft-worksheet__labels th {
+	vertical-align: middle;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__qualities .spycraft-worksheet__labels td {
+	height: var(--spycraft-row-height);
+	padding-block: 0.25rem;
+	border-bottom: 1px solid var(--spycraft-ink);
+	line-height: 1.4;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__qualities .spycraft-worksheet__labels tr:last-child > td {
+	border-bottom: none;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__onbuild {
+	margin-left: 0.5rem;
+	font-size: 0.75rem;
+	white-space: nowrap;
+}
+
+/* Gear: a weapon's roll button before its name, its attack bonus in the box. */
+.spycraft-npc-classic .spycraft-npc-record__gear td.spycraft-npc-record__roll {
+	padding-inline: 0.2rem;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__gear .spycraft-worksheet__cell .spycraft-roll {
+	margin: 0;
+}
+
+/* ---------- The Classic vehicle sheet (p502's Vehicle box) ---------- */
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-name {
+	width: 34%;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-qualities {
+	width: 40%;
+}
+
+/* "Vehicle" over the name, in the record sheet's larger capitals. */
+.spycraft-vehicle-classic .spycraft-worksheet__table thead th.spycraft-vehicle-record__title {
+	font-size: 0.85rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+}
+
+/* The band's heads under the vehicle's row: a thin paper rule above, as between the record sheet's two head rows. */
+.spycraft-vehicle-classic .spycraft-vehicle-record__box > .spycraft-worksheet__table + .spycraft-worksheet__table thead th {
+	border-top: 1px solid var(--spycraft-on-ink);
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__box > .spycraft-worksheet__table td {
+	text-align: center;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__box > .spycraft-worksheet__table td:first-child {
+	text-align: left;
+}
+
+/* Who's aboard: a row each, its buttons at the end. */
+/* As wide as the label cells under it, so the two tables' labels line up. */
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-role {
+	width: 8rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-buttons {
+	width: 5.5rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__buttons {
+	justify-content: flex-end;
+}
+
+.spycraft-vehicle-classic .spycraft-worksheet__labels th {
+	width: 8rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__play {
+	padding: 0 0.5rem 0.5rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__play > p {
+	margin: 0.35rem 0 0;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__play > .spycraft-button-row {
+	margin-top: 0.5rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__ticks {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1rem;
+	margin: 0;
+	padding: 0.5rem 0 0;
+}
+
+.spycraft-vehicle-classic .spycraft-worksheet__box-panel > .spycraft-vehicle-record__ticks {
+	padding: 0.5rem;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-upgrade {
+	width: 45%;
+}
+
+.spycraft-vehicle-classic .spycraft-vehicle-record__col-remove {
+	width: 2.2rem;
+}

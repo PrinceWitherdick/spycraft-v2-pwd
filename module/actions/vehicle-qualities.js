@@ -218,7 +218,7 @@ export function signatureOf(vehicle, kind, { room = null, speeds = speedsOf(vehi
 	const { cruise } = speeds;
 	return signatureDefense({
 		kind: GUIDANCE_SIGNATURE[kind] ?? kind, size: system.sizeCategory || "M", movement: movementOf(system.vehicleType),
-		qualities: system.qualityList ?? [], fast: Number.isFinite(cruise) && system.mph > cruise, room,
+		qualities: system.qualityList ?? [], fast: Number.isFinite(cruise) && system.currentMph > cruise, room,
 		// Active jamming gear gives its position away to radar (p296).
 		jamming: system.jamming ? jammingGrowth(jammingPower(system.qualityList ?? [])) : 0
 	});

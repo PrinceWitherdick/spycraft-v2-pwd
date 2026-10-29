@@ -1,9 +1,16 @@
 <section class="tab spycraft-tab {{tabs.notes.cssClass}}" data-tab="notes" data-group="primary">
 	{{> spycraft-notes}}
 	<div class="spycraft-lines">
+		{{#if editMode}}
 		<label class="spycraft-line spycraft-line--wide">
 			<input type="text" name="system.source" value="{{system.source}}" autocomplete="off">
 			<span class="spycraft-line__caption">{{localize "spycraft.organization.source"}}</span>
 		</label>
+		{{else}}
+		<div class="spycraft-line spycraft-line--wide">
+			<span class="spycraft-line__value">{{#if system.source}}{{system.source}}{{else}}—{{/if}}</span>
+			<span class="spycraft-line__caption">{{localize "spycraft.organization.source"}}</span>
+		</div>
+		{{/if}}
 	</div>
 </section>

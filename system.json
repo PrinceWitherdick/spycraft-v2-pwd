@@ -25,6 +25,7 @@
   ],
   "styles": [
     "styles/spycraft.css",
+    "styles/classic.css",
     "styles/agent-sheet.css",
     "styles/agent-sheet-sections.css",
     "styles/modern-sheet.css",
@@ -35,6 +36,7 @@
     "styles/conflicts.css",
     "styles/game-control.css",
     "styles/classic-sheet.css",
+    "styles/classic-worksheet.css",
     "styles/builder.css",
     "styles/gc-toolkit.css",
     "styles/catalog.css",

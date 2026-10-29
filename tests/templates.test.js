@@ -79,7 +79,12 @@ import { COMMUNICATION_TIMES, REGIONS, mediationResult } from "../module/rules/t
 const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
 const ClassicAgentSheetTabs = ["front", "back", "notes"];
 const NpcSheetTabs = ["combat", "skills", "build", "disposition", "notes"];
+const ClassicNpcSheetTabs = ["record", "combat", "build", "disposition", "notes"];
+const ClassicVehicleSheetTabs = ["record", "notes"];
+// The Classic NPC sheet's Record: its category boxes, statistics and Wealth lines (module/sheets/ClassicNpcSheet.js).
+const NPC_RECORD = ["standard", "special", "animal", "initiative", "defense", "damageSave", "competence", "attack", "resilience", "vitality"];
 const OrganizationSheetTabs = ["power", "assets", "members", "notes"];
+const ClassicOrganizationSheetTabs = ["worksheet", "members", "notes"];
 
 // What deriveOrganization can warn about, and the membership panel's lines (module/sheets/membership-context.js).
 const ORGANIZATION_WARNINGS = ["goals", "goalTwice", "history", "turningPointTwice", "triumphantCheck", "image", "sites", "tools"];
@@ -240,6 +245,10 @@ describe("localization", () => {
 		...under("save.consequences", SAVE_CONSEQUENCES),
 		...under("settings.initiativeMode", INITIATIVE_MODES),
 		...under("npc.tabs", NpcSheetTabs),
+		...under("npc.classicTabs", ClassicNpcSheetTabs),
+		...under("npc.record", NPC_RECORD),
+		...under("wealth", ["spendingCash", "lifestyle", "possessions"]),
+		...under("vehicle.classicTabs", ClassicVehicleSheetTabs),
 		...under("npc.categories", NPC_CATEGORIES),
 		...under("npc.gradeNames", NPC_GRADES),
 		...under("npc.tiers", Object.keys(TIER_OFFSETS)),
@@ -339,6 +348,7 @@ describe("localization", () => {
 		...under("mission.became", ["burned", "targeted"]),
 		// Organizations (M9).
 		...under("organization.tabs", OrganizationSheetTabs),
+		...under("organization.classicTabs", ClassicOrganizationSheetTabs),
 		...under("organization.ratings", RATINGS),
 		...under("organization.goals", Object.keys(GOALS)),
 		...under("organization.activities", Object.values(GOALS).map((goal) => goal.activity)),
@@ -469,10 +479,10 @@ describe("localization", () => {
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.
 	const prefixes = new Set([
-		"spycraft.agent.tabs", "spycraft.agent.classicTabs", "spycraft.npc.tabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
+		"spycraft.agent.tabs", "spycraft.agent.classicTabs", "spycraft.npc.tabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
 		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
-		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs",
+		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs", "spycraft.organization.classicTabs",
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
 		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed",
 		"spycraft.dcTables.communication.groups.message.rows", "spycraft.dcTables.communication.groups.region.rows",

@@ -1,5 +1,5 @@
 <section class="tab spycraft-tab {{tabs.assets.cssClass}}" data-tab="assets" data-group="primary">
-	{{!-- Image, Sites and Tools (p394–396). --}}
+	{{!-- Image, Sites and Tools (p394–396). Locked, each reads as text; whether a Site is operational stays a box, since that changes in play. --}}
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.imageHeading"}}</h2>
 		<p class="spycraft-hint">{{imageLine}}</p>
@@ -16,7 +16,11 @@
 				{{#each facets}}
 				<tr>
 					<th scope="row">{{label}}</th>
+					{{#if @root.editMode}}
 					<td><select name="system.image.{{key}}" aria-label="{{label}}">{{selectOptions @root.levelOptions selected=level}}</select></td>
+					{{else}}
+					<td>{{levelLabel}}</td>
+					{{/if}}
 					<td>{{canvass}}</td>
 					<td>{{research}}</td>
 				</tr>
@@ -45,37 +49,55 @@
 		<h2 class="spycraft-heading">{{localize "spycraft.organization.sitesHeading"}}</h2>
 		<p class="spycraft-hint">{{sitesLine}}</p>
 		<div class="spycraft-lines">
+			{{#if editMode}}
 			<label class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
 				<input type="text" name="system.headquarters" value="{{system.headquarters}}" autocomplete="off">
 				<span class="spycraft-line__caption">{{localize "spycraft.organization.headquarters"}}</span>
 			</label>
+			{{else}}
+			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.headquartersHint'}}">
+				<span class="spycraft-line__value">{{#if system.headquarters}}{{system.headquarters}}{{else}}—{{/if}}</span>
+				<span class="spycraft-line__caption">{{localize "spycraft.organization.headquarters"}}</span>
+			</div>
+			{{/if}}
 		</div>
+		{{#if (or editMode sites.length)}}
 		<table class="spycraft-table spycraft-organization__list spycraft-organization__sites">
 			<thead>
 				<tr>
 					<th scope="col">{{localize "spycraft.organization.site"}}</th>
-					<th scope="col">{{localize "spycraft.organization.siteName"}}</th>
+					{{#if (or editMode siteNames)}}<th scope="col">{{localize "spycraft.organization.siteName"}}</th>{{/if}}
 					<th scope="col">{{localize "spycraft.organization.requests"}}</th>
 					<th scope="col">{{localize "spycraft.organization.operational"}}</th>
-					<th scope="col"></th>
+					{{#if editMode}}<th scope="col"></th>{{/if}}
 				</tr>
 			</thead>
 			<tbody>
 				{{#each sites}}
 				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.sitesInactive}}"{{/if}}>
+					{{#if @root.editMode}}
 					<td><select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select></td>
 					<td><input type="text" name="system.sites.{{index}}.name" value="{{name}}" aria-label="{{localize 'spycraft.organization.siteName'}}" autocomplete="off"></td>
+					{{else}}
+					<td class="spycraft-organization__name">{{label}}</td>
+					{{#if @root.siteNames}}<td>{{name}}</td>{{/if}}
+					{{/if}}
 					<td>{{request}} <span class="spycraft-muted">({{categories}})</span></td>
 					<td><input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}"></td>
+					{{#if @root.editMode}}
 					<td class="spycraft-row-buttons">
-						{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="deleteEntry" data-list="sites" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+						{{> spycraft-org-delete-entry list="sites"}}
 					</td>
+					{{/if}}
 				</tr>
 				{{/each}}
 			</tbody>
 		</table>
+		{{else}}
+		<p class="spycraft-muted">{{localize "spycraft.organization.none"}}</p>
+		{{/if}}
 		<p class="spycraft-hint">{{localize "spycraft.organization.sitesHint"}}</p>
-		{{#if editable}}
+		{{#if editMode}}
 		<p class="spycraft-button-row">
 			<button type="button" class="spycraft-button" data-action="addEntry" data-list="sites"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.organization.addSite"}}</button>
 		</p>
@@ -87,15 +109,14 @@
 		<p class="spycraft-hint">{{toolsLine}}</p>
 		<div class="spycraft-organization__tools">
 			{{#each tools}}
+			{{#if @root.editMode}}
 			<label>{{label}} <select name="system.tools.{{key}}" data-dtype="Number">{{selectOptions options selected=value}}</select></label>
+			{{else}}
+			<div>{{label}} <span class="spycraft-organization__name">{{numeral}}</span></div>
+			{{/if}}
 			{{/each}}
 		</div>
 		<p class="spycraft-hint">{{localize "spycraft.organization.toolsHint"}}</p>
-		{{#if system.toolsLocked}}
-		<p class="spycraft-button-row spycraft-organization__locked">
-			<span><i class="fa-solid fa-lock" inert></i> {{localize "spycraft.organization.toolsLocked"}}</span>
-			{{#if isGM}}<button type="button" class="spycraft-button" data-action="unlockTools" data-tooltip="{{localize 'spycraft.organization.unlockToolsHint'}}"><i class="fa-solid fa-lock-open" inert></i> {{localize "spycraft.organization.unlockTools"}}</button>{{/if}}
-		</p>
-		{{/if}}
+		{{> spycraft-org-tools-locked}}
 	</section>
 </section>

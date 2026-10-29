@@ -133,6 +133,9 @@ import * as npcTables from "./module/rules/npc-tables.js";
 import { parseStatBlock } from "./module/rules/stat-block.js";
 import { BOOK_TEXT_HOOK, CAMPAIGN_HOOK, MISSION_HOOK, SETTINGS, getSetting, registerSettings } from "./module/settings.js";
 import { ClassicAgentSheet } from "./module/sheets/ClassicAgentSheet.js";
+import { ClassicNpcSheet } from "./module/sheets/ClassicNpcSheet.js";
+import { ClassicOrganizationSheet } from "./module/sheets/ClassicOrganizationSheet.js";
+import { ClassicVehicleSheet } from "./module/sheets/ClassicVehicleSheet.js";
 import { ModernAgentSheet } from "./module/sheets/ModernAgentSheet.js";
 import { registerActorPartials } from "./module/sheets/actor-sheets.js";
 import { applyAgentSheetStyle, registerAgentSheetSetting } from "./module/sheets/agent-sheet-style.js";
@@ -231,9 +234,19 @@ Hooks.once("init", () => {
 		canConfigure: false,
 		label: "spycraft.agent.sheets.modern"
 	});
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], makeDefault: true });
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], makeDefault: true });
-	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, OrganizationSheet, { types: ["organization"], makeDefault: true });
+	// NPCs and animals open the Classic sheet, the book's NPC/Animal Record Sheet (p495); vehicles theirs, after the
+	// record sheet's Vehicle box (p502). Configure Sheet offers Modern for each.
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicNpcSheet, { types: ["npc"], makeDefault: true, label: "spycraft.agent.sheets.classic" });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, NpcSheet, { types: ["npc"], label: "spycraft.agent.sheets.modern" });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicVehicleSheet, { types: ["vehicle"], makeDefault: true, label: "spycraft.agent.sheets.classic" });
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, VehicleSheet, { types: ["vehicle"], label: "spycraft.agent.sheets.modern" });
+	// Organizations open the Classic sheet, the book's Organization Record Worksheet (p496); Configure Sheet offers Modern.
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, ClassicOrganizationSheet, {
+		types: ["organization"],
+		makeDefault: true,
+		label: "spycraft.agent.sheets.classic"
+	});
+	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, OrganizationSheet, { types: ["organization"], label: "spycraft.agent.sheets.modern" });
 	DocumentSheetConfig.registerSheet(Actor, SYSTEM_ID, GmToolkitSheet, {
 		types: [GM_TOOLKIT_TYPE],
 		makeDefault: true,

@@ -1,0 +1,9 @@
+{{!-- A vehicle's Defense, signatures and the hazards where it is (p292–293), on both vehicle sheets. --}}
+<p class="spycraft-hint">{{localize "spycraft.vehicle.defenseHint"}}</p>
+<p class="spycraft-hint" data-tooltip="{{localize 'spycraft.vehicle.signatureHint'}}">{{localize "spycraft.vehicle.signature" values=signatures}}</p>
+<p class="spycraft-hint spycraft-vehicle__hazards" data-tooltip="{{localize 'spycraft.vehicleHazards.hint'}}">
+	{{#if hazards.parts}}{{localize "spycraft.vehicleHazards.summary" parts=hazards.parts modifier=hazards.modifier error=hazards.error}}{{else}}{{localize "spycraft.vehicleHazards.none"}}{{/if}}
+	{{#if hazards.impassable}}<span class="spycraft-hint--bad">{{localize "spycraft.vehicleHazards.noGo"}}</span>{{/if}}
+	{{#if hazards.slow}}{{localize "spycraft.vehicleHazards.slow"}}{{/if}}
+	{{#if hazards.damage}}{{localize "spycraft.vehicleHazards.rough"}}{{/if}}
+</p>

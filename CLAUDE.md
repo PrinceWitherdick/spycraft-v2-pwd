@@ -82,6 +82,7 @@ These match `../mythic-bastionland-pwd`.
 
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
+- `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
 - `docs/ROADMAP.md`: milestones M0–M55.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

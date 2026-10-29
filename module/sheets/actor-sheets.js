@@ -19,7 +19,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-agent-wealth": "actor/agent/panels/wealth.hbs",
 	// The Classic sheet's header, the record sheet's top lines, which it draws on its Front only.
 	"spycraft-agent-header": "actor/agent/header.hbs",
-	// The record sheet's column heads, ammo slots and vehicle boxes, on the Classic sheet's Front and Back.
+	// The record sheet's column heads, ammo slots and vehicle boxes, on the Classic sheet's Front and Back (the heads on
+	// the Modern sheet's vehicle list and the Classic vehicle sheet's Record too).
 	"spycraft-col": "actor/agent/record/col.hbs",
 	"spycraft-ammo-band": "actor/agent/record/ammo-band.hbs",
 	"spycraft-vehicle": "actor/agent/record/vehicle.hbs",
@@ -66,7 +67,19 @@ const PARTIALS = Object.freeze({
 	"spycraft-injuries": "actor/injuries.hbs",
 	"spycraft-membership": "actor/membership.hbs",
 	"spycraft-notes": "actor/notes-editor.hbs",
+	// Pieces both organization sheets show: the Rating buttons, the locked tools and a list entry's trash button.
+	"spycraft-org-rating-actions": "actor/organization/parts/rating-actions.hbs",
+	"spycraft-org-tools-locked": "actor/organization/parts/tools-locked.hbs",
+	"spycraft-org-delete-entry": "actor/organization/parts/delete-entry.hbs",
+	// A box's Rating at its banner's end, on the Classic organization sheet's Worksheet.
+	"spycraft-worksheet-rating": "actor/organization/classic/rating.hbs",
 	"spycraft-quality-tags": "actor/quality-tags.hbs",
+	// A sheet's warnings, under its header on every actor sheet.
+	"spycraft-warnings": "actor/warnings.hbs",
+	// A vehicle's driving buttons, its upgrades' buttons and its Defense and hazard hints, on both vehicle sheets.
+	"spycraft-vehicle-motion": "actor/vehicle/motion.hbs",
+	"spycraft-vehicle-devices": "actor/vehicle/devices.hbs",
+	"spycraft-vehicle-hints": "actor/vehicle/hints.hbs",
 	// What a GC's roll request fixes, on the check, Knowledge and save dialogs.
 	"spycraft-request-note": "dialogs/request-note.hbs",
 	// Feats' and class abilities' rules a roll dialog asks about (module/actions/feat-rules.js).
@@ -199,6 +212,40 @@ export function listFormData(doc, data, paths) {
 		data.system[path] = list;
 	}
 	return data;
+}
+
+/**
+ * The header's edit switch, after the Stonetop sheets' wrench toggle, put left of the window title.
+ * Call it from `_renderFrame` on an editable sheet.
+ * @param {ApplicationV2} app
+ * @param {object} options
+ * @param {boolean} options.checked     Whether the sheet opens in edit mode.
+ * @param {string} options.tooltip      What edit mode lets you change.
+ * @param {(on: boolean) => void} options.onChange
+ */
+export function addEditToggle(app, { checked, tooltip, onChange }) {
+	const toggle = document.createElement("label");
+	toggle.className = "spycraft-edit-toggle";
+	toggle.dataset.tooltip = tooltip;
+	toggle.innerHTML = `<input type="checkbox">`
+		+ `<span class="spycraft-edit-toggle__track"><span class="spycraft-edit-toggle__thumb"><i class="fa-solid fa-wrench" inert></i></span></span>`;
+	const checkbox = toggle.querySelector("input");
+	checkbox.setAttribute("aria-label", tooltip);
+	checkbox.checked = checked;
+	checkbox.addEventListener("change", () => onChange(checkbox.checked));
+	// Keep the header from dragging or minimizing the window, and the form from submitting, when the switch is used.
+	for (const type of ["pointerdown", "dblclick", "change"]) toggle.addEventListener(type, (event) => event.stopPropagation());
+	app.window.title.before(toggle);
+}
+
+/**
+ * Empty ruled rows to fill a Classic sheet's box out to its lines, as the paper form's.
+ * @param {number} lines
+ * @param {number} filled
+ * @returns {null[]}
+ */
+export function blankRows(lines, filled) {
+	return Array(Math.max(0, lines - filled)).fill(null);
 }
 
 /**

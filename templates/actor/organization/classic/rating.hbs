@@ -1,0 +1,12 @@
+{{!-- A box's Rating, boxed at its banner's right end, since the worksheet has no place for it (p496). Pass key. --}}
+{{#if @root.editMode}}
+<label class="spycraft-heading__box" data-tooltip="{{lookup @root.ratingNames key}}">
+	<small>{{localize "spycraft.organization.worksheet.rating"}}</small>
+	<input type="number" name="system.ratings.{{key}}" value="{{lookup @root.system.ratings key}}" min="0" max="10" step="1" aria-label="{{lookup @root.ratingNames key}}">
+</label>
+{{else}}
+<span class="spycraft-heading__box" data-tooltip="{{lookup @root.ratingNames key}}">
+	<small>{{localize "spycraft.organization.worksheet.rating"}}</small>
+	<span>{{lookup @root.system.ratings key}}</span>
+</span>
+{{/if}}

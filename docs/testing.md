@@ -86,6 +86,17 @@ own, and keep helpers only one batch needs in that batch:
 - `click(app, selector)`: waits for an enabled element in a window or element, then clicks it.
 - `openTab(sheet, id)` and `sheetOn(document, tab)`: show a sheet's tab, or render a sheet on one.
 - `redraw(sheet, act)`: runs `act` and waits for the sheet to finish redrawing.
+- `onModern(actor)`: puts an organization, NPC or vehicle on its Modern sheet; they open Classic.
+- `editToggle(sheet)` and `setEditMode(sheet, on)`: a sheet's title-bar edit switch, and flipping
+  it and waiting for the fields (or the text) to show. A sheet whose actor has anything in it opens
+  locked, so a test that types into its build fields turns edit mode on first.
+- `inked(element)` and `expectPairsLevel(root)`: whether an element has an ink fill, and a Classic
+  sheet's chips and boxes standing level and butted, with each banner box halfway down its banner.
+- `expectNamesOnce(sheet, where)`: no field name twice in a sheet's form (radio groups excepted).
+- `expectClassicDefault(actor, tabs, { blank })`: the actor opens its Classic sheet with these tabs,
+  Configure Sheet offers Classic and Modern, and (with `blank`) a blank one opens unlocked.
+- `expectScrollsUnsquashed(sheet, tab, height)`: a sheet made short scrolls its tab rather than
+  squashing its boxes.
 - `openWindow(id)`: waits for an application to render.
 - `drop(element, document)`: drops a document on an element.
 - `cardElement(message)`, `rendered(message, until)` and `clickCard(message, selector)`: a card in
@@ -108,7 +119,10 @@ Some things the suite can't judge. Check these in a real world after a big chang
 - **Layout:** check each of these in both light and dark themes:
   - the Classic agent sheet and its Gear Picks window against the record sheet (p501–502);
   - the Modern agent sheet's plain tiles and tables, at its default width and at its narrowest;
-  - the NPC, vehicle and organization sheets.
+  - the Classic organization sheet against the Organization Record Worksheet (p496);
+  - the Classic NPC sheet against the NPC/Animal Record Sheet (p495), and the Classic vehicle sheet
+    against the record sheet's Vehicle box (p502);
+  - the Modern NPC, vehicle and organization sheets, locked and unlocked.
 
   Chat cards and windows shouldn't overflow at the default sizes.
 - **Drag and drop:**

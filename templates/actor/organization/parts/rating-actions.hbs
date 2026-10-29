@@ -1,0 +1,7 @@
+{{!-- What changes the Ratings (p152), on both organization sheets. The goal dice are granted from the Members tab. --}}
+<p class="spycraft-button-row">
+	<button type="button" class="spycraft-button" data-action="expand" data-tooltip="{{localize 'spycraft.organization.expandHint'}}"><i class="fa-solid fa-chart-line" inert></i> {{localize "spycraft.organization.expand"}}</button>
+	{{#if isGM}}{{#if system.canSpinOff}}
+	<button type="button" class="spycraft-button" data-action="spinOff" data-tooltip="{{localize 'spycraft.organization.spinOffHint'}}"><i class="fa-solid fa-code-branch" inert></i> {{localize "spycraft.organization.spinOff"}}</button>
+	{{/if}}{{/if}}
+</p>

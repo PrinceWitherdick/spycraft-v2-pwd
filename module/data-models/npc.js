@@ -171,6 +171,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// Black and white's nature (p408), and whether the GC has made it immune to bribes (p123).
 			nature: natureField(),
 			honorable: new fields.BooleanField({ initial: false }),
+			// What drives it and how it looks, a line each, as the NPC/Animal Record Sheet has them (p444–445, p495).
+			motivation: textField(),
+			appearance: textField(),
 			// What it cares about: an agent who shares one may win it over more easily (p55).
 			interests: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Its home region, which sets a Communication check's DC and counts as a Cultures focus (p125).

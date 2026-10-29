@@ -177,13 +177,8 @@ class abilities beside them, then the weapons, armor and vehicles, conditions an
 			<thead>
 				<tr>
 					<th scope="col"><span class="sr-only">{{localize "spycraft.sheet.name"}}</span></th>
-					<th scope="col">{{localize "spycraft.gearColumns.size"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.gearColumns.occupancy'}}">{{localize "spycraft.agent.record.occupancy"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.gearColumns.accelerationTurning'}}">{{localize "spycraft.agent.record.accelerationTurning"}}</th>
-					<th scope="col">{{localize "spycraft.gearColumns.mph"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.gearColumns.defenseSave'}}">{{localize "spycraft.agent.record.defenseSave"}}</th>
-					<th scope="col">{{localize "spycraft.gearColumns.cargo"}}</th>
-					<th scope="col" data-tooltip="{{localize 'spycraft.gearColumns.rangeFuel'}}">{{localize "spycraft.agent.record.rangeFuel"}}</th>
+					{{#each @root.vehicleHeads.head}}{{> spycraft-col}}{{/each}}
+					{{#each @root.vehicleHeads.band}}{{> spycraft-col}}{{/each}}
 				</tr>
 			</thead>
 			<tbody>

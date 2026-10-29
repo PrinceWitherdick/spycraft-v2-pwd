@@ -54,11 +54,12 @@ every layout shares: the context, the actions, the edit switch, the form handlin
 
 The panels are registered as partials in `actor-sheets.js`, and no tab is drawn inside another.
 
-The CSS has three scopes:
+The CSS has three scopes, after the pieces every Classic sheet shares (`.spycraft-classic`, in
+`styles/classic.css`; `docs/design/classic-style.md` is the guide):
 - `.spycraft-agent` holds what both layouts share: the window, the tab rail, the edit switch, inline
   fields, ticks and lists.
-- `.spycraft-agent-classic` holds the record-sheet look: ink banners, chips, boxed numbers,
-  underlined lines with captions, and the record's grid. It's on the Classic sheet and on its Gear
+- `.spycraft-agent-classic` holds the agent's record-sheet layout: underlined lines with captions, the
+  record's grid, and the weapon, armor and skills boxes. It's on the Classic sheet and on its Gear
   Picks window (`GearPicksApp`).
 - `.spycraft-agent-modern` holds the Modern sheet's few rules of its own. Otherwise it takes the plain
   shared styles the NPC sheet uses.
@@ -917,6 +918,16 @@ attack dialog sets the Called Shot's penalty to −6 against a vehicle. The card
 takes the result's harm and damage cards back and rolls again without it. The vehicle sheet shows
 the harm for editing and a Repair button.
 
+**Two vehicle sheets.** Locked, both read as text; the edit switch shows the fields (`EditModeMixin`).
+The crew, speed, fuel, damage and their buttons stay live. A vehicle with none of its columns typed
+and nothing installed opens unlocked. The columns are read from `_source`, as typed.
+- `ClassicVehicleSheet`, the default, has Record and Notes tabs. Its Record
+  (`templates/actor/vehicle/classic/record.hbs`) leads with the record sheet's Vehicle box (p502):
+  the vehicle, Size, Occ, A/T and MPH, then Def/Save, Cargo, Rng/Fuel and Qualities. Under it come
+  its type, Complexity and Upgrades, then the crew, damage and upgrades boxes, the upgrades ruled to
+  its Upgrades column. It extends `VehicleSheet`.
+- `VehicleSheet` is Modern, one page, picked in Configure Sheet.
+
 **Natural healing** (p335, p341–342, `module/rules/healing.js`, `module/actions/rest.js`). The
 Rest entry in an agent sheet's header menu (beside Heal vitality and Heal wounds, which spend
 action dice) and the Rest button on a special NPC's Combat tab let time pass outside combat: the
@@ -1420,7 +1431,26 @@ A special NPC counts ×4 toward the mission. A promoted NPC, and a 'full' specia
 player owns, built with the player character rules), count 300 a scene instead (p400, p454): the
 ledger takes one row per scene for them. The sheet's Stat block tab shows the parts.
 
-**The sheet** (`module/sheets/NpcSheet.js`) has Combat, Skills, Stat block and Notes tabs. The
+**Two sheets.** Locked, both read as text; the title bar's edit switch shows the fields (`EditModeMixin`,
+see Organizations). What changes in play stays live: health and the scene's damage, the Combat tab's
+play controls, the disposition selects, and a removable quality's Item lost box. A new NPC with no
+qualities, skilled skills or items and its grades where they start opens unlocked.
+- `ClassicNpcSheet`, the default, is the book's NPC/Animal Record Sheet (p495). Its Record tab
+  (`templates/actor/npc/classic/record.hbs`) is box for box: the name, XP reward and category boxes
+  (Standard NPC, Special NPC and Animal, which the paper form leaves out), Motivation and Appearance,
+  Statistics (each grade's numeral and bonus, then vitality and wounds or the scene's damage, typed
+  in play), Skills (each skilled skill rolls, with Knowledge and a roll for any other skill under
+  them), Wealth (its grade in the banner; Spending Cash, Lifestyle and Possessions each equal it,
+  p445), Qualities (`npcQualityLines`, the stat block's words) and Gear (weapons with attack buttons,
+  other items, and equipment still to pick). Skills and Gear are ruled to the form's lines.
+- The Record edits the category, motivation, appearance, grades and skilled skills, so `classic` in
+  the context drops those from the Stat block and Disposition tabs: a field named twice in a form
+  saves as a list. The Combat tab shows health as read-only tiles. It extends `NpcSheet`, adding only
+  the `rollOtherSkill` action.
+- `NpcSheet` is Modern, picked in Configure Sheet. NPCs store a `motivation` and an `appearance`
+  line, which it shows on the Disposition tab.
+
+**The Modern sheet** (`module/sheets/NpcSheet.js`) has Combat, Skills, Stat block and Notes tabs. The
 Stat block tab edits everything above, lists what each quality does, makes a weapon from a natural
 attack, writes the NPC out as a stat block to copy, and imports one pasted in
 (`module/actions/npc.js`): named feats, Specialties and Talents come from the compendiums, class
@@ -2318,7 +2348,8 @@ plate's weight threshold; a fuse's length in seconds; and whether a location is 
 
 **The vehicle** (`module/data-models/vehicle.js`): `speed` (MPH, null for cruising) and `fuelUsed` (minutes) are
 stored. `harmedVehicle` now takes the burned minutes, so `fuelHours` may be a fraction; a fuel hit takes a whole
-hour, and an explosion multiplies by whole hours (at least 1). `mph` is derived.
+hour, and an explosion multiplies by whole hours (at least 1). `currentMph`, the speed it's going, is derived;
+`mph` stays the typed cruise/top column.
 
 **In play** (`module/actions/vehicles.js`):
 - **Losing control.** `preUpdateActor` snapshots a vehicle into the update's options. `updateActor`, on the client
@@ -3939,9 +3970,32 @@ bonus pick items.
 (a Triumphant one names its check), each Image facet's awareness level, the Sites (with a name and
 an operational box), each category's Tools Caliber (and, once distributed, the fixed Calibers),
 the parent organization, and whether this session's goal dice have gone. Only the first goals, turning points and Sites up to each Rating
-count; the model derives them as `system.active`. Its sheet has Power (Ratings, goals, history),
-Assets (Image, Sites, Tools) and Members tabs. The GC grants goal dice, anyone with an agent rolls
-the Economy check, and the GC spins off a subsidiary from its header.
+count; the model derives them as `system.active`. The GC grants goal dice, anyone with an agent rolls
+the Economy check, and the GC spins off a subsidiary from the sheet. It also stores a `concept` line
+and a note per Image facet (`imageNotes`), the worksheet's (p496).
+
+**Two sheets.** Locked, both read as text; the title bar's edit switch shows the fields. The switch
+is `EditModeMixin` (`module/sheets/edit-mode.js`), which the NPC and vehicle sheets share: a sheet
+names its tooltip in `EDIT_MODE_HINT`, says when a new actor opens unlocked in `_startsUnlocked`, and
+its templates test `editMode`. The agent sheet's own switch only shows and hides by CSS.
+- `ClassicOrganizationSheet`, the default, is the book's Organization Record Worksheet (p496).
+  - Its Worksheet tab (`templates/actor/organization/classic/worksheet.hbs`) is box for box: Name and
+    Concept, Goals, History, Image, Sites, Tools and Subsidiaries, each an ink banner with its column
+    heads.
+  - The worksheet has no Ratings, so each box's Rating is boxed at its banner's end (`classic/rating.hbs`).
+    The total, market value and pool sit under the name, Headquarters in the Sites box, and the parent in
+    the Subsidiaries box.
+  - Goals, History and Sites are ruled with blank rows out to their Ratings, and Subsidiaries to three
+    lines.
+  - Members and Notes reuse the Modern templates. `classic` in the context drops the Members tab's
+    Structure panel, which the Worksheet has.
+  - It extends `OrganizationSheet` for its context and actions. Its banners, chips, boxes, ticks and add
+    bars are the agent sheet's, from `styles/classic.css` (every Classic window carries
+    `.spycraft-classic`; see `docs/design/classic-style.md`). Its layout is `styles/classic-worksheet.css`:
+    the Classic organization, NPC and vehicle sheets all carry `.spycraft-worksheet-sheet`, which the
+    worksheets' ruled and label tables are scoped to, and each sheet's own rules follow under its own class. `blankRows` in `actor-sheets.js` rules a box out to its lines.
+- `OrganizationSheet` is Modern, picked in Configure Sheet. It has Power (Ratings, goals, history),
+  Assets (Image, Sites, Tools), Members and Notes tabs, under a header with the totals.
 
 **Membership.** An agent or NPC names its organization in `system.organization` (`id`, `leader`,
 and this session's `goalDice` by goal), so it belongs to one at a time (p396). It's set by dropping the character on the organization's

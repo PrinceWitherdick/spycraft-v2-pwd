@@ -1,0 +1,101 @@
+/**
+ * Waiting on Foundry's page: for a condition, a window, a sheet or a sheet's tab, and pressing a
+ * dialog's default button. Nothing here runs on import, so tests/foundry/wiki-shots.js can use it
+ * without harness.js, which answers every dialog the moment it opens. harness.js and helpers.js
+ * hand these on to the smoke batches.
+ */
+
+/**
+ * How a wait gives up early and what it throws. harness.js stops waits once a test has timed out,
+ * and throws its assertion errors so a failure reads as a message rather than a stack.
+ */
+export const waits = { abandoned: () => false, Failure: Error };
+
+/**
+ * Wait until the predicate (which may be async) is truthy and return its value, or throw after the timeout.
+ * @param {() => any} predicate
+ * @param {{ timeout?: number, message?: string }} [options]
+ */
+export async function waitFor(predicate, { timeout = 10_000, message = "condition" } = {}) {
+	const start = Date.now();
+	while (Date.now() - start < timeout) {
+		if (waits.abandoned()) throw new waits.Failure(`abandoned after timing out, waiting for ${message}`);
+		const value = await predicate();
+		if (value) return value;
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+	throw new waits.Failure(`timed out waiting for ${message}`);
+}
+
+/**
+ * An open application by id, once it's rendered.
+ * @param {string} id
+ * @param {{ timeout?: number }} [options] How long to wait, if longer than waitFor's default.
+ */
+export function openWindow(id, { timeout } = {}) {
+	return waitFor(() => {
+		const app = foundry.applications.instances.get(id);
+		return app?.rendered && app.element?.isConnected ? app : null;
+	}, { message: `the ${id} window`, timeout });
+}
+
+/**
+ * Render a document's sheet and resolve once it's in the DOM.
+ * @param {foundry.abstract.Document} document
+ * @param {{ timeout?: number }} [options]
+ */
+export async function renderSheet(document, { timeout } = {}) {
+	const sheet = document.sheet;
+	await sheet.render({ force: true });
+	await waitFor(() => sheet.rendered && sheet.element?.isConnected, { message: `${document.name}'s sheet`, timeout });
+	return sheet;
+}
+
+/**
+ * Show a sheet's primary tab and return its panel.
+ * @param {foundry.applications.api.ApplicationV2} sheet
+ * @param {string} id
+ * @param {{ timeout?: number }} [options]
+ */
+export async function openTab(sheet, id, { timeout } = {}) {
+	sheet.changeTab(id, "primary", { force: true });
+	return waitFor(() => sheet.element.querySelector(`.tab[data-tab="${id}"].active`), { message: `the ${id} tab`, timeout });
+}
+
+/**
+ * Render a document's sheet, open on a tab if one is named.
+ * @param {foundry.abstract.Document} document
+ * @param {string} [tab]
+ * @param {{ timeout?: number }} [options]
+ */
+export async function sheetOn(document, tab, options = {}) {
+	const sheet = await renderSheet(document, options);
+	if (tab) await openTab(sheet, tab, options);
+	return sheet;
+}
+
+/**
+ * The button a dialog would press: the one whose data-action is `action` if given, else its
+ * default (or autofocused) button, else its first.
+ * @param {HTMLElement} element The dialog's element.
+ * @param {string} [action]
+ * @returns {HTMLButtonElement|null}
+ */
+export function dialogButton(element, action) {
+	const buttons = [...(element?.querySelectorAll("footer button[data-action], .form-footer button[data-action]") ?? [])];
+	return (action && buttons.find((button) => button.dataset.action === action))
+		?? buttons.find((button) => button.classList.contains("default") || button.autofocus)
+		?? buttons[0]
+		?? null;
+}
+
+/**
+ * Press a dialog's default button (dialogButton), if it has one.
+ * @param {foundry.applications.api.DialogV2} dialog
+ * @returns {HTMLButtonElement|null} The button pressed.
+ */
+export function pressDefault(dialog) {
+	const button = dialogButton(dialog.element);
+	button?.click();
+	return button;
+}

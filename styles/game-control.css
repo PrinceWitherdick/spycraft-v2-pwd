@@ -13,6 +13,8 @@
 .spycraft-ledger .spycraft-ledger__row,
 .spycraft-ledger .spycraft-ledger__mission {
 	display: flex;
+	/* A row, though .spycraft-panel stacks its children (spycraft.css). */
+	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
@@ -217,11 +219,50 @@
 	gap: 0.35rem 0.5rem;
 }
 
-.spycraft .spycraft-organization__tools > label {
+.spycraft .spycraft-organization__tools > :is(label, div) {
 	display: flex;
 	flex-direction: column;
 	gap: 0.1rem;
 	font-size: 0.8rem;
+}
+
+/*
+ * Locked, the sheet reads as text, as the Stonetop sheets do: the name as a title, and each entry's
+ * choice in its own words where the fields were.
+ */
+.spycraft-organization h1.spycraft-header__name,
+.spycraft-npc h1.spycraft-header__name,
+.spycraft-vehicle h1.spycraft-header__name {
+	margin: 0;
+	padding: 0;
+	border: none;
+	font-size: 1.5rem;
+	font-weight: bold;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.spycraft .spycraft-organization__name {
+	font-weight: bold;
+}
+
+/* The Modern sheet's concept line, under the name. */
+.spycraft-organization .spycraft-organization__concept {
+	margin: 0.2rem 0 0;
+	font-style: italic;
+}
+
+.spycraft-organization input.spycraft-organization__concept {
+	width: 100%;
+	font-style: normal;
+}
+
+.spycraft .spycraft-organization__tools .spycraft-organization__name {
+	font-size: 1rem;
+}
+
+.spycraft-organization .spycraft-line__value {
+	overflow-wrap: anywhere;
 }
 
 .spycraft .spycraft-organization__locked {

@@ -95,7 +95,7 @@ function snapshotOf(vehicle) {
 	const system = vehicle.system;
 	return {
 		moving: Boolean(system.moving), state: system.state, immobilized: Boolean(system.immobilized),
-		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: system.mph ?? 0
+		fuel: system.fuelHours ?? null, rotors: Boolean(system.rotorsShattered), mph: system.currentMph ?? 0
 	};
 }
 
@@ -203,7 +203,7 @@ export async function accelerateVehicle(vehicle) {
 	if (hazards.impassable) warn("spycraft.vehicleHazards.impassable", { name: vehicle.name });
 	const { top } = speedsOf(vehicle, hazards);
 	if (!(top > 0)) return warn("spycraft.vehicle.noTopSpeed", { name: vehicle.name });
-	const result = accelerate({ speed: system.moving ? system.mph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
+	const result = accelerate({ speed: system.moving ? system.currentMph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
 	await vehicle.update({ "system.moving": true, "system.speed": result.speed });
 	await postNote(vehicle, t("spycraft.vehicle.accelerated", { name: vehicle.name, gain: result.gain, speed: result.speed, top }));
 }
@@ -270,7 +270,7 @@ export async function vehicleRound(combat, chasing = []) {
 	await burnFuel([...moving, ...chasing]);
 	for (const vehicle of moving) {
 		const hazards = hazardsOf(vehicle);
-		if (!hazards.damage || !hazardDamages(vehicle.system.mph, speedsOf(vehicle, hazards).cruise)) continue;
+		if (!hazards.damage || !hazardDamages(vehicle.system.currentMph, speedsOf(vehicle, hazards).cruise)) continue;
 		await postNote(vehicle, t("spycraft.vehicleHazards.damaged", { name: vehicle.name }));
 		await vehicleCritical(vehicle, { failures: 1, damage: 0, saveBonus: vehicle.system.save ?? 0, hit: { types: ["collision"] } });
 	}
@@ -299,7 +299,7 @@ export async function vehicleRound(combat, chasing = []) {
  * @param {number} [mph] The speed it was going.
  * @returns {Promise<ChatMessage>}
  */
-async function postLossOfControl(vehicle, cause, mph = vehicle.system.mph) {
+async function postLossOfControl(vehicle, cause, mph = vehicle.system.currentMph) {
 	const system = vehicle.system;
 	const driver = driverOf(vehicle);
 	const state = {
@@ -381,7 +381,7 @@ function activateControlCard(message, html) {
  * @param {string} [options.reason] What the card says caused it.
  * @returns {Promise<ChatMessage>}
  */
-export async function crashVehicle(vehicle, { mph = vehicle.system.mph, reason = "" } = {}) {
+export async function crashVehicle(vehicle, { mph = vehicle.system.currentMph, reason = "" } = {}) {
 	const system = vehicle.system;
 	const speed = wholeNumber(mph);
 	const hit = crashDamage(system.sizeCategory || "M", speed);
@@ -553,7 +553,7 @@ export async function collideVehicle(vehicle) {
 	const typed = await askNumber({
 		title: t("spycraft.collision.title", { name: vehicle.name }), label: t("spycraft.collision.mph"),
 		hint: `${t("spycraft.collision.who", { name: vehicle.name, targets: struck.map((actor) => actor.name).join(", ") })} ${t("spycraft.collision.mphHint")}`,
-		value: vehicle.system.mph || "", min: 0, icon: "fa-solid fa-car-burst", ok: { label: t("spycraft.collision.ok"), icon: "fa-solid fa-car-burst" }
+		value: vehicle.system.currentMph || "", min: 0, icon: "fa-solid fa-car-burst", ok: { label: t("spycraft.collision.ok"), icon: "fa-solid fa-car-burst" }
 	});
 	if (typed === null) return;
 	const mph = Math.max(0, Math.trunc(typed));

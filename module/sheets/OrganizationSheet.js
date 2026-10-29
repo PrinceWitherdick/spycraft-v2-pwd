@@ -16,6 +16,7 @@ import {
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { clampBesideRail, enrichNotes, listFormData } from "./actor-sheets.js";
+import { EditModeMixin } from "./edit-mode.js";
 import { categoryLabel } from "./gear-labels.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -70,13 +71,15 @@ function inactiveHint(rating) {
 }
 
 /**
- * An organization (p391–397): its five Ratings and what each unfolds into,
- * its members and subsidiaries, and the leaders' goal dice. Drop an agent
- * or NPC on the sheet to make it a member.
+ * The Modern organization sheet. An organization (p391–397): its five Ratings
+ * and what each unfolds into, its members and subsidiaries, and the leaders'
+ * goal dice. Drop an agent or NPC on the sheet to make it a member. The
+ * Classic sheet (ClassicOrganizationSheet.js) draws the same context as the
+ * book's Organization Record Worksheet.
  */
-export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class OrganizationSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
 	static DEFAULT_OPTIONS = {
-		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-organization"],
+		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-organization"],
 		position: { width: 680, height: 760 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
@@ -115,6 +118,17 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 			]
 		}
 	};
+
+	static EDIT_MODE_HINT = "spycraft.organization.editMode";
+
+	/**
+	 * A new, empty organization opens unlocked.
+	 * @override
+	 */
+	_startsUnlocked() {
+		const { goals, turningPoints, sites } = this.actor.system._source;
+		return !goals.length && !turningPoints.length && !sites.length;
+	}
 
 	/** @override */
 	async _prepareContext(options) {
@@ -160,18 +174,23 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 			goals: system.goals.map((goal, index) => ({
 				...goal,
 				index,
+				label: t(`spycraft.organization.goals.${goal.key}`),
 				activity: t(`spycraft.organization.activities.${GOALS[goal.key].activity}`),
 				inactive: index >= system.ratings.goals
 			})),
+			// Locked, a column every entry leaves blank is left out.
+			goalMeans: system.goals.some((goal) => goal.means),
 			goalsLine: t("spycraft.organization.goalsLine", { count: system.goals.length, rating: system.ratings.goals, dice: system.goalDice }),
 			goalsInactive: inactiveHint("goals"),
 			turningPoints: system.turningPoints.map((point, index) => ({
 				...point,
 				index,
+				label: t(`spycraft.organization.turningPoints.${point.key}`),
 				triumphant: point.key === "triumphant",
 				supports: checkName(TURNING_POINTS[point.key] ?? point.check),
 				inactive: index >= system.ratings.history
 			})),
+			historyDetails: system.turningPoints.some((point) => point.details),
 			historyLine: t("spycraft.organization.historyLine", { count: system.turningPoints.length, rating: system.ratings.history }),
 			historyInactive: inactiveHint("history")
 		};
@@ -187,12 +206,18 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 		return {
 			facets: IMAGE_FACETS.map((facet) => {
 				const level = system.image[facet];
+				const canvass = this.#imageEffect(imageCheck(system.image, facet, "canvassArea"));
+				const research = this.#imageEffect(imageCheck(system.image, facet, "research"));
 				return {
 					key: facet,
 					label: t(`spycraft.organization.facets.${facet}`),
 					level,
-					canvass: this.#imageEffect(imageCheck(system.image, facet, "canvassArea")),
-					research: this.#imageEffect(imageCheck(system.image, facet, "research"))
+					levelLabel: t(`spycraft.organization.levels.${level}`),
+					canvass,
+					research,
+					// The Classic sheet has no columns for these, so its Awareness cell names them.
+					effects: t("spycraft.organization.worksheet.awarenessHint", { canvass, research }),
+					note: system.imageNotes[facet]
 				};
 			}),
 			imageLine: t("spycraft.organization.imageLine", { spent: system.imageSpent, rating: system.ratings.image }),
@@ -207,10 +232,12 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 			sites: system.sites.map((site, index) => ({
 				...site,
 				index,
+				label: t(`spycraft.organization.sites.${site.key}`),
 				request: t(`spycraft.organization.siteRequests.${site.key}`),
 				categories: SITES[site.key].map(categoryLabel).join(", "),
 				inactive: index >= system.ratings.sites
 			})),
+			siteNames: system.sites.some((site) => site.name),
 			sitesLine: t("spycraft.organization.sitesLine", { count: system.sites.length, rating: system.ratings.sites }),
 			sitesInactive: inactiveHint("sites"),
 			// Distributed Tools can't go back down (p396); only Calibers from the fixed one up are offered.
@@ -220,6 +247,7 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 					key: letter,
 					label: categoryLabel(letter),
 					value: system.tools[letter],
+					numeral: caliberNumeral(system.tools[letter]) || "—",
 					options: Object.fromEntries(Object.entries(caliberOptions).filter(([caliber]) => Number(caliber) >= floor))
 				};
 			}),
@@ -248,7 +276,9 @@ export class OrganizationSheet extends HandlebarsApplicationMixin(ActorSheetV2) 
 					.map((entry) => `${t(`spycraft.organization.goals.${entry.goal}`)} ${entry.count}`).join(", ") || "—",
 				spendable: member.isOwner && member.system.organization.goalDice.some((entry) => entry.count > 0)
 			})),
-			parentOptions: organizationOptions({ except: actor.id, none: "spycraft.organization.noParent" }),
+			// Only the unlocked sheet offers a choice of parent.
+			parentOptions: this.editMode ? organizationOptions({ except: actor.id, none: "spycraft.organization.noParent" }) : [],
+			parent: organizationById(system.parentId) ?? null,
 			subsidiaries: subsidiariesOf(actor).map((entry) => ({ id: entry.id, name: entry.name }))
 		};
 	}

@@ -1,0 +1,8 @@
+{{!-- A sheet's warnings (header.warnings), each behind a triangle; `label` names the list for screen readers. --}}
+{{#if header.warnings.length}}
+<ul class="spycraft-warnings" aria-label="{{localize label}}">
+	{{#each header.warnings}}
+	<li><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</li>
+	{{/each}}
+</ul>
+{{/if}}

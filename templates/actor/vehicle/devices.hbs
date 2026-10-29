@@ -1,0 +1,25 @@
+{{!-- The buttons a vehicle's upgrades give it, on both vehicle sheets: its boost (or a refill), jamming, a drone's
+      link check, VTL and countermeasures. The Modern sheet passes `ownRows` to set the boost on a row of its own and
+      the drone's link above its button. --}}
+{{#if boost}}
+{{#if ownRows}}<div class="spycraft-vehicle__motion">{{/if}}
+{{#if boost.empty}}
+<button type="button" data-action="refillBoost" data-tooltip="{{localize 'spycraft.vehicleUpgrades.refillHint'}}"><i class="fa-solid fa-fill-drip" inert></i> {{localize "spycraft.vehicleUpgrades.refill"}}</button>
+{{else}}
+<button type="button" data-action="boost" data-tooltip="{{localize 'spycraft.vehicleUpgrades.boostHint'}}" {{#if boost.running}}disabled{{/if}}><i class="fa-solid fa-fire-flame-curved" inert></i> {{#if boost.running}}{{localize "spycraft.vehicleUpgrades.boostActive" amount=boost.amount}}{{else}}{{localize "spycraft.vehicleUpgrades.boost"}}{{/if}}</button>
+{{/if}}
+{{#if ownRows}}</div>{{/if}}
+{{/if}}
+{{#if jamming}}
+<button type="button" data-action="jamming" data-tooltip="{{localize 'spycraft.vehicleUpgrades.jammingHint' power=jamming.power}}"><i class="fa-solid fa-tower-broadcast" inert></i> {{#if jamming.on}}{{localize "spycraft.vehicleUpgrades.jammingStop"}}{{else}}{{localize "spycraft.vehicleUpgrades.jammingStart"}}{{/if}}</button>
+{{/if}}
+{{#if drone}}
+{{#if ownRows}}<p class="spycraft-hint{{#if drone.lost}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.vehicle.droneLink.hint'}}">{{drone.text}}</p>{{/if}}
+<button type="button" data-action="checkLink" data-tooltip="{{localize 'spycraft.vehicle.droneLink.checkHint'}}"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.vehicle.droneLink.check"}}</button>
+{{/if}}
+{{#if vtl}}
+<button type="button" data-action="vtl" data-tooltip="{{localize 'spycraft.vehicleUpgrades.vtlHint'}}"><i class="fa-solid fa-helicopter" inert></i> {{localize "spycraft.vehicleUpgrades.vtl" shift=vtl.shift}}</button>
+{{/if}}
+{{#if countermeasures}}
+<button type="button" data-action="countermeasures" data-tooltip="{{localize 'spycraft.vehicle.countermeasuresHint'}}" {{#if countermeasures.active}}disabled{{/if}}><i class="fa-solid fa-burst" inert></i> {{#if countermeasures.active}}{{localize "spycraft.vehicle.countermeasuresActive"}}{{else}}{{localize "spycraft.vehicle.countermeasures"}}{{/if}}</button>
+{{/if}}

@@ -72,7 +72,7 @@ export async function crashSide(conflict, sideKey) {
 	const vehicle = actorOf(side.vehicle);
 	const reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) });
 	if (vehicle) {
-		const speed = chaseSpeed(conflict.setup.room, SIDES.map((key) => conflict.sides[key].stats?.top)) ?? vehicle.system.mph;
+		const speed = chaseSpeed(conflict.setup.room, SIDES.map((key) => conflict.sides[key].stats?.top)) ?? vehicle.system.currentMph;
 		await crashVehicle(vehicle, { mph: speed, reason });
 		return;
 	}

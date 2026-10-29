@@ -34,6 +34,7 @@ import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
+import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -83,26 +84,37 @@ function lists() {
 }
 
 /**
- * An NPC written out as a stat block (p445), as the Stat block tab shows it
- * and the Intel window passes on when it's found out (module/actions/intel.js).
+ * An NPC's qualities as its stat block writes them (p445), in order: its entries, then the owned feats, Specialty and
+ * Talent and the attributes away from 10 that count as qualities. Each comes with the quality's key, for its hint.
  * @param {Actor} actor
- * @returns {string}
+ * @returns {{key: string, text: string}[]}
  */
-export function npcStatBlock(actor) {
+export function npcQualityLines(actor) {
 	const system = actor.system;
 	const itemNames = (type) => actor.items.filter((item) => item.type === type).map((item) => item.name);
 	const attributes = (above) => ATTRIBUTES.filter((key) => (above ? system.attributes[key].base > 10 : system.attributes[key].base < 10)
 		&& !(system.animal && key === "int" && system.attributes[key].base === 2))
 		.map((key) => `${t(`spycraft.attributesAbbr.${key}`)} ${system.attributes[key].base}`);
-	const listed = (key, names) => (names.length ? [`${qualityLabel(key).toLowerCase()} (${names.join(", ")})`] : []);
-	const qualities = [
-		...system.qualities.map((entry) => formatQuality(entry, qualityLabel(entry.key).toLowerCase())),
+	const listed = (key, names) => (names.length ? [{ key, text: `${qualityLabel(key).toLowerCase()} (${names.join(", ")})` }] : []);
+	return [
+		...system.qualities.map((entry) => ({ key: entry.key, text: formatQuality(entry, qualityLabel(entry.key).toLowerCase()) })),
 		...listed("feat", itemNames("feat")),
 		...listed("inferiorAttribute", attributes(false)),
 		...listed("specialty", itemNames("specialty")),
 		...listed("superiorAttribute", attributes(true)),
 		...listed("talented", itemNames("talent"))
-	].sort((a, b) => a.localeCompare(b, game.i18n.lang));
+	].sort((a, b) => a.text.localeCompare(b.text, game.i18n.lang));
+}
+
+/**
+ * An NPC written out as a stat block (p445), as the Stat block tab shows it
+ * and the Intel window passes on when it's found out (module/actions/intel.js).
+ * @param {Actor} actor
+ * @returns {string}
+ */
+export function npcStatBlock(actor, qualityLines = npcQualityLines(actor)) {
+	const system = actor.system;
+	const qualities = qualityLines.map((line) => line.text);
 	return formatStatBlock({
 		name: actor.name,
 		category: system.category,
@@ -118,14 +130,17 @@ export function npcStatBlock(actor) {
 }
 
 /**
- * An NPC's sheet (p443–454). The Stat block tab builds the NPC the way the
- * book does: grades, attributes, qualities, skilled skills and equipment,
+ * The Modern NPC sheet (p443–454). The Stat block tab builds the NPC the way
+ * the book does: grades, attributes, qualities, skilled skills and equipment,
  * with the bonuses each gives at the current Threat Level and the XP
  * reward they add up to. The Combat and Skills tabs roll with the results.
+ * Locked, the sheet reads as text; the title bar's edit switch shows its
+ * fields. The Classic sheet (ClassicNpcSheet.js) lays the same context out as
+ * the book's NPC/Animal Record Sheet.
  */
-export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export class NpcSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
 	static DEFAULT_OPTIONS = {
-		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-npc"],
+		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },
 		window: {
 			resizable: true,
@@ -185,6 +200,19 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		}
 	};
 
+	static EDIT_MODE_HINT = "spycraft.npc.editMode";
+
+	/**
+	 * A new, empty NPC opens unlocked: no qualities, skilled skills or items, and its grades where they start.
+	 * @override
+	 */
+	_startsUnlocked() {
+		const source = this.actor.system._source;
+		const gradeFields = this.actor.system.schema.fields.grades.fields;
+		return !source.qualities.length && !source.skilled.length && !this.actor.items.size
+			&& Object.entries(source.grades).every(([key, grade]) => grade === gradeFields[key]?.initial);
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
@@ -192,6 +220,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const system = actor.system;
 		const used = system.threatLevels.used;
 		const fixed = lists();
+		// The stat block's qualities, which the Classic sheet's Record also lists.
+		const qualityLines = npcQualityLines(actor);
 
 		return Object.assign(context, {
 			actor,
@@ -202,10 +232,13 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			// A crowd's Table 2.7 row (p104).
 			crowdSummary: system.crowdRow ? t("spycraft.crowd.summary", { bonus: system.crowdRow.bonus, error: system.crowdRow.error }) : "",
 			categoryOptions: fixed.categoryOptions,
+			categoryLabel: t(`spycraft.npc.categories.${system.category}`),
 			tierOptions: fixed.tierOptions,
+			tierLabel: t(`spycraft.npc.tiers.${system.tier}`),
 			hasCommander: system.qualities.some((entry) => entry.key === "commander"),
-			// The squads a commander may lead: the world's NPC groups (p449).
-			squadOptions: system.commander ? Object.fromEntries(game.actors
+			squadName: system.squad ? game.actors.get(system.squad)?.name ?? "" : "",
+			// The squads a commander may lead: the world's NPC groups (p449). Only the unlocked sheet offers them.
+			squadOptions: system.commander && this.editMode ? Object.fromEntries(game.actors
 				.filter((other) => other.type === "npc" && other !== actor && other.system.group && !other.system.commander)
 				.map((other) => [other.id, other.name])) : {},
 			gradeOptions: fixed.gradeOptions,
@@ -213,6 +246,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				key,
 				label: t(`spycraft.npc.gradeNames.${key}`),
 				grade: system.grades[key],
+				numeral: key === "wealth" ? fixed.wealthOptions[system.grades[key]] : gradeNumeral(system.grades[key]),
 				options: key === "wealth" ? fixed.wealthOptions : fixed.gradeOptions,
 				bonus: this.#gradeBonus(key)
 			})),
@@ -235,6 +269,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			skilled: system.skilled.map((entry, index) => ({
 				index,
 				...entry,
+				label: fixed.skillNames[entry.skill] ?? entry.skill,
+				numeral: gradeNumeral(entry.grade),
 				focusSkill: SKILLS[entry.skill]?.focus ?? false,
 				bonus: signed(skillGradeBonus(entry.grade, used))
 			})),
@@ -245,7 +281,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				.map((item) => ({ id: item.id, name: item.name, img: item.img, typeLabel: t(`TYPES.Item.${item.type}`) })),
 			originNotes: [...system.origin.feats, ...system.origin.notes],
 			reward: this.#rewardRows(),
-			statBlock: this.#statBlock(),
+			qualityLines,
+			statBlock: npcStatBlock(actor, qualityLines),
 			combatStats: this.#combatStats(),
 			play: this.#playContext(),
 			reminders: [...new Set(system.qualities.map((entry) => entry.key))].filter((key) => NPC_QUALITIES[key])
@@ -262,6 +299,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** How the NPC feels about each agent, and what that does (Table 7.14, p459). */
 	#dispositionContext() {
 		const system = this.actor.system;
+		const { nature } = campaignRecordContext(this.actor);
 		const grade = (key) => t(`spycraft.disposition.grades.${key}`);
 		const range = (entry, kind) => (entry[kind] ? t(`spycraft.disposition.${kind}Range`, { value: entry[kind] }) : "");
 		const cell = (entry, kind) => [signed(entry.modifier), range(entry, kind)].filter(Boolean).join(" · ");
@@ -273,12 +311,14 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 				name: game.actors.get(entry.actor)?.name ?? entry.actor, level: signed(entry.level)
 			})),
 			// Black and white's nature (p408), and whether the GC made it immune to bribes (p123).
-			nature: campaignRecordContext(this.actor).nature,
+			nature,
+			natureLabel: nature ? t(nature.options[nature.selected] ?? nature.options[""]) : "",
 			honorable: system.honorable,
 			interests: [...(system.interests ?? [])].join(", "),
 			// Its home region, for Communication checks (p125), and the languages it speaks under the Linguistics rule (p126).
 			region: system.region ?? "",
 			regionOptions: Object.fromEntries([["", t("spycraft.talk.region.none")], ...REGIONS.map((key) => [key, t(`spycraft.dcTables.communication.groups.region.rows.${key}`)])]),
+			regionLabel: system.region ? t(`spycraft.dcTables.communication.groups.region.rows.${system.region}`) : t("spycraft.talk.region.none"),
 			languages: languagesContext(this.actor),
 			gradeOptions: Object.fromEntries(DISPOSITION_ORDER.map((key) => [key, grade(key)])),
 			// The agents, then the other NPCs the GC added: every NPC feels something toward each character (p459).
@@ -452,7 +492,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			// A removable quality's item may be lost, and its quality with it (p450).
 			removable: entry.key === "removableQuality",
 			lost: Boolean(entry.lost),
-			canMakeWeapon: this.isEditable && Boolean(attack?.damage)
+			canMakeWeapon: this.editMode && Boolean(attack?.damage)
 		};
 	}
 
@@ -497,11 +537,6 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			{ label: label("total"), value: xp.total },
 			...(special ? [{ label: label(xp.perScene ? "perScene" : "mission"), value: xp.mission }] : [])
 		];
-	}
-
-	/** The NPC written out as a stat block (p445). */
-	#statBlock() {
-		return npcStatBlock(this.actor);
 	}
 
 	/** The numbers the Combat tab leads with. */

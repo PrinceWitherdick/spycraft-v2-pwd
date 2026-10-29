@@ -161,8 +161,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 		// A Wheelman's improvements count while they drive it (Soup Her Up, p54; module/actions/vehicle-feats.js).
 		const souped = this.parent?.flags?.[SYSTEM_ID]?.[SOUPED_FLAG];
 		if (souped?.by && souped.by === this.driver && this.vehicleType !== "mount") Object.assign(this, soupedNumbers(this, soupCounts(souped)));
-		// The speed it travels at, which a crash and a spin-out read (p293, p367).
-		this.mph = currentSpeed(this);
+		// The speed it travels at, which a crash and a spin-out read (p293, p367). Its own name: `mph` is the typed
+		// "cruise/top" column.
+		this.currentMph = currentSpeed(this);
 		this.state = itemCondition(this.failedSaves, this.sizeCategory);
 		// A vehicle takes hits as an item, with Damage saves rather than DR (p226).
 		this.combat = combatProfile();

@@ -1,6 +1,6 @@
 {{!-- The skills, then the focuses and fortes, under the weapons as on the record sheet (p501). Part of the Classic sheet's Front. --}}
 <div class="spycraft-record__skills">
-	<section class="spycraft-panel">
+	<section class="spycraft-panel spycraft-panel--open">
 		<h2 class="spycraft-heading spycraft-heading--large">
 			{{localize "spycraft.agent.skillsTitle"}}
 			<span class="spycraft-muted {{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
@@ -57,7 +57,7 @@
 		<p class="spycraft-hint"><span class="spycraft-focus-mark" inert></span> {{localize "spycraft.agent.record.focusSkillKey"}}</p>
 	</section>
 
-	<section class="spycraft-panel">
+	<section class="spycraft-panel spycraft-panel--open">
 		<h2 class="spycraft-heading spycraft-heading--medium">
 			{{localize "spycraft.agent.focusesTitle"}}
 			<span class="spycraft-muted {{#if (lt system.focusPool.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.focusPool" remaining=system.focusPool.remaining total=system.focusPool.total}}</span>

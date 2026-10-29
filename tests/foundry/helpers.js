@@ -9,6 +9,11 @@ import { cardState } from "../../module/chat/check-card.js";
 import { getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { openWindow } from "./dom.js";
+
+// openTab(sheet, id), sheetOn(document, tab) and openWindow(id) live in dom.js, which tests/foundry/wiki-shots.js
+// shares; the batches take them from here.
+export { openTab, openWindow, sheetOn } from "./dom.js";
 
 /**
  * Give an agent compendium feats as granted by name, so prerequisites the test doesn't set up don't make them
@@ -125,17 +130,95 @@ export function pickHeaderControl(app, action) {
 	entry.onClick(new PointerEvent("click"), document.createElement("li"));
 }
 
-/** Show a sheet's primary tab and return its panel. */
-export async function openTab(sheet, id) {
-	sheet.changeTab(id, "primary", { force: true });
-	return waitFor(() => sheet.element.querySelector(`.tab[data-tab="${id}"].active`), { message: `the ${id} tab` });
+/** Each actor type's Modern sheet, which Configure Sheet offers beside its Classic one. */
+const MODERN_SHEETS = Object.freeze({ organization: "OrganizationSheet", npc: "NpcSheet", vehicle: "VehicleSheet" });
+
+/** Put an organization, NPC or vehicle on its Modern sheet; they open the Classic one otherwise. */
+export async function onModern(actor) {
+	await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${MODERN_SHEETS[actor.type]}` });
+	return actor;
 }
 
-/** Render a document's sheet, open on a tab if one is named. */
-export async function sheetOn(document, tab) {
-	const sheet = await renderSheet(document);
-	if (tab) await openTab(sheet, tab);
+/** A sheet's edit switch, in its title bar. */
+export const editToggle = (sheet) => sheet.element.querySelector(".window-header .spycraft-edit-toggle input");
+
+/** Turn a sheet's edit mode on or off and wait for it to show its fields, or its text. */
+export async function setEditMode(sheet, on) {
+	change(editToggle(sheet), on);
+	await waitFor(() => Boolean(sheet.element.querySelector("input[name='name']")) === on, { message: `edit mode ${on ? "on" : "off"}` });
+}
+
+/** Fail if a field name is in the sheet's form twice, which would save it as a list. Radio groups share theirs. */
+export function expectNamesOnce(sheet, where) {
+	const names = [...sheet.element.querySelectorAll("[name]")].filter((field) => field.type !== "radio").map((field) => field.name);
+	const twice = names.filter((name, index) => names.indexOf(name) !== index);
+	expect(twice, `${where}: fields named twice`).toEqual([]);
+}
+
+/** Whether an element is drawn in ink: a fill of its own. */
+export const inked = (element) => getComputedStyle(element).backgroundColor !== "rgba(0, 0, 0, 0)";
+
+/**
+ * A Classic sheet's chips and boxes stand level: each chip as tall as the boxes it's butted to, each box butted to the
+ * one before it, and each box in a banner halfway down it.
+ * @param {HTMLElement} root
+ */
+export function expectPairsLevel(root) {
+	for (const pair of root.querySelectorAll(".spycraft-pair")) {
+		const label = pair.textContent.trim().replace(/\s+/g, " ");
+		const pieces = [...pair.querySelectorAll(":scope > .spycraft-chip, :scope > .spycraft-box")].map((piece) => piece.getBoundingClientRect());
+		for (const [index, rect] of pieces.entries()) {
+			if (!index) continue;
+			expect(Math.abs(pieces[0].top - rect.top), `${label}: level tops`).toBeLessThan(0.5);
+			expect(Math.abs(pieces[0].bottom - rect.bottom), `${label}: level bottoms`).toBeLessThan(0.5);
+			expect(Math.abs(rect.left - pieces[index - 1].right), `${label}: butted`).toBeLessThan(0.5);
+		}
+	}
+	for (const box of root.querySelectorAll(".spycraft-heading__box")) {
+		const banner = box.closest(".spycraft-heading").getBoundingClientRect();
+		const rect = box.getBoundingClientRect();
+		expect(Math.abs((rect.top + rect.bottom) / 2 - (banner.top + banner.bottom) / 2), "a box halfway down its banner").toBeLessThan(1);
+	}
+}
+
+/**
+ * An actor opens its type's Classic sheet, Configure Sheet offers that and the Modern one, the sheet has these primary
+ * tabs, and, when `blank` names the kind of actor, a new, empty one opens with its fields showing.
+ * @param {Actor} actor An organization, NPC or vehicle.
+ * @param {string[]} tabs
+ * @param {{ blank?: string }} [options] e.g. "NPC", for "a blank NPC opens unlocked".
+ * @returns {Promise<foundry.applications.api.ApplicationV2>} The sheet, rendered.
+ */
+export async function expectClassicDefault(actor, tabs, { blank } = {}) {
+	const sheet = await renderSheet(actor);
+	const modern = MODERN_SHEETS[actor.type];
+	expect(sheet.constructor.name, "the default sheet").toBe(`Classic${modern}`);
+	expect(Object.keys(CONFIG.Actor.sheetClasses[actor.type]).sort(), "Configure Sheet's choices").toEqual([`${SYSTEM_ID}.Classic${modern}`, `${SYSTEM_ID}.${modern}`]);
+	expect(sheet.constructor.TABS.primary.tabs.map((tab) => tab.id), "its tabs").toEqual(tabs);
+	if (blank) expect(editToggle(sheet)?.checked, `a blank ${blank} opens unlocked`).toBe(true);
 	return sheet;
+}
+
+/**
+ * A Classic sheet cut to `height` scrolls its tab rather than squashing its boxes: the tab is taller than the window, and
+ * every box keeps its full height.
+ * @param {foundry.applications.api.ApplicationV2} sheet Open on the tab.
+ * @param {string} tab
+ * @param {number} height
+ * @returns {Promise<HTMLElement>} The tab.
+ */
+export async function expectScrollsUnsquashed(sheet, tab, height) {
+	sheet.setPosition({ height });
+	const element = await waitFor(() => {
+		const found = sheet.element.querySelector(`.tab[data-tab=${tab}].active`);
+		return found && found.clientHeight < height ? found : null;
+	}, { message: "the short tab" });
+	expect(element.scrollHeight, "taller than the window, so it scrolls").toBeGreaterThan(element.clientHeight + 100);
+	for (const panel of element.querySelectorAll(":scope > .spycraft-panel")) {
+		const name = panel.querySelector(".spycraft-heading")?.textContent.trim() || "a box";
+		expect(panel.clientHeight, `${name} at full height`).toBeGreaterThan(panel.scrollHeight - 1);
+	}
+	return element;
 }
 
 const parts = (sheet) => [...sheet.element.querySelectorAll("[data-application-part]")];
@@ -155,18 +238,6 @@ export async function redraw(sheet, act) {
 		if (now.length === drawn.length && now.every((part, index) => part === drawn[index])) return;
 		drawn = now;
 	}
-}
-
-/**
- * An open application by id, once it's rendered.
- * @param {string} id
- * @param {{ timeout?: number }} [options] How long to wait, if longer than waitFor's default.
- */
-export function openWindow(id, { timeout } = {}) {
-	return waitFor(() => {
-		const app = foundry.applications.instances.get(id);
-		return app?.rendered && app.element?.isConnected ? app : null;
-	}, { message: `the ${id} window`, timeout });
 }
 
 // ---- The character builder ----

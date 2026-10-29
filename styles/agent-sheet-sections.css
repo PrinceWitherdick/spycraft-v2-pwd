@@ -6,21 +6,7 @@
 	opacity: 0.7;
 }
 
-/* The ticks, focus marks and focus lists also appear in the builder's Skills step. */
-.spycraft-agent .spycraft-tick,
-.spycraft-builder .spycraft-tick {
-	display: inline-block;
-	width: 0.7rem;
-	height: 0.7rem;
-	border: 1.5px solid var(--spycraft-ink);
-	vertical-align: middle;
-}
-
-.spycraft-agent .spycraft-tick--on,
-.spycraft-builder .spycraft-tick--on {
-	background: var(--spycraft-ink);
-}
-
+/* The focus marks and focus lists also appear in the builder's Skills step; the ticks are in classic.css. */
 .spycraft-agent .spycraft-focus-mark,
 .spycraft-builder .spycraft-focus-mark {
 	display: inline-block;

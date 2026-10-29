@@ -222,6 +222,11 @@ This is the Classic sheet's layout now (see "Modern sheet simplified" below):
 - The skills table with an Attribute Mod column. Focus rows read Known, Forte, then the focus, with
   the Cultures regions' notes (p125).
 - Wealth, Proficiencies, Feat Abilities and the Dossier's profile in the record sheet's order.
+- A Classic organization sheet, the default, laid out as the Organization Record Worksheet (p496).
+  The former sheet stays as Modern.
+- Classic NPC and vehicle sheets, the defaults: the NPC/Animal Record Sheet (p495) and the record
+  sheet's Vehicle box (p502). The former sheets stay as Modern. Organization, NPC and vehicle sheets
+  read as text until the edit switch shows their fields.
 
 ## Modern sheet simplified (built; smoke-tested in Foundry)
 The Modern agent sheet keeps its tabs but drops the record sheet's look, which stays on the Classic

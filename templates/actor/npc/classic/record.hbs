@@ -1,0 +1,229 @@
+{{!-- The Classic NPC sheet's Record: the book's NPC/Animal Record Sheet (p495), box for box. Locked, each entry reads
+      as text on its rule; the edit switch shows the fields. What changes in play (vitality and wounds, or the damage
+      this scene) stays live. Skills and Gear are ruled out to the paper form's lines, and each skill rolls. --}}
+<section class="tab spycraft-tab spycraft-classic-page {{tabs.record.cssClass}}" data-tab="record" data-group="primary">
+	<section class="spycraft-panel spycraft-worksheet__identity">
+		<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.npc.record.title"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr>
+					<th scope="row">{{localize "spycraft.npc.record.name"}}</th>
+					<td>
+						{{#if editMode}}
+						<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.npc.record.name'}}" autocomplete="off">
+						{{else}}
+						<span class="spycraft-worksheet__name">{{actor.name}}</span>
+						{{/if}}
+					</td>
+					<th scope="row" class="spycraft-npc-record__xp-label">{{localize "spycraft.npc.record.xpReward"}}</th>
+					<td class="spycraft-npc-record__xp" data-tooltip="{{header.xpHint}}">{{system.xp.total}}</td>
+					<td class="spycraft-worksheet__portrait" rowspan="4">
+						<img src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+					</td>
+				</tr>
+				<tr>
+					<td colspan="4">
+						<div class="spycraft-npc-record__ticks">
+							{{#each categoryTicks}}
+							{{#if @root.editMode}}
+							<label class="spycraft-tick-label"><input type="radio" name="system.category" value="{{key}}" {{checked on}}> <span>{{label}}</span></label>
+							{{else}}
+							<span class="spycraft-tick-label"><span class="spycraft-tick{{#if on}} spycraft-tick--on{{/if}}" role="img" aria-label="{{#if on}}{{localize 'spycraft.npc.record.ticked'}}{{else}}{{localize 'spycraft.npc.record.unticked'}}{{/if}}"></span> <span>{{label}}</span></span>
+							{{/if}}
+							{{/each}}
+							<span class="spycraft-npc-record__type spycraft-muted">{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span></span>
+						</div>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row">{{localize "spycraft.npc.record.motivation"}}</th>
+					<td colspan="3">
+						{{#if editMode}}
+						<input type="text" name="system.motivation" value="{{system.motivation}}" aria-label="{{localize 'spycraft.npc.record.motivation'}}" autocomplete="off">
+						{{else}}
+						{{system.motivation}}
+						{{/if}}
+					</td>
+				</tr>
+				<tr>
+					<th scope="row">{{localize "spycraft.npc.record.appearance"}}</th>
+					<td colspan="3">
+						{{#if editMode}}
+						<input type="text" name="system.appearance" value="{{system.appearance}}" aria-label="{{localize 'spycraft.npc.record.appearance'}}" autocomplete="off">
+						{{else}}
+						{{system.appearance}}
+						{{/if}}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		{{> spycraft-warnings label="spycraft.npc.warnings.title"}}
+	</section>
+
+	{{!-- Statistics (p445): each grade's numeral and what it gives at the NPC's Threat Level. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.record.statistics"}}</h2>
+		{{#each statistics}}
+		<div class="spycraft-pairs spycraft-npc-record__stats">
+			{{#each this}}
+			{{#if grade}}
+			<span class="spycraft-pair" data-tooltip="{{grade.label}}">
+				<span class="spycraft-chip spycraft-chip--compact">{{label}}</span>
+				{{#if @root.editMode}}
+				<span class="spycraft-box"><select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions grade.options selected=grade.grade}}</select></span>
+				{{else}}
+				<span class="spycraft-box">{{grade.numeral}}</span>
+				{{/if}}
+				<span class="spycraft-box">{{grade.bonus}}</span>
+			</span>
+			{{else}}
+			<span class="spycraft-pair spycraft-muted" data-tooltip="{{localize 'spycraft.npc.record.noGrade'}}">
+				<span class="spycraft-chip spycraft-chip--compact">{{label}}</span><span class="spycraft-box">—</span>
+			</span>
+			{{/if}}
+			{{/each}}
+		</div>
+		{{/each}}
+		{{!-- What it has taken, typed in play whether the sheet is locked or not (p334–335). --}}
+		<div class="spycraft-pairs spycraft-npc-record__health">
+			{{#if system.special}}
+			<label class="spycraft-pair">
+				<span class="spycraft-chip">{{localize "spycraft.agent.vitality"}}</span>
+				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1" aria-label="{{localize 'spycraft.agent.vitality'}}"></span>
+				<span class="spycraft-box">/ {{system.vitality.max}}</span>
+			</label>
+			<label class="spycraft-pair">
+				<span class="spycraft-chip">{{localize "spycraft.agent.wounds"}}</span>
+				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.wounds.value" value="{{system.wounds.value}}" step="1" aria-label="{{localize 'spycraft.agent.wounds'}}"></span>
+				<span class="spycraft-box">/ {{system.wounds.max}}</span>
+			</label>
+			{{else}}
+			<label class="spycraft-pair" data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}">
+				<span class="spycraft-chip">{{localize "spycraft.npc.sceneDamage"}}</span>
+				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.sceneDamage" value="{{system.sceneDamage}}" min="0" step="1" aria-label="{{localize 'spycraft.npc.sceneDamage'}}"></span>
+			</label>
+			{{#if system.tough}}
+			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.npc.stats.toughUsed' used=system.toughUsed tough=system.tough}}">
+				<span class="spycraft-chip">{{localize "spycraft.npc.stats.tough"}}</span><span class="spycraft-box">{{system.toughUsed}}/{{system.tough}}</span>
+			</span>
+			{{/if}}
+			{{/if}}
+		</div>
+	</section>
+
+	{{!-- Skills (p452): each skilled skill and its bonus, its name rolling it; any other skill rolls from the select. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.record.skills"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-npc-record__skills">
+			<colgroup><col><col class="spycraft-npc-record__col-bonus"></colgroup>
+			<tbody>
+				{{#each recordSkills}}
+				<tr data-index="{{index}}">
+					<td>
+						{{#if @root.editMode}}
+						<div class="spycraft-worksheet__cell">
+							<select name="system.skilled.{{index}}.skill" aria-label="{{localize 'spycraft.agent.skill'}}">{{selectOptions @root.skillOptions selected=skill}}</select>
+							<select class="spycraft-npc-record__grade" name="system.skilled.{{index}}.grade" data-dtype="Number" aria-label="{{localize 'spycraft.npc.grade'}}">{{selectOptions @root.gradeOptions selected=grade}}</select>
+							{{#if focusSkill}}<input type="text" name="system.skilled.{{index}}.focus" value="{{focus}}" placeholder="{{localize 'spycraft.npc.focus'}}" aria-label="{{localize 'spycraft.npc.focus'}}" autocomplete="off">{{/if}}
+							<button type="button" class="spycraft-icon-button" data-action="deleteSkilled" aria-label="{{localize 'spycraft.agent.delete'}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+						</div>
+						{{else}}
+						<div class="spycraft-worksheet__cell">
+							<button type="button" class="spycraft-skill-name" data-action="rollSkill" data-skill="{{skill}}">{{label}}</button>
+							<span class="spycraft-muted">{{numeral}}{{#if focus}} · {{focus}}{{/if}}</span>
+						</div>
+						{{/if}}
+					</td>
+					<td class="spycraft-npc-record__bonus">{{total}}</td>
+				</tr>
+				{{/each}}
+				{{#each skillBlanks}}<tr class="spycraft-worksheet__blank"><td></td><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		{{#if editMode}}
+		<button type="button" class="spycraft-add-row" data-action="addSkilled"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.npc.addSkill"}}</button>
+		{{/if}}
+		<p class="spycraft-button-row spycraft-npc-record__rolls">
+			{{#unless system.animal}}
+			<button type="button" class="spycraft-button" data-action="rollKnowledge"><i class="fa-solid fa-dice-d20" inert></i> {{localize "spycraft.npc.knowledge"}} {{knowledge}}</button>
+			{{/unless}}
+			<select data-other-skill aria-label="{{localize 'spycraft.npc.record.otherSkill'}}">{{selectOptions otherSkillOptions}}</select>
+			<button type="button" class="spycraft-button" data-action="rollOtherSkill" data-tooltip="{{localize 'spycraft.npc.record.otherSkillHint'}}"><i class="fa-solid fa-dice-d20" inert></i> {{localize "spycraft.npc.record.otherSkill"}}</button>
+		</p>
+	</section>
+
+	{{!-- Wealth (p445): one grade, which each of its Wealth statistics equals. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">
+			{{localize "spycraft.npc.record.wealth"}}
+			{{#if wealth}}
+			<span class="spycraft-heading__box">
+				<small>{{localize "spycraft.npc.grade"}}</small>
+				{{#if editMode}}
+				<select name="system.grades.wealth" data-dtype="Number" aria-label="{{localize 'spycraft.npc.record.wealth'}}">{{selectOptions wealth.options selected=wealth.grade}}</select>
+				{{else}}
+				<span>{{wealth.numeral}}</span>
+				{{/if}}
+			</span>
+			{{/if}}
+		</h2>
+		<div class="spycraft-pairs spycraft-npc-record__wealth">
+			{{#each wealthLines}}
+			<span class="spycraft-pair">
+				<span class="spycraft-chip">{{label}}</span><span class="spycraft-box">{{value}}</span>
+			</span>
+			{{/each}}
+		</div>
+	</section>
+
+	{{!-- Qualities (p447–453), as the stat block writes them; they're built on the Stat block tab. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel spycraft-npc-record__qualities">
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr>
+					<th scope="row" rowspan="2">{{localize "spycraft.npc.record.qualities"}}</th>
+					<td>
+						{{#each recordQualities}}<span{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{text}}</span>{{#unless @last}}, {{/unless}}{{/each}}
+						{{#if editMode}}<a class="spycraft-npc-record__onbuild" data-action="tab" data-group="primary" data-tab="build">{{localize "spycraft.npc.record.onBuild"}}</a>{{/if}}
+					</td>
+				</tr>
+				<tr class="spycraft-worksheet__blank"><td></td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	{{!-- Gear (p445–447): weapons roll from here; equipment still to pick is counted by Caliber. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.npc.record.gear"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__table spycraft-npc-record__gear">
+			<colgroup><col class="spycraft-npc-record__col-roll"><col><col class="spycraft-npc-record__col-bonus"></colgroup>
+			<tbody>
+				{{#each gear}}
+				{{#if weapon}}
+				<tr class="spycraft-weapon" data-item-id="{{weapon.id}}">
+					{{#with weapon}}
+					<td class="spycraft-npc-record__roll"><div class="spycraft-worksheet__cell">{{> spycraft-attack-button}}</div></td>
+					<td>
+						<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
+						<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
+					</td>
+					{{> spycraft-attack-cell}}
+					{{/with}}
+				</tr>
+				{{else if item}}
+				<tr data-item-id="{{item.id}}">
+					<td></td>
+					<td colspan="2"><a data-action="editItem">{{item.name}}</a> <span class="spycraft-muted">{{item.typeLabel}}</span></td>
+				</tr>
+				{{else}}
+				<tr><td></td><td colspan="2">{{equipment}}</td></tr>
+				{{/if}}
+				{{/each}}
+				{{#each gearBlanks}}<tr class="spycraft-worksheet__blank"><td></td><td></td><td></td></tr>{{/each}}
+			</tbody>
+		</table>
+		{{#if editMode}}
+		<a class="spycraft-add-row" data-action="tab" data-group="primary" data-tab="build"><i class="fa-solid fa-sliders" inert></i> {{localize "spycraft.npc.record.gearOnBuild"}}</a>
+		{{/if}}
+	</section>
+</section>

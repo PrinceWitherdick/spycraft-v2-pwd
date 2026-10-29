@@ -47,7 +47,20 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   electronics, security devices and the environment (M30, M33, M43, M53).
 
 ### For the GC
-- NPCs, organizations and sample agencies (M6, M9, M43).
+- NPCs, organizations and sample agencies (M6, M9, M43). Organization, NPC and vehicle sheets read as
+  text until the edit switch in their title bar, like the agent sheet's, shows their fields; what
+  changes in play, such as damage and who's aboard, stays live.
+- Organization, NPC and vehicle sheets in Classic and Modern; Classic is the default, and Modern is
+  picked in Configure Sheet.
+  - The Classic organization sheet is the book's Organization Record Worksheet (p496), with each
+    Rating in its box's banner. Organizations gain a concept line and a note on each Image facet.
+  - The Classic NPC sheet is the NPC/Animal Record Sheet (p495): statistics, skills that roll,
+    Wealth, qualities and gear with attack buttons on its Record, then the Combat, Stat block,
+    Disposition and Notes tabs. NPCs gain a motivation and an appearance line.
+  - The Classic vehicle sheet takes the record sheet's Vehicle box (p502), with the crew, damage and
+    upgrades boxed under it.
+- The vehicle sheet's MPH field shows the vehicle table's MPH rather than the speed it's going, so
+  saving the sheet no longer overwrites it.
 - The GC Toolkit: campaign qualities, the mission ledger, mission tools, disposition, GC action dice and
   dramatic scenes, and an optional importer that reads your own copy of the rulebook (M8, M25, M32).
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
