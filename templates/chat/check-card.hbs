@@ -71,6 +71,7 @@
 		{{#if error}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if pending}}{{localize "spycraft.check.errorIfFailure"}}{{else}}{{localize "spycraft.check.error"}}{{/if}}</li>{{/if}}
 		{{#if triumph}}<li class="spycraft-outcome--good"><i class="fa-solid fa-trophy" inert></i> {{localize "spycraft.check.triumph"}}</li>{{/if}}
 		{{#if ruined}}<li class="spycraft-outcome--bad"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.group.ruined"}}</li>{{/if}}
+		{{#if initiative}}<li class="spycraft-muted spycraft-card__option spycraft-card__initiative"><i class="fa-solid fa-bolt" inert></i> {{initiative}}</li>{{/if}}
 		{{#each campaignNotes}}<li class="spycraft-muted spycraft-card__option"><i class="fa-solid fa-masks-theater" inert></i> {{this}}</li>{{/each}}
 		{{#if consequence}}
 		<li class="{{#if applied}}spycraft-outcome--bad{{else}}spycraft-muted{{/if}}">

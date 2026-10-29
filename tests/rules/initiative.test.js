@@ -5,12 +5,14 @@ import {
 	anticipate,
 	anticipateStands,
 	anticipatedThreat,
+	attackFluid,
 	compareInitiative,
 	delay,
 	delayFloor,
 	electricalFluid,
 	electricalKnockout,
 	endRound,
+	fluidChanges,
 	groupInitiativeBonus,
 	jointActionDc,
 	jointActionLimit,
@@ -237,5 +239,49 @@ describe("round and turn resets", () => {
 		expect(turnStartReset({ ...record, refreshRound: 2, refreshSpoiled: true }, 3))
 			.toMatchObject({ fields: { refreshRound: null, refreshSpoiled: false }, refresh: { spoiled: true } });
 		expect(turnStartReset({ ...record, refreshRound: 3 }, 3).refresh).toBe(null);
+	});
+});
+
+describe("attackFluid (Table 5.2, p304)", () => {
+	it("costs nothing for a plain Standard Attack", () => {
+		expect(attackFluid({ action: "standardAttack" })).toEqual([]);
+	});
+
+	it("charges a Kick unless a feat waives it", () => {
+		expect(attackFluid({ action: "kick" })).toEqual([{ event: "kick", value: -2 }]);
+		expect(attackFluid({ action: "kick", effects: { noKickFluid: true } })).toEqual([]);
+	});
+
+	it("adds a Called Shot, two hands, a tactical weapon and an untrained first use", () => {
+		expect(attackFluid({ action: "standardAttack", trick: "calledShot", twoHands: true, tactical: true, untrained: true }).map((entry) => entry.value))
+			.toEqual([-5, -2, -2, -4]);
+	});
+
+	it("charges the massive and manual-action qualities by their values", () => {
+		expect(attackFluid({ action: "standardAttack", massive: -3, manual: 2 })).toEqual([
+			{ event: "massive", value: -3 }, { event: "manualAction", value: -2 }
+		]);
+		expect(attackFluid({ action: "standardAttack", massive: -3, effects: { noMassiveFluid: true } })).toEqual([]);
+	});
+});
+
+describe("fluidChanges", () => {
+	const aim = { event: "aim", value: 1, label: "" };
+	const miss = (value) => ({ event: "criticalMiss", value, label: "" });
+
+	it("finds what a source newly gives", () => {
+		expect(fluidChanges([], [aim])).toEqual({ added: [aim], removed: [] });
+	});
+
+	it("finds nothing when the entries are the same", () => {
+		expect(fluidChanges([aim, miss(-2)], [miss(-2), aim])).toEqual({ added: [], removed: [] });
+	});
+
+	it("reads a changed value as one gone and one new", () => {
+		expect(fluidChanges([miss(-2)], [miss(-4)])).toEqual({ added: [miss(-4)], removed: [miss(-2)] });
+	});
+
+	it("finds what a source no longer gives", () => {
+		expect(fluidChanges([aim, aim], [aim])).toEqual({ added: [], removed: [aim] });
 	});
 });

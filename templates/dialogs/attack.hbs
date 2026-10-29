@@ -137,6 +137,8 @@
 		<label data-tooltip="{{localize 'spycraft.attack.sneakHint'}}">{{localize "spycraft.attack.sneak"}} <input type="number" name="sneak" value="{{sneak}}" min="0" step="1"></label>
 		{{/unless}}
 	</fieldset>
+	{{!-- What the choices would cost the count at round's end, filled in as they change (roll.js showCost). --}}
+	<p class="hint" data-initiative-cost hidden></p>
 
 	{{> "spycraft-feat-toggles"}}
 

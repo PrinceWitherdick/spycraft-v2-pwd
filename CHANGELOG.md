@@ -33,6 +33,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
   sight and hearing (M5, M15, M21–M24, M53).
 - Explosives, Disarm, drawn weapons, Size and reach, villain checks and drain (M29, M51).
+- Players are told when their Initiative Count changes or will change at the round's end. Attack, save and
+  check cards and damage reports say what they cost or earn the count, the attack dialog shows an action's
+  cost before it's made, and each player gets their own end-of-round result.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

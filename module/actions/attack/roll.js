@@ -38,7 +38,7 @@ import {
 import { doublesDice } from "../../rules/classes.js";
 import { parseDamage } from "../../rules/damage.js";
 import { hasQuality, parseErrorThreat, parseQualities, qualityValue } from "../../rules/gear-codes.js";
-import { FLUID_EVENTS, anticipatedThreat, massiveFluid } from "../../rules/initiative.js";
+import { anticipatedThreat, attackFluid, massiveFluid } from "../../rules/initiative.js";
 import { ALL_THUMBS_ERROR, villainCheck } from "../../rules/npc-qualities.js";
 import { BASE_THREAT } from "../../rules/skills.js";
 import { spendRollerDice } from "../action-dice.js";
@@ -57,7 +57,7 @@ import { targetKind } from "../damage.js";
 import { actorSize, isGrappling, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
-import { firstUntrainedUse } from "../initiative.js";
+import { firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
 import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../../rules/gear-rules.js";
@@ -206,7 +206,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// The attacker's rules, the vehicle they're aboard's among them (aboardVehicleRules), read once until the dialog
 	// closes and once again after.
 	const dialogRules = actorRules(actor);
-	const earlyEffects = (action) => rollRules(actor, "attack", { ...roller, weapon: weaponContext, action }, { scope: "attack", rules: dialogRules }).effects;
+	// By action, worked out once each: the dialog asks again whenever a choice changes.
+	const effectsByAction = new Map();
+	const earlyEffects = (action) => {
+		if (!effectsByAction.has(action)) {
+			effectsByAction.set(action, rollRules(actor, "attack", { ...roller, weapon: weaponContext, action }, { scope: "attack", rules: dialogRules }).effects);
+		}
+		return effectsByAction.get(action);
+	};
 	// Rock and Roll! makes each volley 2 shots, so the shots left reach further (p184).
 	const autofireScale = earlyEffects("autofire").shotScale ?? 1;
 	const strafeScale = earlyEffects("strafe").shotScale ?? 1;
@@ -300,6 +307,37 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	// Adjusted fire's morale on this target so far (p302).
 	const adjustedMorale = indirectCapable ? adjustFireBonus(adjustmentsOn(actor, target?.actor), actor.system.attributes?.wis?.mod ?? 0) : 0;
+	// Fluid Initiative an attack costs (Table 5.2, p304, p349, p357, p360): the dialog's preview and the attack made
+	// both ask here, with the rules' effects known at the time.
+	const fluidFor = ({ action, trick, twoHands, indirect }, ruleEffects) => attackFluid({
+		action, trick, twoHands, effects: ruleEffects,
+		tactical: isTactical(category, indirect),
+		untrained: !(indirect ? outOfSight : sighted)?.trained && firstUntrainedUse(actor, weapon?.id ?? UNARMED),
+		slowAttack: has("SLA"),
+		massive: has("MAS") ? massiveFluid(actor.system.attributes.str.mod) : 0,
+		manual: qualityValue(system?.qualityList ?? [], "MAC")
+	});
+	// What the choices so far would cost the count, shown as the player picks; only in a fight does it cost anything.
+	// Feats that waive a cost are read for the action chosen; boxes ticked in the dialog are counted once it closes.
+	const costLine = (root) => {
+		const value = (name) => root.querySelector(`[name=${name}]`);
+		const action = value("action")?.value ?? "standardAttack";
+		const trickSelect = value("trick");
+		return fluidCostLine(actor, fluidFor({
+			action,
+			trick: trickSelect && !trickSelect.disabled ? trickSelect.value : "none",
+			twoHands: Boolean(value("twoHands")?.checked) && system?.hands === 1,
+			indirect: indirectOnly || (indirectCapable && Boolean(value("indirect")?.checked))
+		}, { ...effects, ...earlyEffects(action) }));
+	};
+	const fighting = inCombat(actor);
+	const showCost = (root) => {
+		const hint = root.querySelector("[data-initiative-cost]");
+		if (!hint || !fighting) return;
+		const line = costLine(root);
+		hint.textContent = line;
+		hint.hidden = !line;
+	};
 	const form = await formDialog("attack", {
 		// Sneak attack dice the feats give, for a target that's flanked or can't defend itself (p341). An ambush's in the
 		// surprise round it opened, against anyone, are a rule's (sneakDice, module/actions/ambush.js, p170).
@@ -388,9 +426,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			const root = dialog.element.querySelector(".spycraft-attack-dialog");
 			if (!root) return;
 			toggleAttackFields(root);
+			showCost(root);
 			root.addEventListener("change", (change) => {
+				if (["twoHands", "indirect"].includes(change.target.name)) showCost(root);
 				if (!["action", "trick", "thrown"].includes(change.target.name)) return;
 				toggleAttackFields(root);
+				showCost(root);
 				dialog.setPosition({ height: "auto" });
 			});
 		}
@@ -712,20 +753,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		}
 		: criticalAgainst(target?.actor, damage.types);
 
-	// Fluid Initiative this attack costs (Table 5.2, p304, p349, p357, p360).
 	const weaponKey = weapon?.id ?? UNARMED;
-	const cost = (event) => ({ event, value: FLUID_EVENTS[event].value });
-	const fluid = [];
-	if (action === "kick" && !effects.noKickFluid) fluid.push(cost("kick"));
-	if (action === "finalAttack" && !effects.noFinalPenalty) fluid.push(cost("finalAttack"));
-	if (trick === "calledShot") fluid.push(cost("calledShot"));
-	if (twoHands) fluid.push(cost("twoHands"));
-	if (isTactical(category, indirect)) fluid.push(cost("tactical"));
-	if (!basics.trained && firstUntrainedUse(actor, weaponKey)) fluid.push(cost("untrained"));
-	if (has("SLA")) fluid.push(cost("slowAttack"));
-	if (has("MAS") && massiveFluid(strMod) && !effects.noMassiveFluid) fluid.push({ event: "massive", value: massiveFluid(strMod) });
-	const manual = qualityValue(system?.qualityList ?? [], "MAC");
-	if (manual) fluid.push({ event: "manualAction", value: -Math.abs(manual) });
+	const fluid = fluidFor({ action, trick, twoHands, indirect }, effects);
 
 	// A special character attacked from melee or CQB Range may answer with a stand off before the check (p361).
 	if (action !== "strafe" && purpose === "attack" && (await offerStandOff(actor, target, { weapon: weapon?.name ?? t("spycraft.attack.unarmed"), distance: feet > 0 ? feet : distance }))) {

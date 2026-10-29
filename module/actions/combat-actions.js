@@ -35,7 +35,7 @@ import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
 import { characterMoved } from "./exertion.js";
-import { combatantOf, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
+import { QUIET_OPTION, combatantOf, fluidCostLine, fluidUpdate, initiativeBonus, initiativeMode, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, currentTargets } from "./scene.js";
 import { squareOccupied } from "./suppression.js";
@@ -234,15 +234,16 @@ function mayBegin(combatant, action) {
  * @param {object} [changes]
  * @param {object} [changes.update] More changes to the combatant.
  * @param {{event: string, value: number, source?: string}} [changes.fluid] Filed under a source of its own unless one is given.
+ * @param {boolean} [changes.quiet=false] The action's note gives the cost, so the owners get no notice of it.
  * @returns {Promise<boolean>} Whether the character could act.
  */
-async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time } = {}) {
+async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time, quiet = false } = {}) {
 	if (!mayBegin(combatant, action)) return false;
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;
 	const changes = { ...actionUpdate(combatant, await actionTimeFor(combatant.actor, action, time)), ...earned, ...update };
-	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes);
+	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes, quiet ? { [QUIET_OPTION]: true } : {});
 	return true;
 }
 
@@ -274,6 +275,15 @@ export function ownTurn(combatant) {
 /* -------------------------------------------- */
 
 /**
+ * A note followed by what the action earns the count at the round's end (Table 5.2), while that counts.
+ * @param {Actor} actor
+ * @param {string} text
+ * @param {{event: string, value: number}} fluid The same entry the action gave beginAction.
+ * @returns {string}
+ */
+const withCost = (actor, text, fluid) => [text, fluidCostLine(actor, [fluid])].filter(Boolean).join(" ");
+
+/**
  * Aim (p356): a half action at the user's target, +1 to the count, and +1
  * with Standard Attacks against that target while it stays within 5 ft. of
  * where it was (module/actions/attack.js reads `aimTarget`).
@@ -283,8 +293,9 @@ export async function aimCombatant(combatant) {
 	const [target] = currentTargets();
 	if (!target) return warn("spycraft.combat.aimNoTarget");
 	const update = { "system.aimTarget": target.actor.uuid, "system.aimMoved": 0 };
-	if (!(await beginAction(combatant, "aim", { update, fluid: { event: "aim", value: FLUID_EVENTS.aim.value } }))) return;
-	await postNote(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }));
+	const fluid = { event: "aim", value: FLUID_EVENTS.aim.value };
+	if (!(await beginAction(combatant, "aim", { update, fluid, quiet: true }))) return;
+	await postNote(combatant.actor, withCost(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }), fluid));
 }
 
 /**
@@ -306,10 +317,13 @@ export async function braceCombatant(combatant) {
 	const time = braceCost({ bipod: Boolean(bipod), rested });
 	// A tripod, or a heavy machine gun's own, sets the weapon up anywhere: braced until it or the character moves (p321, p313).
 	const tripod = drawn.find((weapon) => weapon.system.handling?.tripod || needsMount(weapon.system));
-	if (!(await beginAction(combatant, "brace", { fluid: { event: "brace", value: FLUID_EVENTS.brace.value }, time }))) return;
+	const fluid = { event: "brace", value: FLUID_EVENTS.brace.value };
+	// Only a bipod's or tripod's note gives the cost; a plain Brace has the notice instead.
+	const noted = time === "free" || Boolean(tripod);
+	if (!(await beginAction(combatant, "brace", { fluid, time, quiet: noted }))) return;
 	await addStatus(actor, "braced");
-	if (time === "free") await postNote(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }));
-	else if (tripod) await postNote(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }));
+	if (time === "free") await postNote(actor, withCost(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }), fluid));
+	else if (tripod) await postNote(actor, withCost(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }), fluid));
 }
 
 /* -------------------------------------------- */

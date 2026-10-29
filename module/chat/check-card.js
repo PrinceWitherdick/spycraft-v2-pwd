@@ -10,9 +10,10 @@ import {
 } from "../actions/action-dice.js";
 import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
+import { fluidCostLine } from "../actions/initiative.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
-import { PLAYER_CHANGES, allowedActions, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
+import { PLAYER_CHANGES, allowedActions, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
@@ -323,6 +324,8 @@ function renderCheckCard(state) {
 		errorDice: state.errorDice,
 		errorBy: state.errorBy,
 		triumph: outcome.triumph,
+		// What the card costs or earns the roller's count at the round's end (Table 5.2), while they're in a fight.
+		initiative: fluidCostLine(fromUuidSync(state.actor), cardFluid(state, outcome)),
 		// Campaign qualities and dispositions the card applied (p99, p123, p408–410, p460).
 		campaignNotes: [...campaignNotes(state, outcome), ...[...NOTE_PROVIDERS].flatMap((provider) => provider(state, outcome) ?? [])],
 		untrained: state.untrained,

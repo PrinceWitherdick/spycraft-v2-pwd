@@ -200,11 +200,11 @@ export function cardOutcome(state) {
  * or explosive damage. Each is worked out again whenever the card changes,
  * since a boost can turn a failure around.
  * @param {CardState} state
+ * @param {object} [outcome] The card's outcome, when the caller has it already.
  * @returns {{event: string, value: number}[]}
  */
-export function cardFluid(state) {
+export function cardFluid(state, outcome = state ? cardOutcome(state) : null) {
 	if (!state || state.initiative) return [];
-	const outcome = cardOutcome(state);
 	if (state.save) {
 		if (outcome.success !== false) return [];
 		const against = state.save.against;

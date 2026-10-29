@@ -156,6 +156,9 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			readied: system.readyRound !== null,
 			readyAt: system.readyAt,
 			regroup: signed(regroupGain(combatant.actor?.system.attributes?.int?.mod ?? 0)),
+			// What Aim and Brace add to the count at the round's end; the static variant counts neither (p327).
+			aimValue: fluid ? signed(FLUID_EVENTS.aim.value) : "",
+			braceValue: fluid ? signed(FLUID_EVENTS.brace.value) : "",
 			refreshing: system.refreshRound !== null,
 			aimTarget: system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "",
 			jointLimit: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0),

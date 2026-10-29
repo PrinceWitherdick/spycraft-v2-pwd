@@ -556,11 +556,22 @@ expired ones are deleted.
   Drop Prone and Stand Up leave the token where it is, so gaining crouched or prone, or losing
   crouched, prone or sprawled, on the combatant's own turn counts as moving (p358, p362). The
   Fluid Initiative window shows a bleeding combatant's mark for the owner or GC to correct. The
-  GC gets a summary card. Turn events Foundry fires for turns it passes over when
+  GC gets a summary card; each player who owns a combatant gets that combatant's own line, as a
+  notice and a whisper. Turn events Foundry fires for turns it passes over when
   the order changes are ignored. Electrical damage that would send a combatant reeling knocks them
   out instead, for the minutes the count fell below 0 (p337). Drunk combatants on their feet stagger
   a square by the Deviation Diagram as each round starts (p343). A character who starts dying
   outside a fight gets a GC card to roll each round's d% with.
+- **Telling players** (`module/actions/initiative-notices.js`). Every change to a count goes
+  through a combatant update. The client that makes it works out, in `preUpdateCombatant`, which
+  modifiers are new or gone, whether the count moved, and where a Ready trigger will drop it. It
+  sends that under the `${SYSTEM_ID}Initiative` update option, keyed by combatant id. Every
+  client's `updateCombatant` hook turns it into a notice for a player who owns the combatant,
+  unless the combatant is hidden; the GC has the tracker. Updates that tell the player some other
+  way (Press's note, the Initiative check's card, the round's end) set
+  `${SYSTEM_ID}InitiativeQuiet`. Check cards and damage reports also print what they earn the
+  count at the round's end (`fluidCostLine`), and the attack dialog shows the cost of the action
+  and trick as they're picked (`attackFluid` in `module/rules/initiative.js`).
 - **Keeping the turn.** Foundry keeps the turn's index, not its combatant, so any change that
   reorders the combatants (the round's new counts, a late Initiative roll, a boosted card, a Joint
   Action) runs through `keepTurn`. It writes the combatants with `turnEvents: false`, then puts the

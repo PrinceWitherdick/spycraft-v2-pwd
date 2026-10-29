@@ -25,7 +25,7 @@ import { damageAttribute } from "./attribute-damage.js";
 import { activeCampaign } from "./campaign.js";
 import { campaignHit } from "../rules/campaign-qualities.js";
 import { addStatus, addStatuses, gainConditionOn, removeStatuses, swapLines } from "./conditions.js";
-import { setFluid } from "./initiative.js";
+import { fluidCostLine, setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { registerVehicleDamage, vehicleCritical } from "./vehicle-damage.js";
 import { vehicleCrewEffects } from "./vehicle-feats.js";
@@ -173,7 +173,11 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	for (const id of plan.gain) added.push(...(await gainConditionOn(actor, id)));
 	for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
 
-	if (plan.fluid.length) await setFluid(actor, `${source}.hurt`, plan.fluid);
+	// The report gives the cost, so the owners get no notice of it; a silent hit's still needs one.
+	if (plan.fluid.length && (await setFluid(actor, `${source}.hurt`, plan.fluid, { quiet: !silent }))) {
+		const line = fluidCostLine(actor, plan.fluid);
+		if (line) lines.push(line);
+	}
 	if (!silent) await postReport(actor, { title, reason, lines, rolls });
 	for (const request of plan.saves) await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
 }

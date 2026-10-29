@@ -9,6 +9,7 @@ import { stackModifiers } from "../rules/modifiers.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { canAct, ownTurn } from "./combat-actions.js";
 import { initiativeCount } from "./dramatic.js";
+import { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList, registerInitiativeNotices } from "./initiative-notices.js";
 
 /**
  * Fluid Initiative in play (p325–327, p358–361). A combatant's count is its
@@ -20,6 +21,34 @@ import { initiativeCount } from "./dramatic.js";
 
 /** In the static variant only Regroup and character options (entered as "other") move a count (p327). */
 const STATIC_EVENTS = Object.freeze(["regroup", "other"]);
+
+// Kept with the notices, which import nothing from here; re-exported for the modules that use them.
+export { NOTICE_OPTION, QUIET_OPTION, fluidLabel, fluidList };
+
+/**
+ * The modifiers the mode in play counts: all of them, or in the static
+ * variant only Regroup and character options (p327).
+ * @param {{event: string, value: number, label?: string}[]} entries
+ * @returns {{event: string, value: number, label?: string}[]}
+ */
+function keptFluid(entries) {
+	const kept = initiativeMode() === "static" ? entries.filter((entry) => STATIC_EVENTS.includes(entry.event)) : entries;
+	return kept.filter((entry) => entry.value);
+}
+
+/**
+ * The line a card or dialog shows for what a check or action costs or earns a
+ * character's count at the round's end; empty outside a combat, or when the
+ * mode in play counts none of it.
+ * @param {Actor|null} actor
+ * @param {{event: string, value: number, label?: string}[]} entries
+ * @returns {string}
+ */
+export function fluidCostLine(actor, entries) {
+	const kept = keptFluid(entries ?? []);
+	if (!kept.length || !inCombat(actor)) return "";
+	return t("spycraft.combat.cardLine", { list: fluidList(kept) });
+}
 
 /** @returns {"fluid"|"static"} */
 export function initiativeMode() {
@@ -107,8 +136,7 @@ const fluidKey = (source) => String(source).replace(/[^\w-]/g, "-");
  */
 export function fluidUpdate(combatant, source, entries) {
 	const key = fluidKey(source);
-	const allowed = initiativeMode() === "static" ? entries.filter((entry) => STATIC_EVENTS.includes(entry.event)) : entries;
-	const next = allowed.filter((entry) => entry.value).map((entry) => ({
+	const next = keptFluid(entries).map((entry) => ({
 		event: entry.event in FLUID_EVENTS ? entry.event : "other", value: Math.trunc(entry.value), label: entry.label ?? ""
 	}));
 	const current = combatant.system.pending[key] ?? [];
@@ -125,12 +153,13 @@ export function fluidUpdate(combatant, source, entries) {
  * @param {{event: string, value: number, label?: string}[]} entries
  * @param {object} [options]
  * @param {Combatant} [options.combatant] The combatant, when the caller already has it.
+ * @param {boolean} [options.quiet=false] The caller shows the change itself (fluidCostLine), so the owners get no notice.
  * @returns {Promise<boolean>}
  */
-export async function setFluid(actor, source, entries, { combatant = combatantOf(actor) } = {}) {
+export async function setFluid(actor, source, entries, { combatant = combatantOf(actor), quiet = false } = {}) {
 	if (!combatant?.combat?.started) return false;
 	const update = fluidUpdate(combatant, source, entries);
-	return update ? updateCombatant(combatant, update) : true;
+	return update ? updateCombatant(combatant, update, quiet ? { [QUIET_OPTION]: true } : {}) : true;
 }
 
 /**
@@ -164,10 +193,11 @@ export function firstUntrainedUse(actor, weapon) {
  * everyone they passed.
  * @param {Combatant} combatant
  * @param {object} update
+ * @param {object} [options] More update options.
  */
-function moveOnTurn(combatant, update) {
+function moveOnTurn(combatant, update, options = {}) {
 	const combat = combatant.combat;
-	return updateCombatant(combatant, update, combat?.started ? { combatTurn: combat.turn } : {});
+	return updateCombatant(combatant, update, { ...options, ...(combat?.started ? { combatTurn: combat.turn } : {}) });
 }
 
 /**
@@ -180,7 +210,8 @@ export async function pressCombatant(combatant) {
 	const result = press({ count: combatant.initiative ?? 0, pressed: combatant.system.pressed, mode: initiativeMode() });
 	if (!result.allowed) return warn(`spycraft.combat.cantPress.${result.reason}`);
 	if (!ownTurn(combatant) || !canAct(combatant.actor, { press: true })) return;
-	await moveOnTurn(combatant, { initiative: result.count, "system.pressed": true, "system.mustPress": false });
+	// Press's note says where the count went, so it needs no notice of its own.
+	await moveOnTurn(combatant, { initiative: result.count, "system.pressed": true, "system.mustPress": false }, { [QUIET_OPTION]: true });
 	await postNote(combatant.actor, t("spycraft.combat.pressed", { name: combatant.name, count: result.count }));
 }
 
@@ -290,11 +321,12 @@ async function syncCard(message, data, userId) {
 			.filter(Boolean).map((combatant) => ({ combatant, count: initiativeCount(combatant, result) }))
 			.filter(({ combatant, count }) => combatant.isOwner && combatant.initiative !== count)
 			.map(({ combatant, count }) => ({ _id: combatant.id, initiative: count }));
-		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false }));
+		// The card shows the count, so the boost needs no notice.
+		if (updates.length) await combat.keepTurn(() => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true }));
 		return;
 	}
-	// A critical failure on any check costs the count too (Table 5.2).
-	await setFluid(actor, message.id, cardFluid(state));
+	// A critical failure on any check costs the count too (Table 5.2). The card shows it, so it needs no notice.
+	await setFluid(actor, message.id, cardFluid(state), { quiet: true });
 }
 
 /**
@@ -346,16 +378,8 @@ export async function startRound(combat) {
 
 /** Called during init. */
 export function registerInitiative() {
+	registerInitiativeNotices();
 	Hooks.on("createChatMessage", (message, options, userId) => syncCard(message, options, userId));
 	Hooks.on("updateChatMessage", (message, changed, options, userId) => syncCard(message, changed, userId));
 	Hooks.on("createActiveEffect", (effect) => noteCondition(effect));
-}
-
-/**
- * A label for a pending modifier on the tracker.
- * @param {{event: string, value: number, label?: string}} entry
- * @returns {string}
- */
-export function fluidLabel(entry) {
-	return entry.label || t(`spycraft.combat.events.${entry.event}`);
 }

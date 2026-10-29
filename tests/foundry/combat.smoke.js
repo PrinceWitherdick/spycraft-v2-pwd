@@ -19,7 +19,7 @@ import {
 	answerDialog, describe, dialogLog, expect, fromPack, importFromPack, it, makeActor, messagesSince, renderSheet, stage, waitFor
 } from "./harness.js";
 import {
-	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, newMessage, openWindow, pickHeaderControl, PISTOL, rendered, RIFLE,
+	agentWithGear, attackFromSheet, cardElement, change, click, clickCard, everyDie, fight, fillNext, flagOf, loc, newMessage, openWindow, pickHeaderControl, PISTOL, rendered, RIFLE,
 	setDc, setSetting, setting, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -618,11 +618,28 @@ describe("combat", () => {
 		expect(state.trick).toBe("none");
 	});
 
-	it("a Kick in combat costs 2 from the count", async () => {
+	it("a Kick in combat costs 2 from the count, and the dialog and card say so", async () => {
 		const { agent, agentToken, npcToken } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [20, 10]);
 		await combat.startCombat();
-		const card = await attackFromSheet(agent, null, { action: "kick" });
+		// The dialog shows the cost as the action changes, and the card shows what it came to (Table 5.2).
+		const kick = `${loc("spycraft.combat.events.kick")} −2`;
+		const shown = {};
+		answerDialog((_dialog, element) => {
+			const hint = element.querySelector("[data-initiative-cost]");
+			shown.before = hint.hidden ? "" : hint.textContent;
+			change(element.querySelector("[name=action]"), "kick");
+			shown.after = hint.hidden ? "" : hint.textContent;
+		});
+		const sheet = await renderSheet(agent);
+		sheet.changeTab("main", "primary", { force: true });
+		const count = game.messages.size;
+		await click(sheet.element, "[data-action=\"rollAttack\"]:not([data-item-id] *)");
+		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+		expect(shown.before.includes(kick), "no Kick cost for a Standard Attack").toBe(false);
+		expect(shown.after, "the Kick's cost in the dialog").toContain(kick);
+		expect(shown.after.startsWith(loc("spycraft.combat.cardLine", { list: "" }).replace(/\.$/, "")), "the dialog's line").toBe(true);
+		expect(card.content, "the card's Initiative line").toContain(shown.after);
 		const state = cardState(card);
 		expect(state.attack.action).toBe("kick");
 		expect(state.attack.weapon.id).toBe(null);

@@ -76,8 +76,16 @@ export async function postCard(actor, content, options) {
  */
 export async function postNotes(notes) {
 	if (!notes.length) return [];
-	const data = await Promise.all(notes.map(async ({ actor, text, options }) => cardData(actor, await renderCard("dice-note", { text }), options)));
-	return ChatMessage.implementation.createDocuments(data);
+	return ChatMessage.implementation.createDocuments(await notesData(notes));
+}
+
+/**
+ * One-line notes' message data, as postNotes posts them, for a caller that sends them with other messages.
+ * @param {{actor: Actor|null, text: string, options?: object}[]} notes As for postNote.
+ * @returns {Promise<object[]>}
+ */
+export function notesData(notes) {
+	return Promise.all(notes.map(async ({ actor, text, options }) => cardData(actor, await renderCard("dice-note", { text }), options)));
 }
 
 /**
@@ -87,7 +95,7 @@ export async function postNotes(notes) {
  * @param {object} [options] As for postCard.
  * @returns {object}
  */
-function cardData(actor, content, { rolls = [], mode, flags, whisper } = {}) {
+export function cardData(actor, content, { rolls = [], mode, flags, whisper } = {}) {
 	const data = {
 		// Without an actor, Foundry would speak for whichever Token is selected.
 		speaker: actor ? ChatMessage.implementation.getSpeaker({ actor }) : { alias: game.user.name },

@@ -4,10 +4,10 @@ import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
-import { initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
+import { NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
-import { postCard, renderCard } from "../chat/cards.js";
+import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
@@ -141,7 +141,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 */
 	async #saveCounts(updates, { updateTurn = true } = {}) {
 		if (!updates.length) return;
-		const save = () => this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+		// The check's card shows the count, so it needs no notice.
+		const save = () => this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true });
 		await (updateTurn ? this.keepTurn(save) : save());
 	}
 
@@ -273,6 +274,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const round = this.round;
 		const updates = [];
 		const lines = [];
+		// Each player's own line, as a notice and a whisper, by combatant id.
+		const own = new Map();
 		// What a side's abilities add to its counts as the next round starts, beyond Table 5.2's ±10 (Stratagem, p83).
 		const bonuses = roundInitiativeBonuses(this);
 		for (const combatant of this.combatants) {
@@ -302,36 +305,47 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			});
 			const cleared = Object.fromEntries(Object.keys(system.pending)
 				.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
+			// The side's bonus is noted on its own below, but the lines give the count the tracker shows.
+			const to = result.count + (bonuses.get(combatant.id)?.value ?? 0);
 			updates.push({
 				_id: combatant.id,
-				initiative: result.count + (bonuses.get(combatant.id)?.value ?? 0),
+				initiative: to,
 				...cleared,
 				...rested,
 				"system.mustPress": result.mustPress,
 				// Conditions still held carry into the next round's costs.
 				"system.seen": statuses.filter(costsInitiative)
 			});
-			const change = result.count - combatant.initiative;
+			const change = to - combatant.initiative;
 			if (change || result.reeling || result.knockout || result.mustPress) {
 				const notes = [
 					result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
 						: result.reeling ? t("spycraft.combat.roundReeling") : "",
 					result.mustPress ? t("spycraft.combat.roundMustPress") : ""
 				].filter(Boolean).join(" ");
-				lines.push(t("spycraft.combat.roundLine", {
-					name: combatant.name, from: combatant.initiative, to: result.count, change: signed(change), notes
-				}));
+				const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
+				lines.push(t("spycraft.combat.roundLine", data));
+				if (!combatant.hidden && combatant.players.length) {
+					own.set(combatant.id, { line: t("spycraft.combat.roundOwnLine", data).trim(), actor, players: combatant.players });
+				}
 			}
 			if (result.knockout && actor) await addStatus(actor, "unconscious", { rounds: result.knockout * ROUNDS_PER_MINUTE });
 			else if (result.reeling && actor) this.#reeling.add(combatant.id);
 		}
-		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
+		// Each player hears what the round did to their own count; the GC has the summary.
+		const notices = Object.fromEntries([...own].map(([id, { line }]) => [id, { round: line }]));
+		if (updates.length) await this.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false, [QUIET_OPTION]: true, [NOTICE_OPTION]: notices });
 		const raised = countedBonuses(this, bonuses);
 		if (raised.size) await noteRoundInitiative(this, raised);
+		// The GC's summary, then each player's own line, in one go.
+		const messages = await notesData([...own.values()].map(({ line, actor, players }) => ({
+			actor, text: line, options: { mode: "gm", whisper: players.map((user) => user.id) }
+		})));
 		if (lines.length) {
 			const content = await renderCard("round-summary", { title: t("spycraft.combat.roundEnds", { round }), lines });
-			await postCard(null, content, { mode: "gm" });
+			messages.unshift(cardData(null, content, { mode: "gm" }));
 		}
+		if (messages.length) await ChatMessage.implementation.createDocuments(messages);
 	}
 
 	/**

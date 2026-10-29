@@ -38,7 +38,7 @@ function preparePlayer() {
 		ui.sidebar?.expand?.();
 		await ui.sidebar?.changeTab?.("chat", "primary");
 		if (!window.smokeQueries) {
-			const state = { answers: [], dialogs: [], warnings: [], random: CONFIG.Dice.randomUniform, apps: [] };
+			const state = { answers: [], dialogs: [], warnings: [], infos: [], random: CONFIG.Dice.randomUniform, apps: [] };
 			Hooks.on("renderDialogV2", (dialog) => {
 				if (dialog.smokeAnswered) return;
 				dialog.smokeAnswered = true;
@@ -70,12 +70,18 @@ function preparePlayer() {
 				state.warnings.push(String(message));
 				return warn(message, options);
 			};
+			const info = ui.notifications.info.bind(ui.notifications);
+			ui.notifications.info = (message, options) => {
+				state.infos.push(String(message));
+				return info(message, options);
+			};
 			window.smokeQueries = state;
 		}
 		const state = window.smokeQueries;
 		state.answers.length = 0;
 		state.dialogs.length = 0;
 		state.warnings.length = 0;
+		state.infos.length = 0;
 		state.apps = [...foundry.applications.instances.keys()];
 		CONFIG.Dice.randomUniform = state.random;
 		for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
@@ -135,7 +141,7 @@ const playerAnswers = (...answers) => asPlayer((list) => {
 }, answers);
 
 /** The dialogs the player's page answered this test, and the warnings it showed. */
-const playerLog = () => asPlayer(() => ({ dialogs: [...window.smokeQueries.dialogs], warnings: [...window.smokeQueries.warnings] }));
+const playerLog = () => asPlayer(() => ({ dialogs: [...window.smokeQueries.dialogs], warnings: [...window.smokeQueries.warnings], infos: [...window.smokeQueries.infos] }));
 
 /** Land every die the player rolls on one face, until the test ends. */
 const playerDice = (face, sides = 20) => asPlayer((fixed) => {
@@ -455,6 +461,8 @@ describe("queries", () => {
 		await waitFor(() => combatant.initiative === 20 && combatant.system.pressed, { message: "Press to reach the GM" });
 		// Pressing hands the turn on to whoever now stands where the agent stood.
 		expect(combat.combatant.id, "the NPC's turn").toBe(npcCombatant.id);
+		// Press's own note says where the count went, so it brings no notice.
+		expect((await playerLog()).infos.includes(loc("spycraft.combat.noticeMoved", { name: combatant.name, from: 40, to: 20 })), "a notice for Press").toBe(false);
 
 		stage("Delay out of turn");
 		await playerFillClick(fluid, { delayTo: 18 }, "[data-action=delay]");
@@ -473,6 +481,10 @@ describe("queries", () => {
 		await playerClick(`${fluid} [data-action=regroup]`);
 		const gain = 5 + Math.max(0, agent.system.attributes.int.mod);
 		await waitFor(() => combatant.system.pendingEntries.some((entry) => entry.event === "regroup" && entry.value === gain), { message: "Regroup to be pending" });
+		// The player is told about each change to their count (module/actions/initiative-notices.js).
+		const told = (text, message) => waitFor(async () => (await playerLog()).infos.includes(text), { message });
+		await told(loc("spycraft.combat.noticeMoved", { name: combatant.name, from: 20, to: 18 }), "the player told of the Delay");
+		await told(loc("spycraft.combat.noticeGained", { name: combatant.name, list: `${loc("spycraft.combat.events.regroup")} +${gain}` }), "the player told of Regroup's gain");
 		// A Ready action, then its trigger, which comes on the agent's own count, 18 (p361).
 		await playerClick(`${fluid} [data-action=ready]`);
 		await waitFor(() => combatant.system.readyRound === 1, { message: "Ready to reach the GM" });
@@ -490,6 +502,11 @@ describe("queries", () => {
 		expect(combatant.system.readyAt).toBe(null);
 		expect(combatant.system.pendingEntries).toHaveLength(0);
 		expect(messagesSince(before).some((message) => message.content.includes(loc("spycraft.combat.roundEnds", { round: 1 }))), "the GM's summary").toBe(true);
+		// The player gets their own line, as a notice and a whisper.
+		const ownLine = loc("spycraft.combat.roundOwnLine", { name: combatant.name, from: 18, to: 18 + gain, change: `+${gain}`, notes: "", round: 1 }).trim();
+		await told(ownLine, "the player told of their new count");
+		const whisper = await waitFor(() => messagesSince(before).find((message) => message.content.includes(ownLine)), { message: "the player's whisper" });
+		expect(whisper.whisper, "whispered to the player").toEqual([PLAYER_ID]);
 		await waitFor(() => asPlayer((id) => game.combats.get(id).round, combat.id).then((round) => round === 2), { message: "the player's copy in round 2" });
 	});
 

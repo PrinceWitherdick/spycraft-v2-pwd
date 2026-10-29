@@ -120,6 +120,60 @@ export function electricalFluid(damage) {
 }
 
 /**
+ * What an attack costs its attacker's count (Table 5.2, p304, p349, p357,
+ * p360): a Kick, a final attack, a Called Shot, a 1-handed weapon in both
+ * hands, a tactical weapon, an untrained weapon's first use this round, and
+ * the slow, massive and manual-action qualities. Feats may waive some.
+ * @param {object} input
+ * @param {string} input.action        The attack action's key, e.g. "kick".
+ * @param {string} [input.trick="none"]
+ * @param {boolean} [input.twoHands=false]
+ * @param {boolean} [input.tactical=false]
+ * @param {boolean} [input.untrained=false] An untrained weapon's first use this round.
+ * @param {boolean} [input.slowAttack=false] The weapon is SLA.
+ * @param {number} [input.massive=0]   The MAS cost, from massiveFluid (0 or less).
+ * @param {number} [input.manual=0]    The MAC quality's value.
+ * @param {{noKickFluid?: boolean, noFinalPenalty?: boolean, noMassiveFluid?: boolean}} [input.effects={}]
+ * @returns {{event: string, value: number}[]}
+ */
+export function attackFluid({ action, trick = "none", twoHands = false, tactical = false, untrained = false, slowAttack = false, massive = 0, manual = 0, effects = {} }) {
+	const cost = (event) => ({ event, value: FLUID_EVENTS[event].value });
+	const entries = [];
+	if (action === "kick" && !effects.noKickFluid) entries.push(cost("kick"));
+	if (action === "finalAttack" && !effects.noFinalPenalty) entries.push(cost("finalAttack"));
+	if (trick === "calledShot") entries.push(cost("calledShot"));
+	if (twoHands) entries.push(cost("twoHands"));
+	if (tactical) entries.push(cost("tactical"));
+	if (untrained) entries.push(cost("untrained"));
+	if (slowAttack) entries.push(cost("slowAttack"));
+	if (massive && !effects.noMassiveFluid) entries.push({ event: "massive", value: massive });
+	if (manual) entries.push({ event: "manualAction", value: -Math.abs(manual) });
+	return entries;
+}
+
+/**
+ * How a source's pending modifiers changed: the entries now there that
+ * weren't before, and those gone. Entries match by event, value and label,
+ * so a changed value reads as one gone and one new.
+ * @param {{event: string, value: number, label?: string}[]} before
+ * @param {{event: string, value: number, label?: string}[]} after
+ * @returns {{added: object[], removed: object[]}}
+ */
+export function fluidChanges(before = [], after = []) {
+	const key = (entry) => `${entry.event}|${entry.value}|${entry.label ?? ""}`;
+	const unmatched = (from, against) => {
+		const left = against.map(key);
+		return from.filter((entry) => {
+			const index = left.indexOf(key(entry));
+			if (index < 0) return true;
+			left.splice(index, 1);
+			return false;
+		});
+	};
+	return { added: unmatched(after, before), removed: unmatched(before, after) };
+}
+
+/**
  * The sum of a round's pending modifiers, held to ±10 (p326).
  * @param {number[]} values
  * @returns {number}
