@@ -1,6 +1,7 @@
 /**
  * `npm run overlap`: check that compendium text is in our own words
- * (docs/LEGAL.md). For every description and journal page in packs/src, finds the longest run
+ * (docs/LEGAL.md). For every description and journal page in packs/src, and every wiki page in
+ * wiki/, finds the longest run
  * of consecutive words it shares with your extracted pages, and lists those
  * at or over a threshold. Runs through name lists (a class's menu of other
  * classes' abilities, say) are expected; sentences shouldn't be.
@@ -93,6 +94,12 @@ function main() {
 	for (const [key, text] of values.file ? [] : strings(JSON.parse(readFileSync(join(ROOT, "languages", "en.json"), "utf8")), "")) {
 		const shared = longestShared(text, grams);
 		if (shared.length >= min) flagged.push({ name: `en.json: ${key}`, ...shared });
+	}
+	// The wiki's hand-written pages (scripts/wiki.js); its other pages are the guides, checked above.
+	const wiki = join(ROOT, "wiki");
+	for (const file of values.file || !existsSync(wiki) ? [] : readdirSync(wiki).filter((name) => name.endsWith(".md"))) {
+		const shared = longestShared(readFileSync(join(wiki, file), "utf8"), grams);
+		if (shared.length >= min) flagged.push({ name: `wiki: ${file}`, ...shared });
 	}
 	flagged.sort((a, b) => b.length - a.length);
 	for (const { name, length, run } of flagged) console.log(`${length}\t${name}\n\t${run}`);

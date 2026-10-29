@@ -13,6 +13,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { BUNDLE_OUTFILE } from "./bundle.js";
 import { ROOT } from "./files.js";
@@ -88,12 +89,9 @@ export function layOutRelease({ version, repo }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const option = (name) => {
-		const index = process.argv.indexOf(`--${name}`);
-		return index < 0 ? undefined : process.argv[index + 1];
-	};
-	const version = option("version") ?? JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8")).version;
-	const repo = option("repo") ?? process.env.GITHUB_REPOSITORY ?? `PrinceWitherdick/${SYSTEM_ID}`;
+	const { values } = parseArgs({ options: { version: { type: "string" }, repo: { type: "string" } } });
+	const version = values.version ?? JSON.parse(readFileSync(join(ROOT, "system.json"), "utf8")).version;
+	const repo = values.repo ?? process.env.GITHUB_REPOSITORY ?? `PrinceWitherdick/${SYSTEM_ID}`;
 	try {
 		layOutRelease({ version, repo });
 		console.log(`Laid out ${SYSTEM_ID} ${version} in ${RELEASE_DIR}.`);

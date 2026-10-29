@@ -10,6 +10,10 @@
 !/packs/src/
 !/packs/text/
 
+# Wiki screenshots: npm run wiki:shots makes them again, and they go only to the
+# wiki repo (scripts/wiki.js)
+/wiki/images/
+
 node_modules/
 dist/
 coverage/

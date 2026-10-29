@@ -73,6 +73,21 @@ npm run extract   # your PDF -> .extract/pages (local only, gitignored)
 - [CLAUDE.md](CLAUDE.md): conventions.
 - [docs/](docs/): the rules reference, architecture and extraction pipeline.
 
+## Wiki
+
+The wiki is ready for when the repo goes public. `npm run wiki` builds it from the hand-written
+pages in [wiki/](wiki/) and the Guides compendium's pages, so the wiki and the guides inside
+Foundry say the same thing. Open `dist/wiki/site/index.html` to read it now. `dist/wiki/github/`
+holds the same pages in the GitHub wiki's layout, and `npm run wiki -- --publish` pushes them there
+once GitHub has made the wiki repo (see [scripts/wiki.js](scripts/wiki.js)).
+
+`npm run wiki:shots` takes the screenshots in a throwaway Foundry, as the smoke suite does (hold the
+smoke lock). [wiki/shots.json](wiki/shots.json) says which picture goes on which page and under
+which heading, and [tests/foundry/wiki-shots.js](tests/foundry/wiki-shots.js) sets each one up.
+Each is taken in Foundry's light and dark schemes, and the wiki shows whichever matches the reader's
+browser. The pictures land in `wiki/images/`, which git ignores; a picture not taken yet is left out
+of the wiki.
+
 ## Releasing
 
 A checkout loads the unbundled `spycraft.js`. A release loads the bundle from `npm run build`,

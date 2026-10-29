@@ -72,3 +72,5 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   rather than world settings; an older world's settings move there when the GC loads it (M55).
 - Releases load one bundled script, and the system's manifest carries its project, issue and changelog links
   (M54).
+- A wiki, built from the Guides compendium and a few pages of its own, as a local HTML site and ready for
+  GitHub's wiki (`npm run wiki`), with screenshots taken in a throwaway Foundry (`npm run wiki:shots`).

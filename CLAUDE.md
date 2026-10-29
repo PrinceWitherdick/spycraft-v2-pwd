@@ -46,6 +46,8 @@ npm run parse     # .extract -> packs/src; keeps written descriptions and grants
 npm run overlap   # flag descriptions that share long runs of words with the book
 npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)
 npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sandbox (--check only reports)
+npm run wiki      # wiki/ + the Guides pages -> dist/wiki (HTML site and GitHub-wiki tree; --publish later)
+npm run wiki:shots  # the wiki's screenshots (wiki/shots.json) into wiki/images, in a sandbox (--only a,b)
 npm run pack      # packs/src -> packs (run with Foundry closed)
 npm run unpack    # packs -> packs/src
 ```

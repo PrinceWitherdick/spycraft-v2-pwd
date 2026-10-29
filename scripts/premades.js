@@ -2,7 +2,7 @@
  * Build the premade agents pack (packs/src/agents): one Level 1 agent for each archetype
  * (module/archetypes/), made by the system's own code rather than written by hand.
  *
- * It borrows the smoke suite's sandbox (scripts/smoke.js): a throwaway Foundry with the system and
+ * It runs in the smoke suite's sandbox (scripts/sandbox.js): a throwaway Foundry with the system and
  * a fresh world, joined as the Gamemaster in headless Chromium. In the page, each agent is created
  * with its name and looks, its builder is opened, the archetype is chosen on the Concept step and
  * Finish is pressed, as a GC would; then the archetype's mission kit takes the gear picks left
@@ -21,16 +21,22 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { parseArgs } from "node:util";
 import { SYSTEM_ID } from "../module/system-id.js";
 import { ARCHETYPES } from "../module/archetypes/index.js";
 import { PACKS_SRC } from "./files.js";
-import { GM_ID, SMOKE_ROOT, buildSandbox, freePort, joinGame, removeSandbox, startFoundry } from "./smoke.js";
+import { withSandbox } from "./sandbox.js";
 
 const PACK = "agents";
-const check = process.argv.includes("--check");
-// Writes agents whose sheets warn, for a warning that's the sheet's to fix rather than the build's.
-const allowWarnings = process.argv.includes("--allow-warnings");
+const { values: args } = parseArgs({
+	options: {
+		check: { type: "boolean", default: false },
+		// Writes agents whose sheets warn, for a warning that's the sheet's to fix rather than the build's.
+		"allow-warnings": { type: "boolean", default: false }
+	}
+});
+const check = args.check;
+const allowWarnings = args["allow-warnings"];
 
 /**
  * Each archetype's agent: a name, code name and looks of our own. Ages stay within the book's adult
@@ -279,21 +285,7 @@ async function main() {
 		return { key, name, details };
 	});
 
-	const port = await freePort(30100 + (process.pid % 400) * 2);
-	const dataPath = join(SMOKE_ROOT, `p${port}`).replaceAll("\\", "/");
-	console.log(`Building the sandbox in ${dataPath}`);
-	await buildSandbox(dataPath, port);
-	const { server, log } = await startFoundry(dataPath, port);
-	const browser = await chromium.launch({ headless: true });
-	let ok = false;
-	try {
-		const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-		const errors = [];
-		page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
-		page.on("console", (message) => {
-			if (message.type() === "error") errors.push(message.text());
-		});
-		await joinGame(page, port, GM_ID);
+	const ok = await withSandbox({ viewport: { width: 1600, height: 1000 } }, async ({ page, errors }) => {
 		errors.length = 0;
 		const results = await page.evaluate(buildInPage, { id: SYSTEM_ID, premades });
 		let clean = true;
@@ -308,16 +300,8 @@ async function main() {
 		if (errors.length) console.log(`Page errors:\n${errors.join("\n")}`);
 		if (errors.length || (!clean && !allowWarnings)) throw new Error("A premade didn't build cleanly; nothing was written (--allow-warnings writes anyway).");
 		writePack(new Map(results.map((built) => [fileOf(built.key), packEntry(built)])));
-		ok = true;
-	} catch (error) {
-		console.error(error);
-		console.error(`\nFoundry's log:\n${log.join("").slice(-3000)}`);
-	} finally {
-		await browser.close();
-		server.kill();
-	}
-	await new Promise((resolve) => setTimeout(resolve, 1000));
-	removeSandbox(dataPath);
+		return true;
+	}).catch(() => false);
 	process.exit(ok ? 0 : 1);
 }
 

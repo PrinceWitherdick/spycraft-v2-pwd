@@ -74,7 +74,10 @@ Any console error during a test fails it. `tests/foundry/sheet-checks.js` render
 every tab, and fails on unlocalized keys, `NaN`, `undefined` or `[object Object]` in the text.
 
 `tests/foundry/helpers.js` holds the helpers the batches share. Use them rather than writing your
-own, and keep helpers only one batch needs in that batch:
+own, and keep helpers only one batch needs in that batch. The ones that only wait on the page
+(`waitFor`, `renderSheet`, `openWindow`, `openTab`, `sheetOn`, `dialogButton`, `pressDefault`) live in
+`tests/foundry/dom.js`, which does nothing when imported, so the wiki's screenshot script can use them
+without the harness's dialog answering; `harness.js` and `helpers.js` re-export them.
 
 - `withDice(dice, body)`: fixes the dice rolled inside `body`. Pass `[[face, sides], ...]` for the
   next dice in order (random again after), or `everyDie(n, sides)` to land every die on that face.

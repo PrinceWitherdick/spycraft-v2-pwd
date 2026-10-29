@@ -1,0 +1,23 @@
+[
+	{ "image": "home-agent-sheet", "page": "Home", "alt": "The Classic agent sheet's Front for Eleanor Pryor, a premade spymaster" },
+	{ "image": "catalog", "page": "Players-Guide-Start-here", "after": "Where to find things", "alt": "The catalog browser listing weapons, with filters and each weapon's numbers" },
+	{ "image": "agent-builder", "page": "Players-Guide-Making-an-agent", "after": "Archetypes", "alt": "The agent builder on its Concept step, with a card for each archetype" },
+	{ "image": "gear-picks", "page": "Players-Guide-Gear-and-the-mission", "after": "The Gear Picks window", "alt": "The Gear Picks window for Julian Ashcombe, with his picks by category" },
+	{ "image": "agent-sheet-front", "page": "Players-Guide-The-agent-sheet", "after": "The Front", "alt": "The Classic agent sheet's Front for Julian Ashcombe, a premade gentleman spy" },
+	{ "image": "agent-sheet-back", "page": "Players-Guide-The-agent-sheet", "after": "The Back", "alt": "The Classic agent sheet's Back for Julian Ashcombe, with his subplot, contacts, proficiencies and abilities" },
+	{ "image": "check-dialog", "page": "Players-Guide-Rolling-checks-and-action-dice", "after": "Making a check", "alt": "The dialog for an Athletics (Climb) check, with its check type, modifiers, DC and options" },
+	{ "image": "check-card", "page": "Players-Guide-Rolling-checks-and-action-dice", "after": "The card", "alt": "An Athletics (Climb) check's card in the chat log: a 15 on the die, succeeding against DC 15, with buttons to boost it" },
+	{ "image": "attack-card", "page": "Players-Guide-Combat-on-the-map", "after": "Attacking", "alt": "An attack's card in the chat log for Anton Varek's Glock 17, with the roll and buttons to boost it or set the Defense" },
+	{ "image": "conflict-board", "page": "Players-Guide-Dramatic-Conflicts", "after": "The board", "alt": "The Dramatic Conflicts window showing a chase, with the agents on one side and their pursuers on the other" },
+	{ "image": "welcome-card", "page": "GCs-Guide-Setting-up-a-world", "after": "What a new world gets", "alt": "The welcome card in the chat log, naming the recommended modules and whether each is on" },
+	{ "image": "token-tools", "page": "GCs-Guide-Setting-up-a-world", "after": "The Token tools", "alt": "The Token controls on the left of the map, with the system's tools added" },
+	{ "image": "gc-toolkit-agents", "page": "GCs-Guide-The-GC-Toolkit", "after": "The Agents panel", "alt": "The GC Toolkit's Agents panel, with a card for each of three agents" },
+	{ "image": "action-dice", "page": "GCs-Guide-The-Action-Dice-panel", "alt": "The Action Dice panel, with the GC's 6 dice, the mission and the scene tools" },
+	{ "image": "mission-ledger", "page": "GCs-Guide-Missions-the-ledger-and-the-Intel-Phase", "after": "The mission ledger", "alt": "The mission ledger, with its antagonists, objectives, complications and the mission's XP" },
+	{ "image": "npc-sheet", "page": "GCs-Guide-NPCs-and-organizations", "after": "Sample NPCs", "alt": "The Classic sheet of the Hitman, a sample NPC, on its Record tab" },
+	{ "image": "organization-sheet", "page": "GCs-Guide-NPCs-and-organizations", "after": "Organizations", "alt": "The Classic sheet of a sample agency, on its Worksheet tab" },
+	{ "image": "roll-request", "page": "GCs-Guide-Group-checks-and-roll-requests", "after": "Request a Roll", "alt": "The Request a Roll window, asking three agents for a check" },
+	{ "image": "group-check", "page": "GCs-Guide-Group-checks-and-roll-requests", "after": "The Group Check window", "alt": "The Group Check window, with the kinds of group check and who takes part" },
+	{ "image": "gc-toolkit-settings", "page": "GCs-Guide-World-settings", "after": "The Settings page", "alt": "The GC Toolkit's Settings page, gathering the system's world settings" },
+	{ "image": "importer", "page": "GCs-Guide-The-importer-and-the-rulebook-reader", "after": "The importer", "alt": "The rulebook importer before a PDF is chosen" }
+]
