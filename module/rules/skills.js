@@ -309,3 +309,40 @@ export function focusesEarned(ranks, careerLevel) {
 export function freeFocuses(intModAtFirstLevel, careerLevel) {
 	return careerLevel >= 1 ? Math.max(0, intModAtFirstLevel) : 0;
 }
+
+/**
+ * Posing as a member of a profession, or spotting such a pose (p148): with 1 or more Profession ranks, the Profession
+ * bonus may stand in for the check's own. By check key, "skill.check".
+ */
+export const PROFESSION_POSE = Object.freeze({
+	pose: Object.freeze(["bluff.deception", "falsify.disguise"]),
+	spot: Object.freeze(["notice.awareness", "search.perception", "senseMotive.detectLie"]),
+	ranks: 1
+});
+
+/**
+ * What using the Profession bonus in place of a check's own adds to it (p148): the best Profession bonus less the
+ * check's, or null when the pose rule doesn't cover the check or the character hasn't the ranks.
+ * @param {string} skill
+ * @param {string} check
+ * @param {object} input
+ * @param {number} input.professionRanks
+ * @param {number} input.professionBonus The best of the character's Profession bonuses.
+ * @param {number} input.ownBonus        The check's own skill bonus, with the attribute chosen.
+ * @returns {number|null}
+ */
+export function professionPoseModifier(skill, check, { professionRanks, professionBonus, ownBonus }) {
+	return professionPoseApplies(skill, check, professionRanks) ? professionBonus - ownBonus : null;
+}
+
+/**
+ * Whether the Profession bonus may stand in for a check's own (p148): a posing or spotting check, with the ranks.
+ * @param {string} skill
+ * @param {string} check
+ * @param {number} professionRanks
+ * @returns {boolean}
+ */
+export function professionPoseApplies(skill, check, professionRanks) {
+	const key = `${skill}.${check}`;
+	return [...PROFESSION_POSE.pose, ...PROFESSION_POSE.spot].includes(key) && professionRanks >= PROFESSION_POSE.ranks;
+}

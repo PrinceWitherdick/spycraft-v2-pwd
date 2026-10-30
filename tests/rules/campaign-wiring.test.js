@@ -70,6 +70,13 @@ describe("deriveAgent with campaign qualities", () => {
 		expect(agent(1, undefined, { gearItems: [{ ...suit, worn: false, carried: false }] }).attributes.str.value).toBe(10);
 	});
 
+	it("hears in Wis × 30 ft. increments with a parabolic microphone in hand, not stowed (p279)", () => {
+		const mic = { id: "mic", type: "gear", name: "Microphone, parabolic", carried: true, ready: "stowed",
+			rules: [{ id: "hearing", kind: "effect", key: "senseHearingPerWis", value: 30, drawn: true }] };
+		expect(agent(1, undefined, { gearItems: [mic] }).senses.hearing).toBe(0);
+		expect(agent(1, undefined, { gearItems: [{ ...mic, ready: "drawn" }] }).senses.hearing).toBe(300);
+	});
+
 	it("leaves the abilities that count starting action dice alone (p31, p408)", () => {
 		const origins = [{ id: "t", name: "Persistent", rules: [{ id: "retry", kind: "effect", key: "freeRetry", value: true, when: { retry: true },
 			text: "Retry", uses: { per: "session", max: "@startingDice" } }] }];

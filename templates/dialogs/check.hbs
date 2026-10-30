@@ -51,6 +51,14 @@
 	</div>
 	{{/if}}
 
+	{{#if professionPose}}
+	<div class="form-group">
+		<label for="spycraft-check-profession">{{localize "spycraft.check.professionPose"}}</label>
+		<div class="form-fields"><input id="spycraft-check-profession" type="checkbox" name="professionPose"></div>
+		<p class="hint">{{localize "spycraft.check.professionPoseHint"}}</p>
+	</div>
+	{{/if}}
+
 	{{#if bribeOptions}}
 	<div class="form-group">
 		<label for="spycraft-check-bribe">{{localize "spycraft.check.bribeInstead"}}</label>
@@ -107,7 +115,8 @@
 	<div class="form-group">
 		<label for="spycraft-check-surprise">{{localize "spycraft.campaign.surpriseCheck"}}</label>
 		<div class="form-fields"><input id="spycraft-check-surprise" type="checkbox" name="surprise"></div>
-		<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>
+		{{#if surpriseBonus}}<p class="hint">{{localize "spycraft.check.surpriseBonusHint" bonus=surpriseBonus}}</p>{{/if}}
+		{{#if surpriseParanoid}}<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>{{/if}}
 	</div>
 	{{/if}}
 

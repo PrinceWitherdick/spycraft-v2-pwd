@@ -1,8 +1,11 @@
 import { ATTRIBUTES } from "../config.js";
 import { t } from "../i18n.js";
-import { EXPOSURE_TYPES, attributeLossOverflow, zeroAttributeConditions } from "../rules/attribute-damage.js";
-import { addStatuses } from "./conditions.js";
+import { EXPOSURE_TYPES, WIS_ZERO, attributeLossOverflow, wisZeroSeconds, zeroAttributeConditions } from "../rules/attribute-damage.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { postNote } from "../chat/cards.js";
+import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
+import { onClockTick } from "./scene.js";
 
 /**
  * Attribute damage in play (p19): a point of Con or Str that cold or heat
@@ -45,6 +48,8 @@ export async function damageAttribute(actor, { attribute, amount = 1, permanent 
 	}
 
 	const conditions = [...zeroAttributeConditions(attribute, score), ...(overflow.unconscious ? ["unconscious"] : [])];
+	// Wisdom at 0 flips again every 2d10 minutes (p19).
+	if (attribute === "wis" && score <= 0 && !actor.getFlag(SYSTEM_ID, WIS_FLAG)) await scheduleWisFlip(actor);
 	if (conditions.length) {
 		const added = await addStatuses(actor, [...new Set(conditions)]);
 		for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
@@ -71,4 +76,106 @@ export function healedAttributes() {
  */
 export async function escapeExposure(actor) {
 	await actor.update(Object.fromEntries(EXPOSURE_TYPES.map((type) => [`system.exposure.${type}`, 0])));
+}
+
+/* -------------------------------------------- */
+/*  A boost wearing off (p19)                    */
+/* -------------------------------------------- */
+
+/**
+ * The change's option that carries each actor's vitality and wounds from just before it, by actor UUID. Foundry runs
+ * the `pre*` hooks only on the client making the change, and sends its options on to every client, so the active GC
+ * can settle a change a player made.
+ */
+const BEFORE_OPTION = "spycraftBoostBefore";
+
+/** The changes the active GC has settled, each with the actors it has settled them for: one batch settles once. */
+const SETTLED = new WeakMap();
+
+/**
+ * Note an actor's vitality and wounds in a change's options before it may take a boost away. The first note in a
+ * batch is the one kept.
+ * @param {Actor|null} actor
+ * @param {object} options The change's options.
+ */
+function noteBefore(actor, options) {
+	if (!(actor instanceof Actor) || !actor.system.healthUpdate || !options) return;
+	options[BEFORE_OPTION] ??= {};
+	options[BEFORE_OPTION][actor.uuid] ??= { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value };
+}
+
+/**
+ * A temporary boost that wears off, as its effect or item goes, can leave vitality or wounds below 0 (p19): the
+ * vitality below 0 becomes subdual, the wounds below 0 stress and unconsciousness, as attribute damage does.
+ * @param {Actor|null} actor
+ * @param {object} options The change's options.
+ */
+async function settleBoostEnd(actor, options) {
+	if (!game.user.isActiveGM || !(actor instanceof Actor)) return;
+	const before = options?.[BEFORE_OPTION]?.[actor.uuid];
+	if (!before) return;
+	const settled = SETTLED.get(options) ?? new Set();
+	if (settled.has(actor.uuid)) return;
+	SETTLED.set(options, settled.add(actor.uuid));
+	const overflow = attributeLossOverflow(before, { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value });
+	if (!overflow.subdual && !overflow.stress) return;
+	const update = {};
+	if (overflow.vitality !== null) Object.assign(update, actor.system.healthUpdate("vitality", overflow.vitality));
+	if (overflow.wounds !== null) Object.assign(update, actor.system.healthUpdate("wounds", overflow.wounds));
+	if (Object.keys(update).length) await actor.update(update);
+	const reason = t("spycraft.damage.boostEnded");
+	for (const type of ["subdual", "stress"]) {
+		if (overflow[type]) await applyDamage(actor, { amounts: [overflow[type]], types: [type], ignoreDr: true, reason });
+	}
+	if (overflow.unconscious) await addStatuses(actor, ["unconscious"]);
+}
+
+/** Watch effects and items going or changing on actors, for a boost wearing off, and the clock for Wisdom at 0. */
+export function registerBoostEnds() {
+	onClockTick(tickWisZero);
+	const ownerOf = (document) => (document.parent instanceof Actor ? document.parent : null);
+	const settle = (document, options) => settleBoostEnd(ownerOf(document), options).catch((error) => console.error(error));
+	for (const type of ["ActiveEffect", "Item"]) {
+		Hooks.on(`preDelete${type}`, (document, options) => noteBefore(ownerOf(document), options));
+		Hooks.on(`preUpdate${type}`, (document, _changes, options) => noteBefore(ownerOf(document), options));
+		Hooks.on(`delete${type}`, (document, options) => settle(document, options));
+		Hooks.on(`update${type}`, (document, _changes, options) => settle(document, options));
+	}
+}
+
+/* -------------------------------------------- */
+/*  Wisdom at 0 (p19)                            */
+/* -------------------------------------------- */
+
+/** An actor's flag holding the game time of Wisdom at 0's next flip. */
+const WIS_FLAG = "wisZeroNext";
+
+/**
+ * Set when Wisdom at 0's coin flips next: 2d10 minutes on, twice that asleep, stunned or unconscious (p19).
+ * @param {Actor} actor
+ */
+async function scheduleWisFlip(actor) {
+	const minutes = (await new Roll(WIS_ZERO.every).evaluate()).total;
+	await actor.setFlag(SYSTEM_ID, WIS_FLAG, game.time.worldTime + wisZeroSeconds(minutes, actor.statuses));
+}
+
+/**
+ * As the clock moves, flip each Wisdom-0 character's coin when its time comes: frenzied or terrified afresh (p19). A
+ * character whose Wisdom has come back loses the flag. The active GC.
+ */
+async function tickWisZero({ inPlay }) {
+	for (const actor of inPlay()) {
+		const next = actor.getFlag(SYSTEM_ID, WIS_FLAG);
+		if (!Number.isFinite(next)) continue;
+		if ((actor.system.attributes?.wis?.value ?? 1) > 0) {
+			await actor.unsetFlag(SYSTEM_ID, WIS_FLAG);
+			continue;
+		}
+		if (game.time.worldTime < next) continue;
+		const [condition] = zeroAttributeConditions("wis", 0);
+		await removeStatuses(actor, ["frenzied", "terrified"]);
+		await addStatuses(actor, [condition]);
+		await postNote(actor, t("spycraft.damage.wisZeroFlip", { name: actor.name, condition: t(`spycraft.conditions.${condition}`) }));
+		await scheduleWisFlip(actor);
+	}
 }

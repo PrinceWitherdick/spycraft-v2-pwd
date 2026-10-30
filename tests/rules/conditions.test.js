@@ -4,6 +4,7 @@ import {
 	CONDITIONS,
 	cheapShotDc,
 	cheapShotStatus,
+	losesDexForRanks,
 	ROUND_CONDITIONS,
 	attackBlock,
 	checkConditions,
@@ -314,5 +315,17 @@ describe("Cheap Shot's weaknesses (p357)", () => {
 		expect(cheapShotDc(60)).toBe(18);
 		expect(cheapShotDc(300)).toBe(10);
 		expect(cheapShotDc(6000)).toBe(0);
+	});
+});
+
+describe("footing: off-balance, climbing and swimming (p108, p115, p120)", () => {
+	it("give attackers +2 and take the Dex bonus to Defense under 5 ranks", () => {
+		const climbing = conditionModifiers(["climbing"]);
+		expect(climbing.attackers.all).toBe(2);
+		expect(losesDexForRanks(climbing, () => 4)).toBe(true);
+		expect(losesDexForRanks(climbing, (skill) => (skill === "athletics" ? 5 : 0))).toBe(false);
+		expect(losesDexForRanks(conditionModifiers(["balancing"]), (skill) => (skill === "athletics" ? 9 : 0))).toBe(true);
+		expect(losesDexForRanks(conditionModifiers([]), () => 0)).toBe(false);
+		expect(freeOfConditions(["climbing", "swimming", "balancing"])).toBe(true);
 	});
 });

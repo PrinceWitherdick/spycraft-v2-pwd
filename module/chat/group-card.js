@@ -1,5 +1,5 @@
 import { spendGcDice } from "../actions/action-dice.js";
-import { chooseOption, previewCheck, rollSkillCheck } from "../actions/check.js";
+import { askNumber, chooseOption, previewCheck, rollSkillCheck } from "../actions/check.js";
 import { postResult, sceneEpoch } from "../actions/check-results.js";
 import { keyOf } from "../actions/hazards.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
@@ -330,6 +330,14 @@ async function syncGroup(message, change = {}) {
 		state = { ...state, reported: true };
 		await postResult(null, t("spycraft.talk.innuendo.reportTitle"), innuendoReport(state, participants, summary), [], { mode: "gm" });
 	}
+	// A directed check's success teaches those who watched, once, and again if a threat becomes a critical (p94).
+	if (state.mode === "directed") {
+		const taught = await settleDirected(state, participants, summary);
+		if (taught) {
+			change = { ...change, taught };
+			state = { ...state, taught };
+		}
+	}
 	const content = await renderGroupCard(state, participants, summary);
 	const updates = [];
 	const group = Object.fromEntries(Object.entries(change).map(([key, value]) => [`flags.${SYSTEM_ID}.${FLAG}.${key}`, value]));
@@ -338,6 +346,28 @@ async function syncGroup(message, change = {}) {
 	const leader = await leaderUpdate(state, participants, cards, summary);
 	if (leader) updates.push(leader);
 	if (updates.length) await ChatMessage.implementation.updateDocuments(updates);
+}
+
+/**
+ * Teach a directed check's watchers once the tutor's result is in (p94): the tier it was settled at, or null when
+ * nothing new happened. Teaching runs again only if a threat turned into a critical success.
+ * @param {object} state
+ * @param {object[]} participants
+ * @param {object|null} summary
+ * @returns {Promise<string|null>}
+ */
+async function settleDirected(state, participants, summary) {
+	const tutor = participants.find((p) => p.role === "tutor");
+	const tier = tutor?.tier ?? null;
+	if (!tier || tier === state.taught || (state.taught && tier !== "criticalSuccess")) return null;
+	if (["success", "threat", "criticalSuccess"].includes(tier)) {
+		const { teachWatchers } = await import("../actions/directed.js");
+		await teachWatchers({
+			skill: tutor.skill, check: tutor.check, ranks: tutor.ranks ?? 0, critical: tier === "criticalSuccess",
+			watchers: (summary?.watchers ?? []).filter((w) => w.benefits).map((w) => ({ id: w.id, bonus: w.bonus }))
+		});
+	}
+	return tier;
 }
 
 /**
@@ -464,6 +494,10 @@ function activateGroupCard(message, html) {
 	if (game.user.isGM && state.mode === "opposed" && summarizeOpposed(participants, { breakTies: state.breakTies }).needsRollOff) {
 		controls.push({ action: "rollOff", icon: "fa-solid fa-scale-balanced", label: t("spycraft.group.rollOff") });
 	}
+	// A directed check's error lets the GC spend dice for −1 a die with identical checks this scene, once (p94).
+	if (game.user.isGM && state.mode === "directed" && ["error", "criticalFailure"].includes(state.taught) && !state.punished) {
+		controls.push({ action: "punish", icon: "fa-solid fa-dice", label: t("spycraft.group.directedPunish") });
+	}
 	// Until it's settled, the GC may pay for an NPC to catch an Innuendo message (p160).
 	if (game.user.isGM && state.mode === "innuendo" && !state.reported) {
 		controls.push({ action: "eavesdrop", icon: "fa-solid fa-user-secret", label: t("spycraft.talk.innuendo.eavesdrop") });
@@ -473,8 +507,24 @@ function activateGroupCard(message, html) {
 		if (button.dataset.groupAction === "roll") return rollFor(message, button.dataset.actor);
 		if (button.dataset.groupAction === "gc") return rollGcSide(message);
 		if (button.dataset.groupAction === "eavesdrop") return addEavesdropper(message);
+		if (button.dataset.groupAction === "punish") return punishDirected(message);
 		return rollOff(message);
 	});
+}
+
+/**
+ * The GC's spend on a directed check's error (p94): how many dice, then the penalty on the tutor and watchers.
+ * @param {ChatMessage} message
+ */
+async function punishDirected(message) {
+	const state = groupState(message);
+	const tutor = state?.participants.find((p) => p.role === "tutor");
+	if (!tutor) return;
+	const dice = await askNumber({ title: t("spycraft.group.directedPunish"), label: t("spycraft.group.directedPunishDice"), value: 1, min: 1 });
+	if (!dice) return;
+	const { punishError } = await import("../actions/directed.js");
+	await punishError({ skill: tutor.skill, check: tutor.check, ids: state.participants.map((p) => p.actor) }, dice);
+	await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.punished`]: true });
 }
 
 /** Called during init. */

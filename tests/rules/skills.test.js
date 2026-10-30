@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { distributeRanks, levelSpending, ranksHeld, setRanksAt, spendSkillPoints, spreadRanks } from "../../module/rules/skills.js";
+import {
+	distributeRanks,
+	levelSpending,
+	professionPoseApplies,
+	professionPoseModifier,
+	ranksHeld,
+	setRanksAt,
+	spendSkillPoints,
+	spreadRanks
+} from "../../module/rules/skills.js";
 
 // Two invented levels: Level 1 with 8 points and Notice as a class skill, Level 2 with 3 and Analysis.
 const LEVELS = [
@@ -79,5 +88,23 @@ describe("ranks bought level by level (p66, p89)", () => {
 
 	it("leaves what fits nowhere at the last level", () => {
 		expect(distributeRanks({ totals: { bluff: 7 }, levels: LEVELS })).toEqual({ bluff: [4, 3] });
+	});
+});
+
+describe("posing as a profession (professionPoseModifier, p148)", () => {
+	it("gives the Profession bonus less the check's own, with a rank", () => {
+		expect(professionPoseModifier("bluff", "deception", { professionRanks: 3, professionBonus: 9, ownBonus: 4 })).toBe(5);
+		expect(professionPoseModifier("senseMotive", "detectLie", { professionRanks: 1, professionBonus: 2, ownBonus: 6 })).toBe(-4);
+	});
+
+	it("covers only the posing and spotting checks, and needs a rank", () => {
+		expect(professionPoseModifier("bluff", "cheat", { professionRanks: 3, professionBonus: 9, ownBonus: 4 })).toBeNull();
+		expect(professionPoseModifier("falsify", "disguise", { professionRanks: 0, professionBonus: 9, ownBonus: 4 })).toBeNull();
+	});
+
+	it("tells whether the pose applies (professionPoseApplies)", () => {
+		expect(professionPoseApplies("notice", "awareness", 1)).toBe(true);
+		expect(professionPoseApplies("notice", "awareness", 0)).toBe(false);
+		expect(professionPoseApplies("bluff", "cheat", 5)).toBe(false);
 	});
 });

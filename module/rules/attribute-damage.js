@@ -101,6 +101,21 @@ export function zeroAttributeConditions(attribute, score, random = Math.random) 
 	return [...(ZERO_ATTRIBUTE[attribute] ?? [])];
 }
 
+/** Wisdom at 0 flips its frenzied-or-terrified coin again every 2d10 minutes, twice as long asleep, stunned or
+ * unconscious (p19). */
+export const WIS_ZERO = Object.freeze({ every: "2d10", doubledBy: Object.freeze(["sleeping", "stunned", "unconscious"]) });
+
+/**
+ * The seconds until Wisdom at 0's next flip (p19).
+ * @param {number} minutes What WIS_ZERO.every rolled.
+ * @param {Iterable<string>} statuses
+ * @returns {number}
+ */
+export function wisZeroSeconds(minutes, statuses) {
+	const held = new Set(statuses ?? []);
+	return Math.max(1, minutes) * 60 * (WIS_ZERO.doubledBy.some((id) => held.has(id)) ? 2 : 1);
+}
+
 /**
  * What happens when attribute damage takes vitality or wounds below 0 (p19):
  * vitality below 0 becomes that much subdual and vitality 0; wounds below 0

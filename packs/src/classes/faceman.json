@@ -382,8 +382,18 @@
 					},
 					{
 						"id": "readyForTheWorst",
-						"kind": "note",
-						"text": "Ready for the Worst: +5 synergy on surprise checks while disguised.",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 5,
+						"when": {
+							"skill": [
+								"blend",
+								"sneak"
+							],
+							"ask": true
+						},
+						"text": "A check to determine surprise while you are disguised (Ready for the Worst)",
 						"option": "readyForTheWorst"
 					},
 					{

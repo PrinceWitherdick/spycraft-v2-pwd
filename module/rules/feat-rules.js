@@ -366,6 +366,10 @@ export const EFFECTS = Object.freeze({
 	// Cover the character and their side always have: {steps (quarters), within (ft.)} (Horde Basics, Portable Cover,
 	// p176, p51). Read by module/actions/attack.js targetSituation.
 	sideCover: { scope: "actor", merge: "set" },
+	// Sight and hearing (p352): a range increment of Wis × this many feet in place of Wis × 10 or × 5 (a parabolic
+	// microphone's hearing 30, p279). Read by module/rules/agent.js senses.
+	senseVisionPerWis: { scope: "actor", merge: "max" },
+	senseHearingPerWis: { scope: "actor", merge: "max" },
 	// Attribute scores worn gear puts in place of the character's own, by key: a diving hardsuit's joints' Str 16 and
 	// Dex 8 (p286). Read by module/rules/agent.js; conditions still change the score.
 	attributeSet: { scope: "actor", merge: "last" },

@@ -13,6 +13,7 @@ import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
 import { ANIMAL_CHECKS } from "../rules/npc.js";
 import { ALL_THUMBS_ERROR, ALL_THUMBS_TAGS, villainCheck } from "../rules/npc-qualities.js";
 import { KNOWLEDGE_KINDS } from "../rules/knowledge.js";
+import { professionPoseApplies, professionPoseModifier } from "../rules/skills.js";
 import { cakewalkError, campaignCheck, campaignDc, campaignDcShift } from "../rules/campaign-qualities.js";
 import { HONORABLE } from "../rules/check-card.js";
 import { narrowedError } from "../rules/core-tables.js";
@@ -49,6 +50,9 @@ const UNTYPED = "";
 
 /** Focus choice for a focus skill check made without the right focus. */
 const NO_FOCUS = "";
+
+/** The skills whose team checks decide the surprise round (p325). */
+const SURPRISE_SKILLS = Object.freeze(["blend", "sneak"]);
 
 /**
  * @typedef {object} CheckSituation
@@ -109,15 +113,26 @@ const NO_FOCUS = "";
  * the restraint an Escape is against, the load on a Forced March (module/actions/check-results.js), the rows picked
  * from a Chapter 2 table (module/actions/dc-tables.js). A check may have several; each is given the roller and a
  * SituationContext, and returns a CheckSituation, null for nothing, or false to call the roll off (after saying why).
- * @type {Map<string, {situation: (actor: Actor, context: SituationContext) => Promise<CheckSituation|null|false>,
+ * Those under ANY_CHECK count for every check, and are given its "skill.check" too.
+ * @type {Map<string, {situation: (actor: Actor, context: SituationContext, key: string) => Promise<CheckSituation|null|false>,
  *   everyRoll: boolean, quick: boolean, order: number}[]>}
  */
 const SITUATIONS = new Map();
 
+/** The key of a situation that counts for every check (registerCheckSituation). */
+export const ANY_CHECK = "*";
+
+/**
+ * A check's situations, its own and those for every check, each with the check's key.
+ * @param {string} key "skill.check".
+ * @returns {{situation: Function, everyRoll: boolean, quick: boolean, order: number, key: string}[]}
+ */
+const situationsOf = (key) => [...(SITUATIONS.get(key) ?? []), ...(SITUATIONS.get(ANY_CHECK) ?? [])].map((entry) => ({ ...entry, key }));
+
 /**
  * Add something that sets a check's DC, modifiers or card from the situation.
- * @param {string} key "skill.check".
- * @param {(actor: Actor, context: SituationContext) => Promise<CheckSituation|null|false>} situation
+ * @param {string} key "skill.check", or ANY_CHECK for every check.
+ * @param {(actor: Actor, context: SituationContext, key: string) => Promise<CheckSituation|null|false>} situation
  * @param {object} [options]
  * @param {boolean} [options.everyRoll=false] It counts for a group check helper's and a Dramatic Conflict's rolls
  *   too, which otherwise keep their own situation.
@@ -167,14 +182,17 @@ function mergeSituations(parts) {
  *   calls the roll off.
  */
 async function checkSituation(actor, key, context, own) {
-	const entries = context.standIn
-		? [...(SITUATIONS.get(context.standIn.key) ?? []), ...(SITUATIONS.get(key) ?? []).filter((entry) => entry.everyRoll || entry.quick)]
-			.sort((a, b) => a.order - b.order)
-		: SITUATIONS.get(key) ?? [];
+	// A stand-in runs each situation for every check once, for the check it stands in for or, failing that, its own.
+	const entries = (context.standIn
+		? [
+			...situationsOf(context.standIn.key).map((entry) => (SITUATIONS.get(ANY_CHECK)?.some((any) => any.situation === entry.situation) ? { ...entry, fallback: key } : entry)),
+			...(SITUATIONS.get(key) ?? []).filter((entry) => entry.everyRoll || entry.quick).map((entry) => ({ ...entry, key }))
+		]
+		: situationsOf(key)).sort((a, b) => a.order - b.order);
 	const parts = [];
-	for (const { situation, everyRoll, quick } of entries) {
+	for (const { situation, everyRoll, quick, key: entryKey, fallback } of entries) {
 		if (own === "quick" ? !quick : !own && !everyRoll) continue;
-		const part = await situation(actor, context);
+		const part = (await situation(actor, context, entryKey)) ?? (fallback ? await situation(actor, context, fallback) : null);
 		if (part === false) return false;
 		// Another check was made in its place (a stand-in): the roll ends with that card.
 		if (part && "rolledInstead" in part) return { rolledInstead: part.rolledInstead };
@@ -870,6 +888,25 @@ const ruleTimes = (effects, { take10Time, factor }) => ({
 });
 
 /**
+ * The modifier for using the Profession bonus in place of a check's own (p148), when the dialog's box is ticked.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {string|null} check
+ * @param {string} attribute
+ * @param {boolean} ticked
+ * @returns {{label: string, value: number}[]}
+ */
+function professionPoseModifiers(actor, skill, check, attribute, ticked) {
+	if (!ticked || !check) return [];
+	const best = (bonuses) => Math.max(...(bonuses ?? []).map((entry) => entry.total), -Infinity);
+	const own = (actor.system.skills[skill]?.bonuses ?? []).find((entry) => entry.attribute === attribute)?.total ?? best(actor.system.skills[skill]?.bonuses);
+	const value = professionPoseModifier(skill, check, {
+		professionRanks: actor.system.skills.profession?.ranks ?? 0, professionBonus: best(actor.system.skills.profession?.bonuses), ownBonus: own
+	});
+	return value ? [{ label: "profession", value }] : [];
+}
+
+/**
  * The rules of a check made with no dialog: only those that certainly apply, since nobody is asked.
  * @param {Actor} actor
  * @param {string} skill
@@ -1092,11 +1129,12 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
  *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
  * @param {StandIn} [options.standIn] The check this one is made in place of; `check` names the one to make.
+ * @param {boolean} [options.fresh=false] A new check the rules call for, never a retry of the last failure.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -1139,7 +1177,8 @@ export async function rollSkillCheck(actor, skill, {
 	const dcShift = campaignDcShift(campaign, { medicine: skill === "medicine" });
 	// The last failed try at the skill this scene, which this may retry. A check made in place of another isn't a retry
 	// (nor is one made for something new each time, lastFailure).
-	const failed = standIn ? null : lastFailure(actor, skill);
+	// A stand-in, or a check the rules call for afresh (catching yourself in a fall, p116), is never a retry.
+	const failed = standIn || fresh ? null : lastFailure(actor, skill);
 	// Feats', class abilities' and origins' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	// Whether it's a retry is known once the dialog says (Persistent, p22); with no failure to retry, it isn't.
 	const ruleContext = {
@@ -1184,8 +1223,11 @@ export async function rollSkillCheck(actor, skill, {
 		request: requestNote(request),
 		target,
 		imageTarget,
-		// Paranoid's +4 for checks made to find who gets the surprise round (p410).
-		surprise: Boolean(campaign.paranoid.surprise) && ["blend", "sneak"].includes(skill),
+		// The team Blend/Stealth and Sneak/Hide checks that decide the surprise round (p325): the character's own surprise
+		// bonus (Clever, Vigilant, p20–23) and paranoid's +4 (p410) count with them.
+		surprise: SURPRISE_SKILLS.includes(skill),
+		surpriseParanoid: Boolean(campaign.paranoid.surprise),
+		surpriseBonus: actor.system.surprise ?? 0,
 		campaignDc: !dcShift.change ? ""
 			: dcShift.minimum === null ? t("spycraft.campaign.dcShift", { change: signed(dcShift.change) })
 				: t("spycraft.campaign.dcShiftFloor", { change: signed(dcShift.change), minimum: dcShift.minimum }),
@@ -1222,6 +1264,8 @@ export async function rollSkillCheck(actor, skill, {
 			checked: failed.target === aimedUuid && (!preselected || failed.check === preselected.key),
 			hint: t("spycraft.check.retry.hint", { check: checkTitle(skill, failed.check), tier: t(`spycraft.check.retry.tiers.${failed.tier}`) })
 		} : null,
+		// Posing as a profession, or spotting a pose, may use the Profession bonus instead (p148).
+		professionPose: offered.some((row) => professionPoseApplies(skill, row.key, actor.system.skills.profession?.ranks ?? 0)),
 		bribeOptions: bribeable ? [
 			{ value: "", label: t("spycraft.check.bribeInsteadNone") },
 			...BRIBE_SKILLS.map((key) => ({ value: key, label: t("spycraft.check.bribeInsteadWith", { skill: t(`spycraft.skills.${key}`) }) }))
@@ -1365,7 +1409,13 @@ export async function rollSkillCheck(actor, skill, {
 		capBonus: gearModifiers.capBonus + quality.qualityCap + featRules.cap + (situation?.cap ?? 0),
 		// The rules' modifiers, the target's among them, and a situation's synergy, which stacks as synergy does (Mingling
 		// Basics, p197).
-		featModifiers: [...featRules.modifiers, ...(situation?.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy }] : [])],
+		featModifiers: [
+			...featRules.modifiers, ...(situation?.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy }] : []),
+			// The Profession bonus in place of the check's own, posing as a profession or spotting a pose (p148).
+			...professionPoseModifiers(actor, skill, row?.key ?? null, attribute, Boolean(form.professionPose)),
+			// A check made to decide surprise takes the character's surprise bonus (Clever, Vigilant, p20–23; p325).
+			...(form.surprise && SURPRISE_SKILLS.includes(skill) && actor.system.surprise > 0 ? [{ label: "surprise", value: actor.system.surprise }] : [])
+		],
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,

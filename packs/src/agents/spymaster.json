@@ -985,8 +985,17 @@
 						"rules": [
 							{
 								"id": "alertness",
-								"kind": "note",
-								"text": "Alertness: +4 on checks to determine surprise.",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 4,
+								"when": {
+									"skill": [
+										"blend",
+										"sneak"
+									],
+									"ask": true
+								},
+								"text": "A check to determine surprise (Alertness)",
 								"option": "alertness"
 							},
 							{

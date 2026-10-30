@@ -198,6 +198,8 @@ export function heldGear(items, { proficiencies = [] } = {}) {
 		const host = entry.installedIn ? byId.get(entry.installedIn) : null;
 		const weaponId = entry.type === "weapon" ? entry.id : host?.type === "weapon" ? host.id : null;
 		const own = (entry.rules ?? []).map((rule) => (weaponId ? bindItem(rule, weaponId) : rule))
+			// A rule marked `drawn` holds only while the item is in hand (a parabolic microphone in use, p279).
+			.filter((rule) => !rule.drawn || entry.ready === "drawn")
 			// What an upgrade does to its weapon is the weapon's now (upgradedWeapon), not the character's.
 			.filter((rule) => rule.kind !== "effect" || !ITEM_EFFECTS.has(rule.key));
 		const qualities = entry.type === "weapon" ? qualityRules(entry, { trained: proficiencies.includes(entry.proficiency) }) : [];

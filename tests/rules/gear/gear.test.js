@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { readPack } from "../../../scripts/files.js";
 import { gearEntryOf, heldGear } from "../../../module/rules/gear-rules.js";
-import { rollModifiers, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
+import { boxRef, rollModifiers, ruleEffects, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
 import { stackModifiers } from "../../../module/rules/modifiers.js";
 
 const GEAR = readPack("gear");
@@ -31,7 +31,8 @@ function carrying(files, { condition = "intact", carried = true } = {}) {
 
 /** What a roll's modifiers add up to, for one field, with the boxes ticked. */
 const total = (rules, roll, context, { field = "bonus", ticked = [] } = {}) => {
-	const refs = new Set(rules.filter((rule) => ticked.includes(rule.text)).map((rule) => rule.ref));
+	// A box shared by rules is ticked by its own ref, as the dialog ticks it (boxRef).
+	const refs = new Set(rules.filter((rule) => ticked.includes(rule.text)).map(boxRef));
 	return rollModifiers(rules, roll, context, { field, ticked: refs }).modifiers.reduce((sum, modifier) => sum + (Number(modifier.value) || 0), 0);
 };
 
@@ -92,6 +93,10 @@ describe("gear pack rules (packs/src/gear)", () => {
 		expect(total(carrying(["bomb-sniffer-military-cal4"]), "skill", perception, { field: "cap", ticked: ["Sweeping for explosives with the bomb sniffer"] })).toBe(10);
 		expect(total(carrying(["bug-sweeper-commercial-cal2"]), "skill", perception, { field: "cap", ticked: ["Sweeping for bugs with the bug sweeper"] })).toBe(5);
 		expect(asked(carrying(["bug-sweeper-commercial-cal2"]), "skill", { skill: "notice", check: "awareness" }, "cap")).toEqual([]);
+		// The same box drops the sweep's Vision tag.
+		const rules = carrying(["bug-sweeper-commercial-cal2"]);
+		const box = new Set(rules.filter((rule) => rule.text === "Sweeping for bugs with the bug sweeper").map(boxRef));
+		expect(ruleEffects(rules, "check", perception, { ticked: box }).effects.dropTags).toEqual(["VIS"]);
 	});
 
 	it("reconnaissance photos let you search from afar, at a penalty by scope (p284)", () => {

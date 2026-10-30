@@ -313,3 +313,15 @@ export function successStreak(tiers) {
 	}
 	return streak;
 }
+
+/**
+ * What one Notice or Search result finds among the items stashed on someone (p162): each stashed item's result is
+ * compared in turn, lowest first, and the item escapes only when its result exceeds the search's.
+ * @param {{name: string, result: number}[]} items
+ * @param {number} result
+ * @returns {{found: object[], missed: object[]}}
+ */
+export function stashFinds(items, result) {
+	const sorted = [...(items ?? [])].sort((a, b) => a.result - b.result);
+	return { found: sorted.filter((item) => item.result <= result), missed: sorted.filter((item) => item.result > result) };
+}

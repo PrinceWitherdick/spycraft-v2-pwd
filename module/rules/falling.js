@@ -145,3 +145,22 @@ export function fallRounds(feet) {
 	if (feet <= 600) return 1;
 	return 1 + Math.ceil((feet - 600) / 400);
 }
+
+/**
+ * Catching yourself in a fall (p115–116): a Climb check failed by 5 or more falls, and a free Climb check at the
+ * surface's DC + 10 may catch the faller, short of the ground, for 1d6 subdual that DR doesn't reduce. A surface of DC
+ * 30 or more has no ledges to catch.
+ */
+export const FALL_CATCH = Object.freeze({ failBy: 5, dcAdd: 10, impossibleAt: 30, damage: "1d6" });
+
+/**
+ * The DC to catch yourself after a Climb check, or null when the check didn't drop the climber or nothing can be
+ * caught (p115–116).
+ * @param {number|null} dc The Climb check's DC.
+ * @param {number|null} result Its result.
+ * @returns {{dc: number|null, fell: boolean}}
+ */
+export function fallCatch(dc, result) {
+	if (dc == null || result == null || dc - result < FALL_CATCH.failBy) return { dc: null, fell: false };
+	return { dc: dc >= FALL_CATCH.impossibleAt ? null : dc + FALL_CATCH.dcAdd, fell: true };
+}

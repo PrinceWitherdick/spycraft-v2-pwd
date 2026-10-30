@@ -12,7 +12,7 @@ import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers, vulnerableOnlyFlatFooted } from "./conditions.js";
+import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
@@ -553,7 +553,9 @@ export function deriveNpc(input) {
 		defense: defenseParts({
 			classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size,
 			// Uncanny Dodge keeps the Dex bonus while only flat-footed (p86).
-			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(statuses)
+			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(statuses),
+			// An NPC's skill bonus counts as its ranks (p452).
+			loseDex: losesDexForRanks(conditions, (skill) => skills[skill]?.ranks ?? 0)
 		}),
 		attackBonus: { melee: stats.attack + mod("str") + size, ranged: stats.attack + mod("dex") + size },
 		// The damage reduction quality is the NPC's own toughness, not armor (p449); NPCs wear no armor items.

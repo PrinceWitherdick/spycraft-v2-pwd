@@ -259,3 +259,25 @@ export function summarizeDirected(participants) {
 		}))
 	};
 }
+
+/**
+ * How long a directed check's synergy lasts (p94): to the scene's end or the tutor's ranks in minutes, whichever comes
+ * first; a critical success to the end of the next scene or twice the ranks in minutes.
+ * @param {object} input
+ * @param {number} input.ranks  The tutor's ranks in the skill.
+ * @param {boolean} input.critical
+ * @param {number} input.scene  The scene's number now.
+ * @param {number} input.now    Game time now, in seconds.
+ * @returns {{scene: number, until: number}} The last scene it lasts through, and the game time it ends.
+ */
+export function directedLasts({ ranks, critical, scene, now }) {
+	return { scene: scene + (critical ? 1 : 0), until: now + (critical ? 2 : 1) * Math.max(0, ranks) * 60 };
+}
+
+/**
+ * Whether a kept directed synergy still holds (directedLasts).
+ * @param {{scene: number, until: number}|null|undefined} kept
+ * @param {{scene: number, now: number}} at
+ * @returns {boolean}
+ */
+export const directedHolds = (kept, { scene, now }) => Boolean(kept) && scene <= kept.scene && now <= kept.until;

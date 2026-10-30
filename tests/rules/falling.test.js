@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { dive, fallAp, fallDamage, fallDice, fallFeet, fallRounds, fallSaveDcBonus, fallSprawls, fallStress } from "../../module/rules/falling.js";
+import {
+	dive,
+	fallAp,
+	fallCatch,
+	fallDamage,
+	fallDice,
+	fallFeet,
+	fallRounds,
+	fallSaveDcBonus,
+	fallSprawls,
+	fallStress
+} from "../../module/rules/falling.js";
 
 describe("falling damage (p338)", () => {
 	it("deals 1d6 per 10 ft. to at most 20d6, armor-piercing 1 per 10 ft.", () => {
@@ -56,5 +67,17 @@ describe("the Falling check (p108–109)", () => {
 		expect(fallSprawls("threat")).toBe(false);
 		expect(fallSaveDcBonus("error")).toBe(2);
 		expect(fallSaveDcBonus("criticalFailure")).toBe(0);
+	});
+});
+
+describe("catching yourself in a fall (fallCatch, p115–116)", () => {
+	it("drops a climber who fails by 5 or more, to be caught at the DC + 10", () => {
+		expect(fallCatch(20, 16)).toEqual({ dc: null, fell: false });
+		expect(fallCatch(20, 15)).toEqual({ dc: 30, fell: true });
+	});
+
+	it("can't catch on a surface of DC 30 or more, nor without a DC", () => {
+		expect(fallCatch(30, 10)).toEqual({ dc: null, fell: true });
+		expect(fallCatch(null, 3)).toEqual({ dc: null, fell: false });
 	});
 });

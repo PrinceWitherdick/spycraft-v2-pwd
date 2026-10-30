@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-	EXPOSURE,
 	attributeDamageOf,
 	attributeLossOverflow,
+	EXPOSURE,
 	exposureInjuries,
 	heatSavePenalty,
 	permanentLoss,
 	temporaryLoss,
+	wisZeroSeconds,
 	zeroAttributeConditions
 } from "../../module/rules/attribute-damage.js";
 import { temporaryAttributes } from "../../module/rules/character.js";
@@ -83,5 +84,13 @@ describe("cold and heat (p336, p339)", () => {
 
 	it("changes nothing without cold or heat", () => {
 		expect(exposureInjuries({ cold: 10 }, {})).toMatchObject({ changed: false, saves: [] });
+	});
+});
+
+describe("Wisdom at 0's next flip (wisZeroSeconds, p19)", () => {
+	it("comes after the minutes rolled, twice as long asleep, stunned or unconscious", () => {
+		expect(wisZeroSeconds(7, [])).toBe(420);
+		expect(wisZeroSeconds(7, ["sleeping"])).toBe(840);
+		expect(wisZeroSeconds(7, ["frenzied", "stunned"])).toBe(840);
 	});
 });

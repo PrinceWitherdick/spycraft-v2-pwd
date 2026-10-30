@@ -1389,11 +1389,15 @@
 				"reputation": "",
 				"rules": [
 					{
-						"kind": "note",
-						"text": "While you use it, your hearing range increment is Wis × 30 ft."
+						"id": "hearing",
+						"kind": "effect",
+						"key": "senseHearingPerWis",
+						"value": 30,
+						"drawn": true,
+						"text": "In hand, your hearing range increment is Wis × 30 ft."
 					}
 				],
-				"rulesVersion": 1,
+				"rulesVersion": 2,
 				"includedWith": "",
 				"failedSaves": 0,
 				"shoddy": 0,

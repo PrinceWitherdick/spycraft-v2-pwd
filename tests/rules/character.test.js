@@ -153,3 +153,13 @@ describe("combat profiles", () => {
 		expect(profile.dr).toEqual({ melee: 0, ranged: 0 });
 	});
 });
+
+describe("Defense without the Dex bonus for want of ranks (p108, p115, p120)", () => {
+	it("loses a positive Dex bonus but keeps dodge bonuses", () => {
+		const conditions = { vulnerable: false, dodge: 2, defense: 0 };
+		const steady = defenseParts({ classBonus: 2, dexMod: 3, conditions });
+		const climbing = defenseParts({ classBonus: 2, dexMod: 3, conditions, loseDex: true });
+		expect(steady.total - climbing.total).toBe(3);
+		expect(defenseParts({ classBonus: 2, dexMod: -1, conditions, loseDex: true }).total).toBe(defenseParts({ classBonus: 2, dexMod: -1, conditions }).total);
+	});
+});

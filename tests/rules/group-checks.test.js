@@ -8,6 +8,8 @@ import {
 import { cardModifiers, cardOutcome, changeCard } from "../../module/rules/check-card.js";
 import {
 	assignRoles,
+	directedHolds,
+	directedLasts,
 	mayRoll,
 	npcGroupBarred,
 	npcTeamNeed,
@@ -215,5 +217,20 @@ describe("a squad's commander (p449)", () => {
 		expect(withCommanders({ chosen: ["squad", "sergeant"], commanders: { squad: "sergeant" }, lead: "boss" }))
 			.toEqual({ chosen: ["squad", "sergeant"], lead: "boss", added: [] });
 		expect(withCommanders({ chosen: ["boss"], commanders: { squad: "sergeant" } })).toEqual({ chosen: ["boss"], lead: null, added: [] });
+	});
+});
+
+describe("a directed check's lasting synergy (p94)", () => {
+	it("lasts the scene or the tutor's ranks in minutes; a critical, the next scene or twice that", () => {
+		expect(directedLasts({ ranks: 8, critical: false, scene: 3, now: 1000 })).toEqual({ scene: 3, until: 1480 });
+		expect(directedLasts({ ranks: 8, critical: true, scene: 3, now: 1000 })).toEqual({ scene: 4, until: 1960 });
+	});
+
+	it("holds until either runs out", () => {
+		const kept = { scene: 3, until: 1480 };
+		expect(directedHolds(kept, { scene: 3, now: 1480 })).toBe(true);
+		expect(directedHolds(kept, { scene: 3, now: 1481 })).toBe(false);
+		expect(directedHolds(kept, { scene: 4, now: 1100 })).toBe(false);
+		expect(directedHolds(null, { scene: 3, now: 1000 })).toBe(false);
 	});
 });

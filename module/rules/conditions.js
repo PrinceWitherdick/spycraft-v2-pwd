@@ -58,6 +58,8 @@ export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.p
  *   - `attackers`: bonuses opponents gain against this character, by kind of attack;
  *   - `dodge`: a dodge bonus to Defense; `defense`: a bonus to Defense that being vulnerable doesn't take away;
  *   - `fluid`: a fluid Initiative modifier each round (Table 5.2); `speed`: feet added to Speed, before halving;
+ *   - `loseDexUnder`: the Dex bonus to Defense is lost unless the character has `ranks` in `skill`, and damage calls
+ *     for that skill's `check` again at DC +5 (balancing, climbing, swimming; p108, p115, p120);
  *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
  *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent);
  *   - `noChecks`: skill checks ruled out, by the check's key (enraged's Tumble);
@@ -212,7 +214,13 @@ export const CONDITIONS = Object.freeze({
 		img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true,
 		effects: { skillAttributes: { [key]: CHEAP_SHOT.checks }, attackAttributes: { [key]: CHEAP_SHOT.checks } }
 	}])),
-	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } }
+	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
+	// Not conditions the book names: off-balance on a narrow or slippery surface, climbing and swimming. Attackers gain
+	// +2, the Dex bonus to Defense goes under 5 ranks, and damage calls for the check again at DC +5 (p108, p115,
+	// p120; module/actions/body.js).
+	balancing: { img: "icons/svg/windmill.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "acrobatics", ranks: 5, check: "balance" }] } },
+	climbing: { img: "icons/svg/mountain.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "climb" }] } },
+	swimming: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "swim" }] } }
 });
 
 /** Shaken I–IV by numeral (p344). */
@@ -295,6 +303,8 @@ export function expandConditions(statuses) {
  * @property {number} finalAttacks The most final attacks a round; Infinity for no limit.
  * @property {boolean} noHold      Nothing may be held in the hands (stunned, terrified).
  * @property {"opponent"|"character"|null} rage Whom an enraged character must attack.
+ * @property {{skill: string, ranks: number, check: string}[]} loseDexUnder The Dex bonus to Defense goes without the
+ *   ranks; damage calls for the check again (balancing, climbing, swimming).
  * @property {string[]} active     Every condition in effect, implied ones included.
  */
 
@@ -311,7 +321,7 @@ export function conditionModifiers(statuses) {
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
-		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, rage: null, active: [...active]
+		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, rage: null, loseDexUnder: [], active: [...active]
 	};
 	const addAll = (target, source) => {
 		for (const [key, value] of Object.entries(source ?? {})) target[key] = (target[key] ?? 0) + value;
@@ -331,6 +341,7 @@ export function conditionModifiers(statuses) {
 		// Frenzied's "any character" outranks enraged's "opponent" (p344).
 		if (effects.rage && total.rage !== "character") total.rage = effects.rage;
 		total.attackLimits.push(...(effects.attackLimits ?? []));
+		total.loseDexUnder.push(...(effects.loseDexUnder ?? []));
 		total.smoke = Math.max(total.smoke, effects.smoke ?? 0);
 		// Shaken's surcharges replace each other rather than adding up (p344).
 		total.diceSurcharge = Math.max(total.diceSurcharge, effects.diceSurcharge ?? 0);
@@ -589,3 +600,12 @@ export function roundConditionFluid(seen) {
 	const active = expandConditions(seen);
 	return ROUND_CONDITIONS.filter((id) => active.has(id)).map((id) => ({ id, value: CONDITIONS[id].effects.fluid }));
 }
+
+/**
+ * Whether a character's conditions take their Dex bonus to Defense for want of ranks (p108, p115, p120): off-balance
+ * under 5 Acrobatics ranks, climbing or swimming under 5 Athletics.
+ * @param {ConditionModifiers} mods
+ * @param {(skill: string) => number} ranksIn
+ * @returns {boolean}
+ */
+export const losesDexForRanks = (mods, ranksIn) => (mods?.loseDexUnder ?? []).some((entry) => (ranksIn(entry.skill) ?? 0) < entry.ranks);

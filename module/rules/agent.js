@@ -33,7 +33,7 @@ import {
 	subplotLimit
 } from "./core-tables.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers, vulnerableOnlyFlatFooted } from "./conditions.js";
+import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted } from "./conditions.js";
 import { agingModifiers, checkPointBuy } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
@@ -749,7 +749,8 @@ function deriveOnce(input, lapsed) {
 		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
 			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
-			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(input.conditions ?? [])
+			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(input.conditions ?? []),
+			loseDex: losesDexForRanks(conditions, (skill) => held[skill] ?? 0)
 		}),
 		armorCheckPenalty: armorAcp,
 		// A helmet's penalty, on checks with the Vision tag (Table 4.14 note, p235).
@@ -781,6 +782,12 @@ function deriveOnce(input, lapsed) {
 		},
 		crossroadsXp: crossroads.xp,
 		surprise: insight("surprise"),
+		// Sight and hearing bases and extra feet from gear and abilities (a parabolic microphone; p279),
+		// which map reading's senseIncrements reads as an NPC's improved senses.
+		senses: {
+			vision: featEffects.senseVisionPerWis ? attributes.wis.value * featEffects.senseVisionPerWis : 0,
+			hearing: featEffects.senseHearingPerWis ? attributes.wis.value * featEffects.senseHearingPerWis : 0
+		},
 		gearPicks: formatGearPicks(totals.gear),
 		wealth: {
 			total: wealthTotal,

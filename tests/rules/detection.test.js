@@ -3,14 +3,15 @@ import {
 	BARRABLE_CHECKS,
 	CHARACTER_DETECTION,
 	COVERT_CHECKS,
-	ITEM_DETECTION,
 	detectionAuto,
 	detectionGroups,
 	detectionTable,
 	escapesNotice,
+	ITEM_DETECTION,
 	modeRow,
 	readDetection,
 	sizeHideModifier,
+	stashFinds,
 	stationaryMinutes,
 	successStreak
 } from "../../module/rules/detection.js";
@@ -149,5 +150,14 @@ describe("hiding (p120–122, p161–163)", () => {
 describe("checks whose slips follow the character (p122, p163)", () => {
 	it("are Stealth and Hide", () => {
 		expect(BARRABLE_CHECKS).toEqual(["blend.stealth", "sneak.hide"]);
+	});
+});
+
+describe("finding stashed items (stashFinds, p162)", () => {
+	it("compares one result with each item, lowest first; an item escapes only by beating it", () => {
+		const items = [{ name: "gun", result: 18 }, { name: "pick", result: 9 }, { name: "card", result: 14 }];
+		const { found, missed } = stashFinds(items, 14);
+		expect(found.map((item) => item.name)).toEqual(["pick", "card"]);
+		expect(missed.map((item) => item.name)).toEqual(["gun"]);
 	});
 });

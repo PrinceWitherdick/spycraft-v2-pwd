@@ -37,14 +37,26 @@
 					"check": "search.perception",
 					"ask": true
 				},
-				"text": "Sweeping for bugs with the bug sweeper"
+				"text": "Sweeping for bugs with the bug sweeper",
+				"box": "sweep",
+				"id": "cap"
 			},
 			{
-				"kind": "note",
-				"text": "Search/Perception checks to find bugs with it lose the Vision tag."
+				"id": "vision",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"VIS"
+				],
+				"box": "sweep",
+				"when": {
+					"check": "search.perception",
+					"ask": true
+				},
+				"text": "Sweeping for bugs with the bug sweeper"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",
