@@ -4,8 +4,10 @@ import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
-import { injuryPrice } from "../rules/combat.js";
-import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage } from "../rules/damage.js";
+import { footprintsOverlap, injuryPrice } from "../rules/combat.js";
+import { actorToken } from "../actions/scene.js";
+import { footprint } from "../actions/attack/situation.js";
+import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
@@ -127,6 +129,7 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		keen: state.keen,
 		subdualDcBonus: state.subdualDcBonus,
 		saveDcBonus: state.saveDcBonus ?? 0,
+		takedownDcBonus: state.takedownDcBonus ?? 0,
 		sneak: state.sneak,
 		strength: state.strength,
 		muscle: state.muscle,
@@ -143,10 +146,18 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 }
 
 /**
+ * Each hit's total with the sneak attack damage the target resists taken off, never below 1 (p331).
+ * @param {{total: number, sneak?: number}[]} hits
+ * @param {object|undefined} effects The target's feat effects.
+ * @returns {number[]}
+ */
+const sneakResisted = (hits, effects) => hits.map((hit) => (hit.sneak ? Math.max(1, hit.total - hit.sneak + sneakTaken(hit.sneak, effects)) : hit.total));
+
+/**
  * Apply the card to some actors and note who's been hit.
  * @param {ChatMessage} message
  * @param {Actor[]} actors
- * @param {object} [options] As for hitFrom.
+ * @param {object} [options] As for hitFrom, and `hits`: only some of the card's hits, such as those past cover.
  */
 async function applyTo(message, actors, options) {
 	const state = damageState(message);
@@ -159,7 +170,10 @@ async function applyTo(message, actors, options) {
 	// Each target takes the hit on its own, so they can all take it at once.
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
 	await Promise.all(hit.map(async (actor) => {
-		const dealt = hitFrom(message, state, { ...options, half: Boolean(options?.half) || savedHalf(message, actor) });
+		// The target's own resistance to sneak attack damage takes it off each hit (p174, p187, p190).
+		const hits = options?.hits ?? state.hits;
+		const amounts = options?.amounts ?? (hits.some((entry) => entry.sneak) ? sneakResisted(hits, actor.system.featEffects) : hits.map((entry) => entry.total));
+		const dealt = hitFrom(message, state, { ...options, amounts, half: Boolean(options?.half) || savedHalf(message, actor) });
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
@@ -284,13 +298,14 @@ async function applyThroughCover(message) {
 		const roll = await new Roll(`1d20 + ${save}`).evaluate();
 		rolls.push(roll);
 		const penetrates = roll.total < dc;
-		if (penetrates) through.push(hit.total);
+		if (penetrates) through.push(hit);
 		if (penetrates && index === 0) firstThrough = true;
 		lines.push(t(penetrates ? "spycraft.damage.coverPierced" : "spycraft.damage.coverHeld", { amount: hit.total, result: roll.total, dc }));
 	}
 	await postCard(null, await renderCard("damage-report", { title: t("spycraft.damage.coverTitle"), reason: state.weapon, lines }), { rolls });
 	// The critical rides on the first shot, so it's lost with that shot if the cover stops it.
-	if (through.length) await applyTo(message, [target], { amounts: through, ...(firstThrough ? {} : { criticalDice: 0 }) });
+	// The hits past it keep their sneak attack share, which the target may resist (p174, p187, p190).
+	if (through.length) await applyTo(message, [target], { hits: through, ...(firstThrough ? {} : { criticalDice: 0 }) });
 	else {
 		state.applied.push({ uuid: target.uuid, name: target.name });
 		await saveState(message, state);
@@ -317,8 +332,22 @@ async function boostHit(message, index) {
 		await refundRollerDice(actor, spent);
 		return;
 	}
-	fresh.hits[index] = { total: fresh.hits[index].total + total, boosted: true };
+	fresh.hits[index] = { ...fresh.hits[index], total: fresh.hits[index].total + total, boosted: true };
 	await saveState(message, fresh);
+}
+
+/**
+ * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
+ * @param {object} state
+ * @returns {Actor[]}
+ */
+function squareMates(state) {
+	const target = state.target ? fromUuidSync(state.target) : null;
+	const token = target ? actorToken(target)?.object ?? actorToken(target) : null;
+	if (!token?.document || !canvas.ready || canvas.scene?.id !== token.document.parent?.id) return [];
+	const own = footprint(token);
+	return canvas.tokens.placeables.filter((other) => other !== token && other.actor && targetKind(other.actor) && footprintsOverlap(own, footprint(other)))
+		.map((other) => other.actor);
 }
 
 /**
@@ -338,6 +367,8 @@ async function onAction(message, button) {
 			if (!target) return warn("spycraft.damage.noTargets");
 			return applyTo(message, [target], { critical: button.dataset.damageAction === "injury" ? "injury" : "wounds" });
 		}
+		case "square":
+			return applyTo(message, squareMates(state).filter((actor) => !state.applied.some((entry) => entry.uuid === actor.uuid)));
 		case "cover":
 			return applyThroughCover(message);
 		case "itemSaves":
@@ -384,6 +415,10 @@ function controlsFor(state, message) {
 		if (targetKind(target) === "special" && vitality > 0 && state.criticalDice >= injuryPrice(vitality, state.injuryCost ?? 0)) {
 			controls.push({ action: "injury", icon: "fa-solid fa-user-injured", label: t("spycraft.damage.applyInjury") });
 		}
+	}
+	// A flamethrower's hit burns everyone else in the target's square too (p315).
+	if (state.square && game.user.isGM && hitAlready(target) && squareMates(state).some((actor) => !hitAlready(actor))) {
+		controls.push({ action: "square", icon: "fa-solid fa-fire", label: t("spycraft.damage.applySquare", { name: state.targetName || target.name }) });
 	}
 	// Fire and acid make the target's items save (p335, p339).
 	if (game.user.isGM && state.types.some((type) => type === "fire" || type === "acid")) {

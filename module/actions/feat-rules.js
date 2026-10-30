@@ -647,6 +647,17 @@ export function registerActionPart(part) {
 /*  Hits and reactions                            */
 /* -------------------------------------------- */
 
+/** Knock Out's 1d4 minutes, at 10 rounds a minute (p187). */
+const KNOCK_OUT_ROUNDS = "1d4 * 10";
+
+/**
+ * Whether a Knock Out's hit knocks the target out (p187): a standard character dealt more than their Con score.
+ * @param {Actor} target
+ * @param {number} damage
+ * @returns {boolean}
+ */
+const knockedOut = (target, damage) => target.system.damageKind === "standard" && damage > (target.system.attributes?.con?.value ?? Infinity);
+
 /**
  * What a hit's onHit rules do to the target before its saves, in order. Each part runs for every rule it `applies` to,
  * or for the first alone when `once`.
@@ -659,6 +670,21 @@ const HIT_PARTS = [
 	{
 		applies: (rule) => Boolean(rule.cheapShot),
 		run: async (target, entry) => (await import("./cheap-shot.js")).landCheapShot(target, entry.cheapShot, entry.attacker)
+	},
+	// Knock Out: more damage than a standard character's Constitution knocks them out for 1d4 minutes (p187).
+	{
+		applies: (rule) => Boolean(rule.knockOut), once: true,
+		run: async (target, entry, damage) => {
+			if (!knockedOut(target, damage)) return;
+			await addStatusFor(target, "unconscious", KNOCK_OUT_ROUNDS);
+			await postNote(target, t("spycraft.featRules.knockedOut", { name: target.name }));
+		}
+	},
+	// Brush: the target's Initiative Count drops by the damage (p191).
+	{
+		applies: (rule) => rule.initiativeLoss === "damage",
+		run: async (target, entry, damage) => (await import("./initiative.js"))
+			.setFluid(target, `brush.${foundry.utils.randomID()}`, [{ event: "other", value: -damage, label: entry.name, byOthers: true }])
 	}
 ];
 

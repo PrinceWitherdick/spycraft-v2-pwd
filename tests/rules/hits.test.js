@@ -136,6 +136,13 @@ describe("planSpecialHit", () => {
 		expect(plan.saves.map((save) => save.consequence.type)).toEqual(["stun", "takedown"]);
 	});
 
+	it("raises only the takedown save's DC for Clothesline (p191)", async () => {
+		const plain = await planSpecialHit(special(), { amounts: [8], qualities: ["TKD"] }, dice());
+		const clothesline = await planSpecialHit(special(), { amounts: [8], qualities: ["TKD"], takedownDcBonus: 4 }, dice());
+		const takedown = (plan) => plan.saves.find((save) => save.consequence.type === "takedown").dc;
+		expect(takedown(clothesline)).toBe(takedown(plain) + 4);
+	});
+
 	it("marks a character dying once wounds drop below 0, and drops dying at death", async () => {
 		const dying = await planSpecialHit(special({ vitality: 0, wounds: 2 }), { amounts: [5] }, dice());
 		expect(dying.update.wounds).toBe(-3);

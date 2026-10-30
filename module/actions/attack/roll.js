@@ -58,7 +58,7 @@ import { actorSize, isGrappling, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
 import { firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
-import { anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
+import { animalMay, anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
 import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
@@ -88,6 +88,12 @@ import { damageFor, standardDamage } from "./damage.js";
 
 /** The weapon key for unarmed attacks, for the untrained-once-a-round rule. */
 const UNARMED = "unarmed";
+
+/**
+ * The onHit rule fields an attack card keeps, when set, beside the rule's name and text: saves and statuses, Knock
+ * Out and Brush (module/actions/feat-rules.js `forceHitSaves`).
+ */
+const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss"];
 
 /**
  * Roll an attack check's d20: a natural 20 One in a Million makes it (p51), or rolled twice keeping the better
@@ -259,7 +265,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const firearm = kind === "firearm";
 	// A Disarm's opposed check, a commanded Disarm (p448, p358) and a charge's setting check have one action each.
 	const fixedAction = opposed ? (opposed.action === "disarm" ? "disarm" : "standardAttack") : command === "disarm" ? "disarm" : charge ? "setCharge" : null;
+	// An animal takes only some actions and tricks (p447).
+	const asAnimal = (action) => animalMay(actor, action, { firearm });
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
+		if (!asAnimal(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
 		if (action === "strafe") return firearm && modes.includes("F") && squareLimit > 0;
 		if (action === "suppressiveFire" || action === "coverFire") return firearm && loaded >= shotsUsed({ action });
@@ -275,6 +284,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	});
 	const standardEffects = earlyEffects("standardAttack");
 	const tricks = fixedAction ? [] : ATTACK_TRICKS.filter((trick) => {
+		if (trick !== "none" && !asAnimal(trick)) return false;
 		// Revolver Basics and Steel Rain let weapons without it fire a Burst (p184).
 		if (trick === "burst") return (modes.includes("B") || Boolean(standardEffects.burstMode)) && loaded >= shotsUsed({ trick });
 		if (trick === "bounce") return kind === "hurled" || Boolean(standardEffects.bounceMode);
@@ -581,9 +591,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
 	const onHit = rules.filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
-		.map(({ name, text, save, status, rounds, on, hurt }) => ({
-			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {}), ...(hurt ? { hurt } : {})
-		}));
+		.map((rule) => ({ name: rule.name, text: rule.text, ...Object.fromEntries(ON_HIT_KEYS.filter((key) => rule[key]).map((key) => [key, rule[key]])) }));
 	// A Cheap Shot's hit leaves the weakness picked before it (p357; module/actions/cheap-shot.js).
 	if (trick === "cheapShot") {
 		const weakness = CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0];

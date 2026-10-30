@@ -1025,8 +1025,16 @@
 							},
 							{
 								"id": "mowDown",
-								"kind": "note",
-								"text": "Mow Down: once a round, an extra final attack against a standard character with a weapon of your proficiencies.",
+								"kind": "action",
+								"key": "mowDown",
+								"text": "An extra final attack against a standard character, with a weapon of your specialist proficiencies",
+								"label": "Mow down",
+								"time": "free",
+								"finalAttack": true,
+								"uses": {
+									"per": "round",
+									"max": 1
+								},
 								"option": "mowDown"
 							},
 							{

@@ -671,6 +671,25 @@ export function coverFireDc(attackBonus) {
 }
 
 /**
+ * A hit's damage formula with what beating Defense adds (p182, p187): Impale's +1 for each `perMargin` points over,
+ * then One-Two's double damage at `doubleAt` or more over. Flat damage goes on before the multiplier (p331).
+ * @param {string} formula
+ * @param {number|null} margin Result − Defense, or null when it isn't known (a Strafe, a hit on cover).
+ * @param {object} [options]
+ * @param {number} [options.perMargin=0]
+ * @param {number} [options.doubleAt=0]
+ * @returns {string}
+ */
+export function marginDamage(formula, margin, { perMargin = 0, doubleAt = 0 } = {}) {
+	if (!formula || margin == null || margin < 0) return formula;
+	let text = formula;
+	const extra = perMargin > 0 ? Math.floor(margin / perMargin) : 0;
+	if (extra) text = `${text} + ${extra}`;
+	if (doubleAt > 0 && margin >= doubleAt) text = `(${text}) * 2`;
+	return text;
+}
+
+/**
  * Hits from one attack check (p356–357): a Burst lands 1, 2 at 5 over
  * Defense and 3 at 10 over; Autofire lands 1 plus 1 per 4 over (per 2 with
  * gatling), at most one per volley. A gatling's final attack through

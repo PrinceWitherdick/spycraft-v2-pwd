@@ -60,6 +60,16 @@ describe("deriveAgent with campaign qualities", () => {
 		expect(agent(1, undefined, { crossroads: "hardened" }).actionDice.count).toBe(5);
 	});
 
+	it("puts worn gear's scores in place of the agent's own (a diving hardsuit's joints, p286)", () => {
+		const suit = { id: "suit", type: "armor", name: "Diving hardsuit", worn: true,
+			rules: [{ id: "joints", kind: "effect", key: "attributeSet", value: { str: 16, dex: 8 } }] };
+		const worn = agent(1, undefined, { gearItems: [suit] });
+		expect(worn.attributes.str.value).toBe(16);
+		expect(worn.attributes.dex.value).toBe(8);
+		expect(worn.attributes.con.value).toBe(10);
+		expect(agent(1, undefined, { gearItems: [{ ...suit, worn: false, carried: false }] }).attributes.str.value).toBe(10);
+	});
+
 	it("leaves the abilities that count starting action dice alone (p31, p408)", () => {
 		const origins = [{ id: "t", name: "Persistent", rules: [{ id: "retry", kind: "effect", key: "freeRetry", value: true, when: { retry: true },
 			text: "Retry", uses: { per: "session", max: "@startingDice" } }] }];

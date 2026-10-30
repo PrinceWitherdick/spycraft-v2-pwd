@@ -27,7 +27,7 @@ export const SQUARE = 5;
  * @param {Token} token
  * @returns {{x: number, y: number, w: number, h: number}}
  */
-function footprint(token) {
+export function footprint(token) {
 	const size = canvas.grid.size;
 	const document = token.document;
 	return { x: Math.round(document.x / size), y: Math.round(document.y / size), w: document.width, h: document.height };
@@ -100,6 +100,16 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
 	if (melee ? distance > reach : distance > cqb) return false;
 	// A feat may count every opponent within the attacker's CQB Range as flanked (Tac-Squad Supremacy, p177).
 	if (distance <= cqb && (inCqb ?? flanksInCqb(attacker.actor))) return true;
+	const feats = attacker.actor?.system?.featEffects ?? {};
+	const own = footprint(target);
+	const adjacent = (token) => squaresApart(own, footprint(token)) === 0;
+	const sideOfToken = (token) => dispositionSide(token.document.disposition);
+	// Wolf Pack Mastery: an adjacent opponent is flanked whenever a teammate is adjacent to them too (p178).
+	if (feats.flankAdjacent && adjacent(attacker) && canvas.tokens.placeables.some((ally) => ally !== attacker && ally !== target
+		&& fighting(ally) && sideOfToken(ally) === sideOfToken(attacker) && adjacent(ally))) return true;
+	// Equilibrium Supremacy: in the opponent's own square, one with no ally beside him is flanked (p196).
+	if (feats.flankSharedSquare && footprintsOverlap(own, footprint(attacker)) && !canvas.tokens.placeables.some((other) => other !== target
+		&& other !== attacker && fighting(other) && sideOfToken(other) === sideOfToken(target) && adjacent(other))) return true;
 	const width = (target.document.width * canvas.grid.size) / 2 + canvas.grid.size / 2;
 	return canvas.tokens.placeables.some((ally) => ally !== attacker && ally !== target && fighting(ally)
 		&& dispositionSide(ally.document.disposition) === dispositionSide(attacker.document.disposition) && near(ally) <= cqb

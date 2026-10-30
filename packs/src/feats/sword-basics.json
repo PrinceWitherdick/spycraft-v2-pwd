@@ -42,13 +42,13 @@
 				"group": "melee"
 			},
 			{
-				"id": "impaleNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "impaleDamage",
+				"kind": "effect",
+				"key": "damagePerMargin",
+				"value": 2,
 				"when": {
 					"trick": "impale"
-				},
-				"text": "Impale: +1 damage for every 2 points your result beats Defense."
+				}
 			}
 		],
 		"rulesVersion": 1

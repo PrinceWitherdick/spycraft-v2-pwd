@@ -309,6 +309,7 @@ function deriveOnce(input, lapsed) {
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
 	const levelRules = sourceRules(sources, { careerLevel });
+	const levelEffects = ruleEffects(levelRules, "actor", {}).effects;
 	const allClassSkillsFrom = classSkillsEverywhere(levelRules);
 	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
@@ -326,9 +327,11 @@ function deriveOnce(input, lapsed) {
 	/** The lasting score at a Career Level, which is what skill points and focuses use (p19). */
 	const lastingScore = (key, level) => bought[key] + (grants.attributes[key] ?? 0) + (aging[key] ?? 0)
 		+ increaseAt.slice(0, level).filter((raised) => raised === key).length;
+	// Gear that replaces scores while it's worn (a diving hardsuit's joints, p286).
+	const replaced = levelEffects.attributeSet ?? {};
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
 		const permanent = lastingScore(key, careerLevel) + input.attributes[key].bonus - lastingLoss[key];
-		const value = permanent + temporary[key];
+		const value = (Number.isFinite(replaced[key]) ? replaced[key] : permanent) + temporary[key];
 		// The record sheet keeps the score before conditions and injuries beside the temporary one (p501).
 		return [key, {
 			value, mod: attributeModifier(value), permanent, permanentMod: attributeModifier(permanent),
@@ -450,7 +453,6 @@ function deriveOnce(input, lapsed) {
 	const sizeMod = sizeModifier(size);
 	// What feats and abilities add to the picks, Possessions, Reserve and Housings (module/rules/gear-feats.js, p39–80, p199).
 	const featPicks = pickFeatures(ruleEffects(levelRules, "picks", {}).effects, careerLevel);
-	const levelEffects = ruleEffects(levelRules, "actor", {}).effects;
 	const loadout = deriveLoadout({
 		inventory: input.inventory ?? [],
 		stored: input.gear ?? NO_GEAR,

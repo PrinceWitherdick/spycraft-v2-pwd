@@ -19,13 +19,13 @@
 				"group": "unarmed"
 			},
 			{
-				"id": "knockOutNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "knockOutHit",
+				"kind": "onHit",
 				"when": {
 					"trick": "knockOut"
 				},
-				"text": "Knock Out: a standard character dealt more damage than their Con score falls unconscious for 1d4 minutes."
+				"knockOut": true,
+				"text": "Knock Out: a standard character dealt more damage than their Con score falls unconscious for 1d4 minutes"
 			},
 			{
 				"id": "wallop",

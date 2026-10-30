@@ -73,6 +73,36 @@ export const ANIMAL_CHECKS = Object.freeze([
 	"speedPush", "stashItemScenery", "stealth", "swim", "tumble", "tracking"
 ]);
 
+/**
+ * The combat actions an animal may take (p447), by ACTIONS key: the usual ones, a Grapple (though not of a second
+ * opponent), and final attacks as they come. An augmented animal with an attached firearm adds the firearm's, and one
+ * of Int 5 or 6 the cleverer ones.
+ */
+export const ANIMAL_ACTIONS = Object.freeze({
+	usual: Object.freeze([
+		"standardAttack", "standardMove", "bullRush", "calledShot", "cheapShot", "coupDeGrace", "crouch", "delay", "disarm",
+		"dropProne", "fightDefensively", "press", "refresh", "regroup", "run", "standUp", "threaten", "trip", "withdraw",
+		"grapple", "finalAttack"
+	]),
+	firearm: Object.freeze(["autofire", "coverFire", "strafe", "suppressiveFire"]),
+	clever: Object.freeze(["anticipate", "bounce", "burst", "draw", "pummel", "ready", "standOff", "tire"]),
+	cleverInt: 5
+});
+
+/**
+ * Whether an animal may take a combat action (p447).
+ * @param {string} action A key of ACTIONS.
+ * @param {object} [input]
+ * @param {number} [input.int=2]       Its Intelligence score.
+ * @param {boolean} [input.firearm=false] It attacks with a firearm attached by the augmented quality.
+ * @returns {boolean}
+ */
+export function animalAllows(action, { int = 2, firearm = false } = {}) {
+	if (ANIMAL_ACTIONS.usual.includes(action)) return true;
+	if (firearm && ANIMAL_ACTIONS.firearm.includes(action)) return true;
+	return int >= ANIMAL_ACTIONS.cleverInt && ANIMAL_ACTIONS.clever.includes(action);
+}
+
 /** An animal's Training DC: 30 if wild, else 30 − Wis, at least 15 (p447). */
 export const TRAINING_DC = Object.freeze({ wild: 30, min: 15 });
 

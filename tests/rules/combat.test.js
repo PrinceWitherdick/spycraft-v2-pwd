@@ -26,6 +26,7 @@ import {
 	drAgainst,
 	injuryPrice,
 	laserDamage,
+	marginDamage,
 	squaresApart,
 	standsOpposite,
 	hitsFor,
@@ -684,5 +685,22 @@ describe("self-guided weapons and adjusted fire (p302)", () => {
 		expect(adjustFireBonus(3, 2)).toBe(2);
 		expect(adjustFireBonus(1, 2)).toBe(1);
 		expect(adjustFireBonus(2, -1)).toBe(0);
+	});
+});
+
+describe("damage for beating Defense (marginDamage, p182, p187)", () => {
+	it("adds Impale's +1 for every 2 points over", () => {
+		expect(marginDamage("1d8", 5, { perMargin: 2 })).toBe("1d8 + 2");
+		expect(marginDamage("1d8", 1, { perMargin: 2 })).toBe("1d8");
+	});
+
+	it("doubles One-Two's damage at 4 or more over", () => {
+		expect(marginDamage("1d4 + 1", 4, { doubleAt: 4 })).toBe("(1d4 + 1) * 2");
+		expect(marginDamage("1d4 + 1", 3, { doubleAt: 4 })).toBe("1d4 + 1");
+	});
+
+	it("leaves a hit alone when the margin isn't known", () => {
+		expect(marginDamage("1d8", null, { perMargin: 2, doubleAt: 4 })).toBe("1d8");
+		expect(marginDamage("1d8", 9, {})).toBe("1d8");
 	});
 });

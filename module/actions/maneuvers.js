@@ -30,6 +30,8 @@ export async function startManeuver(actor, key) {
 	const [target] = currentTargets();
 	if (!maneuver || !actor) return null;
 	if (!target) return warn("spycraft.maneuvers.noTarget");
+	const { animalMay } = await import("./combat-actions.js");
+	if (!animalMay(actor, key)) return warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	const theirs = combatantOf(target.actor);
 	const round = theirs?.combat?.round ?? 0;

@@ -2,7 +2,7 @@ import { recordCheckChange } from "../../chat/check-card.js";
 import { postDamageCard } from "../../chat/damage-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome, coverHitOf } from "../../rules/check-card.js";
-import { criticalEffectDice, hitsFor, strafeHits, totalCover } from "../../rules/combat.js";
+import { criticalEffectDice, hitsFor, marginDamage, strafeHits, totalCover } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { animateHits } from "../animations.js";
 import { askText, chooseOption } from "../check.js";
@@ -40,6 +40,19 @@ function unactivatedThreat(state) {
 }
 
 /**
+ * A hit's sneak attack share (p341): its dice flavored "sneak" and the flat part beside them, at most the hit's total
+ * (a scale below 1 or a blank shrinks the whole).
+ * @param {Roll} roll
+ * @param {object} damage The attack's damage.
+ * @returns {number}
+ */
+function sneakShare(roll, damage) {
+	if (!damage.sneak) return 0;
+	const dice = roll.dice.filter((die) => die.flavor === "sneak").reduce((sum, die) => sum + (die.total ?? 0), 0);
+	return Math.max(0, Math.min(roll.total, dice + (damage.sneakBonus ?? 0)));
+}
+
+/**
  * Post a damage card for some rolled hits on one target.
  * @param {object} state        The attack card's state.
  * @param {object} input
@@ -57,7 +70,10 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 	// A Strafe target may carry damage of its own, worked out at its distance.
 	const damage = target?.damage ?? attack.damage;
 	const floor = as ? 0 : damage.min ?? 1;
-	const hits = rolls.map((roll) => ({ total: Math.max(floor, roll.total), boosted: false }));
+	const hits = rolls.map((roll) => {
+		const sneak = as ? 0 : sneakShare(roll, damage);
+		return { total: Math.max(floor, roll.total), boosted: false, ...(sneak ? { sneak } : {}) };
+	});
 	// Non-lethal rounds gain takedown on a hit of more than 10 (p323).
 	const takedown = damage.takedownOver != null && hits.some((hit) => hit.total > damage.takedownOver);
 	const attacker = fromUuidSync(state.actor);
@@ -85,6 +101,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		keen: damage.keen,
 		subdualDcBonus: damage.subdualDcBonus,
 		saveDcBonus: damage.saveDcBonus ?? 0,
+		takedownDcBonus: damage.takedownDcBonus ?? 0,
+		square: Boolean(damage.square),
 		sneak: damage.sneak,
 		strength: damage.strength,
 		muscle: damage.muscle,
@@ -103,7 +121,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 	// A follow-up is plain damage of its own, with none of the weapon's extras.
 	if (as) {
 		Object.assign(card, {
-			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1, warhead: false
+			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1, warhead: false,
+			square: false
 		});
 	}
 	return postDamageCard(attacker, card, rolls);
@@ -159,14 +178,16 @@ export async function rollDamage(message, state) {
 	} else {
 		// A miss into the cover lands as it would have with no cover in the way.
 		const margin = outcome.result - state.dc + (outcome.success === true ? 0 : cover);
-		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin, ...attack })), criticalDice }];
+		volleys = [{ target: attack.target, count: Math.max(1, hitsFor({ margin, ...attack })), criticalDice, margin: outcome.success === true ? margin : null }];
 	}
 
 	const posted = [];
 	for (const volley of volleys) {
 		const damage = volley.target?.damage ?? attack.damage;
 		// An unactivated threat may deal the weapon's dice at their highest (Cheap Shot, p68).
-		const own = (damage.maxFormula && unactivatedThreat(state) ? damage.maxFormula : null) ?? (damage.formula || formula);
+		const rolled = (damage.maxFormula && unactivatedThreat(state) ? damage.maxFormula : null) ?? (damage.formula || formula);
+		// Beating Defense by enough adds to it (Impale, One-Two; p182, p187).
+		const own = marginDamage(rolled, volley.margin ?? null, { perMargin: damage.perMargin, doubleAt: damage.doubleAt });
 		const rolls = await roll(own, volley.count);
 		posted.push(await postHits(state, {
 			formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id, cover: coverCard

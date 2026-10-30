@@ -13,8 +13,9 @@
 		"rules": [
 			{
 				"id": "sneak",
-				"kind": "note",
-				"text": "Sneak attack damage dealt to you is halved (rounded up)."
+				"kind": "effect",
+				"key": "sneakHalved",
+				"value": true
 			},
 			{
 				"id": "ready",

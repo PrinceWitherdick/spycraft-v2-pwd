@@ -5,6 +5,19 @@ import { derivedModifiers, effectsOf, rulesOf, total } from "./feat-data.js";
 const fist = { kind: "unarmed", melee: true, ranged: false, qualities: [] };
 
 describe("Unarmed Combat feats (p185–191)", () => {
+	it("One-Two doubles at 4 over, Clothesline's takedown is 4 harder, Knock Out and Brush act on the hit (p187, p191)", () => {
+		expect(effectsOf(rulesOf(["brawling-supremacy"]), "attack", { weapon: fist, trick: "oneTwo" }).doubleDamageAt).toBe(4);
+		const wrestling = rulesOf(["wrestling-moves"]);
+		expect(effectsOf(wrestling, "attack", { weapon: fist, trick: "clothesline" })).toMatchObject({ addQualities: ["TKD"], takedownDcBonus: 4 });
+		expect(rulesOf(["boxing-moves"]).find((rule) => rule.kind === "onHit" && rule.knockOut)?.when).toEqual({ trick: "knockOut" });
+		expect(rulesOf(["wrestling-basics"]).find((rule) => rule.kind === "onHit")?.initiativeLoss).toBe("damage");
+	});
+
+	it("Sword Basics' Impale adds 1 damage for every 2 points over (p182)", () => {
+		const sword = { kind: "melee", sub: "SW", hands: 1, melee: true, ranged: false, qualities: [] };
+		expect(effectsOf(rulesOf(["sword-basics"]), "attack", { weapon: sword, trick: "impale" }).damagePerMargin).toBe(2);
+	});
+
 	it("Berserker Mastery's rage replaces Basics', +5 in place of +3, and both draw on one count (p185)", () => {
 		const basics = rulesOf(["berserker-basics"]);
 		expect(basics.filter((rule) => rule.kind === "action")).toHaveLength(1);

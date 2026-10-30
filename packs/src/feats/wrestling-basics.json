@@ -62,13 +62,13 @@
 				}
 			},
 			{
-				"id": "brushNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "brushInitiative",
+				"kind": "onHit",
 				"when": {
 					"trick": "brush"
 				},
-				"text": "Brush: the target's Initiative Count drops by the subdual damage dealt."
+				"initiativeLoss": "damage",
+				"text": "Brush: the target loses Initiative equal to the subdual damage"
 			}
 		],
 		"rulesVersion": 2

@@ -60,6 +60,7 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {number} [subdualDcBonus=0]   Pummel raises the knockout save's DC by the attacker's Str modifier (p360).
  * @property {number} [saveDcBonus=0]      A feat raises the DC of every Damage and Fortitude save the hit calls for
  *                                        (This… is my Boom Stick!, p185).
+ * @property {number} [takedownDcBonus=0]  A trick raises the takedown quality's save DC alone (Clothesline's 4, p191).
  * @property {boolean} [asSubdual=false]   Damage that would take vitality and wounds is subdual instead: a fall into
  *                                        water's (p338).
  * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
@@ -319,12 +320,13 @@ function dazzleSave(type, dc) {
  * @param {string[]} qualities
  * @param {number} amount   Damage before DR.
  * @param {boolean} wounded
+ * @param {number} [takedownBonus=0] Added to the takedown save's DC (Clothesline, p191).
  * @returns {SaveRequest[]}
  */
-function qualitySaves(qualities, amount, wounded) {
+function qualitySaves(qualities, amount, wounded, takedownBonus = 0) {
 	const dc = amount + (wounded ? WOUND_SAVE_BONUS : 0);
 	const saves = [];
-	if (qualities.includes("TKD")) saves.push(takedownSave(dc));
+	if (qualities.includes("TKD")) saves.push(takedownSave(dc + takedownBonus));
 	if (qualities.includes("BLD")) {
 		saves.push({ key: "reflex", dc, reason: message("spycraft.weaponQualities.BLD.name"), consequence: { type: "bleed" } });
 	}
@@ -591,7 +593,7 @@ export async function planSpecialHit(target, hit, dice) {
 						consequence: { type: "ouch", injury: massive.injury, severe: massive.severe }
 					});
 				}
-				plan.saves.push(...qualitySaves(qualities, amount, result.lostWounds > 0));
+				plan.saves.push(...qualitySaves(qualities, amount, result.lostWounds > 0, hit.takedownDcBonus ?? 0));
 			}
 			// More than 20 explosive damage knocks a character down whether or not it gets through (p338).
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) plan.saves.push(takedownSave(amount));
@@ -801,7 +803,7 @@ export async function planStandardHit(target, hit, { roll }) {
 			const injuryType = !damage && bruise ? "subdual" : type;
 			if (added || criticalDice) await damageSave(added, injuryType, { criticalDice, blast: hit.blast });
 			else plan.lines.push(message("spycraft.damage.noEffect", { raw: amount }));
-			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false)) await settle(request);
+			if (!reduction.negated) for (const request of qualitySaves(qualities, amount, false, hit.takedownDcBonus ?? 0)) await settle(request);
 			if (type === "explosive" && amount > BLAST_TAKEDOWN) await settle(takedownSave(amount));
 		}
 		if (finished()) break;

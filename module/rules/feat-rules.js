@@ -162,6 +162,12 @@ export const EFFECTS = Object.freeze({
 	deviationTwice: { scope: "attack", merge: "any" },
 	reduceDcBonus: { scope: "attack", merge: "sum" },
 	saveDcBonus: { scope: "attack", merge: "sum" },
+	// The takedown quality's save DC alone (Clothesline's +4, p191).
+	takedownDcBonus: { scope: "attack", merge: "sum" },
+	// +1 damage for each this many points the attack beats Defense by (Impale's 2, p182).
+	damagePerMargin: { scope: "attack", merge: "min" },
+	// Double damage when the attack beats Defense by at least this much (One-Two's 4, p187).
+	doubleDamageAt: { scope: "attack", merge: "min" },
 	baseDamage: { scope: "attack", merge: "last" },
 	// Qualities the weapon gains, written as a stat block does: "AP (2)", "TKD", "FIN".
 	addQualities: { scope: "attack", merge: "set" },
@@ -214,6 +220,11 @@ export const EFFECTS = Object.freeze({
 	doubleBoost: { scope: "check", merge: "any" },
 	// Points of sneak attack damage per die (Deadly Precision, p196).
 	sneakPerDie: { scope: "attack", merge: "sum" },
+	// The sneak attack damage the character takes (module/rules/damage.js sneakTaken): none (Armor Supremacy, armored),
+	// half (Dirty Fighting Basics) or 6 less (Vital Points Basics; p174, p187, p190).
+	sneakImmune: { scope: "actor", merge: "any" },
+	sneakHalved: { scope: "actor", merge: "any" },
+	sneakResistance: { scope: "actor", merge: "sum" },
 	// A natural roll below this counts as it, unless it's an error (Practice Makes Perfect's 10, p202).
 	naturalFloor: { scope: "check", merge: "max" },
 	// A retry free of its Retry entry's penalties: no wider error range, nothing paid again (Persistent, p22).
@@ -355,8 +366,18 @@ export const EFFECTS = Object.freeze({
 	// Cover the character and their side always have: {steps (quarters), within (ft.)} (Horde Basics, Portable Cover,
 	// p176, p51). Read by module/actions/attack.js targetSituation.
 	sideCover: { scope: "actor", merge: "set" },
+	// Attribute scores worn gear puts in place of the character's own, by key: a diving hardsuit's joints' Str 16 and
+	// Dex 8 (p286). Read by module/rules/agent.js; conditions still change the score.
+	attributeSet: { scope: "actor", merge: "last" },
 	// Every opponent within the character's CQB Range counts as flanked by them (Tac-Squad Supremacy, p177).
 	flankInCqb: { scope: "actor", merge: "any" },
+	// An adjacent opponent with a teammate adjacent too is flanked (Wolf Pack Mastery, p178); one whose square the
+	// character shares, with no ally beside them, is (Equilibrium Supremacy, p196). Read by attack/situation.js flanking.
+	flankAdjacent: { scope: "actor", merge: "any" },
+	flankSharedSquare: { scope: "actor", merge: "any" },
+	// The character may end a move in an opponent's square (Closed Stance, p186; Equilibrium Supremacy, p196). Read by
+	// module/actions/map-reading.js.
+	shareOpponentSquare: { scope: "actor", merge: "any" },
 	// An ambush's edge lasts this many rounds past the surprise round for the character's side (Containment Basics,
 	// p174). Read by module/actions/ambush.js.
 	ambushRounds: { scope: "actor", merge: "max" },

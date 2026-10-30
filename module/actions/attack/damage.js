@@ -113,9 +113,12 @@ export function damageFor(actor, {
 	for (const dice of featDice) if (text) text = `${text} + ${dice}`;
 	// Deadly Precision adds to each sneak attack die (p196).
 	// Darts and shuriken deal 1 point a die of it (p306–307).
+	// The sneak dice carry a flavor, so each hit's sneak share can be read off its roll for the target's resistance
+	// to it (p174, p187, p190; damage-roll.js sneakShare).
+	const sneakBonus = sneak ? sneak * (effects.sneakFlat ? 1 + sneakPerDie : sneakPerDie) : 0;
 	if (text && sneak) {
-		text = effects.sneakFlat ? `${text} + ${sneak * (1 + sneakPerDie)}`
-			: `${text} + ${sneak}d6${sneakPerDie ? ` + ${sneak * sneakPerDie}` : ""}`;
+		text = effects.sneakFlat ? `${text} + ${sneakBonus}`
+			: `${text} + ${sneak}d6[sneak]${sneakPerDie ? ` + ${sneakBonus}` : ""}`;
 	}
 	// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
 	if (text && multiplier > 0 && multiplier < 1) text = `ceil((${text}) * ${multiplier})`;
@@ -145,9 +148,17 @@ export function damageFor(actor, {
 		// Feats that make the hit's Damage and Fortitude saves harder, or its blast's Reflex save (This… is my Boom Stick!,
 		// Bombard, p182, p185), and a miss that rolls deviation twice (p182–183).
 		saveDcBonus: effects.saveDcBonus ?? 0,
+		takedownDcBonus: effects.takedownDcBonus ?? 0,
+		// What beating the target's Defense adds (Impale, One-Two; p182, p187): module/rules/combat.js marginDamage.
+		...(effects.damagePerMargin > 0 ? { perMargin: effects.damagePerMargin } : {}),
+		...(effects.doubleDamageAt > 0 ? { doubleAt: effects.doubleDamageAt } : {}),
 		reduceDcBonus: effects.reduceDcBonus ?? 0,
 		deviationTwice: Boolean(effects.deviationTwice),
 		sneak: sneak > 0,
+		// A flamethrower's hit burns everyone in the target's square (p315).
+		...(weapon?.system.category === "flamethrower" ? { square: true } : {}),
+		// The flat part of the sneak damage, beside its flavored dice.
+		...(sneak > 0 ? { sneakBonus } : {}),
 		min: effects.blank ? 0 : spec.min,
 		strength,
 		muscle: strengthToDamage(kind, types) || kind === "unarmed",

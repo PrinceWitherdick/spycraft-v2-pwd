@@ -12,7 +12,6 @@ import { SYSTEM_ID } from "../system-id.js";
 import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
-import { currentStance } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, distanceBetween } from "./scene.js";
 import { sideEffect } from "./team-rules.js";
@@ -494,8 +493,8 @@ export function isCornered(actor) {
 }
 
 /**
- * Stop a player ending a move in a square someone able already holds (p328), unless their Closed Stance lets them
- * share an opponent's (p186). The GC moves freely. Tokens the GC has hidden don't count, and one the player can't
+ * Stop a player ending a move in a square someone able already holds (p328), unless their Closed Stance or
+ * Equilibrium Supremacy lets them share an opponent's (p186, p196). The GC moves freely. Tokens the GC has hidden don't count, and one the player can't
  * see isn't named.
  * @param {TokenDocument} doc
  * @param {object} movement The pending TokenMovementOperation.
@@ -506,11 +505,11 @@ function onPreMoveToken(doc, movement) {
 	const end = movement.destination ?? movement.pending?.waypoints?.at(-1);
 	if (!end) return;
 	const mine = new Set(tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`));
-	const stance = currentStance(doc.actor)?.key;
+	const sharesOpponents = Boolean(doc.actor?.system?.featEffects?.shareOpponentSquare);
 	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !other.hidden
 		&& !harmless(other.actor, { hidden: hiddenFrom(other.actor, doc.actor) })
 		&& tokenSquares(other).some(({ x, y }) => mine.has(`${x},${y}`))
-		&& !(stance === "closedStance" && other.disposition !== doc.disposition));
+		&& !(sharesOpponents && other.disposition !== doc.disposition));
 	if (!blocker) return;
 	const seen = blocker.object?.visible ?? false;
 	ui.notifications.warn(seen ? t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name })

@@ -13,8 +13,9 @@
 		"rules": [
 			{
 				"id": "sneak",
-				"kind": "note",
-				"text": "You resist 6 points of sneak attack damage."
+				"kind": "effect",
+				"key": "sneakResistance",
+				"value": 6
 			},
 			{
 				"id": "guard",

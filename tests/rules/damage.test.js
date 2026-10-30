@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-	DAMAGE_KINDS,
-	TABLE_OF_OUCH,
 	applyToHealth,
 	armorDrAgainst,
 	breakingPoint,
 	buildUpTracks,
 	combineMultipliers,
 	criticalInjury,
+	DAMAGE_KINDS,
 	damageSaveDc,
 	damageTotal,
 	deathThreshold,
@@ -24,8 +23,10 @@ import {
 	parseDamage,
 	reduceDamage,
 	ruggedBonus,
+	sneakTaken,
 	standardDamageOutcome,
 	stressFromDamage,
+	TABLE_OF_OUCH,
 	thresholdSave,
 	thresholdsExceeded
 } from "../../module/rules/damage.js";
@@ -294,5 +295,16 @@ describe("ruggedBonus", () => {
 		expect(ruggedBonus("")).toBe(2);
 		expect(ruggedBonus("L")).toBe(4);
 		expect(ruggedBonus("V")).toBe(14);
+	});
+});
+
+describe("resisting sneak attack damage (sneakTaken, p174, p187, p190)", () => {
+	it("takes none while immune, half rounded up, then less a resistance", () => {
+		expect(sneakTaken(7, null)).toBe(7);
+		expect(sneakTaken(7, { sneakImmune: true })).toBe(0);
+		expect(sneakTaken(7, { sneakHalved: true })).toBe(4);
+		expect(sneakTaken(7, { sneakResistance: 6 })).toBe(1);
+		expect(sneakTaken(7, { sneakHalved: true, sneakResistance: 6 })).toBe(0);
+		expect(sneakTaken(0, {})).toBe(0);
 	});
 });

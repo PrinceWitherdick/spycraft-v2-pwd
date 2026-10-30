@@ -24,6 +24,7 @@ import {
 import { stackModifiers } from "../rules/modifiers.js";
 import { braceCost, needsMount } from "../rules/field-gear.js";
 import { timeOverrides } from "../rules/action-time.js";
+import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
@@ -222,7 +223,25 @@ function mayBegin(combatant, action) {
 		warn("spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
 		return false;
 	}
+	// An animal takes only some actions (p447).
+	if (!animalMay(combatant.actor, action)) {
+		warn("spycraft.npc.animalCantAct", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+		return false;
+	}
 	return true;
+}
+
+/**
+ * Whether a character may take a combat action as an animal (p447): anyone not an animal may.
+ * @param {Actor|null|undefined} actor
+ * @param {string} action A key of ACTIONS.
+ * @param {object} [options]
+ * @param {boolean} [options.firearm=false] The attack is made with a firearm (an augmented animal's).
+ * @returns {boolean}
+ */
+export function animalMay(actor, action, { firearm = false } = {}) {
+	if (!actor?.system?.animal) return true;
+	return animalAllows(action, { int: actor.system.attributes?.int?.value ?? 2, firearm });
 }
 
 /**

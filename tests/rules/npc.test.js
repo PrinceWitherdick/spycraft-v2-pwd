@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
+import { animalAllows, deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
 
 // p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
 const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
@@ -294,5 +294,19 @@ describe("a crowd (Table 2.7, p103–104)", () => {
 	it("isn't a crowd below 10, or as a special NPC", () => {
 		expect(deriveNpc({ ...GUARD, crowd: 9 }).crowdRow).toBeNull();
 		expect(deriveNpc({ ...GUARD, category: "special", crowd: 60 }).crowdRow).toBeNull();
+	});
+});
+
+describe("an animal's combat actions (p447)", () => {
+	it("allows the usual ones, a firearm's with one attached, and the cleverer ones at Int 5", () => {
+		expect(animalAllows("standardAttack")).toBe(true);
+		expect(animalAllows("grapple")).toBe(true);
+		expect(animalAllows("totalDefense")).toBe(false);
+		expect(animalAllows("feint")).toBe(false);
+		expect(animalAllows("autofire")).toBe(false);
+		expect(animalAllows("autofire", { firearm: true })).toBe(true);
+		expect(animalAllows("tire", { int: 4 })).toBe(false);
+		expect(animalAllows("tire", { int: 5 })).toBe(true);
+		expect(animalAllows("draw", { int: 6 })).toBe(true);
 	});
 });

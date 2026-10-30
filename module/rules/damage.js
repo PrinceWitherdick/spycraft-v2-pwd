@@ -166,6 +166,21 @@ export const BLAST_STRESS = "1d4";
 export const SNEAK_ATTACK_STRESS = 1;
 
 /**
+ * The sneak attack damage a character still takes after their own resistance to it (p174, p187, p190): none while an
+ * immunity holds (Armor Supremacy's, armored), half rounded up (Dirty Fighting Basics), then less a resistance
+ * (Vital Points Basics' 6).
+ * @param {number} sneak The hit's sneak attack damage.
+ * @param {{sneakImmune?: boolean, sneakHalved?: boolean, sneakResistance?: number}|null|undefined} effects The target's.
+ * @returns {number}
+ */
+export function sneakTaken(sneak, effects) {
+	const amount = Math.max(0, Math.trunc(Number(sneak)) || 0);
+	if (!amount || effects?.sneakImmune) return 0;
+	const halved = effects?.sneakHalved ? Math.ceil(amount / 2) : amount;
+	return Math.max(0, halved - Math.max(0, Number(effects?.sneakResistance) || 0));
+}
+
+/**
  * Multipliers add rather than multiply: each one past the first adds its
  * value less 1, so ×2 and ×5 make ×6 (p331).
  * @param {number[]} multipliers
