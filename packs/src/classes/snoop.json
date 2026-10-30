@@ -392,8 +392,14 @@
 					},
 					{
 						"id": "schmooze",
-						"kind": "note",
-						"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+						"kind": "action",
+						"key": "schmooze",
+						"text": "Add a new associate-grade contact to the Dossier (Schmooze)",
+						"label": "New contact",
+						"time": "free",
+						"contact": {
+							"grade": "associate"
+						},
 						"option": "schmooze"
 					},
 					{
@@ -435,8 +441,13 @@
 					},
 					{
 						"id": "subvert",
-						"kind": "note",
-						"text": "Subvert: in a brainwashing, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+						"kind": "action",
+						"key": "subvert",
+						"text": "Before Strategies are chosen in a brainwashing, make both sides choose a different one from last round",
+						"label": "Change Strategies",
+						"time": "free",
+						"conflictMove": "change",
+						"conflict": "brainwashing",
 						"option": "subvert"
 					},
 					{
@@ -496,9 +507,19 @@
 						"value": "@gained"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A temporary Tradecraft feat in the Intel Phase, for the mission."
+						"id": "pick",
+						"kind": "action",
+						"key": "temporaryFeat",
+						"text": "Pick a temporary Tradecraft feat, held until the mission ends",
+						"label": "Tradecraft feat",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@gained"
+						},
+						"temporaryFeat": {
+							"tree": "tradecraft"
+						}
 					}
 				]
 			},
@@ -567,7 +588,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

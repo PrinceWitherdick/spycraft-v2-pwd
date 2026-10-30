@@ -9,7 +9,7 @@ import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
 import { ATTRIBUTES, CALIBERS, GEAR_TYPES, ORIGIN_TYPES, SKILLS } from "../config.js";
-import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral } from "../rules/disposition.js";
+import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral, friendlyStartSteps, startingDisposition } from "../rules/disposition.js";
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
@@ -241,10 +241,25 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * @param {string} actorId An agent's id, or another NPC's: every NPC feels something toward each character (p459).
-	 * @returns {string} This NPC's disposition toward them; neutral until something shifts it (p459).
+	 * @returns {string} This NPC's disposition toward them; neutral until something shifts it (p459), or better toward
+	 *   an agent whose class abilities make NPCs in their field start friendlier (p33, p39, p44, p87).
 	 */
 	dispositionToward(actorId) {
-		return dispositionOrNeutral(this.dispositions.find((entry) => entry.actor === actorId)?.grade);
+		const entry = this.dispositions.find((other) => other.actor === actorId);
+		return entry ? dispositionOrNeutral(entry.grade) : this.startingDispositionToward(actorId);
+	}
+
+	/**
+	 * Where this NPC's disposition toward a character starts before anything shifts it (p459): Neutral, or better
+	 * for an agent's `friendlyStart` effects (Professional Recognition, Hacker Culture, Professional Courtesy).
+	 * @param {string} actorId
+	 * @returns {string}
+	 */
+	startingDispositionToward(actorId) {
+		const holder = globalThis.game?.actors?.get?.(actorId);
+		if (holder?.type !== "agent" || !this.skills) return DEFAULT_DISPOSITION;
+		const entries = holder.system.featEffects?.friendlyStart ?? [];
+		return entries.length ? startingDisposition(friendlyStartSteps(entries, { npcSkills: this.skills, holderSkills: holder.system.skills })) : DEFAULT_DISPOSITION;
 	}
 
 	/**

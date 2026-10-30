@@ -11,6 +11,7 @@ import { playerAgents } from "./action-dice.js";
 import { sceneEpoch } from "./check-results.js";
 import { askOrRun } from "../queries.js";
 import { actorToken, onClockTick } from "./scene.js";
+import { registerActionPart } from "./feat-rules.js";
 
 /**
  * The NPCs that come with gear and resource picks (module/rules/resource-picks.js, p283–285, p291): made from the
@@ -19,7 +20,13 @@ import { actorToken, onClockTick } from "./scene.js";
  *   critical injury (civilians, a translator, p283–285).
  * - "day": 24 hours on, or when the team's next combat starts (a doctor, p284).
  * - "mission": with the pick that sent it, as it goes back at the mission's end (a trained animal, a body double, a
- *   drone, a manhunt's detective, a skeleton crew).
+ *   drone, a manhunt's detective, a skeleton crew), or as the mission ends when a class ability sent it (Security
+ *   Detail's bodyguards, p79).
+ * - "nextScene": through the scene after the one it came in, then as that one ends (Faculty, Friends on the Force,
+ *   Pit Crew, p44, p48, p53).
+ *
+ * A class ability's helpers (the action rule's `callIn`) come from its class item, as many as the rule's `max`, as
+ * one NPC standing for them all.
  *
  * The flag `companion` on the actor says where it came from: {kind, resource, owner, lasts, leavesHurt, scene, until}.
  * A player's request goes to the active GC, who makes the actor.
@@ -45,7 +52,7 @@ const FOLDER = "Sent by Gear";
  * @property {string} [name]   A name of its own.
  * @property {number|null} [tier]
  * @property {number} [crowd]  How many people it stands for.
- * @property {"scene"|"day"|"mission"} lasts
+ * @property {"scene"|"nextScene"|"day"|"mission"} lasts
  * @property {boolean} [leavesHurt]
  * @property {object} [system] More for its data: skills, qualities, attributes, a trainer.
  * @property {string} [owner]  The UUID of the character it serves, beside whose token it's placed.
@@ -238,13 +245,59 @@ async function shaken(actor, event) {
 /** The statuses that mean a standard NPC failed its Damage save, or a special one fell (p331–334). */
 const DOWN_STATUSES = Object.freeze(["dead", "unconscious", "dying"]);
 
+/**
+ * The class item an ability's rule comes from: its ref is "ability:<class item id>:<key>/<rule>".
+ * @param {Actor} actor
+ * @param {{ref: string}} rule
+ * @returns {Item|null}
+ */
+function abilityClass(actor, rule) {
+	const [source, id] = String(rule.ref ?? "").split("/")[0].split(":");
+	const item = source === "ability" ? actor.items.get(id) : null;
+	return item?.type === "class" ? item : null;
+}
+
+/**
+ * Call in a class ability's helpers (Faculty, Friends on the Force, Pit Crew, Security Detail; p44, p48, p53, p79):
+ * the sample its `callIn` names, at its Tier, standing for `max` people, beside the caller.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {Item} cls
+ * @returns {Promise<Actor|null>}
+ */
+async function callIn(actor, rule, cls) {
+	const { npc, tier = null, lasts = "nextScene", leavesHurt = false } = rule.callIn;
+	const count = Math.max(1, Math.trunc(Number(rule.max)) || 1);
+	const made = await sendFor({ kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt });
+	await postNote(actor, t(made ? `spycraft.companions.calledIn.${lasts}` : "spycraft.companions.calledIn.failed", {
+		name: actor.name, count, npc: made?.name ?? npc, source: rule.name
+	}));
+	return made;
+}
+
 /** Called during init. */
 export function registerCompanions() {
 	CONFIG.queries[QUERY] = answerQuery;
-	// The scene's end sends the scene's companions away (p283–285).
+	// A class ability's helpers (the action rule's `callIn`).
+	registerActionPart({
+		field: "callIn",
+		posts: true,
+		prepare: (actor, rule) => abilityClass(actor, rule) ?? false,
+		run: (actor, rule, cls) => callIn(actor, rule, cls)
+	});
+	// The scene's end sends the scene's companions away (p283–285); those who stay into the next scene leave as it ends.
+	// A mission's end sends away those a class ability brought for it (Security Detail, p79).
 	const sceneEnded = (setting) => {
-		if (setting.key !== `${SYSTEM_ID}.${SETTINGS.sceneCount}` || !game.users.activeGM?.isSelf) return;
-		for (const actor of companions((flag) => flag.lasts === "scene")) withdraw(actor, "scene").catch((error) => console.error(error));
+		if (!game.users.activeGM?.isSelf) return;
+		if (setting.key === `${SYSTEM_ID}.${SETTINGS.missionCount}`) {
+			for (const actor of companions((flag) => flag.lasts === "mission" && flag.kind === "ability")) withdraw(actor, "mission").catch((error) => console.error(error));
+			return;
+		}
+		if (setting.key !== `${SYSTEM_ID}.${SETTINGS.sceneCount}`) return;
+		// The scene count only goes up by 1 (End Scene), so a scene they came in 2 or more back has ended after them.
+		const now = Number(sceneEpoch());
+		const leaving = (flag) => flag.lasts === "scene" || (flag.lasts === "nextScene" && Number(flag.scene) <= now - 2);
+		for (const actor of companions(leaving)) withdraw(actor, "scene").catch((error) => console.error(error));
 	};
 	// The scene count's first change creates its setting; later ones update it.
 	Hooks.on("createSetting", sceneEnded);

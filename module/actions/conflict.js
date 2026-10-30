@@ -29,8 +29,8 @@ import "./conflict/actions-closing.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {
-	MOVE_CONFLICTS,
 	allConflicts,
+	moveConflict,
 	canTwist,
 	conflictList,
 	controlsSide,

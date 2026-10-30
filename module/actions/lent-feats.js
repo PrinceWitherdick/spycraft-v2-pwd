@@ -1,13 +1,14 @@
-import { packDocumentByName } from "../apps/pack-entries.js";
+import { packDocumentByName, packEntries } from "../apps/pack-entries.js";
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
-import { ruleContactData } from "../rules/contacts.js";
-import { lendPlan, lendableFeats, lentInForce } from "../rules/lent-feats.js";
+import { contactsAdded, ruleContactCount, ruleContactData } from "../rules/contacts.js";
+import { lendPlan, lendableFeats, lentInForce, temporaryFeatChoices } from "../rules/lent-feats.js";
+import { parsePrerequisites } from "../rules/prerequisites.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
-import { chooseMany } from "./check.js";
+import { chooseMany, chooseOption } from "./check.js";
 import { refuse } from "./check-results.js";
 import { epochs, registerActionPart, runningCombats } from "./feat-rules.js";
 import { actorToken, actorsInPlay } from "./scene.js";
@@ -25,6 +26,10 @@ import { holdersOf, sideOf } from "./team-rules.js";
  * deletes it once that's over. Teammates are the players' agents (or, with none,
  * the agents on the holder's side of the scene); in a fight, the holder's side in
  * it. The GC settles anyone else.
+ *
+ * A class ability's temporary feat for the mission (SWAT, Smooth Operator, Art of War…, p31, p173) is a feat of
+ * the tree it names, picked from the feats compendium, held the same way, stamped for the mission, and cleared as
+ * a new one starts. Unlike a lent feat, its prerequisites must be met (p173).
  */
 
 /** The query a player's client sends the GC to lend feats to the team. */
@@ -46,13 +51,15 @@ const featEntry = (item) => ({ id: item.id, name: item.name, tree: item.system.t
  * @param {object} input
  * @param {object[]} input.feats   Feat data to copy (toObject()).
  * @param {Actor[]} input.borrowers
- * @param {"session"|"combat"} input.per
+ * @param {"session"|"combat"|"mission"} input.per
  * @param {string} input.until     The period's epoch.
  * @param {string} input.from      The lender's name.
  * @param {string} input.source    The ability's name.
+ * @param {boolean} [input.waived=true] Whether the copies waive their prerequisites: a lent feat does, a class
+ *   ability's temporary feat doesn't (p173).
  * @returns {Promise<string[]>} The names of those who gained at least one feat.
  */
-async function giveFeats({ feats, borrowers, per, until, from, source }) {
+async function giveFeats({ feats, borrowers, per, until, from, source, waived = true }) {
 	const now = { ...epochs(), [per]: until };
 	// Each borrower's feats are their own, so they're all given at once.
 	const given = await Promise.all([...new Set(borrowers)].map(async (borrower) => {
@@ -62,7 +69,7 @@ async function giveFeats({ feats, borrowers, per, until, from, source }) {
 		const data = feats.filter((feat) => plan.give.includes(feat.name)).map((feat) => {
 			const copy = foundry.utils.deepClone(feat);
 			delete copy._id;
-			copy.system = { ...copy.system, held: "temporary", waived: true };
+			copy.system = { ...copy.system, held: "temporary", ...(waived ? { waived: true } : {}) };
 			copy.flags = { ...copy.flags, [SYSTEM_ID]: { ...copy.flags?.[SYSTEM_ID], lent: { per, until, from, source } } };
 			return copy;
 		});
@@ -172,15 +179,64 @@ async function clearStaleFeats(ended = "") {
 	}));
 }
 
-/** The session last seen as a period ended: lent feats outlast a new mission or scene, only not a new session. */
-let seenSession = null;
+/** The session and mission last seen as a period ended: lent feats outlast a new scene, not a new session or mission. */
+let seen = null;
 
-/** As a period ends: clear lent feats only when it's the session that changed. */
+/** As a period ends: clear lent feats when the session or the mission changed (a mission's temporary feats, p31). */
 function onPeriodEnd() {
-	const { session } = epochs();
-	if (session === seenSession) return;
-	seenSession = session;
+	const { session, mission } = epochs();
+	const now = `${session}:${mission}`;
+	if (now === seen) return;
+	seen = now;
 	clearStaleFeats();
+}
+
+/**
+ * Choose a temporary feat of the rule's tree for the mission (p31, p173): one the agent meets the prerequisites for
+ * and doesn't hold yet, from the feats compendium and the world's own feats.
+ * @param {Actor} actor
+ * @param {object} rule The action rule, with `temporaryFeat: {tree}`.
+ * @returns {Promise<{uuid: string, name: string}|false>}
+ */
+async function prepareTemporaryFeat(actor, rule) {
+	if (actor.type !== "agent") return false;
+	const tree = rule.temporaryFeat.tree;
+	const world = game.items.filter((item) => item.type === "feat" && item.visible)
+		.map((item) => ({ uuid: item.uuid, name: item.name, system: item.system }));
+	const catalog = [...await packEntries("feats", ["system.tree", "system.prerequisites"], ["feat"]), ...world]
+		.filter((entry) => entry.system?.tree === tree)
+		.map((entry) => ({ ...entry, requirements: parsePrerequisites(entry.system?.prerequisites ?? "") }));
+	const now = epochs();
+	const running = runningCombats();
+	const held = actor.items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => item.name);
+	const choices = temporaryFeatChoices({ catalog, tree, facts: actor.system.prerequisiteFacts, held });
+	const treeName = t(`spycraft.featTrees.${tree}`);
+	if (!choices.length) return refuse("spycraft.lentFeats.temporary.none", { tree: treeName });
+	const picked = await chooseOption({
+		title: rule.label || rule.name,
+		label: t("spycraft.lentFeats.temporary.label", { tree: treeName }),
+		hint: foundry.utils.escapeHTML(t("spycraft.lentFeats.temporary.hint")),
+		options: choices.map((entry) => ({ value: entry.uuid, label: entry.unknown ? t("spycraft.lentFeats.temporary.check", { name: entry.name }) : entry.name })),
+		ok: t("spycraft.lentFeats.temporary.ok")
+	});
+	const entry = choices.find((choice) => choice.uuid === picked);
+	return entry ? { uuid: entry.uuid, name: entry.name } : false;
+}
+
+/**
+ * Give the agent the feat chosen, as a temporary feat stamped for the mission (p31). Its prerequisites aren't waived.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {{uuid: string}} state
+ * @returns {Promise<boolean>} Whether the agent gained it.
+ */
+async function takeTemporaryFeat(actor, rule, { uuid }) {
+	const source = await fromUuid(uuid);
+	if (!source) return false;
+	const feat = source.pack ? game.items.fromCompendium(source) : source.toObject();
+	const given = await giveFeats({ feats: [feat], borrowers: [actor], per: "mission", until: epochs().mission, from: actor.name, source: rule.name, waived: false });
+	if (given.length) await postNote(actor, t("spycraft.lentFeats.temporary.taken", { name: actor.name, feat: feat.name, source: rule.name }));
+	return given.length > 0;
 }
 
 /**
@@ -215,13 +271,16 @@ export function registerLentFeats() {
 		posts: true,
 		run: (actor, rule, state) => askOrRun(LEND_QUERY, onLendQuery, { holder: actor.uuid, ...state, source: rule.name })
 	});
-	// A Contacts feat's contact, or Connected's (p33, p203–207); one that isn't `repeat` comes once.
+	// A Contacts feat's contact, or Connected's, Networks' or Schmooze's (p32–33, p36, p44, p49, p203–207); one that
+	// isn't `repeat` comes as many times as its `max`, once if it has none.
 	registerActionPart({
 		field: "contact",
 		prepare: (actor, rule) => {
 			if (actor.type !== "agent") return false;
-			const held = actor.items.some((item) => item.type === "contact" && item.flags?.[SYSTEM_ID]?.grantedBy === rule.ref);
-			if (held && !rule.contact.repeat) return refuse("spycraft.lentFeats.contactHeld", { source: rule.name });
+			if (rule.contact.repeat) return true;
+			const added = contactsAdded(rule, actor.items.filter((item) => item.type === "contact").map((item) => ({ grantedBy: item.flags?.[SYSTEM_ID]?.grantedBy })));
+			const count = ruleContactCount(rule);
+			if (added >= count) return refuse(count > 1 ? "spycraft.lentFeats.contactsAll" : "spycraft.lentFeats.contactHeld", { source: rule.name });
 			return true;
 		},
 		run: (actor, rule) => addRuleContact(actor, rule)
@@ -233,8 +292,11 @@ export function registerLentFeats() {
 	Hooks.on("deleteCombat", (combat) => {
 		if (combat.getFlag(SYSTEM_ID, COMBAT_FLAG)) clearStaleFeats(combat.id);
 	});
+	// A class ability's temporary feat for the mission (p31).
+	registerActionPart({ field: "temporaryFeat", prepare: prepareTemporaryFeat, posts: true, run: takeTemporaryFeat });
 	Hooks.once("ready", () => {
-		seenSession = epochs().session;
+		const { session, mission } = epochs();
+		seen = `${session}:${mission}`;
 	});
 	Hooks.on(PERIOD_HOOK, onPeriodEnd);
 }

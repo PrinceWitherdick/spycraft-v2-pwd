@@ -130,6 +130,26 @@ export const otherRole = (role) => (role === "predator" ? "prey" : "predator");
 /** @param {string} side @returns {string} */
 export const otherSide = (side) => (side === "a" ? "b" : "a");
 
+/** The conflicts each feat move belongs to (module/actions/conflict/reading.js featMoveProblem). */
+export const MOVE_CONFLICTS = Object.freeze({
+	call: Object.freeze(["chase"]),
+	photoFinish: Object.freeze(["chase"]),
+	lock: Object.freeze(["hacking"]),
+	change: Object.freeze(["seduction"])
+});
+
+/** Other conflicts a move's rule may name as its `conflict`: a change in a manhunt, an interrogation or a brainwashing
+ * (The Game is Afoot, The Truth Will Set You Free, Subvert; p48, p50). */
+export const MOVE_ALSO = Object.freeze({ change: Object.freeze(["manhunt", "interrogation", "brainwashing"]) });
+
+/**
+ * The conflicts a move belongs to: the one its rule names, if the move may be made there, or its own.
+ * @param {string} move A key of MOVE_CONFLICTS.
+ * @param {string} [type] The rule's `conflict`.
+ * @returns {readonly string[]}
+ */
+export const moveConflict = (move, type = "") => (type && MOVE_ALSO[move]?.includes(type) ? [type] : MOVE_CONFLICTS[move] ?? []);
+
 /**
  * A side's role.
  * @param {{predator: string}} conflict

@@ -1657,7 +1657,16 @@
       "combat": "{names} hold {feats} as temporary feats until the fight ends ({source}).",
       "contactName": "Contact ({source})",
       "contactHeld": "{source}'s contact is already on the Dossier.",
-      "contactHours": "{name} spends {hours} hours tracking down an old acquaintance ({source})."
+      "contactHours": "{name} spends {hours} hours tracking down an old acquaintance ({source}).",
+      "contactsAll": "{source} has added all its contacts to the Dossier.",
+      "temporary": {
+        "label": "A {tree} feat",
+        "hint": "You hold it as a temporary feat until the mission ends. Only feats whose prerequisites you meet are listed.",
+        "check": "{name} (check its prerequisites)",
+        "ok": "Take it",
+        "none": "There's no {tree} feat you meet the prerequisites for and don't hold already.",
+        "taken": "{name} takes {feat} as a temporary feat until the mission ends ({source})."
+      }
     },
     "featRules": {
       "toggles": "Feats and abilities",
@@ -2030,7 +2039,16 @@
         "lowDieValue": "Your lowest boosting die counts as at least {value}",
         "boostOthers": "May boost a teammate's roll with your own die",
         "teamStandIn": "Your bonus may stand in for a team check with {value}",
-        "knowledgeTake10": "Takes 10 on the Knowledge check"
+        "knowledgeTake10": "Takes 10 on the Knowledge check",
+        "friendlyStart": "NPCs in your field start friendlier toward you",
+        "halveStrategyPenalty": "halves the Maneuver penalties of {value} chase Strategies",
+        "offersLead": "every Strategy offers the Lead Advantage",
+        "iceMan": "raises the system's Computer or Security Power Rating by 2 as a hacking Prey",
+        "synergyMax": "synergy bonuses up to +{value}",
+        "attackInitiative": "each attack adds {value} to your Initiative Count as the round ends",
+        "hitDodge": "a hit gives you a dodge bonus for 1 full round",
+        "missedInitiative": "an adjacent opponent who misses you changes their Initiative Count by {value}",
+        "meleeInUnarmedStance": "melee weapon attacks keep an unarmed stance"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -4994,7 +5012,7 @@
         "call": "{name} calls {other}'s Strategy: {strategy}.",
         "photoFinish": "Photo Finish: {name} lowers every participant's Acceleration and Turning by {by}, their own included.",
         "lock": "Ghost in the Machine: {other} must choose the same Strategy next round.",
-        "change": "Shortest Way to the Heart: {name} and {other} must each choose a different Strategy from last round."
+        "change": "{source}: {name} and {other} must each choose a different Strategy from last round."
       },
       "calledRight": "{name} called it: {other}'s next Maneuver check takes {penalty}.",
       "calledWrong": "{name} called {other}'s Strategy wrong.",
@@ -5025,7 +5043,8 @@
         "mount": "A mount can't be improved.",
         "owner": "You need to own {name} to improve it.",
         "done": "{name} improves {vehicle}: {list}. It takes {minutes} minutes."
-      }
+      },
+      "changeSource": "Shortest Way to the Heart"
     },
     "vehicleCrew": {
       "aboard": "{count} aboard",
@@ -8405,7 +8424,14 @@
         "pick": "{name} goes, with the pick that sent them.",
         "injured": "{name} takes a critical injury and leaves.",
         "morale": "{name} fails a Morale check and leaves.",
-        "down": "{name} goes down and leaves."
+        "down": "{name} goes down and leaves.",
+        "mission": "{name} leaves as the mission ends."
+      },
+      "calledIn": {
+        "nextScene": "{name} calls in {npc}, {count} of them, who help until the next scene ends ({source}). They leave together if one is hurt as the ability says.",
+        "mission": "{name} has {npc}, {count} of them, for the mission ({source}).",
+        "scene": "{name} calls in {npc}, {count} of them, until the scene ends ({source}).",
+        "failed": "{name} couldn't call in {npc} ({source}). Is a GC connected?"
       }
     },
     "support": {
@@ -10957,8 +10983,10 @@
         "taken": "{name} takes {item} (Caliber {caliber}) for the mission, from their origin.",
         "missing": "The compendium has no {name} to hand out.",
         "kinds": {
-          "melee": "melee weapon"
-        }
+          "melee": "melee weapon",
+          "armor": "armor"
+        },
+        "takenFrom": "{name} takes {item} (Caliber {caliber}) for the mission ({source})."
       },
       "pockets": {
         "targetNpc": "Target the NPC whose pockets you search."

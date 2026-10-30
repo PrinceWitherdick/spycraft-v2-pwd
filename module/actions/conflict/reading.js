@@ -10,6 +10,7 @@ import {
 	SIDES,
 	conflictTags,
 	infiltratedOrganization,
+	moveConflict,
 	organizationSecurity,
 	otherSide,
 	roleOf,
@@ -234,8 +235,7 @@ export function sideStrategies(conflict, side) {
 	return lockedOptions(open ? options.map((option) => ({ ...option, met: true })) : options, conflict.locks?.[side], conflict.previous?.[side]);
 }
 
-/** The conflict each feat move belongs to (featMove). */
-export const MOVE_CONFLICTS = Object.freeze({ call: "chase", photoFinish: "chase", lock: "hacking", change: "seduction" });
+export { moveConflict } from "../../rules/conflicts.js";
 
 /**
  * Why a side can't make a feat's move now, as a localization key, or "" when it can (p39, p70, p195): a call once
@@ -245,10 +245,11 @@ export const MOVE_CONFLICTS = Object.freeze({ call: "chase", photoFinish: "chase
  * @param {string} side
  * @param {string} move A key of MOVE_CONFLICTS.
  * @param {string} [strategy] The Strategy called.
+ * @param {string} [type] The conflict the move's rule names (moveConflict).
  * @returns {string}
  */
-export function featMoveProblem(conflict, side, move, strategy = "") {
-	if (conflict.status !== "active" || MOVE_CONFLICTS[move] !== conflict.type) return "spycraft.vehicleFeats.wrongConflict";
+export function featMoveProblem(conflict, side, move, strategy = "", type = "") {
+	if (conflict.status !== "active" || !moveConflict(move, type).includes(conflict.type)) return "spycraft.vehicleFeats.wrongConflict";
 	const other = otherSide(side);
 	switch (move) {
 		case "call":

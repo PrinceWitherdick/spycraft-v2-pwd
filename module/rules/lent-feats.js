@@ -10,10 +10,11 @@
  */
 
 import { markInForce } from "./feat-uses.js";
+import { checkPrerequisites } from "./prerequisites.js";
 
 /**
  * @typedef {object} LentStamp
- * @property {"session"|"combat"} per
+ * @property {"session"|"combat"|"mission"} per
  * @property {string} until  The period's epoch it was lent in.
  * @property {string} from   The lender's name.
  * @property {string} source The ability's name.
@@ -66,4 +67,30 @@ export function lendPlan(held, names, now, running = null) {
 		kept: wanted.filter((name) => inForce.has(String(name).toLowerCase())),
 		stale: (held ?? []).filter((feat) => feat.lent && !lentInForce(feat.lent, now, running)).map((feat) => feat.id)
 	};
+}
+
+/**
+ * The feats a class ability's temporary feat for the mission may be (SWAT, Smooth Operator, Art of War…, p31): those
+ * of its tree the agent doesn't hold, whose prerequisites aren't known to fail (p173). A temporary feat may meet
+ * another's prerequisites, so the facts count every feat held. One of each name, by name; `unknown` when some term
+ * can't be checked.
+ * @param {object} input
+ * @param {{uuid: string, name: string, system: {tree: string}, requirements: object[]}[]} input.catalog
+ * @param {string} input.tree
+ * @param {import("./prerequisites.js").PrerequisiteFacts} input.facts
+ * @param {string[]} input.held The names of the feats the agent holds now.
+ * @returns {{uuid: string, name: string, unknown: boolean}[]}
+ */
+export function temporaryFeatChoices({ catalog, tree, facts, held }) {
+	const taken = new Set((held ?? []).map((name) => String(name).toLowerCase()));
+	const choices = [];
+	for (const entry of catalog ?? []) {
+		const name = String(entry.name).toLowerCase();
+		if (entry.system?.tree !== tree || taken.has(name)) continue;
+		const check = checkPrerequisites(entry.requirements ?? [], facts);
+		if (!check.met) continue;
+		taken.add(name);
+		choices.push({ uuid: entry.uuid, name: entry.name, unknown: check.unknown.length > 0 });
+	}
+	return choices.sort((a, b) => a.name.localeCompare(b.name));
 }

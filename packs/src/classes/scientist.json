@@ -664,8 +664,28 @@
 					},
 					{
 						"id": "faculty",
+						"kind": "action",
+						"key": "faculty",
+						"text": "Call in academic assistants (Tier II, as many as your starting action dice) to help until the next scene ends",
+						"label": "Faculty",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"max": "@startingDice",
+						"callIn": {
+							"npc": "Academic",
+							"tier": 2,
+							"lasts": "nextScene",
+							"leavesHurt": true
+						},
+						"option": "faculty"
+					},
+					{
+						"id": "facultyNote",
 						"kind": "note",
-						"text": "Faculty (city): once a mission, academic assistants (Tier II) equal to your starting action dice, until the next scene ends.",
+						"text": "Faculty works only in a city. Each assistant has a suitable grade I kit when a check needs one.",
 						"option": "faculty"
 					},
 					{
@@ -695,14 +715,27 @@
 					},
 					{
 						"id": "professionalRecognition",
-						"kind": "note",
-						"text": "Professional Recognition: NPCs with 8+ ranks in the field and a matching focus start a grade friendlier.",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"skill": "science",
+								"ranks": 8,
+								"matchFocus": true
+							}
+						],
 						"option": "professionalRecognition"
 					},
 					{
 						"id": "schmooze",
-						"kind": "note",
-						"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+						"kind": "action",
+						"key": "schmooze",
+						"text": "Add a new associate-grade contact to the Dossier (Schmooze)",
+						"label": "New contact",
+						"time": "free",
+						"contact": {
+							"grade": "associate"
+						},
 						"option": "schmooze"
 					},
 					{

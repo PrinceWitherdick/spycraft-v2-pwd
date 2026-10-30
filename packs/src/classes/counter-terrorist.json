@@ -229,8 +229,20 @@
 					},
 					{
 						"id": "gear",
-						"kind": "note",
-						"text": "A free piece of armor in each Intel Phase, of a Caliber up to the stage."
+						"kind": "action",
+						"key": "armorUse",
+						"text": "Take a free piece of armor as mission gear, of a Caliber up to the stage",
+						"label": "Free armor",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"freePick": {
+							"pack": "armor",
+							"kind": "armor",
+							"maxCaliber": "@numeral"
+						}
 					}
 				]
 			},
@@ -262,9 +274,19 @@
 						"value": "@gained"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A temporary Covert feat in the Intel Phase, for the mission."
+						"id": "pick",
+						"kind": "action",
+						"key": "temporaryFeat",
+						"text": "Pick a temporary Covert feat, held until the mission ends",
+						"label": "Covert feat",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@gained"
+						},
+						"temporaryFeat": {
+							"tree": "covert"
+						}
 					}
 				]
 			},

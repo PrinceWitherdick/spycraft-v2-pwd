@@ -107,7 +107,11 @@ describe("checking an origin's rules", () => {
 		expect(ruleProblems(action({ freePick: { pack: "gear", name: "Medical assistance", caliber: 2 } }))).toEqual([]);
 		expect(ruleProblems(action({ freePick: { pack: "weapons", kind: "melee", maxCaliber: 2 } }))).toEqual([]);
 		expect(ruleProblems(action({ freePick: { pack: "gear", name: "Medical assistance" } }))).toContain("a named free pick needs its caliber");
-		expect(ruleProblems(action({ freePick: { pack: "armor", kind: "melee", maxCaliber: 2 } }))).toContain("unknown free pick pack armor");
+		expect(ruleProblems(action({ freePick: { pack: "vehicles", kind: "melee", maxCaliber: 2 } }))).toContain("unknown free pick pack vehicles");
+		// Armor Use's free armor, up to the stage's Caliber (p51, p71).
+		expect(ruleProblems(action({ freePick: { pack: "armor", kind: "armor", maxCaliber: "@numeral" } }))).toEqual([]);
+		expect(ruleProblems(action({ freePick: { pack: "armor", kind: "melee", maxCaliber: 2 } }))).toContain("armor comes from the armor pack, and only armor");
+		expect(ruleProblems(action({ freePick: { pack: "weapons", kind: "armor", maxCaliber: 2 } }))).toContain("armor comes from the armor pack, and only armor");
 		expect(ruleProblems(action({ freePick: { pack: "gear" } }))).toContain("a free pick names an item or a kind to choose from");
 	});
 

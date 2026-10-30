@@ -417,8 +417,18 @@
 					},
 					{
 						"id": "hackerCulture",
-						"kind": "note",
-						"text": "Hacker Culture: NPCs with 8+ Computers ranks and Science (Mathematics) start a grade friendlier.",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"skill": "computers",
+								"ranks": 8,
+								"focus": {
+									"skill": "science",
+									"focus": "Mathematics"
+								}
+							}
+						],
 						"option": "hackerCulture"
 					},
 					{

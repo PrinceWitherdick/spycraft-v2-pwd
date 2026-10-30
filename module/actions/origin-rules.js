@@ -82,7 +82,8 @@ function activateHint(message, html) {
 
 /**
  * The pack entries a free pick may be: the one it names at its Caliber, or the
- * entries of its kind up to its Caliber.
+ * entries of its kind up to its Caliber. The kind "armor" is any armor (Armor
+ * Use, p51, p71); the others are a weapon's attack kind.
  * @param {{pack: string, name?: string, caliber?: number, kind?: string, maxCaliber?: number}} pick
  * @returns {Promise<object[]>} Pack entries (packEntries), by name.
  */
@@ -92,7 +93,8 @@ async function freePickEntries(pick) {
 	const fits = (entry) => {
 		const caliber = Number(entry.system?.caliber) || 0;
 		if (pick.name) return entry.name.toLowerCase() === wanted && caliber === Number(pick.caliber);
-		return caliber >= 1 && caliber <= Number(pick.maxCaliber) && attackKind(entry.system?.category) === pick.kind;
+		if (caliber < 1 || caliber > Number(pick.maxCaliber)) return false;
+		return pick.kind === "armor" ? entry.type === "armor" : attackKind(entry.system?.category) === pick.kind;
 	};
 	return entries.filter(fits);
 }
@@ -123,18 +125,21 @@ async function chooseFreePick(pick, title) {
 
 /**
  * Give an agent the item a free pick chose, as mission gear that came from the
- * origin: it spends no pick and goes back when the mission ends (p20, p224).
+ * origin or a class ability: it spends no pick, the mission's Caliber doesn't
+ * hold it back, and it goes back when the mission ends (p20, p51, p71, p224).
  * @param {Actor} actor
  * @param {object} entry chooseFreePick's.
+ * @param {object} [rule] The action rule, for what it came from.
  * @returns {Promise<Item|null>}
  */
-async function takeFreePick(actor, entry) {
+async function takeFreePick(actor, entry, rule = null) {
 	const source = await fromUuid(entry.uuid);
 	if (!source) return null;
 	const data = game.items.fromCompendium(source);
 	data.system.pick = { ...(data.system.pick ?? {}), source: "origin" };
 	const [item] = await actor.createEmbeddedDocuments("Item", [data]);
-	if (item) await postNote(actor, t("spycraft.origins.pick.taken", { name: actor.name, item: item.name, caliber: caliberNumeral(item.system.caliber) }));
+	const words = { name: actor.name, item: item?.name, caliber: caliberNumeral(item?.system.caliber), source: rule?.name ?? "" };
+	if (item) await postNote(actor, t(rule && rule.source !== "origin" ? "spycraft.origins.pick.takenFrom" : "spycraft.origins.pick.taken", words));
 	return item ?? null;
 }
 
@@ -186,7 +191,7 @@ export function registerOriginRules() {
 		field: "freePick",
 		posts: true,
 		prepare: async (_actor, rule) => (await chooseFreePick(rule.freePick, rule.text)) ?? false,
-		run: (actor, _rule, picked) => takeFreePick(actor, picked)
+		run: (actor, rule, picked) => takeFreePick(actor, picked, rule)
 	});
 	// A hint from the GC that earns the GC no action dice.
 	registerActionPart({

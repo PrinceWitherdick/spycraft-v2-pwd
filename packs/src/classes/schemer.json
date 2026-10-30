@@ -208,9 +208,19 @@
 						"value": "@cell.uses"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A temporary Basic Skill feat in the Intel Phase, for the mission."
+						"id": "pick",
+						"kind": "action",
+						"key": "temporaryFeat",
+						"text": "Pick a temporary Basic Skill feat, held until the mission ends",
+						"label": "Basic Skill feat",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@cell.uses"
+						},
+						"temporaryFeat": {
+							"tree": "basicSkill"
+						}
 					}
 				]
 			},

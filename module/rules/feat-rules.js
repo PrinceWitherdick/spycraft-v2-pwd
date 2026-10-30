@@ -59,6 +59,8 @@ import { attackKind } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
 import { readyWeapon } from "./readiness.js";
 import { DISPOSITION_ORDER } from "./disposition.js";
+import { FEAT_TREES } from "../config.js";
+import { MOVE_ALSO } from "./conflicts.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -527,6 +529,10 @@ export const EFFECTS = Object.freeze({
 	// Feats, by name, the character and every teammate in the fight hold as temporary feats until it ends (Fire Team's
 	// Autofire Basics, and Autofire Mastery from Level 8, p73; module/actions/lent-feats.js).
 	combatFeats: { scope: "actor", merge: "set" },
+	// NPCs in the character's field start some grades friendlier toward them: entries of {skill, ranks, matchFocus?, focus?,
+	// steps?} (Professional Recognition, Hacker Culture, Professional Courtesy, p33, p39, p44, p87; module/rules/disposition.js
+	// friendlyStartSteps).
+	friendlyStart: { scope: "actor", merge: "set" },
 	// M44 (vehicles): vehicles, mounts and chases (module/actions/vehicle-feats.js, module/rules/vehicle-feats.js).
 	// In a chase, tight Maneuvering Room counts as close and close as open for the character's Crisis DC and top MPH
 	// bonus (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider, p194–195; module/actions/conflict.js).
@@ -980,6 +986,20 @@ function withoutSettled(rule) {
 }
 
 /**
+ * A rule's counts that may be formulas, worked out with its source's numbers and never below 0, each with what it
+ * counts when its object is there but it isn't:
+ * - `uses.max` (1); a pool is uses several feats draw on together, such as every Berserker feat's rages
+ *   (module/rules/feat-uses.js);
+ * - `input.max` (0);
+ * - `hint`: the bonus action dice a refused hint gives, which may grow with the ability (Intuition, p48);
+ * - `max`;
+ * - `freePick.maxCaliber`: a free pick's top Caliber, which may grow with the ability (Armor Use, p51, p71).
+ */
+const COUNT_FIELDS = Object.freeze({
+	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined
+});
+
+/**
  * The rules the sources bring, each with its source's name and a ref that
  * stays the same while the source does (for uses and the dialog's boxes),
  * its option chosen and its value worked out.
@@ -1001,17 +1021,14 @@ export function sourceRules(sources, context = {}) {
 			const entry = withPick(withoutSettled(rule), source.pick);
 			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
-			if (entry.uses) {
-				resolved.uses = {
-					per: entry.uses.per, max: Math.max(0, Number(resolveValue(entry.uses.max ?? 1, own)) || 0),
-					// Uses several feats draw on together, such as every Berserker feat's rages (module/rules/feat-uses.js).
-					...(entry.uses.pool ? { pool: entry.uses.pool } : {})
-				};
+			for (const [path, fallback] of Object.entries(COUNT_FIELDS)) {
+				const [head, tail] = path.split(".");
+				const holder = tail ? entry[head] : entry;
+				const raw = holder?.[tail ?? head] ?? (holder ? fallback : undefined);
+				if (raw === undefined) continue;
+				const count = Math.max(0, Number(resolveValue(raw, own)) || 0);
+				resolved[head] = tail ? { ...resolved[head], [tail]: count } : count;
 			}
-			if (entry.input) resolved.input = { ...entry.input, max: Math.max(0, Number(resolveValue(entry.input.max ?? 0, own)) || 0) };
-			// The bonus action dice a refused hint gives, which may grow with the ability (Intuition, p48).
-			if (entry.hint !== undefined) resolved.hint = Math.max(0, Number(resolveValue(entry.hint, own)) || 0);
-			if (entry.max !== undefined) resolved.max = Math.max(0, Number(resolveValue(entry.max, own)) || 0);
 			rules.push(resolved);
 		});
 	}
@@ -1281,13 +1298,17 @@ export function hitSaves(onHit, damage) {
 /*  Checking the data                           */
 /* -------------------------------------------- */
 
+/** How long a class ability's helpers stay (module/actions/companions.js). */
+const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
+
 /** The packs a free pick may come from (module/actions/origin-rules.js). */
-export const FREE_PICK_PACKS = Object.freeze(["gear", "weapons"]);
+export const FREE_PICK_PACKS = Object.freeze(["armor", "gear", "weapons"]);
 
 /**
  * What's wrong with an action's free pick: the item an origin hands out without
  * a Request check or a pick spent (p20). It names an entry by `name` and
- * `caliber`, or lets the player choose a weapon by `kind` up to `maxCaliber`.
+ * `caliber`, or lets the player choose a weapon by `kind` (or armor, kind
+ * "armor") up to `maxCaliber`.
  * @param {object} pick
  * @returns {string[]}
  */
@@ -1296,7 +1317,9 @@ function freePickProblems(pick) {
 	if (!FREE_PICK_PACKS.includes(pick.pack)) problems.push(`unknown free pick pack ${pick.pack}`);
 	if (!pick.name && !pick.kind) problems.push("a free pick names an item or a kind to choose from");
 	if (pick.name && !(Number(pick.caliber) >= 1)) problems.push("a named free pick needs its caliber");
-	if (pick.kind && !(Number(pick.maxCaliber) >= 1)) problems.push("a chosen free pick needs a maximum caliber");
+	// A formula, such as the stage (Armor Use, p51), is worked out as the rule is.
+	if (pick.kind && !(Number(pick.maxCaliber) >= 1) && !String(pick.maxCaliber ?? "").startsWith("@")) problems.push("a chosen free pick needs a maximum caliber");
+	if ((pick.kind === "armor") !== (pick.pack === "armor") && pick.kind) problems.push("armor comes from the armor pack, and only armor");
 	return problems;
 }
 
@@ -1347,6 +1370,15 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.dice != null && !(Number.isInteger(rule.dice) && rule.dice > 0)) problems.push("an action's dice are a whole number");
 			if (rule.kind === "action" && rule.hint != null && !["number", "string"].includes(typeof rule.hint)) problems.push("a hint gives a number of dice");
 			if (rule.kind === "action" && rule.freePick) problems.push(...freePickProblems(rule.freePick));
+			// A temporary feat of a tree for the mission (p31), helpers called in (p44, p48, p53, p79), and the conflict a
+			// move is made in (p48, p50).
+			if (rule.kind === "action" && rule.temporaryFeat && !FEAT_TREES.includes(rule.temporaryFeat.tree)) problems.push(`unknown feat tree ${rule.temporaryFeat.tree}`);
+			if (rule.kind === "action" && rule.callIn && (!rule.callIn.npc || !CALL_IN_LASTS.includes(rule.callIn.lasts ?? "nextScene"))) {
+				problems.push("helpers called in need an NPC and how long they stay");
+			}
+			if (rule.kind === "action" && rule.conflict && !(MOVE_ALSO[rule.conflictMove]?.includes(rule.conflict))) {
+				problems.push(`no move is made in ${rule.conflict}`);
+			}
 			// A boost to one of the character's items for a while: a computer or cover identity, for a scene or mission
 			// (module/rules/gear-feats.js BOOST_PERIODS).
 			if (rule.kind === "action" && rule.boostItem && (!["computer", "coverIdentity"].includes(rule.boostItem.kind)

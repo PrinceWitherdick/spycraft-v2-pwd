@@ -99,7 +99,7 @@ function rederiveDrivers() {
  * The running Dramatic Conflict a character is on a side of, and that side: one where they're the roller before one
  * where they're only a member, then the newest. It's the world's stored conflict, not a copy: copy it to change it.
  * @param {Actor|null|undefined} actor
- * @param {string|null} [type] Only conflicts of this type.
+ * @param {string|readonly string[]|null} [type] Only conflicts of this type, or of these.
  * @returns {{conflict: object, side: string}|null}
  */
 export function conflictSideOf(actor, type = null) {
@@ -107,7 +107,7 @@ export function conflictSideOf(actor, type = null) {
 	if (!uuid) return null;
 	let best = null;
 	for (const conflict of Object.values(safeSetting(SETTINGS.conflicts, {}) ?? {})) {
-		if (!beingPlayed(conflict) || (type && conflict.type !== type)) continue;
+		if (!beingPlayed(conflict) || (type && ![type].flat().includes(conflict.type))) continue;
 		for (const [side, entry] of Object.entries(conflict.sides ?? {})) {
 			const roller = entry?.roller === uuid;
 			if (!roller && !(entry?.actors ?? []).includes(uuid)) continue;
@@ -126,11 +126,12 @@ export function conflictSideOf(actor, type = null) {
  * @returns {Promise<{id: string, side: string, strategy: string}|false>}
  */
 async function prepareMove(actor, rule) {
-	const { MOVE_CONFLICTS, featMoveProblem, sideStrategies } = await import("./conflict.js");
-	const running = conflictSideOf(actor, MOVE_CONFLICTS[rule.conflictMove]);
+	const { featMoveProblem, moveConflict, sideStrategies } = await import("./conflict.js");
+	const type = rule.conflict ?? "";
+	const running = conflictSideOf(actor, moveConflict(rule.conflictMove, type));
 	if (!running) return refuse("spycraft.vehicleFeats.wrongConflict");
 	const found = { conflict: foundry.utils.deepClone(running.conflict), side: running.side };
-	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove);
+	const now = featMoveProblem(found.conflict, found.side, rule.conflictMove, "", type);
 	if (now) return refuse(now);
 	let strategy = "";
 	if (rule.conflictMove === "call") {
@@ -142,7 +143,7 @@ async function prepareMove(actor, rule) {
 		});
 		if (!strategy) return false;
 	}
-	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy);
+	const problem = featMoveProblem(found.conflict, found.side, rule.conflictMove, strategy, type);
 	if (problem) return refuse(problem);
 	return { id: found.conflict.id, side: found.side, strategy };
 }
@@ -225,7 +226,7 @@ export function registerVehicleFeats() {
 	registerAboardIndex();
 	registerActionPart({ field: "conflictMove", posts: true, prepare: prepareMove, run: async (_actor, rule, state) => {
 		const { conflictAction } = await import("./conflict.js");
-		await conflictAction("featMove", { ...state, move: rule.conflictMove, value: rule.value ?? 0 });
+		await conflictAction("featMove", { ...state, move: rule.conflictMove, value: rule.value ?? 0, type: rule.conflict ?? "", source: rule.name });
 	} });
 	registerActionPart({
 		field: "familiarize",

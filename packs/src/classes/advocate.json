@@ -323,8 +323,15 @@
 					},
 					{
 						"id": "contact",
-						"kind": "note",
-						"text": "Networks: a new associate-grade contact (add it on the Dossier).",
+						"kind": "action",
+						"key": "networks",
+						"text": "Add a new associate-grade contact to the Dossier, one for each time you picked it",
+						"label": "New contact",
+						"time": "free",
+						"contact": {
+							"grade": "associate"
+						},
+						"max": "@optionCount.contact",
 						"option": "contact"
 					}
 				],
@@ -1015,8 +1022,15 @@
 					},
 					{
 						"id": "professionalRecognition",
-						"kind": "note",
-						"text": "Professional Recognition: NPCs with 8+ ranks in the field and a matching focus start a grade friendlier.",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"skill": "profession",
+								"ranks": 8,
+								"matchFocus": true
+							}
+						],
 						"option": "professionalRecognition"
 					}
 				],

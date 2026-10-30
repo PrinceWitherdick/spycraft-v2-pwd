@@ -302,9 +302,27 @@
 				"description": "<p>From Level 6, the Intel Phase provides you with Tier II bodyguards, numbering your Charisma modifier + 2. They're Supportive toward you and Friendly toward your teammates. Unless told otherwise they keep within 30 ft. of you, rush to your defense at the first hint of danger and use any force needed to keep you safe.</p><p>Should you dismiss the detail, or should every member be killed or captured, a Request check brings in a replacement (DC 15, +10 for each replacement already summoned this mission). If it succeeds, an identical group arrives 2d6 hours later.</p>",
 				"rules": [
 					{
+						"id": "detail",
+						"kind": "action",
+						"key": "securityDetail",
+						"text": "Take your bodyguards for the mission (Tier II, your Charisma modifier + 2 of them)",
+						"label": "Security Detail",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"max": "@mod.cha + 2",
+						"callIn": {
+							"npc": "Bodyguard",
+							"tier": 2,
+							"lasts": "mission"
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Tier II bodyguards (Cha modifier + 2) each Intel Phase, Supportive, within 30 ft.; a Request check (DC 15, +10 each time) replaces them."
+						"text": "The bodyguards are Supportive toward you and Friendly toward your teammates, and keep within 30 ft. If you dismiss them, or all are killed or captured, a Request check (DC 15, +10 for each replacement this mission) brings an identical group 2d6 hours later."
 					}
 				]
 			},
@@ -367,7 +385,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

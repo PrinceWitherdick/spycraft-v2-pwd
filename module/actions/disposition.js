@@ -1,7 +1,6 @@
 import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import {
-	DEFAULT_DISPOSITION,
 	DISPOSITIONS,
 	automaticShiftAllowed,
 	cappedSteps,
@@ -178,7 +177,7 @@ export function dispositionFor(roller, npc, skill, check) {
 export async function addDispositionToward(npc, other) {
 	if (!npc?.isOwner || npc.type !== "npc" || !other || other.id === npc.id || !["npc", "agent"].includes(other.type)) return false;
 	if (npc.system.dispositions.some((entry) => entry.actor === other.id)) return false;
-	await npc.update({ "system.dispositions": [...npc.system._source.dispositions, { actor: other.id, grade: DEFAULT_DISPOSITION, start: "" }] });
+	await npc.update({ "system.dispositions": [...npc.system._source.dispositions, { actor: other.id, grade: npc.system.dispositionToward(other.id), start: "" }] });
 	return true;
 }
 

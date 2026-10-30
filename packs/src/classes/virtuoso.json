@@ -179,6 +179,32 @@
 						"id": "masteries",
 						"kind": "note",
 						"text": "Advanced Skill Mastery at Level 3, Grand at 5, False Start at 7 and Perfect at 9, all for Field of Expertise."
+					},
+					{
+						"id": "courtesy",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"skill": "@option",
+								"ranks": 8
+							}
+						],
+						"eachOption": true,
+						"minLevel": 4
+					},
+					{
+						"id": "courtesy2",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"skill": "@option",
+								"ranks": 10
+							}
+						],
+						"eachOption": true,
+						"minLevel": 8
 					}
 				],
 				"options": [
@@ -625,7 +651,7 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "NPCs with 8+ ranks in your key skill start a grade friendlier (2 with 10+ ranks at the second stage)."
+						"text": "NPCs with 8+ ranks in your Field of Expertise key skill start a grade friendlier (2 with 10+ ranks from Level 8); the system counts it from that ability."
 					}
 				]
 			},

@@ -1000,14 +1000,39 @@
 							},
 							{
 								"id": "friendsOnTheForce",
+								"kind": "action",
+								"key": "friendsOnTheForce",
+								"text": "Call in police officers (Tier II, as many as your starting action dice) to help until the next scene ends",
+								"label": "Friends on the Force",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": 1
+								},
+								"max": "@startingDice",
+								"callIn": {
+									"npc": "Police Officer",
+									"tier": 2,
+									"lasts": "nextScene",
+									"leavesHurt": true
+								},
+								"option": "friendsOnTheForce"
+							},
+							{
+								"id": "friendsOnTheForceNote",
 								"kind": "note",
-								"text": "Friends on the Force (city): once a mission, police officers (Tier II) equal to your starting action dice, until the next scene ends.",
+								"text": "Friends on the Force works only in a city. The officers also leave once one loses a wound or more than half their vitality.",
 								"option": "friendsOnTheForce"
 							},
 							{
 								"id": "theGameIsAfoot",
-								"kind": "note",
-								"text": "The Game is Afoot: in a manhunt, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+								"kind": "action",
+								"key": "theGameIsAfoot",
+								"text": "Before Strategies are chosen in a manhunt, make both sides choose a different one from last round",
+								"label": "Change Strategies",
+								"time": "free",
+								"conflictMove": "change",
+								"conflict": "manhunt",
 								"option": "theGameIsAfoot"
 							},
 							{
@@ -1066,8 +1091,13 @@
 							},
 							{
 								"id": "theTruthWillSetYouFree",
-								"kind": "note",
-								"text": "The Truth Will Set You Free: in an interrogation, make your opponent pick a different Strategy from last round (and pick a different one yourself).",
+								"kind": "action",
+								"key": "theTruthWillSetYouFree",
+								"text": "Before Strategies are chosen in an interrogation, make both sides choose a different one from last round",
+								"label": "Change Strategies",
+								"time": "free",
+								"conflictMove": "change",
+								"conflict": "interrogation",
 								"option": "theTruthWillSetYouFree"
 							},
 							{
@@ -1178,7 +1208,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 6,
 				"picks": []
 			},
 			"effects": [],

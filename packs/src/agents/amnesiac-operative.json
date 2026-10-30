@@ -996,8 +996,20 @@
 							},
 							{
 								"id": "gear",
-								"kind": "note",
-								"text": "A free piece of armor in each Intel Phase, of a Caliber up to the stage (any at the fifth)."
+								"kind": "action",
+								"key": "armorUse",
+								"text": "Take a free piece of armor as mission gear, of a Caliber up to the stage (any at the fifth stage)",
+								"label": "Free armor",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": 1
+								},
+								"freePick": {
+									"pack": "armor",
+									"kind": "armor",
+									"maxCaliber": "@numeral"
+								}
 							}
 						],
 						"grants": [],
@@ -1215,7 +1227,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 4,
+				"rulesVersion": 6,
 				"picks": [
 					{
 						"ability": "fight on",

@@ -106,15 +106,16 @@ Object.assign(HANDLERS, {
 	/**
 	 * A feat's or class ability's move in a conflict (module/actions/vehicle-feats.js): call the opponent's Strategy
 	 * (Driving Instincts, p195), lower every chase participant's ratings (Photo Finish, p195), hold a beaten opponent to
-	 * their Strategy (Ghost in the Machine, p39), or make both sides change theirs (Shortest Way to the Heart, p70).
+	 * their Strategy (Ghost in the Machine, p39), or make both sides change theirs (Shortest Way to the Heart, p70; The
+	 * Game is Afoot and The Truth Will Set You Free, p48; Subvert, p50).
 	 */
 	featMove: {
-		async run(conflict, { side, move, strategy = "", value = 0 }, user) {
+		async run(conflict, { side, move, strategy = "", value = 0, type = "", source = "" }, user) {
 			if (!SIDES.includes(side) || !controlsSide(conflict, side, user)) return { warning: "spycraft.conflict.notYourSide" };
-			const problem = featMoveProblem(conflict, side, move, strategy);
+			const problem = featMoveProblem(conflict, side, move, strategy, type);
 			if (problem) return { warning: problem };
 			const other = otherSide(side);
-			const words = { name: sideName(conflict, side), other: sideName(conflict, other) };
+			const words = { name: sideName(conflict, side), other: sideName(conflict, other), source: String(source || t("spycraft.vehicleFeats.changeSource")) };
 			if (move === "photoFinish") {
 				// Every participant of every pair, the mover's side included (p195).
 				const pairs = groupPairs(conflict);

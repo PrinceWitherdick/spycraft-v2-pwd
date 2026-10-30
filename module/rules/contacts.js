@@ -244,16 +244,33 @@ export function legacyContact(row = {}) {
 /**
  * The contacts a feat's or ability's action rule brings (`contact`: the Contacts
  * feats' associate, favored by the feat, p203–207; Connected's acquaintance with
- * a consultant, p33) that the agent has yet to add. A rule with `repeat` may add
+ * a consultant, p33; Networks' and Schmooze's associates, p32–33, p36, p44, p49)
+ * that the agent has yet to add. A rule brings `max` contacts, 1 if it doesn't
+ * say (Networks, once for each time it's picked). A rule with `repeat` may add
  * one each time it's used, so none is owed.
  * @param {object[]} rules From sourceRules.
  * @param {{grantedBy?: string}[]} contacts The agent's contacts, with the rule ref that added each.
  * @returns {object[]} The rules whose contact is missing.
  */
 export function contactsOwed(rules, contacts = []) {
-	const added = new Set(contacts.map((contact) => contact.grantedBy).filter(Boolean));
-	return (rules ?? []).filter((rule) => rule.kind === "action" && rule.contact && !rule.contact.repeat && !added.has(rule.ref));
+	return (rules ?? []).filter((rule) => rule.kind === "action" && rule.contact && !rule.contact.repeat
+		&& contactsAdded(rule, contacts) < ruleContactCount(rule));
 }
+
+/**
+ * How many contacts a rule brings, without `repeat`: its `max`, or 1.
+ * @param {{max?: number}} rule
+ * @returns {number}
+ */
+export const ruleContactCount = (rule) => (rule.max === undefined ? 1 : Math.max(0, Math.trunc(Number(rule.max)) || 0));
+
+/**
+ * How many of the agent's contacts a rule added.
+ * @param {{ref: string}} rule
+ * @param {{grantedBy?: string}[]} contacts
+ * @returns {number}
+ */
+export const contactsAdded = (rule, contacts) => (contacts ?? []).filter((contact) => contact.grantedBy === rule.ref).length;
 
 /**
  * A contact item's data from a rule's `contact` (p146, p203–207, p460): the grade it enters play at, what gave it,

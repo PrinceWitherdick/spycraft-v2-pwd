@@ -379,3 +379,51 @@ export function snitchKnowledge({ margin, competence, villain = false }) {
 	for (const [index, least] of KNOWLEDGE_MARGINS.entries()) if (margin >= least) earned = index + 1;
 	return Math.min(earned, Math.max(0, competence), villain ? 10 : NON_VILLAIN_KNOWLEDGE);
 }
+
+/**
+ * @typedef {object} FriendlyStart
+ * A class ability that makes NPCs in the holder's field start out friendlier (Professional Recognition p33, p44;
+ * Hacker Culture p39; Professional Courtesy p87): the `friendlyStart` effect's entries.
+ * @property {string} skill        The skill the NPC needs ranks in.
+ * @property {number} ranks        How many it needs at least.
+ * @property {boolean} [matchFocus] The NPC needs a focus in that skill that the holder has too.
+ * @property {{skill: string, focus: string}} [focus] A focus the NPC needs as well (Science (Mathematics)).
+ * @property {number} [steps=1]    Grades better.
+ */
+
+/**
+ * Whether two focus names are the same, case and spacing aside: focuses are typed in.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+const sameFocus = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+
+/**
+ * How many grades better an NPC's disposition toward a character starts, from the character's `friendlyStart`
+ * entries and the NPC's skills (p33, p39, p44, p87). Each entry the NPC meets counts.
+ * @param {FriendlyStart[]} entries
+ * @param {object} input
+ * @param {Record<string, {ranks: number, focuses?: Iterable<string>}>} input.npcSkills
+ * @param {Record<string, {focuses?: Iterable<string>}>} [input.holderSkills]
+ * @returns {number}
+ */
+export function friendlyStartSteps(entries, { npcSkills, holderSkills = {} }) {
+	const focusesOf = (skills, key) => [...(skills?.[key]?.focuses ?? [])];
+	let steps = 0;
+	for (const entry of entries ?? []) {
+		if (!entry?.skill || (npcSkills?.[entry.skill]?.ranks ?? 0) < (Number(entry.ranks) || 0)) continue;
+		const theirs = focusesOf(npcSkills, entry.skill);
+		if (entry.matchFocus && !theirs.some((focus) => focusesOf(holderSkills, entry.skill).some((mine) => sameFocus(mine, focus)))) continue;
+		if (entry.focus && !focusesOf(npcSkills, entry.focus.skill).some((focus) => sameFocus(focus, entry.focus.focus))) continue;
+		steps += Math.max(0, Math.trunc(Number(entry.steps ?? 1)) || 0);
+	}
+	return steps;
+}
+
+/**
+ * Where an NPC's disposition toward a character starts: Neutral, some grades better for friendlyStartSteps (p459).
+ * @param {number} steps
+ * @returns {string}
+ */
+export const startingDisposition = (steps) => undoShifts(DEFAULT_DISPOSITION, -Math.max(0, Math.trunc(steps) || 0));

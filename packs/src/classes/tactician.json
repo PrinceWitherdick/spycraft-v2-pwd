@@ -229,9 +229,19 @@
 						"value": "@gained"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A temporary Basic Combat feat in the Intel Phase, for the mission."
+						"id": "pick",
+						"kind": "action",
+						"key": "temporaryFeat",
+						"text": "Pick a temporary Basic Combat feat, held until the mission ends",
+						"label": "Basic Combat feat",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": "@gained"
+						},
+						"temporaryFeat": {
+							"tree": "basicCombat"
+						}
 					}
 				]
 			},

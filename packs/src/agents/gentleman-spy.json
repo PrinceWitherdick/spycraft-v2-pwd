@@ -1021,8 +1021,14 @@
 							},
 							{
 								"id": "schmooze",
-								"kind": "note",
-								"text": "Schmooze: a new associate-grade contact (add it on the Dossier).",
+								"kind": "action",
+								"key": "schmooze",
+								"text": "Add a new associate-grade contact to the Dossier (Schmooze)",
+								"label": "New contact",
+								"time": "free",
+								"contact": {
+									"grade": "associate"
+								},
 								"option": "schmooze"
 							},
 							{
@@ -1124,9 +1130,19 @@
 								"value": "@gained"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "A temporary Style feat in the Intel Phase, for the mission."
+								"id": "pick",
+								"kind": "action",
+								"key": "temporaryFeat",
+								"text": "Pick a temporary Style feat, held until the mission ends",
+								"label": "Style feat",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": "@gained"
+								},
+								"temporaryFeat": {
+									"tree": "style"
+								}
 							}
 						],
 						"grants": [],
@@ -1176,7 +1192,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 5,
+				"rulesVersion": 7,
 				"picks": []
 			},
 			"effects": [],
