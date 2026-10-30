@@ -23,13 +23,15 @@
 				]
 			},
 			{
-				"id": "circleNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "circleShift",
+				"kind": "reaction",
+				"trigger": "hit",
+				"attack": false,
+				"shift": "besideTarget",
 				"when": {
 					"trick": "circle"
 				},
-				"text": "Circle: on a hit, you may move to any empty square next to the target."
+				"text": "Circle: move into an empty square beside the opponent"
 			},
 			{
 				"id": "leap",
@@ -63,16 +65,19 @@
 				]
 			},
 			{
-				"id": "swayNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "swayDodge",
+				"kind": "effect",
+				"key": "hitDodge",
+				"value": {
+					"value": 1,
+					"against": "target"
+				},
 				"when": {
 					"trick": "sway"
-				},
-				"text": "Sway: on a hit, +1 dodge against the target's attacks for 1 full round."
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

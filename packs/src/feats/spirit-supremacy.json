@@ -27,9 +27,20 @@
 				"actions": []
 			},
 			{
-				"id": "handOfGodNote",
-				"kind": "note",
-				"text": "Hand of God: under Total Defense, once a round, an adjacent opponent who misses you takes that attack's damage."
+				"id": "handOfGodTurn",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "miss",
+				"attack": false,
+				"turnDamage": true,
+				"when": {
+					"status": "totalDefense"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "Hand of God: the adjacent attacker takes their own attack's damage"
 			},
 			{
 				"id": "shadowWalk",
@@ -51,7 +62,7 @@
 				"text": "Shadow Walk: before the Pummel, move up to your Speed, passing freely by and through opponents' squares."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

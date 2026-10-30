@@ -60,6 +60,7 @@ import { WEAPON_CATEGORIES } from "./weapons.js";
 import { readyWeapon } from "./readiness.js";
 import { DISPOSITION_ORDER } from "./disposition.js";
 import { FEAT_TREES } from "../config.js";
+import { SHIFT_KINDS } from "./stance-moves.js";
 import { MOVE_ALSO } from "./conflicts.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
@@ -79,7 +80,10 @@ export const GRAPPLE_NEEDS = Object.freeze(["selfPinned", "selfHeld", "opponentH
 export const TRICK_GROUPS = Object.freeze(["unarmed", "melee", "ranged", "grapple"]);
 
 /** What sets off a reaction, read from an attack card's outcome (reactionTriggered). */
-export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy", "threat", "critical"]);
+export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy", "threat", "critical", "attack"]);
+
+/** The maneuvers a reaction may make for free (Thrust Kick's Bull Rush, Weather the Storm's Tire; p187). */
+export const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple"]);
 
 /** How long an action's status or mark lasts. */
 export const DURATIONS = Object.freeze(["round", "rounds", "scene", "combat", "session"]);
@@ -401,6 +405,9 @@ export const EFFECTS = Object.freeze({
 	// The character may end a move in an opponent's square (Closed Stance, p186; Equilibrium Supremacy, p196). Read by
 	// module/actions/map-reading.js.
 	shareOpponentSquare: { scope: "actor", merge: "any" },
+	// The character goes prone where they'd be sprawled (Prone Stance, p190; module/rules/conditions.js
+	// CONDITION_SWAPS).
+	sprawlProne: { scope: "actor", merge: "any" },
 	// An ambush's edge lasts this many rounds past the surprise round for the character's side (Containment Basics,
 	// p174). Read by module/actions/ambush.js.
 	ambushRounds: { scope: "actor", merge: "max" },
@@ -490,6 +497,14 @@ export const EFFECTS = Object.freeze({
 	// attack penalty nor its Initiative (Both Guns Blazing, p86).
 	hitInitiative: { scope: "attack", merge: "sum" },
 	noFinalPenalty: { scope: "attack", merge: "any" },
+	// Stances and tricks (M62; module/actions/stance-moves.js). Each attack made raises the attacker's count by this
+	// much as the round ends (Furious Stance, p179); a hit gives the attacker a dodge bonus for 1 full round,
+	// {value, against: "target"|"all"} (Back Flip, Sway, p187, p189); an adjacent opponent's miss takes this off their
+	// count (Dueling Mastery's −2, p180); and a melee weapon's attack keeps an unarmed stance (Dueling Mastery).
+	attackInitiative: { scope: "attack", merge: "sum" },
+	hitDodge: { scope: "attack", merge: "last" },
+	missedInitiative: { scope: "actor", merge: "min" },
+	meleeInUnarmedStance: { scope: "actor", merge: "any" },
 	// The character keeps their Dex bonus to Defense while flat-footed, and is never flanked (Uncanny Dodge, p86).
 	keepDex: { scope: "actor", merge: "any" },
 	neverFlanked: { scope: "actor", merge: "any" },
@@ -986,6 +1001,14 @@ function withoutSettled(rule) {
 }
 
 /**
+ * The key of the stance a character is in, for rules' `stance` condition, or "" for none.
+ * @param {object[]} rules The character's rules (sourceRules).
+ * @param {string} [ref] The stance rule's ref the character holds (`system.stance`).
+ * @returns {string}
+ */
+export const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind === "stance" && rule.ref === ref)?.key ?? "" : "");
+
+/**
  * A rule's counts that may be formulas, worked out with its source's numbers and never below 0, each with what it
  * counts when its object is there but it isn't:
  * - `uses.max` (1); a pool is uses several feats draw on together, such as every Berserker feat's rages
@@ -993,10 +1016,11 @@ function withoutSettled(rule) {
  * - `input.max` (0);
  * - `hint`: the bonus action dice a refused hint gives, which may grow with the ability (Intuition, p48);
  * - `max`;
- * - `freePick.maxCaliber`: a free pick's top Caliber, which may grow with the ability (Armor Use, p51, p71).
+ * - `freePick.maxCaliber`: a free pick's top Caliber, which may grow with the ability (Armor Use, p51, p71);
+ * - `enterInitiative`: the Initiative Count a stance gives as it's entered (Power Stance's Strength score, p180).
  */
 const COUNT_FIELDS = Object.freeze({
-	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined
+	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined
 });
 
 /**
@@ -1273,6 +1297,8 @@ export function reactionTriggered(reaction, outcome, dc) {
 		case "missBy": return outcome.success === false && dc != null && dc - outcome.result >= (reaction.by ?? 5);
 		case "threat": return Boolean(outcome.threat) && outcome.success !== false;
 		case "critical": return Boolean(outcome.critical);
+		// Any attack once it's settled, hit or miss (Fend, Circling Stance, p180–181).
+		case "attack": return outcome.success === true || outcome.success === false;
 		default: return false;
 	}
 }
@@ -1360,6 +1386,11 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (!rule.text) problems.push(`${rule.kind} needs text`);
 			if (rule.kind === "trick" && rule.group && !TRICK_GROUPS.includes(rule.group)) problems.push(`unknown trick group ${rule.group}`);
 			if (rule.kind === "trick" && rule.needs && !GRAPPLE_NEEDS.includes(rule.needs)) problems.push(`unknown grapple need ${rule.needs}`);
+			// The attacks a stance keeps (p178, p185), and what ends it in place of the book's statuses (Prone Stance, p190).
+			if (rule.kind === "stance" && rule.attacks && !["melee", "unarmed"].includes(rule.attacks)) problems.push(`unknown stance attacks ${rule.attacks}`);
+			if (rule.kind === "stance" && rule.endsOn && !Array.isArray(rule.endsOn)) problems.push("a stance's endsOn is a list of statuses");
+			// What a stance does while held is a rule with a `stance` condition, such as the sprawlProne effect.
+			if (rule.kind === "stance" && rule.sprawlProne !== undefined) problems.push("sprawlProne is an effect with a stance condition");
 			if (rule.kind === "action" && rule.duration && !DURATIONS.includes(rule.duration)) problems.push(`unknown duration ${rule.duration}`);
 			// An automatic disposition shift is a grade or two either way (p459).
 			if (rule.kind === "action" && rule.shift != null && ![-2, -1, 1, 2].includes(rule.shift)) problems.push(`odd shift ${rule.shift}`);
@@ -1384,6 +1415,12 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.boostItem && (!["computer", "coverIdentity"].includes(rule.boostItem.kind)
 				|| !["scene", "mission"].includes(rule.boostItem.per))) problems.push("a boosted item needs a kind and a period");
 			if (rule.kind === "action" && rule.pockets != null && !(Number(rule.pockets?.bonus) > 0)) problems.push("pockets need a bonus");
+			// A dodge bonus for 1 full round, against everyone or the targeted opponent, and a change to the count with it
+			// (Dueling Basics, Mobile Defense, p177, p180; module/actions/stance-moves.js).
+			if (rule.kind === "action" && rule.dodge && (!(Number(rule.dodge.value) > 0) || !["all", "target"].includes(rule.dodge.against))) {
+				problems.push("a dodge needs a value and whom it's against");
+			}
+			if (rule.kind === "action" && rule.initiative != null && !Number.isInteger(rule.initiative)) problems.push("an action's initiative is a whole number");
 			if (["action", "stance"].includes(rule.kind) && !rule.label && rule.text?.length > LABEL_LENGTH) problems.push(`a long ${rule.kind} needs a label`);
 			if (rule.label?.length > LABEL_LENGTH) problems.push("a label should be a few words");
 			break;
@@ -1395,10 +1432,18 @@ export function ruleProblems(rule, { options = [] } = {}) {
 		case "onHit":
 			if (!rule.text) problems.push("an onHit needs text");
 			if (rule.save && !["fortitude", "reflex", "will"].includes(rule.save.key)) problems.push(`unknown save ${rule.save.key}`);
+			// A push of so many feet, or 1d4 subdual when it's blocked (p180); `pushOnce` pushes a target once a round
+			// (Hurricane Kick, p187).
+			if (rule.push != null && !(Number.isInteger(rule.push) && rule.push > 0 && rule.push % 5 === 0)) problems.push("a push is feet, in 5s");
 			break;
 		case "reaction":
 			if (!REACTION_TRIGGERS.includes(rule.trigger)) problems.push(`unknown trigger ${rule.trigger}`);
 			if (!rule.text) problems.push("a reaction needs text");
+			// What pressing it does in place of a final attack (module/actions/stance-moves.js): a shift, a free maneuver,
+			// or the attack's damage turned on the attacker (Hand of God, p190).
+			if (rule.shift && !SHIFT_KINDS.includes(rule.shift)) problems.push(`unknown shift ${rule.shift}`);
+			if (rule.maneuver && !REACTION_MANEUVERS.includes(rule.maneuver)) problems.push(`unknown maneuver ${rule.maneuver}`);
+			if ((rule.shift || rule.maneuver || rule.turnDamage) && rule.attack !== false) problems.push("a shift, maneuver or turned damage makes no attack");
 			break;
 	}
 	if (typeof rule.value === "string" && !/^[\d\s@a-zA-Z.+\-*/(),{}]+$/.test(rule.value)) problems.push(`odd formula ${rule.value}`);

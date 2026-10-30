@@ -17,7 +17,7 @@ import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
-import { abilitySource, derivedModifiers, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, derivedModifiers, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -445,7 +445,9 @@ export function deriveNpc(input) {
 	const derivedContext = {
 		armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [],
 		// What it drives, or null (Death Ride, p194).
-		driving: input.driving ?? null
+		driving: input.driving ?? null,
+		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
+		stance: stanceKeyOf(rules, input.stance)
 	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// What its rules do to it whatever the roll (the "actor" effects, module/rules/feat-rules.js).

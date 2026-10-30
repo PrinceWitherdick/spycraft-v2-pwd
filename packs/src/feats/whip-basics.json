@@ -37,7 +37,8 @@
 				"id": "intenseStance",
 				"kind": "stance",
 				"key": "intenseStance",
-				"text": "Intense Stance"
+				"text": "Intense Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "intenseAttack",
@@ -87,7 +88,7 @@
 				"text": "Entwine: held until they escape, you let go, or you move more than 10 ft. away; each round's end you may move them to an empty square next to them"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

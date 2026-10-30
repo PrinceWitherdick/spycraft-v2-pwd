@@ -103,7 +103,83 @@
 				"source": "Spycraft 2.0 Rulebook p186",
 				"tree": "unarmedCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "closed",
+						"kind": "stance",
+						"key": "closedStance",
+						"text": "Closed Stance",
+						"attacks": "unarmed"
+					},
+					{
+						"id": "closedSquare",
+						"kind": "effect",
+						"key": "shareOpponentSquare",
+						"value": true,
+						"when": {
+							"stance": "closedStance"
+						}
+					},
+					{
+						"id": "closedDamage",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": 2,
+						"when": {
+							"stance": "closedStance",
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"ask": true
+						},
+						"text": "Closed Stance: the target shares your square"
+					},
+					{
+						"id": "closedNote",
+						"kind": "note",
+						"when": {
+							"stance": "closedStance"
+						},
+						"text": "Closed Stance: you may end your move in an opponent's square. Sharing it, you count as adjacent, have DR 2/— against their attacks, and they can't take a bonus 5-ft. step."
+					},
+					{
+						"id": "doubleJab",
+						"kind": "trick",
+						"key": "doubleJab",
+						"text": "Double Jab",
+						"group": "unarmed",
+						"attacks": 2
+					},
+					{
+						"id": "doubleJabAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": -2,
+						"when": {
+							"trick": "doubleJab"
+						}
+					},
+					{
+						"id": "doubleJabDamage",
+						"kind": "effect",
+						"key": "damagePerDie",
+						"value": -2,
+						"when": {
+							"trick": "doubleJab"
+						}
+					},
+					{
+						"id": "doubleJabNote",
+						"kind": "note",
+						"scope": "attack",
+						"when": {
+							"trick": "doubleJab"
+						},
+						"text": "Double Jab takes a half action for both attacks."
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -127,7 +203,63 @@
 				"source": "Spycraft 2.0 Rulebook p187",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "knockOut",
+						"kind": "trick",
+						"key": "knockOut",
+						"text": "Knock Out",
+						"group": "unarmed"
+					},
+					{
+						"id": "knockOutHit",
+						"kind": "onHit",
+						"when": {
+							"trick": "knockOut"
+						},
+						"knockOut": true,
+						"text": "Knock Out: a standard character dealt more damage than their Con score falls unconscious for 1d4 minutes"
+					},
+					{
+						"id": "wallop",
+						"kind": "trick",
+						"key": "wallop",
+						"text": "Wallop",
+						"group": "unarmed"
+					},
+					{
+						"id": "wallopSave",
+						"kind": "onHit",
+						"when": {
+							"trick": "wallop"
+						},
+						"save": {
+							"key": "reflex",
+							"dc": "10 + @damage",
+							"condition": "drunk",
+							"rounds": "1d4"
+						},
+						"text": "Wallop: Reflex save or drunk for 1d4 rounds"
+					},
+					{
+						"id": "weather",
+						"kind": "reaction",
+						"side": "target",
+						"trigger": "attack",
+						"attack": false,
+						"maneuver": "tire",
+						"when": {
+							"status": "totalDefense"
+						},
+						"uses": {
+							"per": "round",
+							"max": 2
+						},
+						"text": "Weather the Storm: Tire the attacker as a free action"
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,
@@ -151,7 +283,64 @@
 				"source": "Spycraft 2.0 Rulebook p188",
 				"tree": "unarmedCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "kick",
+						"kind": "effect",
+						"key": "noKickFluid",
+						"value": true
+					},
+					{
+						"id": "shifting",
+						"kind": "stance",
+						"key": "shiftingStance",
+						"text": "Shifting Stance",
+						"attacks": "unarmed"
+					},
+					{
+						"id": "shiftingDodge",
+						"kind": "effect",
+						"key": "halveDodge",
+						"value": true,
+						"when": {
+							"stance": "shiftingStance",
+							"weapon": {
+								"kind": "unarmed"
+							}
+						}
+					},
+					{
+						"id": "shiftingShift",
+						"kind": "reaction",
+						"trigger": "threat",
+						"attack": false,
+						"shift": "farSide",
+						"when": {
+							"stance": "shiftingStance",
+							"weapon": {
+								"kind": "unarmed"
+							}
+						},
+						"text": "Shifting Stance: move to the opponent's far side"
+					},
+					{
+						"id": "sweep",
+						"kind": "trick",
+						"key": "sweep",
+						"text": "Sweep",
+						"group": "unarmed",
+						"actions": [
+							"trip"
+						]
+					},
+					{
+						"id": "sweepNote",
+						"kind": "note",
+						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 300,
@@ -175,7 +364,117 @@
 				"source": "Spycraft 2.0 Rulebook p188",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "backFlip",
+						"kind": "trick",
+						"key": "backFlip",
+						"text": "Back Flip",
+						"group": "unarmed",
+						"actions": [
+							"standardAttack",
+							"kick"
+						]
+					},
+					{
+						"id": "backFlipMiss",
+						"kind": "effect",
+						"key": "missFlatFooted",
+						"value": true,
+						"when": {
+							"trick": "backFlip"
+						}
+					},
+					{
+						"id": "backFlipDodge",
+						"kind": "effect",
+						"key": "hitDodge",
+						"value": {
+							"value": 1,
+							"against": "all"
+						},
+						"when": {
+							"trick": "backFlip"
+						}
+					},
+					{
+						"id": "backFlipShift",
+						"kind": "reaction",
+						"trigger": "hit",
+						"attack": false,
+						"shift": "step",
+						"when": {
+							"trick": "backFlip"
+						},
+						"text": "Back Flip: move 5 ft."
+					},
+					{
+						"id": "guillotineKick",
+						"kind": "trick",
+						"key": "guillotineKick",
+						"text": "Guillotine Kick",
+						"group": "unarmed",
+						"actions": [
+							"kick"
+						]
+					},
+					{
+						"id": "guillotineKickAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": -4,
+						"when": {
+							"trick": "guillotineKick"
+						}
+					},
+					{
+						"id": "guillotineKickThreat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"trick": "guillotineKick"
+						}
+					},
+					{
+						"id": "guillotineKickSave",
+						"kind": "onHit",
+						"when": {
+							"trick": "guillotineKick"
+						},
+						"save": {
+							"key": "fortitude",
+							"dc": "10 + @damage",
+							"condition": "reeling"
+						},
+						"text": "Guillotine Kick: Fortitude save or reeling"
+					},
+					{
+						"id": "powerKick",
+						"kind": "trick",
+						"key": "powerKick",
+						"text": "Power Kick",
+						"group": "unarmed",
+						"actions": [
+							"kick"
+						]
+					},
+					{
+						"id": "powerKickQualities",
+						"kind": "effect",
+						"key": "addQualities",
+						"value": [
+							"AP (2)",
+							"TKD"
+						],
+						"when": {
+							"trick": "powerKick"
+						}
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 400,

@@ -61,7 +61,9 @@ function sneakShare(roll, damage) {
  * @param {{uuid: string, name: string}|null} input.target
  * @param {number} input.criticalDice
  * @param {string} input.source The attack card's id.
- * @param {{formula: string, types: string[]}} [input.as] A follow-up's own formula and types, such as rock salt's stress.
+ * @param {{formula: string, types: string[], min?: number, turned?: boolean}} [input.as] A follow-up's own formula
+ *   and types, such as rock salt's stress, or a missed hit turned on its attacker (`turned`, Hand of God): plain
+ *   damage with none of the weapon's extras, nor the roller's own boosts to its dice.
  * @param {{total: boolean}|null} [input.cover] The hit lands on the target's cover first (p347).
  * @returns {Promise<ChatMessage|null>}
  */
@@ -69,7 +71,7 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 	const attack = state.attack;
 	// A Strafe target may carry damage of its own, worked out at its distance.
 	const damage = target?.damage ?? attack.damage;
-	const floor = as ? 0 : damage.min ?? 1;
+	const floor = as ? as.min ?? 0 : damage.min ?? 1;
 	const hits = rolls.map((roll) => {
 		const sneak = as ? 0 : sneakShare(roll, damage);
 		return { total: Math.max(floor, roll.total), boosted: false, ...(sneak ? { sneak } : {}) };
@@ -124,8 +126,30 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 			formula: as.formula, types: as.types, ap: null, criticalDice: 0, blast: false, area: null, qualities: [], keen: 0, sneak: false, muscle: false, drMultiplier: 1, warhead: false,
 			square: false
 		});
+		// Turned damage comes from no hit of the turner's: no saves on a hit, no touch, no boosts of their own.
+		if (as.turned) Object.assign(card, { onHit: [], touch: false, perDie: 1, injuryCost: 0, calledShot: false, subdualDcBonus: 0, saveDcBonus: 0, takedownDcBonus: 0 });
 	}
 	return postDamageCard(attacker, card, rolls);
+}
+
+/**
+ * Turn a missed attack's damage on the attacker (Hand of God, p190): rolled once, as plain damage of the weapon's
+ * types from the one who turned it, with none of the hit's extras: no sneak attack dice, qualities, AP or area.
+ * @param {ChatMessage} message The attack card.
+ * @param {object} state Its state.
+ * @param {Actor} by Who turns it.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function turnDamage(message, state, by) {
+	const damage = state.attack?.damage;
+	const formula = damage?.plainFormula ?? damage?.formula;
+	if (!formula) return null;
+	const attacker = fromUuidSync(state.actor ?? "");
+	const rolls = [await new Roll(formula).evaluate()];
+	return postHits({ ...state, actor: by.uuid }, {
+		formula, rolls, target: { uuid: state.actor, name: attacker?.name ?? "" }, criticalDice: 0, source: message.id,
+		as: { formula, types: damage.types, min: damage.min ?? 1, turned: true }
+	});
 }
 
 /**

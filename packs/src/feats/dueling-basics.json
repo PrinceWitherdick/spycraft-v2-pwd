@@ -18,26 +18,40 @@
 				"text": "+1 dodge against every attack for 1 full round",
 				"label": "+1 dodge",
 				"time": "free",
-				"mark": "duelGuard",
-				"duration": "round"
+				"dodge": {
+					"value": 1,
+					"against": "all"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1,
+					"pool": "duelGuard"
+				}
 			},
 			{
-				"id": "guardDefense",
-				"kind": "modifier",
-				"roll": "derived",
-				"target": "defense",
-				"value": 1,
-				"when": {
-					"mark": "duelGuard"
+				"id": "guardOne",
+				"kind": "action",
+				"key": "duelGuardOne",
+				"text": "+2 dodge against the targeted opponent for 1 full round",
+				"label": "+2 dodge vs. target",
+				"time": "free",
+				"dodge": {
+					"value": 2,
+					"against": "target"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1,
+					"pool": "duelGuard"
 				}
 			},
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "Instead of the +1 against everyone, pick an opponent during your count: +2 dodge against their attacks for 1 full round. Once a round, you may make a melee attack up to 5 ft. beyond your Reach; a miss leaves you flat-footed."
+				"text": "Once a round, you may make a melee attack up to 5 ft. beyond your Reach; a miss leaves you flat-footed."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

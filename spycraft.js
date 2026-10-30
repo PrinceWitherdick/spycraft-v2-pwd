@@ -25,6 +25,7 @@ import { registerPickItems } from "./module/actions/pick-items.js";
 import { registerGearFeats } from "./module/actions/gear-feats.js";
 import { registerGadgets } from "./module/actions/gadgets.js";
 import { registerCompanions } from "./module/actions/companions.js";
+import { registerStanceMoves } from "./module/actions/stance-moves.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
 import { registerCheckTags } from "./module/actions/check-tags.js";
 import { registerBodyOutcomes } from "./module/actions/body-outcomes.js";
@@ -370,6 +371,7 @@ Hooks.once("init", () => {
 	registerGearFeats();
 	registerGadgets();
 	registerCompanions();
+	registerStanceMoves();
 	// M34: Chapter 2's DC tables, hiding, inventions and money.
 	registerDcTables();
 	registerDetection();

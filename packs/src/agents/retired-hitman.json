@@ -1440,7 +1440,20 @@
 						"id": "prone",
 						"kind": "stance",
 						"key": "proneStance",
-						"text": "Prone Stance"
+						"text": "Prone Stance",
+						"attacks": "unarmed",
+						"endsOn": [
+							"helpless"
+						]
+					},
+					{
+						"id": "proneSprawl",
+						"kind": "effect",
+						"key": "sprawlProne",
+						"value": true,
+						"when": {
+							"stance": "proneStance"
+						}
 					},
 					{
 						"id": "proneGrapple",
@@ -1453,12 +1466,17 @@
 						}
 					},
 					{
-						"id": "proneNote",
-						"kind": "note",
+						"id": "proneAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": 2,
 						"when": {
-							"stance": "proneStance"
-						},
-						"text": "Prone Stance: no attack penalty for being prone; whatever would sprawl you leaves you prone instead, and going prone keeps the stance."
+							"stance": "proneStance",
+							"status": "prone",
+							"weapon": {
+								"melee": true
+							}
+						}
 					},
 					{
 						"id": "snap",
@@ -1478,7 +1496,7 @@
 						"summary": "Snap!: on a failed Fortitude save (DC 10 + half the damage), a limb of your choice breaks (a broken limb critical injury)."
 					}
 				],
-				"rulesVersion": 2,
+				"rulesVersion": 3,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

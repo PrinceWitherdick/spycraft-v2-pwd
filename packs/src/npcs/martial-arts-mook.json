@@ -119,7 +119,83 @@
 				"source": "Spycraft 2.0 Rulebook p186",
 				"tree": "unarmedCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "closed",
+						"kind": "stance",
+						"key": "closedStance",
+						"text": "Closed Stance",
+						"attacks": "unarmed"
+					},
+					{
+						"id": "closedSquare",
+						"kind": "effect",
+						"key": "shareOpponentSquare",
+						"value": true,
+						"when": {
+							"stance": "closedStance"
+						}
+					},
+					{
+						"id": "closedDamage",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": 2,
+						"when": {
+							"stance": "closedStance",
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"ask": true
+						},
+						"text": "Closed Stance: the target shares your square"
+					},
+					{
+						"id": "closedNote",
+						"kind": "note",
+						"when": {
+							"stance": "closedStance"
+						},
+						"text": "Closed Stance: you may end your move in an opponent's square. Sharing it, you count as adjacent, have DR 2/— against their attacks, and they can't take a bonus 5-ft. step."
+					},
+					{
+						"id": "doubleJab",
+						"kind": "trick",
+						"key": "doubleJab",
+						"text": "Double Jab",
+						"group": "unarmed",
+						"attacks": 2
+					},
+					{
+						"id": "doubleJabAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": -2,
+						"when": {
+							"trick": "doubleJab"
+						}
+					},
+					{
+						"id": "doubleJabDamage",
+						"kind": "effect",
+						"key": "damagePerDie",
+						"value": -2,
+						"when": {
+							"trick": "doubleJab"
+						}
+					},
+					{
+						"id": "doubleJabNote",
+						"kind": "note",
+						"scope": "attack",
+						"when": {
+							"trick": "doubleJab"
+						},
+						"text": "Double Jab takes a half action for both attacks."
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -143,7 +219,64 @@
 				"source": "Spycraft 2.0 Rulebook p188",
 				"tree": "unarmedCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "kick",
+						"kind": "effect",
+						"key": "noKickFluid",
+						"value": true
+					},
+					{
+						"id": "shifting",
+						"kind": "stance",
+						"key": "shiftingStance",
+						"text": "Shifting Stance",
+						"attacks": "unarmed"
+					},
+					{
+						"id": "shiftingDodge",
+						"kind": "effect",
+						"key": "halveDodge",
+						"value": true,
+						"when": {
+							"stance": "shiftingStance",
+							"weapon": {
+								"kind": "unarmed"
+							}
+						}
+					},
+					{
+						"id": "shiftingShift",
+						"kind": "reaction",
+						"trigger": "threat",
+						"attack": false,
+						"shift": "farSide",
+						"when": {
+							"stance": "shiftingStance",
+							"weapon": {
+								"kind": "unarmed"
+							}
+						},
+						"text": "Shifting Stance: move to the opponent's far side"
+					},
+					{
+						"id": "sweep",
+						"kind": "trick",
+						"key": "sweep",
+						"text": "Sweep",
+						"group": "unarmed",
+						"actions": [
+							"trip"
+						]
+					},
+					{
+						"id": "sweepNote",
+						"kind": "note",
+						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,

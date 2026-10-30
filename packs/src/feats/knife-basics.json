@@ -20,7 +20,8 @@
 				"id": "circlingStance",
 				"kind": "stance",
 				"key": "circlingStance",
-				"text": "Circling Stance"
+				"text": "Circling Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "circling",
@@ -37,12 +38,18 @@
 				"text": "Circling Stance: a square next to you is empty"
 			},
 			{
-				"id": "circlingNote",
-				"kind": "note",
+				"id": "circlingShift",
+				"kind": "reaction",
+				"trigger": "attack",
+				"attack": false,
+				"shift": "step",
 				"when": {
-					"stance": "circlingStance"
+					"stance": "circlingStance",
+					"weapon": {
+						"kind": "melee"
+					}
 				},
-				"text": "Circling Stance: after the attack you shift to an empty adjacent square of your choice."
+				"text": "Circling Stance: move into an empty square beside you"
 			},
 			{
 				"id": "betweenTheRibs",
@@ -65,7 +72,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -51,6 +51,7 @@ import {
 	ruleEffects,
 	sourceGrants,
 	sourceRules,
+	stanceKeyOf,
 	withRuleResistances
 } from "./feat-rules.js";
 import { deriveLoadout, withFavoredGear } from "./gear.js";
@@ -657,7 +658,9 @@ function deriveOnce(input, lapsed) {
 		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: activeFeats.map((feat) => feat.name),
 		armed: input.armed ?? [],
 		// What the agent drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
-		driving: input.driving ?? null
+		driving: input.driving ?? null,
+		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
+		stance: stanceKeyOf(rules, input.stance)
 	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
 	// What the rules do to the agent whatever the roll (the "actor" effects, module/rules/feat-rules.js).

@@ -169,6 +169,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: −4 with attack and skill checks for a round after failing
 	// the save against Cover Fire or moving through Suppressive Fire (p358, p363).
 	suppressed: { img: "icons/svg/cancel.svg", effects: { attack: -4, skill: -4 } },
+	// Not a condition the book names: hit by an unarmed attack from someone in Ready Stance, −2 with attack checks
+	// until the round ends (p187). The end of the round takes it off (module/documents/combat.js).
+	readyStanceHit: { img: "icons/svg/downgrade.svg", notCondition: true, endsWithRound: true, effects: { attack: -2 } },
 	// Not a condition the book names: a construct that fails its Damage saves as an item is broken, out of action
 	// until repaired with Mechanics, and destroyed at twice as many failures (p449, p226).
 	broken: { img: "icons/svg/clockwork.svg", implies: ["helpless"], effects: { noActions: true } },
@@ -570,8 +573,14 @@ export function gainCondition(statuses, id) {
  * with Must Complete the Mission, harm that would stun nauseates instead (p69).
  */
 export const CONDITION_SWAPS = Object.freeze({
-	stunNauseates: Object.freeze({ stunned: "nauseated" })
+	stunNauseates: Object.freeze({ stunned: "nauseated" }),
+	// Prone Stance: whatever would sprawl the character leaves them prone (p190). Read from the stance, not the feat
+	// effects (module/actions/conditions.js statusInPlaceOf).
+	sprawlProne: Object.freeze({ sprawled: "prone" })
 });
+
+/** The statuses that end with the round they were gained in (Ready Stance's −2, p187). */
+export const ROUND_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithRound));
 
 /** The statuses that end with the scene, quietly (a Cheap Shot's weakness, p357). */
 export const SCENE_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithScene));

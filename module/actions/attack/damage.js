@@ -116,17 +116,24 @@ export function damageFor(actor, {
 	// The sneak dice carry a flavor, so each hit's sneak share can be read off its roll for the target's resistance
 	// to it (p174, p187, p190; damage-roll.js sneakShare).
 	const sneakBonus = sneak ? sneak * (effects.sneakFlat ? 1 + sneakPerDie : sneakPerDie) : 0;
+	let plain = text;
 	if (text && sneak) {
 		text = effects.sneakFlat ? `${text} + ${sneakBonus}`
 			: `${text} + ${sneak}d6[sneak]${sneakPerDie ? ` + ${sneakBonus}` : ""}`;
 	}
-	// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
-	if (text && multiplier > 0 && multiplier < 1) text = `ceil((${text}) * ${multiplier})`;
-	// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
-	if (text && effects.blank) {
-		const fraction = blankFraction(feet > 0 ? feet : null);
-		text = fraction === 1 ? text : fraction ? `floor((${text}) * ${fraction})` : "0";
-	}
+	const scaled = (part) => {
+		if (!part) return part;
+		// A scale below 1 takes the whole damage down, rounded up; a hit still deals at least 1 (p331).
+		if (multiplier > 0 && multiplier < 1) part = `ceil((${part}) * ${multiplier})`;
+		// A blank hurts only up close: all in the same square, then half, a quarter, nothing (p322).
+		if (effects.blank) {
+			const fraction = blankFraction(feet > 0 ? feet : null);
+			part = fraction === 1 ? part : fraction ? `floor((${part}) * ${fraction})` : "0";
+		}
+		return part;
+	};
+	text = scaled(text);
+	plain = scaled(plain);
 	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);
 	const unnerving = unnervingStress(actor, kind);
 	return {
@@ -157,8 +164,8 @@ export function damageFor(actor, {
 		sneak: sneak > 0,
 		// A flamethrower's hit burns everyone in the target's square (p315).
 		...(weapon?.system.category === "flamethrower" ? { square: true } : {}),
-		// The flat part of the sneak damage, beside its flavored dice.
-		...(sneak > 0 ? { sneakBonus } : {}),
+		// The flat part of the sneak damage, beside its flavored dice, and the damage without any of it (Hand of God, p190).
+		...(sneak > 0 ? { sneakBonus, plainFormula: plain } : {}),
 		min: effects.blank ? 0 : spec.min,
 		strength,
 		muscle: strengthToDamage(kind, types) || kind === "unarmed",

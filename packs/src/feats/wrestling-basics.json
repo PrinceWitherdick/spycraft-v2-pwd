@@ -24,7 +24,8 @@
 				"id": "open",
 				"kind": "stance",
 				"key": "openStance",
-				"text": "Open Stance"
+				"text": "Open Stance",
+				"attacks": "unarmed"
 			},
 			{
 				"id": "openNote",
@@ -71,7 +72,7 @@
 				"text": "Brush: the target loses Initiative equal to the subdual damage"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

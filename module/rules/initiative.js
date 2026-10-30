@@ -133,7 +133,8 @@ export function electricalFluid(damage) {
  * @param {boolean} [input.slowAttack=false] The weapon is SLA.
  * @param {number} [input.massive=0]   The MAS cost, from massiveFluid (0 or less).
  * @param {number} [input.manual=0]    The MAC quality's value.
- * @param {{noKickFluid?: boolean, noFinalPenalty?: boolean, noMassiveFluid?: boolean}} [input.effects={}]
+ * @param {{noKickFluid?: boolean, noFinalPenalty?: boolean, noMassiveFluid?: boolean, attackInitiative?: number}} [input.effects={}]
+ *   attackInitiative: what each attack adds to the count (Furious Stance, p179).
  * @returns {{event: string, value: number}[]}
  */
 export function attackFluid({ action, trick = "none", twoHands = false, tactical = false, untrained = false, slowAttack = false, massive = 0, manual = 0, effects = {} }) {
@@ -148,6 +149,7 @@ export function attackFluid({ action, trick = "none", twoHands = false, tactical
 	if (slowAttack) entries.push(cost("slowAttack"));
 	if (massive && !effects.noMassiveFluid) entries.push({ event: "massive", value: massive });
 	if (manual) entries.push({ event: "manualAction", value: -Math.abs(manual) });
+	if (effects.attackInitiative > 0) entries.push({ event: "other", value: Math.trunc(effects.attackInitiative) });
 	return entries;
 }
 
@@ -255,22 +257,25 @@ export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom
 /**
  * What a combatant's record loses as their count comes round (p356, p361):
  * a Ready action left from last round ends, an Anticipate's bonus (1 full
- * round) runs out, and a Refresh taken last round pays out, unless an attack
+ * round) runs out, as do the dodge bonuses hits and feats gave for 1 full round
+ * (p187, p189), and a Refresh taken last round pays out, unless an attack
  * spoiled it first.
  * @param {object} record The combatant's data.
  * @param {boolean} record.counted Their count has come this round.
  * @param {number|null} record.readyRound
  * @param {object[]} record.anticipated
+ * @param {object[]} [record.dodges]
  * @param {number|null} record.refreshRound
  * @param {boolean} record.refreshSpoiled
  * @param {number} round The round under way.
  * @returns {{fields: object, refresh: {spoiled: boolean}|null}} The fields to set, by name, and the Refresh to pay out.
  */
-export function turnStartReset({ counted, readyRound, anticipated, refreshRound, refreshSpoiled }, round) {
+export function turnStartReset({ counted, readyRound, anticipated, dodges = [], refreshRound, refreshSpoiled }, round) {
 	const fields = {};
 	if (!counted) fields.counted = true;
 	if (readyRound !== null && readyRound < round) fields.readyRound = null;
 	if (anticipated.length) fields.anticipated = [];
+	if (dodges.length) fields.dodges = [];
 	const refresh = refreshRound !== null && refreshRound < round ? { spoiled: refreshSpoiled } : null;
 	if (refresh) Object.assign(fields, { refreshRound: null, refreshSpoiled: false });
 	return { fields, refresh };

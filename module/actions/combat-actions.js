@@ -853,6 +853,11 @@ async function watchCards(message, created) {
 	if (!state) return;
 	try {
 		if (state.attack) await syncAttack(message, state, created);
+		// A hit's dodge for 1 full round and an adjacent miss's cost to the count (p180, p187, p189).
+		if (state.attack) {
+			const { syncStanceCard } = await import("./stance-moves.js");
+			await syncStanceCard(message, state);
+		}
 		if (state.missFlatFooted && created !== undefined) await missFlatFooted(state);
 		if (state.jointAction) await syncJointAction(state);
 		if (state.anticipate?.combat) await syncAnticipate(state);

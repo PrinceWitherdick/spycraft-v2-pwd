@@ -26,7 +26,8 @@
 				"id": "forward",
 				"kind": "stance",
 				"key": "forwardStance",
-				"text": "Forward Stance"
+				"text": "Forward Stance",
+				"attacks": "unarmed"
 			},
 			{
 				"id": "forwardNote",
@@ -34,7 +35,7 @@
 				"when": {
 					"stance": "forwardStance"
 				},
-				"text": "Forward Stance: each hit raises your Initiative Count by 1; your only moves are Acrobatics/Jump checks and the bonus 5-ft. step."
+				"text": "Forward Stance: your only moves are Acrobatics/Jump checks and the bonus 5-ft. step."
 			},
 			{
 				"id": "roll",
@@ -64,9 +65,18 @@
 					"trick": "roll"
 				},
 				"text": "Roll: move 5 ft. first."
+			},
+			{
+				"id": "forwardInitiative",
+				"kind": "effect",
+				"key": "hitInitiative",
+				"value": 1,
+				"when": {
+					"stance": "forwardStance"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

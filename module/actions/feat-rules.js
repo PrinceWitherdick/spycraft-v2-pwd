@@ -423,6 +423,9 @@ export async function enterStance(actor, ref) {
 	await actor.update({ "system.stance": ref });
 	const { takeAction } = await import("./combat-actions.js");
 	await takeAction(actor, "half");
+	// What entering it gives at once, such as Power Stance's Strength on the count (p180).
+	const { stanceEntered } = await import("./stance-moves.js");
+	await stanceEntered(actor, stance);
 	await postNote(actor, t("spycraft.featRules.enteredStance", { name: actor.name, stance: stance.text }));
 }
 
@@ -461,15 +464,16 @@ export async function leaveStance(actor, { quiet = false } = {}) {
 }
 
 /**
- * Some statuses end a stance: flat-footed and helpless (p178). Runs on the
- * client of whoever added the status.
+ * Some statuses end a stance: helpless, prone and sprawled, or the stance's own
+ * `endsOn` (p178, p185, p190). Runs on the client of whoever added the status.
  * @param {ActiveEffect} effect
  * @param {string} userId
  */
 async function onStatusGained(effect, userId) {
 	const actor = effect.parent;
 	if (userId !== game.user.id || !(actor instanceof Actor) || !actor.system?.stance) return;
-	const ending = currentStance(actor)?.endsOn ?? ["flatFooted", "helpless"];
+	const { stanceEnds } = await import("../rules/stance-moves.js");
+	const ending = stanceEnds(currentStance(actor));
 	if ([...(effect.statuses ?? [])].some((id) => ending.includes(id))) await leaveStance(actor);
 }
 
@@ -661,7 +665,7 @@ const knockedOut = (target, damage) => target.system.damageKind === "standard" &
 /**
  * What a hit's onHit rules do to the target before its saves, in order. Each part runs for every rule it `applies` to,
  * or for the first alone when `once`.
- * @type {{applies: (rule: object) => boolean, once?: boolean, run: (target: Actor, entry: object, damage: number) => Promise<void>}[]}
+ * @type {{applies: (rule: object) => boolean, once?: boolean, run: (target: Actor, entry: object, damage: number, attacker: string) => Promise<void>}[]}
  */
 const HIT_PARTS = [
 	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
@@ -685,7 +689,9 @@ const HIT_PARTS = [
 		applies: (rule) => rule.initiativeLoss === "damage",
 		run: async (target, entry, damage) => (await import("./initiative.js"))
 			.setFluid(target, `brush.${foundry.utils.randomID()}`, [{ event: "other", value: -damage, label: entry.name, byOthers: true }])
-	}
+	},
+	// A push away from the attacker, or 1d4 subdual where it's blocked (p180, p185, p187, p190).
+	{ applies: (rule) => rule.push > 0, run: async (target, entry, damage, attacker) => (await import("./stance-moves.js")).pushFromHit(target, entry, attacker) }
 ];
 
 /**
@@ -695,11 +701,11 @@ const HIT_PARTS = [
  * @param {object[]} onHit The attack's onHit rules, as its card keeps them.
  * @param {number} damage What the hit dealt.
  */
-export async function forceHitSaves(target, onHit, damage) {
+export async function forceHitSaves(target, onHit, damage, attacker = "") {
 	if (!onHit?.length || !(damage > 0)) return;
 	for (const part of HIT_PARTS) {
 		const entries = onHit.filter(part.applies);
-		for (const entry of part.once ? entries.slice(0, 1) : entries) await part.run(target, entry, damage);
+		for (const entry of part.once ? entries.slice(0, 1) : entries) await part.run(target, entry, damage, attacker);
 	}
 	const { rollSave } = await import("./save.js");
 	for (const entry of hitSaves(onHit, damage)) {
@@ -784,9 +790,17 @@ function reactionControls(message, state) {
  * @param {object} rule
  */
 async function react(message, actor, rule) {
-	const { recordCheckChange } = await import("../chat/check-card.js");
-	await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
-	await spendRuleUses(actor, [rule]);
+	const { cardState, recordCheckChange } = await import("../chat/check-card.js");
+	const commit = async () => {
+		await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
+		await spendRuleUses(actor, [rule]);
+	};
+	// A shift, a free maneuver or the attack's damage turned back, paid for only once it can go ahead (M62).
+	if (rule.shift || rule.maneuver || rule.turnDamage) {
+		const { reactWith } = await import("./stance-moves.js");
+		return reactWith(message, cardState(message), actor, rule, commit);
+	}
+	await commit();
 	if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	const { rollAttack } = await import("./attack.js");
 	return rollAttack(actor, { preset: { action: "finalAttack", finalFrom: "feat" } });

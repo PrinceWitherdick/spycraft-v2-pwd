@@ -335,6 +335,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			armed: armedWith(items.filter((item) => item.type === "weapon")),
 			// The vehicle or mount it drives (module/actions/vehicle-feats.js).
 			driving: drivingOf(this.parent),
+			stance: this.stance,
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),

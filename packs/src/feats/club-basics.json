@@ -39,15 +39,20 @@
 				"id": "furiousStance",
 				"kind": "stance",
 				"key": "furiousStance",
-				"text": "Furious Stance"
+				"text": "Furious Stance",
+				"attacks": "melee"
 			},
 			{
-				"id": "furious",
-				"kind": "note",
+				"id": "furiousInitiative",
+				"kind": "effect",
+				"key": "attackInitiative",
+				"value": 1,
 				"when": {
-					"stance": "furiousStance"
-				},
-				"text": "Furious Stance: at the end of each round, raise your Initiative Count by the melee attacks you made that round."
+					"stance": "furiousStance",
+					"weapon": {
+						"kind": "melee"
+					}
+				}
 			},
 			{
 				"id": "outOfThePark",
@@ -95,7 +100,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -37,7 +37,8 @@
 				"kind": "stance",
 				"key": "strikingStance",
 				"text": "Striking Stance",
-				"speedMax": 5
+				"speedMax": 5,
+				"attacks": "melee"
 			},
 			{
 				"id": "striking",
@@ -55,16 +56,18 @@
 				"group": "melee"
 			},
 			{
-				"id": "fendNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "fendShift",
+				"kind": "reaction",
+				"trigger": "attack",
+				"attack": false,
+				"shift": "step",
 				"when": {
 					"trick": "fend"
 				},
-				"text": "Fend: after the attack, hit or miss, you may move 5 ft."
+				"text": "Fend: move 5 ft."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

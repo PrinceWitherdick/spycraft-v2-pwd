@@ -48,15 +48,9 @@
 				"kind": "stance",
 				"key": "powerStance",
 				"text": "Power Stance",
-				"speedMax": 10
-			},
-			{
-				"id": "power",
-				"kind": "note",
-				"when": {
-					"stance": "powerStance"
-				},
-				"text": "Power Stance: your Initiative Count rises by your Strength score."
+				"speedMax": 10,
+				"attacks": "melee",
+				"enterInitiative": "@score.str"
 			},
 			{
 				"id": "hack",
@@ -107,7 +101,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

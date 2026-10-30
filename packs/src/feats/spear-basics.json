@@ -29,7 +29,8 @@
 				"id": "grippingStance",
 				"kind": "stance",
 				"key": "grippingStance",
-				"text": "Gripping Stance"
+				"text": "Gripping Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "gripping",
@@ -95,7 +96,7 @@
 				"text": "Spear Charge: first move up to your Speed, 10 ft. of it toward the target."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

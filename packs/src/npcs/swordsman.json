@@ -181,7 +181,60 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "meleeCombat",
 				"prerequisites": "Proficiency (Edged)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "sweep",
+						"kind": "reaction",
+						"trigger": "hit",
+						"attack": false,
+						"shift": "farSide",
+						"when": {
+							"weapon": {
+								"sub": "SW",
+								"hands": 1,
+								"noQuality": "FIN"
+							}
+						},
+						"text": "Sword Basics: move to the opponent's far side"
+					},
+					{
+						"id": "unbeatableStance",
+						"kind": "stance",
+						"key": "unbeatableStance",
+						"text": "Unbeatable Stance",
+						"attacks": "melee"
+					},
+					{
+						"id": "unbeatable",
+						"kind": "modifier",
+						"roll": "attack",
+						"type": "morale",
+						"value": 1,
+						"when": {
+							"stance": "unbeatableStance",
+							"ask": true
+						},
+						"text": "Unbeatable Stance: your melee weapons have damaged this opponent this combat"
+					},
+					{
+						"id": "impale",
+						"kind": "trick",
+						"key": "impale",
+						"text": "Impale",
+						"group": "melee"
+					},
+					{
+						"id": "impaleDamage",
+						"kind": "effect",
+						"key": "damagePerMargin",
+						"value": 2,
+						"when": {
+							"trick": "impale"
+						}
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 400,

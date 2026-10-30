@@ -95,14 +95,14 @@ describe("feats", () => {
 });
 
 describe("feat stances, tricks, hits, reactions and actions", () => {
-	it("enters a feat's stance, and flat-footed drops it (Boxing Basics, p178, p186)", async () => {
+	it("enters a feat's stance, and sprawled drops it (Boxing Basics, p178, p185–186)", async () => {
 		const agent = await makeAgent();
 		await giveFeats(agent, ["Boxing Basics"]);
 		const stance = await waitFor(() => agent.system.rules.find((rule) => rule.kind === "stance"), { message: "the stance rule" });
 		await enterStance(agent, stance.ref);
 		await waitFor(() => agent.system.stance === stance.ref, { message: "the stance taken" });
 		expect(rollerContext(agent).stance).toBe("closedStance");
-		await addStatus(agent, "flatFooted");
+		await addStatus(agent, "sprawled");
 		await waitFor(() => agent.system.stance === "", { message: "the stance dropped" });
 	});
 

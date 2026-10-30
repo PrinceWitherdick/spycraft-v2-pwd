@@ -4,6 +4,7 @@ import { stackModifiers } from "../../rules/modifiers.js";
 import { conditionModifiers } from "../../rules/conditions.js";
 import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
+import { roundDodge } from "../stance-moves.js";
 import { rollRules, rollerContext } from "../feat-rules.js";
 import { driverOf } from "../vehicle-qualities.js";
 import { movementOf } from "../../rules/vehicles.js";
@@ -51,7 +52,8 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	const theirs = target.system.conditionEffects ?? null;
 	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
 	const exposed = !theirs?.vulnerable && Boolean(effectsToward(target, attacker)?.vulnerable);
-	const extraDodge = theirs?.vulnerable || exposed ? 0 : anticipatedBy(target, attacker).dodge;
+	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
+	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, roundDodge(target, attacker));
 	return defenseAgainst(target, {
 		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
 		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft)

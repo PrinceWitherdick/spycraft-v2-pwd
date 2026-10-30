@@ -36,10 +36,21 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "A readied shotgun works as a heavy club in melee. Each shotgun hit pushes the opponent 5 ft. back, or deals 1d4 subdual if the square is blocked."
+				"text": "A readied shotgun works as a heavy club in melee."
+			},
+			{
+				"id": "push",
+				"kind": "onHit",
+				"when": {
+					"weapon": {
+						"proficiency": "shotgun"
+					}
+				},
+				"push": 5,
+				"text": "This… is my Boom Stick!: the hit pushes the opponent 5 ft. away (1d4 subdual if blocked)"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

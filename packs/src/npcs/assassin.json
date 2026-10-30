@@ -157,7 +157,53 @@
 				"source": "Spycraft 2.0 Rulebook p180",
 				"tree": "meleeCombat",
 				"prerequisites": "Proficiency (Blunt)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 2,
+						"when": {
+							"action": "grapple",
+							"ask": true
+						},
+						"text": "You hold a readied garrote"
+					},
+					{
+						"id": "stalkingStance",
+						"kind": "stance",
+						"key": "stalkingStance",
+						"text": "Stalking Stance",
+						"speedMax": 20,
+						"attacks": "melee"
+					},
+					{
+						"id": "stalking",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 3,
+						"when": {
+							"stance": "stalkingStance",
+							"skill": "sneak",
+							"combat": true
+						}
+					},
+					{
+						"id": "noose",
+						"kind": "trick",
+						"key": "tightenTheNoose",
+						"text": "Tighten the Noose",
+						"group": "grapple"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "With a garrote, an opponent you hold is mute. Tighten the Noose: a threat or critical against an opponent you hold starts them on Fortitude saves as if they'd held their breath for twice their Con score in rounds, until released, free or dead."
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 300,
@@ -181,7 +227,70 @@
 				"source": "Spycraft 2.0 Rulebook p181",
 				"tree": "meleeCombat",
 				"prerequisites": "Proficiency (Edged)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "draw",
+						"kind": "note",
+						"text": "You draw knives as a free action, and every knife you carry is readied."
+					},
+					{
+						"id": "circlingStance",
+						"kind": "stance",
+						"key": "circlingStance",
+						"text": "Circling Stance",
+						"attacks": "melee"
+					},
+					{
+						"id": "circling",
+						"kind": "effect",
+						"key": "halveDodge",
+						"value": true,
+						"when": {
+							"stance": "circlingStance",
+							"weapon": {
+								"melee": true
+							},
+							"ask": true
+						},
+						"text": "Circling Stance: a square next to you is empty"
+					},
+					{
+						"id": "circlingShift",
+						"kind": "reaction",
+						"trigger": "attack",
+						"attack": false,
+						"shift": "step",
+						"when": {
+							"stance": "circlingStance",
+							"weapon": {
+								"kind": "melee"
+							}
+						},
+						"text": "Circling Stance: move into an empty square beside you"
+					},
+					{
+						"id": "betweenTheRibs",
+						"kind": "trick",
+						"key": "betweenTheRibs",
+						"text": "Between the Ribs",
+						"group": "melee",
+						"time": "full"
+					},
+					{
+						"id": "betweenTheRibsSneak",
+						"kind": "effect",
+						"key": "sneakDice",
+						"value": 1,
+						"when": {
+							"trick": "betweenTheRibs",
+							"weapon": {
+								"sub": "KN"
+							}
+						}
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 400,

@@ -439,6 +439,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			armed: armedWith(ofType("weapon")),
 			// The vehicle or mount the agent drives (module/actions/vehicle-feats.js).
 			driving: drivingOf(this.parent),
+			stance: this.stance,
 			actionDiceHeld: this.actionDice.value,
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).

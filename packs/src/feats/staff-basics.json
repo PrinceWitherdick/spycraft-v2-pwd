@@ -26,7 +26,8 @@
 				"id": "whirlingStance",
 				"kind": "stance",
 				"key": "whirlingStance",
-				"text": "Whirling Stance"
+				"text": "Whirling Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "whirling",
@@ -56,7 +57,7 @@
 				"text": "Thread the Needle: held until they escape, you let go, or you move more than 5 ft. away"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -32,13 +32,27 @@
 				}
 			},
 			{
-				"id": "backFlipNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "backFlipDodge",
+				"kind": "effect",
+				"key": "hitDodge",
+				"value": {
+					"value": 1,
+					"against": "all"
+				},
+				"when": {
+					"trick": "backFlip"
+				}
+			},
+			{
+				"id": "backFlipShift",
+				"kind": "reaction",
+				"trigger": "hit",
+				"attack": false,
+				"shift": "step",
 				"when": {
 					"trick": "backFlip"
 				},
-				"text": "Back Flip: on a hit, you may shift 5 ft. and gain +1 dodge for 1 full round."
+				"text": "Back Flip: move 5 ft."
 			},
 			{
 				"id": "guillotineKick",
@@ -105,7 +119,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

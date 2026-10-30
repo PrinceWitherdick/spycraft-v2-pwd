@@ -96,6 +96,14 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 				opponent: new fields.StringField({ required: true, blank: false }),
 				dodge: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
 				threatCut: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+			})),
+			// Dodge bonuses for 1 full round, until its count comes round again: a Back Flip's or a Sway's after a hit, Dueling
+			// Basics' against a chosen opponent, Mobile Defense's (p177, p180, p187, p189; module/rules/stance-moves.js). An
+			// empty opponent counts against every attack.
+			dodges: new fields.ArrayField(new fields.SchemaField({
+				source: new fields.StringField({ required: true, blank: false }),
+				opponent: new fields.StringField({ required: true, blank: true, initial: "" }),
+				dodge: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
 			}))
 		};
 	}

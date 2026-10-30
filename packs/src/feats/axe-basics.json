@@ -52,7 +52,8 @@
 				"id": "menacingStance",
 				"kind": "stance",
 				"key": "menacingStance",
-				"text": "Menacing Stance"
+				"text": "Menacing Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "menacing",
@@ -118,7 +119,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

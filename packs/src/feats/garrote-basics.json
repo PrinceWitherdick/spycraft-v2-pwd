@@ -28,7 +28,8 @@
 				"kind": "stance",
 				"key": "stalkingStance",
 				"text": "Stalking Stance",
-				"speedMax": 20
+				"speedMax": 20,
+				"attacks": "melee"
 			},
 			{
 				"id": "stalking",
@@ -54,7 +55,7 @@
 				"text": "With a garrote, an opponent you hold is mute. Tighten the Noose: a threat or critical against an opponent you hold starts them on Fortitude saves as if they'd held their breath for twice their Con score in rounds, until released, free or dead."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

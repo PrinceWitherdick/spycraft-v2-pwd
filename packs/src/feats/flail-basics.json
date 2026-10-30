@@ -39,7 +39,8 @@
 				"id": "punishingStance",
 				"kind": "stance",
 				"key": "punishingStance",
-				"text": "Punishing Stance"
+				"text": "Punishing Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "punishing",
@@ -78,7 +79,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

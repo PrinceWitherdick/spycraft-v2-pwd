@@ -114,13 +114,13 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 }
 
 /**
- * The status an actor suffers in place of one, by its feats: nauseated for stunned with Must Complete the Mission
- * (p69). addStatuses swaps every status it gives, whatever brings it.
+ * The status an actor suffers in place of one, by its feats' effects: nauseated for stunned with Must Complete the
+ * Mission (p69), prone for sprawled in Prone Stance (p190). addStatuses swaps every status it gives, whatever brings it.
  * @param {Actor} actor
  * @param {string} id
  * @returns {string}
  */
-export const statusInPlaceOf = (actor, id) => swappedCondition(id, actor?.system?.featEffects);
+const statusInPlaceOf = (actor, id) => swappedCondition(id, actor?.system?.featEffects ?? {});
 
 /**
  * Report lines for the statuses an actor suffers in place of some, such as "Nauseated in place of Stunned", for a

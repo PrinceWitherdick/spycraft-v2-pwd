@@ -185,7 +185,8 @@
 						"id": "shifting",
 						"kind": "stance",
 						"key": "shiftingStance",
-						"text": "Shifting Stance"
+						"text": "Shifting Stance",
+						"attacks": "unarmed"
 					},
 					{
 						"id": "shiftingDodge",
@@ -200,12 +201,18 @@
 						}
 					},
 					{
-						"id": "shiftingNote",
-						"kind": "note",
+						"id": "shiftingShift",
+						"kind": "reaction",
+						"trigger": "threat",
+						"attack": false,
+						"shift": "farSide",
 						"when": {
-							"stance": "shiftingStance"
+							"stance": "shiftingStance",
+							"weapon": {
+								"kind": "unarmed"
+							}
 						},
-						"text": "Shifting Stance: on an unarmed threat or critical, you may move to the empty square on the opponent's far side."
+						"text": "Shifting Stance: move to the opponent's far side"
 					},
 					{
 						"id": "sweep",
@@ -223,7 +230,7 @@
 						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,

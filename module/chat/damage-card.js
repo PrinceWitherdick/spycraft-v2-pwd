@@ -185,7 +185,7 @@ async function applyTo(message, actors, options) {
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
 		const hurt = actor.system.damageKind !== "special" || health() < before;
 		const onHit = (state.onHit ?? []).filter((rule) => !rule.hurt || hurt);
-		if (landed && onHit.length) await forceHitSaves(actor, onHit, total);
+		if (landed && onHit.length) await forceHitSaves(actor, onHit, total, state.attacker ?? "");
 		// An unarmed hit passes contagious diseases each way (p337).
 		if (state.touch && state.attacker) await spreadByTouch(fromUuidSync(state.attacker), actor);
 	}));

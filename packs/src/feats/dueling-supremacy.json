@@ -19,12 +19,18 @@
 				"value": 2
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Each hit with a melee weapon raises your Initiative Count by 1."
+				"id": "hitInitiative",
+				"kind": "effect",
+				"key": "hitInitiative",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"kind": "melee"
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

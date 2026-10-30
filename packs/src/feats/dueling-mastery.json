@@ -22,12 +22,19 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "An adjacent opponent who attacks you and misses lowers their Initiative Count by 2. You keep an unarmed combat stance's benefits while attacking with a melee weapon."
+				"id": "missed",
+				"kind": "effect",
+				"key": "missedInitiative",
+				"value": -2
+			},
+			{
+				"id": "unarmedStance",
+				"kind": "effect",
+				"key": "meleeInUnarmedStance",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

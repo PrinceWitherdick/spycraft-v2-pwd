@@ -1385,7 +1385,8 @@
 						"id": "coiled",
 						"kind": "stance",
 						"key": "coiledStance",
-						"text": "Coiled Stance"
+						"text": "Coiled Stance",
+						"attacks": "unarmed"
 					},
 					{
 						"id": "coiledAttack",
@@ -1426,7 +1427,7 @@
 						"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
 					}
 				],
-				"rulesVersion": 2,
+				"rulesVersion": 3,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

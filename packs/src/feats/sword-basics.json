@@ -12,15 +12,26 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "step",
-				"kind": "note",
-				"text": "After hitting with a 1-handed sword without finesse, you may move to the empty square on the opponent's far side. A finesse weapon in hand loses you all of this feat."
+				"id": "sweep",
+				"kind": "reaction",
+				"trigger": "hit",
+				"attack": false,
+				"shift": "farSide",
+				"when": {
+					"weapon": {
+						"sub": "SW",
+						"hands": 1,
+						"noQuality": "FIN"
+					}
+				},
+				"text": "Sword Basics: move to the opponent's far side"
 			},
 			{
 				"id": "unbeatableStance",
 				"kind": "stance",
 				"key": "unbeatableStance",
-				"text": "Unbeatable Stance"
+				"text": "Unbeatable Stance",
+				"attacks": "melee"
 			},
 			{
 				"id": "unbeatable",
@@ -51,7 +62,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

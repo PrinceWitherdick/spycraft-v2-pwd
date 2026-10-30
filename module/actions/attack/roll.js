@@ -91,9 +91,9 @@ const UNARMED = "unarmed";
 
 /**
  * The onHit rule fields an attack card keeps, when set, beside the rule's name and text: saves and statuses, Knock
- * Out and Brush (module/actions/feat-rules.js `forceHitSaves`).
+ * Out, Brush, and a push away from the attacker (module/actions/feat-rules.js `forceHitSaves`).
  */
-const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss"];
+const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss", "push", "pushOnce"];
 
 /**
  * Whether a Coup de Grace may be made on a target: only a helpless one (p358), and with Uncanny Dodge V only one also
@@ -104,6 +104,19 @@ const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "init
 function coupDeGraceAllowed(target) {
 	if (!hasCondition(target, "helpless")) return false;
 	return !target.system.featEffects?.neverFlatFooted || ["held", "paralyzed", "unconscious"].some((id) => hasCondition(target, id));
+}
+
+/**
+ * The count an adjacent target's Dueling Mastery takes from an attacker who misses them (p180), for the card.
+ * @param {Actor|null|undefined} target
+ * @param {boolean} adjacent
+ * @returns {{missedInitiative?: {value: number, label: string}}}
+ */
+function missedInitiativeOf(target, adjacent) {
+	const value = target?.system?.featEffects?.missedInitiative;
+	if (!adjacent || !(value < 0)) return {};
+	const label = actorRules(target).find((rule) => rule.kind === "effect" && rule.key === "missedInitiative")?.name ?? "";
+	return { missedInitiative: { value, label } };
 }
 
 /**
@@ -850,7 +863,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// Deleting the card gives these shots back (module/actions/ammo.js).
 			fired: fired && assembled.shots ? firedRecord(actor, weapon, assembled.shots) : null,
 			ammoName: profile.item?.name ?? "",
-			target: action === "strafe" ? null : target ? { uuid: target.actor.uuid, name: target.token.name, cover } : null,
+			// Adjacent: within 5 ft., which an opponent's Dueling Mastery reads on a miss (p180).
+			target: action === "strafe" ? null : target ? { uuid: target.actor.uuid, name: target.token.name, cover, adjacent: Boolean(adjacent) && feet <= 5 } : null,
 			targets: action === "strafe" ? strafeTargets : null,
 			// The spot on the map it was aimed at, with no one targeted (module/actions/area.js).
 			...(aimSpot ? { aim: aimSpot } : {}),
@@ -858,6 +872,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			band,
 			// The weapon as feats read it, for reactions offered on the card (module/actions/feat-rules.js).
 			featWeapon: finalContext.weapon,
+			// The dodge bonus a hit gives the attacker for 1 full round (Back Flip, Sway; module/actions/stance-moves.js).
+			...(effects.hitDodge?.value > 0 ? { hitDodge: { value: Math.trunc(effects.hitDodge.value), against: effects.hitDodge.against === "target" ? "target" : "all" } } : {}),
+			// What missing an adjacent target with Dueling Mastery costs the attacker's count (p180;
+			// module/actions/stance-moves.js).
+			...missedInitiativeOf(target?.actor, Boolean(adjacent) && feet <= 5),
 			// A lock-on check, or the lock a shot used; an indirect attack, which an observer may adjust (p302).
 			...(lockCheck ? { lockOn: { weapon: weapon.id, target: target.actor.uuid } } : {}),
 			...(lock && !lockCheck ? { lockFrom: lock } : {}),
@@ -932,6 +951,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196).
 			action: charge ? null : action
 		});
+	}
+	// An attack of the wrong kind ends a stance (p178, p185).
+	if (message && purpose !== "charge") {
+		const { stanceAfterAttack } = await import("../stance-moves.js");
+		await stanceAfterAttack(actor, kind);
 	}
 	// A grenade, molotov cocktail or thrown bomb is used up, and the next isn't in hand (p306).
 	if (purpose === "attack" && message && readiedSingly(system)) await afterThrown(actor, weapon);

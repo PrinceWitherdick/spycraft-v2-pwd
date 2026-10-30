@@ -46,7 +46,8 @@
 				"kind": "stance",
 				"key": "sideStance",
 				"text": "Side Stance",
-				"speedMax": 20
+				"speedMax": 20,
+				"attacks": "melee"
 			},
 			{
 				"id": "sideDefense",
@@ -91,7 +92,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

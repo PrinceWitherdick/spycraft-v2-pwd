@@ -23,8 +23,20 @@
 			},
 			{
 				"id": "note",
+				"kind": "effect",
+				"key": "flankSharedSquare",
+				"value": true
+			},
+			{
+				"id": "shareSquare",
+				"kind": "effect",
+				"key": "shareOpponentSquare",
+				"value": true
+			},
+			{
+				"id": "moveNote",
 				"kind": "note",
-				"text": "Opponents don't hinder your movement: pass by or through them, even stop in their square; one with no ally beside him is then flanked."
+				"text": "Opponents don’t hinder your movement: you may pass through squares beside or held by them."
 			}
 		],
 		"rulesVersion": 3

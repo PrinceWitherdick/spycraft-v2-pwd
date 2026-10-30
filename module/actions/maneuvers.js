@@ -23,11 +23,14 @@ import { currentTargets, shownName } from "./scene.js";
  * time, and post its contest.
  * @param {Actor} actor
  * @param {string} key A key of MANEUVERS.
+ * @param {object} [options]
+ * @param {boolean} [options.free=false] It takes no action, as a reaction's does (Thrust Kick, Weather the Storm, p187).
+ * @param {{actor: Actor, token: Token|TokenDocument}} [options.against] Its target, in place of the user's.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function startManeuver(actor, key) {
+export async function startManeuver(actor, key, { free = false, against = null } = {}) {
 	const maneuver = MANEUVERS[key];
-	const [target] = currentTargets();
+	const [target] = against ? [against] : currentTargets();
 	if (!maneuver || !actor) return null;
 	if (!target) return warn("spycraft.maneuvers.noTarget");
 	const { animalMay } = await import("./combat-actions.js");
@@ -39,7 +42,7 @@ export async function startManeuver(actor, key) {
 		return warn("spycraft.maneuvers.already", { name: target.token.name, maneuver: t(`spycraft.maneuvers.names.${key}`) });
 	}
 	const { takeAction } = await import("./combat-actions.js");
-	await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time, { action: key });
+	if (!free) await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time, { action: key });
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: shownName(actor) };
 	const swap = await impressSwap(actor, key);

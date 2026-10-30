@@ -11,7 +11,7 @@ import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
-import { costsInitiative, roundConditionFluid } from "../rules/conditions.js";
+import { ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
 import { FLIGHT } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -284,6 +284,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
 			if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
 			if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
+			// Statuses that last until the round ends, such as Ready Stance's −2 (p187).
+			if (actor && ROUND_END_STATUSES.some((id) => actor.statuses.has(id))) await removeStatuses(actor, ROUND_END_STATUSES);
 			const counted = Number.isFinite(combatant.initiative);
 			const rested = systemFields(roundEndReset(system, round, { counted }));
 			if (!counted) {

@@ -686,3 +686,21 @@ describe("deriveAgent: feats as data (module/rules/feat-rules.js)", () => {
 		expect(result.speed).toBe(agent().speed + 15);
 	});
 });
+
+describe("deriveAgent: the stance held (p180, p186)", () => {
+	const feat = (id, name, rules) => ({ id, name, tree: "meleeCombat", requirements: [], waived: true, choiceTree: "", grants: [], rules });
+	const side = feat("side", "Side Basics", [
+		{ id: "stance", kind: "stance", key: "sideStance", text: "Side Stance", attacks: "melee" },
+		{ id: "defense", kind: "modifier", roll: "derived", target: "defense", value: -1, when: { stance: "sideStance" } },
+		{ id: "square", kind: "effect", key: "shareOpponentSquare", value: true, when: { stance: "sideStance" } }
+	]);
+	const outside = agent({ feats: [side] });
+	const ref = outside.rules.find((rule) => rule.kind === "stance").ref;
+
+	it("counts the rules a stance holds only while the agent is in it", () => {
+		const inside = agent({ feats: [side], stance: ref });
+		expect(inside.defense.total).toBe(outside.defense.total - 1);
+		expect(inside.featEffects.shareOpponentSquare).toBe(true);
+		expect(outside.featEffects.shareOpponentSquare).toBeUndefined();
+	});
+});
