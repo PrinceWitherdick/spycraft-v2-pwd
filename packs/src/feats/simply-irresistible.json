@@ -58,9 +58,45 @@
 				}
 			},
 			{
+				"id": "manhunt",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -4,
+				"when": {
+					"skill": "blend",
+					"conflict": "manhunt",
+					"role": "prey"
+				}
+			},
+			{
+				"id": "manhuntError",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": 1,
+				"when": {
+					"skill": "blend",
+					"conflict": "manhunt",
+					"role": "prey"
+				}
+			},
+			{
+				"id": "time",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"when": {
+					"skill": [
+						"impress",
+						"networking"
+					]
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Impress and Networking checks take half the time (at least 1 round). Blend checks as the Prey take −4 too, and opponents pay 1 die less to activate your errors with the penalized checks."
+				"text": "Impress and Networking checks take half the time (at least 1 round)."
 			}
 		],
 		"rulesVersion": 2

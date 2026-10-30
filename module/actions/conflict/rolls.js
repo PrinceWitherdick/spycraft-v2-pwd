@@ -108,7 +108,7 @@ export async function syncHelp(conflict, side) {
 	if (!state || conflict.flat?.[side]) return;
 	const rolled = [...helperRolls(conflict, side).values()].filter(Boolean);
 	if (!rolled.length && !state.cooperative) return;
-	const { synergy, unnamed, ruined } = sideHelp({ leaderResult: cardOutcome(state).baseResult, helpers: rolled, boost: synergyBoost(state.actor) });
+	const { synergy, unnamed, ruined } = sideHelp({ leaderResult: cardOutcome(state).baseResult, helpers: rolled, boost: synergyBoost(state.actor), max: state.synergyMax });
 	const current = state.cooperative;
 	if (current?.synergy === synergy && current?.unnamed === unnamed && current?.ruined === ruined) return;
 	const update = await checkCardUpdate(message, { type: "cooperative", cooperative: { synergy, unnamed, ruined } });

@@ -1439,6 +1439,16 @@
       },
       "timeLine": "Takes {count} {unit}",
       "timeVaries": "Takes ×{multiplier} the usual time",
+      "timeVariesMin": "Takes ×{multiplier} the usual time, at least {count} {unit}",
+      "assistance": {
+        "name": "{name}'s Assistance",
+        "box": "+{error} error range for {fraction} the time",
+        "fractions": {
+          "1": "1/2",
+          "2": "1/4",
+          "3": "1/10"
+        }
+      },
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
       "conditionBlocked": "{name}'s condition rules that check out.",
       "villainLine": "Aimed at a {rank}: threat range {cut} narrower, and {cost} more action dice to activate a critical success (p449–450)."
@@ -1902,6 +1912,10 @@
         "raceTires": "race tires",
         "accelerationBoost": "an acceleration boost to trigger",
         "errorCost": "+{value} action dice to activate an error",
+        "threatCostCut": "{value} fewer action dice to activate a threat",
+        "crossCheckTag": "the Cross-Check tag on checks you make or help with",
+        "ambushRush": "a faster ambush, for more error range",
+        "terrainAmbush": "targets take −2 to spot an ambush in your terrain",
         "aimedPassive": "checks aimed at you are passive",
         "aimedTime": "checks aimed at you take ×{value} the time",
         "crowdSynergy": "synergy from the crowd's Size Rating",
@@ -2033,6 +2047,9 @@
         "take20NoCap": "No result cap when taking 20",
         "secretCrossCheck": "Secret checks carry the Cross-Check tag",
         "timeScale": "Takes ×{value} the time",
+        "timeMin": "A cut time takes at least {value} seconds",
+        "timeRoundUp": "A cut time rounds up",
+        "assistance": "Assistance {value} on teammates' checks",
         "taskChallenges": "{value} Challenges in a Complex Task",
         "freeBoost": "A bonus d{value} action die boosts the check",
         "errorDie": "{value} action die when an opponent activates your error",
@@ -5635,7 +5652,8 @@
         "spentThousands": "Prey spent $1,000 to $10,000",
         "spentTensOfThousands": "Prey spent $10,000 to $50,000",
         "spentFiftyThousandsPlus": "Prey spent over $50,000",
-        "traveled": "Prey traveled over 5 × Lead miles"
+        "traveled": "Prey traveled over 5 × Lead miles",
+        "paced": "Round paced (Breaking Points, Hold Out)"
       },
       "fields": {
         "room": "Maneuvering Room",
@@ -5688,7 +5706,9 @@
         "tools": "Tools",
         "computerItem": "Computer",
         "altitude": "Altitude (ft.): {name}",
-        "altitudeHint": "A powered aircraft 200 ft. or more above the other side holds Smash, a point for each Lead point's distance."
+        "altitudeHint": "A powered aircraft 200 ft. or more above the other side holds Smash, a point for each Lead point's distance.",
+        "iceMan": "Ice Man raises",
+        "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39)."
       },
       "room": {
         "open": "Open",
@@ -11547,9 +11567,12 @@
       "speed": "How it's prepared",
       "speeds": {
         "quick": "Quick (1 minute, +2 error range)",
-        "slow": "Slow (10 minutes)"
+        "slow": "Slow (10 minutes)",
+        "quickRushed": "Quick, rushed (1 round, +4 error range)",
+        "slowRushed": "Slow, rushed (1 minute, +2 error range)"
       },
       "reason": "{speed}. The GC sets the DC to the targets' Notice/Awareness or Search/Perception.",
+      "terrain": "Planned in the ambusher's trained terrain: the targets take −{penalty} to determine surprise, so the DC is {penalty} lower.",
       "apply": "Set the ambush",
       "cardTitle": "{name}'s ambush",
       "standard": "The ambush fails: Initiative is rolled and the fight starts as usual.",

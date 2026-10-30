@@ -103,7 +103,51 @@
 				"source": "Spycraft 2.0 Rulebook p208",
 				"tree": "terrain",
 				"prerequisites": "Investigation 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "investigation",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 3,
+						"when": {
+							"skill": "investigation",
+							"conflict": "manhunt",
+							"role": "predator"
+						},
+						"text": "You're the Predator in a manhunt"
+					},
+					{
+						"id": "chase",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.investigation / 5))",
+						"when": {
+							"check": [
+								"maneuverVehicle",
+								"maneuverPersonalVehicle",
+								"maneuverFoot",
+								"maneuverAnimal",
+								"maneuverCrewedVehicle"
+							],
+							"conflict": "chase",
+							"role": "predator"
+						},
+						"text": "You're the Predator in a chase"
+					},
+					{
+						"id": "synergyMax",
+						"kind": "effect",
+						"key": "synergyMax",
+						"value": "5 + @featCount.terrain",
+						"when": {
+							"conflict": "manhunt",
+							"role": "predator"
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 100,
@@ -127,7 +171,52 @@
 				"source": "Spycraft 2.0 Rulebook p209",
 				"tree": "terrain",
 				"prerequisites": "Streetwise 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": "survival",
+							"terrain": "urban"
+						},
+						"text": "You're in urban terrain"
+					},
+					{
+						"id": "surprise",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"skill": [
+								"blend",
+								"sneak"
+							],
+							"terrain": "urban",
+							"ask": true
+						},
+						"text": "A check to determine surprise in urban terrain"
+					},
+					{
+						"id": "ambush",
+						"kind": "effect",
+						"key": "terrainAmbush",
+						"when": {
+							"check": "tactics.ambush",
+							"terrain": "urban"
+						},
+						"text": "An ambush you plan in urban terrain"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Streetwise gives synergy to Survival checks to track someone in a city of 10,000 or more."
+					}
+				]
 			},
 			"effects": [],
 			"sort": 200,

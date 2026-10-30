@@ -123,7 +123,9 @@ describe("check qualities (p408–410)", () => {
 
 	it("works out a check's time", () => {
 		expect(checkTime({ count: 1, unit: "minute" }, { take: 10, take10Time: 4 })).toEqual({ count: 4, unit: "minute", multiplier: 4 });
-		expect(checkTime({ count: 3, unit: "hour" }, { priority: 1 / 4 })).toEqual({ count: 1, unit: "hour", multiplier: 0.25 });
+		// A cut is worked out in rounds (module/rules/check-time.js), a Priority's rounded up (p460).
+		expect(checkTime({ count: 3, unit: "hour" }, { priority: 1 / 4 })).toEqual({ count: 45, unit: "minute", multiplier: 0.25 });
+		expect(checkTime({ count: 1, unit: "minute" }, { priority: 1 / 4 })).toEqual({ count: 3, unit: "full", multiplier: 0.25 });
 		expect(checkTime({ count: null, unit: "varies" }, { take: 20 })).toEqual({ count: null, unit: "varies", multiplier: 20 });
 		expect(checkTime(undefined)).toBeNull();
 	});

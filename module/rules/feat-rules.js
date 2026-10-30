@@ -250,6 +250,14 @@ export const EFFECTS = Object.freeze({
 	leadShift: { scope: "actor", merge: "sum" },
 	anyStrategy: { scope: "actor", merge: "any" },
 	strategyRatings: { scope: "actor", merge: "sum" },
+	// M63: the chase Strategy sides whose Maneuver penalties are halved, "prey" or "predator" (Defensive and Offensive
+	// Driving, p194); every Strategy offering the Lead Advantage (Jackrabbit Start, Relentless Pursuit, p194–195); Ice Man's
+	// raised Power Rating as a hacking Prey (p39); and the synergy maximum with the check (Always Get Your Man, Escape
+	// and Evasion Training, p208), read by module/actions/check.js.
+	halveStrategyPenalty: { scope: "actor", merge: "set" },
+	offersLead: { scope: "actor", merge: "any" },
+	iceMan: { scope: "actor", merge: "any" },
+	synergyMax: { scope: "check", merge: "max" },
 	// Feats a class ability adds to the allowance, kept or lent for the mission (Bonus Feat, Smooth Operator, p33, p35).
 	bonusFeats: { scope: "actor", merge: "sum" },
 	temporaryFeats: { scope: "actor", merge: "sum" },
@@ -359,6 +367,15 @@ export const EFFECTS = Object.freeze({
 	// The action dice it costs to activate an error on the check, beyond the usual 1 (a dependable, unreliable or
 	// forgiving vehicle's Maneuver checks, p294–297).
 	errorCost: { scope: "check", merge: "sum" },
+	// The action dice a threat on the check costs less to activate, at least 0 (Ambush Supremacy, p195).
+	threatCostCut: { scope: "check", merge: "sum" },
+	// Checks ("skill.check") that gain the CrossCheck tag when the character makes or helps with one (Ambush Basics, p195).
+	crossCheckTag: { scope: "check", merge: "set" },
+	// Ambush speeds the character may rush (module/rules/ambush.js AMBUSH_RUSHES): Ambush Mastery's quick one in a round,
+	// Ambush Supremacy's slow one in a minute (p195).
+	ambushRush: { scope: "check", merge: "set" },
+	// An ambush planned in the Terrain Training's terrain: the targets take −2 to determine surprise (p208–209).
+	terrainAmbush: { scope: "check", merge: "any" },
 	// M44 (combatA): combat actions and their costs, numerical advantage and the team at a fight's start.
 	// An action that costs less: {actions, time, dice} (module/rules/action-time.js), such as Containment Mastery's free
 	// Diversion or Taunt (p174). Read as the action's time is charged (module/actions/combat-actions.js actionTimeFor).
@@ -443,6 +460,12 @@ export const EFFECTS = Object.freeze({
 	// What the check's time is multiplied by (Bookworm's ½, Charmer's 1/10, Short Con's, p35, p70, p204). Only
 	// one option shortens an activity at a time (p31): an ability's own stages multiply, but two sources don't.
 	timeScale: { scope: "check", merge: "bestSource" },
+	// The shortest a cut time may become, in seconds, in place of 1 round (Bookworm's 300, Booby Trap's 3; p35, p40),
+	// and a cut that rounds up (Assistance, p42). Read by module/rules/checks.js checkTime (module/rules/check-time.js).
+	timeMin: { scope: "check", merge: "max" },
+	timeRoundUp: { scope: "check", merge: "any" },
+	// The stage of the Pointman's Assistance, which a teammate's check offers (p42; module/actions/check-assist.js).
+	assistance: { scope: "actor", merge: "max" },
 	// Added to the Challenges a Complex Task with the check needs, never below 1 (Forensic Genius' −2, p211). Read by
 	// module/chat/task-card.js postTaskCard.
 	taskChallenges: { scope: "check", merge: "sum" },

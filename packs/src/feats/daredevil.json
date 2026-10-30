@@ -19,11 +19,6 @@
 				"when": {
 					"conflict": "chase"
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may also choose the Stunt Strategy."
 			}
 		],
 		"rulesVersion": 2

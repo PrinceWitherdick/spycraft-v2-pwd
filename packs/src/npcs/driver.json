@@ -127,7 +127,18 @@
 				"source": "Spycraft 2.0 Rulebook p194",
 				"tree": "chase",
 				"prerequisites": "Career Level 6",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "ratings",
+						"kind": "effect",
+						"key": "strategyRatings",
+						"value": 2,
+						"when": {
+							"conflict": "chase"
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 200,
@@ -151,7 +162,32 @@
 				"source": "Spycraft 2.0 Rulebook p194",
 				"tree": "chase",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "crisis",
+						"kind": "action",
+						"key": "defensiveDriving",
+						"text": "Give an opponent a Crisis Advantage's effects",
+						"label": "Give Crisis effects",
+						"time": "free",
+						"uses": {
+							"per": "conflict",
+							"max": 1
+						}
+					},
+					{
+						"id": "halved",
+						"kind": "effect",
+						"key": "halveStrategyPenalty",
+						"value": [
+							"prey"
+						],
+						"when": {
+							"conflict": "chase"
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 300,
@@ -175,7 +211,32 @@
 				"source": "Spycraft 2.0 Rulebook p194",
 				"tree": "chase",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "crisis",
+						"kind": "action",
+						"key": "offensiveDriving",
+						"text": "Ignore a Crisis without a check or save",
+						"label": "Ignore a Crisis",
+						"time": "free",
+						"uses": {
+							"per": "conflict",
+							"max": 1
+						}
+					},
+					{
+						"id": "halved",
+						"kind": "effect",
+						"key": "halveStrategyPenalty",
+						"value": [
+							"predator"
+						],
+						"when": {
+							"conflict": "chase"
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 400,

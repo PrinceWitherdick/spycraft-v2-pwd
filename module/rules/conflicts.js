@@ -130,12 +130,14 @@ export const otherRole = (role) => (role === "predator" ? "prey" : "predator");
 /** @param {string} side @returns {string} */
 export const otherSide = (side) => (side === "a" ? "b" : "a");
 
-/** The conflicts each feat move belongs to (module/actions/conflict/reading.js featMoveProblem). */
+/** The conflicts each feat move belongs to (module/actions/conflict/reading.js featMoveProblem): a pace in a
+ * brainwashing or an interrogation (Breaking Points, Hold Out; p210–211). */
 export const MOVE_CONFLICTS = Object.freeze({
 	call: Object.freeze(["chase"]),
 	photoFinish: Object.freeze(["chase"]),
 	lock: Object.freeze(["hacking"]),
-	change: Object.freeze(["seduction"])
+	change: Object.freeze(["seduction"]),
+	pace: Object.freeze(["brainwashing", "interrogation"])
 });
 
 /** Other conflicts a move's rule may name as its `conflict`: a change in a manhunt, an interrogation or a brainwashing
@@ -512,6 +514,23 @@ export function hackStartingLead(security, backDoor = null) {
 	return holdLead(Number.isFinite(backDoor) ? backDoor + 1 : security);
 }
 
+/** Ice Man raises one of the Prey's Power Ratings in a hacking Conflict by this much, to at most ICE_MAN_MAX (p39). */
+export const ICE_MAN = 2;
+export const ICE_MAN_MAX = 10;
+
+/**
+ * A hacking Prey's Computer or Security Power Rating, with Ice Man's raise when the GC set it on that rating
+ * (`setup.iceMan`: "computer" or "security"; p39). A rating already past 10 stays as it is.
+ * @param {number|null|undefined} rating
+ * @param {"computer"|"security"} key
+ * @param {string|null|undefined} iceMan The rating Ice Man raises, if any.
+ * @returns {number|null}
+ */
+export function iceManRating(rating, key, iceMan) {
+	if (!Number.isFinite(rating)) return rating ?? null;
+	return iceMan === key ? Math.max(rating, Math.min(ICE_MAN_MAX, rating + ICE_MAN)) : rating;
+}
+
 /** Elude lowers Trace software aimed at the winner by 3, never more (p375). */
 export const ELUDE_TRACE = 3;
 
@@ -674,9 +693,10 @@ export const seductionStartingLead = (predatorLevel, preyLevel) => comparedLead(
  * @param {object} conflict
  * @param {object} [options]
  * @param {string|null} [options.predatorStrategy] The Predator's Strategy key this round.
+ * @param {string|null} [options.iceMan] The hacking Prey's rating Ice Man raises, while they hold it (p39).
  * @returns {number|null} Null when it can't be known yet (the Predator hasn't picked).
  */
-export function roundLength(conflict, { predatorStrategy = null } = {}) {
+export function roundLength(conflict, { predatorStrategy = null, iceMan = null } = {}) {
 	const setup = conflict.setup ?? {};
 	let seconds = null;
 	switch (conflict.type) {
@@ -689,7 +709,7 @@ export function roundLength(conflict, { predatorStrategy = null } = {}) {
 			break;
 		case "hacking": {
 			const computer = (role) => conflict.sides[sideOf(conflict, role)]?.stats?.computer ?? 0;
-			seconds = hackRound(conflict.lead, setup.access, computer("predator") - computer("prey"));
+			seconds = hackRound(conflict.lead, setup.access, computer("predator") - (iceManRating(computer("prey"), "computer", iceMan) ?? 0));
 			break;
 		}
 		case "interrogation": {
@@ -707,8 +727,38 @@ export function roundLength(conflict, { predatorStrategy = null } = {}) {
 	}
 	if (seconds == null) return null;
 	for (let step = 0; step < (conflict.haste ?? 0); step++) seconds = Math.max(Math.min(seconds, HASTE_FLOOR), Math.floor(seconds / 2));
-	return seconds;
+	return pacedLength(seconds, conflict);
 }
+
+/** What Breaking Points and Hold Out do to a round's length: half or twice as long (p210–211). */
+export const PACES = Object.freeze({ halve: 0.5, double: 2 });
+
+/**
+ * A round's length with this round's paces (`conflict.paced`: each side's {round, pace}), taken for +1 error range
+ * on that side's check (Breaking Points, Hold Out; p210–211). Halving rounds down, to at least 1 second.
+ * @param {number} seconds
+ * @param {object} conflict
+ * @returns {number}
+ */
+export function pacedLength(seconds, conflict) {
+	let result = seconds;
+	for (const entry of Object.values(conflict.paced ?? {})) {
+		if (entry?.round !== conflict.round || !PACES[entry.pace]) continue;
+		result = Math.max(1, Math.floor(result * PACES[entry.pace]));
+	}
+	return result;
+}
+
+/** The error range a side's pace adds to its check this round (p210–211). */
+export const PACE_ERROR = 1;
+
+/**
+ * Whether a side has paced this round, adding PACE_ERROR to its check.
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {boolean}
+ */
+export const pacedThisRound = (conflict, side) => conflict.paced?.[side]?.round === conflict.round && Boolean(PACES[conflict.paced[side].pace]);
 
 /**
  * A length in seconds as the largest whole unit: days, hours, minutes, rounds or seconds.
@@ -805,18 +855,37 @@ export function strategyOptions(type, role, facts) {
  * Advantages only make sense for one role (a Raid is the Predator's, a
  * Relocate the Prey's), so "any" is read as any that a Strategy open to the
  * winner's role offers.
+ * A winner whose feats make every Strategy offer the Lead Advantage (`offersLead`: Jackrabbit Start, Relentless
+ * Pursuit, p194–195) has it among them too, where the conflict has one.
  * @param {string} type
  * @param {object|null} strategy
  * @param {string} role The winner's role.
+ * @param {{offersLead?: boolean}} [options]
  * @returns {string[]}
  */
-export function offeredAdvantages(type, strategy, role) {
+export function offeredAdvantages(type, strategy, role, { offersLead = false } = {}) {
 	if (!strategy) return [];
-	if (strategy.advantages !== "any") return [...strategy.advantages];
+	const withLead = (keys) => (offersLead && CONFLICT_TYPES[type].advantages.includes("lead") && !keys.includes("lead") ? [...keys, "lead"] : keys);
+	if (strategy.advantages !== "any") return withLead([...strategy.advantages]);
 	const open = new Set(strategiesFor(type)
 		.filter((entry) => (entry.side === "general" || entry.side === role) && Array.isArray(entry.advantages))
 		.flatMap((entry) => entry.advantages));
-	return CONFLICT_TYPES[type].advantages.filter((key) => key !== "victory" && open.has(key));
+	return withLead(CONFLICT_TYPES[type].advantages.filter((key) => key !== "victory" && open.has(key)));
+}
+
+/**
+ * A chase Strategy's modifier to the side's Maneuver check (p368), its penalty halved, rounded down, when it's one
+ * of the sides' Strategies the character's feats name (`halvedSides`): Defensive Driving the Prey's, Offensive
+ * Driving the Predator's (p194). General Strategies keep theirs.
+ * @param {object|null} strategy
+ * @param {string[]} [halvedSides] "prey" and/or "predator".
+ * @returns {number}
+ */
+export function strategyModifier(strategy, halvedSides = []) {
+	const value = strategy?.modifier ?? 0;
+	if (value >= 0 || strategy.conflict !== "chase" || !halvedSides.includes(strategy.side)) return value;
+	// "Rounded down" shrinks the penalty: −3 halves to −1.
+	return -Math.floor(-value / 2);
 }
 
 // ---------- The round ----------

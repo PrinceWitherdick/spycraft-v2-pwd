@@ -16,6 +16,7 @@ import {
 	getConflict,
 	groupPairs,
 	helperRolls,
+	holdsIceMan,
 	promptStatus,
 	readRoll,
 	rememberPick,
@@ -23,6 +24,7 @@ import {
 	rollForHelper,
 	rollForPrompt,
 	rollForSide,
+	sideAdvantages,
 	sideCheck,
 	sideFacts,
 	sideHelpers,
@@ -55,7 +57,6 @@ import {
 	chaseSpeed,
 	crisisCheck,
 	hackWipes,
-	offeredAdvantages,
 	otherSide,
 	publicityLimit,
 	roleOf,
@@ -138,7 +139,12 @@ function setupFields(conflict) {
 				field(s("security"), "number", setup.security),
 				field(s("priorBackDoor"), "number", setup.priorBackDoor, { nullable: true }),
 				field(s("silhouettes"), "number", setup.silhouettes),
-				field(s("backDoor"), "number", setup.backDoor, { nullable: true })
+				field(s("backDoor"), "number", setup.backDoor, { nullable: true }),
+				// Ice Man raises the Prey's Computer or Security Power Rating by 2 (p39).
+				...(holdsIceMan(conflict) ? [field(s("iceMan"), "select", setup.iceMan ?? "", {
+					options: [{ value: "", label: t("spycraft.conflict.iceMan.none") }, ...["computer", "security"].map((key) => ({ value: key, label: t(`spycraft.conflict.iceMan.${key}`) }))],
+					hint: t("spycraft.conflict.fields.iceManHint")
+				})] : [])
 			];
 		case "infiltration":
 			return [
@@ -559,8 +565,7 @@ export class ConflictTracker extends SingletonApp {
 		const count = conflict.outcome?.advantages ?? 0;
 		const context = { count };
 		if (!winner || !controlsSide(conflict, winner)) return context;
-		const strategy = findStrategy(conflict.type, conflict.strategies[winner]);
-		const offered = offeredAdvantages(conflict.type, strategy, roleOf(conflict, winner));
+		const offered = sideAdvantages(conflict, winner);
 		this.#levels.clear();
 		context.picker = offered.map((key) => {
 			const levels = Array.from({ length: Math.max(1, count) }, (_, index) => advantageEntry(conflict.type, key, index + 1));

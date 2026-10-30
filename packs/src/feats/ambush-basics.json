@@ -20,8 +20,11 @@
 			},
 			{
 				"id": "crossCheck",
-				"kind": "note",
-				"text": "A Tactics/Ambush check you lead or help with gains the CrossCheck tag."
+				"kind": "effect",
+				"key": "crossCheckTag",
+				"value": [
+					"tactics.ambush"
+				]
 			}
 		],
 		"rulesVersion": 2

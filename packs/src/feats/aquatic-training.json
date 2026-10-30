@@ -40,9 +40,19 @@
 				"text": "A check to determine surprise in aquatic terrain"
 			},
 			{
+				"id": "ambush",
+				"kind": "effect",
+				"key": "terrainAmbush",
+				"when": {
+					"check": "tactics.ambush",
+					"terrain": "aquatic"
+				},
+				"text": "An ambush you plan in aquatic terrain"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "In aquatic terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Hold your breath extra rounds equal to your Athletics ranks; partial submersion's cover is ¼ better (up to ¾)."
+				"text": "Hold your breath extra rounds equal to your Athletics ranks; partial submersion's cover is ¼ better (up to ¾)."
 			}
 		],
 		"rulesVersion": 3

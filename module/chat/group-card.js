@@ -1,5 +1,5 @@
 import { spendGcDice } from "../actions/action-dice.js";
-import { askNumber, chooseOption, previewCheck, rollSkillCheck } from "../actions/check.js";
+import { askNumber, chooseOption, givesCrossCheck, previewCheck, rollSkillCheck } from "../actions/check.js";
 import { postResult, sceneEpoch } from "../actions/check-results.js";
 import { keyOf } from "../actions/hazards.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
@@ -402,12 +402,15 @@ async function rollFor(message, actorUuid) {
 	const actor = fromUuidSync(actorUuid);
 	if (!participant || !actor) return warn("spycraft.check.gone");
 	if (!mayRoll({ ...state, participants }).has(actorUuid)) return warn("spycraft.group.notYourTurn");
+	// A helper with Ambush Basics gives the leader's Tactics/Ambush check the CrossCheck tag too (p195).
+	const crossCheck = participant.role === "leader" && participants
+		.some((p) => p.role === "helper" && givesCrossCheck(fromUuidSync(p.id), participant.skill, participant.check ?? ""));
 	await rollSkillCheck(actor, participant.skill, {
 		check: participant.check ?? "",
 		attribute: participant.attribute,
 		dc: participantDc(state, participant, participants),
 		// Innuendo's takers share the table's error range as well as its DC (p160).
-		group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}) }
+		group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}), ...(crossCheck ? { crossCheck } : {}) }
 	});
 }
 

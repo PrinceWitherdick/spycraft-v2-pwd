@@ -19,9 +19,21 @@
 				"value": 1
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A 1-hour ambush may be readied in 1 minute at +2 error range. Activating a Tactics/Ambush threat costs 1 die less."
+				"id": "rush",
+				"kind": "effect",
+				"key": "ambushRush",
+				"value": [
+					"slow"
+				]
+			},
+			{
+				"id": "threatCost",
+				"kind": "effect",
+				"key": "threatCostCut",
+				"value": 1,
+				"when": {
+					"check": "tactics.ambush"
+				}
 			}
 		],
 		"rulesVersion": 2

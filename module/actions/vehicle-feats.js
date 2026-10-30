@@ -226,7 +226,8 @@ export function registerVehicleFeats() {
 	registerAboardIndex();
 	registerActionPart({ field: "conflictMove", posts: true, prepare: prepareMove, run: async (_actor, rule, state) => {
 		const { conflictAction } = await import("./conflict.js");
-		await conflictAction("featMove", { ...state, move: rule.conflictMove, value: rule.value ?? 0, type: rule.conflict ?? "", source: rule.name });
+		// A pace names how the round changes (Breaking Points, Hold Out, p210–211).
+		await conflictAction("featMove", { ...state, move: rule.conflictMove, value: rule.pace ?? rule.value ?? 0, type: rule.conflict ?? "", source: rule.name });
 	} });
 	registerActionPart({
 		field: "familiarize",

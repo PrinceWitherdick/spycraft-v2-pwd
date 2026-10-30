@@ -4,14 +4,12 @@ import { signed, t } from "../../i18n.js";
 import { impactDamage } from "../../rules/conflict-play.js";
 import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
-import { findStrategy } from "../../rules/conflict-strategies.js";
 import {
 	SIDES,
 	SOFTWARE_SKIP,
 	applyAdvantages,
 	chaseSpeed,
 	inFavorOf,
-	offeredAdvantages,
 	otherSide,
 	resolveCrisis,
 	roleOf,
@@ -24,7 +22,7 @@ import { snap } from "../conflict-scenes.js";
 import { applyDamage } from "../damage.js";
 import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf } from "./reading.js";
+import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf, sideAdvantages } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
 import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
@@ -44,7 +42,7 @@ Object.assign(HANDLERS, {
 			if (!controlsSide(conflict, winnerSide, user)) return { warning: "spycraft.conflict.notYourSide" };
 			const winner = roleOf(conflict, winnerSide);
 			const loserSide = otherSide(winnerSide);
-			const offered = offeredAdvantages(conflict.type, findStrategy(conflict.type, conflict.strategies[winnerSide]), winner);
+			const offered = sideAdvantages(conflict, winnerSide);
 			const counts = Object.fromEntries(Object.entries(choices)
 				.map(([key, value]) => [key, Math.max(0, Math.trunc(Number(value) || 0))])
 				.filter(([key, value]) => value > 0 && offered.includes(key)));

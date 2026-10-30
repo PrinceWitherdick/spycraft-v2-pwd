@@ -105,6 +105,8 @@ export const CONDITION_READERS = Object.freeze({
 	groupRole: (expected, context) => oneOf(expected, context.groupRole),
 	// A retry of a failed check whose Retry entry costs something: wider error range or paying again (Persistent, p22).
 	retry: (expected, context) => flag(expected, context.retry),
+	// An opposed check: known for a group's or a conflict's part, asked otherwise (Mark of a Professional, p202).
+	opposed: (expected, context) => flag(expected, context.opposed),
 	// The character carries a weapon (module/rules/feat-rules.js armedWith): of a kind, type, proficiency or category
 	// ("ranged", "firearm", "AX", "handgun", "serviceRevolver"), or matching a `weapon` condition ({sub: "SW", hands: 2}).
 	armed: (expected, context) => {

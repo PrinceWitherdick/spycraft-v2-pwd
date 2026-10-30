@@ -24,9 +24,15 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Maneuver penalties from your Predator Strategies are halved."
+				"id": "halved",
+				"kind": "effect",
+				"key": "halveStrategyPenalty",
+				"value": [
+					"predator"
+				],
+				"when": {
+					"conflict": "chase"
+				}
 			}
 		],
 		"rulesVersion": 3

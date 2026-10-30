@@ -6,17 +6,23 @@ import { findStrategy } from "../../rules/conflict-strategies.js";
 import {
 	CHASE_MODES,
 	CONFLICT_TYPES,
+	PACE_ERROR,
 	ROLES,
 	SIDES,
 	conflictTags,
+	iceManRating,
 	infiltratedOrganization,
 	moveConflict,
+	offeredAdvantages,
 	organizationSecurity,
 	otherSide,
+	pacedThisRound,
 	roleOf,
+	roundLength,
 	sideOf,
 	situationModifiers,
 	splintered,
+	strategyModifier,
 	strategyOptions
 } from "../../rules/conflicts.js";
 import { flightSuitTieBonus } from "../../rules/field-gear.js";
@@ -188,15 +194,19 @@ export function sideFacts(conflict, sideKey) {
 	const agent = actor?.type === "agent" ? actor : null;
 	const orgRating = (key) => (Number.isFinite(side.org?.[key]) ? side.org[key] : null);
 	// Daredevil counts the ratings 2 higher when choosing chase Strategies (p194).
-	const ratingBonus = conflictEffects(conflict, sideKey).strategyRatings ?? 0;
+	const effects = conflictEffects(conflict, sideKey);
+	const ratingBonus = effects.strategyRatings ?? 0;
 	const rating = (value) => (Number.isFinite(value) ? value + ratingBonus : value ?? null);
+	const hackingPrey = role === "prey" && conflict.type === "hacking";
+	const iceMan = hackingPrey ? heldIceMan(conflict, effects) : null;
 	const stats = {
 		acceleration: rating(side.stats?.acceleration),
 		turning: rating(side.stats?.turning),
 		will,
 		approachSave: setup.approach === "physical" ? fortitude : will,
-		computer: side.stats?.computer ?? null,
-		security: role === "prey" && conflict.type === "hacking" ? setup.security ?? null : null,
+		// Ice Man raises the hacking Prey's Computer or Security Power Rating by 2, to at most 10 (p39).
+		computer: hackingPrey ? iceManRating(side.stats?.computer, "computer", iceMan) : side.stats?.computer ?? null,
+		security: hackingPrey ? iceManRating(setup.security ?? null, "security", iceMan) : null,
 		coverIdentity: covers.length ? Math.max(...covers) : 0,
 		goals: orgRating("goals"),
 		history: orgRating("history"),
@@ -222,6 +232,34 @@ export function sideFacts(conflict, sideKey) {
 }
 
 /**
+ * The rating Ice Man raises for a hacking conflict's Prey, as the GC set it (`setup.iceMan`), while its roller holds
+ * Ice Man (p39); null otherwise.
+ * @param {object} conflict
+ * @param {object|null} [effects] The Prey's conflictEffects, when already worked out.
+ * @returns {"computer"|"security"|null}
+ */
+export function heldIceMan(conflict, effects = null) {
+	const choice = conflict.setup?.iceMan;
+	if (conflict.type !== "hacking" || !["computer", "security"].includes(choice)) return null;
+	return (effects ?? conflictEffects(conflict, sideOf(conflict, "prey"))).iceMan ? choice : null;
+}
+
+/**
+ * How long this round of a conflict takes (roundLength), with Ice Man's raise only while the Prey holds it (p39).
+ * @param {object} conflict
+ * @param {{predatorStrategy?: string|null}} [options]
+ * @returns {number|null}
+ */
+export const conflictRoundLength = (conflict, options = {}) => roundLength(conflict, { ...options, iceMan: heldIceMan(conflict) });
+
+/**
+ * Whether a hacking conflict's Prey rolls with Ice Man (p39).
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+export const holdsIceMan = (conflict) => conflict.type === "hacking" && Boolean(conflictEffects(conflict, sideOf(conflict, "prey")).iceMan);
+
+/**
  * The Strategies a side may consider this round, each with whether it may pick it.
  * @param {object} conflict
  * @param {string} side
@@ -233,6 +271,18 @@ export function sideStrategies(conflict, side) {
 	const open = Boolean(conflictEffects(conflict, side).anyStrategy);
 	// Ghost in the Machine holds a side to last round's Strategy, Shortest Way to the Heart bars it (p39, p70).
 	return lockedOptions(open ? options.map((option) => ({ ...option, met: true })) : options, conflict.locks?.[side], conflict.previous?.[side]);
+}
+
+/**
+ * The Advantages a side's winning Strategy offers it this round (offeredAdvantages), the Lead Advantage among them when
+ * its feats make every Strategy offer it (Jackrabbit Start, Relentless Pursuit, p194–195).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {string[]}
+ */
+export function sideAdvantages(conflict, side) {
+	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
+	return offeredAdvantages(conflict.type, strategy, roleOf(conflict, side), { offersLead: Boolean(conflictEffects(conflict, side).offersLead) });
 }
 
 export { moveConflict } from "../../rules/conflicts.js";
@@ -266,6 +316,10 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 			const open = (key) => otherStrategyOpen(sideStrategies({ ...conflict, locks: {} }, key), conflict.previous[key]);
 			return SIDES.every(open) ? "" : "spycraft.vehicleFeats.noOtherStrategy";
 		}
+		// A pace goes with the side's check, so before it's rolled: while Strategies are picked or once they're shown.
+		case "pace":
+			if (!["choose", "roll"].includes(conflict.step)) return "spycraft.conflict.pace.when";
+			return pacedThisRound(conflict, side) ? "spycraft.conflict.pace.already" : "";
 		default:
 			return "";
 	}
@@ -330,10 +384,14 @@ export function sideModifiers(conflict, side) {
 	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
 	// A Strategy the opponent called right costs the side's next Maneuver check (Driving Instincts, p194–195).
 	const called = isManeuverCheck(conflict, side) ? Math.min(0, conflict.sides[side]?.called ?? 0) : 0;
+	// Defensive and Offensive Driving halve the Maneuver penalties of the Prey's and the Predator's Strategies (p194).
+	const halved = strategy?.conflict === "chase" && strategy.modifier < 0 ? conflictEffects(conflict, side).halveStrategyPenalty ?? [] : [];
 	const rows = [
-		...(strategy ? [{ label: "strategy", value: strategy.modifier, error: 0 }] : []),
+		...(strategy ? [{ label: "strategy", value: strategyModifier(strategy, halved), error: 0 }] : []),
 		...situationModifiers(withRoomEase(conflict), roleOf(conflict, side)),
-		...(called ? [{ label: "called", value: called, error: 0 }] : [])
+		...(called ? [{ label: "called", value: called, error: 0 }] : []),
+		// Breaking Points and Hold Out: +1 error range for a round half or twice as long (p210–211).
+		...(pacedThisRound(conflict, side) ? [{ label: "paced", value: 0, error: PACE_ERROR }] : [])
 	];
 	return {
 		modifier: rows.reduce((sum, row) => sum + row.value, 0),

@@ -37,9 +37,14 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "In such a Conflict you may take +1 error range on your check to make the round last half as long."
+				"id": "pace",
+				"kind": "action",
+				"key": "breakingPointsPace",
+				"text": "Halve this round's length for +1 error range",
+				"label": "Halve the round",
+				"time": "free",
+				"conflictMove": "pace",
+				"pace": "halve"
 			}
 		],
 		"rulesVersion": 3

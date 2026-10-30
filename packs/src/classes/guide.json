@@ -193,6 +193,15 @@
 						}
 					},
 					{
+						"id": "canvassMin",
+						"kind": "effect",
+						"key": "timeMin",
+						"value": 600,
+						"when": {
+							"check": "investigation.canvassArea"
+						}
+					},
+					{
 						"id": "marketHalf",
 						"kind": "effect",
 						"key": "timeScale",
@@ -231,9 +240,21 @@
 						"text": "Black Market where you've canvassed this mission: less time"
 					},
 					{
+						"id": "marketMin",
+						"kind": "effect",
+						"key": "timeMin",
+						"value": 3600,
+						"box": "market",
+						"when": {
+							"check": "streetwise.blackMarket",
+							"ask": true
+						},
+						"text": "Black Market where you've canvassed this mission: less time"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Canvass Area also costs 1/2, 1/4 or 1/10 the money, by stage (at least 10 minutes and $10); a Black Market check cut this way takes at least 1 hour."
+						"text": "Canvass Area also costs 1/2, 1/4 or 1/10 the money, by stage (at least $10)."
 					}
 				]
 			},

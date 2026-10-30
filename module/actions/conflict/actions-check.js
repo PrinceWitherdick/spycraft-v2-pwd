@@ -2,11 +2,12 @@ import { postNote } from "../../chat/cards.js";
 import { signed, t } from "../../i18n.js";
 import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
-import { CONFLICT_TYPES, ROLES, SIDES, otherSide, resolveRound, roundLength, sideOf, smashAfter } from "../../rules/conflicts.js";
+import { CONFLICT_TYPES, PACES, ROLES, SIDES, otherSide, resolveRound, sideOf, smashAfter } from "../../rules/conflicts.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import {
+	conflictRoundLength,
 	controlsSide,
 	featMoveProblem,
 	flatBonus,
@@ -72,7 +73,7 @@ Object.assign(HANDLERS, {
 			const computer = /^sides\.[ab]\.computer$/.test(path) && value ? actorOf(value) : null;
 			if (computer?.system?.computer) foundry.utils.setProperty(conflict, path.replace(/computer$/, "stats.computer"), computer.system.powerValue ?? 0);
 			// Before anyone has rolled, the first round's length follows the setup.
-			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = roundLength(conflict);
+			if (conflict.step === "choose" || conflict.step === "paused") conflict.duration = conflictRoundLength(conflict);
 			await save(conflict);
 			return null;
 		}
@@ -116,6 +117,17 @@ Object.assign(HANDLERS, {
 			if (problem) return { warning: problem };
 			const other = otherSide(side);
 			const words = { name: sideName(conflict, side), other: sideName(conflict, other), source: String(source || t("spycraft.vehicleFeats.changeSource")) };
+			if (move === "pace") {
+				// Breaking Points halves the round, Hold Out doubles it, for +1 error range on the side's check (p210–211).
+				if (readRoll(conflict, side)) return { warning: "spycraft.conflict.pace.rolled" };
+				if (!PACES[value]) return { warning: "spycraft.conflict.notNow" };
+				conflict.paced = { ...(conflict.paced ?? {}), [side]: { round: conflict.round, pace: value } };
+				conflict.duration = conflictRoundLength(conflict, conflict.step === "roll" ? { predatorStrategy: conflict.strategies[conflict.predator] } : {});
+				await save(conflict);
+				const length = conflict.duration == null ? t("spycraft.conflict.pace.later") : durationLabel(conflict.duration);
+				await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t(`spycraft.conflict.pace.${value}`, { ...words, length }) }] });
+				return { done: true };
+			}
 			if (move === "photoFinish") {
 				// Every participant of every pair, the mover's side included (p195).
 				const pairs = groupPairs(conflict);
@@ -160,7 +172,7 @@ Object.assign(HANDLERS, {
 			delete picks[conflict.id];
 			await setSetting(SETTINGS.conflictPicks, picks);
 
-			conflict.duration = roundLength(conflict, { predatorStrategy: conflict.strategies[conflict.predator] });
+			conflict.duration = conflictRoundLength(conflict, { predatorStrategy: conflict.strategies[conflict.predator] });
 			// Some manhunt Strategies stir up publicity whatever the result (Table 6.16 †† and ∆).
 			if (conflict.type === "manhunt") {
 				for (const side of SIDES) {

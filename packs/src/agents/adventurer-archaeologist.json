@@ -907,9 +907,13 @@
 								}
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Research cut this way still takes at least 5 minutes."
+								"id": "min",
+								"kind": "effect",
+								"key": "timeMin",
+								"value": 300,
+								"when": {
+									"check": "investigation.research"
+								}
 							}
 						],
 						"grants": [],
@@ -1061,7 +1065,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"picks": []
 			},
 			"effects": [],

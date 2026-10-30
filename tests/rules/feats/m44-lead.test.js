@@ -43,7 +43,7 @@ describe("M44 follow-ups", () => {
 		]);
 		expect(abilities.sort()).toEqual([
 			"Advocate: Persistent", "Con Artist: Bait and Switch", "Con Artist: Long Con", "Counter-Terrorist: Hostile Negotiator",
-			"Illuminatus: Terminally Harmless", "Inventor: Edison", "Pointman: Assistance", "Pointman: Cross-Class Ability",
+			"Illuminatus: Terminally Harmless", "Inventor: Edison", "Pointman: Cross-Class Ability",
 			"Raptor: Cyclone", "Schemer: Cross-Class Ability",
 			"Tactician: Blood of Heroes", "Transporter: Take the Hit", "Virtuoso: Bamboozle", "Virtuoso: Brain Trust",
 			"Virtuoso: Professional Courtesy"

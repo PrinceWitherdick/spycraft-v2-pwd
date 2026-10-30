@@ -27,7 +27,10 @@ import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, 
 import { dispositionFor, targetedNpc } from "./disposition.js";
 import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
-import { rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
+import { actorRules, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
+import { assistRules } from "./check-assist.js";
+import { oneTimeCut } from "../rules/check-time.js";
+import { boxRef } from "../rules/feat-rules.js";
 import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
@@ -866,25 +869,62 @@ export function underwaterOf(actor) {
 
 /**
  * Whether a check may be made actively as a Cross-Check (p103): one with the Cross-Check tag, or any secret one when the
- * roller's rules give their secret checks the tag (Attention to Detail, p202).
+ * roller's rules give their secret checks the tag (Attention to Detail, p202), or this check by name, theirs or a
+ * cooperative check's helper's (Ambush Basics, p195).
  * @param {object|null} row
  * @param {{effects: object}} featRules As rollRules gives them.
+ * @param {{crossCheck?: boolean}|null} [group] The group check, which a helper's rules may have tagged.
  * @returns {boolean}
  */
-const crossCheckFor = (row, featRules) => crossCheckable(row) || Boolean(featRules.effects.secretCrossCheck && row?.modes?.includes("secret"));
+const crossCheckFor = (row, featRules, group = null) => crossCheckable(row) || Boolean(group?.crossCheck)
+	|| Boolean(featRules.effects.secretCrossCheck && row?.modes?.includes("secret")) || tagsCrossCheck(featRules.effects, row);
+
+/**
+ * Whether a character's rules give this check the CrossCheck tag by name, "skill.check" (Ambush Basics, p195).
+ * @param {object} effects
+ * @param {object|null} row
+ * @returns {boolean}
+ */
+const tagsCrossCheck = (effects, row) => Boolean(row && (effects.crossCheckTag ?? []).includes(`${row.skill}.${row.key}`));
+
+/**
+ * Whether a cooperative check's helper's rules give the leader's check the CrossCheck tag too (Ambush Basics, p195).
+ * @param {Actor|null} actor
+ * @param {string} skill
+ * @param {string} check
+ * @returns {boolean}
+ */
+export function givesCrossCheck(actor, skill, check) {
+	const row = actor && check ? findCheck(skill, check) : null;
+	return Boolean(row) && tagsCrossCheck(quickRules(actor, skill, row, row.attributes[0]).effects, row);
+}
+
+/**
+ * A threat that costs fewer action dice to activate, never below 0 (Ambush Supremacy, p195). Changes `assembled` in place.
+ * @param {{threatCost: number}} assembled
+ * @param {{effects: object}} featRules
+ */
+function cutThreatCost(assembled, featRules) {
+	const cut = Number(featRules.effects.threatCostCut) || 0;
+	if (cut > 0) assembled.threatCost = Math.max(0, assembled.threatCost - cut);
+}
 
 /**
  * What a check's rules do to its time, as checkTime takes it: taking 10 without doubling it (Tracking Basics, p209),
- * taking 20 in fewer times it (False Start's 15, p202), and a fraction of it (Bookworm, Short Con, p35, p70).
+ * taking 20 in fewer times it (False Start's 15, p202), and a fraction of it (Bookworm, Short Con, p35, p70), down to
+ * a minimum and rounded up or down (module/rules/check-time.js cutTime; Bookworm's 5 minutes, Assistance's rounding
+ * up, p35, p42).
  * @param {object} effects The check's rule effects.
  * @param {{take10Time: number, factor: number}} base The campaign's take-10 multiple and the time's other factor.
- * @returns {{take10Time: number, take20Time: number, factor: number}}
+ * @returns {{take10Time: number, take20Time: number, factor: number, min?: number, up: boolean}}
  */
 const ruleTimes = (effects, { take10Time, factor }) => ({
 	take10Time: effects.take10NoDouble ? 1 : take10Time,
 	take20Time: Number.isFinite(effects.take20Time) ? effects.take20Time : 20,
 	// The target's rules may lengthen it too (Faceless' ×3, p197).
-	factor: factor * (effects.timeScale ?? 1) * (effects.aimedTime ?? 1)
+	factor: factor * (effects.timeScale ?? 1) * (effects.aimedTime ?? 1),
+	...(Number.isFinite(effects.timeMin) ? { min: effects.timeMin } : {}),
+	up: Boolean(effects.timeRoundUp)
 });
 
 /**
@@ -933,11 +973,13 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
  * @param {string} check.skill
  * @param {string|null} [check.check]
  * @param {boolean} [check.doubled=false] The dialog's box.
- * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, perDie: number}}
+ * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, synergyMax?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
-	const { autoSucceed, naturalFloor, doubleBoost, errorCost } = featRules.effects;
+	const { autoSucceed, naturalFloor, doubleBoost, errorCost, synergyMax } = featRules.effects;
 	return {
+		// A synergy maximum past +5, which the helpers' synergy may reach too (Always Get Your Man, p208).
+		...(synergyMax > 5 ? { synergyMax } : {}),
 		...(autoSucceed ? { autoSucceed: autoSucceed + 20 } : {}),
 		...(naturalFloor ? { naturalFloor } : {}),
 		// A dependable, unreliable or forgiving vehicle's Maneuver checks cost more or fewer dice to activate an error.
@@ -1054,6 +1096,7 @@ export async function rollQuickCheck(actor, {
 	const added = errorIncrease + (situation?.error ?? 0);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = againstVillain(assembled, aimedAt, actor);
+	cutThreatCost(assembled, featRules);
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
 	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0, Boolean(featRules.effects.rollTwice));
 	return postCheckCard(actor, {
@@ -1104,8 +1147,9 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {string} [options.check]     Preselect a check by key.
  * @param {string} [options.attribute] Preselect its attribute.
  * @param {number|null} [options.dc]   Fill in the DC.
- * @param {{message: string, role: string, error?: number}} [options.group] The group check this roll belongs to, with
- *   the error range its table gives every taker (Innuendo, p160).
+ * @param {{message: string, role: string, error?: number, crossCheck?: boolean}} [options.group] The group check this
+ *   roll belongs to, with the error range its table gives every taker (Innuendo, p160), and whether a helper's rules give
+ *   the leader's secret check the CrossCheck tag (Ambush Basics, p195).
  * @param {object} [options.conflict] The Dramatic Conflict this roll belongs to (module/actions/conflict.js):
  *   `{id, round, side, prompt}` to link it, plus the `modifier` and `error` increase the round gives it. A roll
  *   without a `prompt` is the round's opposed check. `role` names a group role (a cooperating side's "helper"),
@@ -1190,10 +1234,14 @@ export async function rollSkillCheck(actor, skill, {
 		// A tutor's directed check, the member making a team check (Instructor, p25).
 		groupRole: group?.role ?? "",
 		retry: failed ? undefined : false,
+		// Whether it's opposed, as a group's or a conflict's part says; asked otherwise (Mark of a Professional, p202).
+		opposed: role ? Boolean(role.opposed) : undefined,
 		// A targeted NPC's disposition toward the roller (Charmer, Hard Core, p204–205); asked with none targeted.
 		disposition: npc && !npc.system.dispositionImmune ? npc.system.dispositionToward(actor.id) : undefined
 	};
-	const earlyRules = rollRules(actor, "skill", ruleContext, { scope: "check" });
+	// A teammate's Assistance comes as boxes of their own (p42).
+	const rules = [...actorRules(actor), ...assistRules(actor, ruleContext)];
+	const earlyRules = rollRules(actor, "skill", ruleContext, { scope: "check", rules });
 	const featToggles = ruleToggles(actor, earlyRules.offered);
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
 	const imageTarget = checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)) ? {
@@ -1271,7 +1319,7 @@ export async function rollSkillCheck(actor, skill, {
 			{ value: "", label: t("spycraft.check.bribeInsteadNone") },
 			...BRIBE_SKILLS.map((key) => ({ value: key, label: t("spycraft.check.bribeInsteadWith", { skill: t(`spycraft.skills.${key}`) }) }))
 		] : null,
-		crossCheck: !forceMode && offered.some((entry) => crossCheckFor(entry, earlyRules)),
+		crossCheck: !forceMode && offered.some((entry) => crossCheckFor(entry, earlyRules, group)),
 		sizeOptions: building ? ["M", ...Object.keys(INVESTMENT_SIZE_MULTIPLIERS)].map((size) => ({
 			value: size, label: size === "M" ? t("spycraft.investment.sizeNone") : t(`spycraft.sizes.${size}`)
 		})) : null,
@@ -1307,13 +1355,13 @@ export async function rollSkillCheck(actor, skill, {
 	}
 	if (refused.needsApproval) ui.notifications.info(t("spycraft.check.retry.needsApproval"));
 	// A Cross-Check made actively takes triple the time (p103); the player asks for it, since it's usually secret.
-	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules) && !row.modes.includes("active");
+	const crossCheck = !forceMode && Boolean(form.crossCheck) && crossCheckFor(row, earlyRules, group) && !row.modes.includes("active");
 	const synergy = form.synergy === "auto" ? autoSynergy(actor, row, conflict?.synergy ?? []) : (form.synergy || null);
 	const take = Number(form.take) || 0;
 	// A retry, whose Retry entry's penalties Persistent may take away (p22). The rules of the character it's aimed at
-	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207).
+	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207). Only one option ticked cuts the time (p31).
 	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
-		{ ticked: tickedRules(form, featToggles), scope: "check", target: aimedAt });
+		{ ticked: oneTimeCut(tickedRules(form, featToggles), rules, boxRef), scope: "check", target: aimedAt, rules });
 	// The check's tags as the roller's rules leave them (Spider Basics, Mingling, p197–198).
 	const kept = withoutTags(tagged, featRules.effects.dropTags);
 	// The GC's or a group's mode stands; then a target's rules may make it passive (100 Moves Ahead, p69); Two-Faced and
@@ -1399,6 +1447,8 @@ export async function rollSkillCheck(actor, skill, {
 		...gearModifiers,
 		morale: num(form.morale),
 		extraSynergy: num(form.extraSynergy),
+		// A feat may raise the check's synergy maximum (Always Get Your Man, Escape and Evasion Training, p208).
+		synergyMax: featRules.effects.synergyMax ?? 0,
 		unnamed: num(form.unnamed) + (situation?.modifier ?? 0),
 		multitasking: Boolean(form.multitasking),
 		resolveRanks: actor.system.skills.resolve.ranks,
@@ -1446,6 +1496,7 @@ export async function rollSkillCheck(actor, skill, {
 	if (situationError < 0) assembled.error = narrowedError(assembled.error - situationError, -situationError);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = againstVillain(assembled, aimedAt, actor);
+	cutThreatCost(assembled, featRules);
 
 	if (take) {
 		const allowed = canTake({

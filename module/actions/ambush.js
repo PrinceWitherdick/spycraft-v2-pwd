@@ -1,5 +1,5 @@
 import { t } from "../i18n.js";
-import { AMBUSH_SPEEDS, ambushEdge, ambushExtended, ambushHolds } from "../rules/ambush.js";
+import { TERRAIN_AMBUSH_PENALTY, ambushEdge, ambushExtended, ambushHolds, ambushSpeedOptions, ambushTerms } from "../rules/ambush.js";
 import { dispositionSide } from "../rules/combat.js";
 import { sourceRules } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -104,16 +104,26 @@ export async function claimAmbush(combat) {
 	return favored.map((combatant) => combatant.id);
 }
 
-/** Ambush (p170): quick or slow, opposed by the targets' Notice/Awareness or Search/Perception, which the GC sets. */
-async function ambushSituation(actor) {
-	const speed = await chooseOption({
+/**
+ * Ambush (p170): quick or slow, or rushed with Ambush Mastery or Supremacy (p195), opposed by the targets'
+ * Notice/Awareness or Search/Perception, which the GC sets. Planned in a Terrain Training's terrain, the targets take
+ * −2 to determine surprise (p208–209), which lowers the DC the GC sets by as much.
+ */
+async function ambushSituation(actor, { ruleEffects = {} } = {}) {
+	const option = await chooseOption({
 		title: t("spycraft.ambush.title"), label: t("spycraft.ambush.speed"),
-		options: Object.keys(AMBUSH_SPEEDS).map((key) => ({ value: key, label: t(`spycraft.ambush.speeds.${key}`) }))
+		options: ambushSpeedOptions(ruleEffects.ambushRush ?? []).map((key) => ({ value: key, label: t(`spycraft.ambush.speeds.${key}`) }))
 	});
-	if (!speed) return false;
+	if (!option) return false;
+	const { speed, error } = ambushTerms(option);
+	const terrain = ruleEffects.terrainAmbush ? TERRAIN_AMBUSH_PENALTY : 0;
 	return {
-		error: AMBUSH_SPEEDS[speed].error,
-		reason: t("spycraft.ambush.reason", { speed: t(`spycraft.ambush.speeds.${speed}`) }),
+		error,
+		...(terrain ? { addedDc: -terrain } : {}),
+		reason: [
+			t("spycraft.ambush.reason", { speed: t(`spycraft.ambush.speeds.${option}`) }),
+			...(terrain ? [t("spycraft.ambush.terrain", { penalty: terrain })] : [])
+		].join(" "),
 		state: { apply: { kind: "ambush", by: "gm", speed, patient: actorRef(actor) } }
 	};
 }

@@ -44,9 +44,14 @@
 				"text": "You're the Predator in a chase"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "As a manhunt's Predator your synergy maximum is 5 + your Terrain feats."
+				"id": "synergyMax",
+				"kind": "effect",
+				"key": "synergyMax",
+				"value": "5 + @featCount.terrain",
+				"when": {
+					"conflict": "manhunt",
+					"role": "predator"
+				}
 			}
 		],
 		"rulesVersion": 3

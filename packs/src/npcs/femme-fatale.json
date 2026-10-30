@@ -108,7 +108,66 @@
 				"source": "Spycraft 2.0 Rulebook p205",
 				"tree": "style",
 				"prerequisites": "Cha 13, Impress 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "cha",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "cha",
+						"value": 1
+					},
+					{
+						"id": "social",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 2,
+						"when": {
+							"skill": [
+								"impress",
+								"networking"
+							],
+							"withoutFeat": [
+								"The Look",
+								"Simply Irresistible"
+							]
+						}
+					},
+					{
+						"id": "unseen",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": -1,
+						"when": {
+							"check": [
+								"blend.stealth",
+								"falsify.disguise"
+							],
+							"withoutFeat": [
+								"The Look",
+								"Simply Irresistible"
+							]
+						}
+					},
+					{
+						"id": "manhunt",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": -1,
+						"when": {
+							"skill": "blend",
+							"conflict": "manhunt",
+							"role": "prey",
+							"withoutFeat": [
+								"The Look",
+								"Simply Irresistible"
+							]
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 100,
@@ -132,7 +191,87 @@
 				"source": "Spycraft 2.0 Rulebook p205",
 				"tree": "style",
 				"prerequisites": "Impress 6, Gorgeous",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "appearance",
+						"kind": "effect",
+						"key": "appearanceBonus",
+						"value": 1
+					},
+					{
+						"id": "social",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": 4,
+						"when": {
+							"skill": [
+								"impress",
+								"networking"
+							],
+							"withoutFeat": [
+								"Simply Irresistible"
+							]
+						}
+					},
+					{
+						"id": "unseen",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": -2,
+						"when": {
+							"check": [
+								"blend.stealth",
+								"falsify.disguise"
+							],
+							"withoutFeat": [
+								"Simply Irresistible"
+							]
+						}
+					},
+					{
+						"id": "unseenError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 1,
+						"when": {
+							"check": [
+								"blend.stealth",
+								"falsify.disguise"
+							],
+							"withoutFeat": "Simply Irresistible"
+						}
+					},
+					{
+						"id": "manhunt",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": -2,
+						"when": {
+							"skill": "blend",
+							"conflict": "manhunt",
+							"role": "prey",
+							"withoutFeat": "Simply Irresistible"
+						}
+					},
+					{
+						"id": "manhuntError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 1,
+						"when": {
+							"skill": "blend",
+							"conflict": "manhunt",
+							"role": "prey",
+							"withoutFeat": "Simply Irresistible"
+						}
+					}
+				]
 			},
 			"effects": [],
 			"sort": 200,

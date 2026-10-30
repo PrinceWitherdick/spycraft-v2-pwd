@@ -9,7 +9,7 @@ import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
 import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
-import { stackModifiers } from "./modifiers.js";
+import { stackModifiers, synergyRanges } from "./modifiers.js";
 
 /**
  * @typedef {object} CardState
@@ -35,6 +35,7 @@ import { stackModifiers } from "./modifiers.js";
  * @property {boolean} [noCriticals]  Saves and Initiative checks, which can't threaten or err (p325, p349).
  * @property {boolean} [noCritical]   The roller's threats can't be activated: a standard NPC without the treacherous quality (p331).
  * @property {number} [errorCost=1]   Dice the opponent must spend to activate an error (p303–304).
+ * @property {number} [synergyMax]     The check's synergy maximum, when a feat raises it past +5 (p208).
  * @property {number|null} [errorLimit] Most dice that may go into the error in all: 2 under comedy of errors (p408).
  * @property {boolean} [threatActivated] A threat activated for no dice (a laser, p340).
  * @property {boolean} [errorActivated]  An error activated for no dice (an unreliable weapon, p304).
@@ -93,7 +94,7 @@ export function cardModifiers(state) {
 		...state.modifiers,
 		{ label: "helpers", type: "synergy", value: help.synergy },
 		{ label: "helperCriticals", value: help.unnamed }
-	]);
+	], synergyRanges(state.synergyMax));
 	return { bonus: total, modifiers };
 }
 

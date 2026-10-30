@@ -334,9 +334,13 @@
 						}
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Research cut this way still takes at least 5 minutes."
+						"id": "min",
+						"kind": "effect",
+						"key": "timeMin",
+						"value": 300,
+						"when": {
+							"check": "investigation.research"
+						}
 					}
 				]
 			},
@@ -463,7 +467,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

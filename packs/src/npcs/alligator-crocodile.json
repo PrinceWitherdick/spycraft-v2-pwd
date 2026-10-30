@@ -181,9 +181,19 @@
 						"text": "A check to determine surprise in swamp terrain"
 					},
 					{
+						"id": "ambush",
+						"kind": "effect",
+						"key": "terrainAmbush",
+						"when": {
+							"check": "tactics.ambush",
+							"terrain": "swamp"
+						},
+						"text": "An ambush you plan in swamp terrain"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "In swamp terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to hearing-based Notice; overland speed there counts your Speed 10 ft. higher."
+						"text": "Survival gives synergy to hearing-based Notice; overland speed there counts your Speed 10 ft. higher."
 					},
 					{
 						"id": "poison",

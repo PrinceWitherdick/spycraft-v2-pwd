@@ -50,19 +50,30 @@ export const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value)
 export const wholeNumber = (value, { min = 0, max = Infinity } = {}) => clamp(Math.trunc(Number(value)) || 0, { min, max });
 
 /**
+ * The synergy range with a check whose maximum a feat raises (Always Get Your Man, Escape and Evasion Training, p208),
+ * or nothing to change when it isn't raised.
+ * @param {number|null|undefined} max
+ * @returns {{ranges?: Record<string, {min: number, max: number}>}}
+ */
+export const synergyRanges = (max) => (Number(max) > MODIFIER_TYPES.synergy.max
+	? { ranges: { synergy: { ...MODIFIER_TYPES.synergy, max: Math.trunc(Number(max)) } } } : {});
+
+/**
  * Combine modifiers the book's way.
  * @param {Modifier[]} modifiers Zeroes are dropped.
+ * @param {{ranges?: Record<string, {min: number, max: number}>}} [options] Types whose range a feat changes (synergyRanges).
  * @returns {{total: number, modifiers: StackedModifier[], byType: Record<string, number>}}
  *   `modifiers` keeps the input order and marks which ones count; `byType`
  *   gives each named type's net contribution.
  */
-export function stackModifiers(modifiers) {
+export function stackModifiers(modifiers, { ranges = {} } = {}) {
 	const list = modifiers.filter((modifier) => modifier && Number.isFinite(modifier.value) && modifier.value !== 0)
 		.map((modifier) => ({ ...modifier, applied: false }));
 	const byType = {};
 	let total = 0;
 
-	for (const [type, range] of Object.entries(MODIFIER_TYPES)) {
+	for (const [type, standard] of Object.entries(MODIFIER_TYPES)) {
+		const range = ranges[type] ?? standard;
 		const ofType = list.filter((modifier) => modifier.type === type);
 		if (!ofType.length) continue;
 		let net;

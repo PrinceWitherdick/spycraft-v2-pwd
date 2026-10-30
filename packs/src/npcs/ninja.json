@@ -129,7 +129,24 @@
 				"source": "Spycraft 2.0 Rulebook p195",
 				"tree": "covert",
 				"prerequisites": "Tactics 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "sneak",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "sneakAttack",
+						"value": 1
+					},
+					{
+						"id": "crossCheck",
+						"kind": "effect",
+						"key": "crossCheckTag",
+						"value": [
+							"tactics.ambush"
+						]
+					}
+				]
 			},
 			"effects": [],
 			"sort": 100,

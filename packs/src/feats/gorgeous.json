@@ -54,14 +54,19 @@
 			},
 			{
 				"id": "manhunt",
-				"kind": "note",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": -1,
 				"when": {
+					"skill": "blend",
+					"conflict": "manhunt",
+					"role": "prey",
 					"withoutFeat": [
 						"The Look",
 						"Simply Irresistible"
 					]
-				},
-				"text": "Blend checks as the Prey in a manhunt take −1 too."
+				}
 			}
 		],
 		"rulesVersion": 2

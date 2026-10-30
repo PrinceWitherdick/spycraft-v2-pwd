@@ -1688,14 +1688,27 @@
 								},
 								"uses": {
 									"per": "session",
-									"max": 1
+									"max": 1,
+									"pool": "tenSecondSolution"
 								},
-								"text": "10-Second Solution: an automatic natural 20 (not in a Complex Task or Conflict)"
+								"text": "10-Second Solution: an automatic natural 20 (not in a Complex Task or Conflict)",
+								"box": "twenty"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "The check takes half the time."
+								"id": "time",
+								"kind": "effect",
+								"key": "timeScale",
+								"value": 0.5,
+								"box": "twenty",
+								"when": {
+									"attribute": "int"
+								},
+								"uses": {
+									"per": "session",
+									"max": 1,
+									"pool": "tenSecondSolution"
+								},
+								"text": "10-Second Solution: an automatic natural 20 (not in a Complex Task or Conflict)"
 							}
 						],
 						"grants": [],
@@ -1703,7 +1716,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 5,
+				"rulesVersion": 6,
 				"picks": []
 			},
 			"effects": [],

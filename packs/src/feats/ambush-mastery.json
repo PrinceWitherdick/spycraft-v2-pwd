@@ -22,9 +22,12 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Sense Motive gives a synergy bonus to your Tactics/Ambush checks. A 1-minute ambush may be rushed into 1 round at +2 error range."
+				"id": "rush",
+				"kind": "effect",
+				"key": "ambushRush",
+				"value": [
+					"quick"
+				]
 			}
 		],
 		"rulesVersion": 2

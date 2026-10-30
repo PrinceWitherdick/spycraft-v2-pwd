@@ -547,9 +547,29 @@
 				"description": "<p>At Level 2, you may raise the error range of a teammate's skill check by 1 to cut the time it takes to 1/2 standard (rounded up, minimum 5 minutes). At Level 11, you may raise it by 2 to cut the time to 1/4 standard (rounded up, minimum 5 minutes). At Level 19, you may raise it by 3 to cut the time to 1/10 standard (rounded up, minimum 1 round). Checks made within a Dramatic Conflict can't be sped up this way; any other skill check can. You can help only 1 teammate at a time and can't take other non-free actions while doing so.</p>",
 				"rules": [
 					{
+						"id": "stage1",
+						"kind": "effect",
+						"key": "assistance",
+						"value": 1
+					},
+					{
+						"id": "stage2",
+						"kind": "effect",
+						"key": "assistance",
+						"value": 2,
+						"minLevel": 11
+					},
+					{
+						"id": "stage3",
+						"kind": "effect",
+						"key": "assistance",
+						"value": 3,
+						"minLevel": 19
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "Raise a teammate's check's error range by the stage to cut its time to 1/2, 1/4 or 1/10 (not in Conflicts); one at a time."
+						"text": "One teammate at a time, and no other non-free actions while you help."
 					}
 				]
 			},

@@ -13,6 +13,41 @@ export const AMBUSH_SPEEDS = Object.freeze({
 	slow: Object.freeze({ minutes: 10, error: 0, initiative: 5, sneak: 2 })
 });
 
+/**
+ * An ambush prepared faster than its speed allows, for 2 more error range, with that speed's benefits (p195): Ambush
+ * Mastery's quick ambush in 1 round, Ambush Supremacy's slow one in 1 minute. Supremacy's text says a 1-hour ambush,
+ * which p170 doesn't have; the slow ambush is its longest.
+ */
+export const AMBUSH_RUSHES = Object.freeze({
+	quick: Object.freeze({ key: "quickRushed", error: 2 }),
+	slow: Object.freeze({ key: "slowRushed", error: 2 })
+});
+
+/** Opponents' penalty to determine surprise against an ambush planned in a Terrain Training's terrain (p208–209). */
+export const TERRAIN_AMBUSH_PENALTY = 2;
+
+/**
+ * The ways a character may prepare an ambush: quick and slow, and each speed their rules let them rush (AMBUSH_RUSHES).
+ * @param {string[]} [rushes] Speeds they may rush (the `ambushRush` effect).
+ * @returns {string[]}
+ */
+export function ambushSpeedOptions(rushes = []) {
+	const rushed = Object.entries(AMBUSH_RUSHES).filter(([speed]) => rushes.includes(speed)).map(([, rush]) => rush.key);
+	return [...Object.keys(AMBUSH_SPEEDS), ...rushed];
+}
+
+/**
+ * What a way of preparing an ambush comes to: the speed whose benefits it has, and the error range it adds.
+ * @param {string} option A key from ambushSpeedOptions.
+ * @returns {{speed: "quick"|"slow", error: number}}
+ */
+export function ambushTerms(option) {
+	const rush = Object.entries(AMBUSH_RUSHES).find(([, entry]) => entry.key === option);
+	if (rush) return { speed: rush[0], error: AMBUSH_SPEEDS[rush[0]].error + rush[1].error };
+	const speed = AMBUSH_SPEEDS[option] ? option : "quick";
+	return { speed, error: AMBUSH_SPEEDS[speed].error };
+}
+
 /** A critical failure's Initiative bonus for the enemy (p170). */
 export const AMBUSH_TURNED_INITIATIVE = 5;
 

@@ -7,8 +7,9 @@
 
 import { MULTITASKING_THREAT_COST, THREAT_COST } from "./action-dice.js";
 import { campaignPenalty } from "./campaign-qualities.js";
+import { DEFAULT_TIME_MIN, cutTime } from "./check-time.js";
 import { TRIUMPH_RESULT } from "./core-tables.js";
-import { stackModifiers, synergyBonus } from "./modifiers.js";
+import { stackModifiers, synergyBonus, synergyRanges } from "./modifiers.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
 
 /** Multi-tasking widens the error range by 3 (p100). */
@@ -195,7 +196,9 @@ export function takeTimeMultiplier(take, forte = false, take10Time = 2, take20Ti
 
 /**
  * How long a check takes (p90, p99–100, p460): its listed time, times what
- * taking 10 or 20 costs and a target's disposition Priority, rounded up.
+ * taking 10 or 20 costs and a target's disposition Priority, rounded up. A
+ * time cut short (a multiplier under 1) is worked out in rounds, rounded down
+ * to its minimum, as every option that shortens one says (cutTime, p31, p70).
  * @param {{count: number|null, unit: string}|null|undefined} time The check's row time.
  * @param {object} [options]
  * @param {0|10|20} [options.take=0]
@@ -204,12 +207,22 @@ export function takeTimeMultiplier(take, forte = false, take10Time = 2, take20Ti
  * @param {number} [options.take20Time=20]
  * @param {number} [options.priority=1] The disposition's time multiplier (Table 7.14, p460).
  * @param {number} [options.factor=1] Anything else that multiplies it, such as a Cross-Check made actively (×3, p103).
- * @returns {{count: number|null, unit: string, multiplier: number}|null} Null with no time listed. A time that
- *   varies has no count, only the multiplier on whatever it turns out to be.
+ * @param {number} [options.min=DEFAULT_TIME_MIN] The shortest a cut time may become, in seconds (Bookworm's 5
+ *   minutes, p35).
+ * @param {boolean} [options.up=false] A cut time rounds up instead (Assistance, p42), as a Priority's cut does (p460).
+ * @returns {{count: number|null, unit: string, multiplier: number, atLeast?: number}|null} Null with no time listed.
+ *   A time that varies has no count, only the multiplier on whatever it turns out to be, and when cut, the minimum
+ *   (`atLeast`, in seconds) if a rule sets one.
  */
-export function checkTime(time, { take = 0, forte = false, take10Time = 2, take20Time = 20, priority = 1, factor = 1 } = {}) {
+export function checkTime(time, { take = 0, forte = false, take10Time = 2, take20Time = 20, priority = 1, factor = 1, min = DEFAULT_TIME_MIN, up = false } = {}) {
 	if (!time?.unit) return null;
 	const multiplier = takeTimeMultiplier(take, forte, take10Time, take20Time) * priority * factor;
+	if (multiplier < 1) {
+		// A disposition's Priority cuts round up (p460).
+		const cut = cutTime(time, multiplier, { min, up: up || priority < 1 });
+		if (cut) return { ...cut, multiplier };
+		if (time.count == null && min !== DEFAULT_TIME_MIN) return { count: null, unit: time.unit, multiplier, atLeast: min };
+	}
 	const count = time.count == null ? null : Math.ceil(time.count * multiplier);
 	return { count, unit: time.unit, multiplier };
 }
@@ -253,6 +266,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [quality=0]         An NPC quality's bonus with the check (p449–453).
  * @property {number} [errorIncrease=0]   Widens the error range, as the all thumbs quality does (p448).
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
+ * @property {number} [synergyMax]        A synergy maximum a feat raises past +5 (Always Get Your Man, p208).
  * @property {number} [unnamed=0]
  * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
  * @property {number} [organization=0]    The extra investment in an organization's Economy check (Table 2.39, p152).
@@ -333,7 +347,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "interest", value: choices.interest ?? 0 },
 		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js).
 		...(choices.featModifiers ?? [])
-	].map(halve));
+	].map(halve), synergyRanges(choices.synergyMax));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;
 	let modifiers = stacked.modifiers;
@@ -510,13 +524,14 @@ export function helperDc({ dc, leaderResult }) {
 /**
  * What the helpers in a cooperative check add to the leader's result (p93):
  * a synergy bonus of 1 per helper who succeeds (at most +5), and an unnamed +1
- * for each critical success. One critical failure ruins the task.
+ * for each critical success. One critical failure ruins the task. A feat may raise the leader's synergy maximum (p208).
  * @param {{success: boolean, critical?: boolean, criticalFailure?: boolean}[]} helpers
+ * @param {number} [max=MAX_HELPER_SYNERGY]
  * @returns {{synergy: number, unnamed: number, ruined: boolean}}
  */
-export function cooperativeBonus(helpers) {
+export function cooperativeBonus(helpers, max = MAX_HELPER_SYNERGY) {
 	return {
-		synergy: Math.min(MAX_HELPER_SYNERGY, helpers.filter((helper) => helper.success).length),
+		synergy: Math.min(Math.max(MAX_HELPER_SYNERGY, max), helpers.filter((helper) => helper.success).length),
 		unnamed: helpers.filter((helper) => helper.critical).length,
 		ruined: helpers.some((helper) => helper.criticalFailure)
 	};

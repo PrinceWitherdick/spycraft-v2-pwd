@@ -439,9 +439,14 @@
 					},
 					{
 						"id": "iceMan",
-						"kind": "note",
-						"text": "Ice Man: as a hacking Conflict's Prey, your system's Computer or Security Power Rating is 2 higher (at most 10).",
-						"option": "iceMan"
+						"kind": "effect",
+						"key": "iceMan",
+						"value": true,
+						"option": "iceMan",
+						"when": {
+							"conflict": "hacking",
+							"role": "prey"
+						}
 					},
 					{
 						"id": "intelligenceAnalysis",
@@ -551,7 +556,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

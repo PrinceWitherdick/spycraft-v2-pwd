@@ -286,11 +286,6 @@
 							"ask": true
 						},
 						"text": "+2 error range for 1/4 the time"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Pick one trade a check. The time cut rounds down, to at least 1 round."
 					}
 				]
 			},

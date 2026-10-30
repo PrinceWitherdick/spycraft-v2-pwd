@@ -247,11 +247,6 @@
 							"ask": true
 						},
 						"text": "+3 error range for 1/10 the time"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Pick one Short Con trade a check. The time cut rounds down, to at least 1 round."
 					}
 				]
 			},

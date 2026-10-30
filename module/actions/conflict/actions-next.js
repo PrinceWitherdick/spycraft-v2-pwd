@@ -1,12 +1,12 @@
 import { t } from "../../i18n.js";
 import { pairsReached } from "../../rules/conflict-play.js";
 import { edgeLapsed, nextLasting } from "../../rules/conflict-scenes.js";
-import { SIDES, demandFavor, roundLength } from "../../rules/conflicts.js";
+import { SIDES, demandFavor } from "../../rules/conflicts.js";
 import { accessPointLeft } from "../../rules/intel.js";
 import { removeStatuses } from "../conditions.js";
 import { burnFuel } from "../vehicles.js";
 import { DAILY_MODIFIERS } from "./constants.js";
-import { controlsSide, getConflict, groupPairs } from "./reading.js";
+import { conflictRoundLength, controlsSide, getConflict, groupPairs } from "./reading.js";
 import { commandsLeft, postConflictCard, save, sideName } from "./run.js";
 import { leadEnding, markEnded, postEnding } from "./endings.js";
 import { freshRound } from "./setup.js";
@@ -70,14 +70,14 @@ Object.assign(HANDLERS, {
 			if (lasting) conflict.lasting = lasting.lasting;
 			if (lasting?.held) {
 				conflict.step = "held";
-				conflict.duration = roundLength(conflict);
+				conflict.duration = conflictRoundLength(conflict);
 			} else if (conflict.paused > 0) {
 				conflict.paused -= 1;
 				conflict.step = "paused";
-				conflict.duration = roundLength(conflict) ?? previous;
+				conflict.duration = conflictRoundLength(conflict) ?? previous;
 			} else {
 				conflict.step = "choose";
-				conflict.duration = roundLength(conflict);
+				conflict.duration = conflictRoundLength(conflict);
 			}
 			await save(conflict);
 			if (lapsed) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.accessPointOver") }] });

@@ -16,6 +16,7 @@ import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
+import { wholeTime } from "../rules/check-time.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -256,8 +257,12 @@ function campaignNotes(state, outcome) {
 	}
 	if (state.time) {
 		const unit = t(`spycraft.check.timeUnits.${state.time.unit}`);
+		// A cut time that varies keeps the shortest a rule lets it become (Bookworm's 5 minutes, p35).
+		const atLeast = state.time.atLeast ? wholeTime(state.time.atLeast) : null;
 		notes.push(state.time.count == null
-			? t("spycraft.check.timeVaries", { multiplier: state.time.multiplier })
+			? (atLeast
+				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: t(`spycraft.check.timeUnits.${atLeast.unit}`) })
+				: t("spycraft.check.timeVaries", { multiplier: state.time.multiplier }))
 			: t("spycraft.check.timeLine", { count: state.time.count, unit }));
 	}
 	if (outcome.autoCritical) notes.push(t("spycraft.campaign.bloodbathCritical"));

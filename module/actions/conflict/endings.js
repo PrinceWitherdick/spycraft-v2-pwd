@@ -1,10 +1,10 @@
 import { t } from "../../i18n.js";
 import { convertBonus, earmarkedDice, grantLasting, romanceEnding, startLasting } from "../../rules/conflict-scenes.js";
-import { LEAD_MAX, SIDES, conflictWinner, roleOf, roundLength, sideOf } from "../../rules/conflicts.js";
+import { LEAD_MAX, SIDES, conflictWinner, roleOf, sideOf } from "../../rules/conflicts.js";
 import { postEarmarkedDice } from "../conflict-scenes.js";
 import { addEffects, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { allConflicts, charactersOf, flatBonus, getConflict, knowersOf } from "./reading.js";
+import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
 import { postConflictCard, save, sideName } from "./run.js";
 import { conflictBarred, endingChanges, endingEffects, hackEffects, hackEndingSettled } from "./changes.js";
 import { buildConflict } from "./setup.js";
@@ -92,7 +92,7 @@ export async function giveRounds(conflict, count) {
 	conflict.lasting = lasting;
 	if (start) {
 		conflict.step = "choose";
-		conflict.duration = roundLength(conflict);
+		conflict.duration = conflictRoundLength(conflict);
 	}
 	await save(conflict);
 	await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflictScenes.roundsGiven", { count }) }] });

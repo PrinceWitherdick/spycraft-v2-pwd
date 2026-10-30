@@ -833,9 +833,304 @@
 						"option": "tactics"
 					},
 					{
-						"id": "take10",
-						"kind": "note",
-						"text": "Taking 10 with the chosen skills doesn't double the time; a cross-class one becomes an Advocate class skill."
+						"id": "acrobaticsTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "acrobatics"
+						},
+						"option": "acrobatics"
+					},
+					{
+						"id": "analysisTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "analysis"
+						},
+						"option": "analysis"
+					},
+					{
+						"id": "athleticsTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "athletics"
+						},
+						"option": "athletics"
+					},
+					{
+						"id": "blendTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "blend"
+						},
+						"option": "blend"
+					},
+					{
+						"id": "bluffTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "bluff"
+						},
+						"option": "bluff"
+					},
+					{
+						"id": "bureaucracyTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "bureaucracy"
+						},
+						"option": "bureaucracy"
+					},
+					{
+						"id": "computersTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "computers"
+						},
+						"option": "computers"
+					},
+					{
+						"id": "culturesTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "cultures"
+						},
+						"option": "cultures"
+					},
+					{
+						"id": "driveTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "drive"
+						},
+						"option": "drive"
+					},
+					{
+						"id": "electronicsTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "electronics"
+						},
+						"option": "electronics"
+					},
+					{
+						"id": "falsifyTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "falsify"
+						},
+						"option": "falsify"
+					},
+					{
+						"id": "impressTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "impress"
+						},
+						"option": "impress"
+					},
+					{
+						"id": "intimidateTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "intimidate"
+						},
+						"option": "intimidate"
+					},
+					{
+						"id": "investigationTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "investigation"
+						},
+						"option": "investigation"
+					},
+					{
+						"id": "manipulateTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "manipulate"
+						},
+						"option": "manipulate"
+					},
+					{
+						"id": "mechanicsTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "mechanics"
+						},
+						"option": "mechanics"
+					},
+					{
+						"id": "medicineTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "medicine"
+						},
+						"option": "medicine"
+					},
+					{
+						"id": "networkingTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "networking"
+						},
+						"option": "networking"
+					},
+					{
+						"id": "noticeTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "notice"
+						},
+						"option": "notice"
+					},
+					{
+						"id": "professionTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "profession"
+						},
+						"option": "profession"
+					},
+					{
+						"id": "resolveTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "resolve"
+						},
+						"option": "resolve"
+					},
+					{
+						"id": "scienceTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "science"
+						},
+						"option": "science"
+					},
+					{
+						"id": "searchTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "search"
+						},
+						"option": "search"
+					},
+					{
+						"id": "securityTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "security"
+						},
+						"option": "security"
+					},
+					{
+						"id": "senseMotiveTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "senseMotive"
+						},
+						"option": "senseMotive"
+					},
+					{
+						"id": "sleightOfHandTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "sleightOfHand"
+						},
+						"option": "sleightOfHand"
+					},
+					{
+						"id": "sneakTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "sneak"
+						},
+						"option": "sneak"
+					},
+					{
+						"id": "streetwiseTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "streetwise"
+						},
+						"option": "streetwise"
+					},
+					{
+						"id": "survivalTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "survival"
+						},
+						"option": "survival"
+					},
+					{
+						"id": "tacticsTake10",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"when": {
+							"skill": "tactics"
+						},
+						"option": "tactics"
 					}
 				],
 				"options": [
@@ -1107,7 +1402,7 @@
 				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

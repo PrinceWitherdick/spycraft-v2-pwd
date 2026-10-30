@@ -381,8 +381,54 @@
 				"rules": [
 					{
 						"id": "boobyTrap",
-						"kind": "note",
-						"text": "Booby Trap: sabotage and trap-setting checks take half the time.",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"when": {
+							"check": [
+								"electronics.sabotage",
+								"mechanics.sabotage"
+							]
+						},
+						"option": "boobyTrap"
+					},
+					{
+						"id": "boobyTrapMin",
+						"kind": "effect",
+						"key": "timeMin",
+						"value": 3,
+						"when": {
+							"check": [
+								"electronics.sabotage",
+								"mechanics.sabotage"
+							]
+						},
+						"option": "boobyTrap"
+					},
+					{
+						"id": "boobyTrapSet",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"box": "trap",
+						"when": {
+							"check": "security.installation",
+							"ask": true
+						},
+						"text": "Setting a trap: half the time",
+						"option": "boobyTrap"
+					},
+					{
+						"id": "boobyTrapSetMin",
+						"kind": "effect",
+						"key": "timeMin",
+						"value": 3,
+						"box": "trap",
+						"when": {
+							"check": "security.installation",
+							"ask": true
+						},
+						"text": "Setting a trap: half the time",
 						"option": "boobyTrap"
 					},
 					{
@@ -547,7 +593,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

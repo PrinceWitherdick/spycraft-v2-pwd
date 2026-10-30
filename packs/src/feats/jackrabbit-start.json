@@ -25,9 +25,16 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Every chase and manhunt Strategy also offers you the Lead Advantage."
+				"id": "offersLead",
+				"kind": "effect",
+				"key": "offersLead",
+				"value": true,
+				"when": {
+					"conflict": [
+						"chase",
+						"manhunt"
+					]
+				}
 			}
 		],
 		"rulesVersion": 3

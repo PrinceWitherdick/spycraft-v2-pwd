@@ -222,9 +222,249 @@
 				}
 			},
 			{
+				"id": "actorTime",
+				"option": "actor",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "advisorTime",
+				"option": "advisor",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"resolve",
+						"profession"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "burglarTime",
+				"option": "burglar",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"acrobatics",
+						"sneak"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "diplomatTime",
+				"option": "diplomat",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"networking",
+						"senseMotive"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "examinerTime",
+				"option": "examiner",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"analysis",
+						"medicine"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "fenceTime",
+				"option": "fence",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"sleightOfHand",
+						"streetwise"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "hustlerTime",
+				"option": "hustler",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"falsify",
+						"manipulate"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "observerTime",
+				"option": "observer",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "officerTime",
+				"option": "officer",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"intimidate",
+						"tactics"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "private-eyeTime",
+				"option": "private-eye",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"investigation",
+						"security"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "scholarTime",
+				"option": "scholar",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"bureaucracy",
+						"science"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "speed-demonTime",
+				"option": "speed-demon",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"mechanics",
+						"drive"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "survivalistTime",
+				"option": "survivalist",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"athletics",
+						"survival"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "techieTime",
+				"option": "techie",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"computers",
+						"electronics"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
+				"id": "world-travelerTime",
+				"option": "world-traveler",
+				"kind": "effect",
+				"key": "timeScale",
+				"value": 0.5,
+				"box": "time",
+				"when": {
+					"skill": [
+						"blend",
+						"cultures"
+					],
+					"opposed": false
+				},
+				"text": "An unopposed check: half the time"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Choose the Basic Skill feat your False Start covers. Unopposed checks with its skills take half the time (at least 1 round)."
+				"text": "Choose the Basic Skill feat your False Start covers."
 			}
 		],
 		"options": [

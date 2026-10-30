@@ -12,11 +12,11 @@ import {
 	footRatings,
 	hackStartingLead,
 	holdLead,
+	iceManRating,
 	infiltratedOrganization,
 	infiltrationStartingLead,
 	interrogationStartingLead,
 	roleOf,
-	roundLength,
 	seductionStartingLead,
 	sideOf
 } from "../../rules/conflicts.js";
@@ -30,7 +30,7 @@ import { ruleEffects } from "../../rules/feat-rules.js";
 import { actorRules } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
 import { SETUP } from "./constants.js";
-import { knowersOf, levelsOf } from "./reading.js";
+import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
 import { coverItemsOf, hackParties } from "./changes.js";
 
 // ---------- Setting up ----------
@@ -160,7 +160,8 @@ function rulesLead(conflict) {
 			return { lead: hold(result.lead), impervious: result.impervious };
 		}
 		case "hacking":
-			return { lead: hackStartingLead(setup.security ?? 5, setup.priorBackDoor ?? null) };
+			// Ice Man's raise to the Security Power Rating counts in the starting Lead too (p39, p374).
+			return { lead: hackStartingLead(iceManRating(setup.security ?? 5, "security", heldIceMan(conflict)), setup.priorBackDoor ?? null) };
 		case "infiltration":
 			return { lead: hold(infiltrationStartingLead(setup.approach, infiltratedOrganization(conflict))) };
 		case "interrogation": {
@@ -223,7 +224,7 @@ export function buildConflict({ type, name, sides, group = null }) {
 	};
 	if (type === "hacking") carryIntoHack(conflict);
 	conflict.lead = suggestedLead(conflict).lead;
-	conflict.duration = roundLength(conflict);
+	conflict.duration = conflictRoundLength(conflict);
 	conflict.combat = combatFor(conflict);
 	return conflict;
 }
