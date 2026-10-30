@@ -36,6 +36,57 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Players are told when their Initiative Count changes or will change at the round's end. Attack, save and
   check cards and damage reports say what they cost or earn the count, the attack dialog shows an action's
   cost before it's made, and each player gets their own end-of-round result.
+- Fixes against the book (M56):
+  - A Cheap Shot's hit weakens the target, as the attacker picked, until a Fortitude save or the scene's end, once
+    a scene. Its miss leaves the attacker flat-footed.
+  - Beating a Threaten gives the opponent +1 on their next attack, +2 on a critical.
+  - An Impact between two on foot is lethal damage, and cruise missiles take 2 hardpoints each.
+  - Bleak and spirited no longer change the abilities that count starting action dice.
+  - Two options that cut a check's time no longer multiply.
+- Combat follow-ups (M57):
+  - Impale, One-Two, Clothesline, Knock Out and Brush do what their notes said.
+  - Sneak attack damage is kept apart, so Armor Supremacy, Dirty Fighting Basics and Vital Points Basics resist it.
+  - Wolf Pack Mastery and Equilibrium Supremacy flank as the book says, and Mow Down is a final attack button.
+  - A flamethrower burns everyone in its target's square, and a diving hardsuit sets Strength 16 and Dexterity 8.
+  - Animals take only the combat actions the book allows them.
+- Stances and tricks, second pass (M62):
+  - Driving Stance, Palm Strike, Hurricane Kick and This… is my Boom Stick! push their target 5 ft., or deal 1d4
+    subdual when the square behind is taken.
+  - Sword Basics, Shifting and Circling Stance, Back Flip, Circle, Fend and Driving Stance's follow are card buttons
+    that move the attacker.
+  - Power, Furious and Forward Stance, Dueling Mastery and Dueling Supremacy move the Initiative Count.
+  - Back Flip, Sway, Dueling Basics and Mobile Defense give their dodge bonus for 1 full round.
+  - Ready Stance's −2, Prone Stance, Weather the Storm, Hand of God and Thrust Kick apply themselves.
+  - A stance ends as the book says: helpless, prone, sprawled, or an attack of the wrong kind. Flat-footed no longer
+    ends it.
+
+### Checks and conflicts (November 2026 audit)
+- Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;
+  Profession standing in for a pose; stashed items a later search can find; catching yourself in a fall; a directed
+  check's lasting synergy; Appraise's estimate; the parabolic microphone and the sweepers; Wisdom 0 and boosts
+  wearing off.
+- Class options and feats as data (M59): Skill Mastery, Uncanny Dodge III–V, Big Stick, Spy vs. Spy, Executive
+  Decision, Procure, Driven, Low-Light Vision, Keen Senses, Complex Substitution, Intelligence Analysis, Absolute
+  Certainty, The Look, Revolver Basics, Terrain Training and Bandage apply themselves.
+- Conflict endings and quick versions (M60): a won chase's surprise round and free Impact, or the Prey's parting
+  Crisis; leaping aboard after an Impact; Stress held until a conflict ends; the quick hack, manhunt and
+  interrogation, and a mismatched chase's one opposed check; restoring altered memories; the vehicle defense
+  system's obstacle; and animals on 4 legs carrying more.
+- The Intel Phase and the people you know (M61): class abilities that give a temporary feat for the mission pick it
+  from a button, and it's gone when the mission ends; Armor Use hands out its free armor; Faculty, Friends on the
+  Force, Pit Crew and Security Detail call in their helpers; Professional Recognition, Hacker Culture and
+  Professional Courtesy make NPCs in the agent's field start friendlier; Networks and Schmooze add their contacts;
+  and The Game is Afoot, The Truth Will Set You Free and Subvert make both sides of a conflict change Strategy.
+- Ambushes, manhunts and quicker checks (M63):
+  - Ambush Mastery and Supremacy rush an ambush for more error range, and Supremacy's threats cost a die less.
+    Ambush Basics offers the Cross-Check, a helper's too. A Terrain Training's terrain lowers the targets' DC by 2.
+  - Defensive and Offensive Driving halve their side's Strategy penalties; Jackrabbit Start and Relentless Pursuit
+    offer the Lead Advantage on every Strategy; Always Get Your Man and Escape and Evasion Training raise the
+    manhunt synergy maximum; Breaking Points and Hold Out pace an interrogation's or brainwashing's round; Ice Man
+    raises the Prey system's Power Rating. Gorgeous, The Look and Simply Irresistible penalize the Prey's Blend.
+  - Time cuts round down to the round and keep their minimums, and only the deepest cut counts. Simply
+    Irresistible, Mark of a Professional, Short Con, Bookworm, Friends in Low Places, Booby Trap, 10-Second
+    Solution, By Any Means and the Pointman's Assistance cut check times themselves.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

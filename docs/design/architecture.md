@@ -2048,8 +2048,8 @@ label once the text runs past `LABEL_LENGTH`.
 
 **Stances, tricks, hits, reactions and actions (M14).** Five more rule kinds:
 - `stance` (p178): `system.stance` holds the stance rule's ref, so a character is in one at a time. The feats
-  panel and the NPC's Combat tab enter and leave it (`enterStance`, a half action in combat); gaining flat-footed
-  or helpless drops it. Its effects are the feat's other rules with `when: {stance}`, which `rollerContext` reads.
+  panel and the NPC's Combat tab enter and leave it (`enterStance`, a half action in combat); becoming helpless,
+  prone or sprawled (or the stance's own `endsOn`) drops it, and so does an attack its `attacks` doesn't name (M62). Its effects are the feat's other rules with `when: {stance}`, which `rollerContext` reads.
 - `trick` (p178): the attack dialog's trick list adds the feat tricks of the weapon's group (`trickGroup`), shown
   for every action one goes with (a Kick, a Trip). Its effects are rules with `when: {trick}`; `attacks` posts
   that many cards (Double Jab); `damagePerDie` changes each die, never below 1 (`perDieDamage`).
@@ -2091,6 +2091,23 @@ what has been written so far: each entry in them needs at least one grant or rul
 - Grapple tricks (`group: "grapple"`) join the grapple benefits when the winner's standing meets their `needs`
   (`benefitNeedsMet`), and `useGrappleTrick` applies their statuses, damage (unarmed or the weapon's, `times`
   over, in their own types) and save, posting their `summary` for the rest.
+
+**Stances and tricks, second pass (M62).** `module/rules/stance-moves.js` holds the pure parts (what ends a stance,
+the squares a push or shift goes to, the round-long dodge entries); `module/actions/stance-moves.js` the rest:
+- An `onHit` rule's `push` (feet) moves the target as the damage card applies the hit (`forceHitSaves`, which now
+  takes the attacker's uuid): a square at a time straight away, a forced move (`placeTokens`); a taken or walled
+  square deals 1d4 subdual instead. `pushOnce` pushes a target once a round, on the applying client.
+- A `reaction` with `attack: false` may `shift` the reactor (`farSide`, `step`, `besideTarget`), make a free
+  `maneuver` (`startManeuver`'s `free` and `against`), or `turnDamage` (a damage card of the attack's formula
+  against its attacker, `turnDamage` in damage-roll.js). Its use is spent only once it can go ahead (`reactWith`'s
+  `commit`). The trigger `attack` fires on a hit or a miss.
+- The combatant's `dodges` ({source, opponent, dodge}) last until its count comes round (`turnStartReset`). An attack
+  card's `hitDodge` and an action's `dodge` write them; `defenseFor` takes the best one against the attacker, or an
+  Anticipate's if better. The active GM's `watchCards` keeps a card's entry, and an opponent's `missedInitiative`
+  on an adjacent miss, in step with the card's outcome, filed under the card's id.
+- A stance's `enterInitiative` (an attribute key) goes on the count as it's entered; `attackInitiative` adds to an
+  attack's fluid. `sprawlProne` on a stance swaps sprawled for prone (`statusInPlaceOf`). Statuses whose condition
+  has `endsWithRound` (`readyStanceHit`) go as the round ends.
 
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
@@ -3059,8 +3076,9 @@ feat does. `heldOrigins` makes each a rule source (`origin:<id>`) with its rules
 through `input.grants`. `deriveAgent` and `deriveNpc` add them to the feats', so origin rules reach every roll, the
 derived numbers, uses and sheet buttons like any feat's.
 
-**Action parts.** An action rule's own fields (`shift`, `pockets`, `freePick`, `hint`) are parts that
-`module/actions/disposition.js` and `module/actions/origin-rules.js` register at init (`registerActionPart`).
+**Action parts.** An action rule's own fields (`shift`, `pockets`, `freePick`, `hint`, and from M61 `temporaryFeat` and
+`callIn`) are parts that modules such as `module/actions/disposition.js` and `module/actions/origin-rules.js` register
+at init (`registerActionPart`).
 `useFeatAction` asks each of the rule's parts first, so one that refuses (no NPC targeted, no pick chosen) spends
 nothing, then runs them once the action is taken. A part that posts its own card (a hint, a free pick) stands in for
 the "used" note.
@@ -3820,6 +3838,208 @@ running dry, jerry cans, crew versus passenger seats, leaping free (p365), Impac
 holding breath and touch attacks while incorporeal, walls' saves; underwater clarity and depth, Wind Rider, Night
 Training, Firefighter Training, binoculars, scent and blinding by a shrunken visual increment; "something else" done
 with gear, NPCs' DR from qualities, helmets; a moved device's Installation check, time and cost.
+
+## Fixes against the book (M56)
+- **Starting action dice in ability counts (p31, p408).** `deriveAgent` keeps two counts: `diceCount`, the session's
+  dice with the campaign's bleak or spirited, and `abilityDice` without them. Rule formulas' `@startingDice` and
+  the loadout's raised picks read `abilityDice`, so an origin or Crossroads Title still changes them and a campaign
+  quality doesn't.
+- **One cut to an activity's time (p31).** `timeScale` merges by `bestSource`: rules of one source multiply (an
+  ability's stages, Bookworm's ½ × ½ × 0.4), and across sources the lowest product wins. `ruleEffects` groups the
+  rules by their ref's source part, before the last `/`.
+- **An on-foot Impact** (`impactDamage`) is lethal damage, not collision (p369).
+- **Cruise missiles (p300).** The item effect `hardpointsEach` multiplies `hardpointsNeeded`: 2 for each missile and
+  each installed reload. The three cruise missiles carry it, with a note that one in flight can be attacked.
+- **Threaten and Taunt lost (p363).** Threaten's loss gives the opponent `tauntPlusOne`, a critical `tauntPlusTwo`.
+  `critLoseReplaces` makes both maneuvers' critical loss replace the plain one's note, rather than adding to it.
+- **Cheap Shot (p357).** The attack dialog's `weakness` select (an attribute or Speed) shows with the trick. The
+  trick sets `missFlatFooted`, and adds an `onHit` entry `{cheapShot, attacker}`. `forceHitSaves` passes it to
+  `landCheapShot` (`module/actions/cheap-shot.js`). That gives the status `cheapShot<Weakness>`
+  (`CHEAP_SHOT_STATUSES` in rules/conditions.js; not conditions, so Regroup and Refresh leave them) and sets the
+  actor's `cheapShot` flag `{scene, at, tried}`. The scene number is `SETTINGS.sceneCount`, so a second Cheap Shot
+  that scene only posts a note.
+  - The attribute statuses give `skillAttributes` and `attackAttributes` −2. The Speed one gives the new condition
+    field `speed` (−10), which agents and NPCs add before halving.
+  - The note's Fortitude save button (`rollCheapShotSave`) is for the target's owners, at most once a minute of game
+    time. Its DC is `cheapShotDc`: 20, less 2 a whole minute since. The save's `cheapShot` consequence ends it on a
+    pass, and `endScene` ends every Cheap Shot (`endSceneCheapShots`).
+  - `CHEAP_SHOT` lives in rules/conditions.js, re-exported by rules/combat.js, since the conditions are built from
+    it and combat.js already imports conditions.js.
+- **Class tables.** The parse's `splitGear` tries the gear column's dash before the empty run of codes, so a first
+  row with no gear no longer starts its abilities with "—" (7 classes).
+- **Not a gap:** the audit listed critical results for Bull Rush, but the book gives it none (p356–357).
+
+## Combat follow-ups (M57)
+- **Margin damage.** Attack effects `damagePerMargin` (Impale's 2) and `doubleDamageAt` (One-Two's 4) become the
+  damage's `perMargin` and `doubleAt` (attack/damage.js). `rollDamage` knows a single target's margin (result − DC,
+  on a hit only) and `marginDamage` (rules/combat.js) adds the flat part, then doubles. A Strafe's or a cover hit's
+  margin is null, so they're left alone.
+- **Takedown DC.** `takedownDcBonus` (Clothesline's 4) rides the damage card into the Hit, and `qualitySaves`
+  (rules/hits.js) adds it to the takedown save alone; `saveDcBonus` still raises every Damage and Fortitude save.
+- **onHit fields.** The attack keeps `knockOut` and `initiativeLoss` on its onHit entries. `forceHitSaves` knocks a
+  standard character out for 1d4 × 10 rounds when the damage passed its Con score, and `initiativeLoss: "damage"`
+  costs the target that much Initiative (`setFluid`, event `other`).
+- **Sneak attack shares.** attack/damage.js writes sneak dice as `Nd6[sneak]` and keeps the flat part as
+  `sneakBonus`. `postHits` reads each roll's share (`sneakShare`: the flavored dice and the bonus, at most the total)
+  into the hit as `sneak`, and a boost keeps it. The damage card's `applyTo` takes off what the target resists,
+  through `sneakTaken` (rules/damage.js) and the actor effects `sneakImmune`, `sneakHalved` and `sneakResistance`.
+- **Flanking.** `flanking()` (attack/situation.js) reads the attacker's `flankAdjacent` (adjacent footprints, a
+  teammate adjacent too) and `flankSharedSquare` (overlapping footprints, no one of the target's side adjacent).
+  map-reading.js's occupancy check lets `flankSharedSquare` end a move in an opponent's square, as Closed Stance does.
+- **Flamethrowers.** A flamethrower's damage carries `square`. Once its target is hit, the GC's "Burn the others"
+  control applies the card to every other token whose footprint overlaps the target's (`squareMates`).
+- **Worn scores.** The actor effect `attributeSet` ({str, dex}, the hardsuit's joints) replaces the agent's score
+  before conditions in `deriveAgent`. NPCs don't read it.
+- **Animals.** `ANIMAL_ACTIONS` and `animalAllows` (rules/npc.js) list p447's actions; combat-actions.js `animalMay`
+  gates `mayBegin`, `startManeuver` and the attack dialog's actions and tricks. An attack with a firearm counts as
+  the augmented animal's attached one.
+
+## Skill-check side rules (M58)
+- **Footing** (rules/conditions.js): `balancing`, `climbing` and `swimming` give `attackers.all` +2 and a
+  `loseDexUnder` entry `{skill, ranks, check}`. `losesDexForRanks` feeds `defenseParts`' new `loseDex`, which takes a
+  positive Dex bonus but leaves dodge bonuses. `module/actions/footing.js` listens `onDamaged` and posts the check
+  again for the owner.
+- **Surprise.** The check dialog's surprise box shows on Blend and Sneak checks. Ticked, `featModifiers` takes
+  `system.surprise` (label `surprise`); paranoid's +4 still comes through `checkCampaignModifiers`.
+- **Profession poses.** `PROFESSION_POSE` and `professionPoseModifier` (rules/skills.js); the dialog's `professionPose`
+  box adds the best Profession bonus less the check's own (label `profession`).
+- **Stashes** (`module/actions/stash.js`): an item's `stashed` flag `{result}`; a situation on Notice/Awareness and
+  Search/Perception adds `stashSpot` to the card, and `stashFinds` (rules/detection.js) sorts the GC's comparison.
+  `updateItem` clears the flag when the item is drawn or no longer carried.
+- **Catching a fall** (`module/actions/fall-catch.js`, `fallCatch` in rules/falling.js): a card control on Climb
+  cards, and a `createChatMessage`/`updateChatMessage` watcher that settles the catching card (state `catchFall`).
+  `rollSkillCheck`'s new `fresh` option keeps that check from reading as a retry.
+- **Directed checks** (`module/actions/directed.js`, `directedLasts`/`directedHolds` in rules/group-checks.js): the
+  group card's `syncGroup` calls `settleDirected` once the tutor's tier is known (`state.taught`). Watchers get an
+  actor flag `directed.<skill__check>` `{bonus, scene, until}`, and a situation registered on every check adds it as
+  synergy and spends it on commit. An error's dice set `directedPenalty`.
+- **Appraise** (`module/actions/appraise.js`, rules/appraise.js): the card's `apply` kind `appraise` asks the GC for the
+  value, reads the obscurity from `state.dcTable.picks`, and posts the estimate.
+- **Senses.** Actor effects `senseVisionPerWis`, `senseHearingPerWis` and `senseFeet` become an agent's `system.senses`
+  `{vision, hearing, extra}`; `senseIncrements` takes `extra`. A gear rule marked `drawn` holds only while the item is
+  drawn (`heldGear`).
+- **Attributes** (`module/actions/attribute-damage.js`): `registerBoostEnds` records vitality and wounds before an
+  effect or item changes and applies `attributeLossOverflow` after; `wisZeroNext` and `tickWisZero` flip Wisdom 0's
+  condition on the clock (`wisZeroSeconds`).
+
+## Class options and feats as data (M59)
+- **New actor effects:**
+  - `deviceDefense` (security.js adds it to a trap's target Defense);
+  - `halfFluidLoss` (initiative.js `fluidUpdate` halves negative entries of `OTHERS_FLUID` events);
+  - `neverFlatFooted` (conditions.js refuses the status; the attack dialog offers no Coup de Grace unless the target is
+    held, paralyzed or unconscious);
+  - `lowLightVision` (map-reading.js `sightsOf`, as an NPC's trait);
+  - `codeDcBonus` (codes.js `finishedCode`'s `dcBonus`);
+  - `appearanceBonus` (agent.js adds unconditioned ones to `lifestyle.appearance`);
+  - `firstAidLevel` (medicine.js adds the healer's Career Level).
+- **Other new effects:** the request-scope `requestCaliberUp` (actions/gear.js raises the mission Caliber its Calibers
+  come from, still at most IV) and the attack-scope `cheapShotSafe`, which stops the Cheap Shot's `missFlatFooted`.
+- **Pack-only changes**, existing rule kinds: Skill Mastery's boxed `error` modifier and `take10NoDouble`;
+  `caliberUpPicks` for Big Stick, Spy vs. Spy and Executive Decision; Driven's `errorCost`; Intelligence Analysis'
+  asked `timeScale`; Revolver Basics' `actionTime` for `reload`; Terrain Training's asked insight on Blend and Sneak.
+
+## Conflict endings and quick versions (M60)
+
+**Rules** (pure, `module/rules/conflict-endings.js`):
+- `CHASE_ENDINGS` and `chaseEndingMoves`: a finished chase's winner's moves still open (p369).
+- `leapClears` and `leapCollision`: Impact's leap, a standing long jump at −4 that must carry 5 ft., and the 1d6 a
+  10 MPH a fall between the vehicles adds.
+- `conflictHeldStress` and `holdStress`: Stress a running conflict dealt.
+- `QUICK_VERSIONS`, `quickHack`, `quickManhunt`, `quickInterrogation` and `quickWinner` (p373, p382, p384).
+- `memoryTask` and `mayRestoreMemories` (p370).
+- `defenseSystemReach` and `defenseSystemCatches` (p283).
+- Four legs are `carryingCapacity(strength, size, {legs})` in `module/rules/gear.js` (`LEGGED_CARRY`, p349).
+
+**What a conflict stores:**
+- `ending`: the chase moves used, `{surprise, impact, crisis}`.
+- `leap`: an Impact between vehicles waiting on the GC, `{side, vehicle, target, round}`. It's offered that round,
+  or once the chase is over.
+- `heldStress`: a Stress Advantage's damage by character UUID, what each one's track actually rose by.
+- `quick`: a quick version under way, `{kind: "task"|"check"|"contest", message}`. A task or contest puts the step
+  at `quick` (stageOf's `quick` stage); an interrogation's check is a `quick` prompt in the usual checks step.
+
+**Play** (`module/actions/conflict/actions-closing.js`, registered by `module/actions/conflict-endings.js`):
+- The ended stage's GC buttons come from `stageActions` (`facts.endings`, `facts.leap`).
+  - `endSurprise`: `grantSurprise` in `ambush.js` writes an ambush edge with no Initiative or sneak dice, which
+    the next fight's `claimAmbush` turns into its surprise round. It also stops the Prey's vehicle.
+  - `endImpact`: `dealImpact` from `actions-advantages.js`.
+  - `endCrisis`: posts a chase checks card.
+- **The chase checks card** (`module/actions/chase-checks.js`, flag `chaseChecks`) works as the spin-out card does:
+  each target's owner rolls from it, the active GC's client keeps it current through `watchLinkedChecks`, and the
+  GC settles it.
+  - A `crash` card crashes whoever failed: their vehicle at its speed, or on foot for 1d4.
+  - A `leap` card posts the collision damage for whoever fell short, and opens the fall dialog.
+  - A Crisis may be skipped, through the active GC's query.
+- `leapAboard` takes the leapers the GC ticked in the tracker and posts a `leap` card.
+- `stressSide` returns what each character took, and the `advantages` handler adds it to `heldStress`.
+  `heldStress(actor)` in `module/actions/social.js` adds every running conflict's hold to Harassment's, so rest
+  and Medicine's `stressAfter` floor take both.
+- **Quick versions** (`quickVersion`, from the tracker's dialog, which works the numbers out from the sides):
+  - a hack or manhunt posts a `quickConflict` task card, whose `onComplete` and `onFailed` run `quickSettle`;
+  - a manhunt's task kind gives its checks Bribe and Language through the new `TaskKind.tags`, which
+    `rollSkillCheck` reads from `complexTask.tags` for an untyped check;
+  - an interrogation sets a `quick` prompt, rolled with a request's fixed modifier and error range and the
+    conflict's tags, which `resolvePrompts` settles;
+  - `singleCheck` posts a `mismatchedChase` contest card for each side's Maneuver check, and its resolve settles the
+    chase;
+  - `quickSettle` ends the conflict through `finish`, so the usual ending effects follow.
+- **Altered memories:** `alteredEffect` in `changes.js` is an `altered` intel effect, `{by, against, dc}`, set by
+  Alter Memory and a brainwashing's win. It's in `SECRET_EFFECTS`, so only the GC's Intel window lists it, and it
+  isn't a mission effect. Its button runs `restoreMemories`, which posts a `restoreMemories` task. Completing it
+  removes the effect; failing it sets `failedMission`.
+- **The vehicle defense system** is `deployObstacle` in `module/actions/defense-system.js`, the gadget sheet's
+  button for the `vehicleDefenseSystem` Mechanism, and spends a use.
+  - In a chase it finds the pairs the vehicle is the Prey of (`chaseSidesOf` in `chases.js`), within reach of the
+    Lead.
+  - Outside one, it lists the moving vehicles on the scene within reach.
+- **Legs:** an NPC's `legs` (2 by default) feed its derived `carrying`, shown on an animal's Build tab. The parse
+  script gives the sample animals theirs from their names.
+
+**Readings of the book to know about:**
+- The free Impact is the whole Advantage, so the Predator takes its share too. It reads the last round's check
+  results, and with none a vehicle's share is 0.
+- The parting Crisis may be skipped, as any Crisis may, and skipping costs nothing once the chase is over.
+- A Sys-Op is the Prey side's roller. A quick hack's Challenges are the defending computer's Power Rating, or else
+  the tracker's Security Rating.
+- The defense system's obstacle can't be skipped: the book asks for "the same Maneuver check" and nothing more.
+
+## The Intel Phase and the people you know (M61)
+
+Class abilities that share a mechanic across classes, as action parts and one effect. The parts follow the
+"Action parts" pattern above: each prepares before anything is spent, then runs once the action is taken.
+
+**Rules** (pure):
+- `temporaryFeatChoices` in `module/rules/lent-feats.js`: a tree's feats the agent meets the prerequisites for and
+  doesn't hold (p31, p173). A `lent` stamp's `per` may now be `mission`.
+- `friendlyStartSteps` and `startingDisposition` in `module/rules/disposition.js` (p33, p39, p44, p87).
+- `ruleContactCount` and `contactsAdded` in `module/rules/contacts.js`: a contact rule's `max`, 1 by default.
+- `ruleProblems` checks `temporaryFeat`, `callIn` and a move's `conflict`, and accepts an armor free pick with a
+  formula for `maxCaliber`, which `sourceRules` works out.
+
+**Play:**
+- **Temporary feats:** the `temporaryFeat: {tree}` part in `module/actions/lent-feats.js` offers the compendium's
+  and world's feats of the tree, and copies the one picked as a temporary feat, not waived, stamped
+  `lent: {per: "mission"}`. `onPeriodEnd` clears stale lent feats when the session or the mission count changes.
+- **Free armor:** `freePick: {pack: "armor", kind: "armor", maxCaliber: "@numeral"}` in
+  `module/actions/origin-rules.js`. The item still takes pick source `origin`, so it goes back with the mission
+  gear and the mission's Caliber doesn't hold it back. The card names the ability rather than the origin.
+- **Helpers:** the `callIn: {npc, tier, lasts, leavesHurt}` part in `module/actions/companions.js` sends for one
+  companion standing for the rule's `max` people, with the class item as its resource and `kind: "ability"`.
+  - `lasts: "nextScene"` turns into `scene` at the first scene change, so it leaves at the second.
+  - An ability's `mission` companions leave when the mission count changes, since a class item is never deleted.
+- **Friendlier NPCs:** `friendlyStart` is an actor effect (a list). `NpcModel#dispositionToward` returns
+  `startingDispositionToward` while the NPC has no entry for the agent, and `changeDispositions` and
+  `addDispositionToward` write a new entry from there. Professional Courtesy's two rules sit on Field of Expertise
+  with `eachOption` and `minLevel` 4 and 8, since that ability holds the key skill.
+- **Contacts:** Networks and Schmooze are `contact` action rules. Networks has `max: "@optionCount.contact"`.
+- **Strategy change:** `MOVE_ALSO` and `moveConflict` in `module/actions/conflict/reading.js` let a `change` move's
+  rule name a manhunt, interrogation or brainwashing as its `conflict`. `featMove` takes the `type` and the
+  ability's name for its card.
+
+**Readings of the book to know about:**
+- There's no Intel Phase state, so "during the Intel Phase" abilities work whenever, once a mission.
+- "Until the end of the next scene" is read as the scene after the one the helpers were called in.
+- A friendlier start applies before any shift. Once the GC writes an entry, it's the entry that counts.
 
 ## Complex Tasks (M12)
 

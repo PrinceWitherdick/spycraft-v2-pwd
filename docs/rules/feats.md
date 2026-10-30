@@ -38,10 +38,11 @@ headings are the source of truth for names.**
 No single feat's description carries these, so the sheet or later milestones have to handle them:
 - **Stances and tricks** (p178, p185):
   - A character is in one stance at a time, and entering one takes a half action.
-  - Some events drop a character back to their normal stance.
+  - Becoming helpless, prone or sprawled drops a character back to their normal stance, and so does
+    any attack but a melee one (a Melee Combat stance) or an unarmed one (an Unarmed Combat stance).
+    Prone Stance and Dueling Mastery make exceptions (p180, p190).
   - Only one trick from these feats can be in use at once, and only one Melee or Unarmed trick can
     apply to each action.
-  - This is M5 work.
 - **Numerical advantage** (p174): feats that need a "2-to-1 advantage" work only while the
   character's side physically outnumbers the opponents by that ratio.
 - **Terrain** (p208): darkness isn't a terrain type and never triggers a Terrain feat.
@@ -104,8 +105,9 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - This… is my Boom Stick! raises the DC of every Damage save and Fortitude save the shotgun's hit calls for:
   takedown, massive damage and the subdual threshold included.
 - Bombard's and Guided Weapon Basics' "roll deviation twice" rolls both and lets the attacker keep either.
-- Dueling Basics' +1 dodge against everyone is an action from the sheet; its +2 against one opponent stays a
-  reminder, since a Defense doesn't know whom the character picked.
+- Dueling Basics' +1 dodge against everyone and its +2 against one opponent are actions from the sheet, once a round
+  between them; the opponent is the one the user targets (M62).
+- "For 1 full round" lasts until the character's Initiative Count comes round again, as an Anticipate does (p356).
 - Martial Arts' attribute works as the difference: another attribute's modifier minus Strength's on unarmed
   attacks and damage, or Strength's minus Dexterity's on Defense and Initiative. Master's Art asks for the same
   attribute again and adds it on top.
@@ -115,8 +117,11 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Grapple tricks are picked in place of a grapple benefit (p178). Those the system can't carry out post their
   text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker);
   Clobber and Tighten the Noose stay reminders.
-- Margin-based damage (Impale, One-Two), pushes and shifts, and tricks on Trip, Bull Rush, Threaten and Pummel
-  (which are contests, not attacks) stay reminders on the card or the sheet.
+- Tricks on Trip, Bull Rush, Threaten, Feint and Pummel (which are contests, not attacks) stay reminders on the card
+  or the sheet. Moves before an attack (Roll, Leap, Spear Charge, Driving Punch) are the player's own.
+- Pushes move the target a square straight away from the attacker as the hit is applied. Hurricane Kick pushes each
+  opponent once a round, so its hits are applied after the last kick. Moves after an attack are card buttons, and
+  the player picks the square unless it's the target's far side (M62).
 - Stances that limit movement stop a player's token at their limit in combat: Side and Stalking 20 ft., Power
   10 ft., Striking 5 ft., Rooted not at all.
 - Gorgeous, The Look and Simply Irresistible: each greater feat's synergies and penalties replace the lesser
@@ -144,6 +149,13 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   reminder: a chase has one room for both sides.
 - Terrain trainings read the terrain a Region or the scene names (M22). They ask whether the character is in their
   terrain only where neither names one, the GC has turned that reading off, or the character has no token.
+- A Terrain Training's −2 to opponents determining surprise against an ambush planned in its terrain lowers the
+  Ambush check's DC by 2, since the GC sets that DC from the targets' Notice/Awareness or Search/Perception.
+- Ambush Supremacy readies "a 1-hour ambush in 1 minute", but p170 has no 1-hour ambush: the slow 10-minute
+  ambush, the longest, is the one rushed. Ambush Mastery's synergy from Sense Motive needs no rule, since Sense
+  Motive is already on the Ambush check's synergy list and only the best synergy counts (p94).
+- Ambush Basics' CrossCheck tag also reaches a cooperative Ambush check whose helper has the feat: the leader's
+  dialog offers the Cross-Check.
 
 ## Class ability readings
 

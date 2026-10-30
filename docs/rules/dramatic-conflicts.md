@@ -201,3 +201,29 @@ What a computer's legitimate users do without a check, and a hacker who owns it 
   A failed Probe check gives its winner 1 command at once.
 - The Intel window lists what each side knows, the effects and the log. See "Intel" in
   `docs/design/architecture.md`.
+
+## Endings and quick versions (M60)
+
+- **A chase's end** (p369):
+  - The Predator's win halts the leaders adjacent to each other, and everyone else at Table 5.1's distance. The
+    Predator's team gets a half-action surprise round, the Prey's vehicle can't move, and the Predator may apply 1
+    Impact Advantage first.
+  - The Prey's win lets them escape for the scene and apply 1 Crisis Advantage to the Predator.
+- **Impact's leap** (p369): with the GC's permission, those in the winner's vehicle may leap onto the target. It's an
+  Acrobatics/Jump check that must clear 5 ft. Falling short means falling damage plus 1d6 collision damage for each
+  10 MPH. The system reads it as a standing long jump at −4 (p109).
+- **Stress** from a conflict's Advantages can't be recovered until it ends (p369, p384, and each conflict's
+  Stress).
+- **Quick versions:**
+  - Hack (p373): a Complex Task with Challenges equal to the system's Power Rating, at Computers (Int) against a
+    Sys-Op's Computers + 10, or Threat Level + 15.
+  - Interrogation (p382): one Intimidate (Str or Wis) check against the Prey's Bluff + 10, with Table 6.11.
+  - Manhunt (p384): a Complex Task with Challenges equal to the starting Lead, at Investigation (Wis) against the
+    Prey's Blend + 10, with Bribe and Language.
+  - Mismatched chase (p366): one opposed check.
+- **Altered memories** (p370): a Medicine/Therapy Complex Task with 5 Challenges of 1 hour, at DC 20 + the
+  brainwasher's Manipulate bonus. Failure bars further tries this mission.
+- **The vehicle defense system** (p283): outside a chase, it catches moving vehicles behind within 25 ft. × its Power
+  Rating. In a chase, it catches the Predators when the Prey's Lead is no greater than its Power Rating. Either way,
+  each makes a Maneuver check against the Crisis DC or crashes.
+- **4 or more legs** carry 50% more at each load, rounded up (p349).

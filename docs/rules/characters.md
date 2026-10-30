@@ -253,9 +253,10 @@ are met:
 - **"Starting action dice" as a use count:** many abilities get that many uses per session: 3, 4,
   5 or 6 by level band.
 - **Feats from classes:** a "Bonus feat" entry in a class table is 1 more feat, from the trees the
-  ability names (e.g. the Explorer's, p35). The Faceman's smooth operator (p37) and the Snoop's
-  black hat (p50) instead lend a temporary feat for the mission at each level their table lists
-  them.
+  ability names (e.g. the Explorer's, p35). The Faceman's smooth operator (p37), the Snoop's
+  black hat (p50) and five more (SWAT, any time, any place, outrider, renaissance man, art of war)
+  instead give a temporary feat of a tree for the mission. A temporary feat's prerequisites must
+  be met; it may meet another temporary feat's, never a permanent one's (p173).
 
 ## Multiclassing (p66)
 

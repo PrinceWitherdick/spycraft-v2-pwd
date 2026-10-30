@@ -1336,5 +1336,247 @@ Built ahead of M54, whose release work waits on the IP owners.
   - the older smoke tests that target right after `viewScene` (combat, areas, targeting, body) now wait for the
     tokens' target arrows (helpers.js `tokensDrawn`), so they no longer hit core's `_drawTargetArrows` error.
 
+## Planned: the November 2026 gap audit
+A fourth audit, after M55, read each chapter's pages against the code, the packs and every milestone's "Left to the
+GC". No subsystem is missing. It found 6 numbers that disagree with the book and about 60 small or medium mechanics
+that are still notes or missing. Of the packs' rules, 575 were notes at the time: 225 on feats, 103 on gadgets, 65 on
+gear, 65 on upgrades, 51 on weapons, 30 on premade agents, 24 on armor and 12 on NPCs. Most
+gadget, gear and upgrade notes are backed by code or are the GC's call. After M56–M59, feats hold 214 notes, gear 60,
+armor 23 and upgrades 68 (the cruise missiles gained one each); class abilities went from 193 notes to 165. The
+milestones below are in the suggested order. Page numbers are PDF pages; check every number on its page before encoding it.
+
+### M56: Fixes against the book (built; smoke-tested in Foundry)
+- Campaign qualities that change starting action dice (bleak, spirited) no longer change the abilities that count
+  them (p31, p408). Rule formulas' `@startingDice` and the loadout's raised picks leave the campaign's dice out; an
+  origin or a Crossroads Title still counts. The session's dice keep the campaign's.
+- Only one option shortens an activity at a time (p31): `timeScale` multiplies an ability's own stages, but across
+  sources takes the best cut.
+- An Impact between two on foot deals lethal damage (p369), not collision.
+- Cruise missiles take 2 hardpoints each, and so does each reload installed with one (p300). A note says one in flight
+  can be attacked (Defense 20, Damage save +7).
+- An opponent who wins against Threaten gains +1 with their next attack on the threatener, +2 instead on a critical
+  (p363). A critical loss against Taunt now gives the +2 alone too, not both notes.
+- Cheap Shot (p357):
+  - the attack dialog asks for the weakness: an attribute or Speed;
+  - a hit gives the target −2 with attack and skill checks keyed to it, or −10 ft. Speed;
+  - it lasts until the scene ends or a Fortitude save at DC 20, 2 lower for each minute since. The card's button
+    rolls the save, at most once a minute of game time;
+  - a character suffers 1 Cheap Shot a scene. A miss leaves the attacker flat-footed.
+- The 7 class tables whose first row has no gear no longer start its abilities with the gear column's dash.
+- Not a gap after all: the audit gave Bull Rush critical results, but the book has none (p356–357).
+
+### M57: Combat follow-ups (built; smoke-tested in Foundry)
+- Combat-tree tricks that now do what their notes said:
+  - Impale adds 1 damage for every 2 points the attack beats Defense by (p182);
+  - One-Two doubles damage at 4 or more over (p187);
+  - Clothesline's takedown save is 4 harder, and only that save (p191);
+  - Knock Out leaves a standard character dealt more than their Con unconscious for 1d4 minutes (p187);
+  - Brush costs the target Initiative equal to the damage (p191).
+- Sneak attack damage is kept apart on each hit, so a target's resistance takes only that share off: Armor
+  Supremacy's immunity while armored, Dirty Fighting Basics' half and Vital Points Basics' 6 (p174, p187, p190).
+- Flanking: Wolf Pack Mastery flanks an adjacent opponent whenever a teammate is adjacent too (p178). Equilibrium
+  Supremacy lets its holder end a move in an opponent's square, and flanks one there with no ally beside them (p196).
+- The Soldier's Mow Down is a once-a-round final attack button (p52).
+- A flamethrower's hit burns everyone in its target's square: the damage card's "Burn the others" button (p315).
+- A worn diving hardsuit's joints put Strength 16 and Dexterity 8 in place of the wearer's (p286).
+- Animals take only the book's combat actions: the attack dialog, maneuvers and Initiative actions refuse the rest.
+  An augmented animal's firearm adds Autofire, Cover Fire, Strafe and Suppressive Fire; Int 5 or 6 the cleverer
+  ones (p447).
+- Left to the GC:
+  - Hip Toss, Double Hurl, Atemi and Black Palm;
+  - Foibles, since the system doesn't record which proficiencies the Soldier chose;
+  - the shield bash, a weapon of its own the book gives no proficiency;
+  - a flamethrower's unlit spray and its tank's explosion, and the objects in its square;
+  - attackers past a footprint's adjacent squares, which the map's occupancy already stops;
+  - the one-off weapon notes: the Browning M2's slow single shot, the Masterkey's mount, the Striker's winding, the
+    Hecate II's suppressor, thermite's burn, the clockwork action and retractable.
+
+### M58: Skill-check side rules (built; smoke-tested in Foundry)
+- Footing: new balancing, climbing and swimming statuses (p108, p115, p120). Attackers gain +2, and the Dex bonus to
+  Defense goes under 5 Acrobatics or Athletics ranks. Damage taken posts the check again at DC +5.
+- A Blend or Sneak check's "Made to decide surprise" box shows whatever the campaign. Ticked, it adds the character's
+  surprise bonus (Clever, Vigilant; p20–23, p325). Alertness (+4) and Ready for the Worst (+5 synergy) are asked
+  modifiers on those checks.
+- Posing as a profession (p148): with a Profession rank, Bluff/Deception, Falsify/Disguise, Notice/Awareness,
+  Search/Perception and Sense Motive/Detect Lie offer the Profession bonus in place of their own.
+- Stashed items (p161–162): a Stash Item (Person) card's "Mark the stashed item" keeps its result on the item. A Notice
+  or Search check aimed at the carrier gives the GC a button that finds each item it beats, lowest first. Drawing or
+  dropping the item ends the stash.
+- Catching yourself (p115–116): a Climb failed by 5 or more offers a free Climb at DC +10 (none at DC 30 or more). A
+  catch costs 1d6 subdual that DR doesn't reduce; a miss sends the fall to the Fall tool.
+- Directed checks (p94): a success gives each watcher who benefits +2 synergy (more for a Student) on their next
+  identical check, for the scene or the tutor's ranks in minutes; a critical success the next scene or twice that.
+  After an error, the GC's button spends dice for −1 a die on identical checks this scene.
+- Appraise (p112): the GC's Apply takes the actual value and tells the appraiser their estimate, by Table 2.14.
+- Sense gear: a parabolic microphone in hand makes hearing increments Wis × 30 ft. (p279). A bomb sniffer's or bug
+  sweeper's sweep drops the Vision tag along with its cap bonus. Agents now have senses that gear and abilities set.
+- Wisdom at 0 flips its frenzied-or-terrified coin again every 2d10 minutes, twice as long asleep, stunned or
+  unconscious; and a boost wearing off that leaves vitality or wounds below 0 turns them into subdual or stress, as
+  attribute damage does (p19).
+- Left to the GC: Composite against metal detectors (the detector's trip has no check to oppose), the laser
+  microphone's listening post, retrieving a stashed item's full action, and where a caught fall stops.
+
+### M59: Class options and feats as data (built; smoke-tested in Foundry)
+- Skill Mastery (8 classes): one asked box for your Skill Mastery skill, with −2 error range and taking 10 without
+  doubling the time.
+- Uncanny Dodge III–V (p86):
+  - +4 Defense against security devices' attacks;
+  - only half of what others' attacks and effects take off the Initiative Count;
+  - never flat-footed, and no Coup de Grace unless held, paralyzed or unconscious.
+- Picks a Caliber higher through `caliberUpPicks`: Big Stick (a Weapon pick), Spy vs. Spy (Tradecraft) and Executive
+  Decision (Resource). Procure keeps 2 more Reserve items, and its Request checks treat the Caliber as 1 higher, at most
+  IV (p40).
+- Driven: the GC pays 1 more die for an error on a Maneuver or Mechanics/Repair check.
+- Low-Light Vision and Keen Senses (+20 ft. to sight and hearing) reach map reading for agents (p45, p82).
+- Complex Substitution makes codes 5 harder to decipher; Intelligence Analysis halves computer research (p38–39).
+- Absolute Certainty is an asked +2 morale.
+- Feats:
+  - The Look raises the appearance modifier (p205);
+  - Style Over Caliber's missed pistol Cheap Shot no longer leaves its holder flat-footed (p185), which M56's Cheap
+    Shot made matter;
+  - Revolver Basics makes a revolver's full Reload free once a round;
+  - each Terrain Training asks +2 insight on surprise checks in its terrain;
+  - Bandage counts the healer's Career Level in First Aid's vitality (p174).
+- Left to the GC:
+  - Meticulous's re-roll, since a check card has no re-roll;
+  - Hard-Wired and Tunnel Vision, which would need attribute modifiers worked out without fatigue;
+  - Vehicle Familiarity, Foibles' proficiencies, Procure's faster Reserve deliveries;
+  - the Requests that bring more (Grenade Basics, Guided Weapon Basics, Rock and Roll!, Style Over Caliber, Poison Basics,
+    Bug Basics, Superior Documentation), since an item's count lives in its name and ammunition code;
+  - Explosive Basics, Weapon Focus, and Defensive and Offensive Driving;
+  - Terrain Training's −2 to opponents of an ambush, Liaison and Mistaken Identity.
+
+### M60: Conflict endings and quick versions (built; smoke-tested in Foundry)
+- A chase's ending (p369): the tracker's ended stage gives the winner's moves, each once.
+  - The Predator's surprise round gives their team a plain half-action surprise round in the next fight this scene,
+    and stops the Prey's vehicle. A card says where the leaders halt.
+  - The Predator's free Impact.
+  - The Prey's parting Crisis, a Maneuver check against the Crisis DC that crashes the Predator on a failure.
+- Impact's leap (p369): after an Impact between vehicles, the GC picks who in the winner's vehicle leaps. Each makes
+  an Acrobatics/Jump check, a standing long jump at −4 that must clear 5 ft. Falling short takes 1d6 collision damage
+  for each 10 MPH, and the GC sets up the fall.
+- Stress from a conflict's Stress Advantages can't be recovered until it ends (p369, p384): the conflict holds what
+  each character took, and rest and Medicine stop there, as Harassment's do.
+- Quick versions, before the first reveal:
+  - a hack is a Complex Task: Challenges equal to the system's Power Rating, against a Sys-Op's Computers + 10 or
+    the Threat Level + 15 (p373);
+  - a manhunt is a Complex Task: Challenges equal to the starting Lead, against the Prey's Blend + 10, with Bribe and
+    Language (p384);
+  - an interrogation is one Intimidate check against the Prey's Bluff + 10, with Table 6.11 (p382);
+  - a mismatched chase is one opposed Maneuver check on a contest card (p366).
+  - Each one ends the conflict, with that ending's usual effects.
+- Altered memories (p370, p372): Alter Memory and a brainwashing's win leave a GC-only intel effect. Its button
+  starts the Medicine/Therapy task, 5 hour-long Challenges against DC 20 + the brainwasher's Manipulate. Success
+  clears the effect; failure bars more tries this mission.
+- The vehicle defense system (p283) has a Deploy obstacle button.
+  - In a chase, as the Prey with a Lead no greater than its Power Rating, each Predator makes a Maneuver check
+    against the Crisis DC or crashes.
+  - Outside one, it lists the moving vehicles within 25 ft. × its Power Rating, at a Room grade the deployer picks.
+- 4 or more legs carry 50% more at each load, rounded up (p349): NPCs have a legs field, and an animal's Build tab
+  shows its loads. The sample animals have theirs.
+- Left to the GC: where everyone but the leaders stands at a chase's end (Table 5.1), the Prey staying hidden for
+  the scene, which vehicles are behind a dropped obstacle, and the height of a fall between vehicles.
+
+Left to the GC across M56–M60: fire's AP by temperature (a listed simplification), feats' later contacts with the GC's
+approval, and Legal Help, Extradition, which is on no table.
+
+### M61: The Intel Phase and the people you know (built; smoke-tested in Foundry)
+Class abilities whose notes shared one mechanic across classes. Class abilities went from 165 notes to 146.
+- Temporary feats for the mission (p31, p173): SWAT (Covert), Smooth Operator (Style), Any Time, Any Place
+  (Terrain), Outrider (Chase), Renaissance Man (Basic Skill), Black Hat (Tradecraft) and Art of War (Basic Combat)
+  have a button. It offers the tree's feats, from the compendium and the world, whose prerequisites the agent
+  meets and that they don't hold. The feat is held as a temporary feat, its prerequisites still counted, and is
+  deleted as the mission count moves on, as many a mission as the ability's uses. Renaissance Man is once a mission,
+  as its text says (p81), though its table cell says a session.
+- Armor Use (Counter-Terrorist, Soldier; p51, p71): a free piece of armor once a mission, of a Caliber up to the
+  stage, as mission gear that End Mission takes back. A free pick's `kind: "armor"` reads the armor compendium, and
+  its `maxCaliber` may be a formula.
+- Helpers called in once a mission (an action rule's `callIn`, module/actions/companions.js): Faculty (academics,
+  p44), Friends on the Force (police officers, p48) and Pit Crew (tool-pushers, p53), Tier II, one NPC standing for
+  as many as the starting action dice. They stay through the scene after the one they came in, and leave together
+  when one goes down, fails a Morale check or takes a critical injury. Security Detail's bodyguards (p79), the
+  Charisma modifier + 2 of them, stay until the mission count moves on.
+- NPCs who start friendlier (the `friendlyStart` effect): Professional Recognition (Advocate p33, Scientist p44),
+  Hacker Culture (p39) and Professional Courtesy (p87, kept on Field of Expertise, which knows the key skill). An
+  NPC's disposition toward the agent starts that many grades better than Neutral until an entry is written, and an
+  entry written later starts there.
+- New associate-grade contacts: Networks (one for each time it's picked, p32–33) and each Schmooze (p36, p44, p49)
+  add theirs to the Dossier from a button. A contact rule's `max` says how many it brings.
+- The Game is Afoot, The Truth Will Set You Free (p48) and Subvert (p50) are Shortest Way to the Heart's change
+  move in a manhunt, an interrogation and a brainwashing: an action rule's `conflict` names where.
+- Left to the GC: an ability "in the Intel Phase" can be used whenever, since the system has no Intel Phase state;
+  "(city)" options; Security Detail's replacement Request check; the helpers' kits; Friends on the Force leaving
+  after a wound or half their vitality, which a standard NPC doesn't track; and the bodyguards' dispositions.
+
+### M62: Stances and tricks, second pass (built; smoke-tested in Foundry)
+The Melee and Unarmed Combat notes that pushed, moved or changed the count. These feats' notes went from 41 to 22.
+New code is in `module/rules/stance-moves.js` (pure) and `module/actions/stance-moves.js`.
+- A stance ends as the book says (p178, p185): helpless, prone or sprawled, or an attack of another kind. Each stance
+  rule names the attacks that keep it (`attacks`: melee or unarmed). Flat-footed no longer ends a stance; the book
+  never said it did. Dueling Mastery keeps an unarmed stance through a melee weapon's attack (p180).
+- Pushes (an `onHit` rule's `push`): Driving Stance (p180), Palm Strike (p190), Hurricane Kick (once a round for each
+  opponent, p187) and This… is my Boom Stick! (p185). Applying the hit moves the target's token a square straight
+  away from the attacker, or deals 1d4 subdual when that square is taken or walled off.
+- Shifts (a `reaction` with `shift`, a card button): to the target's far side (Sword Basics p181, Shifting Stance on a
+  threat p187), a square beside the attacker (Circling Stance and Fend after any attack, Back Flip on a hit, Driving
+  Stance's follow) or beside the target (Circle, p189). The player picks the square on the map. These are moves the
+  system makes, so they don't count as the character's movement.
+- The count:
+  - Power Stance adds the Strength score as it's entered (p180), once a round.
+  - Furious Stance adds 1 for each melee attack (`attackInitiative`, p179).
+  - Forward Stance and Dueling Supremacy add 1 for each hit (`hitInitiative`, p180, p189).
+  - Dueling Mastery: an adjacent opponent's miss costs them 2 (`missedInitiative`, p180).
+- Dodge for 1 full round, until the character's count comes round (the combatant's `dodges`):
+  - Back Flip's +1 against everyone and Sway's +1 against the target, on a hit (`hitDodge`, p187, p189);
+  - Dueling Basics' +1 against everyone or +2 against the targeted opponent, once a round (p180);
+  - Mobile Defense's +2 for −2 on the count (p177), an action's `dodge` and `initiative`.
+  - Defense takes the better of these and an Anticipate's, since dodge bonuses don't add up.
+- Ready Stance's hit gives −2 with attack checks until the round ends (the `readyStanceHit` status, p187). Prone
+  Stance turns sprawled into prone, isn't ended by going prone, and drops the prone attack penalty (p190).
+- Reactions without an attack: Weather the Storm's free Tire twice a round and Hand of God's turned damage once a
+  round, both under Total Defense (p187, p190); Thrust Kick's free Bull Rush on a hit (p187).
+- Left to the GC: moving before an attack (Roll, Leap, Spear Charge, Driving Punch, Shadow Walk, Cleave Supremacy),
+  Striking and Open Stance's attacks as opponents come near, Closed Stance's shared square, Sticky Fingers' DR,
+  Shatter Weapon's Smash, Fake Out and the other Feint, Trip and Threaten tricks, which are contests rather than
+  attacks, and whether Hand of God's attacker is adjacent.
+
+### M63: Ambushes, manhunts and quicker checks (built; smoke-tested in Foundry)
+Feat and class ability notes about ambushes, chase and manhunt roles, and how long a check takes. After M62 and
+M63, feats hold 181 notes and class abilities 139.
+- Ambushes (p195, p208–209):
+  - Ambush Mastery may rush a quick ambush into 1 round, and Ambush Supremacy a slow one into 1 minute, each for
+    2 more error range and with that speed's benefits (`ambushRush`). Supremacy's text says a 1-hour ambush, which
+    p170 doesn't have, so the slow one is rushed. Mastery's Sense Motive synergy is already on the check's list.
+  - Ambush Supremacy's Tactics/Ambush threats cost 1 die less (`threatCostCut`).
+  - Ambush Basics offers the Cross-Check on Tactics/Ambush (`crossCheckTag`), and a cooperative check's helper
+    with the feat offers it to the leader.
+  - A Terrain Training's terrain gives the targets −2 to determine surprise (`terrainAmbush`): the DC the GC sets
+    is 2 lower. The dialog asks when the map can't tell.
+- Chases and manhunts:
+  - Defensive and Offensive Driving halve a Prey or Predator Strategy's penalty, rounded down (p194).
+  - Jackrabbit Start and Relentless Pursuit add the Lead Advantage to every Strategy for their role (p194–195).
+  - Always Get Your Man and Escape and Evasion Training raise the synergy maximum as the manhunt's Predator or
+    Prey to 5 + Terrain feats (p208), helpers' synergy included.
+  - Gorgeous, The Look and Simply Irresistible give the manhunt Prey's Blend −1, −2 or −4, The Look and Simply
+    Irresistible +1 error range too (p205, p207). Simply Irresistible's cheaper errors can't go below the usual 1 die.
+  - Breaking Points and Hold Out: a Pace button in a brainwashing or interrogation, once a round before the side
+    rolls, halves or doubles the round for +1 error range (p210–211).
+  - Ice Man (p39): a tracker field picks the Prey system's Computer or Security Power Rating, 2 higher, at most 10.
+  - Daredevil's Stunt Strategy was already offered; its note is gone.
+- Check time (`module/rules/check-time.js`):
+  - A cut time works in rounds and rounds down (1 minute × ½ is 5 rounds), never under 1 round or a rule's
+    `timeMin`; `timeRoundUp` rounds up, as a disposition's Priority does (p460). Ticked cuts don't add up: the
+    deepest counts (p31).
+  - Simply Irresistible halves Impress and Networking (p207); Mark of a Professional asks for unopposed checks with
+    its skills (p202, the new `opposed` condition); Booby Trap halves sabotage and asks for setting a trap (p40);
+    10-Second Solution halves the time with its natural 20 (p45); By Any Means takes 10 without doubling (p32).
+  - Bookworm's research stops at 5 minutes (p35), Friends in Low Places' Canvass Area at 10 minutes and Black
+    Market at 1 hour (p74–75). Short Con and All the Right Questions needed only the rounding (p70, p73).
+  - Assistance (p42): a teammate's dialog offers the best Pointman's boxes on their side, +1, +2 or +3 error range
+    for ½, ¼ or 1/10 the time, rounding up, at least 5 minutes (1 round at the third stage); never in a conflict.
+- Left to the GC: Containment Supremacy's halved Speed; Breakdown's Disable time from Complexity and Edison's
+  Assembly time, which the system doesn't track; Friends in Low Places' and Procure's money and delivery cuts;
+  Assistance's one teammate at a time; and the Ice Man field when the Prey's roller changes after it's set.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
