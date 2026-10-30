@@ -1,5 +1,6 @@
 import { t, warn } from "../../i18n.js";
 import { dispositionShift, endingDisposition, fadeIdentities, limitedShift, shredIdentities } from "../../rules/conflict-play.js";
+import { memoryDc } from "../../rules/conflict-endings.js";
 import { SIDES, advantageNumbers, infiltratedOrganization, otherSide, roleOf, sideOf } from "../../rules/conflicts.js";
 import {
 	INFILTRATION_WIN,
@@ -18,7 +19,7 @@ import {
 	intelPieces
 } from "../../rules/intel.js";
 import { SYSTEM_ID } from "../../system-id.js";
-import { chooseMany, chooseOption } from "../check.js";
+import { chooseMany, chooseOption, previewCheck } from "../check.js";
 import { setDisposition, setDispositions } from "../disposition.js";
 import { addEffects, intelEffects, relocateIntel, revealIntel, turnedCharacter, writeIntelNote } from "../intel.js";
 import { membersOf } from "../membership.js";
@@ -257,7 +258,46 @@ export function lastingEffects(conflict, winnerSide, counts) {
 			...base
 		});
 	}
+	// Altered memories may be brought back by a Medicine/Therapy Complex Task against the brainwasher (p370).
+	if (counts.alterMemory && conflict.type === "brainwashing" && roleOf(conflict, winnerSide) === "predator") {
+		const altered = alteredEffect(conflict);
+		if (altered) effects.push(altered);
+	}
 	return effects;
+}
+
+/**
+ * The record that a brainwashing altered its Prey's memories (p370, p372): its brainwasher, whose Manipulate bonus
+ * sets the DC of the Medicine/Therapy Complex Task that brings them back. Only the GC sees it.
+ * @param {object} conflict
+ * @returns {object|null}
+ */
+export function alteredEffect(conflict) {
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	const prey = conflict.sides[sideOf(conflict, "prey")];
+	const against = charactersOf(prey).map((actor) => actor.uuid);
+	if (!against.length) return null;
+	const brainwasher = actorOf(predator.roller);
+	const manipulate = manipulateBonus(brainwasher) ?? predator.bonus ?? 0;
+	return {
+		kind: "altered", by: charactersOf(predator).map((actor) => actor.uuid), against, dc: memoryDc(manipulate), source: conflict.name,
+		labels: { by: brainwasher?.name ?? predator.label, against: prey.label }
+	};
+}
+
+/**
+ * A character's Manipulate bonus, or null when it can't be read.
+ * @param {Actor|null} actor
+ * @returns {number|null}
+ */
+function manipulateBonus(actor) {
+	if (!actor?.system?.skills?.manipulate) return null;
+	try {
+		return previewCheck(actor, "manipulate", null, "wis").bonus;
+	} catch (error) {
+		console.error(error);
+		return null;
+	}
 }
 
 /**
@@ -320,6 +360,9 @@ export function endingEffects(conflict, winner) {
 	// An interrogator who cracks the Prey starts 2 lower against them later this mission (p384).
 	const cracked = crackedEffect(conflict.type, winner, parties);
 	if (cracked) effects.push({ ...cracked, source: conflict.name, labels: { by: predator.label, against: prey.label } });
+	// A brainwashed Prey loses all memory of it (p372), which a Medicine/Therapy task may bring back (p370).
+	const altered = conflict.type === "brainwashing" && winner === "predator" ? alteredEffect(conflict) : null;
+	if (altered) effects.push(altered);
 	const bar = conflictBar(conflict.type, winner, parties);
 	if (bar) {
 		effects.push({

@@ -47,6 +47,7 @@ import { addStatus, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { formatStanding } from "./gear.js";
 import { wallCover } from "./map-reading.js";
+import { deployObstacle } from "./defense-system.js";
 import { cureInjury } from "./medicine.js";
 import { brokenUpdate, destroyedUpdate } from "./repair.js";
 import { rollSave } from "./save.js";
@@ -306,6 +307,8 @@ function gadgetPlay(item, { editable, button }) {
 		case "skillCheck": buttons.push(button("gadgetCheck", "spycraft.gadgets.makeCheck", "fa-solid fa-dice-d20")); break;
 		case "selfDestruct": buttons.push(button("selfDestruct", "spycraft.gadgets.selfDestruct", "fa-solid fa-explosion")); break;
 		case "incinerator": buttons.push(button("incinerate", "spycraft.gadgets.incinerate", "fa-solid fa-fire")); break;
+		// A spike dropper, oil slick or smokescreen behind the vehicle (p283, module/actions/defense-system.js).
+		case "vehicleDefenseSystem": buttons.push(button("deployObstacle", "spycraft.defenseSystem.deploy", "fa-solid fa-road-barrier")); break;
 		case "commonItemMiniature":
 		case "gearPickMiniature": {
 			const out = Boolean(item.getFlag(SYSTEM_ID, READIED_FLAG));
@@ -1026,7 +1029,7 @@ export function registerGadgets() {
 	CONFIG.queries[QUERY] = answer;
 	registerGearPlay("gadget", {
 		order: 5, context: gadgetPlay,
-		actions: { switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature, incinerate }
+		actions: { switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature, incinerate, deployObstacle }
 	});
 	for (const row of CHECKS.filter((entry) => ["notice", "search"].includes(entry.skill))) {
 		registerCheckSituation(`${row.skill}.${row.key}`, silenceSituation, { quick: true });

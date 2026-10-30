@@ -313,6 +313,16 @@ describe("carrying (Tables 4.3–4.4, p220)", () => {
 		expect(loadFor(10, 34, "L")).toBe("light");
 	});
 
+	it("carries 50% more at each load on 4 or more legs, rounded up (p349)", () => {
+		expect(carryingCapacity(10, "M", { legs: 4 })).toEqual({ light: 50, medium: 99, heavy: 150, extreme: 300 });
+		// After Size: a Small dog's 16.5 lb. light load becomes 24.75, rounded up.
+		expect(carryingCapacity(10, "S", { legs: 4 }).light).toBe(25);
+		expect(carryingCapacity(10, "L", { legs: 6 }).heavy).toBe(300);
+		expect(carryingCapacity(10, "M", { legs: 2 })).toEqual(carryingCapacity(10));
+		expect(carryingCapacity(10, "M", { legs: 0 })).toEqual(carryingCapacity(10));
+		expect(loadFor(10, 40, "M", { legs: 4 })).toBe("light");
+	});
+
 	it("stops an overloaded character moving", () => {
 		expect(ENCUMBRANCE.overloaded.speed).toBeNull();
 		expect(ENCUMBRANCE.extreme.condition).toBe("vulnerable");

@@ -24,6 +24,8 @@ export function stageOf(conflict) {
 	if (conflict.status !== "active") return "ended";
 	switch (conflict.step) {
 		case "held": return "held";
+		// A quick version's Complex Task decides it, outside the rounds (p373, p384).
+		case "quick": return "quick";
 		case "choose": return conflict.picked?.a && conflict.picked?.b ? "reveal" : "choose";
 		case "roll": return "roll";
 		case "advantages": return "advantages";
@@ -38,7 +40,7 @@ export function stageOf(conflict) {
  * @returns {{key: string, state: "done"|"current"|"todo"}[]}
  */
 export function stepStrip(stage) {
-	const at = stage === "ended" ? STAGES.length : STAGES.indexOf(stage === "held" ? "next" : stage);
+	const at = stage === "ended" ? STAGES.length : STAGES.indexOf(stage === "held" ? "next" : stage === "quick" ? "roll" : stage);
 	return STAGES.map((key, index) => ({ key, state: index < at ? "done" : index === at ? "current" : "todo" }));
 }
 
@@ -74,6 +76,8 @@ export function callToAction(facts) {
 			return { key: `${CTA}.ended`, data: { text: facts.ended ?? "" }, tone: "done", icon: "fa-solid fa-flag-checkered" };
 		case "held":
 			return wait(facts.lasting === "romance" ? "heldRomance" : "heldConvert");
+		case "quick":
+			return wait("waitingQuick");
 		case "choose":
 		case "reveal": {
 			const toPick = mine.find((side) => !side.picked);
@@ -108,11 +112,17 @@ export function callToAction(facts) {
 	}
 }
 
+/** The icons of a finished chase's ending moves (p369). */
+const ENDING_ICONS = Object.freeze({ surprise: "fa-solid fa-user-ninja", impact: "fa-solid fa-car-burst", crisis: "fa-solid fa-road-barrier" });
+
 /**
  * The GC's buttons at the foot of the stage, from callToAction's facts.
  * Players have none: they act from their hands, the face-off and the checks.
  * A grouped pair reveals, resolves and moves on from its group's buttons.
- * @param {object} facts callToAction's, and `chase`: the round's Advantages started a chase.
+ * @param {object} facts callToAction's, and `chase`: the round's Advantages started a chase; `quick`: the conflict
+ *   may still be settled the quick way (p373, p382, p384); `mismatched`: a mismatched chase may still be one opposed
+ *   check (p366); `endings`: a finished chase's ending moves still open
+ *   (p369); `leap`: an Impact between vehicles waits on the GC's leave to leap aboard (p369).
  * @returns {{action: string, icon: string, label: string, disabled?: boolean, tooltip?: string}[]} Labels and tooltips as keys.
  */
 export function stageActions(facts) {
@@ -128,10 +138,16 @@ export function stageActions(facts) {
 		button("fightPrey", "fa-solid fa-trophy", "fightPrey"),
 		...(facts.fight.kind === "confront" ? [button("fightNone", "fa-solid fa-equals", "fightNone")] : [])
 	] : [];
+	const leap = facts.leap ? [button("leapAboard", "fa-solid fa-person-falling", "leapAboard", { tooltip: "spycraft.conflict.leapAboardHint" })] : [];
 	switch (facts.stage) {
 		case "choose":
 		case "reveal":
-			return own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : [];
+			return [
+				...(facts.quick ? [button("quickVersion", "fa-solid fa-forward-fast", "quickVersion", { tooltip: "spycraft.conflict.quickVersionHint" })] : []),
+				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366).
+				...(facts.mismatched ? [button("singleCheck", "fa-solid fa-scale-unbalanced", "singleCheck", { tooltip: "spycraft.conflict.singleCheckHint" })] : []),
+				...(own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : [])
+			];
 		case "roll":
 			return [
 				...(facts.tied ? [button("rollOff", "fa-solid fa-scale-balanced", "rollOff")] : []),
@@ -141,14 +157,24 @@ export function stageActions(facts) {
 		case "checks":
 			return [
 				...(facts.chase ? [chase] : []),
+				...leap,
 				...fight,
 				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : [])
 			];
 		case "next":
 			return [
 				...(facts.chase ? [chase] : []),
+				...leap,
 				...fight,
 				...(own && !facts.fight ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
+			];
+		// What a finished chase's winner may still do (p369).
+		case "ended":
+			return [
+				...(facts.endings ?? []).map((move) => button(`end${move[0].toUpperCase()}${move.slice(1)}`, ENDING_ICONS[move], `endingMoves.${move}`, {
+					tooltip: `spycraft.conflict.endingMoves.${move}Hint`
+				})),
+				...leap
 			];
 		default:
 			return [];

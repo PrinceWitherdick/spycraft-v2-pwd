@@ -4872,7 +4872,12 @@
         "gear": "Gear",
         "gearOnBuild": "Add weapons, gear and equipment on the Stat block tab",
         "equipmentLine": "{kind} to pick: {counts}"
-      }
+      },
+      "legs": "Legs",
+      "legsHint": "4 or more legs carry 50% more at each load (p349).",
+      "carries": "Carries",
+      "carriesHint": "Its loads by Strength and Size, with 4 or more legs adding 50% (p219, p349).",
+      "carriesLoads": "{light} / {medium} / {heavy} / {extreme} lb."
     },
     "save": {
       "title": "{save} save",
@@ -5288,7 +5293,8 @@
         "heldRomance": "The seduction waits for the next mission the Romance is active.",
         "startFight": "Start the fight.",
         "settleFight": "Settle the fight once it's over.",
-        "waitingFight": "Waiting for the fight."
+        "waitingFight": "Waiting for the fight.",
+        "waitingQuick": "Settling it the quick way: see the chat card."
       },
       "hand": {
         "title": "Your hand: {name}",
@@ -5536,7 +5542,8 @@
         "trace": "Trace",
         "probe": "Probe",
         "conspiracy": "Conspiracy",
-        "profile": "Profile"
+        "profile": "Profile",
+        "quick": "Intimidate check"
       },
       "status": {
         "pass": "Passed",
@@ -6100,7 +6107,34 @@
       "fightReadHint": "Decide the fight from the fighters as they are now: down, captured or dead.",
       "fightPredator": "The Predator won the fight",
       "fightPrey": "The Prey won the fight",
-      "fightNone": "Neither won"
+      "fightNone": "Neither won",
+      "quickVersion": "Quick version",
+      "quickVersionHint": "Settle it without rounds: a hack or manhunt as a Complex Task, an interrogation as one Intimidate check (p373, p382, p384).",
+      "singleCheck": "One opposed check",
+      "singleCheckHint": "The vehicles are more than twice as far apart a Lead point as each other's, so the chase is one opposed Maneuver check (p366).",
+      "leapAboard": "Leap aboard",
+      "leapAboardHint": "With your leave, those in the Impact winner's vehicle may leap onto the other: an Acrobatics/Jump check that must clear 5 ft., or a fall between them (p369).",
+      "endingMoves": {
+        "surprise": "Surprise round",
+        "surpriseHint": "The Predator's team gets a half-action surprise round in the next fight this scene, and the Prey's vehicle can't move (p369).",
+        "impact": "Free Impact",
+        "impactHint": "Before the surprise round, the Predator applies 1 Impact Advantage to the Prey (p369).",
+        "crisis": "Parting Crisis",
+        "crisisHint": "As the Prey gets away, the Predator makes a Maneuver check against the Crisis DC or crashes (p369)."
+      },
+      "iceMan": {
+        "none": "Neither",
+        "computer": "Computer Power Rating",
+        "security": "Security Power Rating"
+      },
+      "pace": {
+        "when": "A round can be paced only before its checks are rolled.",
+        "already": "This side has already paced this round.",
+        "rolled": "This side's check is already rolled; pace the round before rolling.",
+        "later": "as long as its Strategies make it",
+        "halve": "{name} halves the round for +1 error range ({source}). This round takes {length}.",
+        "double": "{name} doubles the round for +1 error range ({source}). This round takes {length}."
+      }
     },
     "intel": {
       "appTitle": "Intel",
@@ -6177,9 +6211,11 @@
         "barred": "{against} can't try another {conflict} against {target} this mission, since {by} held out.",
         "conspiracyTurned": "{by} turned {names} of {organization}: neutral toward them, and out of the organization's fights and chases.",
         "cracked": "{by} cracked {against}: a later interrogation between them this mission starts 2 lower.",
-        "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free."
+        "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free.",
+        "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back."
       },
-      "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization."
+      "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization.",
+      "gcOnly": "GC only"
     },
     "crossroads": {
       "seasoned": "Seasoned",
@@ -12112,6 +12148,97 @@
       "confirm": "Add to the Sheet",
       "none": "No gear of that category and Caliber is in the compendiums or the world.",
       "added": "{item} arrives for {name}."
+    },
+    "conflictEndings": {
+      "surpriseTitle": "Caught",
+      "surprise": "{names} get a half-action surprise round in the next fight this scene.",
+      "adjacent": "The leaders come to a halt adjacent to each other. Everyone else starts at Table 5.1's encounter distance (p323).",
+      "trapped": "{name} can't move: it's broken, or trapped by the Predator or the terrain.",
+      "impactTitle": "A parting Impact",
+      "impact": "{name} applies 1 Impact Advantage to the Prey.",
+      "crisisTitle": "{name}: a parting Crisis",
+      "crisis": "{name} gets away, leaving trouble in the Predator's path.",
+      "needsRoller": "Each side needs a character to roll for it.",
+      "quickTitle": "The quick version",
+      "quickCheck": "{name} makes one Intimidate check against DC {dc}. Success wins the interrogation; failure loses it.",
+      "quickTask": {
+        "hacking": "Hack: {name}",
+        "manhunt": "Manhunt: {name}",
+        "posted": "{name} works through a Complex Task against DC {dc}. Completing it wins the conflict; failing it loses it.",
+        "line": "This task decides {name}."
+      },
+      "quickDecides": "The quick version decides it.",
+      "quickResult": {
+        "pass": "{name} gets the truth out of them.",
+        "fail": "{name} gets nothing."
+      },
+      "quickHint": {
+        "hacking": "A Challenge for each point of the system's Power Rating, against a known Sys-Op's Computers bonus + 10, or else the Threat Level + 15 (p373).",
+        "manhunt": "A Challenge for each point of the starting Lead, against the Prey's Blend bonus + 10. The checks carry Bribe and Language (p384).",
+        "interrogation": "Intimidate against the Prey's Bluff bonus + 10, with Table 6.11's modifiers still applying (p382)."
+      },
+      "challenges": "Challenges",
+      "modifier": "Check modifier",
+      "error": "Error range",
+      "quickOk": "Settle it",
+      "restore": "Restore memories",
+      "therapist": "Who makes the Medicine/Therapy checks",
+      "memoryTask": "Restoring {name}'s memories",
+      "memoryLine": "Each Challenge takes {hours} hour. Success brings back {name}'s true memories; failure means no more tries this mission (p370).",
+      "memoryRestored": "{name} remembers what really happened.",
+      "memoryElude": "{name}'s true memories elude them. No more Medicine/Therapy tasks may try this mission.",
+      "singleTitle": "A mismatched chase",
+      "singleReason": "One opposed check settles the chase (p366)"
+    },
+    "chaseChecks": {
+      "crash": {
+        "rule": "Maneuver check against DC {dc}. Failure crashes.",
+        "roll": "{name}: Maneuver check (DC {dc})"
+      },
+      "leap": {
+        "title": "Leaping onto {name}",
+        "rule": "Acrobatics/Jump check, a standing long jump at −4 between moving vehicles, that must clear 5 ft. Falling short means a fall between them and 1d6 collision damage for each 10 MPH ({mph} MPH).",
+        "roll": "{name}: leap",
+        "between": "Falling between the vehicles"
+      },
+      "status": {
+        "pass": "passed",
+        "fail": "failed",
+        "skip": "skipped"
+      },
+      "line": "{name}: {result}, {status}",
+      "settled": "Settled.",
+      "waiting": "{name} hasn't rolled yet.",
+      "skip": "{name}: slow down instead",
+      "settle": "Settle"
+    },
+    "defenseSystem": {
+      "deploy": "Deploy obstacle",
+      "title": "{name}",
+      "noVehicle": "{item} has no vehicle to drop its obstacle from.",
+      "tooFar": "The obstacle only catches the Predators at a Lead of {rating} or less.",
+      "notPrey": "Only the Prey can drop an obstacle on its pursuers.",
+      "inChase": "The Prey drops an obstacle in {name}'s path, at a Lead within its Power Rating of {rating}.",
+      "outside": "{name} drops an obstacle. Each moving vehicle behind it within {feet} ft. must get past it.",
+      "noneBehind": "No moving vehicle is within {feet} ft.",
+      "behindHint": "Tick the moving vehicles behind yours within {feet} ft.",
+      "room": "Maneuvering Room here"
+    },
+    "stanceMoves": {
+      "pushed": "{name} is pushed {feet} ft. back ({rule}).",
+      "pushBlocked": "{name} can't be pushed back, and takes {amount} subdual damage instead ({rule}).",
+      "pushByHand": "{rule}: push {name} {feet} ft. away, or deal 1d4 subdual damage if the square behind is taken or blocked.",
+      "shifted": "{name} moves ({rule}).",
+      "pickSquare": "Click an empty square for {name} to move into ({rule}). Right-click or Escape cancels.",
+      "badSquare": "That square can't be moved into.",
+      "noSquare": "{name} has no empty square to move into.",
+      "noGrid": "Shifts are worked out on a square grid; move {name} by hand.",
+      "noTarget": "{name}'s opponent isn't on this scene.",
+      "viewScene": "View the scene the tokens are on to pick a square.",
+      "noDamage": "This attack has no damage to turn back.",
+      "turned": "{name} turns {attacker}'s attack back on them ({rule}).",
+      "pickOpponent": "{name}: target the opponent first.",
+      "notInCombat": "{name} lasts 1 full round, so it only counts in a started combat."
     }
   }
 }

@@ -2,6 +2,7 @@ import { postNote } from "../../chat/cards.js";
 import { postDamageCard } from "../../chat/damage-card.js";
 import { signed, t } from "../../i18n.js";
 import { impactDamage } from "../../rules/conflict-play.js";
+import { holdStress, quickWinner } from "../../rules/conflict-endings.js";
 import { FIGHTS, chaseEdge } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
 import {
@@ -23,7 +24,7 @@ import { snap } from "../conflict-scenes.js";
 import { applyDamage } from "../damage.js";
 import { addEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { charactersOf, controlsSide, flatBonus, levelsOf } from "./reading.js";
+import { charactersOf, controlsSide, flatBonus, getConflict, levelsOf } from "./reading.js";
 import { promptStatus, readRoll } from "./rolls.js";
 import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
@@ -72,6 +73,8 @@ Object.assign(HANDLERS, {
 			// A Showdown or Confront becomes a fight that decides the conflict (p380, p387).
 			const fight = Object.keys(FIGHTS).find((key) => counts[key] && FIGHTS[key].conflict === conflict.type);
 			if (fight) next.fight = { kind: fight, status: "pending", combat: "", fighters: null, round: conflict.round };
+			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
+			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";
 			const ending = result.ended ? { winner: result.ended, reason: "spycraft.conflict.advantageEnds" } : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
@@ -90,8 +93,16 @@ Object.assign(HANDLERS, {
 			const advantages = Object.entries(counts).map(([key, count]) => advantageEntry(conflict.type, key, count));
 			await postConflictCard(next, { title: t("spycraft.conflict.resolutionTitle", { round: conflict.round }), lines, advantages });
 
-			// Stress hits everyone but the winner, and can't be recovered until the conflict ends (p369).
-			if (result.stress) await stressSide(next, loserSide, result.stress);
+			// Stress hits everyone but the winner, and can't be recovered until the conflict ends (p369): the conflict holds
+			// what it dealt, which recovery can't go below while it runs (module/actions/social.js heldStress).
+			if (result.stress) {
+				const dealt = await stressSide(next, loserSide, result.stress);
+				const fresh = getConflict(next.id);
+				if (fresh && Object.keys(dealt).length) {
+					fresh.heldStress = Object.entries(dealt).reduce((held, [uuid, amount]) => holdStress(held, uuid, amount), fresh.heldStress);
+					await save(fresh);
+				}
+			}
 			// Revelation's bonus dice (p372, p380): the book sets no limit on spending them, and the GC gains none for them.
 			if (result.dice) await giveDice(next, winnerSide, result.dice);
 			if (counts.impact && conflict.type === "chase") await dealImpact(conflict, winnerSide, counts.impact, impactTarget);
@@ -210,6 +221,11 @@ Object.assign(HANDLERS, {
 						if (status === "pass") conflict.setup.clues = (conflict.setup.clues ?? 0) + 1;
 						lines.push({ text: t(`spycraft.conflict.profile.${status === "pass" ? "pass" : "fail"}`, { name }) });
 						break;
+					// A streamlined interrogation's check decides it (p382).
+					case "quick":
+						winner = sideOf(conflict, quickWinner(status === "pass"));
+						lines.push({ text: t(`spycraft.conflictEndings.quickResult.${status === "pass" ? "pass" : "fail"}`, { name }) });
+						break;
 				}
 			}
 			conflict.prompts = conflict.prompts.map((prompt, index) => ({ ...prompt, status: statuses[index] }));
@@ -235,12 +251,32 @@ Object.assign(HANDLERS, {
  * @param {object} conflict
  * @param {string} side
  * @param {number} dice
+ * @returns {Promise<Record<string, number>>} The stress each character's track actually rose by, by UUID.
  */
 async function stressSide(conflict, side, dice) {
+	const dealt = {};
 	for (const actor of charactersOf(conflict.sides[side])) {
+		const before = actor.system.stress ?? 0;
 		const roll = await new Roll(`${dice}d4`).evaluate();
 		await applyDamage(actor, { amounts: [roll.total], types: ["stress"], reason: t("spycraft.conflict.stressReason", { name: conflict.name }) });
+		const rose = (actor.system.stress ?? 0) - before;
+		if (rose > 0) dealt[actor.uuid] = rose;
 	}
+	return dealt;
+}
+
+/**
+ * The leap an Impact between two vehicles offers the winner's people (p369), or null when either side isn't in one.
+ * @param {object} conflict The chase as the round was fought.
+ * @param {string} winnerSide
+ * @param {string} [chosen] The opponent struck, by UUID.
+ * @returns {{side: string, vehicle: string, target: string, round: number}|null}
+ */
+export function impactLeap(conflict, winnerSide, chosen = "") {
+	const ours = impactTargetOf(conflict.sides[winnerSide]);
+	const theirs = impactTargetOf(conflict.sides[otherSide(winnerSide)], chosen);
+	if (ours?.type !== "vehicle" || theirs?.type !== "vehicle") return null;
+	return { side: winnerSide, vehicle: ours.uuid, target: theirs.uuid, round: conflict.round };
 }
 
 /**
@@ -261,7 +297,7 @@ async function giveDice(conflict, side, count) {
  * @param {string} [chosen]
  * @returns {Actor|null}
  */
-function impactTargetOf(side, chosen = "") {
+export function impactTargetOf(side, chosen = "") {
 	return (side.actors.includes(chosen) ? actorOf(chosen) : null) ?? actorOf(side.vehicle) ?? actorOf(side.roller);
 }
 
@@ -274,7 +310,7 @@ function impactTargetOf(side, chosen = "") {
  * @param {number} count
  * @param {string} [chosen] The opponent struck, by UUID.
  */
-async function dealImpact(conflict, winnerSide, count, chosen = "") {
+export async function dealImpact(conflict, winnerSide, count, chosen = "") {
 	const loserSide = otherSide(winnerSide);
 	const targets = { [winnerSide]: impactTargetOf(conflict.sides[winnerSide]), [loserSide]: impactTargetOf(conflict.sides[loserSide], chosen) };
 	const participant = (side) => {

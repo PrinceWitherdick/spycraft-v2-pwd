@@ -90,6 +90,18 @@ function sideMembers(side) {
 }
 
 /**
+ * The active chases an actor or vehicle takes part in, with its side in each.
+ * @param {Actor} actor
+ * @returns {{conflict: object, side: string}[]}
+ */
+export function chaseSidesOf(actor) {
+	if (!actor) return [];
+	return Object.values(getSetting(SETTINGS.conflicts) ?? {})
+		.filter((conflict) => conflict.type === "chase" && conflict.status === "active")
+		.flatMap((conflict) => SIDES.filter((side) => sideMembers(conflict.sides[side]).has(actor.uuid)).map((side) => ({ conflict, side })));
+}
+
+/**
  * How far an attack between two sides of an active chase reaches (p367): the Lead in feet, by Table 6.2's shortest
  * distance a point, with the target pilot's Smash points added to the Lead. With them, what each side's Attack and
  * Defense Advantages give the attack (p369).

@@ -47,6 +47,16 @@ function endOfBlock(text) {
  * @param {{page: number, text: string}[]} pages
  * @returns {{page: number, text: string}[]}
  */
+/** The sample animals with other than 4 legs, by a word in their name: birds, bats and apes walk on 2, sharks on none. */
+const ANIMAL_LEGS = Object.freeze([[/\bbat\b/i, 2], [/\braptor\b/i, 2], [/\braven\b/i, 2], [/\bgorilla\b/i, 2], [/\bmonkey\b/i, 2], [/\bshark\b/i, 0]]);
+
+/**
+ * A sample animal's legs (p349), from its name.
+ * @param {string} name
+ * @returns {number}
+ */
+const animalLegs = (name) => ANIMAL_LEGS.find(([pattern]) => pattern.test(name))?.[1] ?? 4;
+
 export function splitStatBlocks(pages) {
 	const blocks = [];
 	for (const { page, text } of pages) {
@@ -143,6 +153,8 @@ export function npcDocument(block, { lookup, abilityLevel = () => null, folder, 
 			threatLevel: 0,
 			tier: 3,
 			commander: false,
+			// 4 or more legs carry 50% more (p349): the sample animals' own, from what they are.
+			...(parsed.category === "animal" ? { legs: animalLegs(parsed.name) } : {}),
 			grades,
 			attributes: Object.fromEntries(Object.entries(attributes).map(([key, base]) => [key, { base }])),
 			qualities: parsed.qualities,

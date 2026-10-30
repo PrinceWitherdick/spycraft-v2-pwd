@@ -9,11 +9,14 @@ import {
 	removeIntel,
 	userKnowers
 } from "../actions/intel.js";
+import { missionEpoch } from "../actions/check-results.js";
+import { restoreMemories } from "../actions/conflict-endings.js";
 import { rollLateReturn } from "../actions/conflict-scenes.js";
 import { openCoreCommands } from "../actions/core-commands.js";
 import { t } from "../i18n.js";
 import { hackStartingLead } from "../rules/conflicts.js";
-import { MISSION_EFFECTS, knowledgeOf, overlaps } from "../rules/intel.js";
+import { mayRestoreMemories } from "../rules/conflict-endings.js";
+import { MISSION_EFFECTS, SECRET_EFFECTS, knowledgeOf, overlaps } from "../rules/intel.js";
 import { INTEL_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -55,6 +58,7 @@ export class IntelApp extends SingletonApp {
 			removeEffect: IntelApp.#onRemoveEffect,
 			coreCommands: IntelApp.#onCoreCommands,
 			lateReturn: IntelApp.#onLateReturn,
+			restoreMemories: IntelApp.#onRestoreMemories,
 			openOrganization: IntelApp.#onOpenOrganization,
 			openSheet: IntelApp.#onOpenSheet
 		}
@@ -103,7 +107,8 @@ export class IntelApp extends SingletonApp {
 			text: entry.text ?? "",
 			who: isGM ? (entry.who || knowerNames(entry.knowers)) : ""
 		}));
-		const effects = store.effects.filter((effect) => mine([...(effect.by ?? []), ...(effect.against ?? [])])).map((effect) => ({
+		const mission = missionEpoch();
+		const effects = store.effects.filter((effect) => (isGM || !SECRET_EFFECTS.includes(effect.kind)) && mine([...(effect.by ?? []), ...(effect.against ?? [])])).map((effect) => ({
 			id: effect.id,
 			text: effectText(effect),
 			mission: MISSION_EFFECTS.includes(effect.kind),
@@ -111,7 +116,10 @@ export class IntelApp extends SingletonApp {
 			// A hacker who holds a system may use its core commands at will (p376).
 			commands: effect.kind === "control" && effect.computer && (isGM ? fromUuidSync(effect.computer) : mine(effect.by)) ? effect.computer : "",
 			// An infiltrator back late from Free Time covers it with a Bluff check (p379).
-			late: effect.kind === "freeTime" && (isGM || mine(effect.by))
+			late: effect.kind === "freeTime" && (isGM || mine(effect.by)),
+			// A Medicine/Therapy Complex Task may bring back altered memories, unless one failed this mission (p370).
+			restore: isGM && effect.kind === "altered" && mayRestoreMemories(effect, mission),
+			secret: SECRET_EFFECTS.includes(effect.kind)
 		}));
 		return Object.assign(context, {
 			isGM,
@@ -137,6 +145,12 @@ export class IntelApp extends SingletonApp {
 
 	static async #onRemoveLog(_event, target) {
 		if (game.user.isGM) await removeIntel("log", target.closest("[data-id]")?.dataset.id);
+	}
+
+	/** The GC starts the Medicine/Therapy Complex Task that brings back a brainwashed character's memories (p370). */
+	static async #onRestoreMemories(_event, target) {
+		const effect = intelStore().effects.find((entry) => entry.id === target.closest("[data-id]")?.dataset.id);
+		if (effect && game.user.isGM) await restoreMemories(effect);
 	}
 
 	/** An infiltrator back late from Free Time rolls the Bluff check that covers it (p379). */

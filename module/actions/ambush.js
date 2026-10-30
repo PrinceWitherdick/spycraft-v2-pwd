@@ -165,6 +165,16 @@ export async function grantAmbush(actors, speed) {
 	await Promise.all(actors.filter((actor) => actor?.isOwner).map((actor) => actor.setFlag(SYSTEM_ID, FLAG, record)));
 }
 
+/**
+ * Give characters a plain half-action surprise round in the next fight this scene, with no Initiative bonus or sneak
+ * attack dice, as a chase the Predator wins does for their team (p369, p325). The caller must be able to update them.
+ * @param {Actor[]} actors
+ */
+export async function grantSurprise(actors) {
+	const record = { scene: sceneEpoch(), combat: null, side: "ambushers", initiative: 0, sneak: 0, actions: 1 };
+	await Promise.all(actors.filter((actor) => actor?.isOwner).map((actor) => actor.setFlag(SYSTEM_ID, FLAG, record)));
+}
+
 /** Called during init. */
 export function registerAmbush() {
 	registerCheckSituation("tactics.ambush", ambushSituation);

@@ -23,6 +23,8 @@ import {
 	socialEffect
 } from "../rules/social.js";
 import { sizeSteps } from "../rules/grapple.js";
+import { conflictHeldStress } from "../rules/conflict-endings.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { spendGcDice, spendRollerDice } from "./action-dice.js";
 import { shiftPersonalDisposition, takesPersonalShifts } from "./campaign-play.js";
@@ -110,11 +112,13 @@ const barred = (record, kind) => {
 };
 
 /**
- * The stress a character can't recover yet, while Harassment holds it (p140).
+ * The stress a character can't recover yet: while Harassment holds it (p140), and what a running Dramatic Conflict's
+ * Stress Advantages dealt them, until it ends (p369, p384).
  * @param {Actor} actor
  * @returns {number}
  */
-export const heldStress = (actor) => harassmentFloor(targetRecord(actor).harassment, game.time.worldTime);
+export const heldStress = (actor) => harassmentFloor(targetRecord(actor).harassment, game.time.worldTime)
+	+ conflictHeldStress(Object.values(getSetting(SETTINGS.conflicts) ?? {}), actor.uuid);
 
 /** Options for one part of a table, by the part's rows. */
 const rowOptions = (prefix, rows) => Object.keys(rows).map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));

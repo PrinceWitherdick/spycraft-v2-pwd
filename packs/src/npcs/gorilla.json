@@ -10,6 +10,7 @@
 		"threatLevel": 0,
 		"tier": 3,
 		"commander": false,
+		"legs": 2,
 		"grades": {
 			"initiative": 2,
 			"attack": 5,

@@ -22,6 +22,11 @@
 			</label>
 			{{#if system.crowdRow}}<span class="spycraft-muted">{{crowdSummary}}</span>{{/if}}
 			{{/unless}}
+			{{#if system.animal}}
+			<label data-tooltip="{{localize 'spycraft.npc.legsHint'}}">{{localize "spycraft.npc.legs"}}
+				<input type="number" name="system.legs" value="{{system.legs}}" min="0" step="1">
+			</label>
+			{{/if}}
 			<label data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}
 				<input type="number" name="system.threatLevel" value="{{system.threatLevel}}" min="0" max="20" step="1" placeholder="{{missionLevel}}">
 			</label>
@@ -42,6 +47,11 @@
 			{{#if system.group}}<dt data-tooltip="{{localize 'spycraft.npc.groupHint'}}">{{localize "spycraft.npc.group"}}</dt><dd>{{localize "spycraft.npc.yes"}}</dd>{{/if}}
 			{{#if system.crowd}}<dt data-tooltip="{{localize 'spycraft.crowd.sizeHint'}}">{{localize "spycraft.crowd.size"}}</dt><dd>{{system.crowd}}{{#if system.crowdRow}} <span class="spycraft-muted">{{crowdSummary}}</span>{{/if}}</dd>{{/if}}
 			{{/unless}}
+			{{#if system.animal}}
+			<dt data-tooltip="{{localize 'spycraft.npc.legsHint'}}">{{localize "spycraft.npc.legs"}}</dt><dd>{{system.legs}}</dd>
+			<dt data-tooltip="{{localize 'spycraft.npc.carriesHint'}}">{{localize "spycraft.npc.carries"}}</dt>
+			<dd>{{localize "spycraft.npc.carriesLoads" light=system.carrying.light medium=system.carrying.medium heavy=system.carrying.heavy extreme=system.carrying.extreme}}</dd>
+			{{/if}}
 			<dt data-tooltip="{{localize 'spycraft.npc.threatLevelHint'}}">{{localize "spycraft.npc.threatLevel"}}</dt><dd>{{#if system.threatLevel}}{{system.threatLevel}}{{else}}{{localize "spycraft.npc.missionLevel" level=missionLevel}}{{/if}}</dd>
 			<dt data-tooltip="{{localize 'spycraft.npc.tierHint'}}">{{localize "spycraft.npc.tier"}}</dt><dd>{{tierLabel}}</dd>
 			{{#if hasCommander}}{{#if system.commander}}

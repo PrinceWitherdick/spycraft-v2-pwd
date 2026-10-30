@@ -25,6 +25,7 @@ import "./conflict/actions-check.js";
 import "./conflict/actions-advantages.js";
 import "./conflict/actions-next.js";
 import "./conflict/actions-endings.js";
+import "./conflict/actions-closing.js";
 
 export { STEPS } from "./conflict/constants.js";
 export {

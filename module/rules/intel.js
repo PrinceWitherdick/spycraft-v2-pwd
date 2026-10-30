@@ -344,7 +344,10 @@ export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "acces
  * Every effect: a back door stays until the GC clears it or a system purge does (p376), and an invader keeps control
  * of a system they hacked until its owner hacks it back (p376).
  */
-export const EFFECT_KINDS = Object.freeze(["backDoor", "control", ...MISSION_EFFECTS]);
+export const EFFECT_KINDS = Object.freeze(["backDoor", "control", "altered", ...MISSION_EFFECTS]);
+
+/** Effects only the GC sees: a brainwashed character doesn't know their memories were altered (p370). */
+export const SECRET_EFFECTS = Object.freeze(["altered"]);
 
 /** The conflicts a Prey's win bars the Predator from trying again this mission (p372, p376, p381, p384, p390). */
 export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infiltration", "interrogation", "seduction"]);
@@ -599,6 +602,14 @@ export function addEffect(effects, effect) {
 		if (same >= 0) {
 			if (list[same].lead <= effect.lead) return list;
 			list.splice(same, 1);
+		}
+	}
+	// One record of altered memories a brainwasher and Prey: the latest, at the higher DC (p370).
+	if (effect.kind === "altered") {
+		const same = list.findIndex((entry) => entry.kind === "altered" && overlaps(entry.by, effect.by) && overlaps(entry.against, effect.against));
+		if (same >= 0) {
+			const [old] = list.splice(same, 1);
+			return [...list, { ...effect, dc: Math.max(old.dc ?? 0, effect.dc ?? 0) }];
 		}
 	}
 	if (effect.kind === "silhouette") {

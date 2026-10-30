@@ -40,8 +40,9 @@
 		<ul class="spycraft-intel__effects">
 			{{#each effects}}
 			<li data-id="{{id}}">
-				<span>{{text}}{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
+				<span>{{text}}{{#if mission}} <span class="spycraft-tag">{{localize "spycraft.intel.thisMission"}}</span>{{/if}}{{#if secret}} <span class="spycraft-tag">{{localize "spycraft.intel.gcOnly"}}</span>{{/if}}{{#if source}} <span class="spycraft-muted">· {{source}}</span>{{/if}}</span>
 				{{#if late}}<button type="button" class="spycraft-icon-button" data-action="lateReturn" aria-label="{{localize 'spycraft.conflictScenes.lateReturn'}}" data-tooltip="{{localize 'spycraft.conflictScenes.lateReturn'}}"><i class="fa-solid fa-door-open" inert></i></button>{{/if}}
+				{{#if restore}}<button type="button" class="spycraft-icon-button" data-action="restoreMemories" aria-label="{{localize 'spycraft.conflictEndings.restore'}}" data-tooltip="{{localize 'spycraft.conflictEndings.restore'}}"><i class="fa-solid fa-brain" inert></i></button>{{/if}}
 				{{#if commands}}<button type="button" class="spycraft-icon-button" data-action="coreCommands" aria-label="{{localize 'spycraft.coreCommand.open'}}" data-tooltip="{{localize 'spycraft.coreCommand.open'}}"><i class="fa-solid fa-terminal" inert></i></button>{{/if}}
 				{{#if @root.isGM}}<button type="button" class="spycraft-icon-button" data-action="removeEffect" aria-label="{{localize 'spycraft.intel.removeEffect'}}" data-tooltip="{{localize 'spycraft.intel.removeEffect'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
 			</li>

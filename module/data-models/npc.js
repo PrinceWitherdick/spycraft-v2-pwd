@@ -18,6 +18,7 @@ import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-t
 import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
 import { gearEntryOf } from "../rules/gear-rules.js";
+import { carryingCapacity } from "../rules/gear.js";
 import { natureField, personalShiftsField } from "./campaign-fields.js";
 import { prepareOwnedGear } from "./gear.js";
 
@@ -62,6 +63,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			squad: textField(),
 			// How many people a standard NPC stands for: 10 or more are a crowd, with Table 2.7's one skill bonus (p103–104).
 			crowd: countField(),
+			// An animal's legs: 4 or more carry 50% more at each load (p349).
+			legs: countField({ initial: 2, max: 100 }),
 			grades: new fields.SchemaField(Object.fromEntries(NPC_GRADES.map((key) => [
 				key, key === "wealth" ? gradeField({ initial: 0, min: 0 }) : gradeField()
 			]))),
@@ -336,6 +339,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality);
 		Object.assign(this.wounds, wounds);
 		Object.assign(this, rest);
+		// What it carries at each load, by Strength and Size, and 50% more on 4 or more legs (p219, p349).
+		this.carrying = carryingCapacity(this.attributes.str.value ?? 0, this.size || "M", { legs: this.legs });
 		// The gear's numbers as the NPC uses it, with its feats' and abilities' effects (p199–200).
 		prepareOwnedGear(items, this.featEffects);
 	}

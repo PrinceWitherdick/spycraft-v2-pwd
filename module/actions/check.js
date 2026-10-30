@@ -1125,6 +1125,7 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   [options.complexTask] A Complex Task's Challenge or pressure check (module/chat/task-card.js): the task card's id,
  *   or the Subplot item's UUID whose task it is, and what its failures have added to the error range. A task that sets
  *   its own Project Investment, such as an item's build (module/actions/building.js), passes it, its DC already sized.
+ *   `tags` are the skill tags an untyped Challenge carries (a streamlined manhunt's, p384).
  * @param {object} [options.cardExtra] More for the card's state, such as a link to the card that asked for it.
  * @param {{skill: string, check: string, dc: number|null}} [options.insteadOf] The Bribe-tagged check a Bribe check is
  *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
@@ -1284,7 +1285,7 @@ export async function rollSkillCheck(actor, skill, {
 	// A construct never makes Resolve/Morale checks (p449).
 	if (row?.key === "morale" && actor.system.noMorale) return warn("spycraft.npc.constructMorale", { name: actor.name });
 	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389).
-	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : null);
+	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : complexTask?.tags?.length ? { tags: complexTask.tags } : null);
 	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
 	if (form.bribeInstead && BRIBE_SKILLS.includes(form.bribeInstead)) {
 		if (!row?.tags.includes("BRB")) {

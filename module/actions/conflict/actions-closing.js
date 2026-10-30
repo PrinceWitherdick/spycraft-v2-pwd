@@ -1,0 +1,244 @@
+import { postTaskCard } from "../../chat/task-card.js";
+import { t } from "../../i18n.js";
+import { JUMP_DC } from "../../rules/athletics.js";
+import { QUICK_VERSIONS, chaseEndingMoves, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
+import { SIDES, chaseSpeed, crisisDc, roleOf, sideOf } from "../../rules/conflicts.js";
+import { grantSurprise } from "../ambush.js";
+import { postChaseChecks } from "../chase-checks.js";
+import { postContest } from "../contest.js";
+import { aboardOf, stopVehicle } from "../vehicles.js";
+import { documentOf as actorOf } from "../vehicle-feats.js";
+import { charactersOf, levelsOf, sideCheck } from "./reading.js";
+import { postConflictCard, save, sideName } from "./run.js";
+import { dealImpact, impactLeap } from "./actions-advantages.js";
+import { finish } from "./endings.js";
+import { HANDLERS } from "./handlers.js";
+
+// ---------- The actions: a chase's ending, Impact's leap and the quick versions (M60) ----------
+
+/**
+ * The chase's winner, as a role, once it's over.
+ * @param {object} conflict
+ * @returns {"predator"|"prey"|null}
+ */
+const winnerRoleOf = (conflict) => (SIDES.includes(conflict.winner) ? roleOf(conflict, conflict.winner) : null);
+
+/**
+ * The ending moves still open to a chase (p369).
+ * @param {object} conflict
+ * @returns {string[]}
+ */
+export const endingMoves = (conflict) => chaseEndingMoves({ type: conflict.type, status: conflict.status, winnerRole: winnerRoleOf(conflict), ending: conflict.ending });
+
+/**
+ * Claim one of a chase's ending moves, if it's still open: mark it taken (with a value, such as a card's id).
+ * @param {object} conflict
+ * @param {string} move
+ * @param {*} [value=true]
+ * @returns {boolean} Whether the move was open.
+ */
+function claimEnding(conflict, move, value = true) {
+	if (!endingMoves(conflict).includes(move)) return false;
+	conflict.ending = { ...(conflict.ending ?? {}), [move]: value };
+	return true;
+}
+
+/**
+ * Everyone a chase side stands for who can act: its characters, and those driving or riding in its vehicle.
+ * @param {object} side
+ * @returns {Actor[]}
+ */
+function teamOf(side) {
+	const vehicle = actorOf(side.vehicle);
+	const aboard = vehicle?.type === "vehicle" ? aboardOf(vehicle) : [];
+	return [...new Set([...charactersOf(side), actorOf(side.roller), ...aboard].filter((actor) => actor?.system?.isCharacter))];
+}
+
+/**
+ * The speed everyone in a chase goes (Table 6.1).
+ * @param {object} conflict
+ * @returns {number}
+ */
+export const speedOf = (conflict) => chaseSpeed(conflict.setup?.room, SIDES.map((side) => conflict.sides[side].stats?.top)) ?? 0;
+
+/**
+ * Who in a side rolls a Maneuver check for it, and the vehicle that crashes with them (p367).
+ * @param {object} conflict
+ * @param {string} sideKey
+ * @returns {import("../chase-checks.js").ChaseCheckTarget}
+ */
+export function maneuverTarget(conflict, sideKey) {
+	const side = conflict.sides[sideKey];
+	const vehicle = actorOf(side.vehicle);
+	const roller = actorOf(vehicle?.system?.driver) ?? actorOf(side.roller);
+	const { skill, check } = sideCheck({ ...conflict, strategies: {} }, sideKey);
+	return {
+		actor: roller?.uuid ?? "",
+		name: roller?.name ?? vehicle?.name ?? side.label,
+		vehicle: vehicle?.type === "vehicle" ? vehicle.uuid : "",
+		skill, check: check ?? ""
+	};
+}
+
+Object.assign(HANDLERS, {
+	/**
+	 * The Predator's team has a half-action surprise round (p369): the next fight this scene opens with one for them.
+	 * The Prey's vehicle, if any, can't move: broken, or trapped by the Predator or the terrain.
+	 */
+	endSurprise: {
+		gm: true,
+		async run(conflict) {
+			if (!claimEnding(conflict, "surprise")) return { warning: "spycraft.conflict.notNow" };
+			const team = teamOf(conflict.sides[sideOf(conflict, "predator")]);
+			await grantSurprise(team);
+			const prey = conflict.sides[sideOf(conflict, "prey")];
+			const vehicle = actorOf(prey.vehicle);
+			if (vehicle?.type === "vehicle") await stopVehicle(vehicle);
+			await save(conflict);
+			const lines = [
+				{ text: t("spycraft.conflictEndings.surprise", { names: team.map((actor) => actor.name).join(", ") || sideName(conflict, sideOf(conflict, "predator")) }), tone: "good" },
+				{ text: t("spycraft.conflictEndings.adjacent") }
+			];
+			if (vehicle?.type === "vehicle") lines.push({ text: t("spycraft.conflictEndings.trapped", { name: vehicle.name }), tone: "bad" });
+			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.surpriseTitle"), lines });
+		}
+	},
+
+	/** Before the surprise round, the Predator may apply 1 Impact Advantage to the Prey (p369). */
+	endImpact: {
+		gm: true,
+		async run(conflict) {
+			if (!claimEnding(conflict, "impact")) return { warning: "spycraft.conflict.notNow" };
+			const predator = sideOf(conflict, "predator");
+			conflict.leap = impactLeap(conflict, predator);
+			await save(conflict);
+			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.impactTitle"), lines: [{ text: t("spycraft.conflictEndings.impact", { name: sideName(conflict, predator) }) }] });
+			await dealImpact(conflict, predator, 1);
+		}
+	},
+
+	/** The Prey may apply 1 Crisis Advantage to the Predator as they get away (p369): the Predator's Maneuver check or a crash. */
+	endCrisis: {
+		gm: true,
+		async run(conflict) {
+			if (!claimEnding(conflict, "crisis")) return { warning: "spycraft.conflict.notNow" };
+			const predator = sideOf(conflict, "predator");
+			const message = await postChaseChecks({
+				kind: "crash",
+				title: t("spycraft.conflictEndings.crisisTitle", { name: conflict.name }),
+				reason: t("spycraft.conflictEndings.crisis", { name: sideName(conflict, sideOf(conflict, "prey")) }),
+				dc: crisisDc(conflict, "predator", levelsOf(conflict)),
+				mph: speedOf(conflict),
+				skip: true,
+				targets: [maneuverTarget(conflict, predator)]
+			});
+			conflict.ending.crisis = message?.id ?? true;
+			await save(conflict);
+		}
+	},
+
+	/**
+	 * With the GC's permission, those in the Impact winner's vehicle leap onto the vehicle it struck (p369): each an
+	 * Acrobatics/Jump check that must clear 5 ft., or a fall between them.
+	 */
+	leapAboard: {
+		gm: true,
+		async run(conflict, { actors = [] }) {
+			const leap = conflict.leap;
+			if (!leap) return { warning: "spycraft.conflict.notNow" };
+			const leapers = actors.map(actorOf).filter((actor) => actor?.system?.isCharacter);
+			conflict.leap = null;
+			await save(conflict);
+			if (!leapers.length) return null;
+			const target = actorOf(leap.target);
+			await postChaseChecks({
+				kind: "leap",
+				title: t("spycraft.chaseChecks.leap.title", { name: target?.name ?? "" }),
+				dc: JUMP_DC,
+				mph: speedOf(conflict),
+				targets: leapers.map((actor) => ({ actor: actor.uuid, name: actor.name, skill: "acrobatics", check: "jump" }))
+			});
+		}
+	},
+
+	/**
+	 * Settle the conflict the quick way, before its first round is under way (p373, p382, p384): a hack or manhunt
+	 * becomes a Complex Task for the Predator's roller, an interrogation one Intimidate check.
+	 */
+	quickVersion: {
+		gm: true,
+		async run(conflict, { dc, challenges, modifier = 0, error = 0, attribute = "wis" }) {
+			const version = QUICK_VERSIONS[conflict.type];
+			if (!version || !quickOpen(conflict)) return { warning: "spycraft.conflict.notNow" };
+			const { how, skill, tags } = version;
+			const predator = sideOf(conflict, "predator");
+			const roller = actorOf(conflict.sides[predator].roller);
+			if (!roller) return { warning: "spycraft.conflictEndings.needsRoller" };
+			const target = Math.trunc(Number(dc));
+			if (!Number.isFinite(target)) return null;
+			if (how === "check") {
+				conflict.prompts = [{
+					id: foundry.utils.randomID(), kind: "quick", side: predator, dc: target, status: "", flat: null,
+					skill, attribute, modifier: Math.trunc(Number(modifier)) || 0, error: Math.trunc(Number(error)) || 0
+				}];
+				conflict.step = "prompts";
+				conflict.quick = { kind: how };
+				await save(conflict);
+				await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines: [{ text: t("spycraft.conflictEndings.quickCheck", { name: roller.name, dc: target }) }] });
+				return null;
+			}
+			const message = await postTaskCard({
+				actor: roller.uuid,
+				skill,
+				attribute: version.attribute,
+				check: null,
+				dc: target,
+				challenges: Math.max(1, Math.trunc(Number(challenges)) || 1),
+				name: t(`spycraft.conflictEndings.quickTask.${conflict.type}`, { name: conflict.name }),
+				kind: "quickConflict",
+				data: { conflict: conflict.id, done: false, ...(tags ? { tags: [...tags] } : {}) }
+			});
+			conflict.step = "quick";
+			conflict.quick = { kind: how, message: message?.id ?? "" };
+			await save(conflict);
+			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.quickTitle"), lines: [{ text: t("spycraft.conflictEndings.quickTask.posted", { name: roller.name, dc: target }) }] });
+			return null;
+		}
+	},
+
+	/**
+	 * A chase whose vehicles are more than twice as far apart a Lead point as each other's is one opposed check (p366):
+	 * each side's Maneuver check, with all their action dice and abilities, on a contest card.
+	 */
+	singleCheck: {
+		gm: true,
+		async run(conflict) {
+			if (conflict.type !== "chase" || !quickOpen(conflict)) return { warning: "spycraft.conflict.notNow" };
+			const targets = Object.fromEntries(SIDES.map((key) => [key, maneuverTarget(conflict, key)]));
+			const missing = SIDES.find((key) => !targets[key].actor);
+			if (missing) return { warning: "spycraft.conflictEndings.needsRoller" };
+			const message = await postContest({
+				kind: "mismatchedChase",
+				conflict: conflict.id,
+				checks: Object.fromEntries(SIDES.map((key) => [key, { skill: targets[key].skill, check: targets[key].check }])),
+				sides: SIDES.map((key) => ({ key, name: sideName(conflict, key), members: [{ uuid: targets[key].actor, name: targets[key].name }] }))
+			});
+			conflict.step = "quick";
+			conflict.quick = { kind: "contest", message: message?.id ?? "" };
+			await save(conflict);
+		}
+	},
+
+	/**
+	 * A quick version decides the conflict: a Complex Task's success gives it to the Predator and its failure to the
+	 * Prey; a mismatched chase's opposed check names its winner.
+	 */
+	quickSettle: {
+		gm: true,
+		async run(conflict, { success, winner = null }) {
+			if (conflict.status !== "active" || !conflict.quick) return null;
+			const side = SIDES.includes(winner) ? winner : sideOf(conflict, quickWinner(Boolean(success)));
+			return finish(conflict, side, "spycraft.conflictEndings.quickDecides");
+		}
+	}
+});

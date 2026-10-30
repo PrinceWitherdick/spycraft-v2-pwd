@@ -183,6 +183,12 @@ export async function rollForPrompt(conflict, prompt, save) {
 		const { skill, check, attribute } = rolled.maneuver ? sideCheck({ ...conflict, strategies: {} }, prompt.side) : rolled;
 		return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: link });
 	}
+	// A streamlined interrogation's one Intimidate check (p382), with Table 6.11's modifiers fixed as the GC set them.
+	if (prompt.kind === "quick") {
+		const { tags } = sideCheck({ ...conflict, strategies: {} }, prompt.side);
+		const request = { message: "", dc: prompt.dc, hideDc: false, threat: 0, error: prompt.error ?? 0, modifier: prompt.modifier ?? 0, mode: "", reason };
+		return rollSkillCheck(actor, prompt.skill, { check: "", attribute: prompt.attribute, dc: prompt.dc, conflict: { ...link, tags }, request });
+	}
 	const checks = {
 		trace: { skill: "computers", attribute: "int" },
 		probe: { skill: "computers", attribute: "int" },

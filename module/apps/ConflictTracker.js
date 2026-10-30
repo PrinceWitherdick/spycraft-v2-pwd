@@ -1,6 +1,9 @@
 import { openCoreCommands } from "../actions/core-commands.js";
 import { ROUND_GRANTS } from "../rules/core-commands.js";
-import { formDialog } from "../actions/check.js";
+import { askFields, chooseMany, formDialog, previewCheck } from "../actions/check.js";
+import { endingMoves } from "../actions/conflict/actions-closing.js";
+import { currentThreatLevel } from "../actions/threat-level.js";
+import { QUICK_VERSIONS, quickHack, quickInterrogation, quickManhunt, quickOpen } from "../rules/conflict-endings.js";
 import { RATINGS } from "../rules/organizations.js";
 import {
 	advantageEntry,
@@ -21,6 +24,7 @@ import {
 	rollForPrompt,
 	rollForSide,
 	sideCheck,
+	sideFacts,
 	sideHelpers,
 	sideModifiers,
 	sideName,
@@ -61,6 +65,8 @@ import {
 } from "../rules/conflicts.js";
 import { activeHand, callToAction, handOrder, stageActions, stageOf, stepStrip } from "../rules/conflict-view.js";
 import { CONFLICT_HOOK } from "../settings.js";
+import { documentOf as getActor } from "../actions/vehicle-feats.js";
+import { aboardOf } from "../actions/vehicles.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -280,6 +286,12 @@ export class ConflictTracker extends SingletonApp {
 			useSuggestedLead: ConflictTracker.#onSimple,
 			startChase: ConflictTracker.#onSimple,
 			startFight: ConflictTracker.#onSimple,
+			endSurprise: ConflictTracker.#onSimple,
+			endImpact: ConflictTracker.#onSimple,
+			endCrisis: ConflictTracker.#onSimple,
+			singleCheck: ConflictTracker.#onSimple,
+			quickVersion: ConflictTracker.#onQuick,
+			leapAboard: ConflictTracker.#onLeap,
 			fightRead: ConflictTracker.#onFight,
 			fightPredator: ConflictTracker.#onFight,
 			fightPrey: ConflictTracker.#onFight,
@@ -400,7 +412,14 @@ export class ConflictTracker extends SingletonApp {
 			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0,
 			fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 			lasting: conflict.lasting?.kind ?? "",
-			ended: this.#winnerText(conflict)
+			ended: this.#winnerText(conflict),
+			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
+			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
+			mismatched: quickOpen(conflict) && conflict.type === "chase"
+				&& chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats?.chaseClass)).mismatched,
+			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
+			endings: endingMoves(conflict),
+			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
 		};
 		// A partial render (a pick, another hand) draws only the stage, so only its context is worked out.
 		const drawing = (part) => !options.parts || options.parts.includes(part);
@@ -916,6 +935,66 @@ export class ConflictTracker extends SingletonApp {
 	static async #onHelperRoll(_event, target) {
 		const conflict = getConflict(this.selected);
 		if (conflict) await rollForHelper(conflict, target.dataset.side, target.dataset.helper);
+	}
+
+	/**
+	 * The GC settles the conflict the quick way (p373, p382, p384), with the numbers worked out from the sides to start
+	 * from: a hack's or manhunt's Challenges and DC, an interrogation's DC and Table 6.11 modifiers.
+	 */
+	static async #onQuick() {
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		const predator = sideOf(conflict, "predator");
+		const prey = sideOf(conflict, "prey");
+		const preyRoller = getActor(conflict.sides[prey].roller);
+		const bonus = (skill, attribute) => (preyRoller?.system?.skills?.[skill] ? previewCheck(preyRoller, skill, null, attribute).bonus : flatBonus(conflict, prey));
+		let numbers;
+		if (conflict.type === "hacking") {
+			// The Prey's ratings with Ice Man's raise on the one it was set on (p39).
+			const { computer, security } = sideFacts(conflict, prey).stats;
+			numbers = quickHack({
+				rating: Number.isFinite(computer) ? computer : security ?? 0,
+				sysOp: preyRoller?.system?.skills?.computers ? previewCheck(preyRoller, "computers", null, "int").bonus : null,
+				threatLevel: currentThreatLevel()
+			});
+		} else if (conflict.type === "manhunt") numbers = quickManhunt({ lead: conflict.lead, blend: bonus("blend", "cha") });
+		else {
+			const situation = sideModifiers(conflict, predator);
+			numbers = quickInterrogation({ bluff: bonus("bluff", "cha"), force: conflict.setup.force, situation: { check: situation.modifier, error: situation.error } });
+		}
+		const task = QUICK_VERSIONS[conflict.type].how === "task";
+		const form = await askFields({
+			title: t("spycraft.conflictEndings.quickTitle"),
+			icon: "fa-solid fa-forward-fast",
+			hint: t(`spycraft.conflictEndings.quickHint.${conflict.type}`),
+			fields: [
+				...(task ? [{ name: "challenges", label: t("spycraft.conflictEndings.challenges"), value: numbers.challenges, min: 1 }] : []),
+				{ name: "dc", label: t("spycraft.check.dc"), value: numbers.dc, min: 0 },
+				...(task ? [] : [
+					{ name: "modifier", label: t("spycraft.conflictEndings.modifier"), value: numbers.modifier },
+					{ name: "error", label: t("spycraft.conflictEndings.error"), value: numbers.error }
+				])
+			],
+			ok: t("spycraft.conflictEndings.quickOk")
+		});
+		if (!form) return;
+		await conflictAction("quickVersion", { id: conflict.id, ...form, attribute: numbers.attribute });
+	}
+
+	/** With the GC's permission, those in the Impact winner's vehicle leap onto the other (p369): the GC picks who. */
+	static async #onLeap() {
+		const conflict = getConflict(this.selected);
+		const vehicle = getActor(conflict?.leap?.vehicle);
+		if (!conflict || !vehicle) return;
+		const aboard = aboardOf(vehicle).filter((actor) => actor?.system?.isCharacter);
+		const picked = aboard.length ? await chooseMany({
+			title: t("spycraft.conflict.leapAboard"), icon: "fa-solid fa-person-falling", hint: t("spycraft.conflict.leapAboardHint"),
+			entries: aboard.map((actor, index) => ({ id: `leaper${index}`, label: actor.name, checked: actor.uuid !== vehicle.system.driver })),
+			ok: t("spycraft.conflict.leapAboard")
+		}) : new Set();
+		if (!picked) return;
+		const actors = aboard.filter((_actor, index) => picked.has(`leaper${index}`)).map((actor) => actor.uuid);
+		await conflictAction("leapAboard", { id: conflict.id, actors });
 	}
 
 	static async #onDemandFavor(_event, target) {

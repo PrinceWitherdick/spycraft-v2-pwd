@@ -189,6 +189,37 @@ describe("stageActions", () => {
 		expect(actions({ stage: "next", grouped: true })).toEqual([]);
 		expect(actions({ stage: "ended" })).toEqual([]);
 	});
+
+	it("offers the quick version before the first round's reveal (p373, p382, p384)", () => {
+		expect(actions({ stage: "choose", quick: true })).toEqual(["quickVersion", "reveal"]);
+		expect(actions({ stage: "reveal", quick: true, grouped: true })).toEqual(["quickVersion"]);
+	});
+
+	it("offers a mismatched chase its single opposed check (p366)", () => {
+		expect(actions({ stage: "choose", mismatched: true })).toEqual(["singleCheck", "reveal"]);
+	});
+
+	it("waits on a quick version's task, with no buttons (p373, p384)", () => {
+		expect(stageOf({ status: "active", step: "quick" })).toBe("quick");
+		expect(actions({ stage: "quick" })).toEqual([]);
+		expect(callToAction({ stage: "quick", isGM: true, sides: {} }).key).toBe("spycraft.conflict.cta.waitingQuick");
+		expect(stepStrip("quick").find((entry) => entry.state === "current").key).toBe("roll");
+	});
+
+	it("offers a finished chase's winner its ending moves (p369)", () => {
+		expect(actions({ stage: "ended", endings: ["surprise", "impact"] })).toEqual(["endSurprise", "endImpact"]);
+		expect(actions({ stage: "ended", endings: ["crisis"] })).toEqual(["endCrisis"]);
+		expect(stageActions({ stage: "ended", isGM: true, endings: ["crisis"] })[0]).toMatchObject({
+			label: "spycraft.conflict.endingMoves.crisis", tooltip: "spycraft.conflict.endingMoves.crisisHint"
+		});
+		expect(stageActions({ stage: "ended", isGM: false, endings: ["crisis"] })).toEqual([]);
+	});
+
+	it("offers the leap aboard after an Impact between vehicles (p369)", () => {
+		expect(actions({ stage: "next", leap: true })).toEqual(["leapAboard", "nextRound"]);
+		expect(actions({ stage: "checks", leap: true })).toEqual(["leapAboard"]);
+		expect(actions({ stage: "ended", leap: true, endings: ["surprise"] })).toEqual(["endSurprise", "leapAboard"]);
+	});
 });
 
 describe("activeHand", () => {

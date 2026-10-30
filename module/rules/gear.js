@@ -586,16 +586,22 @@ export const CARRY_SIZE_FACTORS = Object.freeze({
 	N: 1 / 16, F: 1 / 8, D: 1 / 4, T: 1 / 2, S: 1 / 2, M: 1, L: 2, H: 4, G: 8, C: 16, E: 32, V: 64
 });
 
+/** A character or animal with 4 or more legs carries 50% more at each load, rounded up (p349). */
+export const LEGGED_CARRY = Object.freeze({ legs: 4, factor: 1.5 });
+
 /**
  * The most a Strength score carries at each load. Above 29, each 10 points
  * multiplies the figures for the score 10 lower by 4 (Table 4.3 note, p220).
  * A character other than Medium multiplies them by their Size's factor
- * (p219), to the nearest tenth of a pound.
+ * (p219), to the nearest tenth of a pound. With 4 or more legs, each load is
+ * 50% more again, rounded up (p349).
  * @param {number} strength
  * @param {string} [size="M"] A Size letter.
+ * @param {object} [options]
+ * @param {number} [options.legs=2]
  * @returns {{light: number, medium: number, heavy: number, extreme: number}}
  */
-export function carryingCapacity(strength, size = "M") {
+export function carryingCapacity(strength, size = "M", { legs = 2 } = {}) {
 	const score = Math.max(0, Math.trunc(strength));
 	if (score < 1) return { light: 0, medium: 0, heavy: 0, extreme: 0 };
 	let row = score;
@@ -604,7 +610,11 @@ export function carryingCapacity(strength, size = "M") {
 		row -= 10;
 		factor *= 4;
 	}
-	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => Math.round(pounds * factor * 10) / 10);
+	const legged = legs >= LEGGED_CARRY.legs;
+	const [light, medium, heavy, extreme] = CARRYING_CAPACITY[row - 1].map((pounds) => {
+		const sized = Math.round(pounds * factor * 10) / 10;
+		return legged ? Math.ceil(sized * LEGGED_CARRY.factor) : sized;
+	});
 	return { light, medium, heavy, extreme };
 }
 
@@ -636,10 +646,11 @@ export const ENCUMBRANCE = Object.freeze({
  * @param {number} strength
  * @param {number} weight Pounds carried.
  * @param {string} [size="M"] The carrier's Size letter.
+ * @param {object} [options] carryingCapacity's: `legs`.
  * @returns {string} One of LOADS.
  */
-export function loadFor(strength, weight, size = "M") {
-	const capacity = carryingCapacity(strength, size);
+export function loadFor(strength, weight, size = "M", options = {}) {
+	const capacity = carryingCapacity(strength, size, options);
 	return LOADS.find((load) => load === "overloaded" || weight <= capacity[load]);
 }
 

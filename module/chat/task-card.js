@@ -46,6 +46,8 @@ export const taskState = (message) => flagState(message, FLAG);
  *   each time a complete task changes; returns changes to the task's state, which must keep it from acting twice.
  * @property {(state: object) => Promise<void>} [onFailed] Called once, on the active GC's client, when the task fails
  *   for good.
+ * @property {(state: object) => string[]} [tags] The skill tags its untyped Challenge checks carry, as a streamlined
+ *   manhunt's Investigation checks do (p384).
  */
 
 /** @type {Map<string, TaskKind>} */
@@ -442,7 +444,10 @@ async function rollNext(message) {
 	// carries, as a Cover Up on a Forensics mystery does (p131).
 	const extraError = [handlerOf(state), ...partsOf(state)].reduce((sum, handler) => sum + (handler.error?.(state) ?? 0), 0);
 	const investment = handlerOf(state).investment?.(state) ?? null;
-	const complexTask = { message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}), ...at };
+	const tags = handlerOf(state).tags?.(state) ?? [];
+	const complexTask = {
+		message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}), ...(tags.length ? { tags } : {}), ...at
+	};
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
 		if (!picked) return null;
