@@ -106,6 +106,9 @@ describe("hardpoint-mounted weapons (p303)", () => {
 		const hdm = parseQualities("BLS (20 ft.), GUI (radar), HDM, IMP");
 		expect(hardpointsNeeded({ qualities: hdm })).toBe(1);
 		expect(hardpointsNeeded({ qualities: hdm, reloads: 3 })).toBe(4);
+		// A cruise missile takes 2 hardpoints, and so does each reload (p300).
+		expect(hardpointsNeeded({ qualities: hdm, each: 2 })).toBe(2);
+		expect(hardpointsNeeded({ qualities: hdm, reloads: 1, each: 2 })).toBe(4);
 		expect(hardpointsNeeded({ qualities: parseQualities("IMP") })).toBeNull();
 		// An internal supply's loose shots count in whole fills; a magazine's reloads as they stand (p225).
 		expect(fullReloads({ type: "S", shots: 4, reloads: 4 })).toBe(1);

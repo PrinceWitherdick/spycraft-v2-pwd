@@ -30,7 +30,8 @@ import { sizeSteps } from "./grapple.js";
  * @property {ManeuverEffect[]} [critWin]  On top of `win`, unless `critReplaces`.
  * @property {boolean} [critReplaces]
  * @property {ManeuverEffect[]} lose
- * @property {ManeuverEffect[]} [critLose] On top of `lose`.
+ * @property {ManeuverEffect[]} [critLose] On top of `lose`, unless `critLoseReplaces`.
+ * @property {boolean} [critLoseReplaces]
  * @property {number} page
  */
 
@@ -59,7 +60,8 @@ export const MANEUVERS = Object.freeze({
 		win: [{ to: "target", note: "mustAttack" }],
 		critWin: [{ to: "target", status: "enraged", rounds: "2d4" }],
 		lose: [{ to: "target", note: "tauntPlusOne" }],
-		critLose: [{ to: "target", note: "tauntPlusTwo" }]
+		critLose: [{ to: "target", note: "tauntPlusTwo" }],
+		critLoseReplaces: true
 	},
 	threaten: {
 		time: "half", error: 0, page: 363,
@@ -67,7 +69,10 @@ export const MANEUVERS = Object.freeze({
 		opponent: { skill: "resolve", attribute: "wis", tags: ["HEA", "LNG"] },
 		win: [{ to: "target", damage: { formula: "1d4 + 1", types: ["stress"] } }],
 		critWin: [{ to: "target", status: "frightened", rounds: "2d4" }],
-		lose: []
+		// An opponent who wins gains +1 with their next attack on the threatener, +2 on a critical (p363), as Taunt's do.
+		lose: [{ to: "target", note: "tauntPlusOne" }],
+		critLose: [{ to: "target", note: "tauntPlusTwo" }],
+		critLoseReplaces: true
 	},
 	tire: {
 		time: "half", error: 1, page: 363, adjacent: true,
@@ -110,7 +115,8 @@ export function maneuverEffects(key, { actorWon, critical }) {
 		if (!critical) return maneuver.win;
 		return maneuver.critReplaces ? maneuver.critWin ?? maneuver.win : [...maneuver.win, ...(maneuver.critWin ?? [])];
 	}
-	return critical ? [...maneuver.lose, ...(maneuver.critLose ?? [])] : maneuver.lose;
+	if (!critical) return maneuver.lose;
+	return maneuver.critLoseReplaces ? maneuver.critLose ?? maneuver.lose : [...maneuver.lose, ...(maneuver.critLose ?? [])];
 }
 
 /**

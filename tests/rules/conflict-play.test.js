@@ -141,10 +141,10 @@ describe("Impact (p369)", () => {
 	const walker = (result = 15) => ({ foot: true, size: "M", result });
 	const car = (result = 15, size = "L") => ({ foot: false, size, result });
 
-	it("deals 1d4 to each on foot, 1d4 more per extra pick, and 4 less to the winner per extra pick", () => {
+	it("deals 1d4 lethal to each on foot (p369), 1d4 more per extra pick, and 4 less to the winner per extra pick", () => {
 		expect(impactDamage({ count: 1, speed: null, winner: walker(), loser: walker() })).toEqual({
-			winner: { formula: "1d4", amount: 0, minus: 0, types: ["collision"], ap: 0, takedown: false },
-			loser: { formula: "1d4", amount: 0, minus: 0, types: ["collision"], ap: 0, takedown: false }
+			winner: { formula: "1d4", amount: 0, minus: 0, types: ["lethal"], ap: 0, takedown: false },
+			loser: { formula: "1d4", amount: 0, minus: 0, types: ["lethal"], ap: 0, takedown: false }
 		});
 		const three = impactDamage({ count: 3, speed: 0, winner: walker(), loser: walker() });
 		expect(three.winner).toMatchObject({ formula: "3d4", minus: 8 });

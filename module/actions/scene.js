@@ -1,5 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
+import { SCENE_END_STATUSES } from "../rules/conditions.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { removeStatuses } from "./conditions.js";
 import { endSceneContacts } from "./contacts.js";
@@ -246,6 +247,11 @@ export async function endScene() {
 	const { endSceneConditions } = await import("./condition-play.js");
 	const calmed = await endSceneConditions(actors);
 	if (calmed.length) await postNote(null, t("spycraft.conditions.play.sceneEnds", { names: calmed.join(", ") }), { mode: "gm" });
+	// So do the statuses that last a scene, such as a Cheap Shot's weakness (p357). An actor may be listed once per token.
+	for (const actor of new Set(actors)) {
+		const held = SCENE_END_STATUSES.filter((id) => actor.statuses?.has(id));
+		if (held.length) await removeStatuses(actor, held);
+	}
 	await postNote(null, t("spycraft.combat.sceneEnded", { npcs, injuries }), { mode: "gm" });
 	// A scene the Caliber rose in ends with a gear swap (p224).
 	const { offerGearSwap } = await import("./field-picks.js");

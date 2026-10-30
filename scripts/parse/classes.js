@@ -80,8 +80,9 @@ const ROW = /^\s*(\d{1,2})\s+([+-]\d+)\s+([+-]\d+)\s+([+-]\d+)\s+([+-]\d+)\s+([+
  * codes such as "3W, 2S, 1V, 1R".
  */
 function splitGear(rest) {
-	// A dash stands for no gear.
-	const match = /^((?:\d+[A-Z](?:,\s*)?)*|—)\s*(.*)$/.exec(rest.trim());
+	// A dash stands for no gear. It's tried first: the codes' run also matches nothing, which would leave the dash
+	// in the abilities.
+	const match = /^(—|(?:\d+[A-Z](?:,\s*)?)*)\s*(.*)$/.exec(rest.trim());
 	if (match[1] === "—") return { gear: "", abilities: match[2].trim() };
 	return { gear: match[1].replace(/,\s*$/, "").replace(/,\s*/g, ", ").trim(), abilities: match[2].trim() };
 }

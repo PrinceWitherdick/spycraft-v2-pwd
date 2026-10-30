@@ -19,7 +19,11 @@ describe("maneuvers (p356–363)", () => {
 		expect(maneuverEffects("feint", { actorWon: true, critical: true })).toHaveLength(2);
 		expect(maneuverEffects("tire", { actorWon: true, critical: true })).toEqual([{ to: "target", damage: { formula: "2d4 + 2", types: ["subdual"] } }]);
 		expect(maneuverEffects("tire", { actorWon: false, critical: true }).map((effect) => effect.to)).toEqual(["actor", "actor"]);
-		expect(maneuverEffects("threaten", { actorWon: false, critical: false })).toEqual([]);
+		// An opponent who beats a Taunt or Threaten gains +1 on their next attack, or +2 instead on a critical (p363).
+		for (const key of ["taunt", "threaten"]) {
+			expect(maneuverEffects(key, { actorWon: false, critical: false })).toEqual([{ to: "target", note: "tauntPlusOne" }]);
+			expect(maneuverEffects(key, { actorWon: false, critical: true })).toEqual([{ to: "target", note: "tauntPlusTwo" }]);
+		}
 	});
 
 	it("give the bigger character +4 a Size category, and refuse targets 2 or more bigger", () => {

@@ -66,6 +66,7 @@ import { registerHazards } from "./module/actions/hazards.js";
 import { registerInitiative } from "./module/actions/initiative.js";
 import { registerCombatActions } from "./module/actions/combat-actions.js";
 import { registerConditionPlay } from "./module/actions/condition-play.js";
+import { registerCheapShot } from "./module/actions/cheap-shot.js";
 import { registerDrain } from "./module/actions/drain.js";
 import { registerKnowledge } from "./module/actions/knowledge.js";
 import { registerCheckResults } from "./module/actions/check-results.js";
@@ -284,6 +285,7 @@ Hooks.once("init", () => {
 	registerInitiative();
 	registerCombatActions();
 	registerConditionPlay();
+	registerCheapShot();
 	registerDrain();
 	registerKnowledge();
 	// What Medicine, R&R, Bind, Escape, the boosts and Concentration checks do, and falls (M26).

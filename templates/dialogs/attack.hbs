@@ -57,6 +57,9 @@
 			<select name="armor">{{selectOptions armorOptions selected=armor valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		<label data-show-trick="calledShot"><input type="checkbox" name="helmet" {{checked helmet}}> {{localize "spycraft.attack.targetHelmet"}}</label>
+		<label data-show-trick="cheapShot" data-tooltip="{{localize 'spycraft.attack.weaknessHint'}}">{{localize "spycraft.attack.weakness"}}
+			<select name="weakness">{{selectOptions weaknessOptions valueAttr="value" labelAttr="label"}}</select>
+		</label>
 	</fieldset>
 
 	{{#if firearm}}

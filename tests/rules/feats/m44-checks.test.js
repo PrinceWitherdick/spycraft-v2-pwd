@@ -95,6 +95,24 @@ describe("asking several rules in one box (module/rules/feat-rules.js boxRef)", 
 	});
 });
 
+describe("only one option shortens an activity (p31, timeScale's bestSource merge)", () => {
+	const cut = (ref, value) => ({ kind: "effect", key: "timeScale", value, ref, name: ref });
+
+	it("multiplies an ability's own stages", () => {
+		expect(ruleEffects([cut("ability:c:b/half", 0.5), cut("ability:c:b/quarter", 0.5)], "check", {}).effects.timeScale).toBe(0.25);
+	});
+
+	it("takes the best of two sources rather than their product", () => {
+		const rules = [cut("ability:c:b/half", 0.5), cut("feat:charmer/time", 0.1)];
+		expect(ruleEffects(rules, "check", {}).effects.timeScale).toBe(0.1);
+		expect(ruleEffects([cut("ability:c:b/half", 0.5), cut("feat:x/time", 0.75)], "check", {}).effects.timeScale).toBe(0.5);
+	});
+
+	it("leaves the key out when nothing cuts the time", () => {
+		expect(ruleEffects([], "check", {}).effects.timeScale).toBeUndefined();
+	});
+});
+
 describe("the disposition condition (module/rules/feat-conditions.js)", () => {
 	it("reads a targeted NPC's disposition, and asks with none", () => {
 		expect(matchWhen({ disposition: ["neutral", "friendly"] }, { disposition: "friendly" })).toBe(true);

@@ -1970,6 +1970,7 @@
         "reworkedAction": "Reworked Action",
         "ruggedUpgrade": "loses fragile, or gains rugged",
         "speedloader": "a full Reload in one half action",
+        "hardpointsEach": "{value} hardpoints for each missile",
         "weightScale": "weight ×{value}",
         "weightRoundUp": "weight rounded up",
         "actionTime": "Some actions cost less",
@@ -3243,6 +3244,8 @@
       "surfaces": "Bounce surfaces",
       "targetArmor": "Target's armor",
       "targetHelmet": "Target wears a helmet",
+      "weakness": "Weakness",
+      "weaknessHint": "Cheap Shot: a hit costs the target −2 with checks keyed to this attribute, or −10 ft. Speed (p357).",
       "noArmor": "None",
       "distance": "Distance (ft.)",
       "cover": "Cover",
@@ -3958,7 +3961,58 @@
       "rout": "Rout",
       "surrender": "Surrender",
       "smashDefense": "Smash Defense",
-      "firmpointGunner": "Firing from a firmpoint (½ cover)"
+      "firmpointGunner": "Firing from a firmpoint (½ cover)",
+      "cheapShotStr": "Cheap Shot (Strength)",
+      "cheapShotDex": "Cheap Shot (Dexterity)",
+      "cheapShotCon": "Cheap Shot (Constitution)",
+      "cheapShotInt": "Cheap Shot (Intelligence)",
+      "cheapShotWis": "Cheap Shot (Wisdom)",
+      "cheapShotCha": "Cheap Shot (Charisma)",
+      "cheapShotSpeed": "Cheap Shot (Speed)",
+      "balancing": "Off-balance",
+      "climbing": "Climbing",
+      "swimming": "Swimming",
+      "readyStanceHit": "Ready Stance Hit"
+    },
+    "appraise": {
+      "apply": "Give the actual value",
+      "title": "Appraise",
+      "value": "The item's or offer's actual value",
+      "hint": "The appraiser is told only their estimate (p112).",
+      "estimate": "{name} reckons it's worth about {estimate}."
+    },
+    "fallCatch": {
+      "button": "Catch yourself (Climb, DC {dc})",
+      "reason": "Catching yourself in a fall",
+      "caught": "{name} catches a hold partway down, at a point the GC picks, and takes {amount} subdual damage that DR doesn't reduce (p116).",
+      "missed": "{name} fails to catch a hold and falls. The GC's Fall tool works out the damage."
+    },
+    "stash": {
+      "mark": "Mark the stashed item",
+      "markTitle": "Stash Item",
+      "markLabel": "The item stashed",
+      "button": "Stashed items on {target}",
+      "title": "Stashed items on {target}",
+      "found": "{name} finds {item} on {target} ({result} against its {dc}).",
+      "missed": "{name} misses {count} stashed item(s) on {target} with {result}.",
+      "drawing": "Retrieving a stashed item takes 1 full action (p162)."
+    },
+    "footing": {
+      "hurt": "{name} took damage and must make the {check} check again, with its DC 5 higher (p108, p115, p120)."
+    },
+    "cheapShot": {
+      "onHit": "Cheap Shot: the target suffers the weakness picked, unless they've already suffered one this scene.",
+      "landed": "{attacker}'s Cheap Shot leaves {name} with {what} until the scene ends or a Fortitude save (DC {dc}, 2 lower for each minute since, once a minute).",
+      "someone": "Someone",
+      "checks": "{value} with attack and skill checks keyed to {attribute}",
+      "speed": "{feet} ft. less Speed",
+      "already": "{name} has already suffered a Cheap Shot this scene, so this one does nothing more (p357).",
+      "button": "Fortitude save",
+      "reason": "Shaking off a Cheap Shot",
+      "gone": "{name} no longer suffers a Cheap Shot.",
+      "notYet": "{name} has tried this save in the last minute. It may be tried once a minute.",
+      "still": "{name} still suffers the Cheap Shot.",
+      "shaken": "{name} shakes off the Cheap Shot."
     },
     "cover": {
       "none": "None",

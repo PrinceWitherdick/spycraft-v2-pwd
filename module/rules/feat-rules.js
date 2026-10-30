@@ -136,7 +136,8 @@ export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session",
 /**
  * The keyed changes an `effect` may make, and how several add up: "sum",
  * "max" (the best), "min", "product" (multipliers), "any" (a switch), "set"
- * (every value, once) or "last" (one value; the last source's wins).
+ * (every value, once), "last" (one value; the last source's wins) or "bestSource"
+ * (multipliers within one source, the lowest source's product across them).
  * `scope` says what reads it.
  */
 export const EFFECTS = Object.freeze({
@@ -315,6 +316,8 @@ export const EFFECTS = Object.freeze({
 	precision: { scope: "item", merge: "sum" },
 	reworkedAction: { scope: "item", merge: "sum" },
 	ruggedUpgrade: { scope: "item", merge: "any" },
+	// The hardpoints each missile of a hardpoint-mounted weapon takes: a cruise missile's 2 (p300).
+	hardpointsEach: { scope: "item", merge: "max" },
 	// A speedloader: a revolver fully reloaded in one Reload (p321).
 	speedloader: { scope: "item", merge: "any" },
 	// An item's weight as an upgrade leaves it: a multiple, rounded down to the pound unless it says up (p287, p318–321).
@@ -386,8 +389,9 @@ export const EFFECTS = Object.freeze({
 	take20NoCap: { scope: "check", merge: "any" },
 	// The character's secret checks carry the Cross-Check tag, so they may be made actively in triple the time (p202).
 	secretCrossCheck: { scope: "check", merge: "any" },
-	// What the check's time is multiplied by (Bookworm's ½, Charmer's 1/10, Short Con's, p35, p70, p204).
-	timeScale: { scope: "check", merge: "product" },
+	// What the check's time is multiplied by (Bookworm's ½, Charmer's 1/10, Short Con's, p35, p70, p204). Only
+	// one option shortens an activity at a time (p31): an ability's own stages multiply, but two sources don't.
+	timeScale: { scope: "check", merge: "bestSource" },
 	// Added to the Challenges a Complex Task with the check needs, never below 1 (Forensic Genius' −2, p211). Read by
 	// module/chat/task-card.js postTaskCard.
 	taskChallenges: { scope: "check", merge: "sum" },
@@ -1072,7 +1076,19 @@ function mergeEffect(effects, key, value) {
 export function ruleEffects(rules, scope, context, { base = {}, ...options } = {}) {
 	const { applied, offered } = splitRules(rules, (rule) => rule.kind === "effect" && EFFECTS[rule.key]?.scope === scope, context, options);
 	const effects = { ...base };
-	for (const rule of applied) mergeEffect(effects, rule.key, "value" in rule ? rule.value : true);
+	/** @type {Map<string, Map<string, number>>} Each "bestSource" key's product so far, by source. */
+	const bySource = new Map();
+	for (const rule of applied) {
+		const value = "value" in rule ? rule.value : true;
+		if (EFFECTS[rule.key]?.merge !== "bestSource") {
+			mergeEffect(effects, rule.key, value);
+			continue;
+		}
+		const sources = bySource.get(rule.key) ?? bySource.set(rule.key, new Map()).get(rule.key);
+		const source = rule.ref?.includes("/") ? rule.ref.slice(0, rule.ref.lastIndexOf("/")) : rule.ref ?? "";
+		sources.set(source, (sources.get(source) ?? 1) * Number(value || 1));
+	}
+	for (const [key, sources] of bySource) effects[key] = Math.min(effects[key] ?? Infinity, ...sources.values());
 	return { effects, offered, applied };
 }
 

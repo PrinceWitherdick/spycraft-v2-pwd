@@ -49,7 +49,7 @@ import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, num } from "../check.js";
-import { UNDERWATER, attackBlock } from "../../rules/conditions.js";
+import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
@@ -66,7 +66,7 @@ import { roundKey } from "../vehicle-qualities.js";
 import { markFirmpointGunner } from "../vehicles.js";
 import { availableTricks, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
 import { matchWhen } from "../../rules/feat-conditions.js";
-import { actorToken, currentTargets, distanceBetween } from "../scene.js";
+import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
 import { isCornered, sightsOf } from "../map-reading.js";
 import { keptNatural } from "../../rules/check-feats.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
@@ -361,6 +361,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		trickActions,
 		bounce: tricks.includes("bounce"),
 		armorOptions: ["", "P", "M", "F"].map((type) => ({ value: type, label: type ? t(`spycraft.armorTypes.${type}`) : t("spycraft.attack.noArmor") })),
+		// A Cheap Shot's weakness, chosen before the attack (p357).
+		weaknessOptions: CHEAP_SHOT_WEAKNESSES.map((key) => ({ value: key, label: t(key === "speed" ? "spycraft.agent.speed" : `spycraft.attributes.${key}`) })),
 		// A vehicle Called Shot takes −6 (p292), moderate armor's penalty.
 		armor: target?.actor.type === "vehicle" ? "M" : armor.armorType,
 		helmet: armor.helmet,
@@ -572,6 +574,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
 	}
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
+	// A Cheap Shot that misses leaves the attacker flat-footed (p357).
+	if (trick === "cheapShot") attackRules.effects.missFlatFooted = true;
 	effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
@@ -580,6 +584,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		.map(({ name, text, save, status, rounds, on, hurt }) => ({
 			name, text, ...(save ? { save } : {}), ...(status ? { status } : {}), ...(rounds ? { rounds } : {}), ...(on ? { on } : {}), ...(hurt ? { hurt } : {})
 		}));
+	// A Cheap Shot's hit leaves the weakness picked before it (p357; module/actions/cheap-shot.js).
+	if (trick === "cheapShot") {
+		const weakness = CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0];
+		onHit.push({ name: t("spycraft.attack.tricks.cheapShot"), text: t("spycraft.cheapShot.onHit"), cheapShot: weakness, attacker: shownName(actor) });
+	}
 	// A Coup de Grace knocks the target out, or lands a free critical that the target must survive (p358).
 	const coup = action === "coupDeGrace" ? (COUP_DE_GRACE.modes.includes(form.coupMode) ? form.coupMode : "critical") : null;
 	if (coup === "knockout") onHit.push({ name: t("spycraft.attack.actions.coupDeGrace"), text: t("spycraft.attack.coupKnockout"), status: "unconscious" });

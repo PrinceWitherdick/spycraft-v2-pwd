@@ -153,16 +153,17 @@ export function mountedStreetValue(text, mount) {
 
 /**
  * The hardpoints a hardpoint-mounted weapon takes on a vehicle (p303): 1, and
- * 1 more for each full reload installed with it. Null for a weapon without the
- * quality, which hardpoints don't take.
+ * 1 more for each full reload installed with it. A cruise missile takes 2 for
+ * each (p300). Null for a weapon without the quality, which hardpoints don't take.
  * @param {object} input
  * @param {{code: string}[]} input.qualities
  * @param {number} [input.reloads=0] Full reloads installed with it.
+ * @param {number} [input.each=1] The hardpoints each load takes (the `hardpointsEach` effect).
  * @returns {number|null}
  */
-export function hardpointsNeeded({ qualities = [], reloads = 0 }) {
+export function hardpointsNeeded({ qualities = [], reloads = 0, each = 1 }) {
 	if (!hasQuality(qualities, "HDM")) return null;
-	return 1 + Math.max(0, Math.trunc(Number(reloads)) || 0);
+	return Math.max(1, Math.trunc(Number(each)) || 1) * (1 + Math.max(0, Math.trunc(Number(reloads)) || 0));
 }
 
 /**

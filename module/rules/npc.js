@@ -485,8 +485,9 @@ export function deriveNpc(input) {
 
 	const resistanceMap = withRuleResistances(effects.resistances, derivedBy);
 	// A Speed Push in force adds to it (p119).
-	// Caltrops' Speed penalty to the end of the scene (p307) comes in as `hampered`.
-	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0));
+	// Caltrops' Speed penalty to the end of the scene (p307) comes in as `hampered`, and a Cheap Shot's (p357) as a status.
+	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0)
+		+ conditions.speed);
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,

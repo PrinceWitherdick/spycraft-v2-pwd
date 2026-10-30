@@ -6,7 +6,7 @@
  * (printed page + 2).
  */
 
-import { CONDITIONS } from "./conditions.js";
+import { CHEAP_SHOT, CONDITIONS } from "./conditions.js";
 import { TRIUMPH_RESULT, attributeModifier } from "./core-tables.js";
 import { DAMAGE_KINDS, itemCriticalCost } from "./damage.js";
 import { resolveCheck } from "./checks.js";
@@ -265,8 +265,7 @@ export const ATTACK_TRICKS = Object.freeze(["none", "burst", "calledShot", "chea
 export const CALLED_SHOT_PENALTY = Object.freeze({ "": 0, P: -3, M: -6, F: -9 });
 export const CALLED_SHOT_HELMET = -1;
 
-/** Cheap Shot: −4 to attack; a hit costs the target −2 with one attribute's checks or −10 ft. Speed (p357). */
-export const CHEAP_SHOT = Object.freeze({ attack: -4, checks: -2, speed: -10 });
+// Cheap Shot's numbers (p357) live with the conditions it gives.
 
 /** Bounce: −2 per surface, at most the Dex modifier's worth of surfaces (p356). */
 export const BOUNCE_PENALTY = -2;

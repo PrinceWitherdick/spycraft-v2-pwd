@@ -58,6 +58,17 @@ describe("deriveAgent with campaign qualities", () => {
 		expect(agent(1, campaignEffects(["spirited"])).actionDice).toMatchObject({ count: 5, die: 6, explode: "both" });
 		expect(agent(1, campaignEffects(["bleak"])).actionDice).toMatchObject({ count: 1, explode: "none" });
 		expect(agent(1, undefined, { crossroads: "hardened" }).actionDice.count).toBe(5);
+	});
+
+	it("leaves the abilities that count starting action dice alone (p31, p408)", () => {
+		const origins = [{ id: "t", name: "Persistent", rules: [{ id: "retry", kind: "effect", key: "freeRetry", value: true, when: { retry: true },
+			text: "Retry", uses: { per: "session", max: "@startingDice" } }] }];
+		const uses = (campaign, extra = {}) => agent(1, campaign, { origins, ...extra }).rules.find((rule) => rule.id === "retry").uses.max;
+		expect(uses(undefined)).toBe(3);
+		expect(uses(campaignEffects(["spirited"]))).toBe(3);
+		expect(uses(campaignEffects(["bleak"]))).toBe(3);
+		// A character option, as a Crossroads Title is, does change them.
+		expect(uses(undefined, { crossroads: "hardened" })).toBe(5);
 		expect(agent(1, undefined, { crossroads: "crafty" }).crossroadsXp).toBe(0.1);
 	});
 

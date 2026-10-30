@@ -441,6 +441,9 @@ function deriveOnce(input, lapsed) {
 	const dice = actionDice(careerLevel);
 	const crossroads = crossroadsBenefits(campaign.noCrossroads ? "" : input.crossroads ?? "");
 	const diceCount = Math.max(0, dice.count + grants.actionDice + crossroads.dice + campaign.sessionDice);
+	// What abilities count as the starting action dice: an origin or Crossroads Title changes it, a campaign
+	// quality doesn't (p31, p408).
+	const abilityDice = Math.max(0, dice.count + grants.actionDice + crossroads.dice);
 
 	// Gear (Chapter 4): picks, Possessions, weight, armor and kits. Size scales what the agent carries (p219).
 	const size = input.size || "M";
@@ -469,7 +472,7 @@ function deriveOnce(input, lapsed) {
 		restrictions: input.restrictions ?? null,
 		burned: Boolean(input.burned),
 		featPicks,
-		startingDice: diceCount,
+		startingDice: abilityDice,
 		extraMechanisms: Number(levelEffects.extraMechanisms) || 0
 	});
 	warnings.push(...loadout.warnings);
@@ -631,7 +634,7 @@ function deriveOnce(input, lapsed) {
 	const rules = sourceRules(sources, {
 		careerLevel,
 		markValue: input.markValues ?? {},
-		startingDice: diceCount,
+		startingDice: abilityDice,
 		mod: Object.fromEntries(ATTRIBUTES.map((key) => [key, mod(key)])),
 		score: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
 		ranks: held,
@@ -762,7 +765,7 @@ function deriveOnce(input, lapsed) {
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
-		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0))),
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0) + conditions.speed)),
 		conditionEffects: conditions,
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),

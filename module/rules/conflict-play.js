@@ -135,7 +135,8 @@ export function splinterRoller(members) {
 export function impactDamage({ count, speed, winner, loser }) {
 	const reduction = 4 * beyondFirst(count);
 	const hit = (target, source) => {
-		if (target.foot && source.foot) return { formula: `${count}d4`, amount: 0, minus: 0, types: ["collision"], ap: 0, takedown: false };
+		// Two on foot just hit each other: lethal damage, not collision (p369).
+		if (target.foot && source.foot) return { formula: `${count}d4`, amount: 0, minus: 0, types: ["lethal"], ap: 0, takedown: false };
 		if (!target.foot && !source.foot) {
 			const ap = collisionDamage({ size: source.size, mph: speed ?? 0 })?.ap ?? 0;
 			return { formula: null, amount: Math.max(0, source.result ?? 0), minus: 0, types: ["collision"], ap, takedown: false };

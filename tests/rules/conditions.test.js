@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+	CHEAP_SHOT_STATUSES,
 	CONDITIONS,
+	cheapShotDc,
+	cheapShotStatus,
 	ROUND_CONDITIONS,
 	attackBlock,
 	checkConditions,
@@ -291,5 +294,25 @@ describe("swappedCondition", () => {
 		expect(swappedCondition("blinded", { stunNauseates: true })).toBe("blinded");
 		expect(swappedCondition("stunned", {})).toBe("stunned");
 		expect(swappedCondition("stunned", null)).toBe("stunned");
+	});
+});
+
+describe("Cheap Shot's weaknesses (p357)", () => {
+	it("cost 2 with checks keyed to the attribute, or 10 ft. of Speed", () => {
+		expect(CHEAP_SHOT_STATUSES).toHaveLength(7);
+		const wis = conditionModifiers([cheapShotStatus("wis")]);
+		expect(wis.skillAttributes).toEqual({ wis: -2 });
+		expect(wis.attackAttributes).toEqual({ wis: -2 });
+		expect(conditionModifiers([cheapShotStatus("speed")]).speed).toBe(-10);
+		// They aren't conditions, so Regroup and Refresh don't count them (p361).
+		expect(freeOfConditions(CHEAP_SHOT_STATUSES)).toBe(true);
+	});
+
+	it("are shaken off at DC 20, 2 lower for each whole minute since", () => {
+		expect(cheapShotDc(0)).toBe(20);
+		expect(cheapShotDc(59)).toBe(20);
+		expect(cheapShotDc(60)).toBe(18);
+		expect(cheapShotDc(300)).toBe(10);
+		expect(cheapShotDc(6000)).toBe(0);
 	});
 });

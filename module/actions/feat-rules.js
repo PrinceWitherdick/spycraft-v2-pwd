@@ -648,6 +648,21 @@ export function registerActionPart(part) {
 /* -------------------------------------------- */
 
 /**
+ * What a hit's onHit rules do to the target before its saves, in order. Each part runs for every rule it `applies` to,
+ * or for the first alone when `once`.
+ * @type {{applies: (rule: object) => boolean, once?: boolean, run: (target: Actor, entry: object, damage: number) => Promise<void>}[]}
+ */
+const HIT_PARTS = [
+	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
+	{ applies: (rule) => Boolean(rule.status), run: (target, entry) => addStatusFor(target, entry.status, entry.rounds) },
+	// A Cheap Shot's weakness (p357).
+	{
+		applies: (rule) => Boolean(rule.cheapShot),
+		run: async (target, entry) => (await import("./cheap-shot.js")).landCheapShot(target, entry.cheapShot, entry.attacker)
+	}
+];
+
+/**
  * The saves a hit forces (onHit rules), put to the target once its damage is
  * known: each a save card whose Apply button gives the condition.
  * @param {Actor} target
@@ -656,9 +671,9 @@ export function registerActionPart(part) {
  */
 export async function forceHitSaves(target, onHit, damage) {
 	if (!onHit?.length || !(damage > 0)) return;
-	// Statuses a hit gives outright, such as a Coup de Grace's knockout (p358).
-	for (const entry of onHit.filter((rule) => rule.status)) {
-		await addStatusFor(target, entry.status, entry.rounds);
+	for (const part of HIT_PARTS) {
+		const entries = onHit.filter(part.applies);
+		for (const entry of part.once ? entries.slice(0, 1) : entries) await part.run(target, entry, damage);
 	}
 	const { rollSave } = await import("./save.js");
 	for (const entry of hitSaves(onHit, damage)) {

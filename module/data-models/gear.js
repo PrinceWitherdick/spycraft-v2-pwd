@@ -626,9 +626,12 @@ export class WeaponModel extends GearItemModel {
 		const mount = this.mounts.includes(this.mount) ? this.mount : "";
 		this.mountedCost = mountedPrice(this.upgradeCost, mount);
 		this.mountedStreetValue = mountedStreetValue(this.streetValue, mount);
-		// A hardpoint-mounted weapon takes 1 hardpoint, and 1 more for each full reload installed with it (p303).
+		// A hardpoint-mounted weapon takes 1 hardpoint, and 1 more for each full reload installed with it (p303); a
+		// cruise missile takes 2 for each (p300).
 		this.fullReloads = fullReloads(chosenAmmo(this.ammoOptions, this.ammoChoice));
-		this.hardpoints = hardpointsNeeded({ qualities: this.qualityList, reloads: Math.min(this.hardpointReloads, this.fullReloads) });
+		this.hardpoints = hardpointsNeeded({
+			qualities: this.qualityList, reloads: Math.min(this.hardpointReloads, this.fullReloads), each: effects.hardpointsEach ?? 1
+		});
 		applyMiniature(this);
 	}
 }

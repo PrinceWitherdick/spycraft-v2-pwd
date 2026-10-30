@@ -14,6 +14,33 @@ import { DEFENSE_BOOST } from "./action-dice.js";
 import { SMASH_DEFENSE } from "./vehicles.js";
 
 /**
+ * Cheap Shot (p357): −4 to attack; a hit costs the target −2 with one attribute's checks or −10 ft. Speed, until the
+ * scene ends or a Fortitude save at DC 20, 2 lower a minute since, tried once a minute. One lands on a character a
+ * scene. Here rather than in combat.js, which re-exports it, because the conditions it makes are registered below.
+ */
+export const CHEAP_SHOT = Object.freeze({ attack: -4, checks: -2, speed: -10, save: "fortitude", dc: 20, perMinute: 2 });
+
+/** What a Cheap Shot may aim at: an attribute, or Speed (p357). */
+export const CHEAP_SHOT_WEAKNESSES = Object.freeze(["str", "dex", "con", "int", "wis", "cha", "speed"]);
+
+/**
+ * The status a Cheap Shot at a weakness gives.
+ * @param {string} weakness One of CHEAP_SHOT_WEAKNESSES.
+ * @returns {string}
+ */
+export const cheapShotStatus = (weakness) => `cheapShot${weakness.charAt(0).toUpperCase()}${weakness.slice(1)}`;
+
+/** Every Cheap Shot status. */
+export const CHEAP_SHOT_STATUSES = Object.freeze(CHEAP_SHOT_WEAKNESSES.map(cheapShotStatus));
+
+/**
+ * The Fortitude save's DC that shakes off a Cheap Shot (p357): 20, less 2 for each whole minute since it landed.
+ * @param {number} seconds Game time since the Cheap Shot.
+ * @returns {number}
+ */
+export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.perMinute * Math.floor(Math.max(0, seconds) / 60));
+
+/**
  * Every condition, by the status id it's registered under.
  * - `img`: the token icon, from Foundry's own set.
  * - `implies`: conditions that come with it.
@@ -30,7 +57,7 @@ import { SMASH_DEFENSE } from "./vehicles.js";
  *   - `targetDefense`: what every target of this character's attacks adds to Defense;
  *   - `attackers`: bonuses opponents gain against this character, by kind of attack;
  *   - `dodge`: a dodge bonus to Defense; `defense`: a bonus to Defense that being vulnerable doesn't take away;
- *   - `fluid`: a fluid Initiative modifier each round (Table 5.2);
+ *   - `fluid`: a fluid Initiative modifier each round (Table 5.2); `speed`: feet added to Speed, before halving;
  *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
  *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent);
  *   - `noChecks`: skill checks ruled out, by the check's key (enraged's Tumble);
@@ -178,7 +205,14 @@ export const CONDITIONS = Object.freeze({
 	extraction: { img: "icons/svg/door-exit.svg", notCondition: true },
 	retreat: { img: "icons/svg/wingfoot.svg", notCondition: true },
 	rout: { img: "icons/svg/hazard.svg", notCondition: true, effects: { attackLimits: [{ only: [], reason: "routed" }] } },
-	surrender: { img: "icons/svg/tower-flag.svg", notCondition: true, effects: { immobile: true, attackLimits: [{ only: [], reason: "surrendered" }] } }
+	surrender: { img: "icons/svg/tower-flag.svg", notCondition: true, effects: { immobile: true, attackLimits: [{ only: [], reason: "surrendered" }] } },
+	// Not conditions the book names: a Cheap Shot's weakness (p357), −2 with every attack and skill check keyed to one
+	// attribute, or −10 ft. Speed, until the scene ends or a Fortitude save (module/actions/cheap-shot.js).
+	...Object.fromEntries(CHEAP_SHOT_WEAKNESSES.filter((key) => key !== "speed").map((key) => [cheapShotStatus(key), {
+		img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true,
+		effects: { skillAttributes: { [key]: CHEAP_SHOT.checks }, attackAttributes: { [key]: CHEAP_SHOT.checks } }
+	}])),
+	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } }
 });
 
 /** Shaken I–IV by numeral (p344). */
@@ -233,6 +267,7 @@ export function expandConditions(statuses) {
  * @property {Record<string, number>} saves
  * @property {number} damage
  * @property {number} initiative
+ * @property {number} speed        Feet added to Speed (a Cheap Shot's −10), before any halving.
  * @property {Record<string, number>} tags
  * @property {Record<string, number>} caps
  * @property {Record<string, number>} aimedCaps Result cap changes for checks others aim at the character, by tag.
@@ -272,7 +307,7 @@ export function conditionModifiers(statuses) {
 	const active = expandConditions(statuses);
 	const total = {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
-		initiative: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {},
+		initiative: 0, speed: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {},
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
@@ -284,7 +319,7 @@ export function conditionModifiers(statuses) {
 	for (const id of active) {
 		const effects = CONDITIONS[id]?.effects;
 		if (!effects) continue;
-		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "targetDefense", "dodge", "defense"]) {
+		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "speed", "targetDefense", "dodge", "defense"]) {
 			total[key] += effects[key] ?? 0;
 		}
 		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);
@@ -526,6 +561,9 @@ export function gainCondition(statuses, id) {
 export const CONDITION_SWAPS = Object.freeze({
 	stunNauseates: Object.freeze({ stunned: "nauseated" })
 });
+
+/** The statuses that end with the scene, quietly (a Cheap Shot's weakness, p357). */
+export const SCENE_END_STATUSES = Object.freeze(Object.keys(CONDITIONS).filter((id) => CONDITIONS[id].endsWithScene));
 
 /**
  * The condition a character suffers in place of one, by their feat effects (CONDITION_SWAPS); the same one otherwise.

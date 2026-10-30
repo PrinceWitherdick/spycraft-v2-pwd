@@ -151,7 +151,7 @@ describe("chase automation (p367–369)", () => {
 		const onFoot = impactDamage({
 			count: 2, speed: 40, winner: { foot: true, size: "M", result: 20 }, loser: { foot: true, size: "M", result: 12 }
 		});
-		expect(onFoot.winner).toMatchObject({ formula: "2d4", minus: 4, types: ["collision"] });
+		expect(onFoot.winner).toMatchObject({ formula: "2d4", minus: 4, types: ["lethal"] });
 		expect(onFoot.loser).toMatchObject({ formula: "2d4", minus: 0 });
 		const cars = impactDamage({
 			count: 1, speed: 40, winner: { foot: false, size: "L", result: 22 }, loser: { foot: false, size: "L", result: 17 }
