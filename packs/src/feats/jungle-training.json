@@ -24,12 +24,28 @@
 				"text": "You're in jungle terrain"
 			},
 			{
+				"id": "surprise",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": [
+						"blend",
+						"sneak"
+					],
+					"terrain": "jungle",
+					"ask": true
+				},
+				"text": "A check to determine surprise in jungle terrain"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "In jungle terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to Sneak/Hide in any non-urban terrain; overland speed there counts your Speed 10 ft. higher."
+				"text": "In jungle terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to Sneak/Hide in any non-urban terrain; overland speed there counts your Speed 10 ft. higher."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

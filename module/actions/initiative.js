@@ -127,17 +127,30 @@ async function updateCombatant(combatant, update, options = {}) {
 const fluidKey = (source) => String(source).replace(/[^\w-]/g, "-");
 
 /**
+ * The count changes others' attacks and effects bring, which Uncanny Dodge IV halves (p86). An "other" change counts
+ * only when its entry says it came from someone else (`byOthers`, as Brush's does), never a cost the character chose.
+ */
+const OTHERS_FLUID = new Set(["criticalInjury", "loseWounds", "criticalWounds", "electrical", "diversion", "failedSave", "failedStressSave",
+	"failedExplosiveSave"]);
+
+/**
  * The update that replaces the modifiers a source has given a combatant this
  * round, leaving out events the static variant ignores; null if nothing changes.
  * @param {Combatant} combatant
  * @param {string} source
- * @param {{event: string, value: number, label?: string}[]} entries
+ * @param {{event: string, value: number, label?: string, byOthers?: boolean}[]} entries `byOthers` marks a change
+ *   someone else's attack or effect brings.
  * @returns {object|null}
  */
 export function fluidUpdate(combatant, source, entries) {
 	const key = fluidKey(source);
+	// Uncanny Dodge IV: what others' attacks and effects take off the count is halved (p86).
+	const halved = Boolean(combatant.actor?.system?.featEffects?.halfFluidLoss);
+	const fromOthers = (entry) => OTHERS_FLUID.has(entry.event) || Boolean(entry.byOthers);
 	const next = keptFluid(entries).map((entry) => ({
-		event: entry.event in FLUID_EVENTS ? entry.event : "other", value: Math.trunc(entry.value), label: entry.label ?? ""
+		event: entry.event in FLUID_EVENTS ? entry.event : "other",
+		value: halved && entry.value < 0 && fromOthers(entry) ? Math.trunc(entry.value / 2) : Math.trunc(entry.value),
+		label: entry.label ?? ""
 	}));
 	const current = combatant.system.pending[key] ?? [];
 	const same = (list) => list.map(({ event, value }) => `${event}|${value}`).join();

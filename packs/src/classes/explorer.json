@@ -388,20 +388,23 @@
 					},
 					{
 						"id": "devices",
-						"kind": "note",
-						"text": "+4 Defense against security devices' attacks.",
+						"kind": "effect",
+						"key": "deviceDefense",
+						"value": 4,
 						"minStage": 3
 					},
 					{
 						"id": "count",
-						"kind": "note",
-						"text": "Others' attacks and effects lower your Initiative Count by only half.",
+						"kind": "effect",
+						"key": "halfFluidLoss",
+						"value": true,
 						"minStage": 4
 					},
 					{
 						"id": "never",
-						"kind": "note",
-						"text": "You're never flat-footed, and nobody may Coup de Grace you unless you're held, paralyzed or unconscious.",
+						"kind": "effect",
+						"key": "neverFlatFooted",
+						"value": true,
 						"minStage": 5
 					}
 				]
@@ -415,7 +418,8 @@
 						"key": "con",
 						"formula": "@cell.bonus"
 					}
-				]
+				],
+				"rules": []
 			},
 			{
 				"name": "The Notebook",

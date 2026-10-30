@@ -315,7 +315,10 @@ async function applyFirstAid(message, state, tier) {
 	const patient = patientOf(state);
 	if (!patient) return;
 	const standard = targetKind(patient) === "standard";
-	const effect = firstAidEffect(tier, { standard, careerLevel: patient.system.careerLevel ?? 1 });
+	// Bandage adds the healer's Career Level to the patient's for the vitality regained (p174).
+	const healer = fromUuidSync(state.actor ?? "");
+	const bandage = healer?.system?.featEffects?.firstAidLevel ? healer.system.careerLevel ?? 0 : 0;
+	const effect = firstAidEffect(tier, { standard, careerLevel: (patient.system.careerLevel ?? 1) + bandage });
 	const rolls = [];
 	const lines = [];
 	if (effect.sceneDamage) {

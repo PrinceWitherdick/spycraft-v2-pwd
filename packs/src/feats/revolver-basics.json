@@ -45,11 +45,29 @@
 			},
 			{
 				"id": "reload",
-				"kind": "note",
-				"text": "Once a round, fully reloading a revolver costs you only a free action."
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"reload"
+					],
+					"time": "free"
+				},
+				"when": {
+					"armed": [
+						"serviceRevolver",
+						"backupRevolver",
+						"huntingRevolver"
+					]
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "A full Reload of a revolver as a free action, once a round"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

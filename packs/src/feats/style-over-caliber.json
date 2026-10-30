@@ -37,8 +37,9 @@
 			},
 			{
 				"id": "cheapShotSafe",
-				"kind": "note",
-				"text": "A missed Cheap Shot with a pistol doesn't leave you flat-footed.",
+				"kind": "effect",
+				"key": "cheapShotSafe",
+				"value": true,
 				"when": {
 					"weapon": {
 						"proficiency": "handgun"
@@ -51,7 +52,7 @@
 				"text": "A pistol or pistol ammunition comes with twice the shots when you request it."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

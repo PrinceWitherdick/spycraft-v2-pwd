@@ -177,7 +177,8 @@
 						"text": "Sharpshooter Supremacy",
 						"minLevel": 9
 					}
-				]
+				],
+				"rules": []
 			},
 			{
 				"name": "Surprise Shot",
@@ -267,8 +268,9 @@
 					},
 					{
 						"id": "lowLightVision",
-						"kind": "note",
-						"text": "Low-Light Vision: you ignore low light's vision penalties except at None.",
+						"kind": "effect",
+						"key": "lowLightVision",
+						"value": true,
 						"option": "lowLightVision"
 					},
 					{
@@ -390,7 +392,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

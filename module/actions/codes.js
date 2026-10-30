@@ -78,7 +78,7 @@ function renderCodeCard(state, progress) {
 	const lines = [];
 	const line = (text, tone) => lines.push(toneLine(text, tone));
 	if (progress.results.length) line(t("spycraft.code.results", { results: progress.results.join(", ") }));
-	const code = finishedCode(progress.results);
+	const code = finishedCode(progress.results, { dcBonus: codeDcBonus(state) });
 	if (progress.ended) {
 		line(t(`spycraft.code.ended.${progress.ended}`), progress.ended === "criticalFailure" ? "bad" : null);
 		if (code) line(t("spycraft.code.finished", { ...code }), "good");
@@ -114,6 +114,13 @@ async function postCodeCard(actor, { name, power = null }) {
 }
 
 /**
+ * What the maker's abilities add to their code's Decipher DC (Complex Substitution, p38).
+ * @param {object} state The code card's.
+ * @returns {number}
+ */
+const codeDcBonus = (state) => Number(fromUuidSync(state.actor ?? "")?.system?.featEffects?.codeDcBonus) || 0;
+
+/**
  * Bring a code card up to date with its checks, and once the code is finished, keep it in the world and give its
  * maker the code as Tradecraft gear, once. Active GM only.
  * @param {ChatMessage} message
@@ -123,7 +130,7 @@ async function syncCode(message) {
 	if (!state || game.user !== game.users.activeGM) return;
 	const progress = progressOf(message, state);
 	const update = {};
-	const code = progress.ended ? finishedCode(progress.results) : null;
+	const code = progress.ended ? finishedCode(progress.results, { dcBonus: codeDcBonus(state) }) : null;
 	if (code) {
 		const id = state.code ?? foundry.utils.randomID();
 		const codes = foundry.utils.deepClone(getSetting(SETTINGS.codes) ?? {});

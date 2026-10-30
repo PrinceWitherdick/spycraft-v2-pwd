@@ -355,8 +355,9 @@
 				"rules": [
 					{
 						"id": "complexSubstitution",
-						"kind": "note",
-						"text": "Complex Substitution: codes you create or request have a decryption DC 5 higher.",
+						"kind": "effect",
+						"key": "codeDcBonus",
+						"value": 5,
 						"option": "complexSubstitution"
 					},
 					{
@@ -367,8 +368,14 @@
 					},
 					{
 						"id": "intelligenceAnalysis",
-						"kind": "note",
-						"text": "Intelligence Analysis: research on a computer takes half the time (at least 1 minute).",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.5,
+						"when": {
+							"check": "investigation.research",
+							"ask": true
+						},
+						"text": "Researching on a computer (Intelligence Analysis; at least 1 minute)",
 						"option": "intelligenceAnalysis"
 					},
 					{
@@ -391,14 +398,39 @@
 					},
 					{
 						"id": "skillMastery",
-						"kind": "note",
-						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"box": "skillMastery",
+						"when": {
+							"ask": true
+						},
+						"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+						"option": "skillMastery"
+					},
+					{
+						"id": "skillMasteryTake",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"box": "skillMastery",
+						"when": {
+							"ask": true
+						},
+						"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
 						"option": "skillMastery"
 					},
 					{
 						"id": "spyVsSpy",
-						"kind": "note",
-						"text": "Spy vs. Spy: 1 Tradecraft pick as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades.",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "T",
+								"picks": 1
+							}
+						],
 						"option": "spyVsSpy"
 					},
 					{

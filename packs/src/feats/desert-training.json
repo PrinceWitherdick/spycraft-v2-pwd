@@ -24,9 +24,25 @@
 				"text": "You're in desert terrain"
 			},
 			{
+				"id": "surprise",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": [
+						"blend",
+						"sneak"
+					],
+					"terrain": "desert",
+					"ask": true
+				},
+				"text": "A check to determine surprise in desert terrain"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "In desert terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. You need half the water; overland speed in desert or plains counts your Speed 10 ft. higher."
+				"text": "In desert terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. You need half the water; overland speed in desert or plains counts your Speed 10 ft. higher."
 			},
 			{
 				"id": "heat",
@@ -36,7 +52,7 @@
 				"value": 5
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

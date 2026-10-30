@@ -352,7 +352,8 @@ export function mapContext(actor) {
  */
 export function sightsOf(actor, weapon = null) {
 	const sights = new Set(weapon?.system?.handling?.sights ?? []);
-	if (actor?.system?.traits?.includes?.("lowLightVision")) sights.add("lowLight");
+	// An NPC's trait, or an agent's ability (Low-Light Vision: the Scout's Huntsman, p45, and the Sniper's Perfect Killer, p82).
+	if (actor?.system?.traits?.includes?.("lowLightVision") || actor?.system?.featEffects?.lowLightVision) sights.add("lowLight");
 	for (const item of actor?.items ?? []) {
 		const system = item.system;
 		if (item.type !== "gear" || system.itemKind !== "goggles" || !system.optics?.size || !system.power?.on || system.idle || system.carried === false) continue;
@@ -424,7 +425,7 @@ export function senseModifier(actor, { tags, aimedAt = null, range = true }) {
 	const feet = other ? distanceBetween(token, other) : null;
 	const senses = actor.system.senses ?? {};
 	const increments = senseIncrements({
-		wis: actor.system.attributes?.wis?.value ?? 0, vision: senses.vision ?? 0, hearing: senses.hearing ?? 0,
+		wis: actor.system.attributes?.wis?.value ?? 0, vision: senses.vision ?? 0, hearing: senses.hearing ?? 0, extra: senses.extra ?? 0,
 		light: light ? light.visual : 0, conditions
 	});
 	return { ...senseCheck({ tags, conditions, increments, feet, light: light?.check ?? 0 }), feet };

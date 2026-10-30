@@ -878,9 +878,15 @@
 								"value": "@classLevel"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Winning an opposed Resolve check gives +2 morale on every opposed skill check against that opponent for the scene."
+								"id": "certainty",
+								"kind": "modifier",
+								"roll": "skill",
+								"type": "morale",
+								"value": 2,
+								"when": {
+									"ask": true
+								},
+								"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
 							}
 						],
 						"grants": [],

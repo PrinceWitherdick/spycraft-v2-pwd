@@ -207,7 +207,8 @@
 						"type": "feat",
 						"text": "Political Favors"
 					}
-				]
+				],
+				"rules": []
 			},
 			{
 				"name": "War Chest",
@@ -315,7 +316,8 @@
 						"type": "feat",
 						"text": "Political Immunity"
 					}
-				]
+				],
+				"rules": []
 			},
 			{
 				"name": "Diplomatic Solution",
@@ -353,8 +355,14 @@
 					},
 					{
 						"id": "pick",
-						"kind": "note",
-						"text": "1 Resource pick as if the Caliber were 1 higher; at Caliber V, extra upgrades."
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "R",
+								"picks": 1
+							}
+						]
 					}
 				]
 			}

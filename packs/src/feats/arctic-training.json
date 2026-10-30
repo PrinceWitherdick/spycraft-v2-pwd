@@ -24,9 +24,25 @@
 				"text": "You're in arctic terrain"
 			},
 			{
+				"id": "surprise",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": [
+						"blend",
+						"sneak"
+					],
+					"terrain": "arctic",
+					"ask": true
+				},
+				"text": "A check to determine surprise in arctic terrain"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "In arctic terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to keeping your footing on natural surfaces; overland speed there counts your Speed 10 ft. higher."
+				"text": "In arctic terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Survival gives synergy to keeping your footing on natural surfaces; overland speed there counts your Speed 10 ft. higher."
 			},
 			{
 				"id": "cold",
@@ -36,7 +52,7 @@
 				"value": 5
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

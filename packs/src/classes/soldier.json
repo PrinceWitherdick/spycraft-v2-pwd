@@ -392,8 +392,14 @@
 				"rules": [
 					{
 						"id": "bigStick",
-						"kind": "note",
-						"text": "Big Stick: 1 Weapon pick of your proficiencies as if the Caliber were 1 higher; in a Caliber V mission, extra upgrades equal to your starting action dice.",
+						"kind": "effect",
+						"key": "caliberUpPicks",
+						"value": [
+							{
+								"category": "W",
+								"picks": 1
+							}
+						],
 						"option": "bigStick"
 					},
 					{

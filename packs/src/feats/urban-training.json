@@ -24,12 +24,28 @@
 				"text": "You're in urban terrain"
 			},
 			{
+				"id": "surprise",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"skill": [
+						"blend",
+						"sneak"
+					],
+					"terrain": "urban",
+					"ask": true
+				},
+				"text": "A check to determine surprise in urban terrain"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "In urban terrain, checks to navigate or determine surprise also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Streetwise gives synergy to Survival checks to track someone in a city of 10,000 or more."
+				"text": "In urban terrain, checks to navigate also gain +2 insight, and ambushes you plan there give opponents −2 to determine surprise. Streetwise gives synergy to Survival checks to track someone in a city of 10,000 or more."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

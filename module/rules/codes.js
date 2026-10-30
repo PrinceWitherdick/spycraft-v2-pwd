@@ -97,15 +97,17 @@ export function codeProgress(checks, { power = null, closed = false, scene = nul
  * Decipher DC is the lowest result, the Decipher error range is half the Challenges (at least 1), and as Tradecraft
  * gear its Caliber is half the Challenges, rounded up.
  * @param {number[]} results
+ * @param {object} [options]
+ * @param {number} [options.dcBonus=0] Added to the Decipher DC (Complex Substitution's 5, p38).
  * @returns {Code|null} Null with no Challenge set up.
  */
-export function finishedCode(results) {
+export function finishedCode(results, { dcBonus = 0 } = {}) {
 	if (!results?.length) return null;
 	const challenges = results.length;
 	return {
 		challenges,
 		power: challenges,
-		dc: Math.min(...results),
+		dc: Math.min(...results) + Math.max(0, Number(dcBonus) || 0),
 		error: Math.max(1, Math.floor(challenges / 2)),
 		caliber: Math.ceil(challenges / 2)
 	};

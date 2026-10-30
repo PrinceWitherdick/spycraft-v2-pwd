@@ -577,7 +577,8 @@ async function springTrap(message, actor, { now = false } = {}) {
 	if (numbers.attack != null) {
 		const roll = await new Roll(`1d20 + ${numbers.attack}`).evaluate();
 		rolls.push(roll);
-		const defense = actor.system.defense ? attackDefense(actor.system.defense) : 10;
+		// Uncanny Dodge III's +4 against security devices (p86).
+		const defense = (actor.system.defense ? attackDefense(actor.system.defense) : 10) + (Number(actor.system.featEffects?.deviceDefense) || 0);
 		const result = trapAttack({ natural: roll.dice[0].total, bonus: numbers.attack, defense, threat: numbers.threat });
 		await postNote(null, t(result.hit ? (result.threat ? "spycraft.security.hitThreat" : "spycraft.security.hit") : "spycraft.security.miss", {
 			device: name, name: actor.name, result: result.total, defense

@@ -96,8 +96,9 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 	if (!CONFIG.statusEffects[id]) return null;
 	const held = statusEffectsOf(actor, id).filter((effect) => effect.active);
 	if (held.length && !outlasts(held, rounds)) return null;
-	// A construct never gains some conditions (p449).
+	// A construct never gains some conditions (p449), nor one with Uncanny Dodge V flat-footed (p86).
 	if (actor.system?.construct && CONSTRUCT_IMMUNITIES.includes(id)) return null;
+	if (id === "flatFooted" && actor.system?.featEffects?.neverFlatFooted) return null;
 	const ActiveEffect = foundry.documents.ActiveEffect.implementation;
 	if (held.length) {
 		// Lengthened where it is, so the status never goes and comes back (p342).

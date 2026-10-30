@@ -184,7 +184,8 @@ export async function requestCheck(actor) {
 		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest") offered.set(entry.ref, entry);
 	}
 	const featToggles = ruleToggles(actor, [...offered.values()]);
-	const calibers = requestCalibers(missionCaliber, { caliberV: known.caliberV });
+	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40).
+	const calibers = requestCalibers(missionCaliber + (Number(gearRules({}).effects.requestCaliberUp) || 0), { caliberV: known.caliberV });
 	if (!calibers.length) {
 		warn("spycraft.request.noCaliber");
 		return null;

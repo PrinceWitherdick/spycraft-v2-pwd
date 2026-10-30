@@ -1538,8 +1538,27 @@
 							},
 							{
 								"id": "skillMastery",
-								"kind": "note",
-								"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+								"kind": "modifier",
+								"roll": "skill",
+								"field": "error",
+								"value": -2,
+								"box": "skillMastery",
+								"when": {
+									"ask": true
+								},
+								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+								"option": "skillMastery"
+							},
+							{
+								"id": "skillMasteryTake",
+								"kind": "effect",
+								"key": "take10NoDouble",
+								"value": true,
+								"box": "skillMastery",
+								"when": {
+									"ask": true
+								},
+								"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
 								"option": "skillMastery"
 							}
 						],

@@ -364,14 +364,22 @@
 					},
 					{
 						"id": "keenSenses",
+						"kind": "effect",
+						"key": "senseFeet",
+						"value": 20,
+						"option": "keenSenses"
+					},
+					{
+						"id": "keenScent",
 						"kind": "note",
-						"text": "Keen Senses: you can find opponents by scent alone; your visual, hearing and scent ranges grow by 20 ft.",
+						"text": "Keen Senses: you can find opponents by scent alone, with a scent range of 20 ft. more.",
 						"option": "keenSenses"
 					},
 					{
 						"id": "lowLightVision",
-						"kind": "note",
-						"text": "Low-Light Vision: you ignore low light's vision penalties except at None.",
+						"kind": "effect",
+						"key": "lowLightVision",
+						"value": true,
 						"option": "lowLightVision"
 					},
 					{
@@ -388,8 +396,27 @@
 					},
 					{
 						"id": "skillMastery",
-						"kind": "note",
-						"text": "Skill Mastery: pick a class skill; its error range drops by 2 (to 1 at least), and taking 10 with it doesn't double the time.",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -2,
+						"box": "skillMastery",
+						"when": {
+							"ask": true
+						},
+						"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+						"option": "skillMastery"
+					},
+					{
+						"id": "skillMasteryTake",
+						"kind": "effect",
+						"key": "take10NoDouble",
+						"value": true,
+						"box": "skillMastery",
+						"when": {
+							"ask": true
+						},
+						"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
 						"option": "skillMastery"
 					},
 					{
@@ -482,7 +509,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

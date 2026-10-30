@@ -96,6 +96,17 @@ const UNARMED = "unarmed";
 const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss"];
 
 /**
+ * Whether a Coup de Grace may be made on a target: only a helpless one (p358), and with Uncanny Dodge V only one also
+ * held, paralyzed or unconscious (p86).
+ * @param {Actor} target
+ * @returns {boolean}
+ */
+function coupDeGraceAllowed(target) {
+	if (!hasCondition(target, "helpless")) return false;
+	return !target.system.featEffects?.neverFlatFooted || ["held", "paralyzed", "unconscious"].some((id) => hasCondition(target, id));
+}
+
+/**
  * Roll an attack check's d20: a natural 20 One in a Million makes it (p51), or rolled twice keeping the better
  * (Million Dollar Skill, p82), whose card names both rolls as a check's does (`rolledTwice`, module/actions/check-feats.js).
  * @param {{attackNatural20?: boolean, attackTwice?: boolean}} effects The attack's rule effects.
@@ -276,8 +287,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// Cover Fire's and Suppressive Fire's come from a firearm.
 		if (action === "finalAttack") return (firearm || preset?.finalFrom === "feat") && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
-		// Only against a helpless target in reach (p358).
-		if (action === "coupDeGrace") return !target || hasCondition(target.actor, "helpless");
+		if (action === "coupDeGrace") return !target || coupDeGraceAllowed(target.actor);
 		// Unarmed, or holding a 1-handed weapon (p359).
 		if (action === "grapple") return !weapon || system.hands === 1;
 		return true;
@@ -504,7 +514,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const { underwater } = standing;
 	if (barredUnderwater(underwater, kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
 	// A Coup de Grace needs a helpless target within reach (p358).
-	if (action === "coupDeGrace" && (!target || !hasCondition(target.actor, "helpless"))) return warn("spycraft.attack.coupNeedsHelpless");
+	if (action === "coupDeGrace" && (!target || !coupDeGraceAllowed(target.actor))) return warn("spycraft.attack.coupNeedsHelpless");
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
@@ -585,7 +595,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	// A Cheap Shot that misses leaves the attacker flat-footed (p357).
-	if (trick === "cheapShot") attackRules.effects.missFlatFooted = true;
+	if (trick === "cheapShot" && !attackRules.effects.cheapShotSafe) attackRules.effects.missFlatFooted = true;
 	effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));

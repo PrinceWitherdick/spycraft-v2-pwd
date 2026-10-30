@@ -211,15 +211,16 @@ export function senseConditions({ weather = {}, snow = false, noise = "", smoke 
  * @param {number} input.wis The Wisdom score.
  * @param {number} [input.vision=0]  An improved vision base, in feet (0 for none).
  * @param {number} [input.hearing=0] An improved hearing base, in feet (0 for none).
+ * @param {number} [input.extra=0]   Feet added to both (Keen Senses, p45).
  * @param {number|null} [input.light=0] The light's change to the visual increment; null when it leaves none.
  * @param {SenseConditions} [input.conditions]
  * @returns {{visual: number|null, hearing: number}} In feet; 0 for a sense shrunk to nothing, null in pitch black.
  */
-export function senseIncrements({ wis, vision = 0, hearing = 0, light = 0, conditions = senseConditions() }) {
+export function senseIncrements({ wis, vision = 0, hearing = 0, extra = 0, light = 0, conditions = senseConditions() }) {
 	const score = Math.max(0, Number(wis) || 0);
 	const reach = (feet) => Math.max(0, feet);
-	const visual = light === null ? null : reach((vision || score * SENSE_BASE.vision) + light + conditions.visual);
-	return { visual, hearing: reach((hearing || score * SENSE_BASE.hearing) + conditions.hearing) };
+	const visual = light === null ? null : reach((vision || score * SENSE_BASE.vision) + extra + light + conditions.visual);
+	return { visual, hearing: reach((hearing || score * SENSE_BASE.hearing) + extra + conditions.hearing) };
 }
 
 /**

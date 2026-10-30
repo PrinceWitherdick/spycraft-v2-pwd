@@ -367,9 +367,26 @@ export const EFFECTS = Object.freeze({
 	// p176, p51). Read by module/actions/attack.js targetSituation.
 	sideCover: { scope: "actor", merge: "set" },
 	// Sight and hearing (p352): a range increment of Wis × this many feet in place of Wis × 10 or × 5 (a parabolic
-	// microphone's hearing 30, p279). Read by module/rules/agent.js senses.
+	// microphone's hearing 30, p279), and feet added to both (Keen Senses' 20, p45). Read by module/rules/agent.js senses.
 	senseVisionPerWis: { scope: "actor", merge: "max" },
 	senseHearingPerWis: { scope: "actor", merge: "max" },
+	senseFeet: { scope: "actor", merge: "sum" },
+	// Low light's vision penalties are ignored except in no light at all (Low-Light Vision, p45, p82), as an NPC's trait.
+	lowLightVision: { scope: "actor", merge: "any" },
+	// The Decipher DC of codes the character makes rises by this much (Complex Substitution, p38; module/actions/codes.js).
+	codeDcBonus: { scope: "actor", merge: "sum" },
+	// Added to the Lifestyle appearance modifier (The Look, p205). Read by module/rules/agent.js.
+	appearanceBonus: { scope: "actor", merge: "sum" },
+	// The healer's Career Level counts with the patient's for the vitality First Aid gives back (Bandage, p174).
+	firstAidLevel: { scope: "actor", merge: "any" },
+	// A missed Cheap Shot leaves the attacker no flat-footed (Style Over Caliber with a pistol, p185).
+	cheapShotSafe: { scope: "attack", merge: "any" },
+	// Uncanny Dodge (p86): +N Defense against security devices' attacks (III), only half of what others' attacks and
+	// effects cost the Initiative Count (IV), and never flat-footed nor open to a Coup de Grace unless held, paralyzed
+	// or unconscious (V). Read by module/actions/security.js, initiative.js and conditions.js.
+	deviceDefense: { scope: "actor", merge: "sum" },
+	halfFluidLoss: { scope: "actor", merge: "any" },
+	neverFlatFooted: { scope: "actor", merge: "any" },
 	// Attribute scores worn gear puts in place of the character's own, by key: a diving hardsuit's joints' Str 16 and
 	// Dex 8 (p286). Read by module/rules/agent.js; conditions still change the score.
 	attributeSet: { scope: "actor", merge: "last" },
@@ -564,6 +581,8 @@ export const EFFECTS = Object.freeze({
 	categoryRequestBonus: { scope: "request", merge: "sum" },
 	requestDiceRolled: { scope: "request", merge: "any" },
 	caliberVRequests: { scope: "request", merge: "any" },
+	// Request checks treat the mission's Caliber as this much higher, still at most IV (Procure, p40).
+	requestCaliberUp: { scope: "request", merge: "max" },
 	codeRequestCut: { scope: "request", merge: "sum" },
 	// Read by M41's gear picks (module/rules/gear.js deriveLoadout): an extra pick each Intel Phase in each category letter
 	// named (Extra Gear, p199); extra Possessions held to ⅓ of the career level in Caliber (Favored Gear, p199); picks

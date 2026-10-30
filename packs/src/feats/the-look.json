@@ -13,8 +13,9 @@
 		"rules": [
 			{
 				"id": "appearance",
-				"kind": "note",
-				"text": "Your Lifestyle appearance modifier is 1 higher."
+				"kind": "effect",
+				"key": "appearanceBonus",
+				"value": 1
 			},
 			{
 				"id": "social",
@@ -71,7 +72,7 @@
 				"text": "Blend checks as the Prey in a manhunt take −2 too."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -431,7 +431,10 @@ function deriveOnce(input, lapsed) {
 
 	// Wealth (p217–219).
 	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28).
-	const lifestyle = lifestyleBenefits(input.wealth.lifestyle + grants.lifestyle);
+	const lifestyleRow = lifestyleBenefits(input.wealth.lifestyle + grants.lifestyle);
+	// Feats that raise the appearance modifier whatever the circumstances (The Look's +1, p205).
+	const appearanceUp = levelEffects.appearanceBonus ?? 0;
+	const lifestyle = appearanceUp ? { ...lifestyleRow, appearance: (lifestyleRow.appearance ?? 0) + appearanceUp } : lifestyleRow;
 	// Big budget adds 4 to every player character's Wealth (p408).
 	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha")) + campaign.startingWealth;
 	const allocated = wealthAllocated(input.wealth);
@@ -782,11 +785,12 @@ function deriveOnce(input, lapsed) {
 		},
 		crossroadsXp: crossroads.xp,
 		surprise: insight("surprise"),
-		// Sight and hearing bases and extra feet from gear and abilities (a parabolic microphone; p279),
+		// Sight and hearing bases and extra feet from gear and abilities (a parabolic microphone, Keen Senses; p279, p45),
 		// which map reading's senseIncrements reads as an NPC's improved senses.
 		senses: {
 			vision: featEffects.senseVisionPerWis ? attributes.wis.value * featEffects.senseVisionPerWis : 0,
-			hearing: featEffects.senseHearingPerWis ? attributes.wis.value * featEffects.senseHearingPerWis : 0
+			hearing: featEffects.senseHearingPerWis ? attributes.wis.value * featEffects.senseHearingPerWis : 0,
+			extra: featEffects.senseFeet ?? 0
 		},
 		gearPicks: formatGearPicks(totals.gear),
 		wealth: {
