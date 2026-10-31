@@ -5,15 +5,17 @@ import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from ".
 import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
 import {
-	SURFACES, adjacencyStop, flightManeuver, flightTurns, movementAction, stopsAdjacent, terrainPenalties, walkedSquares
+	SURFACES, adjacencyStop, blendedSpeed, flightManeuver, flightTurns, movementAction, standardReachFor, stopsAdjacent, terrainPenalties, terrainSpeedBonus,
+	walkedSquares
 } from "../rules/movement.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { isGrappling } from "./grapple.js";
-import { moveSurfaces, readsMap } from "./map-reading.js";
+import { moveSurfaces, readsMap, terrainAtPoint } from "./map-reading.js";
 import { forcedMove } from "./token-moves.js";
+import { bonusSteps, stanceMoveBlock } from "../rules/style-moves.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -96,7 +98,8 @@ async function onMoveToken(token, movement, operation, user) {
 	const combatant = ownCombatant(token.actor);
 	if (!combatant) return;
 	// Special surfaces use more Speed than the distance walked (Table 5.3, p327).
-	const surfaces = moveSurfaces(token, movePath(token, movement));
+	const walked = movePath(token, movement);
+	const surfaces = moveSurfaces(token, walked);
 	const feet = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	// A move is the round's latest action until another is taken, for an invisible character (p344).
 	const update = feet ? { "system.travelled": combatant.system.travelled + feet, ...(combatant.system.movedLast ? {} : { "system.movedLast": true }) } : {};
@@ -110,7 +113,7 @@ async function onMoveToken(token, movement, operation, user) {
 	}
 	// What the round's movement amounts to now (p327–328, p361): charge the half actions it adds, and a Run leaves
 	// the runner flat-footed unless a feat says otherwise (Mobile Defense, p177).
-	const moved = moveFor(token, combatant, combatant.system.travelled + feet);
+	const moved = moveFor(token, combatant, combatant.system.travelled + feet, { speed: moveSpeed(token, walked) });
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
@@ -216,10 +219,11 @@ function onPreMoveToken(token, movement, operation) {
 	if (game.user.isGM) return;
 	const path = movePath(token, movement, { pending: true });
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
+	const speed = moveSpeed(token, path);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
-		feet, movedFeet: combatant.system.travelled, speed: token.actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
+		feet, movedFeet: combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
 		grappling: isGrappling(token.actor)
-	}) ?? moveLimit(token, combatant, path, feet);
+	}) ?? moveLimit(token, combatant, path, feet, speed);
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
 	return false;
@@ -267,15 +271,43 @@ async function onStatusChange(effect, userId, change) {
  * @param {TokenDocument} token
  * @param {Combatant} combatant
  * @param {number} feet The round's movement in all.
+ * @param {object} [known] What the caller has worked out already.
+ * @param {object|null} [known.stance] The character's stance (currentStance).
+ * @param {number} [known.speed] The token's Speed (moveSpeed).
  * @returns {ReturnType<typeof movementAction>}
  */
-function moveFor(token, combatant, feet) {
+function moveFor(token, combatant, feet, { stance = currentStance(token.actor), speed = moveSpeed(token) } = {}) {
 	const actor = token.actor;
 	return movementAction({
-		feet, speed: actor.system.speed ?? 0, step: token.parent?.grid?.distance ?? 5,
+		// Coiled Stance gives a second bonus 5-ft. step each round (p187).
+		feet, speed, step: (token.parent?.grid?.distance ?? 5) * bonusSteps(stance),
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
-		runScale: actor.system.featEffects?.runScale ?? 1
+		runScale: actor.system.featEffects?.runScale ?? 1,
+		// Combat Mobility's Standard Move under Total Defense reaches twice the Speed (p174).
+		standardReach: standardReachFor(actor.system.featEffects, actor.statuses)
 	});
+}
+
+/**
+ * The Speed a token moves at: its character's, and Silent Rush's 10 ft. more in a terrain one of their Terrain feats
+ * covers (p46), where the GC lets the map say the terrain. The bonus holds only while moving through such terrain, so
+ * each square the move enters counts at the Speed there (blendedSpeed); off a square grid, the terrain where the
+ * token stands.
+ * @param {TokenDocument} token
+ * @param {{x: number, y: number}[]|null} [path] The squares the move walks through, its start first (movePath).
+ * @returns {number}
+ */
+function moveSpeed(token, path = null) {
+	const actor = token.actor;
+	const effects = actor?.system.featEffects ?? {};
+	const speed = actor?.system.speed ?? 0;
+	if (!effects.terrainSpeed || !token.parent || !readsMap("terrain")) return speed;
+	const size = token.parent.grid?.size;
+	const entered = path?.length > 1 ? path.slice(1) : path ?? [];
+	const points = entered.length && size
+		? entered.map((square) => ({ x: (square.x + (token.width ?? 1) / 2) * size, y: (square.y + (token.height ?? 1) / 2) * size }))
+		: [tokenCenter(token)];
+	return blendedSpeed(speed, points.map((point) => terrainSpeedBonus(effects, terrainAtPoint(token.parent, point))));
 }
 
 /**
@@ -293,19 +325,41 @@ const runnerKeepsFooting = (actor) => Boolean(actor.system.featEffects?.runFooti
  * @param {Combatant} combatant
  * @param {{x: number, y: number}[]|null} path The squares the move walks through (movePath), null off a square grid.
  * @param {number} feet
+ * @param {number} speed The token's Speed (moveSpeed).
  * @returns {string|null} A key under spycraft.combat.cantMove, or null.
  */
-function moveLimit(token, combatant, path, feet) {
-	if (moveFor(token, combatant, combatant.system.travelled + feet).action === "over") return "tooFar";
-	// A stance may hold its holder to so many feet a round (Side Stance's 20 ft., p180).
+function moveLimit(token, combatant, path, feet, speed) {
+	const total = combatant.system.travelled + feet;
 	const stance = currentStance(token.actor);
-	if (stance?.speedMax !== undefined && combatant.system.travelled + feet > Number(stance.speedMax)) return "stance";
+	const { action } = moveFor(token, combatant, total, { stance, speed });
+	if (action === "over") return "tooFar";
+	// A stance may hold its holder to so many feet a round (Side Stance's 20 ft., Forward Stance's bonus step, p180, p189),
+	// or rule out a Run (Guard Stance, Open Stance, p190–191).
+	const stanceBlock = stanceMoveBlock(stance, { feet: total, action });
+	if (stanceBlock) return stanceBlock;
 	if (!path) return null;
+	// Equilibrium Supremacy passes beside and through opponents (p196).
+	if (token.actor.system.featEffects?.passOpponents) return null;
+	const opponents = stoppingSquares(token);
+	// A feat may let a Standard Move leave the opponents beside its start (Combat Mobility, p174).
+	const moveAway = Boolean(token.actor.system.featEffects?.moveAway)
+		&& ["step", "standardMove"].includes(action);
+	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing), moveAway });
+	if (pinned) return "adjacent";
+	return stop === null ? null : "mustStop";
+}
+
+/**
+ * Every square filled by an opponent who stops a character moving beside them (p328): not a neutral token, nor one
+ * harmless to the mover, nor one in a grapple (p359). A token larger than a square fills each of its squares.
+ * @param {TokenDocument} token The mover's.
+ * @returns {{x: number, y: number}[]}
+ */
+export function stoppingSquares(token) {
 	const grid = token.parent.grid;
 	const square = (point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) });
 	const side = token.disposition;
-	// Every square an opponent fills, for one larger than a square.
-	const opponents = token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
+	return token.parent.tokens.filter((other) => other !== token && other.actor && other.disposition !== side
 		&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL
 		&& stopsAdjacent(other.actor, { grappling: isGrappling(other.actor), hidden: hiddenFrom(other.actor, token.actor) }))
 		.flatMap((other) => {
@@ -314,12 +368,6 @@ function moveLimit(token, combatant, path, feet) {
 			const down = Math.max(1, Math.round(other.height));
 			return Array.from({ length: across * down }, (_, index) => ({ x: corner.x + (index % across), y: corner.y + Math.floor(index / across) }));
 		});
-	// A feat may let a Standard Move leave the opponents beside its start (Combat Mobility, p174).
-	const moveAway = Boolean(token.actor.system.featEffects?.moveAway)
-		&& ["step", "standardMove"].includes(moveFor(token, combatant, combatant.system.travelled + feet).action);
-	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing), moveAway });
-	if (pinned) return "adjacent";
-	return stop === null ? null : "mustStop";
 }
 
 /** Called during init. */

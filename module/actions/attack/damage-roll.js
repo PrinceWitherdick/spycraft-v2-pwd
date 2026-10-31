@@ -117,6 +117,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		onHit: (damage.onHit ?? []).filter((rule) => (rule.on !== "threat" || threatened(state)) && (rule.on !== "unactivated" || unactivatedThreat(state))),
 		// An unarmed hit touches the target, which passes contagious diseases (p337).
 		touch: attack.kind === "unarmed",
+		// Gun-Fu: what the target's last hit on the attacker dealt, which this hit may deal instead (p86).
+		...(attack.vengeance > 0 && !as ? { vengeance: attack.vengeance } : {}),
 		source,
 		applied: []
 	};

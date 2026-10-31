@@ -5,7 +5,7 @@ import { ruleEffects } from "../rules/feat-rules.js";
 import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { giveRollerDice } from "./action-dice.js";
-import { mapContext } from "./map-reading.js";
+import { mapContext, rulesReadMap } from "./map-reading.js";
 
 /**
  * Feats and class abilities that reach a character's whole side (module/rules/team.js): a side that can't be
@@ -17,9 +17,6 @@ import { mapContext } from "./map-reading.js";
  * Every holder's effect is read one way (effectNow): their own feats' and abilities' rules for that effect, worked
  * out with what's known now. Only what certainly applies counts, since nobody is asked.
  */
-
-/** The `when` conditions read from the map, which only the rules that use them pay for. */
-const MAP_CONDITIONS = Object.freeze(["terrain", "light", "odds"]);
 
 /**
  * The members of a character's side, itself always included: given a combatant, its fight's combatants on its side;
@@ -58,7 +55,7 @@ function sideContext(actor, rules, map) {
 		statuses: [...(actor.statuses ?? [])],
 		combat: Boolean(game.combat?.started),
 		dramatic: Boolean(getSetting(SETTINGS.dramaticScene)),
-		...(map && rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {})
+		...(map && rulesReadMap(rules) ? mapContext(actor) : {})
 	};
 }
 

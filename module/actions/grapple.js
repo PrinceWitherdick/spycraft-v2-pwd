@@ -28,14 +28,13 @@ import {
 	takeHold,
 	withModifier
 } from "../rules/grapple.js";
-import { touching } from "../rules/movement.js";
+import { nearSquare } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
 import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
 import { takeAction } from "./combat-actions.js";
 import { actorRules } from "./feat-rules.js";
-import { hitSaves } from "../rules/feat-rules.js";
 import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
@@ -164,10 +163,10 @@ const otherHolders = (held, except) => grappleOf(held).heldBy.filter((uuid) => u
  * @returns {Promise<ChatMessage|boolean|null>} The contest card, true when the character joined a hold, or null.
  */
 export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5 }) {
-	if (!target) return warn("spycraft.grapple.noTarget");
-	if (weapon && weapon.system.hands !== 1) return warn("spycraft.grapple.hands");
-	if (distance != null && distance > reach) return warn("spycraft.grapple.notAdjacent", { name: target.token.name });
-	if (!canGrapple(actorSize(actor), actorSize(target.actor))) return warn("spycraft.grapple.tooBig", { name: target.token.name });
+	if (!target) return void warn("spycraft.grapple.noTarget");
+	if (weapon && weapon.system.hands !== 1) return void warn("spycraft.grapple.hands");
+	if (distance != null && distance > reach) return void warn("spycraft.grapple.notAdjacent", { name: target.token.name });
+	if (!canGrapple(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.grapple.tooBig", { name: target.token.name });
 	const record = grappleOf(actor);
 	const ongoing = grapplingWith(record, target.actor.uuid);
 	// Someone else holds the target: join their hold, or grapple the target alone, in Initiative order (p359).
@@ -180,7 +179,7 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 		if (choice === "join") return joinHold(actor, target.actor, target.token.name);
 	}
 	// No one holds more than 2 (p359).
-	if (!ongoing && record.holding.length >= GRAPPLE.maxHeld) return warn("spycraft.grapple.holdingTwo");
+	if (!ongoing && record.holding.length >= GRAPPLE.maxHeld) return void warn("spycraft.grapple.holdingTwo");
 	return postGrapple(actor, target.actor, { name: target.token.name, weapon, convert });
 }
 
@@ -225,7 +224,7 @@ function postGrapple(actor, target, { name = shownName(target), weapon = null, c
 export function tokensAdjacent(a, b) {
 	if (!a || !b || a.parent !== b.parent || !a.parent?.grid) return true;
 	const theirs = tokenSquares(b);
-	return tokenSquares(a).some((square) => theirs.some((other) => touching(square, other) || (square.x === other.x && square.y === other.y)));
+	return tokenSquares(a).some((square) => theirs.some((other) => nearSquare(square, other)));
 }
 
 /**
@@ -489,12 +488,13 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 }
 
 /**
- * The statuses a benefit or grapple trick gives and takes away, on the winner (`self`) and the loser (`opponent`).
+ * The statuses a benefit, grapple trick or maneuver trick gives and takes away, on the winner (`self`) and the loser
+ * (`opponent`).
  * @param {Actor} winner
  * @param {Actor} loser
  * @param {{self?: {add?: string[], remove?: string[]}, opponent?: {add?: string[], remove?: string[]}}} effect
  */
-async function changeStatuses(winner, loser, { self, opponent }) {
+export async function changeStatuses(winner, loser, { self, opponent }) {
 	await addStatuses(winner, self?.add ?? []);
 	await removeStatuses(winner, self?.remove ?? []);
 	await addStatuses(loser, opponent?.add ?? []);
@@ -522,6 +522,31 @@ async function postBenefitDamage({ winner, loser, winnerName, loserName, source 
 }
 
 /**
+ * Deal a trick's damage, so many times over, as its own damage card: a character's standard unarmed damage or their
+ * weapon's, as a grapple or maneuver trick deals it (Body Slam, Hip Toss, Double Hurl, Torpedo, p187–191), or a Bull
+ * Rush stopped short (p356).
+ * @param {Actor} winner Whose damage it is.
+ * @param {Actor} loser
+ * @param {object} input
+ * @param {string} input.title
+ * @param {"unarmed"|"weapon"} [input.from="unarmed"]
+ * @param {Item|null} [input.weapon] The weapon, for damage from it.
+ * @param {number} [input.times=1]
+ * @param {string[]} [input.types] In place of the damage's own (Body Slam's subdual).
+ * @param {{winner: string, loser: string}} [input.names] The names the card shows, when the caller has them.
+ * @param {string} [input.source] Kept on the card, so the damage isn't dealt twice.
+ * @returns {Promise<number>} The damage rolled, 0 when there's none.
+ */
+export async function dealTrickDamage(winner, loser, { title, from = "unarmed", weapon = null, times = 1, types = null, names = null, source = foundry.utils.randomID() }) {
+	const damage = benefitDamage({ damage: from }, winner, loser, weapon);
+	if (!damage) return 0;
+	const formula = times > 1 ? `(${damage.formula}) * ${times}` : damage.formula;
+	return postBenefitDamage({ winner, loser, winnerName: names?.winner ?? shownName(winner), loserName: names?.loser ?? shownName(loser), source }, {
+		...damage, formula, types: types?.length ? [...types] : damage.types
+	}, title);
+}
+
+/**
  * Use a feat's grapple trick in place of a benefit (p178): its statuses, its
  * damage (unarmed or the weapon's, so many times over, in its own types), and
  * the save it forces, with what it leaves to the table as a line.
@@ -534,20 +559,13 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 	if (rule.summary) lines.push(rule.summary);
 	await changeStatuses(winner, loser, rule);
 	if (rule.releases) await release(winner, loser);
-	let dealt = 0;
-	if (rule.damage) {
-		const damage = benefitDamage({ damage: rule.damage.from ?? "unarmed" }, winner, loser, weapon);
-		if (damage) {
-			const times = Number(rule.damage.times) || 1;
-			const formula = times > 1 ? `(${damage.formula}) * ${times}` : damage.formula;
-			dealt = await postBenefitDamage({ winner, loser, winnerName, loserName, source }, {
-				...damage, formula, types: rule.damage.types?.length ? [...rule.damage.types] : damage.types
-			}, rule.text);
-		}
-	}
+	const dealt = rule.damage ? await dealTrickDamage(winner, loser, {
+		title: rule.text, from: rule.damage.from ?? "unarmed", weapon, times: Number(rule.damage.times) || 1, types: rule.damage.types ?? null,
+		names: { winner: winnerName, loser: loserName }, source
+	}) : 0;
 	if (rule.save) {
-		const { rollSave } = await import("./save.js");
-		for (const entry of hitSaves([rule], dealt)) await rollSave(loser, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
+		const { rollHitSaves } = await import("./save.js");
+		await rollHitSaves(loser, [rule], dealt);
 	}
 	return lines;
 }

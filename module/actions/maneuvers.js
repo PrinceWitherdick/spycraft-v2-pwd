@@ -1,58 +1,110 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
+import { resolveValue, ruleEffects } from "../rules/feat-rules.js";
+import { sizeSteps } from "../rules/grapple.js";
+import {
+	MANEUVERS, bullRushSquares, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
+	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
+} from "../rules/maneuvers.js";
 import { actorSize } from "./grapple.js";
-import { MANEUVERS, maneuverEffects, sizeAllows, sizeModifiers } from "../rules/maneuvers.js";
-import { confirm } from "./check.js";
-import { addStatusFor } from "./conditions.js";
-import { postContest, registerContestKind } from "./contest.js";
+import { chooseOption, confirm } from "./check.js";
+import { addStatusFor, addStatusWithAdds } from "./conditions.js";
+import { undermineHold } from "../rules/hit-triggers.js";
+import { postContest, registerContestKind, runAction } from "./contest.js";
 import { applyDamage } from "./damage.js";
-import { combatantOf } from "./initiative.js";
-import { currentTargets, shownName } from "./scene.js";
+import { actorRules, rollerContext } from "./feat-rules.js";
+import { combatRound, combatantOf } from "./initiative.js";
+import { intimidateModifiers } from "./hit-triggers.js";
+import { actorToken, currentTargets, shownName } from "./scene.js";
 
 /**
  * Combat maneuvers settled by opposed checks (module/rules/maneuvers.js): the
- * acting character picks one against the user's target, a contest card
- * rolls both sides' checks, and resolving it applies the outcome. The checks
- * carry the maneuver as their action, so feats about "skill checks for the
- * Trip action" find them (module/rules/feat-rules.js).
+ * acting character picks one against the user's target, and a trick to make it
+ * with if their feats give one; a contest card rolls both sides' checks, and
+ * resolving it applies the outcome. The checks carry the maneuver as their
+ * action, so feats about "skill checks for the Trip action" find them
+ * (module/rules/feat-rules.js). Since M64 the outcome's pushes, next-attack
+ * bonuses and Trip's follow-ups are carried out too, not only noted.
  */
 
 /**
- * Start a maneuver against the user's target: check it may be made, count its
- * time, and post its contest.
+ * The key a once-per-opponent trick is kept under on the target's combatant (One Warning, p189).
+ * @param {object} trick
+ * @param {Actor} actor
+ * @returns {string}
+ */
+const onceKey = (trick, actor) => `trick-${trick.key}-${actor.id}`;
+
+/**
+ * Ask which of the character's tricks to make a maneuver with, if any (p178: a trick names the action it's made with).
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {Promise<object|null|false>} The trick's rule, null for none, or false when the dialog was closed.
+ */
+async function pickTrick(actor, key) {
+	const tricks = maneuverTricks(actorRules(actor), key);
+	if (!tricks.length) return null;
+	const picked = await chooseOption({
+		title: t(`spycraft.maneuvers.names.${key}`),
+		label: t("spycraft.maneuvers.trick"),
+		options: [{ value: "", label: t("spycraft.maneuvers.noTrick") }, ...tricks.map((trick) => ({ value: trick.key, label: trick.text }))]
+	});
+	if (picked === null || picked === undefined) return false;
+	return tricks.find((trick) => trick.key === picked) ?? null;
+}
+
+/**
+ * Start a maneuver against the user's target: check it may be made, ask for a trick, count its time, and post its
+ * contest.
  * @param {Actor} actor
  * @param {string} key A key of MANEUVERS.
  * @param {object} [options]
  * @param {boolean} [options.free=false] It takes no action, as a reaction's does (Thrust Kick, Weather the Storm, p187).
  * @param {{actor: Actor, token: Token|TokenDocument}} [options.against] Its target, in place of the user's.
+ * @param {boolean} [options.back=false] A free Trip back after a critical one, which can't prompt a third (p363).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function startManeuver(actor, key, { free = false, against = null } = {}) {
+export async function startManeuver(actor, key, { free = false, against = null, back = false } = {}) {
 	const maneuver = MANEUVERS[key];
 	const [target] = against ? [against] : currentTargets();
 	if (!maneuver || !actor) return null;
-	if (!target) return warn("spycraft.maneuvers.noTarget");
+	if (!target) return void warn("spycraft.maneuvers.noTarget");
 	const { animalMay } = await import("./combat-actions.js");
-	if (!animalMay(actor, key)) return warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
-	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return warn("spycraft.maneuvers.tooBig", { name: target.token.name });
+	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
+	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	const theirs = combatantOf(target.actor);
 	const round = theirs?.combat?.round ?? 0;
 	if (maneuver.oncePerRound && theirs?.system.maneuvered?.[key] === round && round) {
-		return warn("spycraft.maneuvers.already", { name: target.token.name, maneuver: t(`spycraft.maneuvers.names.${key}`) });
+		return void warn("spycraft.maneuvers.already", { name: target.token.name, maneuver: t(`spycraft.maneuvers.names.${key}`) });
+	}
+	const trick = await pickTrick(actor, key);
+	if (trick === false) return null;
+	// Once per opponent a combat (One Warning, p189): the target's combatant keeps who has used it on them.
+	if (trick?.oncePerOpponent && theirs?.combat?.started && theirs.system.maneuvered?.[onceKey(trick, actor)]) {
+		return void warn("spycraft.maneuvers.trickOnce", { trick: trick.text, name: target.token.name });
 	}
 	const { takeAction } = await import("./combat-actions.js");
 	if (!free) await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time, { action: key });
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: shownName(actor) };
 	const swap = await impressSwap(actor, key);
+	const ours = [
+		...(sizes.actor ? [{ label: "size", value: sizes.actor }] : []),
+		// A trick's bonus with the check (Torpedo's +2, p189).
+		...(Number(trick?.modifier) ? [{ label: "feat", name: trick.text, value: Math.trunc(Number(trick.modifier)) }] : []),
+		// A Threaten's Intimidate check takes Stone Cold's drops and a Backhand on the target (p68, p207).
+		...(key === "threaten" && !swap ? intimidateModifiers(actor, target.actor) : [])
+	];
 	return postContest({
 		kind: "maneuver",
 		maneuver: key,
 		round: 1,
 		combatRound: round,
+		...(trick ? { trick: { key: trick.key, text: trick.text } } : {}),
+		...(back ? { back: true } : {}),
 		sides: [
-			{ key: "a", name: self.name, members: [self], modifiers: sizes.actor ? [{ label: "size", value: sizes.actor }] : [], ...(swap ? { swap } : {}) },
+			{ key: "a", name: self.name, members: [self], modifiers: ours, ...(swap ? { swap } : {}) },
 			{
 				key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }],
 				modifiers: sizes.target ? [{ label: "size", value: sizes.target }] : []
@@ -75,24 +127,211 @@ export async function impressSwap(actor, key) {
 	return yes ? { skill: "impress", attribute: "cha", tags: ["VIS"] } : null;
 }
 
+/* -------------------------------------------- */
+/*  Next-attack bonuses (p359, p363)            */
+/* -------------------------------------------- */
+
 /**
- * Resolve a maneuver (GM's client): the outcome's statuses, damage and
- * notes, and for a once-a-round maneuver, the round its target was beaten in.
- * @param {ChatMessage} _message
+ * Give a character a bonus with their next attack on an opponent: a critical Feint's +2 until the following round
+ * ends, or what beating a Taunt or Threaten gives for the rest of the combat (p359, p363). Only in a started combat.
+ * @param {Actor} who
+ * @param {Actor} opponent
+ * @param {{source: string, value: number, lasts: string, label: string}} bonus
+ * @returns {Promise<boolean>} Whether it's held.
+ */
+async function giveNextAttack(who, opponent, { source, value, lasts, label }) {
+	const combatant = combatantOf(who);
+	if (!combatant?.combat?.started || !combatant.isOwner || !opponent) return false;
+	const entry = { source, opponent: opponent.uuid, value: Math.trunc(value), until: nextAttackUntil(lasts, combatRound(combatant)), label };
+	await combatant.update({ "system.nextAttacks": withNextAttack(combatant.system.nextAttacks, entry) }, { turnEvents: false });
+	return true;
+}
+
+/**
+ * The bonuses a character holds with their next attack on an opponent, as attack modifiers.
+ * @param {Actor} actor
+ * @param {Actor|null|undefined} opponent
+ * @returns {{label: string, name: string, value: number}[]}
+ */
+export function nextAttackModifiers(actor, opponent) {
+	const combatant = combatantOf(actor);
+	if (!opponent || !combatant?.combat?.started) return [];
+	return nextAttacksAgainst(combatant.system.nextAttacks, opponent.uuid, combatRound(combatant))
+		.map((entry) => ({ label: "feat", name: entry.label || t("spycraft.maneuvers.nextAttack"), value: entry.value }));
+}
+
+/**
+ * The combatant update that uses up the bonuses a character held with their next attack on an opponent, once the
+ * attack is made, and drops those that have run out; null when there's nothing to change. For the attack's own
+ * update of the combatant (module/actions/combat-actions.js recordAttack).
+ * @param {Actor} actor
+ * @param {Actor|null|undefined} opponent
+ * @returns {object|null}
+ */
+export function nextAttacksSpent(actor, opponent) {
+	const combatant = combatantOf(actor);
+	if (!opponent || !combatant?.combat?.started || !combatant.isOwner) return null;
+	const before = combatant.system.nextAttacks ?? [];
+	const after = nextAttacksAfter(before, opponent.uuid, combatRound(combatant));
+	return after.length !== before.length ? { "system.nextAttacks": after } : null;
+}
+
+/* -------------------------------------------- */
+/*  Resolving                                   */
+/* -------------------------------------------- */
+
+/**
+ * The trick a maneuver was made with, as the actor's rules hold it now.
+ * @param {Actor|null} actor
  * @param {object} state
- * @param {{winner: string, critical: boolean}} summary
+ * @returns {object|null}
+ */
+function trickOf(actor, state) {
+	if (!actor || !state.trick) return null;
+	return maneuverTricks(actorRules(actor), state.maneuver).find((rule) => rule.key === state.trick.key) ?? null;
+}
+
+/**
+ * What the acting character's feats change about a maneuver's outcome (effects in the "maneuver" scope), read with
+ * the weapons they hold ready: CQB Mastery's smaller bonus for an opponent who beats a Threaten, and CQB Supremacy's
+ * final attack after one (p183–184).
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {object|null} trick
+ * @returns {{effects: object, applied: object[]}}
+ */
+function riders(actor, key, trick) {
+	const rules = actorRules(actor);
+	return ruleEffects(rules, "maneuver", { ...rollerContext(actor, { rules }), action: key, trick: trick?.key ?? "" });
+}
+
+/**
+ * Push a Bull Rush's target straight back (p356): 1 square, 1 more per 4 points of difference, and 1 more per Size
+ * category the actor is bigger. Something in the way stops it, and the target takes the actor's standard unarmed
+ * damage; what happens to the obstruction is the GC's (its Damage save, or a character's Athletics check).
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @param {{margin: number, names: object, source: string}} input
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+async function bullRushPush(actor, target, { margin, names, source }) {
+	const squares = bullRushSquares(margin, sizeSteps(actorSize(target), actorSize(actor)));
+	const token = actorToken(target);
+	const from = actorToken(actor);
+	const { pushAway } = await import("./stance-moves.js");
+	const distance = token?.parent?.grid?.distance ?? 5;
+	const push = token ? await pushAway(token, from, squares * distance) : { onGrid: false, moved: 0, blocked: false };
+	if (!push.onGrid) return [t("spycraft.maneuvers.pushByHand", { target: names.target, squares })];
+	const lines = [t("spycraft.maneuvers.pushed", { target: names.target, squares: push.moved / distance, of: squares })];
+	if (push.blocked) {
+		const { dealTrickDamage } = await import("./grapple.js");
+		const dealt = await dealTrickDamage(actor, target, { title: t("spycraft.maneuvers.names.bullRush"), source: `${source}-blocked` });
+		lines.push(t("spycraft.maneuvers.pushBlocked", { target: names.target, actor: names.actor, amount: dealt }));
+	}
+	return lines;
+}
+
+/**
+ * A lost Bull Rush moves the actor back 1 square from the target (p356), when there's room.
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @param {object} names
+ * @returns {Promise<string[]>}
+ */
+async function stepBack(actor, target, names) {
+	const token = actorToken(actor);
+	const { pushAway } = await import("./stance-moves.js");
+	const step = token ? await pushAway(token, actorToken(target), token.parent?.grid?.distance ?? 5, "stepBack") : { onGrid: false, moved: 0 };
+	if (!step.onGrid) return [t("spycraft.maneuvers.notes.bullRushBack", names)];
+	return [t(step.moved ? "spycraft.maneuvers.steppedBack" : "spycraft.maneuvers.noRoomBack", { actor: names.actor })];
+}
+
+/**
+ * What a won maneuver's trick adds (p187–191): its damage, flash and bang as much again, the save against it, the
+ * statuses the actor takes, extra stress, and Defense against the target for 1 full round.
+ * @param {object} trick
+ * @param {{actor: Actor, target: Actor, names: object, source: string}} input
+ * @returns {Promise<string[]>}
+ */
+async function trickWin(trick, { actor, target, names, source }) {
+	const win = trick.win ?? {};
+	const lines = [t("spycraft.maneuvers.trickUsed", { actor: names.actor, trick: trick.text, target: names.target })];
+	const { changeStatuses, dealTrickDamage } = await import("./grapple.js");
+	if (win.self) {
+		await changeStatuses(actor, target, { self: win.self });
+		for (const status of win.self.add ?? []) lines.push(t("spycraft.maneuvers.status", { name: names.actor, status: t(`spycraft.conditions.${status}`) }));
+	}
+	let dealt = 0;
+	if (win.damage) {
+		dealt = await dealTrickDamage(actor, target, { title: trick.text, times: Number(win.damage.times) || 1, types: win.damage.types ?? null, source: `${source}-trick` });
+		// As much flash and bang damage again (Double Hurl, p191).
+		if (win.flashBang && dealt > 0) {
+			const { postDamageCard } = await import("../chat/damage-card.js");
+			const roll = await new Roll(String(dealt)).evaluate();
+			await postDamageCard(actor, {
+				attacker: actor.uuid, attackerName: names.actor, target: target.uuid, targetName: names.target,
+				weapon: trick.text, formula: String(dealt), hits: [{ total: dealt, boosted: false }], types: ["flash", "bang"], against: "melee",
+				strength: actor.system.attributes?.str?.value ?? 10, muscle: false, source: `${source}-flashBang`
+			}, [roll]);
+		}
+	}
+	if (win.save) {
+		const { rollHitSaves } = await import("./save.js");
+		await rollHitSaves(target, [{ name: trick.text, save: win.save }], dealt);
+	}
+	if (win.stress) {
+		const stress = Math.max(0, Number(resolveValue(win.stress, {
+			bab: actor.system.combat?.baseAttack ?? 0, targetBab: target.system.combat?.baseAttack ?? 0
+		})) || 0);
+		if (stress) {
+			await applyDamage(target, { amounts: [stress], types: ["stress"], reason: trick.text, source: `${source}-stress` });
+			lines.push(t("spycraft.maneuvers.damage", { name: names.target, amount: stress, type: t("spycraft.damageTypes.stress") }));
+		}
+	}
+	if (win.defense) {
+		const { setRoundDodge } = await import("./stance-moves.js");
+		const held = await setRoundDodge(actor, `${source}-defense`, { opponent: target.uuid, dodge: Number(win.defense) || 0, plain: true });
+		if (held) lines.push(t("spycraft.maneuvers.trickDefense", { actor: names.actor, value: win.defense, target: names.target }));
+	}
+	return lines;
+}
+
+/**
+ * Resolve a maneuver (GM's client): the outcome's statuses, damage, pushes and next-attack bonuses, its trick's, and
+ * the buttons it leaves for a final attack or a Trip back. For a once-a-round maneuver, the round its target was beaten
+ * in.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {{winner: string, critical: boolean, margin: number}} summary
  * @returns {Promise<object>}
  */
-async function resolveManeuver(_message, state, summary) {
+async function resolveManeuver(message, state, summary) {
 	const [first, second] = state.sides;
 	const actor = fromUuidSync(first.members[0].uuid);
 	const target = fromUuidSync(second.members[0].uuid);
 	const actorWon = summary.winner === first.key;
+	const outcome = { actorWon, critical: summary.critical };
 	const lines = [t("spycraft.contest.won", { name: (actorWon ? first : second).name })];
 	const names = { actor: first.name, target: second.name };
-	for (const effect of maneuverEffects(state.maneuver, { actorWon, critical: summary.critical })) {
+	const trick = trickOf(actor, state);
+	const rider = actor ? riders(actor, state.maneuver, trick) : { effects: {}, applied: [] };
+	const riderName = (key) => rider.applied.find((rule) => rule.key === key)?.name ?? "";
+	const followUps = [];
+	let effects = sparedEffects(maneuverEffects(state.maneuver, outcome), trick, outcome);
+	// A Trip made back can't prompt a third (p363).
+	if (state.back) effects = effects.filter((effect) => effect.followUp !== "tripBack");
+	for (const [index, effect] of effects.entries()) {
 		const who = effect.to === "actor" ? actor : target;
+		const other = effect.to === "actor" ? target : actor;
 		if (!who) continue;
+		if (effect.push && other) {
+			lines.push(...await bullRushPush(other, who, { margin: summary.margin ?? 0, names, source: message.id }));
+			continue;
+		}
+		if (effect.stepBack && other) {
+			lines.push(...await stepBack(who, other, names));
+			continue;
+		}
 		if (effect.status) {
 			await addStatusFor(who, effect.status, effect.rounds);
 			lines.push(t("spycraft.maneuvers.status", { name: names[effect.to], status: t(`spycraft.conditions.${effect.status}`) }));
@@ -104,13 +343,119 @@ async function resolveManeuver(_message, state, summary) {
 			await applyDamage(who, { amounts: [roll.total], types: effect.damage.types, reason: t(`spycraft.maneuvers.names.${state.maneuver}`) });
 			lines.push(t("spycraft.maneuvers.damage", { name: names[effect.to], amount: roll.total, type: t(`spycraft.damageTypes.${effect.damage.types[0]}`) }));
 		}
-		if (effect.note) lines.push(t(`spycraft.maneuvers.notes.${effect.note}`, { actor: names.actor, target: names.target }));
+		if (effect.nextAttack) {
+			// CQB Mastery: an opponent who beats a Threaten made with a readied ranged weapon gains 1 less (p183).
+			const cut = state.maneuver === "threaten" && !actorWon ? Math.max(0, Number(rider.effects.threatenLossCut) || 0) : 0;
+			const value = effect.nextAttack.value - cut;
+			if (value <= 0) {
+				lines.push(t("spycraft.maneuvers.noNextAttack", { target: names[effect.to], actor: names[effect.to === "actor" ? "target" : "actor"], rule: riderName("threatenLossCut") }));
+				continue;
+			}
+			await giveNextAttack(who, other, {
+				source: `${message.id}-${index}`, value, lasts: effect.nextAttack.lasts,
+				label: t("spycraft.maneuvers.nextAttackFrom", { maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`) })
+			});
+			lines.push(cut
+				? t("spycraft.maneuvers.nextAttackCut", { target: names[effect.to], actor: names[effect.to === "actor" ? "target" : "actor"], value, rule: riderName("threatenLossCut") })
+				: t(`spycraft.maneuvers.notes.${effect.note}`, names));
+			continue;
+		}
+		if (effect.followUp && other) {
+			followUps.push({ id: `${effect.followUp}${index}`, kind: effect.followUp, by: who.uuid, byName: names[effect.to], against: other.uuid, penalty: effect.penalty ?? 0, used: false });
+		}
+		if (effect.note) lines.push(t(`spycraft.maneuvers.notes.${effect.note}`, names));
 	}
-	if (actorWon && MANEUVERS[state.maneuver]?.oncePerRound) {
-		const theirs = combatantOf(target);
-		if (theirs?.isOwner) await theirs.update({ [`system.maneuvered.${state.maneuver}`]: state.combatRound ?? 0 });
+	// CQB Supremacy: a Threaten made with a readied ranged weapon that fails gives 1 final attack on its target (p184).
+	if (state.maneuver === "threaten" && !actorWon && actor && target && rider.effects.threatenLostAttack) {
+		followUps.push({ id: "threatenAttack", kind: "finalAttack", by: actor.uuid, byName: names.actor, against: target.uuid, penalty: 0, ranged: true, used: false });
+		lines.push(t("spycraft.maneuvers.threatenAttack", { actor: names.actor, target: names.target, rule: riderName("threatenLostAttack") }));
 	}
-	return { over: true, lines };
+	// Undermine: a won Taunt bars the target's action dice and costs them the taunter's Cha modifier with Initiative and
+	// skill checks, 1 round per Style feat (p207).
+	if (state.maneuver === "taunt" && actorWon && actor && target && rider.effects.tauntUndermine) {
+		const hold = undermineHold({ chaMod: actor.system.attributes?.cha?.mod ?? 0, styleFeats: Number(rider.effects.tauntUndermine) || 0 });
+		await addStatusWithAdds(target, "undermined", hold.adds, { rounds: hold.rounds });
+		lines.push(t("spycraft.hitTriggers.undermined", { target: names.target, rounds: hold.rounds, penalty: -(hold.adds?.skill ?? 0), rule: riderName("tauntUndermine") }));
+	}
+	if (actorWon && trick?.win && actor && target) lines.push(...await trickWin(trick, { actor, target, names, source: message.id }));
+	const theirs = combatantOf(target);
+	if (theirs?.isOwner) {
+		const marks = {
+			...(actorWon && MANEUVERS[state.maneuver]?.oncePerRound ? { [`system.maneuvered.${state.maneuver}`]: state.combatRound ?? 0 } : {}),
+			// A once-per-opponent trick is spent on this target for the combat, won or lost (One Warning, p189).
+			...(trick?.oncePerOpponent && actor ? { [`system.maneuvered.${onceKey(trick, actor)}`]: true } : {})
+		};
+		if (Object.keys(marks).length) await theirs.update(marks);
+	}
+	return { over: true, lines, followUps };
+}
+
+/* -------------------------------------------- */
+/*  What a resolved maneuver leaves to do       */
+/* -------------------------------------------- */
+
+/**
+ * The follow-ups a resolved maneuver offers this user: those not used yet whose character they own.
+ * @param {object} state
+ * @param {User} user
+ * @returns {object[]}
+ */
+function followUpControls(state, user) {
+	return (state.followUps ?? []).filter((entry) => !entry.used && fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")).map((entry) => ({
+		action: entry.kind,
+		data: { id: entry.id },
+		icon: entry.kind === "tripBack" ? "fa-solid fa-person-falling" : "fa-solid fa-hand-fist",
+		label: t(entry.kind === "tripBack" ? "spycraft.maneuvers.tripBackButton" : "spycraft.maneuvers.finalAttackButton", {
+			name: entry.byName, penalty: entry.penalty ? ` (${entry.penalty < 0 ? "−" : "+"}${Math.abs(entry.penalty)})` : ""
+		})
+	}));
+}
+
+/**
+ * Take a follow-up on this user's client: a final attack on the opponent (a critical Trip's at −4, p363; CQB
+ * Supremacy's with a readied ranged weapon, p184), or the free Trip back a critical failure gives (p363). It's marked
+ * used once it's under way; closing the attack dialog leaves it to take again.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {string} _action
+ * @param {{id: string}} data
+ */
+async function takeFollowUp(message, state, _action, { id }) {
+	const entry = (state.followUps ?? []).find((item) => item.id === id && !item.used);
+	const by = fromUuidSync(entry?.by ?? "");
+	const other = fromUuidSync(entry?.against ?? "");
+	if (!entry || !by || !other) return warn("spycraft.check.gone");
+	const token = actorToken(other);
+	if (entry.kind === "tripBack") {
+		if (!token) return warn("spycraft.maneuvers.noTarget");
+		const posted = await startManeuver(by, "trip", { free: true, against: { actor: other, token }, back: true });
+		if (posted) await runAction(message, "followUpUsed", { id });
+		return posted;
+	}
+	// The attack dialog reads the user's target.
+	if (token?.object && canvas.scene === token.parent) token.object.setTarget(true, { releaseOthers: true, groupSelection: false });
+	const { featFinalAttack, finalWeapon } = await import("./feat-rules.js");
+	const weapon = await finalWeapon(by, { text: t("spycraft.maneuvers.finalAttackButton", { name: entry.byName, penalty: "" }), when: entry.ranged ? { armed: "ranged" } : {} });
+	if (weapon === false) return null;
+	const posted = await featFinalAttack(by, {
+		weapon, penalty: entry.penalty ? { penalty: entry.penalty, penaltyName: t("spycraft.maneuvers.names.trip") } : null
+	});
+	if (posted) await runAction(message, "followUpUsed", { id });
+	return posted;
+}
+
+/**
+ * Mark a follow-up used (GM's client), when the user asking owns the character it's for.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {{id: string}} data
+ * @param {User} user
+ * @returns {Promise<object|null>}
+ */
+async function followUpUsed(_message, state, { id }, user) {
+	const entry = (state.followUps ?? []).find((item) => item.id === id);
+	if (!entry || entry.used || !fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")) return null;
+	return { followUps: (state.followUps ?? []).map((item) => (item.id === id ? { ...item, used: true } : item)) };
 }
 
 /**
@@ -123,7 +468,9 @@ export const noteManeuver = (actor, text) => postNote(actor, text);
 /** Called during init. */
 export function registerManeuvers() {
 	registerContestKind("maneuver", {
-		title: (state) => t(`spycraft.maneuvers.names.${state.maneuver}`),
+		title: (state) => (state.trick
+			? t("spycraft.maneuvers.withTrick", { maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`), trick: state.trick.text })
+			: t(`spycraft.maneuvers.names.${state.maneuver}`)),
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => {
 			const maneuver = MANEUVERS[state.maneuver];
@@ -141,6 +488,10 @@ export function registerManeuvers() {
 				})
 			};
 		},
-		resolve: resolveManeuver
+		resolve: resolveManeuver,
+		afterControls: followUpControls,
+		after: takeFollowUp,
+		actions: { followUpUsed },
+		afterActions: ["followUpUsed"]
 	});
 }

@@ -4,7 +4,7 @@ import { stackModifiers } from "../../rules/modifiers.js";
 import { conditionModifiers } from "../../rules/conditions.js";
 import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
-import { roundDodge } from "../stance-moves.js";
+import { roundDefenses } from "../stance-moves.js";
 import { rollRules, rollerContext } from "../feat-rules.js";
 import { driverOf } from "../vehicle-qualities.js";
 import { movementOf } from "../../rules/vehicles.js";
@@ -53,12 +53,17 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	// A fixated target is vulnerable to all but their focus, which their own Defense doesn't count (p343).
 	const exposed = !theirs?.vulnerable && Boolean(effectsToward(target, attacker)?.vulnerable);
 	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
-	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, roundDodge(target, attacker));
+	const round = roundDefenses(target, attacker);
+	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge);
 	return defenseAgainst(target, {
 		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
-		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft)
+		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft),
+		// Turning Punch counts the target's dodge bonus twice (p187).
+		doubleDodge: Boolean(effects.doubleDodge)
 	})
 		+ (exposed ? exposedDex(target.system.defense) : 0)
+		// A feat's plain Defense bonus against this attacker for 1 full round (Fake Out, p187).
+		+ round.plain
 		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
 		// The light the target stands in (Table 5.14, module/actions/map-reading.js).
 		+ lightDefense(attacker, actorToken(target), weapon, sights)
@@ -82,10 +87,11 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
  * @param {boolean} [options.halveDodgeSize=false] Flechette halves dodge and Size bonuses, rounded down (p322).
  * @param {number} [options.extraDodge=0] A dodge bonus from outside the target's Defense, such as an Anticipate's (p356).
  * @param {boolean} [options.antiAircraft=false] An anti-aircraft weapon, which takes an aircraft's Acceleration lead away (p303).
+ * @param {boolean} [options.doubleDodge=false] The target's dodge bonus counts twice (Turning Punch, p187).
  * @returns {number}
  */
 export function defenseAgainst(target, {
-	attacker, ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0, antiAircraft = false
+	attacker, ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0, antiAircraft = false, doubleDodge = false
 }) {
 	if (target.type === "vehicle") {
 		const system = target.system;
@@ -104,5 +110,5 @@ export function defenseAgainst(target, {
 			+ conditionModifiers(target.statuses).defense;
 	}
 	const defense = target.system.defense;
-	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, extraDodge }) : 10;
+	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, extraDodge, doubleDodge }) : 10;
 }

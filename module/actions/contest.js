@@ -54,6 +54,10 @@ const CONTEST_QUERY = `${SYSTEM_ID}.contest`;
  * @property {(state: object) => string[]} [tags]
  * @property {(state: object) => boolean} [waiting] Holds the rolls back, as a stand off does between rounds.
  * @property {(state: object, user: User) => object[]} [controls] More buttons: `{action, label, icon, data}`.
+ * @property {(state: object, user: User) => object[]} [afterControls] Buttons once the contest is over, such as a
+ *   maneuver's final attack (module/actions/maneuvers.js). Each is pressed on the user's own client: `after` runs it.
+ * @property {(message: ChatMessage, state: object, action: string, data: object) => Promise<unknown>} [after]
+ * @property {string[]} [afterActions] Those of `actions` that may still run, on the GM's client, once it's over.
  * @property {Record<string, (message: ChatMessage, state: object, data: object, user: User) => Promise<object|null>>} [actions]
  *   What those buttons do, on the GM's client; each returns changes to the state.
  * @property {boolean} [cooperative] A side's other members help its roller with a cooperative check (p93), as those
@@ -141,14 +145,16 @@ function sidesOf(message, state) {
  * The winner so far, once both sides have rolled.
  * @param {object} state
  * @param {object[]} sides From sidesOf.
- * @returns {{complete: boolean, winner: string|null, loser: string|null, critical: boolean, needsRollOff: boolean}}
+ * @returns {{complete: boolean, winner: string|null, loser: string|null, critical: boolean, needsRollOff: boolean, margin: number}}
+ *   `margin`: how far the winner's result beat the loser's (0 when a ruined check lost it).
  */
 function summarize(state, sides) {
 	const rolled = sides.filter((side) => side.outcome);
 	const complete = rolled.length === sides.length && sides.length > 1;
-	if (!complete) return { complete, winner: null, loser: null, critical: false, needsRollOff: false };
+	if (!complete) return { complete, winner: null, loser: null, critical: false, needsRollOff: false, margin: 0 };
 	const result = contestWinner(rolled.map((side) => ({ id: side.key, ...side.outcome, rollOff: state.rollOffs?.[side.key] })));
-	return { complete, winner: result.winner?.id ?? null, loser: result.loser?.id ?? null, critical: result.critical, needsRollOff: result.needsRollOff };
+	const margin = result.winner && result.loser && !result.loser.ruined ? Math.max(0, (result.winner.result ?? 0) - (result.loser.result ?? 0)) : 0;
+	return { complete, winner: result.winner?.id ?? null, loser: result.loser?.id ?? null, critical: result.critical, needsRollOff: result.needsRollOff, margin };
 }
 
 /**
@@ -313,8 +319,9 @@ async function resolve(message) {
 async function onContestQuery({ messageId, action, data }, { user }) {
 	const message = game.messages.get(messageId);
 	const state = contestState(message);
-	const run = KINDS.get(state?.kind)?.actions?.[action];
-	if (!run || state.over) return false;
+	const kind = KINDS.get(state?.kind);
+	const run = kind?.actions?.[action];
+	if (!run || (state.over && !kind.afterActions?.includes(action))) return false;
 	const change = await run(message, state, data ?? {}, user);
 	if (change) await updateContest(message, change);
 	return Boolean(change);
@@ -325,8 +332,9 @@ async function onContestQuery({ messageId, action, data }, { user }) {
  * @param {ChatMessage} message
  * @param {string} action
  * @param {object} data
+ * @returns {Promise<boolean>}
  */
-async function runAction(message, action, data) {
+export async function runAction(message, action, data) {
 	if (game.user.isGM) return onContestQuery({ messageId: message.id, action, data }, { user: game.user });
 	const done = await askActiveGm(CONTEST_QUERY, { messageId: message.id, action, data });
 	if (done === false) warn("spycraft.check.changeRefused");
@@ -342,7 +350,17 @@ async function runAction(message, action, data) {
 function activateContest(message, html) {
 	const state = contestState(message);
 	const kind = KINDS.get(state?.kind);
-	if (!kind || state.over) return;
+	if (!kind) return;
+	if (state.over) {
+		const after = kind.afterControls?.(state, game.user) ?? [];
+		if (after.length) {
+			appendControls(html, after, "contestAction", (button) => {
+				const current = game.messages.get(message.id) ?? message;
+				return kind.after?.(current, contestState(current), button.dataset.contestAction, { ...button.dataset });
+			});
+		}
+		return;
+	}
 	const sides = sidesOf(message, state);
 	const controls = [];
 	// A kind may hold the rolls back, as a stand off does until the round starts.

@@ -322,6 +322,16 @@ function tokenFor(actor) {
 	return actorToken(actor)?.object ?? null;
 }
 
+/** The `when` conditions read from the map, which only the rules that use them pay for. */
+const MAP_CONDITIONS = Object.freeze(["terrain", "notTerrain", "light", "odds"]);
+
+/**
+ * Whether any of these rules has a `when` condition read from the map (mapContext).
+ * @param {object[]} rules
+ * @returns {boolean}
+ */
+export const rulesReadMap = (rules) => rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {})));
+
 /**
  * What the map says about a roller for their rules (module/actions/feat-rules.js rollerContext): the terrain they
  * stand in, the light there and their side's numerical advantage. Only what the GC lets the system read.

@@ -1,6 +1,7 @@
 <section class="spycraft-panel">
 	<h3 class="spycraft-caption">{{localize "spycraft.builder.featsTaken"}} <span class="spycraft-muted {{#if featsOver}}spycraft-hint--bad{{/if}}">{{featLine}}</span></h3>
 	{{#if classFeatsLine}}<p class="spycraft-hint">{{classFeatsLine}}</p>{{/if}}
+	{{#each bonusLines}}<p class="spycraft-hint">{{this}}</p>{{/each}}
 	{{#if originFeats.length}}
 	{{!-- The Specialty's bonus feat: one named outright, whose prerequisites are waived, or any of a tree (p22–28). --}}
 	<ul class="spycraft-builder__origin-feats">

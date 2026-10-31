@@ -172,6 +172,31 @@ export function appendControls(html, controls, dataKey, handler) {
 	onCardClick(bar, "button", handler);
 }
 
+/**
+ * A record of the outcome each card was last kept in step with, for a pass that keeps something in step with cards
+ * (an attack card's dodge, team mark or hit): one updated with the same outcome needs nothing done. Cards are forgotten
+ * as they're deleted, and every card once a combat ends, since what they give lasts only in a started combat.
+ * A pass that fails calls its forget, so the card's next update tries it again.
+ * @returns {((message: ChatMessage, outcome: unknown) => boolean) & {forget: (message: ChatMessage) => void}} Whether
+ *   the card's outcome is new, which records it.
+ */
+export function outcomeTracker() {
+	const seen = new Map();
+	let hooked = false;
+	const changed = (message, outcome) => {
+		if (!hooked) {
+			hooked = true;
+			Hooks.on("deleteChatMessage", (deleted) => seen.delete(deleted.id));
+			Hooks.on("deleteCombat", () => seen.clear());
+		}
+		if (seen.has(message.id) && seen.get(message.id) === outcome) return false;
+		seen.set(message.id, outcome);
+		return true;
+	};
+	changed.forget = (message) => seen.delete(message.id);
+	return changed;
+}
+
 /** @returns {object|null} Dice So Nice's API, when the module is on. */
 export const diceSoNice = () => (game.modules.get("dice-so-nice")?.active ? game.dice3d ?? null : null);
 

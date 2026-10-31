@@ -5,6 +5,7 @@ import { isAugmentedItem } from "../rules/npc-qualities.js";
 import { canDraw, handlingTime, heldInHand, readyWeapon } from "../rules/readiness.js";
 import { needsMount, readyCost, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
+import { alwaysReadyFor, weaponDescriptor } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
@@ -55,6 +56,23 @@ export function handsFreeFor(actor, weapon) {
 export const readyToUse = (item) => item?.type !== "weapon" || readyWeapon(item.system);
 
 /**
+ * A weapon as feats' rules read it (module/rules/feat-rules.js weaponDescriptor).
+ * @param {Item} weapon
+ * @returns {object}
+ */
+export const weaponOf = (weapon) => weaponDescriptor(weapon.system, weapon.name, weapon.id);
+
+/**
+ * Whether a feat counts a weapon the character carries as readied, so attacking with it draws nothing (Knife Basics'
+ * knives, Steel Rain's hurled weapons without a blast increment, p181, p184).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {boolean}
+ */
+export const alwaysReadied = (actor, weapon) => weapon?.type === "weapon" && handHeld(weapon)
+	&& alwaysReadyFor(actor?.system?.rules ?? [], weaponOf(weapon), weapon.system);
+
+/**
  * Whether a weapon is one an augmented NPC or animal has fitted (p448): marked so on the item, or named by an
  * augmented entry. It's readied as a free action and can't be disarmed.
  * @param {Actor} actor
@@ -74,9 +92,10 @@ export const fittedWeapon = (actor, weapon) => actor?.type === "npc" && Boolean(
  * @param {boolean} [options.readying=false] The weapon is being taken in hand.
  * @param {boolean} [options.stowed=false] It's readied from where it's carried, whose holster, sling or grip counts
  *   (module/rules/field-gear.js, p318–321).
+ * @param {boolean} [options.picking=false] It's picked up from the ground (the Pick Up Weapon action, p358).
  * @returns {Promise<"free"|"half"|"full"|null>}
  */
-async function chargeHandling(actor, weapon = null, { readying = false, stowed = false } = {}) {
+async function chargeHandling(actor, weapon = null, { readying = false, stowed = false, picking = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return null;
 	// An augmented NPC readies what it's fitted with as a free action (p448).
@@ -89,8 +108,10 @@ async function chargeHandling(actor, weapon = null, { readying = false, stowed =
 		: readying && handling ? readyCost({ readyTime: handling.readyTime, moving, incidentalUsed: system.incidental })
 			: handlingTime({ moving, incidentalUsed: system.incidental });
 	const { takeAction } = await import("./combat-actions.js");
-	// Drawing or holstering, for the feats that make it cheaper (Quick Draw, p177).
-	const charged = await takeAction(actor, time, { action: readying ? "draw" : "holster" });
+	// Drawing, picking up or holstering, for the feats that make it cheaper (Quick Draw, Knife Basics, Gun-Fu; p85, p177,
+	// p181), which may ask what the weapon is.
+	const action = readying ? (picking ? "pickUp" : "draw") : "holster";
+	const charged = await takeAction(actor, time, { action, weapon: weapon ? weaponOf(weapon) : null });
 	if (time === "free" && combatant.isOwner) await combatant.update({ "system.incidental": true });
 	// Only a holster, sling or grip that changes the count needs the readying counted.
 	if (charged && (handling?.readyCount || handling?.firstReadyCount)) await readiedCount(actor, combatant, weapon, handling);
@@ -151,7 +172,7 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 	// A weapon must be in the character's square to pick it up (p358); the map doesn't know where it fell.
 	if (picking) ui.notifications.info(t("spycraft.readiness.pickUpHint", { weapon: weapon.name }));
 	await weapon.update({ "system.ready": "drawn", "system.carried": true });
-	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking });
+	const time = await chargeHandling(actor, weapon, { readying: true, stowed: !picking, picking });
 	if (!quiet) await announce(actor, picking ? "pickedUp" : "drew", weapon, time);
 	return true;
 }
@@ -258,6 +279,6 @@ export async function readyForAttack(actor, weapon) {
 		warn("spycraft.fieldGear.apart", { weapon: weapon.name });
 		return false;
 	}
-	if (readyToUse(weapon)) return true;
+	if (readyToUse(weapon) || alwaysReadied(actor, weapon)) return true;
 	return drawWeapon(actor, weapon);
 }

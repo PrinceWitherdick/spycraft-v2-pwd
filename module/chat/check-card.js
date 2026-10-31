@@ -13,7 +13,7 @@ import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine } from "../actions/initiative.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
-import { PLAYER_CHANGES, allowedActions, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
+import { PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { wholeTime } from "../rules/check-time.js";
@@ -232,7 +232,7 @@ function attackContext(state, outcome) {
 			ap: damage.ap ? ` (AP ${damage.ap})` : ""
 		}) : "",
 		misses: outcome.criticalFailure
-			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1)
+			? criticalMissOptions(attack.kind, state.errorDice, state.error, state.errorCost ?? 1, state.strayCost ?? 0)
 				.map((row) => t(`spycraft.attack.criticalMisses.${row.key}`))
 			: [],
 		shots: !attack.shots ? ""
@@ -308,7 +308,8 @@ function renderCheckCard(state) {
 		bonus: signed(outcome.bonus),
 		modifiers,
 		boosts: state.boosts.map((value) => signed(value)),
-		cap: state.cap,
+		// Well-Rounded's boosts lift it (p203).
+		cap: boostedCap(state),
 		capped: outcome.capped,
 		result: outcome.result,
 		// A Strafe shows each target's Defense instead of one (p363).

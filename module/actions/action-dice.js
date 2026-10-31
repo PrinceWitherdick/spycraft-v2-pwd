@@ -138,6 +138,11 @@ export function diceSurcharge(actor) {
  * @returns {number|null} Null when no dice may be spent.
  */
 export function surchargedCost(actor, count) {
+	// Undermine strips a Taunt's loser of action dice for a while (p207).
+	if (count > 0 && actor?.system?.conditionEffects?.noDice) {
+		warn("spycraft.dice.underminedNoDice", { name: actor.name });
+		return null;
+	}
 	const surcharge = count > 0 ? diceSurcharge(actor) : 0;
 	if (surcharge === Infinity) {
 		warn("spycraft.dice.shakenNoDice", { name: actor.name });

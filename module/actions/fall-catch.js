@@ -29,7 +29,8 @@ function catchControls(message, state) {
 	if (state?.skill !== "athletics" || state.check !== "climb" || state.catchFall || message.getFlag(SYSTEM_ID, TRIED_FLAG)) return [];
 	const actor = fromUuidSync(state.actor);
 	if (!actor?.isOwner) return [];
-	const { dc, fell } = fallCatch(state.dc ?? null, cardOutcome(state).result ?? null);
+	// Spider Mastery catches a fall along a surface up to DC 40 (p198).
+	const { dc, fell } = fallCatch(state.dc ?? null, cardOutcome(state).result ?? null, { upTo: actor.system.featEffects?.catchFallUpTo ?? 0 });
 	if (!fell || dc == null) return [];
 	return [{
 		action: "catchFall", icon: "fa-solid fa-hand", label: t("spycraft.fallCatch.button", { dc }),

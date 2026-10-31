@@ -69,6 +69,7 @@
 	{{/if}}
 	{{!-- Feats' and abilities' rules the player says hold (Local Hero's home turf, p209; Technophile's bought success, p77). --}}
 	{{> "spycraft-feat-toggles"}}
+	{{#if take10}}<label class="spycraft-checkbox"><input type="checkbox" name="take10"> {{localize "spycraft.request.take10"}}</label>{{/if}}
 	<label class="spycraft-checkbox"><input type="checkbox" name="delayed"> {{localize "spycraft.request.delayed"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="cash"> {{localize "spycraft.request.cash"}}</label>
 	<label class="spycraft-checkbox"><input type="checkbox" name="electronic"> {{localize "spycraft.request.electronic"}}</label>

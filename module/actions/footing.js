@@ -23,6 +23,8 @@ async function onHurt(actor, lost) {
 	if (!(lost.vitality + lost.wounds > 0)) return;
 	const { sceneCards } = await import("./check-fields.js");
 	for (const entry of actor.system.conditionEffects?.loseDexUnder ?? []) {
+		// Spider Supremacy climbs on through damage (p198).
+		if (entry.check === "climb" && actor.system.featEffects?.climbSteady) continue;
 		const check = t(`spycraft.checks.${entry.check}`);
 		// The check again is 5 harder than the character's last one this scene; with none on record, the GC sets it.
 		const last = sceneCards(actor, (state) => state.skill === entry.skill && state.check === entry.check).at(-1);

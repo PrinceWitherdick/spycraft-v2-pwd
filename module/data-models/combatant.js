@@ -103,7 +103,36 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			dodges: new fields.ArrayField(new fields.SchemaField({
 				source: new fields.StringField({ required: true, blank: false }),
 				opponent: new fields.StringField({ required: true, blank: true, initial: "" }),
-				dodge: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+				dodge: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+				// A bonus to Defense that isn't a dodge bonus, which adds to them (Fake Out's +2, p187).
+				plain: new fields.BooleanField({ initial: false })
+			})),
+			// Bonuses with this combatant's next attack on one opponent: a critical Feint's +2 until the following round
+			// ends, an opponent's beaten Taunt or Threaten for the rest of the combat (p359, p363; module/rules/maneuvers.js).
+			nextAttacks: new fields.ArrayField(new fields.SchemaField({
+				source: new fields.StringField({ required: true, blank: false }),
+				opponent: new fields.StringField({ required: true, blank: false }),
+				value: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+				until: roundField(),
+				label: textField()
+			})),
+			// M65 (module/rules/hit-triggers.js). Opponents this combatant's attacks have dropped this combat, for Stone
+			// Cold's Intimidate bonus (p207), and the Overrun final attacks its team has made from its Overrun (p46).
+			drops: countField(),
+			overrunUsed: countField(),
+			// Autofire Mastery's marks: teammates' ranged attacks on the opponent gain the value for 1 full round, until this
+			// combatant's count comes round again; `round` is the round it was given, once a round per opponent (p182).
+			teamMarks: new fields.ArrayField(new fields.SchemaField({
+				source: new fields.StringField({ required: true, blank: false }),
+				opponent: new fields.StringField({ required: true, blank: false }),
+				value: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+				round: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+			})),
+			// This round's non-final unarmed hits, by attack card and opponent, for Brawling Supremacy's final attack (p187).
+			unarmedHits: new fields.ArrayField(new fields.SchemaField({
+				card: new fields.StringField({ required: true, blank: false }),
+				opponent: new fields.StringField({ required: true, blank: false }),
+				round: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
 			}))
 		};
 	}

@@ -3,6 +3,14 @@
 
 	{{> "spycraft-feat-toggles"}}
 
+	{{#if take10}}
+	<div class="form-group">
+		<label for="spycraft-save-take10">{{localize "spycraft.save.take10"}}</label>
+		<div class="form-fields"><input id="spycraft-save-take10" type="checkbox" name="take10"></div>
+		<p class="hint">{{localize "spycraft.save.take10Hint"}}</p>
+	</div>
+	{{/if}}
+
 	<div class="form-group">
 		{{#if request}}
 		<label>{{localize "spycraft.check.dc"}}</label>

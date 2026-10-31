@@ -264,8 +264,11 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 		const ownedNames = owned.map((item) => item.name);
 		const facts = agent.prerequisiteFacts;
 		// The wishlist's next feat the agent qualifies for, or another when none is; that's noted.
-		const pick = (tree) => {
-			const picked = pickFeat({ wishlist: archetype.feats, catalog: context.catalog.feat, facts, owned: ownedNames, tree });
+		const pick = (tree, slot = null) => {
+			const picked = pickFeat({
+				wishlist: archetype.feats, catalog: context.catalog.feat, facts, owned: ownedNames, tree, boosts: agent.prerequisiteBoosts,
+				trees: slot?.trees ?? [], careerLevelBoost: slot?.careerLevel ?? 0
+			});
 			if (picked.fallback && picked.feat) notes.push(note("featInstead", { name: picked.feat.name }));
 			return picked.feat;
 		};
@@ -289,7 +292,11 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 			choice = named(context.catalog, "feat", text) ?? null;
 			if (choice) break;
 		}
-		choice ??= pick();
+		// Past the free choices, a class bonus feat takes a feat of its trees (the Hacker's Gear or Advanced Skill, p38).
+		const bonus = feats.bonus ?? [];
+		const freeTaken = feats.taken - bonus.reduce((sum, slot) => sum + slot.taken, 0);
+		const slot = freeTaken >= (feats.free ?? feats.allowed) ? bonus.find((entry) => entry.taken < entry.count) : null;
+		choice ??= pick("", slot);
 		const data = choice && await context.sourceItem(choice.uuid);
 		if (!data) {
 			notes.push(note("featsOpen"));

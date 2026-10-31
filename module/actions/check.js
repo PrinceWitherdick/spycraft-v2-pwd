@@ -6,7 +6,7 @@ import { BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheck
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS, dispositionSide } from "../rules/combat.js";
-import { checkConditions, underwaterPenalty } from "../rules/conditions.js";
+import { checkConditions, conditionCosts, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
@@ -27,10 +27,11 @@ import { catchPhraseOffer, checkCampaignModifiers, honorableOffer, personalFor, 
 import { dispositionFor, targetedNpc } from "./disposition.js";
 import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
-import { actorRules, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "./feat-rules.js";
+import { actorRules, currentStance, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound, usesLeftFor } from "./feat-rules.js";
+import { stanceBarsCheck } from "../rules/style-moves.js";
 import { assistRules } from "./check-assist.js";
 import { oneTimeCut } from "../rules/check-time.js";
-import { boxRef } from "../rules/feat-rules.js";
+import { boxRef, rerollOffers } from "../rules/feat-rules.js";
 import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
@@ -40,6 +41,7 @@ import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
 import { keptNatural } from "../rules/check-feats.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
+import { intimidateModifiers } from "./hit-triggers.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -829,6 +831,18 @@ function gearChoices(actor, row, gearChoice = "auto", dropped = []) {
 }
 
 /**
+ * Whether a shaken character's take 10 or 20 is refused (p344), warning if so.
+ * @param {boolean|undefined} noTake The character's conditions bar taking 10 or 20.
+ * @param {number} take 0, 10 or 20.
+ * @returns {boolean}
+ */
+export function shakenBarsTake(noTake, take) {
+	if (!take || !noTake) return false;
+	warn("spycraft.check.cantTake.shaken", { take });
+	return true;
+}
+
+/**
  * What the agent's conditions, and those of whoever the check is aimed at, do to a check (p342–344), with the
  * circumstances around them: being underwater (p351), and the light on a Vision-tagged check as the map shows it
  * (Table 5.14, module/actions/map-reading.js).
@@ -900,13 +914,18 @@ export function givesCrossCheck(actor, skill, check) {
 }
 
 /**
- * A threat that costs fewer action dice to activate, never below 0 (Ambush Supremacy, p195). Changes `assembled` in place.
- * @param {{threatCost: number}} assembled
+ * What the roller's rules and statuses do to a check's error range and the price of its threat (changes `assembled` in
+ * place): a threat that costs fewer dice, never below 0 (Ambush Supremacy, Grand Skill Mastery, Home Turf, p195, p202,
+ * p209), and a Black Cat's curse, 2 more error range and with Tough Luck 1 die more a threat (p191, p193).
+ * @param {{threatCost: number, error: number}} assembled
  * @param {{effects: object}} featRules
+ * @param {Actor} actor
  */
-function cutThreatCost(assembled, featRules) {
-	const cut = Number(featRules.effects.threatCostCut) || 0;
-	if (cut > 0) assembled.threatCost = Math.max(0, assembled.threatCost - cut);
+function ruleCosts(assembled, featRules, actor) {
+	const costs = conditionCosts(actor.system.conditionEffects);
+	const change = costs.threatCost - (Number(featRules.effects.threatCostCut) || 0);
+	if (change) assembled.threatCost = Math.max(0, assembled.threatCost + change);
+	assembled.error += costs.error;
 }
 
 /**
@@ -926,6 +945,20 @@ const ruleTimes = (effects, { take10Time, factor }) => ({
 	...(Number.isFinite(effects.timeMin) ? { min: effects.timeMin } : {}),
 	up: Boolean(effects.timeRoundUp)
 });
+
+/**
+ * The card's re-rolls (module/rules/feat-rules.js rerollOffers), if any. Only a check rolled from its dialog offers them:
+ * the quick checks a contest rolls for its sides (rollQuickCheck) are settled by the contest's card.
+ * @param {Actor} actor
+ * @param {object[]} rules
+ * @param {object} context
+ * @param {Set<string>} ticked
+ * @returns {{rerolls?: object[]}}
+ */
+function rerollField(actor, rules, context, ticked) {
+	const rerolls = rerollOffers(rules, { ...context, roll: "skill" }, { ticked, usesLeft: usesLeftFor(actor) });
+	return rerolls.length ? { rerolls } : {};
+}
 
 /**
  * The modifier for using the Profession bonus in place of a check's own (p148), when the dialog's box is ticked.
@@ -973,11 +1006,15 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
  * @param {string} check.skill
  * @param {string|null} [check.check]
  * @param {boolean} [check.doubled=false] The dialog's box.
- * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, synergyMax?: number, perDie: number}}
+ * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, synergyMax?: number, anyError?: boolean,
+ *   boostCap?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
-	const { autoSucceed, naturalFloor, doubleBoost, errorCost, synergyMax } = featRules.effects;
+	const { autoSucceed, naturalFloor, doubleBoost, errorCost, synergyMax, anyError, boostCap } = featRules.effects;
 	return {
+		// All or Nothing's error, which may fail even a success (p191), and Well-Rounded's cap lifted by each boost (p203).
+		...(anyError ? { anyError: true } : {}),
+		...(boostCap > 0 ? { boostCap } : {}),
 		// A synergy maximum past +5, which the helpers' synergy may reach too (Always Get Your Man, p208).
 		...(synergyMax > 5 ? { synergyMax } : {}),
 		...(autoSucceed ? { autoSucceed: autoSucceed + 20 } : {}),
@@ -1096,7 +1133,7 @@ export async function rollQuickCheck(actor, {
 	const added = errorIncrease + (situation?.error ?? 0);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = againstVillain(assembled, aimedAt, actor);
-	cutThreatCost(assembled, featRules);
+	ruleCosts(assembled, featRules, actor);
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
 	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0, Boolean(featRules.effects.rollTwice));
 	return postCheckCard(actor, {
@@ -1332,6 +1369,9 @@ export async function rollSkillCheck(actor, skill, {
 	const row = checkKey ? findCheck(skill, checkKey) : null;
 	// A construct never makes Resolve/Morale checks (p449).
 	if (row?.key === "morale" && actor.system.noMorale) return warn("spycraft.npc.constructMorale", { name: actor.name });
+	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
+	const stance = currentStance(actor);
+	if (stanceBarsCheck(stance, skill, row?.key ?? "")) return warn("spycraft.styleMoves.stanceBarsCheck", { name: actor.name, stance: stance.text, check: checkTitle(skill, row?.key ?? null) });
 	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389).
 	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : complexTask?.tags?.length ? { tags: complexTask.tags } : null);
 	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
@@ -1383,10 +1423,7 @@ export async function rollSkillCheck(actor, skill, {
 	// Past 10 range increments the check can't reach its target by sight or hearing (p352); the GC decides what's left.
 	if (conditions.senses.out) warn("spycraft.mapReading.outOfSenses", { name: aimedAt?.name ?? "", target: actor.name, feet: conditions.senses.feet });
 	if (mode !== "passive" && actor.system.conditionEffects?.noActions) return warn("spycraft.combat.cantAct", { name: actor.name });
-	if (take && conditions.noTake) {
-		warn("spycraft.check.cantTake.shaken", { take });
-		return null;
-	}
+	if (shakenBarsTake(conditions.noTake, take)) return null;
 	// The patient, restraint or load may set the DC and add error range (M26), as may the rows picked from the check's
 	// table (Chapter 2). A helper or a conflict's roll keeps its own, but for what counts on every roll.
 	const typedDc = requestDc(request, form.dc);
@@ -1432,7 +1469,8 @@ export async function rollSkillCheck(actor, skill, {
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
 	else if (image && dc !== null) dc += image.dc;
 	// An earlier check's lingering error adds to the DC, and to one the GC sets on the card later (p108, p113, p116).
-	const addedDc = situation?.addedDc ?? 0;
+	// The roller's rules may move the DC too (Equilibrium Mastery's and Spider Supremacy's −5, p196, p198).
+	const addedDc = (situation?.addedDc ?? 0) + (Number(featRules.effects.checkDc) || 0);
 	if (addedDc && dc !== null) dc += addedDc;
 	const interests = interestPlan(actor, form, { shared: shared.length, tags: tagged?.tags ?? [] });
 	const choices = {
@@ -1465,7 +1503,9 @@ export async function rollSkillCheck(actor, skill, {
 			// The Profession bonus in place of the check's own, posing as a profession or spotting a pose (p148).
 			...professionPoseModifiers(actor, skill, row?.key ?? null, attribute, Boolean(form.professionPose)),
 			// A check made to decide surprise takes the character's surprise bonus (Clever, Vigilant, p20–23; p325).
-			...(form.surprise && SURPRISE_SKILLS.includes(skill) && actor.system.surprise > 0 ? [{ label: "surprise", value: actor.system.surprise }] : [])
+			...(form.surprise && SURPRISE_SKILLS.includes(skill) && actor.system.surprise > 0 ? [{ label: "surprise", value: actor.system.surprise }] : []),
+			// Stone Cold's drops this combat and a Backhand on the target (p68, p207; module/actions/hit-triggers.js).
+			...(skill === "intimidate" ? intimidateModifiers(actor, aimedAt) : [])
 		],
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
@@ -1496,7 +1536,7 @@ export async function rollSkillCheck(actor, skill, {
 	if (situationError < 0) assembled.error = narrowedError(assembled.error - situationError, -situationError);
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = againstVillain(assembled, aimedAt, actor);
-	cutThreatCost(assembled, featRules);
+	ruleCosts(assembled, featRules, actor);
 
 	if (take) {
 		const allowed = canTake({
@@ -1509,6 +1549,8 @@ export async function rollSkillCheck(actor, skill, {
 			opposed: Boolean(role?.opposed),
 			cooperative: Boolean(role?.cooperative),
 			noTake10: fromCampaign.noTake10,
+			// Well-Funded takes 10 on a Bribe whatever its error range (p200).
+			take10Error: featRules.effects.take10Error ?? 0,
 			take20Error: featRules.effects.take20Error ?? 0
 		});
 		if (!allowed.allowed) {
@@ -1595,6 +1637,8 @@ export async function rollSkillCheck(actor, skill, {
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
 		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null, doubled: Boolean(form.doubled) }),
+		// The re-rolls the roller's rules allow this check, taken from its card (Perfect Skill Mastery, Meticulous, p87, p202).
+		...rerollField(actor, rules, { ...ruleContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }, tickedRules(form, featToggles)),
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
 		...requestLink(request),
@@ -1625,9 +1669,12 @@ export async function rollSkillCheck(actor, skill, {
 export async function rollKnowledgeCheck(actor, { request } = {}) {
 	// Feats' and abilities' rules: a Knowledge check "with" a skill is one that skill gives synergy to.
 	const ruleContext = { ...rollerContext(actor), knowledge: true };
-	const featToggles = ruleToggles(actor, rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" }).offered);
+	const early = rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" });
+	const featToggles = ruleToggles(actor, early.offered);
 	const form = await formDialog("knowledge", {
 		featToggles,
+		// Photographic Memory takes 10 in 1 round or 20 in 1 minute (p202).
+		takeOptions: early.effects.knowledgeTake ? { 0: "spycraft.check.rollDie", 10: "spycraft.knowledge.take.10", 20: "spycraft.knowledge.take.20" } : null,
 		request: requestNote(request),
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		// A question, a route or another task: what a critical result brings (p101).
@@ -1642,7 +1689,6 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 	const featRules = rollRules(actor, "knowledge", { ...ruleContext, synergy: synergy ?? "" },
 		{ ticked: tickedRules(form, featToggles), scope: "knowledge", target: targetedActor() });
 	const interests = interestPlan(actor, form, { knowledge: true });
-	await takeInterests(actor, interests);
 	const assembled = assembleKnowledgeCheck({
 		careerLevel: actor.system.careerLevel,
 		intMod: actor.system.attributes.int.mod,
@@ -1658,8 +1704,25 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 			errorIncrease: (request?.error ?? 0) + featRules.error
 		}
 	});
-	// Overland Shortcut takes 10 with a Knowledge check to navigate (p75).
-	const take = featRules.effects.knowledgeTake10 ? 10 : 0;
+	// Black Cat's curse widens the error range, and with Tough Luck prices each threat higher (p191, p193).
+	ruleCosts(assembled, featRules, actor);
+	// Photographic Memory and Card Shark's gambling make it active, so action dice may boost it (p202–203).
+	if (featRules.effects.knowledgeActive) Object.assign(assembled, { mode: "active", boostable: true });
+	// Overland Shortcut takes 10 with a Knowledge check to navigate (p75); Photographic Memory takes 10 or 20 (p202).
+	// A shaken character takes neither (p344): Overland Shortcut's check is rolled instead.
+	const noTake = actor.system.conditionEffects?.noTake;
+	const chosen = featRules.effects.knowledgeTake && [10, 20].includes(Number(form.take)) ? Number(form.take) : 0;
+	const take = featRules.effects.knowledgeTake10 && !noTake ? 10 : chosen;
+	if (chosen && take === chosen) {
+		if (shakenBarsTake(noTake, take)) return null;
+		const allowed = canTake({ take, allowed: true, error: assembled.error, mode: assembled.mode });
+		if (!allowed.allowed) {
+			warn(`spycraft.check.cantTake.${allowed.reason}`, { take });
+			return null;
+		}
+	}
+	// A Knowledge check taken as 10 or 20 is never boosted (p91), so an Interest's boost isn't spent on it.
+	await takeInterests(actor, interests, !take);
 	const { natural, roll } = await rollD20(take);
 	const ruleUses = await spendRuleUses(actor, featRules.applied);
 	return postCheckCard(actor, {
@@ -1671,6 +1734,9 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 		...assembled,
 		natural,
 		take,
+		...(take ? { boostable: false } : {}),
+		// How long Photographic Memory's take 10 or 20 took (p202).
+		...(chosen && take === chosen ? { reason: t(`spycraft.knowledge.takeTime.${take}`) } : {}),
 		dc: requestDc(request, form.dc),
 		...requestLink(request)
 	}, roll);

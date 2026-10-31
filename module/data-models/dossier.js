@@ -107,6 +107,8 @@ export class ContactModel extends foundry.abstract.TypeDataModel {
 			gainedFrom: choiceField(CONTACT_SOURCES),
 			circle: choiceField(Object.keys(CONTACT_CIRCLES), "", true),
 			favored: new fields.BooleanField({ initial: false }),
+			// The Contacts feat whose theme a Networking contact has, which starts it at associate grade (p203–207).
+			themeFeat: textField(),
 			people: new fields.ArrayField(new fields.SchemaField({
 				// Blank for a row from before contacts were items, until the player picks.
 				kind: choiceField(PERSON_KINDS, "consultant", true),
@@ -129,8 +131,11 @@ export class ContactModel extends foundry.abstract.TypeDataModel {
 	/** @override */
 	prepareDerivedData() {
 		// Items are prepared before their actor's derived data, so count the Career Levels it stores.
-		const careerLevel = this.parent?.actor?.system?.advancement?.length ?? 0;
-		this.grade = contactGrade({ base: this.base, improvements: this.improvements, source: this.gainedFrom }, careerLevel);
+		const actor = this.parent?.actor;
+		const careerLevel = actor?.system?.advancement?.length ?? 0;
+		// A Contacts feat's theme counts while the agent still holds the feat (p203–207).
+		this.themed = Boolean(this.themeFeat) && (!actor || actor.items.some((item) => item.type === "feat" && item.name === this.themeFeat));
+		this.grade = contactGrade({ base: this.base, improvements: this.improvements, source: this.gainedFrom, themed: this.themed }, careerLevel);
 		this.peopleWarnings = peopleWarnings(this.grade, this.people);
 	}
 }

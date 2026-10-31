@@ -19,6 +19,15 @@
 		</div>
 		<p class="hint">{{localize "spycraft.contacts.gainedFromHint"}}</p>
 	</div>
+	{{#if contact.themed}}
+	<div class="form-group">
+		<label for="{{rootId}}-themeFeat">{{localize "spycraft.contacts.theme"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-themeFeat" name="system.themeFeat">{{selectOptions contact.themeOptions selected=system.themeFeat valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{contact.themeHint}}</p>
+	</div>
+	{{/if}}
 	<div class="form-group">
 		<label for="{{rootId}}-circle">{{localize "spycraft.contacts.circle"}}</label>
 		<div class="form-fields">

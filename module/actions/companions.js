@@ -3,6 +3,7 @@ import { postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { DOWN_STATUSES } from "../rules/hit-triggers.js";
 import { MEDICAL_HOURS } from "../rules/resource-picks.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SETTINGS } from "../settings.js";
@@ -241,9 +242,6 @@ async function shaken(actor, event) {
 	if (!flag?.leavesHurt) return;
 	await withdraw(world, event.injured ? "injured" : event.moraleFailed ? "morale" : "down");
 }
-
-/** The statuses that mean a standard NPC failed its Damage save, or a special one fell (p331–334). */
-const DOWN_STATUSES = Object.freeze(["dead", "unconscious", "dying"]);
 
 /**
  * The class item an ability's rule comes from: its ref is "ability:<class item id>:<key>/<rule>".

@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -141,17 +141,20 @@ export function actionUpdate(combatant, time) {
  * nothing more is taken without asking; one that can't be told, or costs action dice, is asked. Its use (and dice) are
  * spent, and a note says so. Only in a started fight.
  * @param {Actor} actor
- * @param {string|null|undefined} action A key of ACTIONS.
+ * @param {string|null|undefined} action A key of ACTIONS, or "pickUp" (the Pick Up Weapon action, p358).
  * @param {"free"|"half"|"full"|"round"} time What it costs otherwise.
+ * @param {object} [options]
+ * @param {object|null} [options.weapon] The weapon it's taken with, as feats read it (weaponDescriptor), for a rule's
+ *   `weapon` condition (Knife Basics' knives, Gunnery's vehicle weapons, p53, p181).
  * @returns {Promise<string>}
  */
-export async function actionTimeFor(actor, action, time) {
+export async function actionTimeFor(actor, action, time, { weapon = null } = {}) {
 	if (!action || !actor?.isOwner || !combatantOf(actor)?.combat?.started) return time;
 	const { actorRules, rollerContext, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
 	const candidates = timeOverrides(actorRules(actor), action, time);
 	if (!candidates.length) return time;
 	const left = usesLeftFor(actor);
-	const context = { ...rollerContext(actor), action };
+	const context = { ...rollerContext(actor), action, ...(weapon ? { weapon } : {}) };
 	for (const rule of candidates) {
 		if (rule.uses && left(rule) <= 0) continue;
 		const match = matchWhen(rule.when, context);
@@ -178,10 +181,11 @@ export async function actionTimeFor(actor, action, time) {
  * @param {object} [options]
  * @param {Combatant} [options.combatant]
  * @param {string} [options.action] Which action it is (a key of ACTIONS), for the feats that make it cheaper.
+ * @param {object|null} [options.weapon] The weapon it's taken with (actionTimeFor).
  * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null } = {}) {
-	const charged = await actionTimeFor(actor, action, time);
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null } = {}) {
+	const charged = await actionTimeFor(actor, action, time, { weapon });
 	const update = actionUpdate(combatant, charged);
 	if (update && combatant.isOwner) await combatant.update(update);
 	return charged;
@@ -197,12 +201,16 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  * @param {object} [options]
  * @param {string|null} [options.untrained] The weapon's id, or "unarmed", when it was used untrained.
  * @param {string|null} [options.action] The attack's action, for the feats that make it cheaper (actionTimeFor).
+ * @param {object|null} [options.weapon] The weapon it's made with (actionTimeFor).
+ * @param {object|null} [options.also] More for the same update, such as the next-attack bonuses it used (nextAttacksSpent).
  */
-export async function recordAttack(actor, time, { untrained = null, action = null } = {}) {
+export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
 	const system = combatant.system;
-	const update = { ...actionUpdate(combatant, await actionTimeFor(actor, action, time)), ...(system.attacked ? {} : { "system.attacked": true }) };
+	const update = {
+		...actionUpdate(combatant, await actionTimeFor(actor, action, time, { weapon })), ...(system.attacked ? {} : { "system.attacked": true }), ...also
+	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
 	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
@@ -315,6 +323,14 @@ export async function aimCombatant(combatant) {
 	const fluid = { event: "aim", value: FLUID_EVENTS.aim.value };
 	if (!(await beginAction(combatant, "aim", { update, fluid, quiet: true }))) return;
 	await postNote(combatant.actor, withCost(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }), fluid));
+	// Marksmanship Basics: each Aim may Brace too, as a free action, with nothing to brace against (p184).
+	const actor = combatant.actor;
+	if (!actor.system.featEffects?.aimBraces || actor.statuses.has("braced")) return;
+	if (!(await confirm(t("spycraft.combat.brace"), t("spycraft.combat.aimBraceAsk", { name: combatant.name })))) return;
+	const brace = { event: "brace", value: FLUID_EVENTS.brace.value };
+	if (!(await beginAction(combatant, "brace", { fluid: brace, time: "free", quiet: true }))) return;
+	await addStatus(actor, "braced");
+	await postNote(actor, withCost(actor, t("spycraft.combat.aimBraced", { name: combatant.name }), brace));
 }
 
 /**
@@ -841,6 +857,9 @@ async function missFlatFooted(state) {
 	if (actor && !actor.statuses.has("flatFooted")) await addStatus(actor, "flatFooted");
 }
 
+/** Whether an attack card's outcome changed since watchCards last kept its stance and hit passes in step. */
+const attackOutcomeChanged = outcomeTracker();
+
 /**
  * Keep what check cards set up in step with them, on the active GM's
  * client, which may change anyone's combatant.
@@ -853,10 +872,23 @@ async function watchCards(message, created) {
 	if (!state) return;
 	try {
 		if (state.attack) await syncAttack(message, state, created);
-		// A hit's dodge for 1 full round and an adjacent miss's cost to the count (p180, p187, p189).
-		if (state.attack) {
+		// A hit's dodge for 1 full round and an adjacent miss's cost to the count (p180, p187, p189). Each pass files what it
+		// gives under the card, so they run again only when a boost turns the card's outcome around.
+		// One that fails doesn't stop the other, and the card's next update runs both again.
+		if (state.attack && attackOutcomeChanged(message, cardOutcome(state).success)) {
 			const { syncStanceCard } = await import("./stance-moves.js");
-			await syncStanceCard(message, state);
+			// Autofire Mastery's mark, Brawling Supremacy's unarmed hits and Backhand's bonus (p68, p182, p187).
+			const { syncHitCard } = await import("./hit-triggers.js");
+			let failed = false;
+			for (const pass of [syncStanceCard, syncHitCard]) {
+				try {
+					await pass(message, state);
+				} catch (error) {
+					failed = true;
+					console.error(error);
+				}
+			}
+			if (failed) attackOutcomeChanged.forget(message);
 		}
 		if (state.missFlatFooted && created !== undefined) await missFlatFooted(state);
 		if (state.jointAction) await syncJointAction(state);

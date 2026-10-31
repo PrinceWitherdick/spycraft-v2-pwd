@@ -2,6 +2,7 @@ import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, swappedCondition, unfocused } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
+import { sumAdds } from "../rules/hit-triggers.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -29,7 +30,7 @@ export function registerStatusEffects() {
  * @param {string} id
  * @returns {ActiveEffect[]}
  */
-function statusEffectsOf(actor, id) {
+export function statusEffectsOf(actor, id) {
 	return actor.effects.filter((effect) => effect.statuses.size === 1 && effect.statuses.has(id));
 }
 
@@ -174,6 +175,56 @@ export async function addStatuses(actor, ids, { rounds, flags = null, swap = tru
 export async function addStatus(actor, id, options) {
 	return (await addStatuses(actor, [id], options)).length > 0;
 }
+
+/**
+ * Give an actor a status with numbers of its own on top of its kind's, kept in its effect's `adds` flag, which the data
+ * models hand to conditionModifiers (M65): a doubled or crippling Cheap Shot's penalty, an Atemi's attribute point,
+ * Undermine's Cha modifier off Initiative and skills.
+ * @param {Actor} actor
+ * @param {string} id
+ * @param {object|null} adds Condition effects to add, such as {skillAttributes: {dex: -2}}; null for none.
+ * @param {object} [options]
+ * @param {number} [options.rounds] How long it lasts, in rounds; a longer one held already stands (p342).
+ * @param {boolean} [options.sum=false] Add these to the numbers it holds already (a second Atemi on the same scene),
+ *   rather than put them in their place.
+ * @returns {Promise<boolean>} Whether the actor holds the status now.
+ */
+export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false } = {}) {
+	const held = statusEffectsOf(actor, id).find((effect) => effect.active);
+	const before = held?.flags?.[SYSTEM_ID]?.adds ?? null;
+	const next = sum ? sumAdds(before, adds) : adds;
+	if (!held) {
+		await addStatuses(actor, [id], { rounds, swap: false, flags: next ? { adds: next } : null });
+		return statusEffectsOf(actor, id).some((entry) => entry.active);
+	}
+	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
+	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
+	const change = await statusEffectChange(actor, id, rounds);
+	const addsChanged = !foundry.utils.objectsEqual({ adds: before }, { adds: next });
+	if (change?.update || addsChanged) {
+		await actor.updateEmbeddedDocuments("ActiveEffect", [{
+			_id: held.id, ...change?.update, ...(addsChanged ? { [`flags.${SYSTEM_ID}.adds`]: next ?? new foundry.data.operators.ForcedDeletion() } : {})
+		}]);
+	}
+	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove);
+	return true;
+}
+
+/**
+ * The numbers a held status adds to its own (addStatusWithAdds), or null.
+ * @param {Actor|null} actor
+ * @param {string} id
+ * @returns {object|null}
+ */
+export const statusAdds = (actor, id) => (actor ? statusEffectsOf(actor, id).find((effect) => effect.active)?.flags?.[SYSTEM_ID]?.adds ?? null : null);
+
+/**
+ * The numbers every held status adds to its own (a doubled Cheap Shot's, an Atemi's, Undermine's), for the data
+ * models' conditionModifiers.
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+export const conditionAddsOf = (actor) => (actor.effects?.filter((effect) => effect.active) ?? []).map((effect) => effect.flags?.[SYSTEM_ID]?.adds).filter(Boolean);
 
 /**
  * Give an actor a status for the rounds a formula rolls ("1d4"), or with no end when there's none.

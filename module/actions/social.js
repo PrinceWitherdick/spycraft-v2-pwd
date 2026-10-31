@@ -38,6 +38,7 @@ import { actorSize } from "./grapple.js";
 import { keyOf } from "./hazards.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, sceneCharacters } from "./scene.js";
+import { armedForIntimidate } from "./hit-triggers.js";
 
 /**
  * What social checks do (M27, p121–141): Deception, Influence, Performance,
@@ -283,16 +284,20 @@ const requestFields = () => [
 ];
 
 /**
- * A Persuasion or Coercion request's modifiers and time (Table 2.31).
+ * A Persuasion or Coercion request's modifiers and time (Table 2.31). A Coercion demand that needs a weapon can't be
+ * made unarmed, unless a feat counts the character as armed (Stone Cold, Martial Arts, a Berserker Mastery rage; p186,
+ * p188, p207).
  * @param {"persuasion"|"coercion"} check
  * @param {Actor} actor
  * @param {Record<string, string>} form
+ * @returns {object|false} False when the demand can't be made.
  */
 function requestSituation(check, actor, form) {
 	const request = requestModifiers({
 		check, count: Number(form.count) || 1, chaMod: actor.system.attributes?.cha?.mod ?? 0,
 		action: form.action, duration: form.duration, sizeSteps: Number(form.size) || 0
 	});
+	if (request.weapon && !armedForIntimidate(actor)) return refuse("spycraft.social.coercion.unarmed", { name: actor.name });
 	return {
 		modifier: request.roller.modifier,
 		error: request.roller.error,

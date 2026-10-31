@@ -2,7 +2,7 @@ import { appendControls, flagState, postCard, renderCard } from "../chat/cards.j
 import { cardState, linkedCheckCards, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, resultTier, succeeded } from "../rules/check-card.js";
-import { FALL, SURFACES, cutDice, dive, fallAp, fallDamage, fallDice, fallFeet, fallRounds, fallSaveDcBonus, fallSprawls, fallStress } from "../rules/falling.js";
+import { FALL, SURFACES, cutDice, dive, fallAp, fallDamage, fallDice, fallFeet, fallFor, fallRounds, fallSaveDcBonus, fallSprawls, fallStress } from "../rules/falling.js";
 import { ownDamageCuts } from "../rules/hits.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { formDialog, num, rollSkillCheck } from "./check.js";
@@ -98,7 +98,10 @@ async function land(message, uuid) {
 	if (state.dive && succeeded(tier) && state.depth >= dive(state.feet).depth) {
 		lines.push(t("spycraft.fall.cleanDive", { name: actor.name }));
 	} else {
-		const feet = fallFeet(state.feet, state.soft);
+		// Equilibrium Basics counts every fall 20 ft. shorter (p196).
+		const shorter = actor.system.featEffects?.fallShorter ?? 0;
+		if (shorter > 0) lines.push(t("spycraft.fall.shorter", { name: actor.name, feet: fallFor(state.feet, shorter) }));
+		const feet = fallFeet(fallFor(state.feet, shorter), state.soft);
 		const count = fallDice(feet);
 		const roll = count ? await new Roll(`${count}${FALL.die}`).evaluate() : null;
 		if (roll) rolls.push(roll);

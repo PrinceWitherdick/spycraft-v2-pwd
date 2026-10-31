@@ -2,6 +2,7 @@ import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-dice.js";
 import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
+import { closeDrAgainst } from "../actions/style-moves.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
 import { footprintsOverlap, injuryPrice } from "../rules/combat.js";
@@ -13,6 +14,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { saveUnits } from "../actions/gadgets.js";
+import { afterDamageApplied } from "../actions/hit-triggers.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -169,6 +171,8 @@ async function applyTo(message, actors, options) {
 	}
 	// Each target takes the hit on its own, so they can all take it at once.
 	// A Reflex save rolled against acid halves it (p335); acid and fire then linger (module/actions/hazards.js).
+	// The targets hit, as they stood before, for what a drop gives once the card records them (M65).
+	const landedOn = [];
 	await Promise.all(hit.map(async (actor) => {
 		// The target's own resistance to sneak attack damage takes it off each hit (p174, p187, p190).
 		const hits = options?.hits ?? state.hits;
@@ -177,9 +181,14 @@ async function applyTo(message, actors, options) {
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
+		// DR against an attacker close by: Closed Stance's in a shared square, Sticky Fingers' beside them (p186, p189).
+		const near = state.attacker ? closeDrAgainst(actor, fromUuidSync(state.attacker)) : 0;
+		if (near) dealt.closeDr = near;
 		const health = () => (actor.system.vitality?.value ?? 0) + (actor.system.wounds?.value ?? 0);
 		const before = health();
+		const prior = { wounds: actor.system.wounds?.value ?? 0, statuses: [...actor.statuses], total };
 		const landed = await applyDamage(actor, dealt);
+		if (landed) landedOn.push({ actor, prior });
 		await afterHit(actor, dealt, landed);
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
@@ -191,6 +200,8 @@ async function applyTo(message, actors, options) {
 	}));
 	state.applied.push(...hit.map((actor) => ({ uuid: actor.uuid, name: actor.name })));
 	await saveState(message, state);
+	// An opponent dropped (Stone Cold, Overrun), and a hit a Triggerman may deal back (p46, p86, p207).
+	for (const { actor, prior } of landedOn) await afterDamageApplied(message, state, actor, prior);
 }
 
 /** The d6 results on which acid hits armor of each type rather than the clothes (p335). */
@@ -337,6 +348,17 @@ async function boostHit(message, index) {
 }
 
 /**
+ * Deal Gun-Fu's vengeance (p86): the hit's damage becomes what the target's last hit on the attacker dealt, as one
+ * hit, before it's applied. A boost made on the card is lost with the damage it boosted.
+ * @param {ChatMessage} message
+ */
+async function dealVengeance(message) {
+	const state = damageState(message);
+	if (!state?.vengeance || state.applied.length || !message.isOwner) return;
+	await saveState(message, { ...state, formula: String(state.vengeance), hits: [{ total: state.vengeance, boosted: true }], vengeance: 0 });
+}
+
+/**
  * The others who share the target's square on the map (p315): every token whose footprint overlaps the target's.
  * @param {object} state
  * @returns {Actor[]}
@@ -361,6 +383,8 @@ async function onAction(message, button) {
 	switch (button.dataset.damageAction) {
 		case "boost":
 			return boostHit(message, Number(button.dataset.hit));
+		case "vengeance":
+			return dealVengeance(message);
 		case "apply":
 		case "injury": {
 			const target = state.target ? fromUuidSync(state.target) : null;
@@ -400,6 +424,10 @@ function controlsFor(state, message) {
 				label: state.hits.length > 1 ? t("spycraft.damage.boostHit", { hit: index + 1 }) : t("spycraft.damage.boost")
 			});
 		});
+	}
+	// Gun-Fu: the hit may deal what the target's last hit on the attacker dealt, in place of its own (p86).
+	if (attacker?.isOwner && message.isOwner && untouched && state.vengeance > 0) {
+		controls.push({ action: "vengeance", icon: "fa-solid fa-gun", label: t("spycraft.hitTriggers.vengeanceButton", { amount: state.vengeance }) });
 	}
 	const canApply = (actor) => game.user.isGM || (actor?.isOwner && message.isOwner);
 	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);

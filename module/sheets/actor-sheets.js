@@ -138,6 +138,12 @@ export const actorSheetActions = {
 	/** Take a feat's or class ability's action. */
 	async featAction(_event, target) {
 		await useFeatAction(this.actor, target.dataset.ref);
+	},
+
+	/** Make a trick's move before its attack, then the attack (M69). */
+	async featMove(_event, target) {
+		const { moveThenAttack } = await import("../actions/style-moves.js");
+		await moveThenAttack(this.actor, target.dataset.ref);
 	}
 };
 

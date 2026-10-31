@@ -49,7 +49,7 @@ import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, num } from "../check.js";
-import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock } from "../../rules/conditions.js";
+import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
@@ -57,8 +57,10 @@ import { targetKind } from "../damage.js";
 import { actorSize, isGrappling, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
-import { firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
+import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { animalMay, anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
+import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
+import { takeVengeance, teamMarkModifiers } from "../hit-triggers.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
 import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../../rules/gear-rules.js";
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
@@ -91,9 +93,9 @@ const UNARMED = "unarmed";
 
 /**
  * The onHit rule fields an attack card keeps, when set, beside the rule's name and text: saves and statuses, Knock
- * Out, Brush, and a push away from the attacker (module/actions/feat-rules.js `forceHitSaves`).
+ * Out, Brush, a push away from the attacker, and an Atemi's attribute point (module/actions/feat-rules.js `forceHitSaves`).
  */
-const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss", "push", "pushOnce"];
+const ON_HIT_KEYS = ["save", "status", "rounds", "on", "hurt", "knockOut", "initiativeLoss", "push", "pushOnce", "attributeHit"];
 
 /**
  * Whether a Coup de Grace may be made on a target: only a helpless one (p358), and with Uncanny Dodge V only one also
@@ -105,6 +107,23 @@ function coupDeGraceAllowed(target) {
 	if (!hasCondition(target, "helpless")) return false;
 	return !target.system.featEffects?.neverFlatFooted || ["held", "paralyzed", "unconscious"].some((id) => hasCondition(target, id));
 }
+
+/**
+ * Whether a trick lets a Coup de Grace be made on a target who's only sprawled (Curb Stomp, p187).
+ * @param {object|null} trick A feat's trick rule.
+ * @param {Actor} target
+ * @returns {boolean}
+ */
+const coupOnSprawled = (trick, target) => Boolean(trick?.coupSprawled) && hasCondition(target, "sprawled");
+
+/**
+ * Whether a feat's trick may be made against the target: one with `against` needs a target with one of those
+ * statuses (One Finger's flat-footed opponent, p190). With no target, the player may still pick it.
+ * @param {object} trick
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+const trickFitsTarget = (trick, target) => !trick.against?.length || !target || trick.against.some((status) => hasCondition(target, status));
 
 /**
  * The count an adjacent target's Dueling Mastery takes from an attacker who misses them (p180), for the card.
@@ -175,9 +194,11 @@ function toggleAttackFields(root) {
  * @param {string|null} [options.weapon] An owned weapon's id; null for unarmed.
  * @param {"attack"|"subdue"|"disarm"|null} [options.command] A trained animal's command (p448–453): subdue turns its
  *   damage to subdual, and disarm makes a Disarm action, an opposed check with no DC and 2 more error range (p358).
- * @param {{action?: string, finalFrom?: string, suppressed?: boolean}|null} [options.preset] Choices to open the
- *   dialog with, such as the final attack a move through suppressive fire draws; `suppressed` when the target has
- *   been suppressed already (module/actions/suppression.js).
+ * @param {{action?: string, trick?: string, finalFrom?: string, suppressed?: boolean, penalty?: number, penaltyName?: string}|null} [options.preset]
+ *   Choices to open the dialog with, such as the final attack a move through suppressive fire draws; `suppressed` when
+ *   the target has been suppressed already (module/actions/suppression.js); `penalty` what the final attack takes
+ *   (a critical Trip's −4, p363; module/actions/maneuvers.js); `trick` a feat's trick whose move came first
+ *   (module/actions/style-moves.js).
  * @param {{contest: object, action: "disarm"|"disarmResist", modifiers: object[], free?: boolean}|null} [options.opposed]
  *   One side's check of an opposed Disarm, linked to its contest card (module/actions/disarm.js, p358): no target or DC,
  *   each side's bonuses for two hands and Size, and no action charged when `free`.
@@ -248,7 +269,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const autofireScale = earlyEffects("autofire").shotScale ?? 1;
 	const strafeScale = earlyEffects("strafe").shotScale ?? 1;
 	const volleyLimit = ammo ? maxVolleys(Math.floor(ammo.loaded / autofireScale + 1e-9), has("GAT")) : AUTOFIRE.maxVolleys;
-	const squareLimit = ammo ? maxSquares(Math.floor(ammo.loaded / strafeScale + 1e-9)) : STRAFE.maxSquares;
+	// Trick Shot's hurled Strafe uses its shots in all, so any square in reach may be strafed (p185).
+	const strafeShots = earlyEffects("strafe").strafeShots;
+	const squareLimit = strafeShots ? (loaded >= strafeShots ? STRAFE.maxSquares : 0)
+		: ammo ? maxSquares(Math.floor(ammo.loaded / strafeScale + 1e-9)) : STRAFE.maxSquares;
 	// A Disarm's opposed check and a charge's setting check are made against no target, range or cover, and draw
 	// nothing first (p314, p358). A Disarm chosen in the dialog is still aimed at its target until its contest starts.
 	const untargeted = Boolean(opposed || charge);
@@ -291,16 +315,22 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const fixedAction = opposed ? (opposed.action === "disarm" ? "disarm" : "standardAttack") : command === "disarm" ? "disarm" : charge ? "setCharge" : null;
 	// An animal takes only some actions and tricks (p447).
 	const asAnimal = (action) => animalMay(actor, action, { firearm });
+	// Tricks that let a Coup de Grace be made on a sprawled target (Curb Stomp, p187).
+	const coupTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: "coupDeGrace" }).filter((rule) => rule.coupSprawled);
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
 		if (!asAnimal(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
-		if (action === "strafe") return firearm && modes.includes("F") && squareLimit > 0;
-		if (action === "suppressiveFire" || action === "coverFire") return firearm && loaded >= shotsUsed({ action });
+		// Trick Shot strafes with a hurled weapon (p185), and Steel Rain lays down fire with one (p184).
+		if (action === "strafe") return ((firearm && modes.includes("F")) || Boolean(earlyEffects("strafe").strafeMode)) && squareLimit > 0;
+		if (action === "suppressiveFire" || action === "coverFire") {
+			return (firearm || Boolean(earlyEffects(action).layDownFire)) && loaded >= shotsUsed({ action });
+		}
 		// A feat's or ability's final attack may be made with any weapon (Combat Instincts, Mobile Offense, p174, p177);
-		// Cover Fire's and Suppressive Fire's come from a firearm.
-		if (action === "finalAttack") return (firearm || preset?.finalFrom === "feat") && loaded >= 1;
+		// Cover Fire's and Suppressive Fire's come from a firearm, or a hurled weapon with Steel Rain (p184).
+		if (action === "finalAttack") return (firearm || preset?.finalFrom === "feat" || Boolean(earlyEffects(action).layDownFire)) && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
-		if (action === "coupDeGrace") return !target || coupDeGraceAllowed(target.actor);
+		// Curb Stomp makes one unarmed on a target who's only sprawled (p187).
+		if (action === "coupDeGrace") return !target || coupDeGraceAllowed(target.actor) || coupTricks.some((trick) => coupOnSprawled(trick, target.actor));
 		// Unarmed, or holding a 1-handed weapon (p359).
 		if (action === "grapple") return !weapon || system.hands === 1;
 		return true;
@@ -313,8 +343,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (trick === "bounce") return kind === "hurled" || Boolean(standardEffects.bounceMode);
 		return true;
 	});
-	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178).
-	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null });
+	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178), and only those
+	// the target suits (One Finger's flat-footed opponent, p190).
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null }).filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
 	const trickActions = [...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
 	const strength = actor.system.attributes.str.value;
 	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
@@ -423,6 +454,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
 		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? "standardAttack",
 		finalSelected: preset?.finalFrom ?? "",
+		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
+		trickSelected: preset?.trick && featTricks.some((rule) => rule.key === preset.trick) ? preset.trick : "none",
 		// Accurate doubles an attack's boosting dice (p51, p65); the box covers other sources.
 		accurate: doublesDice(actor.system.doubledDice, { attack: true }),
 		grappling: isGrappling(actor),
@@ -527,7 +560,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const { underwater } = standing;
 	if (barredUnderwater(underwater, kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
 	// A Coup de Grace needs a helpless target within reach (p358).
-	if (action === "coupDeGrace" && (!target || !coupDeGraceAllowed(target.actor))) return warn("spycraft.attack.coupNeedsHelpless");
+	// Curb Stomp may make it on a target who's only sprawled (p187).
+	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor)))) {
+		return warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless");
+	}
 	// In a grapple, the only action besides free ones is the grapple check (p359).
 	if (isGrappling(actor)) ui.notifications.info(t("spycraft.grapple.onlyChecks", { name: actor.name }));
 	// Strafe: each target's square along the chain, as the player set them, and squares enough to reach the last.
@@ -606,7 +642,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		damageRules.modifiers.push({ label: "feat", name: tradeoff.name, value: amount * (tradeoff.rule.damage ?? 1), ref: tradeoff.ref });
 		if (tradeoff.rule.missFlatFooted) attackRules.effects.missFlatFooted = true;
 	}
-	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
+	// Flamethrower Basics' flamethrowers ignore the imprecise quality (p183).
+	if (has("IMP") && !attackRules.effects.ignoreImprecise) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	// A Cheap Shot that misses leaves the attacker flat-footed (p357).
 	if (trick === "cheapShot" && !attackRules.effects.cheapShotSafe) attackRules.effects.missFlatFooted = true;
 	effects = attackRules.effects;
@@ -618,7 +655,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A Cheap Shot's hit leaves the weakness picked before it (p357; module/actions/cheap-shot.js).
 	if (trick === "cheapShot") {
 		const weakness = CHEAP_SHOT_WEAKNESSES.includes(form.weakness) ? form.weakness : CHEAP_SHOT_WEAKNESSES[0];
-		onHit.push({ name: t("spycraft.attack.tricks.cheapShot"), text: t("spycraft.cheapShot.onHit"), cheapShot: weakness, attacker: shownName(actor) });
+		// Doubled with an unarmed attack (Submission Basics), worse against a vulnerable target (Crippling Strike), and again on
+		// someone who has suffered one this scene (Submission Supremacy; p190, p196).
+		onHit.push({
+			name: t("spycraft.attack.tricks.cheapShot"), text: t("spycraft.cheapShot.onHit"), cheapShot: weakness, attacker: shownName(actor),
+			...(effects.cheapShotDouble ? { doubled: true } : {}), ...(effects.cheapShotCrippling ? { crippling: true } : {}), ...(effects.cheapShotRepeat ? { repeat: true } : {})
+		});
 	}
 	// A Coup de Grace knocks the target out, or lands a free critical that the target must survive (p358).
 	const coup = action === "coupDeGrace" ? (COUP_DE_GRACE.modes.includes(form.coupMode) ? form.coupMode : "critical") : null;
@@ -655,6 +697,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const confused = target?.actor.type === "vehicle" && confusedByCountermeasures(guidance, target.actor.system.countermeasures, roundKey())
 		? COUNTERMEASURES_ERROR : 0;
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
+	// What a final attack takes, such as a critical Trip's −4 (p363).
+	if (action === "finalAttack" && Number(preset?.penalty)) attackRules.modifiers.push({ label: "feat", name: preset.penaltyName ?? "", value: Math.trunc(Number(preset.penalty)) });
+	// A bonus with the next attack on this target: a critical Feint's, or a beaten Taunt's or Threaten's (p359, p363).
+	const nextBonus = target && purpose === "attack" ? nextAttackModifiers(actor, target.actor) : [];
+	attackRules.modifiers.push(...nextBonus);
+	// A teammate's Autofire Mastery hit on this target this round (p182).
+	if (target && purpose === "attack" && ranged) attackRules.modifiers.push(...teamMarkModifiers(actor, target.actor));
 	// A Disarm's bonuses for two hands and a bigger weapon (p358).
 	for (const modifier of opposed?.modifiers ?? []) attackRules.modifiers.push({ label: "feat", name: modifier.name, value: modifier.value });
 	// Setting a charge without a demolitions kit (p314).
@@ -700,7 +749,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				// A Shoddy Item event's, sabotage's and a fault's error range (p130, p405).
 				+ (weapon?.system.addedError ?? 0)
 				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
-				+ (chase?.edge?.error ?? 0),
+				+ (chase?.edge?.error ?? 0)
+				// A Black Cat's curse (p191).
+				+ conditionCosts(actor.system.conditionEffects).error,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
 			finalPenalty: finalFrom && !effects.noFinalPenalty ? FINAL_ATTACK[finalFrom].penalty : 0,
 			// Adjusted fire's morale with an indirect attack at the same target (p302).
@@ -710,6 +761,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	// Flamethrower Basics and Rock and Roll! use fewer shots, rounded up (p183–184).
 	if (effects.shotScale && effects.shotScale !== 1) assembled.shots = Math.ceil(assembled.shots * effects.shotScale - 1e-9);
+	// Trick Shot's Strafe with a hurled weapon uses 1 shot however many squares it crosses (p185).
+	if (action === "strafe" && effects.strafeShots) assembled.shots = effects.strafeShots;
 	// A lock-on check uses no shots (p302), nor does resisting a Disarm.
 	if (lockCheck || opposed?.action === "disarmResist") assembled.shots = 0;
 	// Darts and shuriken make 2 or 3 Standard Attacks in one half action, a shot each (p306–307).
@@ -813,6 +866,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	};
 	if (Object.keys(spent).length) await weapon.update(spent);
 	const catchPhrase = catchPhraseOffer(actor);
+	// Gun-Fu: the target's last hit on the attacker, which this attack may deal back with an unarmed strike or a handgun (p86).
+	const vengeance = target && purpose === "attack" && action !== "strafe" ? await takeVengeance(actor, target.actor, finalContext.weapon) : 0;
 	const card = {
 		actor: actor.uuid,
 		attribute: basics.attribute,
@@ -821,14 +876,20 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		cap: observer.cap,
 		threat: critical.threat,
 		error: assembled.error,
-		errorCost: assembled.errorCost,
+		// Clean and Polished makes an error with a Possession cost 1 more die (p199).
+		errorCost: Math.max(0, assembled.errorCost + (effects.missCost ?? 0)),
+		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).
+		...(effects.strayCost > 0 ? { strayCost: effects.strayCost } : {}),
+		// All or Nothing's error may turn even a hit into a critical miss (p191).
+		...(effects.anyAttackError ? { anyError: true } : {}),
 		take: 0,
 		// A Disarm is an opposed attack check, so it has no DC (p358).
 		dc: defense == null ? null : defense + cover,
 		...(opposed ? { contest: opposed.contest } : {}),
 		mode: "active",
 		boostable: true,
-		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0)),
+		// Tough Luck makes a Black Cat's target pay 1 more die a threat (p193).
+		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost),
 		// A miss leaves the attacker flat-footed (All-Out Attack, Bullseye, a Driving Punch…).
 		...(effects.missFlatFooted ? { missFlatFooted: true } : {}),
 		// A hit's Initiative Count gain (Gunplay, p85; module/rules/check-card.js cardFluid).
@@ -873,6 +934,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// The weapon as feats read it, for reactions offered on the card (module/actions/feat-rules.js).
 			featWeapon: finalContext.weapon,
 			// The dodge bonus a hit gives the attacker for 1 full round (Back Flip, Sway; module/actions/stance-moves.js).
+			// M65: Autofire Mastery's mark for teammates, a Backhand's Intimidate bonus, and Gun-Fu's vengeance (p68, p86, p182).
+			...(ranged && effects.teamMark > 0 ? { teamMark: Math.trunc(effects.teamMark) } : {}),
+			...(effects.backhand ? { backhand: true } : {}),
+			// A non-final unarmed attack by a character whose reaction answers a second unarmed hit (Brawling Supremacy, p187).
+			...(kind === "unarmed" && action !== "finalAttack" && rules.some((rule) => rule.kind === "reaction" && rule.trigger === "secondHit") ? { countHits: true } : {}),
+			...(vengeance > 0 ? { vengeance } : {}),
 			...(effects.hitDodge?.value > 0 ? { hitDodge: { value: Math.trunc(effects.hitDodge.value), against: effects.hitDodge.against === "target" ? "target" : "all" } } : {}),
 			// What missing an adjacent target with Dueling Mastery costs the attacker's count (p180;
 			// module/actions/stance-moves.js).
@@ -943,15 +1010,20 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// The action's time against the round (Table 5.15; a final attack is free, p331), that the character attacked,
 	// which makes bleeding hurt more (p342), and an untrained weapon's once-a-round cost.
 	// Resisting a Disarm takes no action; setting a charge takes a minute, a round at a time in a fight (p314).
+	// The attack used the next-attack bonuses it took (p359, p363), which the same update of the combatant records.
+	const nextSpent = message && nextBonus.length ? nextAttacksSpent(actor, target.actor) : null;
 	if (!opposed?.free) {
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
 		const time = featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
 		await recordAttack(actor, charge ? "round" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
-			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196).
-			action: charge ? null : action
+			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196), some
+			// only with a weapon (Gunnery's vehicle weapons, p53).
+			action: charge ? null : action,
+			weapon: weaponContext,
+			also: nextSpent
 		});
-	}
+	} else if (nextSpent) await combatantOf(actor).update(nextSpent, { turnEvents: false });
 	// An attack of the wrong kind ends a stance (p178, p185).
 	if (message && purpose !== "charge") {
 		const { stanceAfterAttack } = await import("../stance-moves.js");

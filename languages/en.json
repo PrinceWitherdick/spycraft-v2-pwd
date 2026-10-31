@@ -647,6 +647,11 @@
       "gradeLineOrigin": "Now a {grade}. A Talent's or Specialty's contact also rises at Career Levels 6, 12 and 18.",
       "gainedFrom": "Gained from",
       "gainedFromHint": "Only contacts from Networking (and Level 1's) count against its 1 per 4 ranks; improvements always do.",
+      "theme": "Theme from a Contacts feat",
+      "themeNone": "None",
+      "themeOption": "{feat}: {theme}",
+      "themeLost": "{feat} (no longer held)",
+      "themeHint": "With the GC's approval, a Networking contact with the theme of a Contacts feat you hold enters play as a {grade}.",
       "sources": {
         "networking": "Networking (or Level 1)",
         "origin": "Talent or Specialty",
@@ -920,6 +925,8 @@
       "grade": "Grade",
       "featsTaken": "Feats",
       "classFeats": "The class gives {count} bonus feat(s).",
+      "bonusFeats": "{name}: {count} bonus feat(s) from the {trees} tree, {taken} taken.",
+      "featBonus": "a {name} bonus feat",
       "originFeatTree": "Specialty: any {tree} feat",
       "originFeatNamed": "Specialty: {name} (prerequisites waived)",
       "noFeats": "No feats yet.",
@@ -1084,6 +1091,7 @@
       "levelsBetweenMissions": "Only {count} Career Level(s) may be gained between missions.",
       "cakewalkOver": "Cakewalk allows at most {max} checks this mission (the Int modifier).",
       "featOutsideTree": "{count} feat(s) fill a feat choice limited to another tree.",
+      "bonusFeatTrees": "{count} feat(s) past the free choices don't come from a tree the class bonus feats allow ({classes}). Each class's Bonus Feat says its trees.",
       "picksLost": "Shoe string budget takes the mission's gear picks below Caliber I, so they're lost.",
       "featsOver": "{taken} feats are taken, but the agent has {allowed} feat choices.",
       "interestsOver": "More Interests are taken than the {allowed} allowed.",
@@ -1655,7 +1663,8 @@
       "boostDc": "GC: boost the DC (d{die})",
       "boostDefense": "GC: raise Defense (d{die})",
       "dcBoosted": "The GC's dice raised the DC: {boosts}.",
-      "defenseBoosted": "The GC's dice raised the target's Defense against this attack: {boosts}."
+      "defenseBoosted": "The GC's dice raised the target's Defense against this attack: {boosts}.",
+      "underminedNoDice": "{name} is undermined and can't spend action dice."
     },
     "lentFeats": {
       "hint": "Tick up to {max} feats. Each goes to {names} as a temporary feat until the session ends.",
@@ -1867,6 +1876,7 @@
         "explodeWide": "action dice explode on their two highest faces",
         "refundOnOne": "a lone boosting die back on a natural 1",
         "prereqBoost": "prerequisites read higher",
+        "featCovers": "a Basic Skill feat covers another skill",
         "doubleBoost": "boosting dice roll twice",
         "sneakPerDie": "+{value} per sneak attack die",
         "naturalFloor": "natural rolls below {value} count as {value}",
@@ -1947,6 +1957,23 @@
         "healingRate": "you heal ×{value} as fast",
         "jumpBonus": "jumps carry {value}% farther",
         "jumpUnbounded": "your height doesn't limit your jumps",
+        "runningJumpBonus": "running jumps carry {value}% farther (rounded up)",
+        "climbUnhindered": "attackers gain no bonus while you climb",
+        "climbSteady": "damage doesn't call for another Climb check",
+        "climbUp": "you climb up at {value} × your Speed",
+        "climbDown": "you climb down at {value} × your Speed",
+        "catchFallUpTo": "you may catch yourself falling along a surface up to DC {value}",
+        "fallShorter": "falls count {value} ft. shorter",
+        "tumbleFull": "a Tumble goes your full Speed",
+        "passOpponents": "opponents don't stop your movement",
+        "totalDefenseMove": "a Standard Move with Total Defense reaches {value} × your Speed",
+        "terrainCovers": "Terrain feat terrain: {value}",
+        "terrainSpeed": "Speed +{value} ft. in a Terrain feat's terrain",
+        "overlandTerrains": "overland travel counts your Speed 10 ft. higher in: {value}",
+        "overlandEase": "your team travels overland as if the terrain were a grade less rugged",
+        "terrainInsight": "each Terrain feat's insight bonus +{value}",
+        "breathRounds": "hold your breath {value} rounds longer",
+        "checkDc": "DC {value}",
         "bonusSkillPoints": "{value} skill points that buy 1 rank each in any skill",
         "allClassSkills": "every skill is a class skill for this class from Level {value}",
         "maxFirst": "each level raises {value} to its maximum before other skills",
@@ -2036,6 +2063,8 @@
         "combatStartDice": "{value} bonus action dice as a fight starts",
         "threatenStress": "A won Threaten deals {value} more stress",
         "impressFor": "May use Impress (Cha) for {value}",
+        "threatenLossCut": "An opponent who beats your Threaten gains {value} less",
+        "threatenLostAttack": "A failed Threaten gives 1 final attack on its target",
         "safeDisarm": "A lost Disarm costs you nothing",
         "moveAway": "Standard Moves away from adjacent opponents",
         "activeMode": "Made as active checks",
@@ -2065,7 +2094,41 @@
         "attackInitiative": "each attack adds {value} to your Initiative Count as the round ends",
         "hitDodge": "a hit gives you a dodge bonus for 1 full round",
         "missedInitiative": "an adjacent opponent who misses you changes their Initiative Count by {value}",
-        "meleeInUnarmedStance": "melee weapon attacks keep an unarmed stance"
+        "meleeInUnarmedStance": "melee weapon attacks keep an unarmed stance",
+        "armedIntimidate": "you count as armed for Intimidate checks",
+        "dropIntimidate": "+1 with Intimidate for each opponent you drop this combat, up to +{value}",
+        "overrunAttacks": "while you overrun, your team's drops give up to {value} final attacks",
+        "vengeance": "your next unarmed or handgun hit on an opponent who hit you may deal the same damage",
+        "teamMark": "your ranged hit gives teammates +{value} with ranged attacks on the target for 1 full round",
+        "backhand": "the unarmed attack deals subdual, for +4 morale with Intimidate on the target for 1 minute",
+        "cheapShotDouble": "your Cheap Shot's penalties double",
+        "cheapShotCrippling": "your Cheap Shot adds −1 (or −5 ft. Speed) against a vulnerable target",
+        "cheapShotRepeat": "your Cheap Shot may land on someone who suffered one this scene, with another penalty",
+        "tauntUndermine": "a won Taunt bars the target's action dice and costs them your Cha modifier with Initiative and skills",
+        "alwaysReady": "the weapon counts as readied wherever you carry it",
+        "layDownFire": "the weapon may lay down Cover Fire and Suppressive Fire",
+        "strafeMode": "the weapon may Strafe",
+        "strafeShots": "a Strafe uses {value} shot in all",
+        "ignoreImprecise": "the weapon ignores the imprecise quality",
+        "aimBraces": "each Aim may Brace too, as a free action",
+        "missCost": "+{value} action dice to activate an attack's error",
+        "strayCost": "+{value} action dice for a critical miss that hits someone else",
+        "anyError": "an error may be activated even on a success",
+        "anyAttackError": "an attack's error may be activated even on a hit",
+        "boostCap": "each boost raises the result cap by {value}, to 60",
+        "take10Error": "May take 10 with an error range up to {value}",
+        "requestTake10": "may take 10 on Request checks",
+        "knowledgeActive": "Knowledge checks are active",
+        "knowledgeTake": "may take 10 or 20 on Knowledge checks",
+        "saveTake10": "may take 10 on the save",
+        "saveNatural20": "an automatic natural 20 on the save",
+        "reroll": "a re-roll from the check's card",
+        "curseThreatCost": "your Black Cat's targets pay +{value} action dice a threat",
+        "doubleDodge": "the target's dodge bonus counts twice",
+        "sharedSquareDr": "DR {value}/— against an opponent in your square",
+        "adjacentDr": "DR {value}/— against adjacent opponents",
+        "levelFlankGuard": "characters of a lower career level can't flank you",
+        "cleaveStep": "may move 5 ft. before each cleave attack"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -3259,7 +3322,9 @@
       "buyCategory": "Your ability buys a success only with the categories it names.",
       "boughtLine": "{names}: {dice} action die/dice bought the success.",
       "featBonus": "{names}: {bonus}.",
-      "diceRolled": "{names}: the dice spent added {total}."
+      "diceRolled": "{names}: the dice spent added {total}.",
+      "take10": "Take 10",
+      "took10": "{names}: taken as 10."
     },
     "gearCheck": {
       "title": "Gear Check",
@@ -3797,6 +3862,8 @@
       "aimed": "{name} takes aim at {target}.",
       "aimingAt": "Aiming at {name}.",
       "aimNoTarget": "Target someone to aim at first.",
+      "aimBraceAsk": "Marksmanship Basics: should {name} also Brace, as a free action? It ends when they move.",
+      "aimBraced": "{name} braces as they aim (Marksmanship Basics).",
       "brace": "Brace",
       "braceHint": "A half action: +1 to your count, +2 Str against recoil and +1 with Standard Attacks and Autofire until you move, but −4 with Reflex saves.",
       "anticipate": "Anticipate",
@@ -3867,7 +3934,8 @@
         "tooFar": "{name} can't move that far this round: a Run reaches 4 × Speed, or 3 × in full armor.",
         "mustStop": "{name} must stop on reaching a square beside an opponent who can act.",
         "adjacent": "{name} is beside an opponent who can act: only the bonus 5-ft. step or a Withdraw.",
-        "stance": "{name}'s stance doesn't let them move that far this round."
+        "stance": "{name}'s stance doesn't let them move that far this round.",
+        "stanceRun": "{name}'s stance doesn't let them Run."
       },
       "roundShocked": "Knocked out for {minutes} minutes by electricity.",
       "unrolledTitle": "Initiative not rolled",
@@ -4042,7 +4110,10 @@
       "balancing": "Off-balance",
       "climbing": "Climbing",
       "swimming": "Swimming",
-      "readyStanceHit": "Ready Stance Hit"
+      "readyStanceHit": "Ready Stance Hit",
+      "atemi": "Atemi",
+      "undermined": "Undermined",
+      "blackCat": "Black Cat"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -4082,7 +4153,8 @@
       "gone": "{name} no longer suffers a Cheap Shot.",
       "notYet": "{name} has tried this save in the last minute. It may be tried once a minute.",
       "still": "{name} still suffers the Cheap Shot.",
-      "shaken": "{name} shakes off the Cheap Shot."
+      "shaken": "{name} shakes off the Cheap Shot.",
+      "sameWeakness": "{name} already suffers a Cheap Shot at that weakness this scene; pick another."
     },
     "cover": {
       "none": "None",
@@ -4948,7 +5020,9 @@
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
-      "resistsNone": "Nothing in particular"
+      "resistsNone": "Nothing in particular",
+      "take10": "Take 10",
+      "take10Hint": "Your abilities let you take 10 with this save."
     },
     "settings": {
       "agentSheet": {
@@ -7744,7 +7818,25 @@
         "tauntPlusTwo": "{target} gains +2 with their next attack on {actor} this combat.",
         "tripFinalAttack": "{actor} gains 1 final attack on {target}, at −4.",
         "tripBack": "{target} may take a free Trip action against {actor}."
-      }
+      },
+      "trick": "Make it with a trick",
+      "noTrick": "No trick",
+      "withTrick": "{maneuver} ({trick})",
+      "trickOnce": "{trick} works once per opponent a combat, and {name} has already had it.",
+      "trickUsed": "{actor} uses {trick} on {target}.",
+      "trickDefense": "{actor} has +{value} Defense against {target}'s attacks for 1 full round.",
+      "nextAttack": "Next attack",
+      "nextAttackFrom": "{maneuver}: next attack",
+      "noNextAttack": "{target} gains no bonus with their next attack on {actor} ({rule}).",
+      "nextAttackCut": "{target} gains +{value} with their next attack on {actor} this combat ({rule}).",
+      "pushed": "{target} is pushed back {squares} of {of} squares, and ends sprawled.",
+      "pushByHand": "{target} is pushed back {squares} squares; move the token by hand. Whatever's in the way is the GC's (p356).",
+      "pushBlocked": "Something stops {target} short, and they take {actor}'s unarmed damage ({amount}). An object in the way makes a Damage save against {actor}'s Athletics result, a character an Athletics (Str) check; if it fails, the push goes on through it, which the GC carries out.",
+      "steppedBack": "{actor} moves back 1 square.",
+      "noRoomBack": "{actor} has no room to move back.",
+      "threatenAttack": "{actor} may take 1 final attack on {target} ({rule}).",
+      "finalAttackButton": "{name}: final attack{penalty}",
+      "tripBackButton": "{name}: Trip back"
     },
     "mapReading": {
       "occupied": "{name} can't end a move in {other}'s square.",
@@ -8031,6 +8123,9 @@
       },
       "free": "no",
       "overland": "Overland travel at the boosted Speed: {mph} mph, {perDay} miles a day on good ground.",
+      "overlandFeats": "In the terrain of a Terrain feat, counting the Speed 10 ft. higher: {rates}.",
+      "overlandEased": "With Overland Shortcut, the team travels each terrain as a grade less rugged: {rates}.",
+      "overlandTerrain": "{terrain} {mph} mph, {perDay} miles a day",
       "strained": "{name} strains themselves for no benefit.",
       "costs": "{name}'s {boost} costs {amount} subdual.",
       "ends": "{name}'s {boost} wears off.",
@@ -8092,7 +8187,12 @@
       "damage": "{name} takes {total} falling damage.",
       "damageCut": "{name} takes {total} falling damage ({reduced} cut by the Falling check).",
       "stress": "The long fall also deals {amount} stress.",
-      "sprawled": "{name} lands sprawled."
+      "sprawled": "{name} lands sprawled.",
+      "shorter": "{name} counts the fall as {feet} ft. (Equilibrium Basics)."
+    },
+    "climb": {
+      "line": "Climbing up, down or across: up to {up} ft.",
+      "lineSpider": "Climbing: up to {up} ft. up, {down} ft. down or {across} ft. across."
     },
     "concentration": {
       "interrupted": "{name}'s concentration is interrupted. A Resolve/Concentration check (DC {dc}) keeps the work going.",
@@ -8220,7 +8320,8 @@
         "title": "Coerce {name}",
         "hint": "Table 2.31 (p135), without the time or the number of targets. Win or lose, the target's disposition worsens a grade until the scene ends.",
         "size": "Size categories larger",
-        "weapon": "This demand needs a weapon."
+        "weapon": "This demand needs a weapon.",
+        "unarmed": "This demand needs a weapon, and {name} holds none ready."
       },
       "request": {
         "action": "Requested action",
@@ -10921,6 +11022,14 @@
           },
           "size": {
             "label": "Largest quarry's Size"
+          },
+          "pace": {
+            "label": "Your pace while following",
+            "rows": {
+              "half": "Up to ½ your Speed",
+              "full": "Up to your full Speed",
+              "faster": "Faster than your Speed"
+            }
           }
         },
         "notes": {
@@ -12185,7 +12294,15 @@
         "task": "The task goes astray (p101)."
       },
       "noRetry": "A question can't be asked again, and can't become a team or cooperative check (p101).",
-      "retry": "It may be tried again only with the GC's leave, once every {minutes} minutes (p101)."
+      "retry": "It may be tried again only with the GC's leave, once every {minutes} minutes (p101).",
+      "take": {
+        "10": "Take 10 (1 round)",
+        "20": "Take 20 (1 minute)"
+      },
+      "takeTime": {
+        "10": "Took 10 in 1 round.",
+        "20": "Took 20 in 1 minute."
+      }
     },
     "included": {
       "perTeam": "{item} comes one per team member: {count} in all.",
@@ -12290,6 +12407,59 @@
       "turned": "{name} turns {attacker}'s attack back on them ({rule}).",
       "pickOpponent": "{name}: target the opponent first.",
       "notInCombat": "{name} lasts 1 full round, so it only counts in a started combat."
+    },
+    "styleMoves": {
+      "pickSquare": "{rule}: click the square for {name} to move to first, up to {feet} ft. Right-click or Escape attacks from where {name} stands.",
+      "pickTarget": "{rule}: target the opponent first.",
+      "noMeleeWeapon": "{name} has no melee weapon ready for {trick}.",
+      "moveByHand": "{rule}: move {name} first by hand, then attack.",
+      "cleaveStep": "Cleave Supremacy's 5-ft. move",
+      "leadIn": {
+        "tooFar": "{rule}: {name} may move only {feet} ft. first.",
+        "taken": "{rule}: that square is taken.",
+        "walled": "{rule}: a wall is in the way.",
+        "mustStop": "{rule}: {name} would have to stop beside an opponent on the way.",
+        "toward": "{rule}: at least {toward} ft. of the move must be toward the target."
+      },
+      "approached": "{mover} comes near {name}: {rule}.",
+      "approachButton": "Final attack",
+      "usedUp": "{rule} has been used this round.",
+      "coupNeedsSprawled": "A Coup de Grace needs a helpless target, or with Curb Stomp a sprawled one.",
+      "stanceBarsCheck": "{name} can't make {check} in {stance}."
+    },
+    "hitTriggers": {
+      "stoneCold": "Stone Cold (drops this combat)",
+      "backhand": "Backhand",
+      "dropped": "{attacker} drops {target}.",
+      "stoneColdNow": "Stone Cold: {name} now has +{value} with Intimidate checks until the combat ends.",
+      "freeThreaten": "{rule}: {name} may Threaten as a free action (tick it in the dialog).",
+      "overrunOffered": "{scout} is overrunning: {name} may make a final attack with the same weapon on another opponent ({left} left).",
+      "overrunButton": "Overrun: final attack",
+      "overrunAnother": "Target another opponent for the Overrun final attack.",
+      "teamMark": "Autofire Mastery (teammate's hit)",
+      "gainedDice": "{rule}: {name} gains {count} bonus action die, lost if unspent when the combat ends (no XP).",
+      "atemiTitle": "{attacker}'s {rule}",
+      "atemiPick": "Which attribute does {name} lose a point of?",
+      "atemiFloor": "{rule}: {name}'s {attribute} is already at half its score; it goes no lower.",
+      "atemiHit": "{rule}: {name} loses {amount} {attribute} until the scene ends.",
+      "undermined": "{rule}: {target} can't spend action dice and takes −{penalty} with Initiative and skill checks for {rounds} rounds.",
+      "vengeanceButton": "Gun-Fu: deal {amount} instead"
+    },
+    "blackCat": {
+      "noTargets": "Target the opponents to curse first.",
+      "tooMany": "{count} targeted, but the curse reaches only {most}, one a Chance feat.",
+      "cursed": "{name}'s Black Cat: {targets} take 2 more error range with every check until the scene ends.",
+      "cursedToughLuck": "{name}'s Black Cat: {targets} take 2 more error range with every check until the scene ends, and pay {threatCost} more action die to activate each threat (Tough Luck).",
+      "spared": "{targets} already bear another character's Black Cat, so {name}'s curse misses them."
+    },
+    "reroll": {
+      "none": "This check can't be re-rolled now.",
+      "title": "Re-roll the check",
+      "which": "Re-roll with",
+      "withDice": "{name} ({dice} action die)",
+      "button": "Re-roll: {name}",
+      "buttonAny": "Re-roll",
+      "done": "Re-rolled with {name}; the first roll was {natural}."
     }
   }
 }

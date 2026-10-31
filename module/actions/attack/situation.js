@@ -16,6 +16,7 @@ import { chaseRange } from "../conflict.js";
 import { distanceBetween } from "../scene.js";
 import { wallCover } from "../map-reading.js";
 import { flanksInCqb, sideCoverOf, sideNeverFlanked, sideOf } from "../team-rules.js";
+import { flankBarredByLevel } from "../../rules/style-moves.js";
 
 /** Where attacker and target stand (p329–330, p343–344): distance, melee, flanking, Reach and the target's situation. */
 
@@ -158,7 +159,8 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 	const side = target ? sideOf(target.token) : [];
 	// A target that can't be flanked: by its own ability (Uncanny Dodge II, p86) or its side's (Ten Against Ten
 	// Thousand, p84).
-	const unflankable = Boolean(target) && (neverFlanked(target.actor) || sideNeverFlanked(target.token, side, holders));
+	// Whirling Stance: characters of a lower career level than the target's can't flank them (p181).
+	const unflankable = Boolean(target) && (neverFlanked(target.actor) || sideNeverFlanked(target.token, side, holders) || levelGuarded(target.actor, actor));
 	return {
 		unflankable,
 		distance: chase ? chase.feet : distanceBetween(from, target?.token),
@@ -230,3 +232,18 @@ export function weaponSituation(situation, { qualityList, trained, kind, size = 
  * @returns {boolean}
  */
 export const neverFlanked = (actor) => Boolean(actor?.system?.featEffects?.neverFlanked);
+
+/**
+ * A character's career level; an NPC's is its Threat Level (p454), which its data model works out as careerLevel.
+ * @param {Actor|null} actor
+ * @returns {number}
+ */
+const careerLevelOf = (actor) => Number(actor?.system?.careerLevel) || 0;
+
+/**
+ * Whether a feat keeps an attacker of a lower career level from flanking the target (Whirling Stance, p181).
+ * @param {Actor} target
+ * @param {Actor} attacker
+ * @returns {boolean}
+ */
+export const levelGuarded = (target, attacker) => flankBarredByLevel(target?.system?.featEffects?.levelFlankGuard, careerLevelOf(target), careerLevelOf(attacker));

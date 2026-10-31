@@ -5,7 +5,9 @@ import { PERSONAL_SOURCES, possessionRoom } from "../../rules/gear.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
-import { checkPrerequisites } from "../../rules/prerequisites.js";
+import { activeCampaign } from "../../actions/campaign.js";
+import { featFitsChoice } from "../../rules/campaign-qualities.js";
+import { boostedFacts, prerequisitesWithBoost } from "../../rules/feat-picks.js";
 import { SUBPLOT_KINDS } from "../../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../../rules/wealth.js";
 import { featStatus, featTreeLabel } from "../../sheets/feat-labels.js";
@@ -149,10 +151,27 @@ export function featsContext(app) {
 	const owned = draftItems(app, "feat");
 	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
 	const filter = kit.featFilter;
+	const bonus = system.allowances.feats.bonus ?? [];
+	// A pick of Intense Study's still open reads its trees' prerequisites at a higher career level (p44).
+	const open = bonus.filter((slot) => slot.taken < slot.count);
+	// A slot's trees take a feat as the agent's derived checks do: a quality may open more trees (featFitsChoice).
+	const campaign = activeCampaign();
+	// Each tree's facts and open boost, worked out once for the whole catalog.
+	const trees = new Map();
+	const forTree = (tree) => {
+		if (!trees.has(tree)) {
+			trees.set(tree, {
+				facts: boostedFacts(facts, tree, system.prerequisiteBoosts),
+				boost: Math.max(0, ...open.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel))
+			});
+		}
+		return trees.get(tree);
+	};
 	const catalog = kit.catalog.feat.map((entry) => {
 		const tree = entry.system.tree ?? "";
 		const prerequisites = entry.system.prerequisites ?? "";
-		const check = checkPrerequisites(entry.requirements, facts);
+		const { facts: treeFacts, boost } = forTree(tree);
+		const check = prerequisitesWithBoost(entry.requirements, treeFacts, boost).result;
 		const taken = ownedNames.has(entry.name.toLowerCase());
 		return {
 			uuid: entry.uuid,
@@ -171,6 +190,11 @@ export function featsContext(app) {
 		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
 		featsOver: system.allowances.feats.taken > system.allowances.feats.allowed + system.allowances.feats.temporary,
 		classFeatsLine: system.allowances.feats.classes ? t("spycraft.builder.classFeats", { count: system.allowances.feats.classes }) : "",
+		// The class bonus feats limited to trees, and how many of the feats taken fit each (p38).
+		bonusLines: bonus.map((slot) => t("spycraft.builder.bonusFeats", {
+			name: slot.className || slot.name, count: slot.count, taken: slot.taken,
+			trees: new Intl.ListFormat(game.i18n.lang, { type: "disjunction" }).format(slot.trees.map(featTreeLabel))
+		})),
 		originFeats: system.origin.feats.map((text) => {
 			const tree = originFeatTree(text);
 			const entry = tree ? null : kit.catalog.featsByName.get(text.toLowerCase());
@@ -185,7 +209,8 @@ export function featsContext(app) {
 			id: feat._id,
 			name: feat.name,
 			treeLabel: featTreeLabel(feat.system.tree),
-			choiceLabel: feat.system.choiceTree ? t("spycraft.builder.featFor", { tree: featTreeLabel(feat.system.choiceTree) }) : "",
+			choiceLabel: feat.system.choiceTree ? t("spycraft.builder.featFor", { tree: featTreeLabel(feat.system.choiceTree) })
+				: system.featChecks[feat._id]?.bonus ? t("spycraft.builder.featBonus", { name: system.featChecks[feat._id].bonus }) : "",
 			...featStatus(system.featChecks[feat._id])
 		})),
 		filter,

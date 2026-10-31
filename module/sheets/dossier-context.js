@@ -5,7 +5,7 @@ import { personLabel } from "../actions/contacts.js";
 import { standingAmount } from "../actions/gear.js";
 import { CONTACT_GRADES, SKILLS } from "../config.js";
 import { money, signed, t } from "../i18n.js";
-import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, SPECIALIST_LEVELS, gradeIndex } from "../rules/contacts.js";
+import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, SPECIALIST_LEVELS, THEMED_GRADE, gradeIndex, laterThemes } from "../rules/contacts.js";
 import { INTEREST_STRESS_RATE, interestsLeft } from "../rules/interests.js";
 import { CROSSROADS_ORDER, CROSSROADS_TITLES, standingKey } from "../rules/mission.js";
 import { SUBPLOT_KINDS, crossroadsAllowed, nemesisTier, subplotDc, subplotProgress, surpriseDice } from "../rules/subplots.js";
@@ -111,7 +111,16 @@ export function contactContext(item) {
 	const system = item.system;
 	const limit = gradeIndex(system.grade) + 1;
 	const { tooMany, tooHigh } = system.peopleWarnings;
+	// A Networking contact may take a theme of a Contacts feat the agent holds, which starts it at associate (p203–207).
+	const themes = laterThemes(item.actor?.system?.rules ?? []);
+	const kept = system.themeFeat && !themes.some((entry) => entry.feat === system.themeFeat)
+		? [{ value: system.themeFeat, label: t("spycraft.contacts.themeLost", { feat: system.themeFeat }) }] : [];
 	return {
+		themed: system.gainedFrom === "networking" && (themes.length > 0 || Boolean(system.themeFeat)),
+		themeOptions: [{ value: "", label: t("spycraft.contacts.themeNone") }, ...themes.map((entry) => ({
+			value: entry.feat, label: t("spycraft.contacts.themeOption", { feat: entry.feat, theme: entry.theme })
+		})), ...kept],
+		themeHint: t("spycraft.contacts.themeHint", { grade: gradeLabel(THEMED_GRADE) }),
 		gradeOptions: CONTACT_GRADES.map((grade) => ({ value: grade, label: gradeLabel(grade) })),
 		gradeLine: t(system.gainedFrom === "origin" ? "spycraft.contacts.gradeLineOrigin" : "spycraft.contacts.gradeLine", { grade: gradeLabel(system.grade) }),
 		sourceOptions: CONTACT_SOURCES.map((source) => ({ value: source, label: t(`spycraft.contacts.sources.${source}`) })),

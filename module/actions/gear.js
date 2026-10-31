@@ -197,6 +197,7 @@ export async function requestCheck(actor) {
 	const sites = organization?.system.active.sites ?? [];
 	const form = await formDialog("request", {
 		featToggles,
+		take10: known.take10,
 		codeOptions: known.codeCut ? [
 			{ value: "", label: t("spycraft.request.codeNone") },
 			...Object.keys(REQUEST_POWERS).map((kind) => ({ value: kind, label: t(`spycraft.request.codeKinds.${kind}`, { cut: known.codeCut }) }))
@@ -290,9 +291,10 @@ export async function requestCheck(actor) {
 		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });
 	await spendRuleUses(actor, free ? [...after.applied, free] : after.applied);
 
-	// Priority Request's and Local Hero's bonuses (p68, p72, p209).
+	// Priority Request's and Local Hero's bonuses (p68, p72, p209). Office Gossip may take 10 in place of the d20 (p211).
 	const featBonus = features.bonus ? ` + ${features.bonus}` : "";
-	const roll = await new Roll(`1d20 + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}${featBonus}`).evaluate();
+	const took10 = known.take10 && Boolean(form.take10);
+	const roll = await new Roll(`${took10 ? "10" : "1d20"} + ${system.request}${site ? ` + ${SITE_REQUEST_BONUS}` : ""}${featBonus}`).evaluate();
 	const rolls = [roll];
 	let total = roll.total;
 	// Halls of Power: the dice the requester spent are rolled and added too (p78).
@@ -319,6 +321,7 @@ export async function requestCheck(actor) {
 	const lines = [granted];
 	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
 	const named = (key) => [...new Set(after.applied.filter((rule) => rule.key === key).map((rule) => rule.name))].join(", ");
+	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
 	if (rolls.length > 1) lines.push(t("spycraft.request.diceRolled", { names: named("requestDiceRolled"), total: rolls[1].total }));
 	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named("codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));

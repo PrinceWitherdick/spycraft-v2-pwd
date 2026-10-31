@@ -13,6 +13,15 @@
 		<p class="hint">{{localize "spycraft.knowledge.kindHint"}}</p>
 	</div>
 
+	{{#if takeOptions}}
+	<div class="form-group">
+		<label for="spycraft-knowledge-take">{{localize "spycraft.check.take"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-knowledge-take" name="take">{{selectOptions takeOptions selected="0" localize=true}}</select>
+		</div>
+	</div>
+	{{/if}}
+
 	<div class="form-group">
 		<label for="spycraft-knowledge-synergy">{{localize "spycraft.check.synergy"}}</label>
 		<div class="form-fields">

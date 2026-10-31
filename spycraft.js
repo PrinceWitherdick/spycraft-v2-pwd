@@ -26,6 +26,10 @@ import { registerGearFeats } from "./module/actions/gear-feats.js";
 import { registerGadgets } from "./module/actions/gadgets.js";
 import { registerCompanions } from "./module/actions/companions.js";
 import { registerStanceMoves } from "./module/actions/stance-moves.js";
+import { registerHitTriggers } from "./module/actions/hit-triggers.js";
+import { registerStyleMoves } from "./module/actions/style-moves.js";
+import { registerBlackCat } from "./module/actions/black-cat.js";
+import { registerRerolls } from "./module/actions/rerolls.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
 import { registerCheckTags } from "./module/actions/check-tags.js";
 import { registerBodyOutcomes } from "./module/actions/body-outcomes.js";
@@ -372,6 +376,11 @@ Hooks.once("init", () => {
 	registerGadgets();
 	registerCompanions();
 	registerStanceMoves();
+	// M65: what hits, threats and drops give.
+	registerHitTriggers();
+	registerStyleMoves();
+	registerBlackCat();
+	registerRerolls();
 	// M34: Chapter 2's DC tables, hiding, inventions and money.
 	registerDcTables();
 	registerDetection();

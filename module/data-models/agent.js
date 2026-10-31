@@ -1,10 +1,10 @@
-import { epochs, runningCombats } from "../actions/feat-rules.js";
+import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
+import { conditionAddsOf } from "../actions/conditions.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { lentInForce } from "../rules/lent-feats.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { armedWith } from "../rules/feat-rules.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
@@ -433,10 +433,14 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			cakewalkChecks: this.cakewalkChecks.size,
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
+			// The numbers some held statuses add to their own, from each effect's `adds` flag (a doubled Cheap Shot's, an
+			// Atemi's, Undermine's; M65, module/actions/conditions.js statusAdds).
+			conditionAdds: conditionAddsOf(this.parent),
 			// Feats' marks in force, such as a rage's (module/actions/feat-rules.js).
 			marks: marksInForce(this.marks, now),
-			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
-			armed: armedWith(ofType("weapon")),
+			// The weapons carried, which deriveAgent narrows to those held ready, for feats that ask what the character
+			// holds (module/rules/feat-rules.js armedWith).
+			weapons: ofType("weapon").map((item) => ({ id: item.id, name: item.name, system: item.system, improvised: isImprovised(item) })),
 			// The vehicle or mount the agent drives (module/actions/vehicle-feats.js).
 			driving: drivingOf(this.parent),
 			stance: this.stance,

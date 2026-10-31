@@ -11,13 +11,15 @@ import {
 	JUMP_DC,
 	RESTRAINTS,
 	bindingFrom,
+	climbFeet,
 	escapeTime,
 	exertionDue,
 	exertionEffect,
 	exertionPicks,
 	jumpDistance,
 	jumpMishap,
-	overlandRates
+	overlandRates,
+	overlandTravel
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -293,8 +295,10 @@ async function applyExertion(message, state, tier, { steps }) {
 			cost: boost.dice ? `${boost.dice}${boost.die}` : t("spycraft.exertion.free")
 		}));
 		if (kind === "forcedMarch") {
-			const rates = overlandRates((actor.system.speed ?? 30) + boost.amount);
+			const speed = (actor.system.speed ?? 30) + boost.amount;
+			const rates = overlandRates(speed);
 			lines.push(t("spycraft.exertion.overland", { mph: rates.base.mph, perDay: rates.base.perDay }));
+			lines.push(...overlandLines(actor, speed));
 		}
 	}
 	if (effect.harm) {
@@ -304,6 +308,23 @@ async function applyExertion(message, state, tier, { steps }) {
 		lines.push(t("spycraft.exertion.strained", { name: actor.name }));
 	}
 	await postResult(actor, t(`spycraft.exertion.kinds.${kind}`), lines, rolls);
+}
+
+/**
+ * Overland travel in the terrains the character's feats name (p75, p117, p208–209): the Terrain feats count the Speed
+ * 10 ft. higher in theirs, and Overland Shortcut reads each terrain a grade less rugged for the team.
+ * @param {Actor} actor
+ * @param {number} speed Feet, the boost included.
+ * @returns {string[]}
+ */
+function overlandLines(actor, speed) {
+	const effects = actor.system.featEffects ?? {};
+	const travel = overlandTravel(speed, { terrains: effects.overlandTerrains ?? [], ease: Boolean(effects.overlandEase) });
+	if (!travel.length) return [];
+	const rates = travel.map((entry) => t("spycraft.exertion.overlandTerrain", {
+		terrain: t(`spycraft.npc.terrains.${entry.terrain}`), mph: entry.mph, perDay: entry.perDay
+	})).join(" · ");
+	return [t(effects.overlandEase ? "spycraft.exertion.overlandEased" : "spycraft.exertion.overlandFeats", { rates })];
 }
 
 /**
@@ -334,11 +355,24 @@ async function jumpSituation(actor) {
 	return {
 		dc: JUMP_DC,
 		state: {
-			// Wuxia's farther jumps, unlimited by height (p80).
-			jump: { speed: actor.system.speed ?? 30, bonus: actor.system.featEffects?.jumpBonus ?? 0, unbounded: Boolean(actor.system.featEffects?.jumpUnbounded) },
+			// Wuxia's farther jumps, unlimited by height (p80), and Dash's farther running jumps (p194).
+			jump: {
+				speed: actor.system.speed ?? 30, bonus: actor.system.featEffects?.jumpBonus ?? 0, running: actor.system.featEffects?.runningJumpBonus ?? 0,
+				unbounded: Boolean(actor.system.featEffects?.jumpUnbounded)
+			},
 			apply: { kind: "jump", by: "owner", onFailure: true, patient: actorRef(actor) }
 		}
 	};
+}
+
+/**
+ * Climb (p115–116): the climber's Speed and their feats' climbing speeds, so the card says how far the check carries
+ * (Spider Mastery and Supremacy, p198). A check made to catch a fall carries no one anywhere.
+ */
+async function climbSituation(actor, { cardExtra }) {
+	if (cardExtra?.catchFall) return null;
+	const effects = actor.system.featEffects ?? {};
+	return { state: { climb: { speed: actor.system.speed ?? 30, up: effects.climbUp ?? 0, down: effects.climbDown ?? 0 } } };
 }
 
 /** After a critical failure, whether the jump was across a gap or over solid ground (p110). */
@@ -386,13 +420,17 @@ function bodyNotes(state, outcome) {
 		// A threat or critical success leaps farther (p110).
 		const tier = tierOf(state);
 		const distances = Object.keys(JUMPS).map((jump) => {
-			const { speed, bonus = 0, unbounded = false } = state.jump;
-			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, tier, bonus, unbounded });
+			const { speed, bonus = 0, running = 0, unbounded = false } = state.jump;
+			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, tier, bonus, running, unbounded });
 			return distance ? t(unbounded ? "spycraft.jump.distanceUnbounded" : "spycraft.jump.distance", {
 				jump: t(`spycraft.jump.kinds.${jump}`), feet: distance.feet, height: JUMPS[jump].maxHeight
 			}) : null;
 		}).filter(Boolean);
 		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
+	}
+	if (state.climb && outcome.success) {
+		const feet = climbFeet(tierOf(state), state.climb.speed, state.climb);
+		if (feet) return [t(feet.up === feet.down && feet.down === feet.across ? "spycraft.climb.line" : "spycraft.climb.lineSpider", feet)];
 	}
 	if (state.apply?.kind === "escape" && state.dc != null) {
 		const time = escapeTime(state.apply.restraint, tierOf(state) ?? "failure", outcome.result - state.dc);
@@ -419,6 +457,7 @@ export function registerBodyChecks() {
 	registerCheckSituation("athletics.escape", escapeSituation);
 	for (const kind of Object.keys(EXERTION)) registerCheckSituation(`athletics.${kind}`, exertionSituation(kind));
 	registerCheckSituation("acrobatics.jump", jumpSituation);
+	registerCheckSituation("athletics.climb", climbSituation);
 	registerResult("bind", { label: "spycraft.bind.apply", run: applyBind });
 	registerResult("escape", { label: "spycraft.escape.apply", run: applyEscape });
 	registerResult("exertion", { label: "spycraft.exertion.apply", ask: askExertion, run: applyExertion });

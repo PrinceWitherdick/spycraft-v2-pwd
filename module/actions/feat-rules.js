@@ -1,5 +1,5 @@
 import { signed, t } from "../i18n.js";
-import { EFFECTS, armedWith, hitSaves, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { EFFECTS, armedWith, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -18,11 +18,12 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 
 /** The packs whose entries carry rules, which owned copies take again when they change. */
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
-import { mapContext } from "./map-reading.js";
+import { mapContext, rulesReadMap } from "./map-reading.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
+import { isSecondHit } from "./hit-triggers.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -257,8 +258,24 @@ export function againstRules(target, { skill = "", check = "", attribute = "", t
  */
 export const firstRound = () => Boolean(game.combat?.started && game.combat.round <= 1);
 
-/** The conditions read from the map, which only the rules that use them pay for. */
-const MAP_CONDITIONS = Object.freeze(["terrain", "light", "odds"]);
+/**
+ * The weapons a character holds ready, for the `armed` condition (module/rules/feat-rules.js armedWith): drawn, never
+ * held in the hands, or always readied by a feat (Knife Basics, Steel Rain, p181, p184), each saying whether it's
+ * improvised (Table 5.12).
+ * @param {Actor} actor
+ * @param {object[]} [rules] The actor's rules (actorRules).
+ * @returns {object[]}
+ */
+export function armedOf(actor, rules = actor ? actorRules(actor) : []) {
+	return armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? [], { rules, improvised: isImprovised });
+}
+
+/**
+ * Whether a weapon item is marked improvised (Table 5.12).
+ * @param {Item} item
+ * @returns {boolean}
+ */
+export const isImprovised = (item) => Boolean(item.flags?.[SYSTEM_ID]?.improvised);
 
 /**
  * What every roll's rules may read about the roller and the moment.
@@ -274,11 +291,11 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		marks: activeMarks(actor),
 		feats: workingFeatNames(actor),
 		armor: actor?.system?.combat?.armorType || "none",
-		armed: armedWith(actor?.items?.filter((item) => item.type === "weapon") ?? []),
+		armed: armedOf(actor, rules),
 		// The vehicle or mount the character drives, or null (Death Ride, Lane Dancer, p194).
 		driving: drivingOf(actor),
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
-		...(rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {}))) ? mapContext(actor) : {}),
+		...(rulesReadMap(rules) ? mapContext(actor) : {}),
 		combat: Boolean(game.combat?.started),
 		dramatic: Boolean(getSetting(SETTINGS.dramaticScene))
 	};
@@ -446,6 +463,10 @@ export function ruleButtons(actor, rules) {
 		...rules.filter((rule) => rule.kind === "action").map((rule) => ({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
+		})),
+		// A trick that moves before its attack moves first, then opens the attack (Leap, Spear Charge, p181, p189; M69).
+		...rules.filter((rule) => rule.kind === "trick" && rule.moveFirst).map((rule) => ({
+			action: "featMove", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-running"
 		}))
 	];
 }
@@ -565,9 +586,8 @@ export async function useFeatAction(actor, ref) {
 	// A final attack the action gives (Fire-Team Supremacy, Mobile Offense, p176–177): the attack dialog opens for it
 	// before the action does anything else, and closing it gives back the use and what was paid.
 	if (rule.finalAttack) {
-		const { rollAttack } = await import("./attack.js");
 		const weapon = await finalWeapon(actor, rule);
-		const message = weapon === false ? null : await rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat" } });
+		const message = weapon === false ? null : await featFinalAttack(actor, { weapon });
 		if (!message) {
 			await refundRuleUses(actor, spent);
 			await refundPaid();
@@ -603,14 +623,28 @@ export async function useFeatAction(actor, ref) {
 }
 
 /**
+ * Open the attack dialog for a final attack a feat or ability gives (p331), with its target picked already: an action's,
+ * a reaction's, a maneuver's follow-up or a note's button.
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {string|null} [options.weapon] The weapon's id (finalWeapon); null leaves it to the dialog.
+ * @param {{penalty: number, penaltyName: string}|null} [options.penalty] A penalty on it (a critical Trip's −4, p363).
+ * @returns {Promise<ChatMessage|null>} The attack card, or null when the dialog was closed.
+ */
+export async function featFinalAttack(actor, { weapon = null, penalty = null } = {}) {
+	const { rollAttack } = await import("./attack.js");
+	return rollAttack(actor, { weapon, preset: { action: "finalAttack", finalFrom: "feat", ...penalty } });
+}
+
+/**
  * The weapon a final attack from an action is made with: a ready one that meets the rule's `armed` condition (a
  * handgun for Trigger-Happy, p85), asked when there's more than one, or unarmed when the rule allows it and none is ready.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {Promise<string|null|false>} The weapon's id, null unarmed, false when the player closed the choice.
  */
-async function finalWeapon(actor, rule) {
-	const ready = armedWith(actor.items.filter((item) => item.type === "weapon"))
+export async function finalWeapon(actor, rule) {
+	const ready = armedOf(actor)
 		.filter((weapon) => !rule.when?.armed || matchWhen({ armed: rule.when.armed }, { armed: [weapon] }) === true);
 	const choices = [...ready.map((weapon) => ({ value: weapon.id, label: weapon.name })),
 		...(rule.when?.armed ? [] : [{ value: "", label: t("spycraft.attack.unarmed") }])];
@@ -673,8 +707,12 @@ const HIT_PARTS = [
 	// A Cheap Shot's weakness (p357).
 	{
 		applies: (rule) => Boolean(rule.cheapShot),
-		run: async (target, entry) => (await import("./cheap-shot.js")).landCheapShot(target, entry.cheapShot, entry.attacker)
+		run: async (target, entry) => (await import("./cheap-shot.js")).landCheapShot(target, entry.cheapShot, entry.attacker, {
+			doubled: Boolean(entry.doubled), crippling: Boolean(entry.crippling), repeat: Boolean(entry.repeat)
+		})
 	},
+	// An Atemi's temporary point off Str, Dex or Wis until the scene ends (p190).
+	{ applies: (rule) => Boolean(rule.attributeHit), run: async (target, entry) => (await import("./hit-triggers.js")).attributeHit(target, entry) },
 	// Knock Out: more damage than a standard character's Constitution knocks them out for 1d4 minutes (p187).
 	{
 		applies: (rule) => Boolean(rule.knockOut), once: true,
@@ -707,10 +745,8 @@ export async function forceHitSaves(target, onHit, damage, attacker = "") {
 		const entries = onHit.filter(part.applies);
 		for (const entry of part.once ? entries.slice(0, 1) : entries) await part.run(target, entry, damage, attacker);
 	}
-	const { rollSave } = await import("./save.js");
-	for (const entry of hitSaves(onHit, damage)) {
-		await rollSave(target, entry.save, { dc: entry.dc, reason: entry.name, consequence: entry.consequence });
-	}
+	const { rollHitSaves } = await import("./save.js");
+	await rollHitSaves(target, onHit, damage);
 }
 
 /**
@@ -764,7 +800,10 @@ function reactionControls(message, state) {
 		const left = usesLeftFor(actor);
 		let context = null;
 		for (const rule of actorRules(actor).filter((entry) => entry.kind === "reaction" && (entry.side ?? "attacker") === side)) {
-			if (used.has(rule.ref) || !reactionTriggered(rule, outcome, state.dc)) continue;
+			if (used.has(rule.ref)) continue;
+			// Brawling Supremacy's second unarmed hit on the target this round is read from the attacker's combatant (p187).
+			const card = rule.trigger === "secondHit" ? { secondHit: isSecondHit(message) } : {};
+			if (!reactionTriggered(rule, outcome, state.dc, card)) continue;
 			if (rule.uses && left(rule) <= 0) continue;
 			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).
 			context ??= { ...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band };
@@ -800,8 +839,15 @@ async function react(message, actor, rule) {
 		const { reactWith } = await import("./stance-moves.js");
 		return reactWith(message, cardState(message), actor, rule, commit);
 	}
+	// Cleave Supremacy: a 5-ft. move before each cleave attack, within the round's Speed (p179; M69). A square it can't
+	// reach spends nothing.
+	if (rule.cleave && rule.attack !== false) {
+		const { cleaveStep } = await import("./style-moves.js");
+		if (!(await cleaveStep(actor))) return null;
+	}
 	await commit();
+	// Bonus action dice for its time, Strut's after a threat (p68).
+	if (rule.gainDice) return (await import("./hit-triggers.js")).gainReactionDice(actor, rule);
 	if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-	const { rollAttack } = await import("./attack.js");
-	return rollAttack(actor, { preset: { action: "finalAttack", finalFrom: "feat" } });
+	return featFinalAttack(actor);
 }

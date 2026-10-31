@@ -1,10 +1,10 @@
-import { epochs, runningCombats } from "../actions/feat-rules.js";
+import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
+import { conditionAddsOf } from "../actions/conditions.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { lentInForce } from "../rules/lent-feats.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { armedWith } from "../rules/feat-rules.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
@@ -318,7 +318,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				.map((entry) => ({ choice: entry.choice, definition: classAbilityDefinition(entry.choice) })),
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
 			featItems: items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
-				id: item.id, name: item.name, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
+				id: item.id, name: item.name, tree: item.system.tree, grants: item.system.grants, rules: item.system.rules, choice: item.system.choice, pick: item.system.pick
 			})),
 			// Gear in use brings its rules, as feats do (module/rules/gear-rules.js).
 			gearItems: items.filter((item) => GEAR_TYPES.includes(item.type)).map(gearEntryOf),
@@ -329,10 +329,15 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			wounds: this.wounds,
 			// Statuses are gathered from Active Effects before this runs (Actor#prepareEmbeddedDocuments).
 			conditions: [...(this.parent.statuses ?? [])],
+			// The numbers some held statuses add to their own, from each effect's `adds` flag (a doubled Cheap Shot's, an
+			// Atemi's, Undermine's; M65, module/actions/conditions.js statusAdds).
+			conditionAdds: conditionAddsOf(this.parent),
 			// Its feats' marks in force, such as a rage's (module/actions/feat-rules.js).
 			marks: marksInForce(this.marks, now),
-			// The weapons held ready, for feats that ask what the character holds (module/rules/feat-rules.js).
-			armed: armedWith(items.filter((item) => item.type === "weapon")),
+			// The weapons carried, which deriveNpc narrows to those held ready, for feats that ask what the character holds
+			// (module/rules/feat-rules.js armedWith).
+			weapons: items.filter((item) => item.type === "weapon")
+				.map((item) => ({ id: item.id, name: item.name, system: item.system, improvised: isImprovised(item) })),
 			// The vehicle or mount it drives (module/actions/vehicle-feats.js).
 			driving: drivingOf(this.parent),
 			stance: this.stance,

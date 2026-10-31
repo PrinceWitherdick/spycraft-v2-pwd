@@ -44,7 +44,7 @@
 	<div class="form-group" data-show-action="{{trickActions}}">
 		<label for="spycraft-attack-trick">{{localize "spycraft.attack.trick"}}</label>
 		<div class="form-fields">
-			<select id="spycraft-attack-trick" name="trick">{{selectOptions trickOptions selected="none" valueAttr="value" labelAttr="label"}}</select>
+			<select id="spycraft-attack-trick" name="trick">{{selectOptions trickOptions selected=trickSelected valueAttr="value" labelAttr="label"}}</select>
 		</div>
 		<p class="hint">{{localize "spycraft.attack.trickHint"}}</p>
 	</div>

@@ -77,6 +77,13 @@ export function combatantOf(actor) {
 }
 
 /**
+ * The round of a combatant's combat once it has started, or 0.
+ * @param {Combatant|null|undefined} combatant
+ * @returns {number}
+ */
+export const combatRound = (combatant) => (combatant?.combat?.started ? combatant.combat.round : 0);
+
+/**
  * Whether a character is in any combat that has started.
  * @param {Actor|null} actor
  * @returns {boolean}

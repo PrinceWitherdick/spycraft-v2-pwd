@@ -769,8 +769,8 @@ async function holdBreath(actor) {
 	const dc = breathSaveDc({
 		// Wave Runner counts Con higher by the Chase feats held (p195).
 		rounds: hazards.breath.rounds, con: (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0), previous: hazards.breath.saves,
-		// A diving animal's minutes of held breath (p449).
-		minutes: actor.system.senses?.breath ?? 0
+		// A diving animal's minutes of held breath (p449), and Aquatic Training's rounds more (p208).
+		minutes: actor.system.senses?.breath ?? 0, extra: actor.system.featEffects?.breathRounds ?? 0
 	});
 	const lines = [];
 	if (dc !== null) {

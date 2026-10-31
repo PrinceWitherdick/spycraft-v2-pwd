@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { PUSH_BLOCKED, dodgeAgainst, pushOutcome, shiftSquares, stanceInitiative, stanceKept, withDodge } from "../rules/stance-moves.js";
+import { PUSH_BLOCKED, dodgeAgainst, plainDefenseAgainst, pushOutcome, shiftSquares, stanceInitiative, stanceKept, withDodge } from "../rules/stance-moves.js";
 import { currentStance, epochs, leaveStance, registerActionPart } from "./feat-rules.js";
 import { combatantOf, setFluid } from "./initiative.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
@@ -29,38 +29,56 @@ const onSquares = (token) => token?.parent?.grid?.type === CONST.GRID_TYPES.SQUA
 /* -------------------------------------------- */
 
 /**
- * The dodge bonus a character's hits and feats give them against an attacker for 1 full round (p187, p189).
+ * What a character holds against an attacker for 1 full round: the dodge bonus their hits and feats give (p187, p189),
+ * and a feat's plain Defense bonus (Fake Out, p187).
+ * @param {Actor} target
+ * @param {Actor|null} attacker
+ * @returns {{dodge: number, plain: number}}
+ */
+export function roundDefenses(target, attacker) {
+	const dodges = combatantOf(target)?.system.dodges;
+	const opponent = attacker?.uuid ?? "";
+	return { dodge: dodgeAgainst(dodges, opponent), plain: plainDefenseAgainst(dodges, opponent) };
+}
+
+/**
+ * The dodge bonus a character holds against an attacker for 1 full round (roundDefenses).
  * @param {Actor} target
  * @param {Actor|null} attacker
  * @returns {number}
  */
-export const roundDodge = (target, attacker) => dodgeAgainst(combatantOf(target)?.system.dodges, attacker?.uuid ?? "");
+export const roundDodge = (target, attacker) => roundDefenses(target, attacker).dodge;
+
+/**
+ * The plain Defense bonus a character holds against an attacker for 1 full round (roundDefenses).
+ * @param {Actor} target
+ * @param {Actor|null} attacker
+ * @returns {number}
+ */
+export const roundDefense = (target, attacker) => roundDefenses(target, attacker).plain;
 
 /**
  * Put in, or take out with null, the dodge bonus one source gives a character until their count comes round. Only in a
  * started combat, by whoever may change the combatant.
  * @param {Actor} actor
  * @param {string} source
- * @param {{opponent?: string, dodge: number}|null} entry
+ * @param {{opponent?: string, dodge: number, plain?: boolean}|null} entry
  * @returns {Promise<boolean>} Whether the combatant holds it now.
  */
-async function setRoundDodge(actor, source, entry) {
+export async function setRoundDodge(actor, source, entry) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started || !combatant.isOwner) return false;
 	const before = combatant.system.dodges ?? [];
 	const next = withDodge(before, source, entry && entry.dodge > 0 ? entry : null);
-	if (JSON.stringify(next) !== JSON.stringify(before)) await combatant.update({ "system.dodges": next }, { turnEvents: false });
+	if (!foundry.utils.objectsEqual({ dodges: next }, { dodges: before })) await combatant.update({ "system.dodges": next }, { turnEvents: false });
 	return true;
 }
-
-/** The outcome each attack card was last kept in step with, by message id (syncStanceCard). */
-const SYNCED = new Map();
 
 /**
  * Keep what an attack card's outcome gives in step with it, on the active GM's client: a hit's dodge bonus for the
  * attacker (Back Flip, Sway; p187, p189), and the count an adjacent opponent's miss costs them against a character
  * with Dueling Mastery (p180; the card's `missedInitiative`). Each is filed under the card, so a boost that turns the
- * outcome around takes it back. A card updated with the same outcome changes nothing.
+ * outcome around takes it back. Called by watchCards (module/actions/combat-actions.js) when the card's outcome changes.
  * @param {ChatMessage} message
  * @param {object} state
  */
@@ -68,8 +86,6 @@ export async function syncStanceCard(message, state) {
 	const attack = state.attack;
 	if (!attack || attack.targets?.length || !(attack.hitDodge || attack.missedInitiative)) return;
 	const outcome = cardOutcome(state);
-	if (SYNCED.has(message.id) && SYNCED.get(message.id) === outcome.success) return;
-	SYNCED.set(message.id, outcome.success);
 	const attacker = fromUuidSync(state.actor ?? "");
 	if (attacker && attack.hitDodge) {
 		const hit = outcome.success === true;
@@ -117,9 +133,6 @@ async function runDodge(actor, rule, state) {
 /** Called during init. */
 export function registerStanceMoves() {
 	registerActionPart({ field: "dodge", prepare: prepareDodge, run: runDodge });
-	// Forget cards once they go, and every card once a combat ends: what they give lasts only in a started combat.
-	Hooks.on("deleteChatMessage", (message) => SYNCED.delete(message.id));
-	Hooks.on("deleteCombat", () => SYNCED.clear());
 }
 
 /* -------------------------------------------- */
@@ -153,6 +166,34 @@ export async function stanceAfterAttack(actor, kind) {
 /* -------------------------------------------- */
 
 /**
+ * Move a token straight away from another, a square at a time, up to so many feet: a push (p180, p356) or a step back.
+ * A taken or walled-off square stops it. Both tokens must stand on the same square grid.
+ * @param {TokenDocument} token
+ * @param {TokenDocument} from
+ * @param {number} feet
+ * @param {string} [reason="push"] What placeTokens records the move as.
+ * @returns {Promise<{moved: number, blocked: boolean, onGrid: boolean}>} Feet moved, and whether something stopped it short.
+ */
+export async function pushAway(token, from, feet, reason = "push") {
+	if (!onSquares(token) || from?.parent !== token.parent) return { moved: 0, blocked: false, onGrid: false };
+	const scene = token.parent;
+	let square = squareOf(token);
+	let moved = 0;
+	let blocked = false;
+	for (let step = 0; step < feet; step += scene.grid.distance) {
+		const outcome = pushOutcome(squareOf(from), square, blockedAround(scene, square, { except: [token] }));
+		if (outcome.blocked) {
+			blocked = true;
+			break;
+		}
+		square = outcome.square;
+		moved += scene.grid.distance;
+	}
+	if (moved) await placeTokens(scene, [{ token, square }], reason);
+	return { moved, blocked, onGrid: true };
+}
+
+/**
  * Push a hit's target away from the attacker (Driving Stance, Palm Strike, Hurricane Kick, This… is my Boom Stick!;
  * p180, p185, p187, p190): a square on at a time, straight away; a taken or walled-off square stops it, and the target
  * takes 1d4 subdual instead. Whoever applies the hit, who may move the target's token.
@@ -174,17 +215,8 @@ export async function pushFromHit(target, entry, attackerUuid = "") {
 		if (PUSHED.has(once)) return;
 		PUSHED.add(once);
 	}
-	const scene = token.parent;
-	let square = squareOf(token);
-	let moved = 0;
-	for (let feet = 0; feet < entry.push; feet += scene.grid.distance) {
-		const outcome = pushOutcome(squareOf(from), square, blockedAround(scene, square, { except: [token] }));
-		if (outcome.blocked) break;
-		square = outcome.square;
-		moved += scene.grid.distance;
-	}
+	const { moved } = await pushAway(token, from, entry.push);
 	if (moved) {
-		await placeTokens(scene, [{ token, square }], "push");
 		await postNote(target, t("spycraft.stanceMoves.pushed", { name, feet: moved, rule: entry.name }));
 		return;
 	}
@@ -290,10 +322,18 @@ async function freeManeuver(state, actor, rule, commit) {
 		warn("spycraft.stanceMoves.noTarget", { name: actor.name });
 		return false;
 	}
-	await commit();
+	// A Grapple is its own contest (p359), started without its action: Open Stance's after a miss (p191).
+	if (rule.maneuver === "grapple") {
+		const { startGrapple } = await import("./grapple.js");
+		const posted = await startGrapple(actor, { target: { actor: other, token }, weapon: null });
+		if (posted) await commit();
+		return Boolean(posted);
+	}
+	// The reaction is spent only once the maneuver is posted: its trick picker may be closed, or One Warning refused.
 	const { startManeuver } = await import("./maneuvers.js");
-	await startManeuver(actor, rule.maneuver, { free: true, against: { actor: other, token } });
-	return true;
+	const posted = await startManeuver(actor, rule.maneuver, { free: true, against: { actor: other, token } });
+	if (posted) await commit();
+	return Boolean(posted);
 }
 
 /**

@@ -119,7 +119,8 @@ function adjacentEnemies(actor) {
 async function applyTumble(message, state, tier) {
 	const actor = patientOf(state);
 	if (!actor) return;
-	const result = tumbleOutcome(tier, actor.system.speed ?? 30);
+	// Equilibrium Mastery tumbles at the full Speed (p196).
+	const result = tumbleOutcome(tier, actor.system.speed ?? 30, { full: Boolean(actor.system.featEffects?.tumbleFull) });
 	const lines = [];
 	if (result.feet !== null) lines.push(t("spycraft.tumble.through", { name: actor.name, feet: result.feet }));
 	else lines.push(t("spycraft.tumble.stopped", { name: actor.name }));

@@ -3,6 +3,7 @@ import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { contactsAdded, ruleContactCount, ruleContactData } from "../rules/contacts.js";
+import { boostedFacts } from "../rules/feat-picks.js";
 import { lendPlan, lendableFeats, lentInForce, temporaryFeatChoices } from "../rules/lent-feats.js";
 import { parsePrerequisites } from "../rules/prerequisites.js";
 import { PERIOD_HOOK } from "../settings.js";
@@ -209,7 +210,9 @@ async function prepareTemporaryFeat(actor, rule) {
 	const now = epochs();
 	const running = runningCombats();
 	const held = actor.items.filter((item) => item.type === "feat" && lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => item.name);
-	const choices = temporaryFeatChoices({ catalog, tree, facts: actor.system.prerequisiteFacts, held });
+	// The Mark feats' and Magic Touch's higher readings count for the tree (p82, p192).
+	const facts = boostedFacts(actor.system.prerequisiteFacts, tree, actor.system.prerequisiteBoosts);
+	const choices = temporaryFeatChoices({ catalog, tree, facts, held });
 	const treeName = t(`spycraft.featTrees.${tree}`);
 	if (!choices.length) return refuse("spycraft.lentFeats.temporary.none", { tree: treeName });
 	const picked = await chooseOption({
