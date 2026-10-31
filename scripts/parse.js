@@ -153,7 +153,7 @@ function main() {
 	const existing = (pack, name) => current[pack].get(fileName(name)) ?? null;
 
 	// Feats, foldered by tree.
-	const feats = parseFeats(pages("pages", 174, 211)).map((feat) => ({ ...feat, prerequisites: normalizePrerequisites(feat.prerequisites) }));
+	const feats = parseFeats(pages("pages", 174, 211)).map((feat) => ({ ...feat, prerequisites: normalizePrerequisites(feat.prerequisites, feat.name) }));
 	const treeFolders = FEAT_TREES.map((tree, index) => folderDocument("feats", TREE_NAMES[tree], (index + 1) * 100000));
 	const featDocs = [
 		...treeFolders,

@@ -68,15 +68,41 @@ function titleWords(text) {
 }
 
 /**
+ * Feats whose Benefit builds on a feat the character chose with the same
+ * option ("Choose 1 Advanced Skill Mastery feat you possess"), by name: the
+ * feat or tree their prerequisite names. A tree becomes "the chosen … feat",
+ * a feat "… (same)" (Master's Art p189, the Skill Mastery feats p201–202).
+ */
+export const SAME_CHOICE = Object.freeze({
+	"Advanced Skill Mastery": "Basic Skill",
+	"False Start": "Basic Skill",
+	"Grand Skill Mastery": "Advanced Skill Mastery",
+	"Perfect Skill Mastery": "Grand Skill Mastery",
+	"Mark of a Professional": "False Start",
+	"Practice Makes Perfect": "Mark of a Professional",
+	"Master's Art": "Martial Arts"
+});
+
+/** Straight quotes, so "Master’s Art" finds its entry. */
+const plainName = (name) => String(name ?? "").replace(/[‘’]/g, "'");
+
+/**
  * @param {string} text The book's prerequisites, e.g. "Str 13+, Base attack bonus +3 or higher."
+ * @param {string} [name] The feat's name, for those that build on the same choice (SAME_CHOICE).
  * @returns {string} e.g. "Str 13, BAB +3"
  */
-export function normalizePrerequisites(text) {
+export function normalizePrerequisites(text, name = "") {
+	const base = SAME_CHOICE[plainName(name)];
 	return String(text ?? "")
 		.replace(/\s+/g, " ")
 		.split(/,(?![^(]*\))/)
 		.map(normalizeTerm)
 		.filter(Boolean)
+		.map((term) => {
+			if (!base) return term;
+			if (TREE_NAMES.includes(base.toLowerCase()) && term === `1 ${base} feat`) return `the chosen ${base} feat`;
+			return term === base || term === `${base} (any)` ? `${base} (same)` : term;
+		})
 		.join(", ");
 }
 
