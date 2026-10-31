@@ -20,16 +20,12 @@
 				"contact": {
 					"grade": "associate",
 					"favored": true,
-					"theme": "Vehicular or tradesman theme, from Blue Collar Contacts."
+					"theme": "Vehicular or tradesman theme, from Blue Collar Contacts.",
+					"later": "vehicular or tradesman"
 				}
-			},
-			{
-				"id": "later",
-				"kind": "note",
-				"text": "With the GC's approval, later vehicular or tradesman contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

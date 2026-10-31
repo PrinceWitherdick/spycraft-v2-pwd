@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Opponents under your Black Cat pay 1 more action die to activate each threat."
+				"id": "curse",
+				"kind": "effect",
+				"key": "curseThreatCost",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

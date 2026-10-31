@@ -23,11 +23,12 @@
 			},
 			{
 				"id": "brace",
-				"kind": "note",
-				"text": "Aiming lets you Brace too, as a free action, and you can Brace with nothing to brace against."
+				"kind": "effect",
+				"key": "aimBraces",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -28,15 +28,35 @@
 					],
 					"ask": true
 				},
+				"text": "You're on your home turf",
+				"box": "turf"
+			},
+			{
+				"id": "threatCost",
+				"kind": "effect",
+				"key": "threatCostCut",
+				"value": 1,
+				"when": {
+					"skill": [
+						"investigation",
+						"notice",
+						"search",
+						"sneak",
+						"streetwise",
+						"survival"
+					],
+					"ask": true
+				},
+				"box": "turf",
 				"text": "You're on your home turf"
 			},
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "On your home turf, critical successes with those skills cost 1 die less, and cover up to ¾ is ¼ better."
+				"text": "On your home turf, cover up to ¾ is ¼ better."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

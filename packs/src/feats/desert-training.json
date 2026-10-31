@@ -52,7 +52,7 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "You need half the water; overland speed in desert or plains counts your Speed 10 ft. higher."
+				"text": "You need only half the usual water each day."
 			},
 			{
 				"id": "heat",
@@ -60,9 +60,42 @@
 				"roll": "derived",
 				"target": "heatResistance",
 				"value": 5
+			},
+			{
+				"id": "covers",
+				"kind": "effect",
+				"key": "terrainCovers",
+				"value": [
+					"desert",
+					"plains"
+				]
+			},
+			{
+				"id": "overland",
+				"kind": "effect",
+				"key": "overlandTerrains",
+				"value": [
+					"desert",
+					"plains"
+				]
+			},
+			{
+				"id": "navigate",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"terrain": [
+						"desert",
+						"plains"
+					],
+					"ask": true
+				},
+				"text": "Navigating or finding your way in desert or plains"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

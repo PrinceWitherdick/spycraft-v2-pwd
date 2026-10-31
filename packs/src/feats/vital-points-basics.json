@@ -22,7 +22,11 @@
 				"kind": "stance",
 				"key": "guardStance",
 				"text": "Guard Stance",
-				"attacks": "unarmed"
+				"attacks": "unarmed",
+				"noRun": true,
+				"bars": [
+					"acrobatics.tumble"
+				]
 			},
 			{
 				"id": "guardThreat",
@@ -40,14 +44,6 @@
 						]
 					}
 				}
-			},
-			{
-				"id": "guardNote",
-				"kind": "note",
-				"when": {
-					"stance": "guardStance"
-				},
-				"text": "Guard Stance: no Run actions or Acrobatics/Tumble checks."
 			},
 			{
 				"id": "atemi",
@@ -77,16 +73,24 @@
 				}
 			},
 			{
-				"id": "atemiNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "atemiHit",
+				"kind": "onHit",
+				"on": "threat",
 				"when": {
 					"trick": "atemi"
 				},
-				"text": "Atemi: on a threat or critical, the target also takes 1 temporary Str, Dex or Wis damage (your choice) until the scene ends, not below half the score."
+				"attributeHit": {
+					"choose": [
+						"str",
+						"dex",
+						"wis"
+					],
+					"amount": 1
+				},
+				"text": "Atemi: on a threat or critical, 1 temporary point off Str, Dex or Wis until the scene ends, not below half the score."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

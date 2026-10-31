@@ -19,17 +19,21 @@
 				"value": 10
 			},
 			{
-				"id": "stickyFingers",
-				"kind": "note",
-				"text": "Sticky Fingers (trick): your Total Defense also gives you DR 5/— against every adjacent opponent."
-			},
-			{
 				"id": "stickyFingersTrick",
 				"kind": "trick",
 				"key": "stickyFingers",
 				"text": "Sticky Fingers",
 				"group": "unarmed",
 				"actions": []
+			},
+			{
+				"id": "stickyFingersDr",
+				"kind": "effect",
+				"key": "adjacentDr",
+				"value": 5,
+				"when": {
+					"status": "totalDefense"
+				}
 			},
 			{
 				"id": "torpedo",
@@ -39,15 +43,17 @@
 				"group": "unarmed",
 				"actions": [
 					"bullRush"
-				]
-			},
-			{
-				"id": "torpedoNote",
-				"kind": "note",
-				"text": "Torpedo: Bull Rush as a full action with +2 on the Athletics (Str) check; success also deals twice your unarmed damage."
+				],
+				"modifier": 2,
+				"win": {
+					"damage": {
+						"from": "unarmed",
+						"times": 2
+					}
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

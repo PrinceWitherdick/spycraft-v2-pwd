@@ -42,12 +42,58 @@
 				"text": "Stashing a hurled weapon without a blast increment"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Hurled weapons without a blast increment are always readied and drawn as a free action, and may lay down Cover Fire and Suppressive Fire."
+				"id": "ready",
+				"kind": "effect",
+				"key": "alwaysReady",
+				"value": true,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
+			},
+			{
+				"id": "draw",
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"draw"
+					],
+					"time": "free"
+				},
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				},
+				"text": "Draw a hurled weapon as a free action"
+			},
+			{
+				"id": "fire",
+				"kind": "effect",
+				"key": "layDownFire",
+				"value": true,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

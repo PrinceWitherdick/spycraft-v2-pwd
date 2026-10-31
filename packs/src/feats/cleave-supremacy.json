@@ -25,11 +25,12 @@
 			},
 			{
 				"id": "step",
-				"kind": "note",
-				"text": "Before each cleave attack you may move 5 ft., within your Speed for the round."
+				"kind": "effect",
+				"key": "cleaveStep",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -352,12 +352,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Basic Combat or Chance feat."
+						"value": "@gained",
+						"trees": [
+							"basicCombat",
+							"chance"
+						]
 					}
 				]
 			},
@@ -467,7 +466,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -22,12 +22,19 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You always count as armed for Intimidate. Each opponent your attacks drop to 0 wounds or less gives +1 with Intimidate for the rest of the combat (up to +4)."
+				"id": "armed",
+				"kind": "effect",
+				"key": "armedIntimidate",
+				"value": true
+			},
+			{
+				"id": "drops",
+				"kind": "effect",
+				"key": "dropIntimidate",
+				"value": 4
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

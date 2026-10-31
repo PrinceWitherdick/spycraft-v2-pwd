@@ -40,12 +40,13 @@
 				"text": "A Crisis check in a chase, on foot"
 			},
 			{
-				"id": "jump",
-				"kind": "note",
-				"text": "Running jumps go 25% farther."
+				"id": "runningJump",
+				"kind": "effect",
+				"key": "runningJumpBonus",
+				"value": 25
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

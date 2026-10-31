@@ -344,12 +344,26 @@
 						"when": {
 							"ask": true
 						},
-						"text": "A check with your key skill: 2 less error range"
+						"text": "A check with your key skill: 2 less error range",
+						"box": "key"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once a scene, spend 1 action die to re-roll a key skill check, even an error."
+						"id": "reroll",
+						"kind": "effect",
+						"key": "reroll",
+						"value": {
+							"dice": 1,
+							"failedOnly": false
+						},
+						"when": {
+							"ask": true
+						},
+						"box": "key",
+						"uses": {
+							"per": "scene",
+							"max": 1
+						},
+						"text": "A check with your key skill: 2 less error range"
 					}
 				]
 			},
@@ -1007,7 +1021,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

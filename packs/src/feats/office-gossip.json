@@ -24,12 +24,13 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may take 10 on Request checks."
+				"id": "take10",
+				"kind": "effect",
+				"key": "requestTake10",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

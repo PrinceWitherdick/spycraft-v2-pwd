@@ -46,12 +46,18 @@
 				"group": "unarmed",
 				"actions": [
 					"trip"
-				]
-			},
-			{
-				"id": "hipTossNote",
-				"kind": "note",
-				"text": "Hip Toss: a successful Trip also deals your unarmed damage, and a Fortitude save (DC 10 + the damage) or fatigued for 1d4 rounds."
+				],
+				"win": {
+					"damage": {
+						"from": "unarmed"
+					},
+					"save": {
+						"key": "fortitude",
+						"dc": "10 + @damage",
+						"condition": "fatigued",
+						"rounds": "1d4"
+					}
+				}
 			},
 			{
 				"id": "fling",
@@ -77,7 +83,7 @@
 				"summary": "Fling (only as your first benefit in a grapple): throw them into an empty square up to 15 ft. away."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -25,7 +25,8 @@
 				"kind": "stance",
 				"key": "openStance",
 				"text": "Open Stance",
-				"attacks": "unarmed"
+				"attacks": "unarmed",
+				"noRun": true
 			},
 			{
 				"id": "openNote",
@@ -33,7 +34,41 @@
 				"when": {
 					"stance": "openStance"
 				},
-				"text": "Open Stance: once a round, when an opponent within your Reach misses you, pull them into your square and Grapple or Trip them as a free action. No Run actions."
+				"text": "Open Stance: the attacker who missed must have been within your Reach; the GC pulls them into your square."
+			},
+			{
+				"id": "openGrapple",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "miss",
+				"attack": false,
+				"maneuver": "grapple",
+				"when": {
+					"stance": "openStance"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1,
+					"pool": "openStance"
+				},
+				"text": "Open Stance: Grapple the attacker who missed you, as a free action"
+			},
+			{
+				"id": "openTrip",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "miss",
+				"attack": false,
+				"maneuver": "trip",
+				"when": {
+					"stance": "openStance"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1,
+					"pool": "openStance"
+				},
+				"text": "Open Stance: Trip the attacker who missed you, as a free action"
 			},
 			{
 				"id": "brush",
@@ -72,7 +107,7 @@
 				"text": "Brush: the target loses Initiative equal to the subdual damage"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

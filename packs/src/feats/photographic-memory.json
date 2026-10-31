@@ -26,12 +26,19 @@
 				"value": 1
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Knowledge checks may be active checks; take 10 in 1 round or 20 in 1 minute."
+				"id": "active",
+				"kind": "effect",
+				"key": "knowledgeActive",
+				"value": true
+			},
+			{
+				"id": "take",
+				"kind": "effect",
+				"key": "knowledgeTake",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

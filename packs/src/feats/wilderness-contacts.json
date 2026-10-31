@@ -20,16 +20,12 @@
 				"contact": {
 					"grade": "associate",
 					"favored": true,
-					"theme": "Wilderness theme, from Wilderness Contacts."
+					"theme": "Wilderness theme, from Wilderness Contacts.",
+					"later": "wilderness"
 				}
-			},
-			{
-				"id": "later",
-				"kind": "note",
-				"text": "With the GC's approval, later wilderness contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

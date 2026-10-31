@@ -12,17 +12,17 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"scope": "attack",
+				"id": "crippling",
+				"kind": "effect",
+				"key": "cheapShotCrippling",
+				"value": true,
 				"when": {
 					"trick": "cheapShot",
 					"targetVulnerable": true
-				},
-				"text": "A Cheap Shot that hits a vulnerable opponent adds another −1 to each affected check, or −5 ft. to Speed."
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -360,12 +360,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Gear or Advanced Skill feat."
+						"value": "@gained",
+						"trees": [
+							"gear",
+							"advancedSkill"
+						]
 					}
 				]
 			},
@@ -556,7 +555,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -20,16 +20,12 @@
 				"contact": {
 					"grade": "associate",
 					"favored": true,
-					"theme": "Business theme, from White Collar Contacts."
+					"theme": "Business theme, from White Collar Contacts.",
+					"later": "business"
 				}
-			},
-			{
-				"id": "later",
-				"kind": "note",
-				"text": "With the GC's approval, later business contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

@@ -20,16 +20,12 @@
 				"contact": {
 					"grade": "associate",
 					"favored": true,
-					"theme": "Entertainment or media theme, from Media Contacts."
+					"theme": "Entertainment or media theme, from Media Contacts.",
+					"later": "entertainment or media"
 				}
-			},
-			{
-				"id": "later",
-				"kind": "note",
-				"text": "With the GC's approval, later entertainment or media contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

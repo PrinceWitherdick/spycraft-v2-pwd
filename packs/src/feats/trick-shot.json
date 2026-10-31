@@ -45,11 +45,53 @@
 			},
 			{
 				"id": "strafe",
-				"kind": "note",
-				"text": "You may Strafe with a non-grenade hurled weapon: 1 shot in all, half damage (rounded up) per hit."
+				"kind": "effect",
+				"key": "strafeMode",
+				"value": true,
+				"when": {
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
+			},
+			{
+				"id": "strafeShots",
+				"kind": "effect",
+				"key": "strafeShots",
+				"value": 1,
+				"when": {
+					"action": "strafe",
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
+			},
+			{
+				"id": "strafeDamage",
+				"kind": "effect",
+				"key": "damageScale",
+				"value": 0.5,
+				"when": {
+					"action": "strafe",
+					"weapon": {
+						"kind": "hurled",
+						"sub": [
+							"TW",
+							"BW"
+						]
+					}
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

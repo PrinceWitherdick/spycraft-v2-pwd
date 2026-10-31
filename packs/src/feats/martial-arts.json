@@ -189,9 +189,10 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You always count as armed with a deadly weapon for Intimidate checks."
+				"id": "armed",
+				"kind": "effect",
+				"key": "armedIntimidate",
+				"value": true
 			}
 		],
 		"options": [
@@ -220,7 +221,7 @@
 				"label": "Charisma"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

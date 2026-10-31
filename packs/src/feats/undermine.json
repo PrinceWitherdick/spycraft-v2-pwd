@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A successful Taunt also stops the target spending action dice, and gives it a morale penalty equal to your Cha modifier with Initiative and skill checks, for 1 round per Style feat you have. The GC applies it."
+				"id": "taunt",
+				"kind": "effect",
+				"key": "tauntUndermine",
+				"value": "@featCount.style"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

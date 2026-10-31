@@ -594,14 +594,26 @@
 						"text": "One in a Million: an automatic natural 20"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A Fortitude save may be the natural 20 instead; nothing can force a re-roll."
+						"id": "save",
+						"kind": "effect",
+						"key": "saveNatural20",
+						"value": true,
+						"when": {
+							"save": [
+								"fortitude"
+							]
+						},
+						"uses": {
+							"per": "session",
+							"max": 1,
+							"pool": "oneInAMillion"
+						},
+						"text": "One in a Million: an automatic natural 20"
 					}
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

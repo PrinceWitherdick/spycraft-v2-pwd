@@ -20,16 +20,12 @@
 				"contact": {
 					"grade": "associate",
 					"favored": true,
-					"theme": "Exotic or traveling theme, from Local Contacts."
+					"theme": "Exotic or traveling theme, from Local Contacts.",
+					"later": "exotic or traveling"
 				}
-			},
-			{
-				"id": "later",
-				"kind": "note",
-				"text": "With the GC's approval, later exotic or traveling contacts from Networking start at associate grade."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

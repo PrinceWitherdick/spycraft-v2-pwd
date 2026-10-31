@@ -34,12 +34,13 @@
 				"value": true
 			},
 			{
-				"id": "moveNote",
-				"kind": "note",
-				"text": "Opponents don’t hinder your movement: you may pass through squares beside or held by them."
+				"id": "pass",
+				"kind": "effect",
+				"key": "passOpponents",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

@@ -200,13 +200,26 @@
 					},
 					{
 						"id": "pickUp",
-						"kind": "note",
-						"text": "Picking up and readying a firearm within 5 ft. is a free action."
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"pickUp"
+							],
+							"time": "free"
+						},
+						"when": {
+							"weapon": {
+								"kind": "firearm"
+							}
+						},
+						"text": "Pick up and ready a firearm as a free action"
 					},
 					{
 						"id": "vengeance",
-						"kind": "note",
-						"text": "After an opponent's hit, your next unarmed or handgun hit on them may deal the same damage.",
+						"kind": "effect",
+						"key": "vengeance",
+						"value": true,
 						"minLevel": 7
 					}
 				]
@@ -276,12 +289,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Ranged Combat or Unarmed Combat feat."
+						"value": "@gained",
+						"trees": [
+							"rangedCombat",
+							"unarmedCombat"
+						]
 					}
 				]
 			},
@@ -365,7 +377,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

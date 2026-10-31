@@ -12,11 +12,6 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "synergy",
-				"kind": "note",
-				"text": "Streetwise gives a synergy bonus to your Profession checks. Knowledge checks about gambling, gamblers and gaming venues are active checks for you."
-			},
-			{
 				"id": "boost",
 				"kind": "effect",
 				"key": "doubleBoost",
@@ -24,9 +19,30 @@
 				"when": {
 					"check": "streetwise.gambling"
 				}
+			},
+			{
+				"id": "active",
+				"kind": "effect",
+				"key": "knowledgeActive",
+				"value": true,
+				"when": {
+					"ask": true
+				},
+				"text": "About gambling, gamblers or casinos: an active check"
+			},
+			{
+				"id": "synergy",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.streetwise / 5))",
+				"when": {
+					"skill": "profession"
+				},
+				"text": "Streetwise's synergy with Profession"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

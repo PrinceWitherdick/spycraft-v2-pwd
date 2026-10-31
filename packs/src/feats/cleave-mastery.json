@@ -20,7 +20,8 @@
 					"weapon": {
 						"melee": true
 					}
-				}
+				},
+				"cleave": true
 			},
 			{
 				"id": "threat",
@@ -36,7 +37,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

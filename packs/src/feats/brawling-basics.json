@@ -22,7 +22,8 @@
 				"kind": "stance",
 				"key": "coiledStance",
 				"text": "Coiled Stance",
-				"attacks": "unarmed"
+				"attacks": "unarmed",
+				"steps": 2
 			},
 			{
 				"id": "coiledAttack",
@@ -37,14 +38,6 @@
 					"ask": true
 				},
 				"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
-			},
-			{
-				"id": "coiledStep",
-				"kind": "note",
-				"when": {
-					"stance": "coiledStance"
-				},
-				"text": "Coiled Stance: you may take a second bonus 5-ft. step each round."
 			},
 			{
 				"id": "headButt",
@@ -63,7 +56,7 @@
 				"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

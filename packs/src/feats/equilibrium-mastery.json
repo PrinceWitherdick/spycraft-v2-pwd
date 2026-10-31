@@ -23,12 +23,52 @@
 				"text": "You're resisting the Trip"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "On narrow or uneven surfaces, Acrobatics/Balance ignores the Vision tag, with DC −5 and error range −1. Tumbling doesn't slow you."
+				"id": "narrowTags",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"VIS"
+				],
+				"box": "narrow",
+				"when": {
+					"check": "acrobatics.balance",
+					"ask": true
+				},
+				"text": "On a narrow or uneven surface"
+			},
+			{
+				"id": "narrowDc",
+				"kind": "effect",
+				"key": "checkDc",
+				"value": -5,
+				"box": "narrow",
+				"when": {
+					"check": "acrobatics.balance",
+					"ask": true
+				},
+				"text": "On a narrow or uneven surface"
+			},
+			{
+				"id": "narrowError",
+				"kind": "modifier",
+				"roll": "skill",
+				"field": "error",
+				"value": -1,
+				"box": "narrow",
+				"when": {
+					"check": "acrobatics.balance",
+					"ask": true
+				},
+				"text": "On a narrow or uneven surface"
+			},
+			{
+				"id": "tumble",
+				"kind": "effect",
+				"key": "tumbleFull",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

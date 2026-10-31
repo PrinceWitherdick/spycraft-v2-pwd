@@ -42,16 +42,11 @@
 				"actions": [
 					"standardAttack",
 					"kick"
-				]
-			},
-			{
-				"id": "leapNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "leap"
-				},
-				"text": "Leap: first move up to your Speed, passing freely by and through opponents' squares."
+				],
+				"moveFirst": {
+					"speed": true,
+					"through": true
+				}
 			},
 			{
 				"id": "sway",
@@ -77,7 +72,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

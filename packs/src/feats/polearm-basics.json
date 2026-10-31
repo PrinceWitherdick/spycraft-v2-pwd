@@ -41,12 +41,20 @@
 				"attacks": "melee"
 			},
 			{
-				"id": "striking",
-				"kind": "note",
+				"id": "strikingAttack",
+				"kind": "reaction",
+				"trigger": "approach",
 				"when": {
-					"stance": "strikingStance"
+					"stance": "strikingStance",
+					"armed": {
+						"kind": "melee"
+					}
 				},
-				"text": "Striking Stance: once a round, when an opponent moves next to you, you may make 1 final melee attack on them."
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "Striking Stance: a final melee attack on the opponent who came near"
 			},
 			{
 				"id": "fend",
@@ -67,7 +75,7 @@
 				"text": "Fend: move 5 ft."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

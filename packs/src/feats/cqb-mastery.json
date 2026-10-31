@@ -40,11 +40,15 @@
 			},
 			{
 				"id": "threaten",
-				"kind": "note",
-				"text": "Holding a readied ranged weapon, you may Threaten a target you haven't hurt. If the check fails, they get no +2 on their next attack on you (+1 on a critical failure)."
+				"kind": "effect",
+				"key": "threatenLossCut",
+				"value": 1,
+				"when": {
+					"armed": "ranged"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

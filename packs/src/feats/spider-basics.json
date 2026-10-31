@@ -35,12 +35,23 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "While you climb, opponents gain no bonus to attack you. If combat starts while you climb, add your Covert feats to your Initiative check."
+				"id": "unhindered",
+				"kind": "effect",
+				"key": "climbUnhindered",
+				"value": true
+			},
+			{
+				"id": "initiative",
+				"kind": "modifier",
+				"roll": "initiative",
+				"value": "@featCount.covert",
+				"when": {
+					"status": "climbing"
+				},
+				"text": "Climbing as the combat starts"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

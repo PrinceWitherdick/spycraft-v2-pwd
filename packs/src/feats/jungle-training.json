@@ -50,12 +50,47 @@
 				"text": "An ambush you plan in jungle terrain"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Survival gives synergy to Sneak/Hide in any non-urban terrain; overland speed there counts your Speed 10 ft. higher."
+				"id": "hide",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.survival / 5))",
+				"when": {
+					"check": "sneak.hide",
+					"notTerrain": "urban"
+				},
+				"text": "Hiding in any terrain but urban"
+			},
+			{
+				"id": "covers",
+				"kind": "effect",
+				"key": "terrainCovers",
+				"value": [
+					"jungle"
+				]
+			},
+			{
+				"id": "overland",
+				"kind": "effect",
+				"key": "overlandTerrains",
+				"value": [
+					"jungle"
+				]
+			},
+			{
+				"id": "navigate",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"terrain": "jungle",
+					"ask": true
+				},
+				"text": "Navigating or finding your way in jungle terrain"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

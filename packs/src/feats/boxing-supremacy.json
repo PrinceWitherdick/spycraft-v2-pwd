@@ -24,7 +24,11 @@
 				"key": "drivingPunch",
 				"text": "Driving Punch",
 				"group": "unarmed",
-				"time": "full"
+				"time": "full",
+				"moveFirst": {
+					"speed": true,
+					"toward": 10
+				}
 			},
 			{
 				"id": "drivingPunchThreat",
@@ -46,15 +50,6 @@
 				}
 			},
 			{
-				"id": "drivingPunchNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "drivingPunch"
-				},
-				"text": "Driving Punch: first move up to your Speed, 10 ft. of it toward the target."
-			},
-			{
 				"id": "turningPunch",
 				"kind": "trick",
 				"key": "turningPunch",
@@ -72,16 +67,16 @@
 				}
 			},
 			{
-				"id": "turningPunchNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "turningPunchDodge",
+				"kind": "effect",
+				"key": "doubleDodge",
+				"value": true,
 				"when": {
 					"trick": "turningPunch"
-				},
-				"text": "Turning Punch: the target's dodge bonus counts twice against this attack."
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

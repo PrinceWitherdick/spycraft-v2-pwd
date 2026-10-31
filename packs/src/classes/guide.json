@@ -362,9 +362,10 @@
 						"text": "Navigating or finding your position: take 10"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Your team travels overland as if the terrain were a grade less rugged."
+						"id": "overland",
+						"kind": "effect",
+						"key": "overlandEase",
+						"value": true
 					}
 				]
 			},
@@ -419,7 +420,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

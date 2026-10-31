@@ -213,12 +213,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Basic Combat or Ranged Combat feat."
+						"value": "@gained",
+						"trees": [
+							"basicCombat",
+							"rangedCombat"
+						]
 					}
 				]
 			},
@@ -355,7 +354,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

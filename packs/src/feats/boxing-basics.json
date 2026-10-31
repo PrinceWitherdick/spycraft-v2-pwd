@@ -34,6 +34,15 @@
 				}
 			},
 			{
+				"id": "closedDr",
+				"kind": "effect",
+				"key": "sharedSquareDr",
+				"value": 2,
+				"when": {
+					"stance": "closedStance"
+				}
+			},
+			{
 				"id": "closedDamage",
 				"kind": "modifier",
 				"roll": "damage",
@@ -53,7 +62,7 @@
 				"when": {
 					"stance": "closedStance"
 				},
-				"text": "Closed Stance: you may end your move in an opponent's square. Sharing it, you count as adjacent, have DR 2/— against their attacks, and they can't take a bonus 5-ft. step."
+				"text": "Closed Stance: an opponent sharing your square can't take a bonus 5-ft. step."
 			},
 			{
 				"id": "doubleJab",
@@ -80,18 +89,9 @@
 				"when": {
 					"trick": "doubleJab"
 				}
-			},
-			{
-				"id": "doubleJabNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "doubleJab"
-				},
-				"text": "Double Jab takes a half action for both attacks."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

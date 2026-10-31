@@ -30,12 +30,13 @@
 				"attacks": "melee"
 			},
 			{
-				"id": "whirling",
-				"kind": "note",
+				"id": "whirlingFlank",
+				"kind": "effect",
+				"key": "levelFlankGuard",
+				"value": true,
 				"when": {
 					"stance": "whirlingStance"
-				},
-				"text": "Whirling Stance: characters of a lower career level than yours can't flank you."
+				}
 			},
 			{
 				"id": "threadTheNeedle",
@@ -57,7 +58,7 @@
 				"text": "Thread the Needle: held until they escape, you let go, or you move more than 5 ft. away"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -20,11 +20,22 @@
 			},
 			{
 				"id": "coverFire",
-				"kind": "note",
-				"text": "Once a round, Cover Fire costs you only a half action."
+				"kind": "effect",
+				"key": "actionTime",
+				"value": {
+					"actions": [
+						"coverFire"
+					],
+					"time": "half"
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "Cover Fire as a half action"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

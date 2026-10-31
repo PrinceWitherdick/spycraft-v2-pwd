@@ -56,12 +56,17 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "While raging, you count as armed with a deadly weapon for Intimidate checks."
+				"id": "armed",
+				"kind": "effect",
+				"key": "armedIntimidate",
+				"value": true,
+				"when": {
+					"status": "enraged",
+					"mark": "berserk"
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

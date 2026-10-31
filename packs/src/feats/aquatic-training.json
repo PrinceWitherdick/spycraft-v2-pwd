@@ -52,10 +52,36 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "Hold your breath extra rounds equal to your Athletics ranks; partial submersion's cover is ¼ better (up to ¾)."
+				"text": "Partial submersion's cover, up to ¾, is ¼ better."
+			},
+			{
+				"id": "covers",
+				"kind": "effect",
+				"key": "terrainCovers",
+				"value": [
+					"aquatic"
+				]
+			},
+			{
+				"id": "breath",
+				"kind": "effect",
+				"key": "breathRounds",
+				"value": "@ranks.athletics"
+			},
+			{
+				"id": "navigate",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"terrain": "aquatic",
+					"ask": true
+				},
+				"text": "Navigating or finding your way in aquatic terrain or underwater"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

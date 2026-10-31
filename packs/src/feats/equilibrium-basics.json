@@ -24,10 +24,16 @@
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "Crossing a precarious surface at full Speed or more takes 1 Acrobatics/Balance check. Falls count 20 ft. shorter."
+				"text": "Crossing a precarious surface at full Speed or faster takes only 1 Acrobatics/Balance check."
+			},
+			{
+				"id": "fall",
+				"kind": "effect",
+				"key": "fallShorter",
+				"value": 20
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

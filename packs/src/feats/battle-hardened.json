@@ -19,12 +19,27 @@
 				"value": 2
 			},
 			{
-				"id": "suppressed",
-				"kind": "note",
-				"text": "Cover Fire and Suppressive Fire cost you only −1, not −4."
+				"id": "suppressedAttack",
+				"kind": "modifier",
+				"roll": "attack",
+				"value": 3,
+				"when": {
+					"status": "suppressed"
+				},
+				"text": "Suppressed: only −1 for you"
+			},
+			{
+				"id": "suppressedSkill",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 3,
+				"when": {
+					"status": "suppressed"
+				},
+				"text": "Suppressed: only −1 for you"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -299,8 +299,14 @@
 					},
 					{
 						"id": "take10",
-						"kind": "note",
-						"text": "You may take 10 on any Reflex save.",
+						"kind": "effect",
+						"key": "saveTake10",
+						"value": true,
+						"when": {
+							"save": [
+								"reflex"
+							]
+						},
 						"minStage": 3
 					}
 				]
@@ -313,12 +319,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Basic Combat or Covert feat."
+						"value": "@gained",
+						"trees": [
+							"basicCombat",
+							"covert"
+						]
 					}
 				]
 			},
@@ -593,7 +598,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

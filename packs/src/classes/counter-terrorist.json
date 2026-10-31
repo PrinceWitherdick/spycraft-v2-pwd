@@ -257,9 +257,10 @@
 						"value": true
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Opponents pay 2 more action dice to make your attack hit someone other than your target."
+						"id": "stray",
+						"kind": "effect",
+						"key": "strayCost",
+						"value": 2
 					}
 				]
 			},
@@ -348,7 +349,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -19,15 +19,27 @@
 				"when": {
 					"ask": true
 				},
+				"text": "Made with one of your Possessions: its error costs 1 more die",
+				"box": "possession"
+			},
+			{
+				"id": "missCost",
+				"kind": "effect",
+				"key": "missCost",
+				"value": 1,
+				"when": {
+					"ask": true
+				},
+				"box": "possession",
 				"text": "Made with one of your Possessions: its error costs 1 more die"
 			},
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "On an attack with one of your Possessions, its error costs 1 more die too. A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
+				"text": "A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

@@ -22,7 +22,8 @@
 					"per": "session",
 					"max": 1,
 					"pool": "allOrNothing"
-				}
+				},
+				"box": "allOrNothing"
 			},
 			{
 				"id": "error",
@@ -35,7 +36,8 @@
 					"per": "session",
 					"max": 1,
 					"pool": "allOrNothing"
-				}
+				},
+				"box": "allOrNothing"
 			},
 			{
 				"id": "attackThreat",
@@ -48,7 +50,8 @@
 					"per": "session",
 					"max": 1,
 					"pool": "allOrNothing"
-				}
+				},
+				"box": "allOrNothing"
 			},
 			{
 				"id": "attackError",
@@ -61,15 +64,37 @@
 					"per": "session",
 					"max": 1,
 					"pool": "allOrNothing"
+				},
+				"box": "allOrNothing"
+			},
+			{
+				"id": "anyError",
+				"kind": "effect",
+				"key": "anyError",
+				"value": true,
+				"box": "allOrNothing",
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "An error on that roll may be activated as a critical failure or miss even when the result would succeed."
+				"id": "anyAttackError",
+				"kind": "effect",
+				"key": "anyAttackError",
+				"value": true,
+				"box": "allOrNothing",
+				"text": "All or Nothing: +5 threat and error ranges",
+				"uses": {
+					"per": "session",
+					"max": 1,
+					"pool": "allOrNothing"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

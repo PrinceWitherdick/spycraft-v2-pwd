@@ -435,9 +435,21 @@
 					},
 					{
 						"id": "gunnery",
-						"kind": "note",
-						"text": "Gunnery: a vehicle weapon that takes a full action (or 2 halves) takes you a half action.",
-						"option": "gunnery"
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"standardAttack"
+							],
+							"time": "half"
+						},
+						"when": {
+							"weapon": {
+								"category": "vehicle"
+							}
+						},
+						"option": "gunnery",
+						"text": "Gunnery: fire a vehicle weapon in a half action"
 					},
 					{
 						"id": "mostLethal",
@@ -611,7 +623,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

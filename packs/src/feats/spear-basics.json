@@ -47,7 +47,11 @@
 				"key": "spearCharge",
 				"text": "Spear Charge",
 				"group": "melee",
-				"time": "full"
+				"time": "full",
+				"moveFirst": {
+					"speed": true,
+					"toward": 10
+				}
 			},
 			{
 				"id": "spearChargeAttack",
@@ -85,18 +89,9 @@
 						"sub": "SP"
 					}
 				}
-			},
-			{
-				"id": "spearChargeNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "spearCharge"
-				},
-				"text": "Spear Charge: first move up to your Speed, 10 ft. of it toward the target."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

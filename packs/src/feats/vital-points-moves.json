@@ -53,7 +53,10 @@
 				"kind": "trick",
 				"key": "oneFinger",
 				"text": "One Finger",
-				"group": "unarmed"
+				"group": "unarmed",
+				"against": [
+					"flatFooted"
+				]
 			},
 			{
 				"id": "oneFingerAttack",
@@ -75,15 +78,6 @@
 				}
 			},
 			{
-				"id": "oneFingerNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "oneFinger"
-				},
-				"text": "One Finger: only against a flat-footed opponent."
-			},
-			{
 				"id": "spike",
 				"kind": "trick",
 				"key": "spike",
@@ -101,7 +95,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

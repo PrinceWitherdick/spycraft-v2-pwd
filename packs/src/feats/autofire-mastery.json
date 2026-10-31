@@ -22,11 +22,17 @@
 			},
 			{
 				"id": "teammates",
-				"kind": "note",
-				"text": "Once a round per opponent, when your ranged attack hits them, your teammates gain +2 on ranged attacks against them for 1 full round."
+				"kind": "effect",
+				"key": "teamMark",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"ranged": true
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

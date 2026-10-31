@@ -151,37 +151,29 @@
 					{
 						"type": "feat",
 						"text": "Advanced Skill Mastery",
-						"minLevel": 1
+						"minLevel": 1,
+						"featOption": "diplomat"
 					},
 					{
 						"type": "feat",
 						"text": "Grand Skill Mastery",
-						"minLevel": 5
+						"minLevel": 5,
+						"featOption": "diplomat"
 					},
 					{
 						"type": "feat",
 						"text": "Perfect Skill Mastery",
-						"minLevel": 9
+						"minLevel": 9,
+						"featOption": "diplomat"
 					}
 				],
 				"rules": [
 					{
-						"id": "choice",
-						"kind": "note",
-						"text": "Choose Diplomat for each of these feats."
-					},
-					{
-						"id": "profession",
-						"kind": "note",
-						"text": "Your Diplomat feat also covers Profession checks."
-					},
-					{
-						"id": "professionInsight",
-						"kind": "modifier",
-						"roll": "skill",
-						"type": "insight",
-						"value": 2,
-						"when": {
+						"id": "covers",
+						"kind": "effect",
+						"key": "featCovers",
+						"value": {
+							"option": "diplomat",
 							"skill": "profession"
 						}
 					}
@@ -385,7 +377,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

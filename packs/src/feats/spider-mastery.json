@@ -18,12 +18,25 @@
 				"value": 1
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You climb up at half Speed and down at full Speed, and may catch yourself falling along a surface of DC 40 or less."
+				"id": "up",
+				"kind": "effect",
+				"key": "climbUp",
+				"value": 0.5
+			},
+			{
+				"id": "down",
+				"kind": "effect",
+				"key": "climbDown",
+				"value": 1
+			},
+			{
+				"id": "catch",
+				"kind": "effect",
+				"key": "catchFallUpTo",
+				"value": 40
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

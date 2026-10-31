@@ -13,8 +13,14 @@
 		"rules": [
 			{
 				"id": "extra",
-				"kind": "note",
-				"text": "When 2 or more of your non-final unarmed attacks hit one opponent in a round, you gain 1 final attack on them at once."
+				"kind": "reaction",
+				"trigger": "secondHit",
+				"when": {
+					"weapon": {
+						"kind": "unarmed"
+					}
+				},
+				"text": "Final attack: your 2nd unarmed hit on them this round"
 			},
 			{
 				"id": "oneTwo",
@@ -33,15 +39,6 @@
 				}
 			},
 			{
-				"id": "oneTwoNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "oneTwo"
-				},
-				"text": "One-Two: if the result beats Defense by 4 or more, the hit deals double damage."
-			},
-			{
 				"id": "sleeperHold",
 				"kind": "trick",
 				"key": "sleeperHold",
@@ -51,7 +48,7 @@
 				"summary": "Sleeper Hold (a free action): the target makes a Fortitude save (DC 15, +1 per consecutive round) or sleeps for your Str modifier + 1d6 minutes."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

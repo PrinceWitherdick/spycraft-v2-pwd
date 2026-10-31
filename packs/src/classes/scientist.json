@@ -262,12 +262,12 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Each is a Basic or Advanced Skill feat; your career level counts up to 2 higher for its prerequisites."
+						"value": "@gained",
+						"trees": [
+							"basicSkill",
+							"advancedSkill"
+						],
+						"prereqCareerLevel": 2
 					}
 				]
 			},
@@ -868,7 +868,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

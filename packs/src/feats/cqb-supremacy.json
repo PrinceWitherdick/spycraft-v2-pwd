@@ -38,11 +38,15 @@
 			},
 			{
 				"id": "threaten",
-				"kind": "note",
-				"text": "When a Threaten you make with a readied ranged weapon fails, you may take 1 final attack on its target at once."
+				"kind": "effect",
+				"key": "threatenLostAttack",
+				"value": true,
+				"when": {
+					"armed": "ranged"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

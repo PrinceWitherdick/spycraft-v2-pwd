@@ -273,12 +273,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Covert or Tradecraft feat."
+						"value": "@gained",
+						"trees": [
+							"covert",
+							"tradecraft"
+						]
 					}
 				]
 			},
@@ -338,7 +337,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

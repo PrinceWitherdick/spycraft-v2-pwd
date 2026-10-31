@@ -50,19 +50,57 @@
 				"text": "An ambush you plan in arctic terrain"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Survival gives synergy to keeping your footing on natural surfaces; overland speed there counts your Speed 10 ft. higher."
-			},
-			{
 				"id": "cold",
 				"kind": "modifier",
 				"roll": "derived",
 				"target": "coldResistance",
 				"value": 5
+			},
+			{
+				"id": "footing",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.survival / 5))",
+				"when": {
+					"check": [
+						"acrobatics.balance",
+						"athletics.climb"
+					],
+					"ask": true
+				},
+				"text": "Keeping your footing on a natural surface"
+			},
+			{
+				"id": "covers",
+				"kind": "effect",
+				"key": "terrainCovers",
+				"value": [
+					"arctic"
+				]
+			},
+			{
+				"id": "overland",
+				"kind": "effect",
+				"key": "overlandTerrains",
+				"value": [
+					"arctic"
+				]
+			},
+			{
+				"id": "navigate",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"terrain": "arctic",
+					"ask": true
+				},
+				"text": "Navigating or finding your way in arctic terrain"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

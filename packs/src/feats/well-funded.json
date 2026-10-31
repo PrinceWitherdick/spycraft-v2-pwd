@@ -24,12 +24,27 @@
 				}
 			},
 			{
-				"id": "bribe",
-				"kind": "note",
-				"text": "You may take 10 on Bureaucracy/Bribe even with an error range wider than 1."
+				"id": "bribeTake",
+				"kind": "effect",
+				"key": "mayTake",
+				"value": [
+					10
+				],
+				"when": {
+					"check": "bureaucracy.bribe"
+				}
+			},
+			{
+				"id": "bribeError",
+				"kind": "effect",
+				"key": "take10Error",
+				"value": 20,
+				"when": {
+					"check": "bureaucracy.bribe"
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

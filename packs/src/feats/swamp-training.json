@@ -50,11 +50,6 @@
 				"text": "An ambush you plan in swamp terrain"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Survival gives synergy to hearing-based Notice; overland speed there counts your Speed 10 ft. higher."
-			},
-			{
 				"id": "poison",
 				"kind": "modifier",
 				"roll": "save",
@@ -64,9 +59,49 @@
 					"against": "poison"
 				},
 				"text": "Resisting a poison"
+			},
+			{
+				"id": "hearing",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "synergy",
+				"value": "min(5, floor(@ranks.survival / 5))",
+				"when": {
+					"skill": "notice",
+					"ask": true
+				},
+				"text": "A Notice check by hearing"
+			},
+			{
+				"id": "covers",
+				"kind": "effect",
+				"key": "terrainCovers",
+				"value": [
+					"swamp"
+				]
+			},
+			{
+				"id": "overland",
+				"kind": "effect",
+				"key": "overlandTerrains",
+				"value": [
+					"swamp"
+				]
+			},
+			{
+				"id": "navigate",
+				"kind": "modifier",
+				"roll": "knowledge",
+				"type": "insight",
+				"value": 2,
+				"when": {
+					"terrain": "swamp",
+					"ask": true
+				},
+				"text": "Navigating or finding your way in swamp terrain"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

@@ -167,37 +167,29 @@
 					{
 						"type": "feat",
 						"text": "Advanced Skill Mastery",
-						"minLevel": 1
+						"minLevel": 1,
+						"featOption": "hustler"
 					},
 					{
 						"type": "feat",
 						"text": "Grand Skill Mastery",
-						"minLevel": 5
+						"minLevel": 5,
+						"featOption": "hustler"
 					},
 					{
 						"type": "feat",
 						"text": "Perfect Skill Mastery",
-						"minLevel": 9
+						"minLevel": 9,
+						"featOption": "hustler"
 					}
 				],
 				"rules": [
 					{
-						"id": "choice",
-						"kind": "note",
-						"text": "Choose Hustler for each of these feats."
-					},
-					{
-						"id": "intimidate",
-						"kind": "note",
-						"text": "Your Hustler feat also covers Intimidate checks."
-					},
-					{
-						"id": "intimidateInsight",
-						"kind": "modifier",
-						"roll": "skill",
-						"type": "insight",
-						"value": 2,
-						"when": {
+						"id": "covers",
+						"kind": "effect",
+						"key": "featCovers",
+						"value": {
+							"option": "hustler",
 							"skill": "intimidate"
 						}
 					}
@@ -393,7 +385,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

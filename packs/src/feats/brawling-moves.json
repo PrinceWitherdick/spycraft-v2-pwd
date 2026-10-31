@@ -19,21 +19,34 @@
 				"group": "unarmed",
 				"actions": [
 					"trip"
-				]
-			},
-			{
-				"id": "bodySlamNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "bodySlam"
-				},
-				"text": "Body Slam: if the Trip succeeds, you may become sprawled to deal the target twice your standard unarmed damage as extra subdual damage."
+				],
+				"win": {
+					"self": {
+						"add": [
+							"sprawled"
+						]
+					},
+					"damage": {
+						"from": "unarmed",
+						"times": 2,
+						"types": [
+							"subdual"
+						]
+					}
+				}
 			},
 			{
 				"id": "fakeOut",
-				"kind": "note",
-				"text": "Fake Out: after a successful Feint, your Defense against that target's attacks rises by 2 for 1 full round."
+				"kind": "trick",
+				"key": "fakeOut",
+				"text": "Fake Out",
+				"group": "unarmed",
+				"actions": [
+					"feint"
+				],
+				"win": {
+					"defense": 2
+				}
 			},
 			{
 				"id": "haymaker",
@@ -57,7 +70,7 @@
 				"text": "Haymaker: a Fortitude save (DC 10 + the damage) or nauseated for 1 round"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -21,15 +21,46 @@
 					"check": "athletics.climb",
 					"ask": true
 				},
-				"text": "You carry a climbing kit"
+				"text": "You carry a climbing kit",
+				"box": "kit"
 			},
 			{
 				"id": "note",
 				"kind": "note",
-				"text": "You climb up at full Speed and down at twice it, and damage doesn't force another Climb check. A climbing kit also takes 5 off the Climb DC. If combat starts while you climb, opponents' surprise checks take your Covert feats as a morale penalty."
+				"text": "If combat starts while you climb, opponents' checks to determine the surprise round take your Covert feats as a morale penalty."
+			},
+			{
+				"id": "kitDc",
+				"kind": "effect",
+				"key": "checkDc",
+				"value": -5,
+				"box": "kit",
+				"when": {
+					"check": "athletics.climb",
+					"ask": true
+				},
+				"text": "You carry a climbing kit"
+			},
+			{
+				"id": "up",
+				"kind": "effect",
+				"key": "climbUp",
+				"value": 1
+			},
+			{
+				"id": "down",
+				"kind": "effect",
+				"key": "climbDown",
+				"value": 2
+			},
+			{
+				"id": "steady",
+				"kind": "effect",
+				"key": "climbSteady",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

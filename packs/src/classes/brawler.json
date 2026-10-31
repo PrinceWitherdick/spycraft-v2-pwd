@@ -177,14 +177,10 @@
 						"target": "defense",
 						"value": "@cell.bonus",
 						"when": {
-							"ask": true
-						},
-						"text": "Using an improvised weapon"
-					},
-					{
-						"id": "defenseNote",
-						"kind": "note",
-						"text": "Your Defense bonus applies while you use an improvised weapon."
+							"armed": {
+								"improvised": true
+							}
+						}
 					}
 				]
 			},
@@ -241,9 +237,35 @@
 				"rules": [
 					{
 						"id": "backhand",
-						"kind": "note",
-						"text": "Backhand: an unarmed attack may deal subdual for +4 morale on Intimidate against that opponent for 1 minute.",
-						"option": "backhand"
+						"kind": "effect",
+						"key": "backhand",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"ask": true
+						},
+						"text": "Backhand: deal subdual damage",
+						"option": "backhand",
+						"box": "backhand"
+					},
+					{
+						"id": "backhandSubdual",
+						"kind": "effect",
+						"key": "damageTypes",
+						"value": [
+							"subdual"
+						],
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"ask": true
+						},
+						"text": "Backhand: deal subdual damage",
+						"option": "backhand",
+						"box": "backhand"
 					},
 					{
 						"id": "beatDown",
@@ -300,8 +322,18 @@
 					},
 					{
 						"id": "stareDown",
-						"kind": "note",
-						"text": "Stare Down: knocking out or killing an opponent lets you Threaten another within CQB Range as a free action.",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"threaten"
+							],
+							"time": "free"
+						},
+						"when": {
+							"ask": true
+						},
+						"text": "Stare Down: you just knocked out or killed an opponent",
 						"option": "stareDown"
 					},
 					{
@@ -333,8 +365,17 @@
 					},
 					{
 						"id": "strut",
-						"kind": "note",
-						"text": "Strut: after an unarmed or melee threat or critical, a half action showing off earns 1 action die (gone when the combat ends).",
+						"kind": "reaction",
+						"trigger": "threat",
+						"when": {
+							"weapon": {
+								"melee": true
+							}
+						},
+						"attack": false,
+						"time": "half",
+						"gainDice": 1,
+						"text": "Strut: show off (half action) for 1 bonus action die",
 						"option": "strut"
 					}
 				],
@@ -381,12 +422,11 @@
 						"id": "feats",
 						"kind": "effect",
 						"key": "bonusFeats",
-						"value": "@gained"
-					},
-					{
-						"id": "trees",
-						"kind": "note",
-						"text": "Each is a Melee Combat or Unarmed Combat feat."
+						"value": "@gained",
+						"trees": [
+							"meleeCombat",
+							"unarmedCombat"
+						]
 					}
 				]
 			},
@@ -450,7 +490,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",
