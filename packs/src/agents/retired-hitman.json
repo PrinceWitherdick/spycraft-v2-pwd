@@ -1197,9 +1197,21 @@
 								"text": "One in a Million: an automatic natural 20"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "A Fortitude save may be the natural 20 instead; nothing can force a re-roll."
+								"id": "save",
+								"kind": "effect",
+								"key": "saveNatural20",
+								"value": true,
+								"when": {
+									"save": [
+										"fortitude"
+									]
+								},
+								"uses": {
+									"per": "session",
+									"max": 1,
+									"pool": "oneInAMillion"
+								},
+								"text": "One in a Million: an automatic natural 20"
 							}
 						],
 						"grants": [],
@@ -1207,7 +1219,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"picks": [
 					{
 						"ability": "fight on",
@@ -1240,6 +1252,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1266,6 +1279,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1385,6 +1399,7 @@
 						"value": {
 							"actions": [
 								"draw",
+								"pickUp",
 								"holster",
 								"reload"
 							],
@@ -1397,7 +1412,7 @@
 						"text": "A Draw, Holster or Pick Up Weapon, or a Reload, as a free action"
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
@@ -1433,8 +1448,15 @@
 				"rules": [
 					{
 						"id": "cheapShot",
-						"kind": "note",
-						"text": "A Cheap Shot on a successful unarmed attack doubles the penalties it gives the target."
+						"kind": "effect",
+						"key": "cheapShotDouble",
+						"value": true,
+						"when": {
+							"trick": "cheapShot",
+							"weapon": {
+								"kind": "unarmed"
+							}
+						}
 					},
 					{
 						"id": "prone",
@@ -1496,7 +1518,7 @@
 						"summary": "Snap!: on a failed Fortitude save (DC 10 + half the damage), a limb of your choice breaks (a broken limb critical injury)."
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

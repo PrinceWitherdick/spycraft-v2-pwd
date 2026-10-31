@@ -33,11 +33,12 @@ const SPLITS = [[3, 2], [4, 1], [2, 3], [3, 1, 1], [2, 2, 1]];
 const load = (path) => import(foundry.utils.getRoute(`systems/${game.system.id}/module/${path}`));
 const [
 	{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign }, { isOpenGrant }, { grantChoiceOptions },
-	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { goalDiceGrant, toolLimit }
+	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { goalDiceGrant, toolLimit },
+	{ boostedFacts }
 ] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
 	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
-	load("rules/weapons.js"), load("rules/organizations.js")
+	load("rules/weapons.js"), load("rules/organizations.js"), load("rules/feat-picks.js")
 ]);
 
 /** Marks the actors a run makes, so the next run can replace them. */
@@ -192,15 +193,26 @@ function buyRanks(levels) {
 	return bought;
 }
 
-/** Feats the agent may take now: not held, in the tree if one is given, prerequisites met. */
-function eligibleFeats(actor, feats, tree) {
+/**
+ * Feats the agent may take now: not held, in the tree if one is given (or one of a class bonus feat's), prerequisites
+ * met, with the trees' boosts and a bonus feat's higher career level (Magic Touch, Intense Study).
+ */
+function eligibleFeats(actor, feats, tree, slot = null) {
 	const owned = new Set(actor.items.filter((item) => item.type === "feat").map((item) => item.name.toLowerCase()));
-	const facts = actor.system.prerequisiteFacts;
+	const trees = [tree, ...(slot?.trees ?? [])].filter(Boolean);
 	return feats.filter((feat) => {
-		if (owned.has(feat.name.toLowerCase()) || (tree && feat.system.tree !== tree)) return false;
-		const check = checkPrerequisites(feat.system.requirements, facts);
+		if (owned.has(feat.name.toLowerCase()) || (trees.length && !trees.includes(feat.system.tree))) return false;
+		const facts = boostedFacts(actor.system.prerequisiteFacts, feat.system.tree, actor.system.prerequisiteBoosts);
+		const check = checkPrerequisites(feat.system.requirements, { ...facts, careerLevel: facts.careerLevel + (slot?.careerLevel ?? 0) });
 		return check.met && !check.unknown.length;
 	});
+}
+
+/** A class bonus feat still open once the free choices are used, whose trees the next feat must come from (p38). */
+function openBonusFeat(actor) {
+	const { taken, free, bonus = [] } = actor.system.allowances.feats;
+	const freeTaken = taken - bonus.reduce((sum, slot) => sum + slot.taken, 0);
+	return freeTaken >= free ? bonus.find((slot) => slot.taken < slot.count) ?? null : null;
 }
 
 async function takeFeat(actor, feat, choiceTree = "") {
@@ -224,7 +236,7 @@ async function chooseFeats(actor, feats, notes) {
 		else if (!actor.items.some((item) => item.type === "feat" && item.name === named.name)) await takeFeat(actor, named);
 	}
 	while (actor.system.allowances.feats.taken < actor.system.allowances.feats.allowed) {
-		const choices = eligibleFeats(actor, feats);
+		const choices = eligibleFeats(actor, feats, "", openBonusFeat(actor));
 		if (!choices.length) {
 			notes.push("ran out of feats with met prerequisites");
 			break;

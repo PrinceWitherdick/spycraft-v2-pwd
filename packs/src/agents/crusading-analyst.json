@@ -2311,6 +2311,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -2337,6 +2338,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -2473,16 +2475,12 @@
 						"contact": {
 							"grade": "associate",
 							"favored": true,
-							"theme": "Legal or government theme, from Government Contacts."
+							"theme": "Legal or government theme, from Government Contacts.",
+							"later": "legal or government"
 						}
-					},
-					{
-						"id": "later",
-						"kind": "note",
-						"text": "With the GC's approval, later legal or government contacts from Networking start at associate grade."
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
@@ -2960,6 +2958,7 @@
 				"people": [],
 				"source": "",
 				"circle": "",
+				"themeFeat": "",
 				"dodging": 0,
 				"unavailable": ""
 			},

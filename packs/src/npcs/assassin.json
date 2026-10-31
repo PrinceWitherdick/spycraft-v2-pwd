@@ -230,9 +230,60 @@
 				"waived": false,
 				"rules": [
 					{
+						"id": "ready",
+						"kind": "effect",
+						"key": "alwaysReady",
+						"value": true,
+						"when": {
+							"weapon": {
+								"sub": "KN"
+							}
+						}
+					},
+					{
 						"id": "draw",
-						"kind": "note",
-						"text": "You draw knives as a free action, and every knife you carry is readied."
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"draw"
+							],
+							"time": "free"
+						},
+						"when": {
+							"weapon": {
+								"sub": "KN"
+							}
+						},
+						"text": "Draw a knife as a free action"
+					},
+					{
+						"id": "readyThrowing",
+						"kind": "effect",
+						"key": "alwaysReady",
+						"value": true,
+						"when": {
+							"weapon": {
+								"name": "Knife, throwing"
+							}
+						}
+					},
+					{
+						"id": "drawThrowing",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"draw"
+							],
+							"time": "free"
+						},
+						"when": {
+							"weapon": {
+								"name": "Knife, throwing"
+							}
+						},
+						"text": "Draw a knife as a free action"
 					},
 					{
 						"id": "circlingStance",
@@ -290,7 +341,7 @@
 						}
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 400,

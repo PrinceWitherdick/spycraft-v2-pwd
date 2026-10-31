@@ -1217,9 +1217,21 @@
 								"text": "One in a Million: an automatic natural 20"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "A Fortitude save may be the natural 20 instead; nothing can force a re-roll."
+								"id": "save",
+								"kind": "effect",
+								"key": "saveNatural20",
+								"value": true,
+								"when": {
+									"save": [
+										"fortitude"
+									]
+								},
+								"uses": {
+									"per": "session",
+									"max": 1,
+									"pool": "oneInAMillion"
+								},
+								"text": "One in a Million: an automatic natural 20"
 							}
 						],
 						"grants": [],
@@ -1227,7 +1239,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"picks": [
 					{
 						"ability": "fight on",
@@ -1260,6 +1272,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1386,7 +1399,8 @@
 						"kind": "stance",
 						"key": "coiledStance",
 						"text": "Coiled Stance",
-						"attacks": "unarmed"
+						"attacks": "unarmed",
+						"steps": 2
 					},
 					{
 						"id": "coiledAttack",
@@ -1401,14 +1415,6 @@
 							"ask": true
 						},
 						"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
-					},
-					{
-						"id": "coiledStep",
-						"kind": "note",
-						"when": {
-							"stance": "coiledStance"
-						},
-						"text": "Coiled Stance: you may take a second bonus 5-ft. step each round."
 					},
 					{
 						"id": "headButt",
@@ -1427,7 +1433,7 @@
 						"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

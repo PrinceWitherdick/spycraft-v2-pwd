@@ -925,8 +925,14 @@
 							},
 							{
 								"id": "take10",
-								"kind": "note",
-								"text": "You may take 10 on any Reflex save.",
+								"kind": "effect",
+								"key": "saveTake10",
+								"value": true,
+								"when": {
+									"save": [
+										"reflex"
+									]
+								},
 								"minStage": 3
 							}
 						],
@@ -942,12 +948,11 @@
 								"id": "feats",
 								"kind": "effect",
 								"key": "bonusFeats",
-								"value": "@gained"
-							},
-							{
-								"id": "trees",
-								"kind": "note",
-								"text": "Each is a Basic Combat or Covert feat."
+								"value": "@gained",
+								"trees": [
+									"basicCombat",
+									"covert"
+								]
 							}
 						],
 						"grants": [],
@@ -1235,7 +1240,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 12,
 				"picks": []
 			},
 			"effects": [],
@@ -1263,6 +1268,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1356,10 +1362,16 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Crossing a precarious surface at full Speed or more takes 1 Acrobatics/Balance check. Falls count 20 ft. shorter."
+						"text": "Crossing a precarious surface at full Speed or faster takes only 1 Acrobatics/Balance check."
+					},
+					{
+						"id": "fall",
+						"kind": "effect",
+						"key": "fallShorter",
+						"value": 20
 					}
 				],
-				"rulesVersion": 2,
+				"rulesVersion": 3,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

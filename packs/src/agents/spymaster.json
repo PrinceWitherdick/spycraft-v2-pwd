@@ -966,12 +966,11 @@
 								"id": "feats",
 								"kind": "effect",
 								"key": "bonusFeats",
-								"value": "@gained"
-							},
-							{
-								"id": "trees",
-								"kind": "note",
-								"text": "Each is a Basic Skill or Style feat."
+								"value": "@gained",
+								"trees": [
+									"basicSkill",
+									"style"
+								]
 							}
 						],
 						"grants": [],
@@ -1102,8 +1101,19 @@
 							},
 							{
 								"id": "trailSigns",
-								"kind": "note",
-								"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+								"kind": "effect",
+								"key": "tableRows",
+								"value": [
+									{
+										"table": "tracking",
+										"group": "pace",
+										"row": "full",
+										"scale": 0
+									}
+								],
+								"when": {
+									"check": "survival.tracking"
+								},
 								"option": "trailSigns"
 							}
 						],
@@ -1208,7 +1218,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 8,
 				"picks": []
 			},
 			"effects": [],
@@ -1236,6 +1246,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1262,6 +1273,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1288,6 +1300,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1314,6 +1327,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""

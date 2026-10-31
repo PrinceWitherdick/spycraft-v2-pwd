@@ -1220,6 +1220,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1246,6 +1247,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1418,15 +1420,18 @@
 						"group": "unarmed",
 						"actions": [
 							"trip"
-						]
-					},
-					{
-						"id": "sweepNote",
-						"kind": "note",
-						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+						],
+						"spare": {
+							"lose": [
+								"flatFooted"
+							],
+							"critLose": [
+								"tripBack"
+							]
+						}
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

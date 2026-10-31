@@ -148,7 +148,42 @@
 				"source": "Spycraft 2.0 Rulebook p200",
 				"tree": "gear",
 				"prerequisites": "Silver Spoon",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "cash",
+						"kind": "action",
+						"key": "wellFunded",
+						"text": "Produce $200 × your Wealth at home",
+						"label": "Produce cash",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						}
+					},
+					{
+						"id": "bribeTake",
+						"kind": "effect",
+						"key": "mayTake",
+						"value": [
+							10
+						],
+						"when": {
+							"check": "bureaucracy.bribe"
+						}
+					},
+					{
+						"id": "bribeError",
+						"kind": "effect",
+						"key": "take10Error",
+						"value": 20,
+						"when": {
+							"check": "bureaucracy.bribe"
+						}
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,

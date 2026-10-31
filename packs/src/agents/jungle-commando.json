@@ -933,12 +933,11 @@
 								"id": "feats",
 								"kind": "effect",
 								"key": "bonusFeats",
-								"value": "@gained"
-							},
-							{
-								"id": "trees",
-								"kind": "note",
-								"text": "Each is a Basic Combat or Terrain feat."
+								"value": "@gained",
+								"trees": [
+									"basicCombat",
+									"terrain"
+								]
 							}
 						],
 						"grants": [],
@@ -1005,12 +1004,6 @@
 								"option": "roughRiding"
 							},
 							{
-								"id": "silentRush",
-								"kind": "note",
-								"text": "Silent Rush: +10 ft. Speed in terrain one of your Terrain feats covers.",
-								"option": "silentRush"
-							},
-							{
 								"id": "skillMastery",
 								"kind": "modifier",
 								"roll": "skill",
@@ -1036,15 +1029,34 @@
 								"option": "skillMastery"
 							},
 							{
+								"id": "silentRush",
+								"kind": "effect",
+								"key": "terrainSpeed",
+								"value": 10,
+								"option": "silentRush"
+							},
+							{
 								"id": "trailSigns",
-								"kind": "note",
-								"text": "Trail Signs: no error range penalty on Survival/Tracking while moving up to your full Speed.",
+								"kind": "effect",
+								"key": "tableRows",
+								"value": [
+									{
+										"table": "tracking",
+										"group": "pace",
+										"row": "full",
+										"scale": 0
+									}
+								],
+								"when": {
+									"check": "survival.tracking"
+								},
 								"option": "trailSigns"
 							},
 							{
 								"id": "woodcraft",
-								"kind": "note",
-								"text": "Woodcraft: each Terrain feat's insight bonus is 1 higher.",
+								"kind": "effect",
+								"key": "terrainInsight",
+								"value": 1,
 								"option": "woodcraft"
 							}
 						],
@@ -1119,12 +1131,15 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"mark": "overrun",
+								"duration": "combat"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Whenever you or a teammate who sees or hears you drops an opponent to 0 wounds or less, they may make a final attack on another, up to your class level in all."
+								"id": "attacks",
+								"kind": "effect",
+								"key": "overrunAttacks",
+								"value": "@classLevel"
 							}
 						],
 						"grants": [],
@@ -1132,7 +1147,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 9,
 				"picks": []
 			},
 			"effects": [],
@@ -1160,6 +1175,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1224,12 +1240,47 @@
 						"text": "An ambush you plan in jungle terrain"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Survival gives synergy to Sneak/Hide in any non-urban terrain; overland speed there counts your Speed 10 ft. higher."
+						"id": "hide",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.survival / 5))",
+						"when": {
+							"check": "sneak.hide",
+							"notTerrain": "urban"
+						},
+						"text": "Hiding in any terrain but urban"
+					},
+					{
+						"id": "covers",
+						"kind": "effect",
+						"key": "terrainCovers",
+						"value": [
+							"jungle"
+						]
+					},
+					{
+						"id": "overland",
+						"kind": "effect",
+						"key": "overlandTerrains",
+						"value": [
+							"jungle"
+						]
+					},
+					{
+						"id": "navigate",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"terrain": "jungle",
+							"ask": true
+						},
+						"text": "Navigating or finding your way in jungle terrain"
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "terrain",
 				"grants": [],

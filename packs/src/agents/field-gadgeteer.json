@@ -874,12 +874,12 @@
 								"id": "feats",
 								"kind": "effect",
 								"key": "bonusFeats",
-								"value": "@gained"
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Each is a Basic or Advanced Skill feat; your career level counts up to 2 higher for its prerequisites."
+								"value": "@gained",
+								"trees": [
+									"basicSkill",
+									"advancedSkill"
+								],
+								"prereqCareerLevel": 2
 							}
 						],
 						"grants": [],
@@ -1716,7 +1716,7 @@
 						"slots": ""
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"picks": []
 			},
 			"effects": [],
@@ -1744,6 +1744,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1770,6 +1771,7 @@
 				"source": "",
 				"circle": "",
 				"favored": false,
+				"themeFeat": "",
 				"people": [],
 				"dodging": 0,
 				"unavailable": ""
@@ -1803,15 +1805,27 @@
 						"when": {
 							"ask": true
 						},
+						"text": "Made with one of your Possessions: its error costs 1 more die",
+						"box": "possession"
+					},
+					{
+						"id": "missCost",
+						"kind": "effect",
+						"key": "missCost",
+						"value": 1,
+						"when": {
+							"ask": true
+						},
+						"box": "possession",
 						"text": "Made with one of your Possessions: its error costs 1 more die"
 					},
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "On an attack with one of your Possessions, its error costs 1 more die too. A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
+						"text": "A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "gear",
 				"grants": [],
