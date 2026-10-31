@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { synergyBoost } from "../../module/chat/group-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { clickCard, fill, fillNext, newMessage, pause, rendered, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { clickCard, fill, fillNext, newMessage, pause, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** An agent with an origin from the compendium, once its rules are worked out. */
@@ -134,6 +134,8 @@ describe("origins as data", () => {
 		const state = cardState(card);
 		expect(state.apply?.offer).toBe(0);
 		expect(state.target?.uuid).toBe(npc.uuid);
+		// No target left behind for the next batch's checks to aim at.
+		releaseTargets();
 	});
 
 	it("a Grifter has the GC roll the targeted NPC's pockets with +4 (p24)", async () => {
@@ -143,6 +145,7 @@ describe("origins as data", () => {
 		expect(await useFeatAction(agent, rule("pockets").ref)).toBe(true);
 		const card = await newMessage(count, (message) => message.content.includes("Grifter"), "the pockets card");
 		expect(card.content).toContain("+4");
+		releaseTargets();
 	});
 
 	it("a Student gains more from each cooperative or directed check's synergy (p27)", async () => {
