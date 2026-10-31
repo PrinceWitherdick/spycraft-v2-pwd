@@ -18,6 +18,18 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Feats and class abilities that apply themselves: stances, tricks, combat, style, chance, covert, gear,
   skill, tradecraft, chase and terrain feats, base and expert class abilities (M14–M20, M31, M44).
 - Wealth, Lifestyle, Possessions and standing (M41).
+- A Networking contact may take the theme of one of the agent's 15 Contacts feats, on its sheet, and then enters play
+  as an associate (M67).
+- Feat picks and choices (M66):
+  - A class's Bonus Feat takes feats from its own two trees, as Intense Study does. The sheet warns when a feat
+    past the free choices fits none, and the builder lists each class's bonus feats with their trees. Intense
+    Study's feats read the career level 2 higher for their prerequisites.
+  - Magic Touch reads the base attack bonus 1 higher for Ranged Combat prerequisites. These boosts, and the Mark
+    feats', now count in the builder's feat list, for archetypes and for temporary feats too.
+  - The Skill Mastery feats and Master's Art need the earlier feat chosen for the same thing: Grand Skill Mastery
+    (Hustler) needs Advanced Skill Mastery (Hustler). Grand and Perfect Skill Mastery could never be met before.
+  - Glib Explanation and Statesman give their Skill Mastery feats for Hustler and Diplomat, and those feats cover
+    Intimidate and Profession too.
 
 ### Checks and conflicts
 - Skill checks, saves and contests as chat cards with action dice, threats and errors (M2).
@@ -59,6 +71,69 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Ready Stance's −2, Prone Stance, Weather the Storm, Hand of God and Thrust Kick apply themselves.
   - A stance ends as the book says: helpless, prone, sprawled, or an attack of the wrong kind. Flat-footed no longer
     ends it.
+- Maneuvers, second pass (M64):
+  - A critical Feint's +2, and the +1 or +2 an opponent gains by beating a Taunt or Threaten, go on that character's
+    next attack on the other, and are used up by it.
+  - A won Bull Rush pushes the target back on the map, 1 square more for every 4 points it won by and every Size
+    category bigger, and something in the way stops it with unarmed damage. A lost one steps the attacker back.
+  - A critical Trip leaves a final attack button at −4 on the card, and a critical loss a Trip back button.
+  - Tricks are picked as a maneuver starts: Body Slam, Hip Toss, Double Hurl, Sweep, Torpedo, Fake Out and One
+    Warning do what they say.
+  - CQB Mastery shrinks the bonus a beaten Threaten gives, and CQB Supremacy's failed Threaten leaves a final
+    attack button. The Brawler's Stare Down makes a Threaten free after a knockout.
+- Hits, threats and drops (M65):
+  - Applying damage notices when a hit drops an opponent. Stone Cold gains +1 with Intimidate for the combat (at
+    most +4), and while a Scout is overrunning, the drop's note has a button for Overrun's final attack on another
+    opponent.
+  - Stone Cold, Martial Arts and a Berserker Mastery rage count as armed for Intimidate. A Coercion demand that
+    needs a weapon is refused without one.
+  - Gun-Fu's vengeance: after an opponent's hit, the Triggerman's next unarmed or handgun hit on them offers to deal
+    the same damage.
+  - Autofire Mastery's hit gives teammates +2 with ranged attacks on the target for 1 full round. Brawling
+    Supremacy's second unarmed hit on one opponent in a round offers a final attack.
+  - The Brawler's Backhand deals subdual for +4 Intimidate against the target. Strut earns a bonus action die after
+    a threat.
+  - Cheap Shot: Submission Basics doubles its penalty with an unarmed attack, Crippling Strike adds −1 (or −5 ft.)
+    against a vulnerable target, and Submission Supremacy lands another this scene with a different penalty.
+  - Undermine's won Taunt bars the target's action dice and costs them the Cha modifier with Initiative and skill
+    checks. Atemi's threat takes a point of Str, Dex or Wis until the scene ends.
+- Weapons in hand (M67):
+  - Knife Basics' knives and Steel Rain's hurled weapons count as readied wherever they're carried, so they attack
+    without a draw, and drawing one is free. Gun-Fu picks up a firearm for free.
+  - Steel Rain lays down Cover Fire and Suppressive Fire with hurled weapons, and Trick Shot Strafes with them at
+    1 shot and half damage a hit.
+  - Autofire Basics takes Cover Fire as a half action once a round, and the Wheelman's Gunnery fires a full-action
+    vehicle weapon in a half action.
+  - Battle Hardened takes only −1 while suppressed, Flamethrower Basics ignores the imprecise quality, and
+    Marksmanship Basics may Brace for free with each Aim.
+  - Whatever's Handy's Defense bonus now applies while the Brawler holds an improvised weapon ready.
+- Style moves, third pass (M69):
+  - Roll, Leap, Driving Punch, Spear Charge and Shadow Walk are sheet buttons that move first: the player picks the
+    square, the token goes there without using the round's movement, and the attack dialog opens with the trick
+    chosen. Leap and Shadow Walk pass by opponents; Driving Punch and Spear Charge must end 10 ft. nearer the
+    target. Cleave Supremacy offers its 5-ft. move before each cleave attack.
+  - Turning Punch counts the target's dodge bonus twice. One Finger is offered only against a flat-footed target,
+    and Curb Stomp makes a Coup de Grace on a sprawled one.
+  - Closed Stance gives DR 2 against an opponent in the same square, and Sticky Fingers DR 5 against adjacent
+    opponents under Total Defense.
+  - Whirling Stance keeps lower-level characters from flanking. Coiled Stance gives a second bonus 5-ft. step,
+    Forward Stance allows only the bonus step, Guard and Open Stance rule out Runs, and Guard Stance rules out
+    Acrobatics/Tumble checks.
+  - Open Stance answers a miss with a free Grapple or Trip. Striking Stance posts a final attack button when an
+    opponent moves up beside the character.
+- Climbing, footing and the outdoors (M70):
+  - A Climb card says how far the climber moves. Spider Mastery and Supremacy climb faster, and Mastery catches
+    falls along surfaces up to DC 40. Spider Basics denies attackers their bonus against a climber and adds the
+    Covert feats to Initiative; Spider Supremacy climbs on through damage, and its kit box takes 5 off the DC.
+  - Equilibrium Basics counts falls 20 ft. shorter. Equilibrium Mastery's narrow-surface box makes Balance easier,
+    and its Tumbles go the full Speed. Equilibrium Supremacy moves past opponents.
+  - Combat Mobility's Standard Move with Total Defense reaches twice the Speed. Dash's running jumps go 25% farther.
+    Silent Rush adds 10 ft. of Speed in a Terrain feat's terrain.
+  - The Terrain Trainings give their Survival synergies, their +2 insight to navigate, and their overland speed on
+    a Forced March's card. Woodcraft raises their insight bonuses, Overland Shortcut eases the terrain, and Aquatic
+    Training holds the breath longer. Card Shark gives Streetwise's synergy to Profession.
+  - The Tracking table asks the tracker's pace (+2 error range past ½ Speed), which Trail Signs waives up to the full
+    Speed.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;
@@ -87,6 +162,16 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Time cuts round down to the round and keep their minimums, and only the deepest cut counts. Simply
     Irresistible, Mark of a Professional, Short Con, Bookworm, Friends in Low Places, Booby Trap, 10-Second
     Solution, By Any Means and the Pointman's Assistance cut check times themselves.
+- Luck, die costs and taking 10 (M68):
+  - Grand Skill Mastery and Home Turf make threats a die cheaper; Practice Makes Perfect and Clean and Polished make
+    errors a die dearer, Clean and Polished on attacks too. Safe Attack's misses cost 2 more dice to hit someone else.
+  - Black Cat curses the targeted opponents: 2 more error range on every check until the scene ends, and with Tough
+    Luck a die more for each threat. Nobody bears 2 Black Cats at once.
+  - All or Nothing's error may fail even a success. Well-Rounded's boosts raise the result cap by 10, to 60.
+  - Office Gossip takes 10 on Request checks, Well-Funded on a Bribe. Photographic Memory's Knowledge checks are
+    active and may be taken as 10 or 20, as Card Shark's about gambling are active. Evasion takes 10 on Reflex saves,
+    and One in a Million makes a Fortitude save a natural 20.
+  - Perfect Skill Mastery and the Virtuoso's Meticulous re-roll a check from its card.
 
 ### Gear
 - Gear, weapons, armor, vehicles, gadget mechanisms, upgrades and ammunition compendiums, with their rules

@@ -1183,7 +1183,7 @@ Settings page), turns it off.
 - The system's scenes default to 5-ft squares (`system.json` grid), as the book's are (p327).
 - Maneuvers (`module/rules/maneuvers.js`, `module/actions/maneuvers.js`): Bull Rush, Feint, Taunt, Threaten, Tire and
   Trip as contests from the Fluid Initiative window, each side's check from the table, Size's +4 a category where it
-  counts, and the outcome applied on Resolve (statuses, damage, and notes for pushes and bonus attacks). The acting
+  counts, and the outcome applied on Resolve (statuses, damage, pushes and next-attack bonuses since M64). The acting
   side's check carries the maneuver as its action, which feats' conditions read. A Feint can't succeed twice on one
   target a round. Disarm isn't among them: it's an opposed attack check, made from the attack dialog since M29.
 
@@ -1872,7 +1872,7 @@ actor, including unlinked tokens, is derived again.
   refused, or allowed for the GC with a note, and warned about.
 - *Feat choices*: an owned feat may note the tree the choice it fills is limited to
   (`choiceTree`). A feat from another tree is warned about unless a feat-tree quality (The Circuit
-  and the rest) opens that tree (`featFitsChoice`).
+  and the rest) opens that tree (`featFitsChoice`). The same test fits feats to class bonus feats' trees (M66).
 - *Gear*: under historical, an item whose year is after the season's counts 1 Caliber higher, at
   most V. Bottomless clip stops counting shots for a weapon whose stockpile holds 5 or more
   (`tracksAmmo`).
@@ -2109,6 +2109,203 @@ the squares a push or shift goes to, the round-long dodge entries); `module/acti
   attack's fluid. `sprawlProne` on a stance swaps sprawled for prone (`statusInPlaceOf`). Statuses whose condition
   has `endsWithRound` (`readyStanceHit`) go as the round ends.
 
+**Maneuvers, second pass (M64).** `module/rules/maneuvers.js` holds the pure parts, `module/actions/maneuvers.js` the
+rest:
+- A maneuver effect may carry `nextAttack` ({value, lasts: "nextRound"|"combat"}), `push`, `stepBack` or `followUp`
+  ("finalAttack" with a `penalty`, or "tripBack"). Feint's criticals, Taunt's and Threaten's losses carry
+  `nextAttack`; Bull Rush's win `push`es and its loss `stepBack`s; Trip's critical win and loss carry the follow-ups.
+- The combatant's `nextAttacks` ({source, opponent, value, until, label}) hold the bonuses. The attack dialog adds
+  those against its target (`nextAttackModifiers`) and drops them once the card posts (`nextAttacksSpent`, in the same combatant update as `recordAttack`). `until` is
+  the following round, or null for the combat's end, which deletes the combatant anyway.
+- Bull Rush's push (`bullRushSquares`) is 1 square + 1 per 4 points of margin + 1 per Size category bigger. Contest
+  summaries now carry `margin`. The push uses `pushAway` (module/actions/stance-moves.js, split out of M62's
+  `pushFromHit`); something in the way stops it, and the target takes the actor's unarmed damage (`dealTrickDamage` in
+  module/actions/grapple.js, which grapple and maneuver tricks share; their saves go through save.js `rollHitSaves`). The obstruction's own save or check is the GC's.
+- A trick rule whose `actions` name a maneuver is offered by `startManeuver` (`maneuverTricks`), and kept on the
+  contest's state as `trick`. Its fields: `modifier` (the acting side's check), `win` ({damage {from: "unarmed",
+  times, types}, flashBang, save, self {add, remove} as a grapple trick's, stress, defense}), `spare` ({lose, critLose}: effects a loss leaves out, by
+  status, note or follow-up key; `sparedEffects`) and `oncePerOpponent: "combat"`, kept on the target's combatant's
+  `maneuvered` under `trick-<key>-<actor id>`. `ruleProblems` checks them (`maneuverTrickProblems`). A Trip back is
+  started with `back`, so it can't prompt another.
+- Effects in the new "maneuver" scope are read as the contest resolves, with the weapons held ready:
+  `threatenLossCut` (CQB Mastery) and `threatenLostAttack` (CQB Supremacy's final attack follow-up).
+- Contest kinds may offer buttons once the contest is over (`afterControls`, run on the clicking user's client by
+  `after`), and name the `actions` that may still run then (`afterActions`). A maneuver's follow-ups are these: the
+  final attack opens the attack dialog with the opponent targeted and a `preset.penalty`, and a follow-up is marked
+  used once its card posts.
+- Dodge entries may be `plain` (Fake Out's +2, `plainDefenseAgainst`), which add to the best dodge rather than
+  compete with it.
+
+**Hits, threats and drops (M65).** `module/rules/hit-triggers.js` holds the pure parts, `module/actions/hit-triggers.js`
+the rest:
+- Drops: the damage card's `applyTo` keeps each target's wounds and statuses from before the hit and, once the card
+  records whom it hit, calls `afterDamageApplied`. `droppedBy` decides: a special character's wounds from above 0 to
+  0 or less, or a standard one newly unconscious, dying or dead. A drop is settled once per card and target by the
+  `DROP_QUERY` on the active GM's client (`askOrRun`), which keeps the targets in the damage card's `drops` flag. It
+  adds to the attacker's combatant `drops` and posts a note with a `drop` flag ({attacker, target, weapon, overrun,
+  used}).
+- Effects: `armedIntimidate`, `dropIntimidate` (Stone Cold's limit), `overrunAttacks` and `vengeance` (actor scope),
+  `teamMark`, `backhand` and the Cheap Shot trio `cheapShotDouble`, `cheapShotCrippling` and `cheapShotRepeat`
+  (attack scope), and `tauntUndermine` (maneuver scope; its value is the rounds, `@featCount.style`, which NPCs' rule
+  context now carries too). Backhand's subdual is a `damageTypes` rule in the same box as its `backhand` effect.
+- Intimidate: `intimidateModifiers` adds Stone Cold's `dropBonus` and Backhand's +4 morale (the actor's `backhand`
+  flag, a minute of game time per opponent) to the check dialog's modifiers and a Threaten's side. `armedForIntimidate`
+  is a weapon held ready or `armedIntimidate`; the Coercion situation refuses a weapon demand without it.
+- Overrun: the action sets an `overrun` mark for the combat. `overrunners` are combatants on the attacker's side
+  (team-rules `sideOf`) holding the mark and `overrunAttacks`, less their combatant's `overrunUsed`. The note's button
+  opens a final attack with the weapon on the attack card (`state.source`) against another target, and
+  `OVERRUN_QUERY` spends it. The note and M69's approach note are `registerNoteAction` kinds (`module/chat/note-actions.js`):
+  a flag with `used`, a button for the owners of the character it names, and a query that spends it on the GC's client.
+- Attack cards: `syncHitCard` runs beside M62's `syncStanceCard` in `watchCards`, which calls them only when the
+  card's outcome changes (an `outcomeTracker`, `module/chat/cards.js`). Cards with no `teamMark`, `countHits`
+  or `backhand` are passed over.
+  - The combatant's `teamMarks` ({source, opponent, value, round}) are added by `withTeamMark`, once a round per
+    opponent, and dropped by `turnStartReset` once the marker's count comes round. `teamMarkModifiers` gives
+    teammates on the same side the best mark on the target.
+  - `unarmedHits` ({card, opponent, round}) count non-final unarmed hits, on cards the roll stamps `countHits` (an
+    attacker with a `secondHit` reaction). The card that is the second on its target
+    (`secondHitCard`) carries the `secondHit` flag, which re-renders it for everyone. The `secondHit` reaction trigger
+    reads that flag (`reactionTriggered`'s new `card` argument).
+- Gun-Fu's vengeance: a hit applied to a character with `vengeance` records its total under the attacker
+  (`vengeance` flag, `withVengeance`). The attack dialog takes it off with the next attack on them (`takeVengeance`),
+  and the card's `attack.vengeance`, with an unarmed strike or a handgun, reaches the damage card. Its "Gun-Fu" button
+  turns the hits into that one amount before they're applied.
+- A reaction's `gainDice` (with `time` and `attack: false`) gives bonus action dice (`gainReactionDice`): Strut.
+- Status numbers: an ActiveEffect's `flags.<system>.adds` holds condition effects on top of its status's own.
+  `addStatusWithAdds` sets them (replacing, or with `sum` adding as `sumAdds` does). The data models pass every active
+  effect's `adds` as `conditionAdds`, and `conditionModifiers(statuses, adds)` adds their number fields. New statuses:
+  `atemi` (ends with the scene) and `undermined`, whose `noDice` makes `surchargedCost` refuse any action dice.
+- Cheap Shot's flag gains `weaknesses`, those landed this scene; `cheapShotRefusal` allows another only with
+  `repeat`, at a new weakness. `cheapShotAdds` gives the doubled and crippling extra.
+- An onHit rule's `attributeHit` ({choose, amount}) runs `attributeHit`: the applier picks the attribute, and
+  `atemiLoss` keeps it at half the score before any Atemi, or more.
+
+**Feat picks and choices (M66).** `module/rules/feat-picks.js` holds the pure parts:
+- A `bonusFeats` effect with `trees` is a class bonus feat limited to them (the 13 classes' Bonus Feat, Intense
+  Study); `prereqCareerLevel` reads its feats' career level that much higher. `bonusFeatSlots` reads them from the
+  same rules `classFeatCounts` does, so a lapsed class keeps them.
+- The agent doesn't mark which feat fills which pick. `deriveAgent` fits them (`fitBonusFeats`, a bipartite matching
+  through `featFitsChoice`, so feat-tree qualities open trees here too) from the permanent feats chosen, less a
+  Specialty's `choiceTree` feats. Only feats past the free choices that fit no pick are warned about
+  (`bonusFeatTrees`). A feat met only at Intense Study's higher career level is `boosted`: it may fill only such a
+  pick, is fitted first, and is unmet without one. `featChecks[id].bonus` names the class a feat fits.
+- `allowances.feats` gains `bonus` (the slots with `taken`) and `free`. The builder lists each class's picks and
+  marks the feats that fit them; the archetype filler and the Level 5 Agents macro take a pick's trees once the free
+  choices are used (`pickFeat`'s `trees` and `careerLevelBoost`).
+- `prereqBoost` may say `on: "bab"` or "careerLevel" (Magic Touch). `boostedFacts` adds a tree's boosts, and derived
+  `prerequisiteBoosts` carries them to the builder's list, archetypes and temporary feats, which read the plain
+  `prerequisiteFacts` before.
+- Prerequisite terms (`module/rules/prerequisites.js`): `Name (same)` wants that feat with the same `choice` as the
+  feat checked (Master's Art, Grand and Perfect Skill Mastery, Mark of a Professional, Practice Makes Perfect), and
+  `the chosen Basic Skill feat` the feat whose `optionKeyOf` name is that choice (Advanced Skill Mastery, False
+  Start). The facts' feats carry their `choice`, and the checked feat's goes in `facts.choice`; with none, both
+  read as any. `(any)` now matches the bare name too, as owned feats keep their option apart. The parser writes
+  these from `SAME_CHOICE` (scripts/parse/prerequisites.js).
+- `featCovers` ({option, skill}) on a class ability widens the Basic Skill feat of that option, and any feat with
+  that option chosen, before their rules are worked out (`widenFeatSource`): grants on its skills gain a copy on the
+  new skill, and `when.skill` and `when.topic` gain it. Glib Explanation (Hustler, Intimidate) and Statesman
+  (Diplomat, Profession) also name their Skill Mastery feats' option with `featOption`.
+
+**Weapons in hand and themed contacts (M67).** No new module; the pieces sit where the rules they change are:
+- `alwaysReady` (attack scope, read with the weapon): `alwaysReadyFor` in `module/rules/feat-rules.js` says a carried
+  weapon counts as readied (Knife Basics, Steel Rain). `armedWith` takes `{rules, improvised}`: always-readied
+  weapons join those held ready, and each entry says whether it's improvised. `armedOf` (module/actions/feat-rules.js)
+  passes both, for the roll context, final attacks and Intimidate. The data models pass the improvised flag only, as
+  their rules aren't worked out yet. `readyForAttack` draws nothing for an always-readied weapon.
+- Handling: `chargeHandling` names its action `draw`, `pickUp` (a dropped weapon) or `holster`, and passes the weapon.
+  `takeAction`, `recordAttack` and `actionTimeFor` take `{weapon}` (a `weaponDescriptor`) into the context, so an
+  `actionTime` rule may have a `weapon` condition (Knife Basics' and Steel Rain's draws, Gun-Fu's firearm pick-up,
+  Gunnery's vehicle weapons). Quick Draw lists `pickUp` too.
+- The attack dialog: `layDownFire` offers Cover Fire and Suppressive Fire (and their final attack) with a weapon
+  other than a firearm, `strafeMode` offers Strafe without Full Auto mode, `strafeShots` sets the shots a Strafe uses
+  in all (and lets it reach any square), and `ignoreImprecise` skips `IMPRECISE_EFFECTS`.
+- `aimBraces` (actor scope): `aimCombatant` asks to Brace as a free action after the Aim, with Brace's count change.
+- Battle Hardened is two modifiers (+3 with attacks and skills) whose `status` condition is `suppressed`. Whatever's
+  Handy's Defense reads `armed: {improvised: true}`, which a derived modifier can't ask about.
+- Contacts: a Contacts feat's contact rule carries `later`, its theme in a few words. A contact's `themeFeat` names the
+  feat; while the agent holds it, a Networking contact enters play at `THEMED_GRADE` (associate) at least
+  (`contactGrade`'s `themed`). The contact sheet offers the agent's `laterThemes` for Networking contacts.
+
+**Luck, die costs and taking 10 (M68).** New: `module/actions/black-cat.js` and `module/actions/rerolls.js`; the rest
+sits where the rules it changes are.
+- Prices: `ruleCosts` (module/actions/check.js, in place of `cutThreatCost`) takes `threatCostCut` off a check's threat
+  price and adds the roller's status numbers. The attack card adds `missCost` (attack scope) to `errorCost`, and
+  `strayCost` goes on the card for `criticalMissOptions`, whose `STRAY_MISSES` rows cost that much more. Grand Skill
+  Mastery and Practice Makes Perfect are `threatCostCut` and `errorCost` per option; Home Turf's and Clean and
+  Polished's asked rules share a `box`.
+- Condition numbers: `conditionModifiers` adds `error` (every check's error range) and `threatCost`, from a condition's
+  effects or a status's `adds`. The `blackCat` status (`endsWithScene`) has `error: BLACK_CAT_ERROR`. Skill checks,
+  quick checks, Knowledge checks and attacks read them from `conditionEffects`.
+- Black Cat: an action's `curse` (a count field, `@featCount.chance`) is an action part. It takes the user's targets,
+  refusing none or too many, and runs `onCurseQuery` on the GC's client (`askOrRun`). Each target gains `blackCat`
+  with flags `{by, adds: {threatCost}}`, the cost from the curser's `curseThreatCost` (Tough Luck, actor scope). A
+  target holding another curser's is spared and named in a note. `statusEffectsOf` is exported for it.
+- The card (module/rules/check-card.js): `anyError` (All or Nothing's `anyError` and `anyAttackError` effects) makes a
+  roll in the error range err on a success; once activated, the outcome fails. `boostCap` lifts the cap 10 a boost to
+  `BOOST_CAP_MAX` (`boostedCap`, which the card shows).
+- Re-rolls: `reroll` effects have their own scope, so no roll gathers or offers them. `rerollOffers` (feat-rules.js)
+  lists those whose `when` holds or whose `box` was ticked (Meticulous shares its key-skill box), with uses left, and
+  `rollSkillCheck` puts them on the card as `rerolls` ({ref, name, dice, failedOnly}). `rerollsLeft` decides which the
+  card still allows. The `reroll` change sets a new natural, clears boosts and activations and records `rerolled`;
+  it's a `PLAYER_CHANGES` entry. The card action spends the die, then the use, rolls, and refunds both if the card
+  refuses.
+- Taking 10 and 20: `canTake` takes `take10Error` (Well-Funded's 20). `requestFeatures` reads `requestTake10`, which
+  the Request dialog offers as a box. `knowledgeActive` makes a Knowledge check active and boostable; `knowledgeTake`
+  adds a Take select to its dialog, checked with `canTake`, its time on the card's reason. Saves read rules with the
+  `save` scope now: `saveTake10` (with the dialog's box) and `saveNatural20`.
+
+**Style moves, third pass (M69).** `module/rules/style-moves.js` holds the pure parts, `module/actions/style-moves.js`
+the rest:
+- A trick's `moveFirst` ({feet} or {speed}, `toward`, `through`) makes it a sheet button (`ruleButtons`' `featMove`).
+  `moveThenAttack` picks the square (`pickSquare`), checks it with `leadInProblem` (the straightest path, walls, a
+  taken square, the opponents who stop a move from `stoppingSquares` in module/actions/exertion.js, and the feet won
+  toward the target), places the token as a forced move, and opens `rollAttack` with `preset.trick`. A closed dialog
+  puts the token back. Off a square grid, or a scene not viewed, it posts a note and opens the attack.
+- A reaction with `cleave` asks for Cleave Supremacy's step (`cleaveStep` effect) before its use is spent; the step
+  adds to the combatant's `travelled`.
+- Trick fields the attack dialog reads: `against` (statuses the target needs, `trickFitsTarget`) and `coupSprawled`
+  (`coupOnSprawled`, which the Coup de Grace action's filter and check take). `preset.trick` selects a feat trick.
+- Effects: `doubleDodge` (attack scope, passed to `attackDefense`, which adds the dodge left once more),
+  `sharedSquareDr` and `adjacentDr` (`closeDrAgainst`, which the damage card's `applyTo` puts on the hit as
+  `closeDr`; `drAgainstHit` adds it to the natural DR), `levelFlankGuard` (`levelGuarded` in attack/situation.js,
+  reading `careerLevel`, which an NPC's data model sets to its Threat Level) and `cleaveStep`.
+- Stance fields: `steps` (bonus 5-ft. steps a round, `bonusSteps`, which multiplies `moveFor`'s step), `noRun` and
+  `speedMax` (`stanceMoveBlock`, giving `cantMove.stanceRun` or `cantMove.stance`), and `bars` (checks it rules out,
+  `stanceBarsCheck` in rollSkillCheck).
+- The `approach` reaction trigger never fires on an attack card. The active GM's `moveToken` hook looks for opposed
+  tokens whose holder has one that holds (`approachReactions`) and whom the move came beside (`cameNear`), and posts a
+  note whispered to the holder's owners with an `approach` flag ({holder, mover, token, ref, used}). Its button
+  targets the mover, takes the weapon `finalWeapon` picks for the rule's `armed`, makes the final attack, spends the use
+  and marks the note used through `APPROACH_QUERY` (a `registerNoteAction` kind, as Overrun's drop note is).
+- A reaction's `maneuver: "grapple"` starts `startGrapple` without its action (Open Stance), its use spent once the
+  contest posts.
+
+**Climbing, footing and the outdoors (M70).** No new module; each piece sits beside the rule it changes:
+- Climbing: `climbFeet` (rules/athletics.js) gives a Climb's distance up, down and across from the tier and the
+  `climbUp`/`climbDown` effects (multiples of Speed). A situation on `athletics.climb` (actions/body-checks.js) puts
+  `climb` ({speed, up, down}) on the card, whose note reads it; a catching check's card carries none. `fallCatch`
+  takes `upTo` (`catchFallUpTo`). `withClimbingFeats` (rules/conditions.js) takes climbing's +2 off `attackers.all`
+  when `climbUnhindered`, as the agent and NPC derivations store `conditionEffects`. footing.js skips the Climb card
+  after damage with `climbSteady`. Spider Basics' Initiative is an `initiative` modifier with `when.status`.
+- Falls and Tumble: `fallFor` takes `fallShorter` off the distance before the Fall tool's dice and stress.
+  `tumbleOutcome` takes `{full}` (`tumbleFull`).
+- DCs: the `checkDc` check effect joins the situation's `addedDc` in rollSkillCheck, so it reaches a DC the GC sets
+  later too. Equilibrium Mastery's and Spider Supremacy's boxes share a `box` across an effect and an error modifier.
+- Moving (actions/exertion.js): `moveSpeed` adds `terrainSpeedBonus` (rules/movement.js) where `terrainAtPoint` names
+  one of the `terrainCovers`; `movementAction`'s `standardReach` comes from `standardReachFor` (`totalDefenseMove`
+  under the totalDefense status). `passOpponents` skips the adjacency stop in `moveLimit` and the opponents in
+  style-moves.js `pickLeadIn`.
+- Jumps: `jumpDistance`'s `running` percent applies to the run-up jumps, rounded up, after `bonus` and before the
+  height limit. The Jump card's state carries it.
+- Terrain: the `notTerrain` condition reads the map as `terrain` does (both `MAP_CONDITIONS` lists name it).
+  `overlandTravel` gives Table 2.22's rate for each terrain in `overlandTerrains` at Speed + 10, or every terrain a
+  column easier with `overlandEase` (`TRAVEL_COLUMNS`); the Forced March result lists them. `raiseTreeInsight`
+  (rules/feat-rules.js) adds `terrainInsight` to the insight modifiers of the agent's Terrain-tree feats in the
+  stored `rules`; the derived numbers don't need it, since no Terrain feat's insight is derived.
+- Hazards: `breathSaveDc`'s `extra` takes `breathRounds`.
+- Tables: Tracking (rules/dc-tables.js) gains a `pace` group (p169's text), whose `full` row Trail Signs scales to 0
+  through `tableRows`.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite
@@ -2118,7 +2315,7 @@ the squares a push or shift goes to, the round-long dodge entries); `module/acti
   `refundOnOne` gives back a lone boosting die that shows a 1 on a skill check or save (`boost`); `doubleBoost`
   rolls each boosting die twice on a check.
 - `prereqBoost` ({tree, value}) reads a tree's prerequisites with that much more base attack bonus and career
-  level (`featChecks`).
+  level (`featChecks`); M66 added `on` for one of them alone.
 - Formula context: `@appearance` (the Lifestyle appearance modifier) and `@actionDice` (the dice held).
 - A reaction may fire on a hit by `by` or less (`hitBy`); with `attack: false` it only spends its use and posts.
 - A roll spends a use pool once however many of its rules apply (All or Nothing's threat and error).
@@ -2141,7 +2338,8 @@ Bonus Feat. The code tables are gone:
 - `bonusFeats` and `temporaryFeats` ("@gained": once per table entry) feed the feat allowance through
   `classFeatCounts`, worked out from the sources before the allowance needs them; `doubledDice` ({attack},
   {attributes}, {checks}) feeds `doubledDiceOf`, which gives `doublesDice` the shape it always read.
-  `tests/rules/class-abilities.test.js` checks that the data counts what the tables counted.
+  `tests/rules/class-abilities.test.js` checks that the data counts what the tables counted. A Bonus Feat's
+  `trees` limit its feats (M66).
 - A class's core ability counts only from the first base and the first expert class taken (`ruleSources`
   leaves the others' out).
 - An ability's rule or grant may start at a later stage (`minStage`, Uncanny Dodge III) or class level

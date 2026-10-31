@@ -1578,5 +1578,235 @@ M63, feats hold 181 notes and class abilities 139.
   Assembly time, which the system doesn't track; Friends in Low Places' and Procure's money and delivery cuts;
   Assistance's one teammate at a time; and the Ice Man field when the Prey's roller changes after it's set.
 
+### M64: Maneuvers, second pass (built; smoke-tested in Foundry)
+Picked after M63 from the notes still left: the maneuver outcomes the contest card only described, and the tricks
+and feats that hang on a maneuver. Feats went from 181 notes to 172, and class abilities from 139 to 138.
+- Next-attack bonuses (p359, p363): a critical Feint gives its winner +2 with their next attack on the other, until
+  the following round ends; an opponent who beats a Taunt or Threaten gains +1 (+2 on a critical) for the rest of the
+  combat. The combatant holds them, the attack dialog adds them against that target, and the attack uses them up.
+- Bull Rush (p356): the target is pushed straight back 1 square, 1 more per 4 points of margin and per Size category
+  the actor is bigger, then sprawled. Something in the way stops the push, and the target takes the actor's
+  unarmed damage. A lost Bull Rush steps the actor back 1 square.
+- Trip's criticals (p363): the card's buttons give the winner's final attack at −4, or the free Trip back, which
+  can't prompt a third.
+- Tricks made with a maneuver, picked as it starts:
+  - Body Slam (p187): a won Trip sprawls the tripper and deals twice their unarmed damage as subdual;
+  - Hip Toss (p191): a won Trip deals unarmed damage, and a Fortitude save (DC 10 + the damage) or fatigued for 1d4
+    rounds;
+  - Double Hurl (p191): twice the unarmed damage, and as much flash and bang damage;
+  - Sweep (p187): a lost Trip doesn't leave the tripper flat-footed, and a critical loss gives no Trip back;
+  - Torpedo (p189): +2 on the Bull Rush's check, and twice the unarmed damage when it wins;
+  - Fake Out (p187): a won Feint gives +2 Defense against that target for 1 full round, added to any dodge bonus;
+  - One Warning (p189): once per opponent a combat, a won Threaten adds stress equal to how far the base attack
+    bonus beats the target's.
+- CQB Mastery (p183): with a readied ranged weapon, an opponent who beats a Threaten gains 1 less. CQB Supremacy
+  (p184): a failed one gives a final attack button.
+- The Brawler's Stare Down (p68) makes the next Threaten free after knocking out or killing an opponent, asked as
+  Glint of Madness's is.
+- Left to the GC: Body Slam's choice is made by picking the trick, before the roll; "uninjured" and "injured"
+  Threaten targets, since the system doesn't track who hurt whom; what an object or character in a Bull Rush's way
+  does; Quake Strike, Torpedo's movement, Undermine and the Feint, Trip and Threaten tricks of Fan
+  Service and Tac-Squad Basics; and Pummel's tricks.
+
+### M65: Hits, threats and drops (built; smoke-tested in Foundry)
+Picked after M64 from the notes still left: what a hit, a threat or a dropped opponent gives. Feats went from 172 notes
+to 162, and class abilities from 138 to 134. Pure rules are in `module/rules/hit-triggers.js`, and the Foundry side is
+`module/actions/hit-triggers.js`.
+- Drops: a damage card's Apply notices when its hit takes a special character from above 0 wounds to 0 or less, or
+  knocks out or kills a standard one. The active GC client settles each drop once:
+  - Stone Cold gains +1 with Intimidate checks for the combat, at most +4 (p207). The combatant counts the drops.
+  - While a Scout on the attacker's side is overrunning, the drop's note has a button for a final attack with the
+    same weapon on another opponent. The Scout's combatant counts them up to their class level (p46). Overrun's
+    action sets an `overrun` mark for the combat.
+  - The note reminds the attacker of Glint of Madness's or Stare Down's free Threaten, which stays a box (p68, p205).
+- Armed for Intimidate (`armedIntimidate`): Stone Cold, Martial Arts and a Berserker Mastery rage (p186, p188,
+  p207). A Coercion demand that Table 2.31 says needs a weapon is refused unless the character holds one ready or
+  counts as armed.
+- Gun-Fu from Level 7 (p86): an opponent's hit on the Triggerman is recorded. Their next attack on that opponent
+  carries the amount, and with an unarmed strike or a handgun its damage card offers to deal it instead.
+- Attack cards, kept in step on the GC's client as M62's dodges are:
+  - Autofire Mastery's ranged hit marks the target. Teammates' ranged attacks on it gain +2 until the marker's
+    count comes round, once a round per opponent (p182).
+  - Brawling Supremacy's second non-final unarmed hit on one opponent in a round offers its final attack, a new
+    `secondHit` reaction trigger (p187).
+  - Backhand, an asked box on unarmed attacks, deals subdual and gives +4 morale with Intimidate against the target
+    for 1 minute (p68).
+- Strut is a reaction to a melee or unarmed threat: a half action for 1 bonus action die (a reaction's `gainDice`).
+  The note says it's lost if unspent when the combat ends (p68).
+- A status may carry numbers of its own (its effect's `adds` flag), which conditionModifiers adds:
+  - Cheap Shot: Submission Basics doubles its penalty with an unarmed attack (p190). Crippling Strike adds −1 or
+    −5 ft. against a vulnerable target, not doubled, since it's the feat's and not the trick's (p196). Submission
+    Supremacy lands more than one a scene, each at a different weakness; one save shakes them all off.
+  - Undermine: a won Taunt gives the target the undermined status for 1 round per Style feat the taunter holds. It
+    bars action dice and costs the taunter's Cha modifier with Initiative and skill checks (p207).
+  - Atemi: a threat or critical takes 1 point of Str, Dex or Wis until the scene ends, never below half the score
+    (p190). Whoever applies the hit picks the attribute for the attacker.
+- Left to the GC:
+  - whether a teammate sees or hears the Scout, and Overrun's terrain and first-round timing;
+  - Strut's die being lost at the combat's end, as Hot-Blooded's are;
+  - a "deadly" weapon as against any weapon, which no table separates;
+  - Vengeance's damage types, which follow the attack that deals it;
+  - the order the drops and the Overrun attacks are made in.
+
+### M66: Feat picks and choices (built; smoke-tested in Foundry)
+Picked after M65 from the notes still left: the class abilities and feats that limit or widen which feats an agent
+may take. Feats went from 162 notes to 160 (Grand Skill Mastery, Perfect Skill Mastery and Practice Makes Perfect kept
+the rest of theirs), and class abilities from 134 to 115. Pure rules are in `module/rules/feat-picks.js`.
+- Class bonus feats from named trees (p33–86): the Bonus Feat of the Brawler, Explorer, Grunt, Hacker, Illuminatus,
+  Intruder, Scout, Sleuth, Sniper, Snoop, Stuntman, Transporter and Triggerman, and the Scientist's Intense Study.
+  The feats held are fitted to these picks, a feat-tree quality's open trees counting. The sheet warns only when a
+  feat past the free choices fits none. The builder lists each class's picks with their trees and marks the feats
+  that fit; archetypes and the Level 5 Agents macro take a pick's trees once the free choices are used.
+- Intense Study's feats read the career level 2 higher for their prerequisites (p44), one feat for each of its picks.
+- Magic Touch reads the base attack bonus 1 higher for Ranged Combat feats' prerequisites (p82). Those boosts, and
+  the Mark feats' (p192), now count in the builder's feat list, for archetypes and for temporary feats too.
+- Feats that build on the same choice (p189, p201–202): Advanced Skill Mastery and False Start need the Basic Skill
+  feat they chose; Grand and Perfect Skill Mastery, Mark of a Professional and Practice Makes Perfect the earlier feat
+  chosen for the same one; Master's Art the attribute Martial Arts chose. Grand and Perfect Skill Mastery's
+  "(any)" prerequisite never matched a feat held, so they couldn't be met before.
+- Glib Explanation and Statesman (p68, p78) give their Skill Mastery feats for Hustler and Diplomat, and those feats,
+  with Hustler and Diplomat themselves, cover Intimidate and Profession too.
+- Left to the GC: Field of Expertise's Skill Mastery feats, which build on a virtual feat with no option of its own;
+  and the Pointman's and Schemer's cross-class abilities, including a cross-class Bonus Feat.
+
+### M67: Weapons in hand and themed contacts (built; smoke-tested in Foundry)
+Picked after M66 from the notes still left: the feats and class abilities that change how a weapon is readied, drawn
+or fired, and the Contacts feats' later contacts. Feats went from 160 notes to 138, and class abilities from 115 to 112.
+- Always readied (p181, p184): Knife Basics' knives (the KN type and the throwing knife) and Steel Rain's hurled
+  weapons without a blast increment (thrown and bow types) attack from where they're carried, without a draw, and
+  count as held ready for feats that ask. Drawing one is a free action.
+- Fire actions:
+  - Steel Rain lays down Cover Fire and Suppressive Fire with those hurled weapons, and makes the final attacks
+    they open (p184).
+  - Trick Shot Strafes with them: 1 shot in all, half damage a hit, rounded up (p185).
+  - Autofire Basics takes Cover Fire as a half action once a round (p182).
+  - Battle Hardened takes only −1 while suppressed, which Cover Fire and Suppressive Fire give (p174).
+  - Flamethrower Basics ignores the imprecise quality (p183).
+- Marksmanship Basics: each Aim may Brace too, as a free action. A plain Brace already needed nothing to brace
+  against (p184).
+- Handling actions are told what weapon they're taken with, so a cheaper action may depend on it:
+  - Gun-Fu picks up and readies a firearm as a free action (p85). Picking a weapon up is now its own action, which
+    Quick Draw covers as before.
+  - The Wheelman's Gunnery fires a vehicle weapon whose attack takes a full action in a half action (p53).
+- Whatever's Handy's Defense bonus applies while an improvised weapon is held ready (p67). It was an asked box, which
+  Defense never asks.
+- The 15 Contacts feats (p203–207): a contact gained from Networking may take the theme of a Contacts feat the agent
+  holds, on its sheet. While the agent holds the feat, the contact enters play as an associate.
+- Left to the GC:
+  - "within 5 ft." for Gun-Fu's pick-up, since the map doesn't know where a weapon fell;
+  - Steel Rain's ammunition with a blast increment, which a bow's arrows don't say;
+  - a hurled weapon's own count when it lays down fire;
+  - This… is my Boom Stick!'s shotgun used as a heavy club;
+  - and the GC's approval of a contact's theme.
+
+### M68: Luck, die costs and taking 10 (built; smoke-tested in Foundry)
+Picked after M67 from the notes still left: what activating a threat or an error costs, Chance feats that reach other
+characters' rolls, taking 10 or 20 where the book allows it, and re-rolls. Feats went from 138 notes to 129, and class
+abilities from 112 to 108. The Foundry side is `module/actions/black-cat.js` and `module/actions/rerolls.js`.
+- Die costs, from the roller's rules:
+  - Grand Skill Mastery's skills' threats cost 1 die less, and Practice Makes Perfect's errors 1 die more (p202).
+  - Home Turf's cheaper criticals are asked in the same box as its higher cap (p209).
+  - Clean and Polished's dearer error, asked as "made with one of your Possessions", reaches attacks too (p199).
+  - Counter-Terrorist's Safe Attack: the critical miss rows that hit someone else cost 2 more dice (p71).
+- Black Cat (p191): the action curses the opponents the player targets, up to the Chance feats held. They take 2 more
+  error range with every check, attacks and Knowledge checks included, until the scene ends. Nobody bears 2 Black Cats
+  at once: a target another character has cursed is spared. With Tough Luck, the curse also makes each of their
+  threats cost 1 more die (p193). Statuses may now add to the error range and the threat's price.
+- All or Nothing (p191): the threat and error ranges and the error that may fail a success are one box, on checks and
+  attacks. An error on a success may be activated, and then the check fails or the attack misses.
+- Well-Rounded (p203): each boost raises the check's result cap by 10, to 60 at most.
+- Taking 10 and 20:
+  - Office Gossip takes 10 on Request checks (p211), and Well-Funded on Bureaucracy/Bribe whatever its error range
+    (p200).
+  - Photographic Memory makes Knowledge checks active, so action dice boost them, and takes 10 in 1 round or 20 in
+    1 minute (p202). Card Shark asks whether a Knowledge check is about gambling, which makes it active (p203).
+  - Evasion's third stage takes 10 on any Reflex save (p39), and One in a Million's session use may make a Fortitude
+    save a natural 20 (p52).
+- Re-rolls, from the check's card, once a card:
+  - Perfect Skill Mastery: 3 failed checks a session with its skills. A roll in the error range isn't re-rolled, since
+    it may be a critical failure (p202).
+  - Meticulous: once a scene, 1 action die re-rolls a check ticked as the key skill's, even an error, activated or
+    not (p87).
+  - A re-roll takes a new d20: boosts and activations on the old roll are lost. Saves, attacks, Knowledge checks,
+    checks taken as 10 or 20 and results already carried out aren't re-rolled.
+- Left to the GC:
+  - whether Black Cat's targets are in sight, and Fortune's Fool's swap of dice;
+  - Home Turf's better cover, Card Shark's synergy with Profession, and Well-Rounded's cheaper ranks;
+  - Clean and Polished lapsing after 24 hours away;
+  - and Jinx, which stays a button that counts its uses.
+
+### M69: Style moves, third pass (built; smoke-tested in Foundry)
+Picked after M68 from the notes still left: the Melee and Unarmed Combat stances and tricks that M62 left to the GC,
+and the trick targets the attack dialog didn't check. Feats went from 129 notes to 113; class abilities stay at 108.
+Pure rules are in `module/rules/style-moves.js`, and the Foundry side is `module/actions/style-moves.js`.
+- Moving before an attack (a trick's `moveFirst`): Roll's 5 ft. (p189); Leap and Shadow Walk's Speed, passing freely by
+  and through opponents (p189); Driving Punch and Spear Charge's Speed, 10 ft. of it toward the target (p181, p187).
+  The trick is a sheet button. The player picks the square, and the token moves there as a move the system makes, so
+  it isn't the round's movement. The attack dialog then opens with the trick chosen, and closing it puts the token
+  back. The move goes the straightest way, stops at no wall, and ends in an empty square.
+- Cleave Supremacy (p179): before each cleave attack, a 5-ft. move within the round's Speed, which counts toward it.
+- Attacks:
+  - Turning Punch counts the target's dodge bonus twice (p187).
+  - One Finger is offered only against a flat-footed target (p190).
+  - Curb Stomp makes an unarmed Coup de Grace on a target who's only sprawled (p187).
+  - One-Two's and Double Jab's notes went, as the attack already did what they said.
+- DR by where the attacker stands, applied with the damage card: Closed Stance's DR 2 against an opponent in the same
+  square (p186), and Sticky Fingers' DR 5 against adjacent opponents under Total Defense (p189).
+- Stances:
+  - Whirling Stance: characters of a lower career level can't flank the character (p181). An NPC's career level is
+    its Threat Level (p454).
+  - Coiled Stance's second bonus 5-ft. step (p187). Forward Stance holds the character to the bonus step (p189).
+    Guard and Open Stance rule out Runs (p190–191), and Guard Stance rules out Acrobatics/Tumble checks.
+  - Open Stance: a miss lets the character Grapple or Trip the attacker as a free action, once a round (p191).
+  - Striking Stance (p181): when an opponent's move ends beside the character, the GC's client posts a note with a
+    final attack button, once a round.
+- Left to the GC:
+  - Closed Stance's "count as adjacent" and the opponent's lost bonus step;
+  - Forward Stance's Acrobatics/Jump moves, which the GC makes on the map;
+  - Open Stance's "within your Reach" and pulling the attacker into the square;
+  - and Stand Up, which the system doesn't charge as an action, so Rolling Basics' free Stand Up stays a note.
+
+### M70: Climbing, footing and the outdoors (built; smoke-tested in Foundry)
+Picked after M69 from the notes still left: the Spider and Equilibrium feats, the moving feats, the Terrain Trainings
+and the class abilities that hang on terrain. Feats went from 113 notes to 102, and class abilities from 108 to 103.
+- Climbing (p115–116, p198):
+  - A Climb card says how far the check carries: ¼ the Speed, rounded down, or ½ on a critical success. Spider Mastery
+    climbs up at ½ the Speed and down at the full Speed, Spider Supremacy up at the full Speed and down at twice it.
+  - Spider Basics: attackers gain no +2 while the character climbs, and climbing as a combat starts adds the Covert
+    feats held to Initiative.
+  - Spider Mastery may catch a fall along a surface up to DC 40, not just below DC 30.
+  - Spider Supremacy makes no Climb check again after damage. Its climbing kit box takes 5 off the DC and 1 off the
+    error range.
+- Footing and falls (p196):
+  - Equilibrium Basics counts every fall 20 ft. shorter on the Fall tool.
+  - Equilibrium Mastery's narrow-surface box on Acrobatics/Balance drops the Vision tag and takes 5 off the DC and 1
+    off the error range. A Tumble goes the full Speed.
+  - Equilibrium Supremacy passes beside and through opponents, on any move.
+  - A rule may now move a check's DC (the `checkDc` effect), as the GC's DC set later on the card is too.
+- Moving:
+  - Combat Mobility's Standard Move under Total Defense reaches twice the Speed, for a half action (p174).
+  - Dash's running jumps go 25% farther, rounded up (p194).
+  - The Scout's Silent Rush adds 10 ft. of Speed in a terrain one of their Terrain feats covers, where the map names
+    it (p46).
+- The outdoors (p208–209):
+  - Survival's synergy from the Terrain Trainings: keeping footing on a natural surface (Arctic), climbing one
+    (Mountain), setting traps in a forest (Forest), hiding anywhere but a city (Jungle, read from the map, the new
+    `notTerrain` condition) and hearing (Swamp). Urban Training gives Streetwise's synergy to tracking in a city, and
+    Card Shark to Profession checks (p203).
+  - Each Terrain Training's +2 insight to navigate is a box on Knowledge checks in its terrain. The Scout's Woodcraft
+    raises every insight bonus a Terrain feat gives by 1 (p46).
+  - A Forced March's card gives the overland travel in each Terrain feat's terrain, counting the Speed 10 ft.
+    higher; the Guide's Overland Shortcut travels each terrain a grade less rugged (p75, p117).
+  - Aquatic Training holds the breath longer by the Athletics ranks (p351).
+  - Tracking's table gains the pace the text sets: following faster than ½ the Speed costs 2 error range (p169).
+    Trail Signs (Scout, Sleuth) waives it up to the full Speed (p46, p49).
+- Left to the GC:
+  - Spider Supremacy's penalty to opponents' surprise checks, which the system doesn't make for them;
+  - Equilibrium Basics' single Balance check for a precarious crossing, and Combat Mobility's turns while running;
+  - Get Radical!'s vehicle jump distance, which the system doesn't work out;
+  - Aquatic Training's better cover partly submerged, Desert Training's water and Forest Training's Common Items;
+  - Ghost Basics' move as part of a Hide check;
+  - Silent Rush where the map names no terrain, and Overland Shortcut for the rest of the team.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

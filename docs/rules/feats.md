@@ -117,8 +117,28 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Grapple tricks are picked in place of a grapple benefit (p178). Those the system can't carry out post their
   text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker);
   Clobber and Tighten the Noose stay reminders.
-- Tricks on Trip, Bull Rush, Threaten, Feint and Pummel (which are contests, not attacks) stay reminders on the card
-  or the sheet. Moves before an attack (Roll, Leap, Spear Charge, Driving Punch) are the player's own.
+- Tricks on Trip, Bull Rush, Threaten and Feint are picked as the maneuver starts, and do what they say when it's
+  resolved (M64): Body Slam, Hip Toss, Double Hurl, Sweep, Torpedo, Fake Out and One Warning. Body Slam's "may become
+  sprawled" is chosen by picking the trick, before the roll. One Warning's "uninjured target" is the player's to
+  judge, as Threaten's "injured" is: the system doesn't track who hurt whom. Pummel's tricks stay reminders. Moves
+  before an attack (Roll, Leap, Spear Charge, Driving Punch) are the player's own.
+- CQB Mastery's and CQB Supremacy's Threaten riders read the weapons the character holds ready as the contest is
+  resolved. Fake Out's +2 is a plain Defense bonus, so it adds to a dodge bonus.
+- An opponent "dropped to 0 or fewer wound points" (Stone Cold, Glint of Madness) is a special character whose wounds
+  a hit takes from above 0 to 0 or less, or a standard character the hit knocks out or kills, since standard
+  characters have no wound points (M65). Glint of Madness's free Threaten stays a box; the drop's note reminds the
+  player.
+- "Counts as armed with a deadly weapon for Intimidate checks" (Martial Arts, a Berserker Mastery rage) counts as
+  armed, as Stone Cold's wording does: no table tells a deadly weapon from another.
+- Cheap Shot add-ons: Submission Basics doubles the trick's penalty (−4, or −20 ft.), and Crippling Strike's −1 or
+  −5 ft. comes on top, undoubled, since it's the feat's own. With Submission Supremacy each Cheap Shot this scene
+  takes a different weakness; one successful Fortitude save shakes them all off, at the DC the latest leaves.
+- Undermine's rounds count the taunter's Style feats, and its penalty is their Cha modifier (none below +1); the
+  target still can't spend action dice.
+- Atemi's attribute is picked by whoever applies the hit, for the attacker. Its point lasts the scene and is never
+  taken below half the score before any Atemi, rounded up.
+- Autofire Mastery's +2 and Brawling Supremacy's final attack are worked out from the attack cards: a boost that
+  turns a hit into a miss takes them back.
 - Pushes move the target a square straight away from the attacker as the hit is applied. Hurricane Kick pushes each
   opponent once a round, so its hits are applied after the last kick. Moves after an attack are card buttons, and
   the player picks the square unless it's the target's far side (M62).
@@ -131,11 +151,40 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - The Dice are Hot's "no result cap" raises the Gambling cap by 100.
 - Fortune Favors the Bold steps the agent's action die up (a d12 stays a d12; the 2 d6 are left to the table).
 - Contacts feats leave the contact to the Dossier: the contact item records it was gained from a feat and is
-  favored by it, which halves the summon time and narrows the error range.
-- Feats that work through other characters' rolls (Black Cat, Jinx, Misfortune, Peculiar Dodge, Lucky Break)
-  count their uses from the sheet or the card and post what happens; the dice and penalties are the table's.
+  favored by it, which halves the summon time and narrows the error range. A later Networking contact takes the
+  feat's theme on its sheet, which is where the GC's approval comes in, and enters play as an associate while the
+  agent holds the feat (M67).
+- "Always considered readied" (Knife Basics, Steel Rain) lets the weapon attack from where it's carried, without a
+  draw; it stays stowed. Knife Basics covers the KN weapon type and the throwing knife. Steel Rain's "no blast
+  increment" is the thrown and bow types (TW, BW), which leaves out grenades and thrown bombs (M67).
+- Battle Hardened's "only −1" is +3 against the suppressed status's −4. Cover Fire's and Suppressive Fire's own
+  penalty is that status (p358, p363).
+- Feats that work through other characters' rolls (Jinx, Misfortune, Peculiar Dodge, Lucky Break) count their uses
+  from the sheet or the card and post what happens; the dice and penalties are the table's.
+- Black Cat (M68) curses the opponents the player targets, up to the Chance feats held, and the system applies the
+  2 more error range to all their checks, attacks and Knowledge checks included, until the scene ends. Whether they're
+  in sight is the GC's call. "No more than 1 Black Cat" spares a target someone else has cursed; the same character's
+  curse is renewed. Tough Luck's dearer threats ride on the curse, so they end with it.
+- All or Nothing's "even if the result would normally be a success" lets the opponent activate a roll in the error
+  range on a success; activated, the check fails or the attack misses.
+- Well-Rounded's "each time you spend action dice to boost" lifts the cap 10 for every boost, to 60 at most.
+- Moves before an attack (Roll, Leap, Driving Punch, Spear Charge, Shadow Walk; M69) are the trick's, so they don't
+  use the round's movement. "At least 10 ft. of that movement toward the target" reads as ending 10 ft. nearer it.
+  Cleave Supremacy's 5 ft. does count toward the round's Speed, as it says.
+- Closed Stance's DR 2 and Sticky Fingers' DR 5 (M69) add to the character's own DR against that attacker, and the
+  better of the two counts. Sharing a square is read from the tokens.
+- Whirling Stance (M69) compares career levels; an NPC's is its Threat Level (p454).
+- Striking Stance's "moves into a square adjacent to you" (M69) is a move the character makes ending beside the
+  holder, from a square that wasn't. A push or a shift doesn't count.
+- Perfect Skill Mastery's "may not re-roll a critical failure" refuses a roll in the error range, since the opponent
+  may still make it one. Meticulous' "even if the result is an error" re-rolls one, activated or not; the opponent's
+  dice stay spent. Either re-roll replaces the roll, so its boosts and activations go too.
+- Photographic Memory's and Card Shark's "active checks" make a Knowledge check boostable with action dice.
 - Advanced, Grand and Perfect Skill Mastery, Mark of a Professional and Practice Makes Perfect each ask which
   Basic Skill feat they cover, rather than which earlier feat in the chain: the player picks the same one again.
+  Their prerequisites check it (M66): Advanced Skill Mastery and False Start need that Basic Skill feat, and the
+  later feats the earlier one picked for it, as Master's Art needs Martial Arts' attribute. Until a choice is made,
+  as in the builder's list, any such feat meets them.
   The masteries' insight bonuses replace the lesser ones (insight bonuses don't add up) and their threat ranges add.
 - Practice Makes Perfect's "natural roll under 10 counts as 10" changes the result only: a 10 that wasn't rolled
   never makes a threat.
@@ -156,22 +205,58 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   Motive is already on the Ambush check's synergy list and only the best synergy counts (p94).
 - Ambush Basics' CrossCheck tag also reaches a cooperative Ambush check whose helper has the feat: the leader's
   dialog offers the Cross-Check.
+- Spider Mastery's and Supremacy's climbing speeds (M70) go on the Climb card beside the check's own ¼ Speed (½ on a
+  critical success); the better counts. Going across stays at the check's speed, since the feats name only up and
+  down.
+- Spider Supremacy's "when you possess a climbing kit" and Equilibrium Mastery's "narrow or uneven surface" are boxes
+  on the check (M70): one box takes the DC down 5 and the error range down 1 together.
+- Arctic Training's "Acrobatics/Climb checks to retain your footing" has no such check: the box shows on
+  Acrobatics/Balance and Athletics/Climb, whichever keeps the footing (M70).
+- Jungle Training's "any non-urban terrain" holds wherever the map names another terrain, and is asked where it names
+  none (M70).
+- Each Terrain Training's +2 insight "with checks made to navigate" is a box on Knowledge checks in its terrain, as
+  Overland Shortcut's navigation is a Knowledge check (M70).
+- A Terrain feat's overland speed goes on a Forced March's card, the only place overland travel is worked out
+  (M70). Aquatic and Urban Training name no overland speed, and Table 2.22 has no column for those terrains.
+- Dash's "running jumps go 25% farther (rounded up)" counts after Wuxia's percent and before the height limit (M70).
+- Equilibrium Supremacy's "move through squares adjacent to or occupied by opponents" lets a player's move pass any
+  opponent, the M69 lead-in moves too (M70).
 
 ## Class ability readings
 
 - Rugged, Brilliant and Perceptive raise the score as grants do, so a higher Int counts for every level's skill
   points, not only those after it was gained.
 - Intense Study's feats count as bonus feats, which the old table didn't.
+- A Bonus Feat's feats come from its two trees (M66). The player doesn't say which feat fills it: the system fits the
+  feats held to the picks, and warns only when a feat past the free choices fits none. Intense Study's "career
+  level counts as up to 2 higher" reads 2 higher, for one feat a pick; a feat met only that way fills that pick.
 - Menus' Skill Mastery, Pointman's Cross-Class Ability and Weapon Specialist's proficiencies are picked but
   applied by hand: an option can't hold a further pick. Weapon Specialist's options ask whether the weapon is one
   of the chosen proficiencies.
 - Fight On, Networks and Crash Course choose anew each time they're gained: a feat counts toward the
   allowance, and 2 proficiencies or 2 Drive focuses go to their pools.
-- One in a Million's skill check and attack share one use a session; its Fortitude save is left to the table.
-- An ability that grants a skill mastery "(Hustler)" grants the plain feat; choosing the Basic Skill feat is the
-  player's, as for any mastery. Glib Explanation's and Statesman's extension of the Basic Skill feat to another
-  skill is a +2 insight bonus with it.
+- One in a Million's skill check, attack and Fortitude save share one use a session; the save is a box in its
+  dialog (M68).
+- Safe Attack's "make one of your attacks hit anyone other than your intended target" is the critical miss rows that
+  hit someone adjacent or nearby: each costs 2 more dice (M68).
+- Meticulous' re-roll is asked with its key skill box, since the key skill isn't stored, and the card offers it on a
+  check rolled with the box ticked (M68).
+- An ability that grants a skill mastery "(Hustler)" grants the feat with that choice made, prerequisites waived
+  (CSI, Glib Explanation, Statesman). Glib Explanation's and Statesman's extension of the Basic Skill feat to another
+  skill (M66) gives that skill everything the feat, and each Skill Mastery feat chosen for it, gives its own skills:
+  insight, threat range and the rest. Without the Basic Skill feat itself, only the masteries' parts apply.
 - The expert classes' temporary feats (SWAT, Art of War, Outrider, Any Time, Any Place, Renaissance Man) count
   toward the temporary feat allowance as Smooth Operator and Black Hat do.
 - An NPC's class ability works at the stage its quality names (Evasion II), and its Threat Level stands in for
   the class level in formulas (All Over the World's class level + 20).
+- Silent Rush's +10 ft. Speed "while you move through terrain covered by one of your Terrain feats" (M70) holds only
+  for the part of a move through covered terrain: each square the move enters uses its share of the Speed there, so
+  a move partly through covered terrain goes at a Speed between the two (`blendedSpeed`). Off a square grid it reads
+  the terrain where the token stands, and only where the GC lets the map say the terrain. Night Training,
+  Firefighter Training and Wind Rider name no terrain.
+- Woodcraft's +1 (M70) goes on each insight bonus a Terrain feat gives, since insight bonuses don't add up. NPCs'
+  Terrain feats aren't raised.
+- Trail Signs (M70) waives the +2 error range Tracking's text sets for following faster than ½ the Speed (p169), up
+  to the full Speed. The Tracking table gains a pace group for it, which Table 2.48 leaves to the text.
+- Overland Shortcut's "your team" travels a grade easier on the Guide's own Forced March card; the GC applies it to
+  the rest (M70).
