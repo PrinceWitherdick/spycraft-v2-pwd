@@ -94,17 +94,42 @@ export const gradeAt = (index) => CONTACT_GRADES[Math.min(CONTACT_GRADES.length 
 /**
  * A contact's grade now (p146, p460): the grade it entered play at, plus
  * the improvements bought for it, plus, for a Talent's or Specialty's, a grade
- * at each of Career Levels 6, 12 and 18. Partner is the highest.
+ * at each of Career Levels 6, 12 and 18. Partner is the highest. A Networking
+ * contact with a Contacts feat's theme enters play at associate grade at least
+ * (THEMED_GRADE, p203–207).
  * @param {object} contact
  * @param {string} [contact.base="acquaintance"]
  * @param {number} [contact.improvements=0]
  * @param {string} [contact.source]
+ * @param {boolean} [contact.themed=false] It has the theme of a Contacts feat the agent holds.
  * @param {number} [careerLevel=0]
  * @returns {string}
  */
-export function contactGrade({ base = "acquaintance", improvements = 0, source } = {}, careerLevel = 0) {
+export function contactGrade({ base = "acquaintance", improvements = 0, source, themed = false } = {}, careerLevel = 0) {
 	const rises = source === "origin" ? ORIGIN_RISES.filter((level) => careerLevel >= level).length : 0;
-	return gradeAt(gradeIndex(base) + Math.max(0, improvements) + rises);
+	const start = themed && source === "networking" ? Math.max(gradeIndex(base), gradeIndex(THEMED_GRADE)) : gradeIndex(base);
+	return gradeAt(start + Math.max(0, improvements) + rises);
+}
+
+/**
+ * The grade a new Networking contact enters play at when it has the theme of a Contacts feat the agent holds, with
+ * the GC's approval (Academic Contacts and the rest, p203–207), in place of acquaintance.
+ */
+export const THEMED_GRADE = "associate";
+
+/**
+ * The themes the agent's Contacts feats raise later Networking contacts for (p203–207): each feat's contact rule's
+ * `later`, the theme in a few words ("academic or scholastic"), by feat name.
+ * @param {object[]} rules The agent's rules (sourceRules).
+ * @returns {{feat: string, theme: string}[]}
+ */
+export function laterThemes(rules) {
+	const seen = new Map();
+	for (const rule of rules ?? []) {
+		if (rule.kind !== "action" || typeof rule.contact?.later !== "string" || !rule.name || seen.has(rule.name)) continue;
+		seen.set(rule.name, { feat: rule.name, theme: rule.contact.later });
+	}
+	return [...seen.values()];
 }
 
 /**

@@ -33,7 +33,7 @@ import {
 	subplotLimit
 } from "./core-tables.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted } from "./conditions.js";
+import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
@@ -42,12 +42,15 @@ import { buildUpTracks } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
 import {
 	EFFECTS,
+	armedWith,
 	classFeatCounts,
 	derivedModifiers,
 	doubledDiceOf,
+	featCountByTree,
 	heldAbilities,
 	heldFeats,
 	heldOrigins,
+	raiseTreeInsight,
 	ruleEffects,
 	sourceGrants,
 	sourceRules,
@@ -61,6 +64,7 @@ import { totalGrants } from "./grants.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
+import { bonusFeatSlots, boostedFacts, featCovers, fitBonusFeats, prerequisitesWithBoost, widenFeatSource } from "./feat-picks.js";
 import {
 	APPEARANCE_SKILLS,
 	ORIGIN_RESULT_CAP_LIMIT,
@@ -275,7 +279,8 @@ function deriveOnce(input, lapsed) {
 	const classOf = (id) => input.classes[id];
 
 	// Conditions (p342–344) and critical injuries (Table 5.5, p334) change scores and numbers below.
-	const conditions = conditionModifiers(input.conditions ?? []);
+	// A held status's own numbers on top (a doubled Cheap Shot's, an Atemi's; M65).
+	const conditions = conditionModifiers(input.conditions ?? [], input.conditionAdds ?? []);
 	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
 	// Permanent attribute damage lowers the lasting score, though not the skill points it gave (p19).
 	const lastingLoss = permanentLoss(input.attributeDamage);
@@ -303,8 +308,10 @@ function deriveOnce(input, lapsed) {
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed or a temporary feat already held.
 	const idle = new Set([...lapsed.feats, ...duplicates]);
-	const featSources = ruleSources(input, idle);
 	const classSources = new Map(classes.map((cls) => [cls.id, classAbilitySources(input, cls, legacy)]));
+	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
+	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
+	const featSources = ruleSources(input, idle).map((source) => widenFeatSource(source, covers));
 	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
@@ -594,7 +601,8 @@ function deriveOnce(input, lapsed) {
 	// Class abilities give bonus feats, and lend temporary ones for a mission on top (p35, p37, p50).
 	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules. A class
 	// whose requirements lapse keeps the feats it gave (p67), so they still count.
-	const fromClasses = classFeatCounts(lapsed.classes.size ? sourceRules(sourcesOf(classes), { careerLevel }) : levelRules);
+	const classFeatRules = lapsed.classes.size ? sourceRules(sourcesOf(classes), { careerLevel }) : levelRules;
+	const fromClasses = classFeatCounts(classFeatRules);
 	const feats = Math.max(0, reached(campaign.levels.feats) + grants.feats.length + fromClasses.bonus + modular.feats
 		+ (input.purchasedFeats ?? 0));
 	// A Specialty's feat granted by name is the agent's whatever its prerequisites (p23).
@@ -648,7 +656,7 @@ function deriveOnce(input, lapsed) {
 		bdb: totals.defense,
 		// A save's base bonus: the classes', and what feats add to it (Great Fortitude, p176).
 		base: Object.fromEntries(["fortitude", "reflex", "will"].map((key) => [key, (totals[key] ?? 0) + (featOnly.bonus[key] ?? 0)])),
-		featCount: (input.feats ?? []).reduce((counts, feat) => ({ ...counts, [feat.tree]: (counts[feat.tree] ?? 0) + 1 }), {}),
+		featCount: featCountByTree(input.feats),
 		// The Lifestyle appearance modifier (Bloodstain Resistant, p203) and the action dice held (The Dice are Hot, p191).
 		appearance: lifestyle.appearance,
 		actionDice: input.actionDiceHeld ?? 0
@@ -656,7 +664,8 @@ function deriveOnce(input, lapsed) {
 	const activeFeats = owned.filter((feat) => !idle.has(feat.id));
 	const derivedContext = {
 		armor: protection.armorType || "none", statuses: input.conditions ?? [], marks: input.marks ?? [], feats: activeFeats.map((feat) => feat.name),
-		armed: input.armed ?? [],
+		// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
+		armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 		// What the agent drives, or null (module/rules/vehicle-feats.js drivingFacts): Death Ride's DR (p194).
 		driving: input.driving ?? null,
 		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
@@ -689,27 +698,57 @@ function deriveOnce(input, lapsed) {
 		proficiencies: input.proficiencies ?? [],
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
 		// A feat that lapsed is still held, so it still counts for others' prerequisites.
-		feats: owned.map((feat) => ({ name: feat.name, tree: feat.tree, held: heldAs(feat) })),
+		// Each feat's option, for a later feat that must share it (Master's Art, the Skill Mastery feats, p189, p201).
+		feats: owned.map((feat) => ({ name: feat.name, tree: feat.tree, held: heldAs(feat), ...(feat.choice ? { choice: feat.choice } : {}) })),
 		sneakAttack: fromRules("sneakAttack")
 	};
-	// The Mark feats read a tree's prerequisites 3 levels and base attack bonus higher (p192).
-	const prereqBoost = (tree) => (featEffects.prereqBoost ?? []).filter((boost) => boost?.tree === tree)
-		.reduce((sum, boost) => sum + (Number(boost.value) || 0), 0);
-	const featChecks = Object.fromEntries(owned.map((feat, index) => {
-		const boost = prereqBoost(feat.tree);
+	// The Mark feats read a tree's prerequisites 3 levels and base attack bonus higher (p192), Magic Touch the Ranged
+	// Combat tree's base attack bonus 1 higher (p82).
+	const prereqBoosts = featEffects.prereqBoost ?? [];
+	// Class bonus feats from named trees (the Hacker's, p38), and Intense Study's, whose feats read the career level
+	// 2 higher (p44): module/rules/feat-picks.js.
+	const slots = bonusFeatSlots(classFeatRules, Object.fromEntries(classes.map((cls) => [cls.id, cls.name])));
+	const boostFor = (tree) => Math.max(0, ...slots.filter((slot) => slot.trees.some((key) => featFitsChoice(campaign, tree, key))).map((slot) => slot.careerLevel));
+	const results = owned.map((feat, index) => {
 		// A temporary feat meets only another temporary feat's prerequisites (p173).
 		const counted = facts.feats.filter((other, at) => at !== index && (heldAs(feat) === "temporary" || other.held !== "temporary"));
-		const others = { ...facts, bab: facts.bab + boost, careerLevel: facts.careerLevel + boost, feats: counted };
-		const result = checkPrerequisites(feat.requirements, others);
+		const others = { ...boostedFacts(facts, feat.tree, prereqBoosts), feats: counted, choice: feat.choice || "" };
+		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
+		// A feat a pick of Intense Study's could hold, met only at the higher career level, needs that pick.
+		const boost = !waived && heldAs(feat) === "permanent" && !feat.choiceTree ? boostFor(feat.tree) : 0;
+		const { result, base, boosted } = prerequisitesWithBoost(feat.requirements, others, boost);
+		return { feat, counted, others, waived, result, base, boosted };
+	});
+	// The feats past the free choices must fit the class bonus feats' trees. A Specialty's choice (`choiceTree`) is
+	// the origin's, not a class's.
+	const fitting = results.filter(({ feat }) => heldAs(feat) === "permanent" && !feat.choiceTree && !forfeit.has(feat.id)
+		&& (!feat.waived || originFeats.has(feat.name.toLowerCase())));
+	const fitted = fitBonusFeats({
+		slots,
+		feats: fitting.map(({ feat, boosted }) => ({ id: feat.id, tree: feat.tree, boosted })),
+		fits: (tree, slotTree) => featFitsChoice(campaign, tree, slotTree)
+	});
+	const freeFeats = feats - slots.reduce((sum, slot) => sum + slot.count, 0) + fromClasses.temporary;
+	const unfitted = featsTaken - Object.keys(fitted.fills).length - Math.max(0, freeFeats);
+	if (featsTaken <= feats + fromClasses.temporary && unfitted > 0) {
+		warnings.push(warning("spycraft.warnings.bonusFeatTrees", {
+			count: unfitted, classes: [...new Set(slots.map((slot) => slot.className || slot.name))].join(", ")
+		}));
+	}
+	const featChecks = Object.fromEntries(results.map(({ feat, counted, others, waived, result: found, base, boosted }) => {
+		// A feat that needs Intense Study's higher career level and found no pick of it stays unmet.
+		const slot = slots[fitted.fills[feat.id]];
+		const result = boosted && !slot ? base : found;
 		// A virtual feat meets prerequisites, but its restriction passes to the feat it qualifies (p173).
 		const virtual = counted.filter((other) => other.held === "virtual");
-		const without = virtual.length && result.met ? checkPrerequisites(feat.requirements, { ...others, feats: counted.filter((other) => other.held !== "virtual") }) : null;
+		const without = virtual.length && result.met ? checkPrerequisites(feat.requirements, { ...others, careerLevel: others.careerLevel + (boosted && slot ? slot.careerLevel : 0), feats: counted.filter((other) => other.held !== "virtual") }) : null;
 		const restrictedBy = without && !without.met ? featsReferenced(feat.requirements, virtual).map(({ name }) => name) : [];
 		// A feat choice limited to a tree takes that tree's feats, or those of a tree a quality opens (p408–410).
-		const waived = Boolean(feat.waived) || originFeats.has(feat.name.toLowerCase());
 		return [feat.id, {
 			...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? ""),
 			lapsed: lapsed.feats.has(feat.id) || forfeit.has(feat.id) || (!waived && !result.met), duplicate: duplicates.has(feat.id), restrictedBy,
+			// The class bonus feat it may fill, by its class's name (the Hacker's Bonus Feat).
+			...(slot ? { bonus: slot.className || slot.name } : {}),
 			...(forfeit.has(feat.id) ? { drained: true } : {})
 		}];
 	}));
@@ -775,7 +814,8 @@ function deriveOnce(input, lapsed) {
 		}),
 		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
 		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0) + conditions.speed)),
-		conditionEffects: conditions,
+		// Spider Basics takes climbing's +2 off what attackers gain (p198).
+		conditionEffects: withClimbingFeats(conditions, featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),
 		actionDice: {
@@ -822,13 +862,17 @@ function deriveOnce(input, lapsed) {
 			// `classes` of the allowed feats come from class abilities; `temporary` ones may be held beyond it for a mission.
 			// `named` are those the origin and class abilities give by name, which the agent must take (p23, p31).
 			// `options`: feats a class ability names for an option, not yet held with it (unmetFeatOptions).
-			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats, options: featOptions },
+			feats: { allowed: feats, taken: featsTaken, classes: fromClasses.bonus, temporary: fromClasses.temporary, named: namedOriginFeats, options: featOptions,
+				// `bonus`: the class bonus feats limited to trees (the Hacker's Gear or Advanced Skill feats, p38), each with
+				// the feats held that fit it; `free` is the rest of the allowance.
+				bonus: slots.map((slot, index) => ({ ...slot, taken: fitted.taken[index] })), free: Math.max(0, freeFeats - fromClasses.temporary) },
 			// Trouble Magnet adds 1 a copy (p193).
 			subplots: subplotLimit(careerLevel) + campaign.subplots + fromRules("subplots")
 		},
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
-		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring.
-		rules,
+		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring. Woodcraft
+		// raises each Terrain feat's insight bonus (p46).
+		rules: raiseTreeInsight(rules, (input.feats ?? []).filter((feat) => feat.tree === "terrain").map((feat) => feat.name), featEffects.terrainInsight),
 		featEffects,
 		// A Burrow Mechanism switched on for the agent gives them the burrow NPC quality (p280, p448), which token
 		// movement reads (module/actions/exertion.js).
@@ -841,8 +885,10 @@ function deriveOnce(input, lapsed) {
 		},
 		// The names of the feats that work, in the order held, for the rolls' circumstances (module/actions/feat-rules.js).
 		workingFeats: owned.filter((feat) => !featChecks[feat.id].lapsed).map((feat) => feat.name),
-		// What the agent brings to a prerequisite (module/rules/prerequisites.js), for feats not yet taken.
+		// What the agent brings to a prerequisite (module/rules/prerequisites.js), for feats not yet taken, and the trees
+		// whose prerequisites read higher (boostedFacts, module/rules/feat-picks.js).
 		prerequisiteFacts: facts,
+		prerequisiteBoosts: prereqBoosts,
 		loadout,
 		legacy,
 		// Core abilities such as the Soldier's accurate roll 2 dice a die on some boosts (p65).

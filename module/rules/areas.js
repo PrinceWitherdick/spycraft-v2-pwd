@@ -493,10 +493,11 @@ export function smokeDc(previous) {
  * @param {number} input.con
  * @param {number} input.previous Saves made so far.
  * @param {number} [input.minutes=0] A diver's minutes of held breath; 0 for none.
+ * @param {number} [input.extra=0] Rounds more before the saves start (Aquatic Training's Athletics ranks, p208).
  * @returns {number|null} The save's DC, or null while no save is needed.
  */
-export function breathSaveDc({ rounds, con, previous, minutes = 0 }) {
-	const free = minutes > 0 ? minutes * ROUNDS_PER_MINUTE : 2 * Math.max(0, con);
+export function breathSaveDc({ rounds, con, previous, minutes = 0, extra = 0 }) {
+	const free = (minutes > 0 ? minutes * ROUNDS_PER_MINUTE : 2 * Math.max(0, con)) + Math.max(0, Number(extra) || 0);
 	return rounds > free ? 10 + Math.max(0, Math.trunc(previous)) : null;
 }
 

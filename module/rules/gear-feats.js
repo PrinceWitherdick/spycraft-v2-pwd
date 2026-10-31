@@ -154,7 +154,9 @@ export const requestFeatures = (effects = {}) => ({
 	rollDice: Boolean(effects.requestDiceRolled),
 	caliberV: Boolean(effects.caliberVRequests),
 	codeCut: Number(effects.codeRequestCut) || 0,
-	autoSuccess: autoSuccessPrice(effects)
+	autoSuccess: autoSuccessPrice(effects),
+	// Office Gossip may take 10 (p211).
+	take10: Boolean(effects.requestTake10)
 });
 
 /**

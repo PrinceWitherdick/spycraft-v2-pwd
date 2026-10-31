@@ -167,6 +167,11 @@ export const CONDITION_READERS = Object.freeze({
 	// Read from the map where the GC lets the system (module/actions/map-reading.js); asked otherwise.
 	odds: (expected, context) => (context.odds === undefined ? undefined : context.odds >= Number(expected)),
 	terrain: (expected, context) => oneOf(expected, context.terrain),
+	// Any terrain but these: Jungle Training's non-urban terrain (p209).
+	notTerrain: (expected, context) => {
+		const result = oneOf(expected, context.terrain);
+		return result === undefined ? undefined : !result;
+	},
 	light: (expected, context) => oneOf(expected, context.light),
 	// Gear (module/rules/gear-rules.js): the attack is made with this item, by id (a weapon's own rules, or an upgrade's
 	// on the weapon it's installed in); the round loaded is of a kind (AMMO_KINDS); the target is within so many feet,

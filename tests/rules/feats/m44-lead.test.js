@@ -38,8 +38,8 @@ describe("M44 follow-ups", () => {
 		const abilities = read("classes").flatMap((doc) => (doc.system?.abilities ?? []).filter(onlyNotes).map((ability) => `${doc.name}: ${ability.name}`));
 		expect(feats.sort()).toEqual([
 			// Companions the player and GC build, ranks paired or banked, line of sight, no temporary vitality or barred dice.
-			"Animal Partner", "Containment Supremacy", "Crippling Strike", "Fire-Team Mastery", "Fortune's Fool", "I Can Swim",
-			"Personal Lieutenant", "Tough Luck", "Undermine"
+			// Crippling Strike and Undermine became rules in M65, and Tough Luck in M68.
+			"Animal Partner", "Containment Supremacy", "Fire-Team Mastery", "Fortune's Fool", "I Can Swim", "Personal Lieutenant"
 		]);
 		expect(abilities.sort()).toEqual([
 			"Advocate: Persistent", "Con Artist: Bait and Switch", "Con Artist: Long Con", "Counter-Terrorist: Hostile Negotiator",

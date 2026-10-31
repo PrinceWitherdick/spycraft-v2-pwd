@@ -203,12 +203,12 @@ describe("dossierCut (p236, p288)", () => {
 
 describe("requestFeatures and autoSuccessPrice (p38, p68, p72, p77, p78, p210, p211)", () => {
 	it("reads every Request effect", () => {
-		expect(requestFeatures({ categoryRequestBonus: 7, requestDiceRolled: true, caliberVRequests: 1, codeRequestCut: 2, gearAutoSuccess: 1 }))
-			.toEqual({ bonus: 7, rollDice: true, caliberV: true, codeCut: 2, autoSuccess: 1 });
+		expect(requestFeatures({ categoryRequestBonus: 7, requestDiceRolled: true, caliberVRequests: 1, codeRequestCut: 2, gearAutoSuccess: 1, requestTake10: true }))
+			.toEqual({ bonus: 7, rollDice: true, caliberV: true, codeCut: 2, autoSuccess: 1, take10: true });
 	});
 
 	it("is nothing without effects", () => {
-		const none = { bonus: 0, rollDice: false, caliberV: false, codeCut: 0, autoSuccess: 0 };
+		const none = { bonus: 0, rollDice: false, caliberV: false, codeCut: 0, autoSuccess: 0, take10: false };
 		expect(requestFeatures()).toEqual(none);
 		expect(requestFeatures({})).toEqual(none);
 		expect(requestFeatures({ categoryRequestBonus: "x", codeRequestCut: null })).toEqual(none);

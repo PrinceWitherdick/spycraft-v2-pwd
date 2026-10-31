@@ -67,6 +67,7 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {boolean} [toWounds=false]
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
  * @property {number} [drMultiplier=1]     The target's DR is multiplied, as by hollow-point rounds (p323).
+ * @property {number} [closeDr=0]          DR a feat gives against this attacker close by (Closed Stance, Sticky Fingers, p186, p189).
  * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
  * @property {number} [dice]               How many dice each shot rolled, for damage cut a die (DamageCuts); left out
  *                                        when the dice are cut already, as a fall's are (module/actions/falling.js).
@@ -255,8 +256,9 @@ export function drAgainstHit(combat, hit) {
 	const against = hit.against ?? "ranged";
 	const worn = hit.ignoreArmorDr && combat.armorDr ? armorDrAgainst(combat.armorDr, against) : 0;
 	const armor = hit.calledShot ? 0 : Math.max(0, armorDrAgainst(combat.dr, against) - worn);
-	// Hollow-point and frangible rounds double the DR of whatever they hit (p322–323).
-	return (armor + Math.max(0, combat.naturalDr ?? 0)) * Math.max(1, hit.drMultiplier ?? 1);
+	// DR a feat gives against an attacker close by (Closed Stance, Sticky Fingers, p186, p189), added as the character's
+	// own is. Hollow-point and frangible rounds double the DR of whatever they hit (p322–323).
+	return (armor + Math.max(0, combat.naturalDr ?? 0) + Math.max(0, hit.closeDr ?? 0)) * Math.max(1, hit.drMultiplier ?? 1);
 }
 
 /**

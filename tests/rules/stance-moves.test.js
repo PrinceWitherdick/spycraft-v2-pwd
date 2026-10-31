@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	PUSH_BLOCKED, STANCE_ENDS, dodgeAgainst, pushOutcome, pushSquare, shiftSquares, stanceEnds, stanceInitiative, stanceKept, withDodge
+	PUSH_BLOCKED, STANCE_ENDS, dodgeAgainst, plainDefenseAgainst, pushOutcome, pushSquare, shiftSquares, stanceEnds, stanceInitiative, stanceKept, withDodge
 } from "../../module/rules/stance-moves.js";
 import { attackFluid, turnStartReset } from "../../module/rules/initiative.js";
 import { CONDITION_SWAPS, ROUND_END_STATUSES, conditionModifiers, swappedCondition } from "../../module/rules/conditions.js";
@@ -83,6 +83,16 @@ describe("dodge for 1 full round (p177, p180, p187, p189)", () => {
 		expect(dodgeAgainst(entries, "Actor.b")).toBe(1);
 		expect(dodgeAgainst(withDodge(entries, "card1", null), "Actor.b")).toBe(0);
 		expect(withDodge(entries, "card2", { opponent: "Actor.a", dodge: 2 })).toHaveLength(2);
+	});
+
+	it("adds plain Defense bonuses to the best dodge, rather than competing with it (Fake Out, p187)", () => {
+		let entries = withDodge([], "card1", { opponent: "", dodge: 2 });
+		entries = withDodge(entries, "fakeOut", { opponent: "Actor.a", dodge: 2, plain: true });
+		expect(dodgeAgainst(entries, "Actor.a")).toBe(2);
+		expect(plainDefenseAgainst(entries, "Actor.a")).toBe(2);
+		expect(plainDefenseAgainst(entries, "Actor.b")).toBe(0);
+		expect(entries.find((entry) => entry.source === "fakeOut").plain).toBe(true);
+		expect(entries.find((entry) => entry.source === "card1")).not.toHaveProperty("plain");
 	});
 
 	it("runs out as the character's count comes round", () => {

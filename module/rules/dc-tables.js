@@ -837,6 +837,17 @@ export const DC_TABLES = named({
 					{ key: "days", dcMod: 5, error: 1, per: true, dcModMax: 15, errorMax: 3 },
 					{ key: "weatherHours", dcMod: 5, error: 1, per: true, dcModMax: 25, errorMax: 5 }
 				]
+			},
+			{
+				// The tracker's pace (p169's text, not the table): faster than ½ the Speed costs 2 error range. Trail Signs
+				// waives it up to the full Speed (p46).
+				key: "pace",
+				pick: "one",
+				rows: [
+					{ key: "half" },
+					{ key: "full", error: 2 },
+					{ key: "faster", error: 2 }
+				]
 			}
 		]
 	},

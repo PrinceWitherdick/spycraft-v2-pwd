@@ -258,24 +258,28 @@ export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom
  * What a combatant's record loses as their count comes round (p356, p361):
  * a Ready action left from last round ends, an Anticipate's bonus (1 full
  * round) runs out, as do the dodge bonuses hits and feats gave for 1 full round
- * (p187, p189), and a Refresh taken last round pays out, unless an attack
- * spoiled it first.
+ * (p187, p189) and the marks Autofire Mastery gave teammates (p182), and a
+ * Refresh taken last round pays out, unless an attack spoiled it first.
  * @param {object} record The combatant's data.
  * @param {boolean} record.counted Their count has come this round.
  * @param {number|null} record.readyRound
  * @param {object[]} record.anticipated
  * @param {object[]} [record.dodges]
+ * @param {object[]} [record.teamMarks]
  * @param {number|null} record.refreshRound
  * @param {boolean} record.refreshSpoiled
  * @param {number} round The round under way.
  * @returns {{fields: object, refresh: {spoiled: boolean}|null}} The fields to set, by name, and the Refresh to pay out.
  */
-export function turnStartReset({ counted, readyRound, anticipated, dodges = [], refreshRound, refreshSpoiled }, round) {
+export function turnStartReset({ counted, readyRound, anticipated, dodges = [], teamMarks = [], refreshRound, refreshSpoiled }, round) {
 	const fields = {};
 	if (!counted) fields.counted = true;
 	if (readyRound !== null && readyRound < round) fields.readyRound = null;
 	if (anticipated.length) fields.anticipated = [];
 	if (dodges.length) fields.dodges = [];
+	// A mark given this round, after the count came round, lasts to the next count (once a round per opponent).
+	const marksKept = teamMarks.filter((mark) => mark.round >= round);
+	if (marksKept.length !== teamMarks.length) fields.teamMarks = marksKept;
 	const refresh = refreshRound !== null && refreshRound < round ? { spoiled: refreshSpoiled } : null;
 	if (refresh) Object.assign(fields, { refreshRound: null, refreshSpoiled: false });
 	return { fields, refresh };

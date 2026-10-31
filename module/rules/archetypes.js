@@ -13,6 +13,7 @@
 import { ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, PROFICIENCIES, SKILLS } from "../config.js";
 import { abilityKey, abilityLevels, cellCount } from "./classes.js";
 import { checkPrerequisites } from "./prerequisites.js";
+import { boostedFacts } from "./feat-picks.js";
 import { possessionRoom } from "./gear.js";
 import { WEALTH_STATS, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "./wealth.js";
 
@@ -109,21 +110,26 @@ export function splitWealth({ current, unspent, weights = EVEN_WEALTH }) {
  * @param {object} input.facts The agent's prerequisite facts.
  * @param {Iterable<string>} input.owned Names of the feats held.
  * @param {string} [input.tree] A tree the feat must come from.
+ * @param {string[]} [input.trees] Trees one of which it must come from: a class bonus feat's (the Hacker's, p38).
+ * @param {object[]} [input.boosts] The trees whose prerequisites read higher (`prereqBoost`; Magic Touch, p82).
+ * @param {number} [input.careerLevelBoost] How much higher the career level reads (Intense Study's picks, p44).
  * @returns {{feat: object|null, fallback: boolean}} `fallback` when it isn't from the wishlist.
  */
-export function pickFeat({ wishlist, catalog, facts, owned, tree = "" }) {
+export function pickFeat({ wishlist, catalog, facts, owned, tree = "", trees: from = [], boosts = [], careerLevelBoost = 0 }) {
 	const held = new Set([...owned].map((name) => name.toLowerCase()));
 	const byName = new Map(catalog.map((entry) => [entry.name.toLowerCase(), entry]));
+	const allowed = [...new Set([tree, ...from].filter(Boolean))];
 	const takes = (entry) => {
-		if (!entry || held.has(entry.name.toLowerCase()) || (tree && entry.system.tree !== tree)) return false;
-		const check = checkPrerequisites(entry.requirements ?? [], facts);
+		if (!entry || held.has(entry.name.toLowerCase()) || (allowed.length && !allowed.includes(entry.system.tree))) return false;
+		const own = boostedFacts(facts, entry.system.tree, boosts);
+		const check = checkPrerequisites(entry.requirements ?? [], careerLevelBoost ? { ...own, careerLevel: (own.careerLevel ?? 0) + careerLevelBoost } : own);
 		return check.met && !check.unknown.length;
 	};
 	for (const name of wishlist) {
 		const entry = byName.get(name.toLowerCase());
 		if (takes(entry)) return { feat: entry, fallback: false };
 	}
-	const trees = [...new Set([tree, ...wishlist.map((name) => byName.get(name.toLowerCase())?.system.tree)].filter(Boolean))];
+	const trees = [...new Set([...allowed, ...wishlist.map((name) => byName.get(name.toLowerCase())?.system.tree)].filter(Boolean))];
 	const sorted = [...catalog].sort((a, b) => a.name.localeCompare(b.name));
 	for (const key of [...trees, ...FEAT_TREES]) {
 		const entry = sorted.find((other) => other.system.tree === key && takes(other));

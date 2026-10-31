@@ -220,6 +220,37 @@ export function overlandRates(speed) {
 	}]));
 }
 
+/**
+ * Table 2.22's column for each terrain a scene or Region may name (p117), from the easiest to the most rugged. Urban
+ * and aquatic terrain have no column.
+ */
+export const TRAVEL_COLUMNS = Object.freeze({ plains: "plains", desert: "plains", arctic: "arctic", forest: "arctic", jungle: "jungle", swamp: "jungle", mountain: "jungle" });
+
+/** The columns, each with the one a grade less rugged (Overland Shortcut, p75): plains or desert travel at the base rate. */
+const EASED_COLUMN = Object.freeze({ jungle: "arctic", arctic: "plains", plains: "base" });
+
+/**
+ * A character's overland travel in each terrain their feats name (p75, p117, p208–209): the Terrain feats count the
+ * Speed 10 ft. higher in their own terrains, and Overland Shortcut reads every terrain a grade less rugged.
+ * @param {number} speed Feet, any Forced March boost included.
+ * @param {object} [input]
+ * @param {string[]} [input.terrains=[]] Terrains whose travel counts the Speed 10 ft. higher.
+ * @param {boolean} [input.ease=false] Each terrain a grade less rugged.
+ * @returns {{terrain: string, column: string, speed: number, mph: number, perDay: number}[]} One entry for each named
+ *   terrain that has a column, in TRAVEL_COLUMNS' order; every terrain when easing.
+ */
+export function overlandTravel(speed, { terrains = [], ease = false } = {}) {
+	const named = new Set(terrains);
+	return Object.entries(TRAVEL_COLUMNS).filter(([terrain]) => ease || named.has(terrain)).map(([terrain, own]) => {
+		const column = ease ? EASED_COLUMN[own] : own;
+		const feet = speed + (named.has(terrain) ? OVERLAND_TERRAIN_SPEED : 0);
+		return { terrain, column, speed: feet, ...overlandRates(feet)[column] };
+	});
+}
+
+/** The Speed a Terrain feat adds to overland travel in its terrain (p208–209). */
+export const OVERLAND_TERRAIN_SPEED = 10;
+
 /* -------------------------------------------- */
 /*  Jump (p109)                                  */
 /* -------------------------------------------- */
@@ -259,14 +290,16 @@ export const JUMP_SPEED = 30;
  * @param {string|null} [input.tier=null] A threat adds the jump's least distance over and above; a critical success
  *   leaps the most the jumper's height allows, or the result's distance past it (p110).
  * @param {number} [input.bonus=0] Percent farther every jump carries, rounded down (Wuxia's 50 or 100, p80).
+ * @param {number} [input.running=0] Percent farther a running jump carries, rounded up (Dash's 25, p194).
  * @param {boolean} [input.unbounded=false] Height doesn't limit the jump (Wuxia, p80).
  * @returns {{feet: number, max: number|null}|null} Null when the check failed.
  */
-export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null, tier = null, bonus = 0, unbounded = false }) {
+export function jumpDistance(jump, { result, dc = JUMP_DC, speed = JUMP_SPEED, height = null, tier = null, bonus = 0, running = 0, unbounded = false }) {
 	const row = JUMPS[jump];
 	if (!row || result < dc) return null;
 	const base = row.min + Math.floor((result - dc) / row.interval);
-	const scaled = Math.floor((base * Math.max(0, speed) * (100 + Math.max(0, bonus))) / (JUMP_SPEED * 100));
+	const farther = Math.floor((base * Math.max(0, speed) * (100 + Math.max(0, bonus))) / (JUMP_SPEED * 100));
+	const scaled = row.runUp && running > 0 ? Math.ceil((farther * (100 + running)) / 100) : farther;
 	const max = height > 0 && !unbounded ? Math.ceil(height * row.maxHeight) : null;
 	const capped = max === null ? scaled : Math.min(scaled, max);
 	if (tier === "criticalSuccess") return { feet: Math.max(scaled, max ?? 0), max };
@@ -286,6 +319,30 @@ export function jumpMishap(tier, { gap = false } = {}) {
 	if (tier === "criticalFailure") return gap ? { subdual: 0, falls: true } : { subdual: "1d4+1", falls: false };
 	return null;
 }
+
+/* -------------------------------------------- */
+/*  Climb (p115–116)                             */
+/* -------------------------------------------- */
+
+/**
+ * How far a successful Climb check carries (p115–116, p198): up, down or across at ¼ the Speed, rounded down, or ½
+ * on a critical success. Spider Mastery climbs up at ½ the Speed and down at the full Speed, Spider Supremacy up at
+ * the full Speed and down at twice it; the better of those and the check's own counts.
+ * @param {string|null} tier The check's result tier.
+ * @param {number} speed
+ * @param {{up?: number, down?: number}} [feats] Multiples of the Speed going up and down (the climbUp and climbDown
+ *   effects).
+ * @returns {{up: number, down: number, across: number}|null} Null when the check made no progress.
+ */
+export function climbFeet(tier, speed, { up = 0, down = 0 } = {}) {
+	if (!["success", "threat", "criticalSuccess"].includes(tier)) return null;
+	const share = tier === "criticalSuccess" ? CLIMB_SPEED.critical : CLIMB_SPEED.success;
+	const feet = (scale) => Math.floor(Math.max(0, speed) * Math.max(share, Number(scale) || 0));
+	return { up: feet(up), down: feet(down), across: feet(0) };
+}
+
+/** A Climb check moves at this share of the Speed, or more on a critical success (p115–116). */
+export const CLIMB_SPEED = Object.freeze({ success: 0.25, critical: 0.5 });
 
 /* -------------------------------------------- */
 /*  Skydiving (p110–111)                         */
@@ -335,10 +392,12 @@ export function skydiveLanding(tier, { result, dc, feet }) {
  * each adjacent enemy a final attack.
  * @param {string} tier
  * @param {number} speed
+ * @param {{full?: boolean}} [options] `full`: the success goes the full Speed (Equilibrium Mastery, p196).
  * @returns {{feet: number|null, sprawled: boolean, finalAttacks: boolean}}
  */
-export function tumbleOutcome(tier, speed) {
-	const feet = { success: speed - 10, threat: speed - 5, criticalSuccess: speed }[tier];
+export function tumbleOutcome(tier, speed, { full = false } = {}) {
+	// Equilibrium Mastery tumbles at the full Speed (p196).
+	const feet = full && ["success", "threat", "criticalSuccess"].includes(tier) ? speed : { success: speed - 10, threat: speed - 5, criticalSuccess: speed }[tier];
 	if (feet !== undefined) return { feet: Math.max(0, feet), sprawled: false, finalAttacks: false };
 	return { feet: null, sprawled: tier === "error" || tier === "criticalFailure", finalAttacks: tier === "criticalFailure" };
 }

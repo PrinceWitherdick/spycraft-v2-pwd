@@ -12,12 +12,12 @@ import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
-import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted } from "./conditions.js";
+import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
-import { abilitySource, derivedModifiers, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, armedWith, derivedModifiers, featCountByTree, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -402,7 +402,8 @@ export function deriveNpc(input) {
 
 	// Conditions, less those a construct never gains (p449).
 	const statuses = (input.conditions ?? []).filter((key) => !effects.construct || !CONSTRUCT_IMMUNITIES.includes(key));
-	const conditions = conditionModifiers(statuses);
+	// A held status's own numbers on top (a doubled Cheap Shot's, an Atemi's; M65).
+	const conditions = conditionModifiers(statuses, input.conditionAdds ?? []);
 
 	// Attributes: the GC's scores, then the Talent's adjustments (p453), then conditions and critical injuries.
 	const defaults = defaultAttributes(category);
@@ -440,10 +441,13 @@ export function deriveNpc(input) {
 		score: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
 		bab: stats.attack,
 		bdb: stats.defense,
-		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }
+		base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience },
+		featCount: featCountByTree(input.featItems)
 	});
 	const derivedContext = {
-		armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name), armed: input.armed ?? [],
+		armor: "none", statuses, marks: input.marks ?? [], feats: (input.featItems ?? []).map((feat) => feat.name),
+		// The weapons held ready, with those its rules count as always readied (Knife Basics, Steel Rain, p181, p184).
+		armed: input.weapons ? armedWith(input.weapons, { rules, improvised: (weapon) => Boolean(weapon.improvised) }) : input.armed ?? [],
 		// What it drives, or null (Death Ride, p194).
 		driving: input.driving ?? null,
 		// The stance it's in: Side Stance's Defense, Closed Stance's square (p180, p186).
@@ -623,7 +627,8 @@ export function deriveNpc(input) {
 			stress: input.stress, subdual: input.subdual,
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
-		conditionEffects: conditions,
+		// Spider Basics takes climbing's +2 off what attackers gain (p198).
+		conditionEffects: withClimbingFeats(conditions, featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: derivedBy.sneakAttack ?? 0,
 		origin: { feats: originGrants.feats, notes: originGrants.notes },

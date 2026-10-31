@@ -934,22 +934,28 @@ export const CRITICAL_MISSES = Object.freeze({
 	]
 });
 
+/** The critical miss rows that hit someone other than the target (Table 5.4, p332). */
+export const STRAY_MISSES = Object.freeze(["hitsAdjacent", "hitsNearby"]);
+
 /**
  * The critical miss effects the opponent may choose from, having spent some
  * dice on an error: the worst row those dice reach that the attack's error
  * range allows (p332). The price shifts the rows (p303–304): a dependable
  * weapon's extra die buys nothing more, and an unreliable weapon's free
  * activation is worth a die, so each die spent on it reaches a row higher.
+ * Counter-Terrorist's Safe Attack makes the rows that hit someone other than the target cost 2 dice more (p71).
  * @param {string} kind       From attackKind; explosives use the hurled rows.
  * @param {number} dice       Dice spent.
  * @param {number} error      The attack's error range top.
  * @param {number} [cost=1]   What activating the error cost.
+ * @param {number} [strayCost=0] Dice more for the rows that hit someone else.
  * @returns {{dice: number, min: number, key: string}[]}
  */
-export function criticalMissOptions(kind, dice, error, cost = 1) {
+export function criticalMissOptions(kind, dice, error, cost = 1, strayCost = 0) {
 	const rows = CRITICAL_MISSES[kind === "explosive" ? "hurled" : kind] ?? [];
-	const reach = Math.min(4, Math.max(0, dice + 1 - cost));
-	const allowed = rows.filter((row) => row.dice <= reach && error >= row.min);
+	const reach = Math.max(0, dice + 1 - cost);
+	const price = (row) => row.dice + (STRAY_MISSES.includes(row.key) ? Math.max(0, strayCost) : 0);
+	const allowed = rows.filter((row) => price(row) <= reach && error >= row.min);
 	const top = Math.max(0, ...allowed.map((row) => row.dice));
 	return allowed.filter((row) => row.dice === top);
 }
@@ -965,9 +971,12 @@ export function criticalMissOptions(kind, dice, error, cost = 1) {
  * @param {boolean} [options.ignoreDodge=false]
  * @param {boolean} [options.halveDodgeSize=false]
  * @param {number} [options.extraDodge=0]
+ * @param {boolean} [options.doubleDodge=false] The dodge bonus left counts twice (Turning Punch, p187).
  * @returns {number}
  */
-export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0 } = {}) {
+export function attackDefense(defense, {
+	ignoreDodge = false, halveDodgeSize = false, halveDodge = false, halveSize = false, extraDodge = 0, doubleDodge = false
+} = {}) {
 	const extra = Math.max(0, extraDodge);
 	const dodge = Math.max(0, defense.dodge ?? 0) + extra;
 	const size = Math.max(0, defense.size ?? 0);
@@ -975,7 +984,7 @@ export function attackDefense(defense, { ignoreDodge = false, halveDodgeSize = f
 	// (Shifting Stance, Sharpshooter Basics, p184, p188); a halved dodge rounds up for them, as they say.
 	const halved = (bonus, halve, up = false) => (halve ? bonus - (up ? Math.ceil(bonus / 2) : Math.floor(bonus / 2)) : 0);
 	const dodgeLost = ignoreDodge ? dodge : Math.max(halved(dodge, halveDodgeSize), halved(dodge, halveDodge, true));
-	return defense.total + extra - dodgeLost - halved(size, halveDodgeSize || halveSize);
+	return defense.total + extra - dodgeLost - halved(size, halveDodgeSize || halveSize) + (doubleDodge ? dodge - dodgeLost : 0);
 }
 
 /**

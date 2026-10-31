@@ -8,6 +8,7 @@ import {
 	harmless,
 	movementAction,
 	movementActions,
+	nearSquare,
 	stopsAdjacent,
 	surfaceCost,
 	terrainPenalties,
@@ -46,6 +47,13 @@ describe("adjacency (p328)", () => {
 	it("touches edges and corners", () => {
 		expect(touching({ x: 4, y: 4 }, opponent)).toBe(true);
 		expect(touching({ x: 3, y: 5 }, opponent)).toBe(false);
+		expect(touching(opponent, opponent)).toBe(false);
+	});
+
+	it("is near beside a square or in it", () => {
+		expect(nearSquare({ x: 4, y: 6 }, opponent)).toBe(true);
+		expect(nearSquare(opponent, { ...opponent })).toBe(true);
+		expect(nearSquare({ x: 3, y: 5 }, opponent)).toBe(false);
 	});
 
 	it("stops a move in the first square beside an opponent", () => {

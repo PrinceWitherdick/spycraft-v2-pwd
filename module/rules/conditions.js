@@ -13,6 +13,9 @@
 import { DEFENSE_BOOST } from "./action-dice.js";
 import { SMASH_DEFENSE } from "./vehicles.js";
 
+/** What a Black Cat's curse adds to its targets' error ranges (p191). */
+export const BLACK_CAT_ERROR = 2;
+
 /**
  * Cheap Shot (p357): −4 to attack; a hit costs the target −2 with one attribute's checks or −10 ft. Speed, until the
  * scene ends or a Fortitude save at DC 20, 2 lower a minute since, tried once a minute. One lands on a character a
@@ -50,6 +53,8 @@ export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.p
  *   - `skill`: with every skill check; `skillAttributes`: with skill checks by key attribute;
  *   - `save`: with every saving throw; `saves`: with particular ones;
  *   - `damage`: with damage rolls; `initiative`: with Initiative checks;
+ *   - `error`: added to the error range of every check, attacks included; `threatCost`: action dice more to activate
+ *     each threat (a Black Cat's curse and Tough Luck's, p191, p193);
  *   - `tags`/`caps`: modifiers and result cap changes for skill checks with a tag;
  *   - `aimedCaps`: result cap changes for skill checks with a tag that others aim at this character;
  *   - `attackLimits`: attacks ruled out, as `{only, reason, trapped}`: only the actions listed may be made, for the
@@ -218,6 +223,15 @@ export const CONDITIONS = Object.freeze({
 		effects: { skillAttributes: { [key]: CHEAP_SHOT.checks }, attackAttributes: { [key]: CHEAP_SHOT.checks } }
 	}])),
 	[cheapShotStatus("speed")]: { img: "icons/svg/daze.svg", notCondition: true, endsWithScene: true, effects: { speed: CHEAP_SHOT.speed } },
+	// Not conditions the book names (M65; module/actions/hit-triggers.js). An Atemi's temporary point off Str, Dex or Wis
+	// until the scene ends (p190), and Undermine's hold on a Taunt's loser, who can't spend action dice (p207). Each
+	// effect's own numbers, its `adds` flag, say how much (the attribute, the Cha modifier off Initiative and skills).
+	atemi: { img: "icons/svg/pawprint.svg", notCondition: true, endsWithScene: true },
+	undermined: { img: "icons/svg/sun.svg", notCondition: true, effects: { noDice: true } },
+	// Not a condition the book names (M68; module/actions/black-cat.js): a Black Cat's curse, 2 more error range with
+	// every check until the scene ends (p191). Its effect's `adds` carry Tough Luck's dearer threats (p193), and its
+	// `by` flag the curser, since nobody bears 2 Black Cats at once.
+	blackCat: { img: "icons/svg/card-hand.svg", notCondition: true, endsWithScene: true, effects: { error: BLACK_CAT_ERROR } },
 	// Not conditions the book names: off-balance on a narrow or slippery surface, climbing and swimming. Attackers gain
 	// +2, the Dex bonus to Defense goes under 5 ranks, and damage calls for the check again at DC +5 (p108, p115,
 	// p120; module/actions/body.js).
@@ -288,6 +302,8 @@ export function expandConditions(statuses) {
  * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number, adjacent: number}} attackers
  * @property {number} dodge
  * @property {number} defense      A bonus to Defense that being vulnerable leaves alone.
+ * @property {number} error        Added to every check's error range (a Black Cat's curse, p191).
+ * @property {number} threatCost   Action dice more to activate each threat (Tough Luck, p193).
  * @property {boolean} vulnerable
  * @property {boolean} speedHalf
  * @property {boolean} noTake
@@ -305,6 +321,7 @@ export function expandConditions(statuses) {
  * @property {string[]} barredActions Combat actions that can't be taken, by ACTIONS key.
  * @property {number} finalAttacks The most final attacks a round; Infinity for no limit.
  * @property {boolean} noHold      Nothing may be held in the hands (stunned, terrified).
+ * @property {boolean} noDice      No action dice may be spent (undermined, p207).
  * @property {"opponent"|"character"|null} rage Whom an enraged character must attack.
  * @property {{skill: string, ranks: number, check: string}[]} loseDexUnder The Dex bonus to Defense goes without the
  *   ranks; damage calls for the check again (balancing, climbing, swimming).
@@ -312,31 +329,46 @@ export function expandConditions(statuses) {
  */
 
 /**
+ * What a character's conditions add to every check and attack they make: a Black Cat's curse, 2 more error range, and
+ * with Tough Luck 1 action die more for each threat (p191, p193).
+ * @param {{error?: number, threatCost?: number}|null|undefined} effects The character's ConditionModifiers.
+ * @returns {{error: number, threatCost: number}}
+ */
+export const conditionCosts = (effects) => ({ error: Math.max(0, Number(effects?.error) || 0), threatCost: Number(effects?.threatCost) || 0 });
+
+/**
  * What a set of statuses does to a character's numbers.
  * @param {Iterable<string>} statuses
+ * @param {object[]} [adds=[]] Numbers some held statuses add to their own, from each effect's `adds` flag: a doubled or
+ *   crippling Cheap Shot's, an Atemi's attribute point, Undermine's penalty (M65; module/actions/conditions.js
+ *   statusAdds). Only their number fields count.
  * @returns {ConditionModifiers}
  */
-export function conditionModifiers(statuses) {
+export function conditionModifiers(statuses, adds = []) {
 	const active = expandConditions(statuses);
 	const total = {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
-		initiative: 0, speed: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {},
+		initiative: 0, speed: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {}, error: 0, threatCost: 0,
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
-		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, rage: null, loseDexUnder: [], active: [...active]
+		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, noDice: false, rage: null, loseDexUnder: [], active: [...active]
 	};
 	const addAll = (target, source) => {
 		for (const [key, value] of Object.entries(source ?? {})) target[key] = (target[key] ?? 0) + value;
 	};
+	const addNumbers = (effects) => {
+		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "speed", "targetDefense", "dodge", "defense", "error", "threatCost"]) {
+			total[key] += Number(effects[key]) || 0;
+		}
+		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);
+	};
+	for (const extra of adds ?? []) if (extra && typeof extra === "object") addNumbers(extra);
 	for (const id of active) {
 		const effects = CONDITIONS[id]?.effects;
 		if (!effects) continue;
-		for (const key of ["attack", "meleeAttack", "skill", "save", "damage", "initiative", "speed", "targetDefense", "dodge", "defense"]) {
-			total[key] += effects[key] ?? 0;
-		}
-		for (const key of ["attributes", "skillAttributes", "attackAttributes", "saves", "tags", "caps", "aimedCaps", "attackers"]) addAll(total[key], effects[key]);
-		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold"]) {
+		addNumbers(effects);
+		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold", "noDice"]) {
 			total[key] ||= Boolean(effects[key]);
 		}
 		for (const key of ["noAttributes", "noTags", "noChecks", "barredActions"]) total[key] = [...new Set([...total[key], ...(effects[key] ?? [])])];
@@ -618,3 +650,16 @@ export function roundConditionFluid(seen) {
  * @returns {boolean}
  */
 export const losesDexForRanks = (mods, ranksIn) => (mods?.loseDexUnder ?? []).some((entry) => (ranksIn(entry.skill) ?? 0) < entry.ranks);
+
+/**
+ * A climber whose feat denies attackers their bonus (Spider Basics, p198): the climbing status's +2 comes off what
+ * attackers gain. Anything else that gives attackers a bonus stays.
+ * @param {ConditionModifiers} mods
+ * @param {{climbUnhindered?: boolean}} [effects] The character's feat effects.
+ * @returns {ConditionModifiers} The same mods when nothing changes.
+ */
+export function withClimbingFeats(mods, effects = {}) {
+	if (!effects?.climbUnhindered || !mods?.active?.includes("climbing")) return mods;
+	const own = CONDITIONS.climbing.effects.attackers.all;
+	return { ...mods, attackers: { ...mods.attackers, all: mods.attackers.all - own } };
+}

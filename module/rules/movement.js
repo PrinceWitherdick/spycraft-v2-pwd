@@ -21,18 +21,57 @@ export const RUN_SPEEDS = Object.freeze({ full: 3, other: 4 });
  * @param {boolean} [input.fullArmor=false]
  * @param {number} [input.runScale=1] A feat's change to how far a Run reaches.
  * @param {boolean} [input.withdrawing=false] The character took a Withdraw this round, which covers 2 × Speed.
+ * @param {number} [input.standardReach=1] How many times the Speed a Standard Move reaches (Combat Mobility's 2 under
+ *   Total Defense, p174).
  * @returns {{action: "none"|"step"|"standardMove"|"twoMoves"|"withdraw"|"run"|"over", halves: number, max: number}}
  *   `max` is the most a Run allows.
  */
-export function movementAction({ feet, speed, step = 5, fullArmor = false, runScale = 1, withdrawing = false }) {
+export function movementAction({ feet, speed, step = 5, fullArmor = false, runScale = 1, withdrawing = false, standardReach = 1 }) {
 	const max = Math.max(0, speed) * (fullArmor ? RUN_SPEEDS.full : RUN_SPEEDS.other) * Math.max(1, runScale);
 	if (!(feet > 0)) return { action: "none", halves: 0, max };
 	if (feet <= step) return { action: "step", halves: 0, max };
 	if (withdrawing && feet <= 2 * speed) return { action: "withdraw", halves: 2, max };
-	if (feet <= speed) return { action: "standardMove", halves: 1, max };
+	// A Standard Move under Total Defense may reach twice the Speed (Combat Mobility, p174).
+	if (feet <= speed * Math.max(1, Number(standardReach) || 1)) return { action: "standardMove", halves: 1, max };
 	if (feet <= 2 * speed) return { action: "twoMoves", halves: 2, max };
 	if (feet <= max) return { action: "run", halves: 2, max };
 	return { action: "over", halves: 2, max };
+}
+
+/**
+ * How many times the Speed a Standard Move reaches (movementAction's `standardReach`): Combat Mobility's twice, under
+ * Total Defense (p174).
+ * @param {{totalDefenseMove?: number}|null|undefined} effects The character's feat effects.
+ * @param {Iterable<string>} statuses
+ * @returns {number}
+ */
+export function standardReachFor(effects, statuses) {
+	const reach = Number(effects?.totalDefenseMove) || 0;
+	return reach > 1 && new Set(statuses ?? []).has("totalDefense") ? reach : 1;
+}
+
+/**
+ * The Speed Silent Rush adds in a terrain one of the character's Terrain feats covers (p46).
+ * @param {{terrainSpeed?: number, terrainCovers?: string[]}|null|undefined} effects
+ * @param {string} terrain Where the character moves; "" when unknown.
+ * @returns {number}
+ */
+export const terrainSpeedBonus = (effects, terrain) => (terrain && effects?.terrainSpeed > 0 && (effects.terrainCovers ?? []).includes(terrain)
+	? effects.terrainSpeed : 0);
+
+/**
+ * The Speed a move goes at when part of it is faster: Silent Rush's +10 ft. counts only while moving through a covered
+ * terrain (p46). Each square entered uses its share of the Speed that holds there, so a move half through covered
+ * terrain goes between the two. With no square entered, the plain Speed.
+ * @param {number} speed The character's Speed.
+ * @param {number[]} bonuses What each square the move enters adds to the Speed there (terrainSpeedBonus).
+ * @returns {number}
+ */
+export function blendedSpeed(speed, bonuses) {
+	if (!bonuses?.length) return speed;
+	const speeds = bonuses.map((bonus) => speed + bonus);
+	if (speeds.some((value) => value <= 0)) return Math.max(0, Math.min(...speeds));
+	return Math.round((speeds.length / speeds.reduce((sum, value) => sum + 1 / value, 0)) * 1000) / 1000;
 }
 
 /** Statuses that keep an opponent from stopping a character beside them (p328); being hidden does too (p344). */
@@ -71,6 +110,14 @@ export const stopsAdjacent = (actor, { grappling = false, hidden } = {}) => !har
 export const touching = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
 
 /**
+ * Whether two squares touch or are the same square: beside each other, or sharing it.
+ * @param {{x: number, y: number}} a
+ * @param {{x: number, y: number}} b
+ * @returns {boolean}
+ */
+export const nearSquare = (a, b) => touching(a, b) || (a.x === b.x && a.y === b.y);
+
+/**
  * The squares a move passes through, in order, from its waypoints: each leg
  * walked a square at a time along the straightest line, so a single long drag
  * still passes every square between its ends.
@@ -104,12 +151,11 @@ export function walkedSquares(waypoints) {
  */
 export function adjacencyStop({ path, opponents, withdrawing = false, moveAway = false }) {
 	if (!path?.length || !opponents?.length || withdrawing) return { stop: null, pinned: false };
-	const near = (square, opponent) => touching(square, opponent) || (opponent.x === square.x && opponent.y === square.y);
 	if (moveAway) {
-		const others = opponents.filter((opponent) => !near(path[0], opponent));
+		const others = opponents.filter((opponent) => !nearSquare(path[0], opponent));
 		return others.length ? adjacencyStop({ path, opponents: others }) : { stop: null, pinned: false };
 	}
-	const beside = (square) => opponents.some((opponent) => near(square, opponent));
+	const beside = (square) => opponents.some((opponent) => nearSquare(square, opponent));
 	const pinned = beside(path[0]) && path.length > 2;
 	for (let index = 1; index < path.length - 1; index++) {
 		if (beside(path[index])) return { stop: index, pinned };

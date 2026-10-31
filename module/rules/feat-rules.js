@@ -35,7 +35,8 @@
  *   way with `shiftEither`, no better than `shiftCap`), ask the GC for a
  *   hint that gives `hint` bonus dice if refused, hand out an item
  *   (`freePick`), or have the GC roll a targeted NPC's pockets with a bonus
- *   (`pockets`); see module/actions/origin-rules.js.
+ *   (`pockets`); see module/actions/origin-rules.js. A Black Cat's `curse` puts its curse on up to that many
+ *   targeted opponents (module/actions/black-cat.js).
  * - `tradeoff`: a penalty the player takes on an attack, up to `max`, for
  *   `damage` (per point) more damage (All-Out Attack, Bullseye, p178, p182);
  *   with `trade: "sneak"`, sneak attack dice given up for as much threat range
@@ -62,6 +63,7 @@ import { DISPOSITION_ORDER } from "./disposition.js";
 import { FEAT_TREES } from "../config.js";
 import { SHIFT_KINDS } from "./stance-moves.js";
 import { MOVE_ALSO } from "./conflicts.js";
+import { MANEUVER_KEYS, TRICK_WIN_KEYS } from "./maneuvers.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -80,7 +82,7 @@ export const GRAPPLE_NEEDS = Object.freeze(["selfPinned", "selfHeld", "opponentH
 export const TRICK_GROUPS = Object.freeze(["unarmed", "melee", "ranged", "grapple"]);
 
 /** What sets off a reaction, read from an attack card's outcome (reactionTriggered). */
-export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy", "threat", "critical", "attack"]);
+export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy", "threat", "critical", "attack", "secondHit", "approach"]);
 
 /** The maneuvers a reaction may make for free (Thrust Kick's Bull Rush, Weather the Storm's Tire; p187). */
 export const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple"]);
@@ -220,8 +222,12 @@ export const EFFECTS = Object.freeze({
 	// that comes back on a natural 1 (Better Luck Next Time, p191).
 	explodeWide: { scope: "actor", merge: "any" },
 	refundOnOne: { scope: "actor", merge: "any" },
-	// A tree's prerequisites read the base attack bonus and career level higher: {tree, value} (the Mark feats, p192).
+	// A tree's prerequisites read the base attack bonus and career level higher: {tree, value} (the Mark feats, p192);
+	// `on: "bab"` or "careerLevel" for one alone (Magic Touch, p82). See module/rules/feat-picks.js.
 	prereqBoost: { scope: "actor", merge: "set" },
+	// A Basic Skill feat, and the Skill Mastery feats chosen for it, cover another skill: {option, skill} (Glib
+	// Explanation's Intimidate for Hustler, p68). Read from the class abilities before the feats' rules are worked out.
+	featCovers: { scope: "actor", merge: "set" },
 	// Each boosting die rolls twice on this check (Card Shark's Gambling, p203).
 	doubleBoost: { scope: "check", merge: "any" },
 	// Points of sneak attack damage per die (Deadly Precision, p196).
@@ -438,6 +444,11 @@ export const EFFECTS = Object.freeze({
 	// (Fan Service, p205). Read by module/actions/maneuvers.js and the Diversion (module/actions/combat-actions.js).
 	threatenStress: { scope: "actor", merge: "sum" },
 	impressFor: { scope: "actor", merge: "set" },
+	// M64: what a maneuver's outcome does, read with the weapons held ready as it's resolved (module/actions/maneuvers.js).
+	// An opponent who beats the character's Threaten gains this much less with their next attack (CQB Mastery, p183), and
+	// a failed Threaten gives the character 1 final attack on its target (CQB Supremacy, p184).
+	threatenLossCut: { scope: "maneuver", merge: "max" },
+	threatenLostAttack: { scope: "maneuver", merge: "any" },
 	// A lost Disarm leaves the character neither flat-footed nor open to a Disarm back (Expert Disarm, p176).
 	safeDisarm: { scope: "actor", merge: "any" },
 	// The character may take a Standard Move away from adjacent opponents (Combat Mobility, p174; module/actions/exertion.js).
@@ -553,6 +564,44 @@ export const EFFECTS = Object.freeze({
 	// Jumps carry this many percent farther, and with no limit from height (Wuxia, p80).
 	jumpBonus: { scope: "actor", merge: "sum" },
 	jumpUnbounded: { scope: "actor", merge: "any" },
+	// M70: climbing, footing and the outdoors.
+	// Running jumps carry this many percent farther, rounded up (Dash's 25, p194; module/rules/athletics.js jumpDistance).
+	runningJumpBonus: { scope: "actor", merge: "sum" },
+	// While climbing: attackers gain no +2 (Spider Basics, p198; module/rules/conditions.js withClimbingFeats); damage
+	// calls for no Climb check again (Spider Supremacy; module/actions/footing.js); and the climber goes up and down at
+	// these multiples of Speed (Spider Mastery's ½ and 1, Supremacy's 1 and 2; module/rules/athletics.js climbFeet).
+	climbUnhindered: { scope: "actor", merge: "any" },
+	climbSteady: { scope: "actor", merge: "any" },
+	climbUp: { scope: "actor", merge: "max" },
+	climbDown: { scope: "actor", merge: "max" },
+	// A fall may be caught along a surface up to this DC, past the usual 29 (Spider Mastery's 40, p198;
+	// module/rules/falling.js fallCatch).
+	catchFallUpTo: { scope: "actor", merge: "max" },
+	// Feet taken off every fall's distance (Equilibrium Basics' 20, p196; module/actions/falling.js).
+	fallShorter: { scope: "actor", merge: "sum" },
+	// A Tumble goes the full Speed (Equilibrium Mastery, p196; module/rules/athletics.js tumbleOutcome).
+	tumbleFull: { scope: "actor", merge: "any" },
+	// Opponents don't stop the character's movement (Equilibrium Supremacy, p196; module/actions/exertion.js).
+	passOpponents: { scope: "actor", merge: "any" },
+	// A Standard Move taken under Total Defense reaches this many times the Speed (Combat Mobility's 2, p174;
+	// module/rules/movement.js movementAction).
+	totalDefenseMove: { scope: "actor", merge: "max" },
+	// The terrains the character's Terrain feats cover (p208–209), and the Speed they add moving through one of them
+	// (Silent Rush's 10, p46; module/actions/exertion.js).
+	terrainCovers: { scope: "actor", merge: "set" },
+	terrainSpeed: { scope: "actor", merge: "sum" },
+	// Terrains whose overland travel counts the Speed 10 ft. higher (the Terrain feats, p208–209), and travel a grade
+	// less rugged (Overland Shortcut, p75; module/rules/athletics.js overlandTravel).
+	overlandTerrains: { scope: "actor", merge: "set" },
+	overlandEase: { scope: "actor", merge: "any" },
+	// Added to the insight bonus from each Terrain feat (Woodcraft's 1, p46; raiseTreeInsight).
+	terrainInsight: { scope: "actor", merge: "sum" },
+	// Extra rounds of held breath before the saves start (Aquatic Training's Athletics ranks, p208; module/rules/areas.js
+	// breathSaveDc).
+	breathRounds: { scope: "actor", merge: "sum" },
+	// Added to the check's DC, now or as the GC sets it on the card (Equilibrium Mastery's and Spider Supremacy's −5,
+	// p196, p198; module/actions/check.js).
+	checkDc: { scope: "check", merge: "sum" },
 	// M44 (building): skill points, class skills, Subplots and feats lent to the team.
 	// Skill points any Career Level may spend, 1 rank a point even cross-class (Training, Evolved Mind, Hyperconscious,
 	// p203, p80; module/rules/skills.js spendSkillPoints).
@@ -655,7 +704,90 @@ export const EFFECTS = Object.freeze({
 	// M44 (wiring): spend this many action dice to succeed outright with a Request check or a Gear check (Technophile, p77;
 	// module/actions/gear.js requestCheck and gearCheck). Both read the "fieldGear" scope, a Request with its category in
 	// the context; a Gear check names none, so a `gearCategory` condition limits only Requests.
-	gearAutoSuccess: { scope: "fieldGear", merge: "max" }
+	gearAutoSuccess: { scope: "fieldGear", merge: "max" },
+	// M65: hits, threats and drops (module/actions/hit-triggers.js, module/rules/hit-triggers.js).
+	// The character counts as armed for Intimidate checks, which a Coercion demand that needs a weapon asks (Stone Cold,
+	// Martial Arts, a Berserker Mastery rage; p186, p188, p207, Table 2.31).
+	armedIntimidate: { scope: "actor", merge: "any" },
+	// Each opponent the character's attacks drop gives +1 with Intimidate for the combat, up to this (Stone Cold's +4, p207).
+	dropIntimidate: { scope: "actor", merge: "max" },
+	// The final attacks the character's Overrun gives the team, in all (the Scout's class level, p46).
+	overrunAttacks: { scope: "actor", merge: "max" },
+	// After an opponent's hit, the next attack on them may deal the same damage with an unarmed strike or a handgun
+	// (Gun-Fu from Level 7, p86).
+	vengeance: { scope: "actor", merge: "any" },
+	// A ranged hit gives teammates this much with ranged attacks on the target for 1 full round, once a round per
+	// opponent (Autofire Mastery's +2, p182).
+	teamMark: { scope: "attack", merge: "max" },
+	// The attack gives +4 morale with Intimidate checks against the target for 1 minute (Backhand, p68). The subdual it
+	// deals is a damageTypes rule in the same box.
+	backhand: { scope: "attack", merge: "any" },
+	// A Cheap Shot's penalties double (Submission Basics with an unarmed attack, p190), take Crippling Strike's −1 or
+	// −5 ft. more against a vulnerable opponent (p196), and may land on someone who has suffered one this scene, with a
+	// different penalty (Submission Supremacy, p190).
+	cheapShotDouble: { scope: "attack", merge: "any" },
+	cheapShotCrippling: { scope: "attack", merge: "any" },
+	cheapShotRepeat: { scope: "attack", merge: "any" },
+	// A won Taunt bars the target's action dice and costs them the Cha modifier with Initiative and skill checks, 1 round
+	// per Style feat (Undermine, p207): the value is the rounds, "@featCount.style". Read with the maneuver's outcome
+	// (module/actions/maneuvers.js).
+	tauntUndermine: { scope: "maneuver", merge: "max" },
+	// M67: weapons in hand (module/actions/readiness.js, module/actions/attack/roll.js). Read with the weapon in the
+	// context. The weapon counts as readied wherever it's carried, so attacking with it draws nothing (Knife Basics'
+	// knives, Steel Rain's hurled weapons without a blast increment, p181, p184).
+	alwaysReady: { scope: "attack", merge: "any" },
+	// The weapon may lay down Cover Fire and Suppressive Fire though it's no firearm (Steel Rain, p184), and Strafe
+	// without Full Auto mode (Trick Shot's non-grenade hurled weapons, p185), the Strafe using this many shots in all
+	// however many squares it crosses (Trick Shot's 1).
+	layDownFire: { scope: "attack", merge: "any" },
+	strafeMode: { scope: "attack", merge: "any" },
+	strafeShots: { scope: "attack", merge: "min" },
+	// The imprecise quality doesn't apply (Flamethrower Basics, p183).
+	ignoreImprecise: { scope: "attack", merge: "any" },
+	// Each Aim may Brace too, as a free action (Marksmanship Basics, p184; module/actions/combat-actions.js aimCombatant).
+	aimBraces: { scope: "actor", merge: "any" },
+	// M68: luck, die costs and taking 10 (module/actions/check.js, module/actions/attack/roll.js, module/rules/check-card.js).
+	// An attack's error costs this many dice more to activate (Clean and Polished with a Possession, p199), and its
+	// critical miss rows that hit someone other than the target this many more (Counter-Terrorist's Safe Attack, p71).
+	missCost: { scope: "attack", merge: "sum" },
+	strayCost: { scope: "attack", merge: "sum" },
+	// An error on the roll may be activated though the result succeeds, as a critical failure or miss (All or Nothing,
+	// p191): the check's key and the attack's.
+	anyError: { scope: "check", merge: "any" },
+	anyAttackError: { scope: "attack", merge: "any" },
+	// Each boost raises the check's result cap by this much, to 60 at most (Well-Rounded, p203).
+	boostCap: { scope: "check", merge: "max" },
+	// The highest error range taking 10 allows, past the usual 1 (Well-Funded's any, p200).
+	take10Error: { scope: "check", merge: "max" },
+	// A Request check may be taken as 10 (Office Gossip, p211). Read by module/actions/gear.js requestCheck.
+	requestTake10: { scope: "request", merge: "any" },
+	// Knowledge checks are active, so action dice boost them (Photographic Memory, Card Shark about gambling, p202–203),
+	// and may be taken as 10 in 1 round or 20 in 1 minute (Photographic Memory). Read by rollKnowledgeCheck.
+	knowledgeActive: { scope: "knowledge", merge: "any" },
+	knowledgeTake: { scope: "knowledge", merge: "any" },
+	// A save that may be taken as 10 (Evasion's Reflex saves from Level 19, p39), and one that's an automatic natural 20
+	// (One in a Million's Fortitude save, p52). Read by module/actions/save.js rollSave.
+	saveTake10: { scope: "save", merge: "any" },
+	saveNatural20: { scope: "save", merge: "any" },
+	// A check its card may re-roll, once: {dice, failedOnly} (Perfect Skill Mastery's failures, p202; Meticulous' key
+	// skill, even an error, for 1 die, p87). Its own scope, so no roll gathers it: the card offers it, and its uses are
+	// spent when it's taken (module/actions/rerolls.js).
+	reroll: { scope: "reroll", merge: "set" },
+	// The character's Black Cat makes its targets' threats cost this many dice more (Tough Luck, p193;
+	// module/actions/black-cat.js).
+	curseThreatCost: { scope: "actor", merge: "sum" },
+	// M69: style moves, third pass (module/rules/style-moves.js, module/actions/style-moves.js).
+	// The target's dodge bonus counts twice against the attack (Turning Punch, p187; module/actions/attack/defense.js).
+	doubleDodge: { scope: "attack", merge: "any" },
+	// DR against an opponent sharing the character's square (Closed Stance's 2, p186), or beside it (Sticky Fingers' 5
+	// under Total Defense, p189), applied as the damage card is (closeDr).
+	sharedSquareDr: { scope: "actor", merge: "max" },
+	adjacentDr: { scope: "actor", merge: "max" },
+	// Characters of a lower career level can't flank the character (Whirling Stance, p181; attack/situation.js).
+	levelFlankGuard: { scope: "actor", merge: "any" },
+	// A 5-ft. move before each cleave attack, within the character's Speed for the round (Cleave Supremacy, p179): read
+	// by a reaction marked `cleave`.
+	cleaveStep: { scope: "actor", merge: "any" }
 });
 
 /** Every key an effect may use. */
@@ -723,13 +855,38 @@ export function weaponDescriptor({ category = "unarmed", subCategory = "", hands
 }
 
 /**
- * The weapons a character holds ready, for the `armed` condition: those drawn, and
- * those never held in the hands, such as natural attacks (module/rules/readiness.js, p358).
+ * The weapons a character holds ready, for the `armed` condition: those drawn, those never held in the hands, such as
+ * natural attacks (module/rules/readiness.js, p358), and those a feat says are always readied (`alwaysReady`, Knife
+ * Basics, Steel Rain, p181, p184). Each says whether it's improvised (Table 5.12), for Whatever's Handy (p67).
  * @param {{id?: string, name: string, system: object}[]} weapons Weapon items.
+ * @param {object} [options]
+ * @param {(weapon: object) => boolean} [options.improvised] Whether an item is an improvised weapon.
+ * @param {object[]} [options.rules] The character's rules, for their `alwaysReady` effects.
  * @returns {object[]}
  */
-export function armedWith(weapons) {
-	return (weapons ?? []).filter((weapon) => readyWeapon(weapon.system ?? {})).map((weapon) => weaponDescriptor(weapon.system ?? {}, weapon.name ?? "", weapon.id ?? null));
+export function armedWith(weapons, { improvised = () => false, rules = [] } = {}) {
+	const always = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "alwaysReady");
+	return (weapons ?? []).flatMap((weapon) => {
+		const system = weapon.system ?? {};
+		const ready = readyWeapon(system);
+		if (!ready && !always.length) return [];
+		const descriptor = weaponDescriptor(system, weapon.name ?? "", weapon.id ?? null);
+		if (!ready && !alwaysReadyFor(always, descriptor, weapon.system)) return [];
+		return [{ ...descriptor, improvised: Boolean(improvised(weapon)) }];
+	});
+}
+
+/**
+ * Whether a feat counts a weapon as readied wherever it's carried (`alwaysReady`: Knife Basics' knives, Steel Rain's
+ * hurled weapons without a blast increment, p181, p184). Only one on the character: not dropped, nor left behind.
+ * @param {object[]} rules The character's rules.
+ * @param {object} weapon A weaponDescriptor.
+ * @param {{ready?: string, carried?: boolean}} [system] The weapon's system data: where it is (READINESS), and whether it's carried.
+ * @returns {boolean}
+ */
+export function alwaysReadyFor(rules, weapon, { ready = "", carried = true } = {}) {
+	if (ready === "dropped" || carried === false) return false;
+	return (rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "alwaysReady" && matchWhen(rule.when, { weapon }) === true);
 }
 
 /* -------------------------------------------- */
@@ -825,6 +982,13 @@ export function resolveValue(value, context = {}) {
 	}
 	return Math.floor(evaluate(named));
 }
+
+/**
+ * How many feats a character holds in each tree, for "@featCount.<tree>".
+ * @param {{tree?: string}[]} feats
+ * @returns {Record<string, number>}
+ */
+export const featCountByTree = (feats) => (feats ?? []).reduce((counts, feat) => ({ ...counts, [feat.tree]: (counts[feat.tree] ?? 0) + 1 }), {});
 
 /**
  * What a class table's cell says beyond the ability's name: its uses
@@ -1040,10 +1204,11 @@ export const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind
  * - `hint`: the bonus action dice a refused hint gives, which may grow with the ability (Intuition, p48);
  * - `max`;
  * - `freePick.maxCaliber`: a free pick's top Caliber, which may grow with the ability (Armor Use, p51, p71);
- * - `enterInitiative`: the Initiative Count a stance gives as it's entered (Power Stance's Strength score, p180).
+ * - `enterInitiative`: the Initiative Count a stance gives as it's entered (Power Stance's Strength score, p180);
+ * - `curse`: how many opponents a Black Cat targets, one a Chance feat (p191).
  */
 const COUNT_FIELDS = Object.freeze({
-	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined
+	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined, curse: undefined
 });
 
 /**
@@ -1080,6 +1245,21 @@ export function sourceRules(sources, context = {}) {
 		});
 	}
 	return rules;
+}
+
+/**
+ * The insight bonuses some feats give, raised (Woodcraft's +1 to each Terrain feat's, p46). Since insight bonuses
+ * don't add up, the raise goes on each one rather than standing beside them.
+ * @param {object[]} rules Worked out, as sourceRules gives them.
+ * @param {Iterable<string>} names The feats whose bonuses rise.
+ * @param {number} [by=0]
+ * @returns {object[]} The same rules when nothing rises.
+ */
+export function raiseTreeInsight(rules, names, by = 0) {
+	const raised = new Set(names);
+	if (!(by > 0) || !raised.size) return rules;
+	return rules.map((rule) => (rule.kind === "modifier" && rule.type === "insight" && raised.has(rule.name)
+		&& typeof rule.value === "number" && rule.value > 0 ? { ...rule, value: rule.value + by } : rule));
 }
 
 /* -------------------------------------------- */
@@ -1201,6 +1381,25 @@ export function ruleEffects(rules, scope, context, { base = {}, ...options } = {
 }
 
 /**
+ * The re-rolls a check's card may offer (M68): `reroll` effects whose circumstances hold, or whose box was ticked (as
+ * Meticulous' shares its key skill box, p87), with uses left. Their uses are spent only when one is taken.
+ * @param {object[]} rules
+ * @param {object} context
+ * @param {object} [options]
+ * @param {Set<string>} [options.ticked]
+ * @param {(rule: object) => number} [options.usesLeft]
+ * @returns {{ref: string, name: string, dice: number, failedOnly: boolean}[]}
+ */
+export function rerollOffers(rules, context, { ticked = new Set(), usesLeft = () => Infinity } = {}) {
+	return (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "reroll" && usesLeft(rule) > 0)
+		.filter((rule) => {
+			const match = matchWhen(rule.when, context);
+			return match === true || (match === undefined && ticked.has(boxRef(rule)));
+		})
+		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
+}
+
+/**
  * The reminders that fit a roll: notes whose circumstances hold or can't be told.
  * @param {object[]} rules
  * @param {string|null} scope The roll's scope ("attack", "skill", "save"…), or null for the sheet's list.
@@ -1308,9 +1507,11 @@ export function availableTricks(rules, { kind, action = "standardAttack" }) {
  * @param {{trigger: string, by?: number}} reaction
  * @param {{success: boolean|null, threat?: boolean, critical?: boolean, result?: number}} outcome
  * @param {number|null} dc
+ * @param {{secondHit?: boolean}} [card] What's known of the card beyond its outcome: whether it's the character's second
+ *   non-final unarmed hit on its target this round (Brawling Supremacy, p187; module/actions/hit-triggers.js).
  * @returns {boolean}
  */
-export function reactionTriggered(reaction, outcome, dc) {
+export function reactionTriggered(reaction, outcome, dc, card = {}) {
 	switch (reaction.trigger) {
 		case "hit": return outcome.success === true;
 		// Hitting by `by` or less (Lucky Break's 1, p192).
@@ -1322,6 +1523,8 @@ export function reactionTriggered(reaction, outcome, dc) {
 		case "critical": return Boolean(outcome.critical);
 		// Any attack once it's settled, hit or miss (Fend, Circling Stance, p180–181).
 		case "attack": return outcome.success === true || outcome.success === false;
+		// The second non-final unarmed hit on one opponent this round (Brawling Supremacy, p187).
+		case "secondHit": return outcome.success === true && Boolean(card.secondHit);
 		default: return false;
 	}
 }
@@ -1346,6 +1549,55 @@ export function hitSaves(onHit, damage) {
 /* -------------------------------------------- */
 /*  Checking the data                           */
 /* -------------------------------------------- */
+
+/**
+ * What's wrong with a trick made with a maneuver (module/rules/maneuvers.js ManeuverTrick): what its win does, what a
+ * loss spares, its bonus with the check and how often it may be used.
+ * @param {object} rule
+ * @returns {string[]}
+ */
+function maneuverTrickProblems(rule) {
+	const problems = [];
+	const withManeuver = (rule.actions ?? []).some((action) => MANEUVER_KEYS.includes(action));
+	if ((rule.win || rule.spare || rule.modifier != null || rule.oncePerOpponent) && !withManeuver) problems.push("only a maneuver's trick has a win, spare, modifier or once-per-opponent");
+	for (const key of Object.keys(rule.win ?? {})) if (!TRICK_WIN_KEYS.includes(key)) problems.push(`unknown trick win ${key}`);
+	if (rule.win?.damage && rule.win.damage.from !== "unarmed") problems.push("a maneuver trick deals unarmed damage");
+	if (rule.win?.save && !["fortitude", "reflex", "will"].includes(rule.win.save.key)) problems.push(`unknown save ${rule.win.save.key}`);
+	const self = rule.win?.self;
+	if (self && (typeof self !== "object" || Array.isArray(self) || ![self.add ?? [], self.remove ?? []].every(Array.isArray))) {
+		problems.push("a trick's self is {add, remove}, lists of statuses");
+	}
+	for (const key of Object.keys(rule.spare ?? {})) if (!["lose", "critLose"].includes(key) || !Array.isArray(rule.spare[key])) problems.push(`odd spare ${key}`);
+	if (rule.modifier != null && !Number.isInteger(rule.modifier)) problems.push("a trick's modifier is a whole number");
+	if (rule.oncePerOpponent != null && rule.oncePerOpponent !== "combat") problems.push(`odd once-per-opponent ${rule.oncePerOpponent}`);
+	return problems;
+}
+
+/**
+ * What's wrong with a trick's M69 fields: its move before the attack (`moveFirst`, p181, p187, p189), the statuses its
+ * target must have (`against`: One Finger's flat-footed, p190), and a Coup de Grace on a sprawled target
+ * (`coupSprawled`: Curb Stomp, p187).
+ * @param {object} rule
+ * @returns {string[]}
+ */
+function styleTrickProblems(rule) {
+	const problems = [];
+	const move = rule.moveFirst;
+	if (move !== undefined) {
+		if (typeof move !== "object" || move === null) problems.push("moveFirst is {feet|speed, toward, through}");
+		else {
+			if (!move.speed && !(Number.isInteger(move.feet) && move.feet > 0 && move.feet % 5 === 0)) problems.push("a move first goes the Speed or feet, in 5s");
+			if (move.toward !== undefined && !(Number.isInteger(move.toward) && move.toward > 0 && move.toward % 5 === 0)) problems.push("toward is feet, in 5s");
+		}
+	}
+	if (rule.against !== undefined && !(Array.isArray(rule.against) && rule.against.length && rule.against.every((key) => typeof key === "string"))) {
+		problems.push("against lists the statuses a target needs");
+	}
+	if (rule.coupSprawled !== undefined && (rule.coupSprawled !== true || !trickActionsOf(rule).includes("coupDeGrace"))) {
+		problems.push("coupSprawled goes on a Coup de Grace trick");
+	}
+	return problems;
+}
 
 /** How long a class ability's helpers stay (module/actions/companions.js). */
 const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
@@ -1398,6 +1650,11 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			break;
 		case "effect":
 			if (!EFFECT_KEYS.includes(rule.key)) problems.push(`unknown effect ${rule.key}`);
+			// A re-roll's price in dice, and whether only a failure that isn't an error may take it (M68).
+			if (rule.key === "reroll" && (typeof rule.value !== "object" || !(Number.isInteger(rule.value?.dice ?? 0) && (rule.value?.dice ?? 0) >= 0))) {
+				problems.push("a reroll's value is {dice, failedOnly}");
+			}
+			if (rule.key === "reroll" && !rule.uses) problems.push("a reroll needs uses");
 			break;
 		case "note":
 			if (!rule.text) problems.push("a note needs text");
@@ -1409,11 +1666,21 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (!rule.text) problems.push(`${rule.kind} needs text`);
 			if (rule.kind === "trick" && rule.group && !TRICK_GROUPS.includes(rule.group)) problems.push(`unknown trick group ${rule.group}`);
 			if (rule.kind === "trick" && rule.needs && !GRAPPLE_NEEDS.includes(rule.needs)) problems.push(`unknown grapple need ${rule.needs}`);
+			if (rule.kind === "trick") problems.push(...maneuverTrickProblems(rule), ...styleTrickProblems(rule));
 			// The attacks a stance keeps (p178, p185), and what ends it in place of the book's statuses (Prone Stance, p190).
 			if (rule.kind === "stance" && rule.attacks && !["melee", "unarmed"].includes(rule.attacks)) problems.push(`unknown stance attacks ${rule.attacks}`);
 			if (rule.kind === "stance" && rule.endsOn && !Array.isArray(rule.endsOn)) problems.push("a stance's endsOn is a list of statuses");
-			// What a stance does while held is a rule with a `stance` condition, such as the sprawlProne effect.
+			// What a stance does to the character's numbers and conditions while held is a rule with a `stance` condition, such
+			// as the sprawlProne effect. What it limits, the movement and checks made in it, are the stance's own fields, read
+			// with the stance by module/rules/style-moves.js: `speedMax`, and since M69 no Run in it (Guard and Open Stance,
+			// p190–191), bonus 5-ft. steps a round (Coiled Stance's 2, p187), and the checks it rules out (Guard Stance's
+			// Acrobatics/Tumble).
 			if (rule.kind === "stance" && rule.sprawlProne !== undefined) problems.push("sprawlProne is an effect with a stance condition");
+			if (rule.kind === "stance" && rule.noRun !== undefined && rule.noRun !== true) problems.push("noRun is true or left out");
+			if (rule.kind === "stance" && rule.steps !== undefined && !(Number.isInteger(rule.steps) && rule.steps > 1)) problems.push("a stance's steps are a whole number past 1");
+			if (rule.kind === "stance" && rule.bars !== undefined && !(Array.isArray(rule.bars) && rule.bars.length && rule.bars.every((key) => typeof key === "string"))) {
+				problems.push("a stance's bars are skill or check keys");
+			}
 			if (rule.kind === "action" && rule.duration && !DURATIONS.includes(rule.duration)) problems.push(`unknown duration ${rule.duration}`);
 			// An automatic disposition shift is a grade or two either way (p459).
 			if (rule.kind === "action" && rule.shift != null && ![-2, -1, 1, 2].includes(rule.shift)) problems.push(`odd shift ${rule.shift}`);
@@ -1438,6 +1705,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.boostItem && (!["computer", "coverIdentity"].includes(rule.boostItem.kind)
 				|| !["scene", "mission"].includes(rule.boostItem.per))) problems.push("a boosted item needs a kind and a period");
 			if (rule.kind === "action" && rule.pockets != null && !(Number(rule.pockets?.bonus) > 0)) problems.push("pockets need a bonus");
+			// A Black Cat's targets: how many opponents it may curse, a number or formula (p191; module/actions/black-cat.js).
+			if (rule.kind === "action" && rule.curse != null && !["number", "string"].includes(typeof rule.curse)) problems.push("a curse names how many it targets");
 			// A dodge bonus for 1 full round, against everyone or the targeted opponent, and a change to the count with it
 			// (Dueling Basics, Mobile Defense, p177, p180; module/actions/stance-moves.js).
 			if (rule.kind === "action" && rule.dodge && (!(Number(rule.dodge.value) > 0) || !["all", "target"].includes(rule.dodge.against))) {
@@ -1458,6 +1727,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			// A push of so many feet, or 1d4 subdual when it's blocked (p180); `pushOnce` pushes a target once a round
 			// (Hurricane Kick, p187).
 			if (rule.push != null && !(Number.isInteger(rule.push) && rule.push > 0 && rule.push % 5 === 0)) problems.push("a push is feet, in 5s");
+			// A temporary point off an attribute the attacker picks until the scene ends (Atemi, p190).
+			if (rule.attributeHit && !(Array.isArray(rule.attributeHit.choose) && rule.attributeHit.choose.length && rule.attributeHit.choose.every((key) => ["str", "dex", "con", "int", "wis", "cha"].includes(key)))) problems.push("an attributeHit chooses attributes");
 			break;
 		case "reaction":
 			if (!REACTION_TRIGGERS.includes(rule.trigger)) problems.push(`unknown trigger ${rule.trigger}`);
@@ -1467,6 +1738,12 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.shift && !SHIFT_KINDS.includes(rule.shift)) problems.push(`unknown shift ${rule.shift}`);
 			if (rule.maneuver && !REACTION_MANEUVERS.includes(rule.maneuver)) problems.push(`unknown maneuver ${rule.maneuver}`);
 			if ((rule.shift || rule.maneuver || rule.turnDamage) && rule.attack !== false) problems.push("a shift, maneuver or turned damage makes no attack");
+			// Bonus action dice it earns, taking its time (Strut, p68; module/actions/hit-triggers.js).
+			if (rule.gainDice != null && !(Number.isInteger(rule.gainDice) && rule.gainDice > 0 && rule.attack === false)) problems.push("a reaction gains whole dice, and makes no attack");
+			if (rule.time != null && !["free", "half", "full"].includes(rule.time)) problems.push(`odd reaction time ${rule.time}`);
+			// An opponent coming near is read from the map, not an attack card: the holder's final attack (Striking Stance, p181).
+			if (rule.trigger === "approach" && (rule.attack === false || rule.side)) problems.push("an approach reaction is the holder's final attack");
+			if (rule.cleave !== undefined && (rule.cleave !== true || rule.attack === false)) problems.push("cleave marks a reaction's final attack");
 			break;
 	}
 	if (typeof rule.value === "string" && !/^[\d\s@a-zA-Z.+\-*/(),{}]+$/.test(rule.value)) problems.push(`odd formula ${rule.value}`);

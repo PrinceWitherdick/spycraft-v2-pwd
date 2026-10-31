@@ -12,6 +12,11 @@ describe("cardOutcome", () => {
 		expect(cardOutcome(card({ boosts: [4, 9] }))).toMatchObject({ result: 30, boost: 13, canBoost: true });
 	});
 
+	it("never boosts a check taken as 10 or 20, whatever the card says (p91)", () => {
+		expect(cardOutcome(card({ take: 10, natural: 10 })).canBoost).toBe(false);
+		expect(cardOutcome(card({ take: 20, natural: 20 })).canBoost).toBe(false);
+	});
+
 	it("offers the threat only on a threat, and the error only on an error", () => {
 		expect(cardOutcome(card({ natural: 20 }))).toMatchObject({ canActivateThreat: true, canActivateError: false });
 		expect(cardOutcome(card({ natural: 1 }))).toMatchObject({ canActivateThreat: false, canActivateError: true });

@@ -254,6 +254,21 @@ describe("deriveNpc", () => {
 		expect(npc.resistanceMap.cold).toBe((plain.resistanceMap.cold ?? 0) + 2);
 	});
 
+	it("counts a weapon its rules always ready as armed, as rolls do (Knife Basics, p181)", () => {
+		const knifeHand = {
+			id: "f-kh", name: "Knife hand", grants: [],
+			rules: [
+				{ id: "ready", kind: "effect", key: "alwaysReady", value: true, when: { weapon: { sub: "KN" } } },
+				{ id: "stress", kind: "modifier", roll: "derived", target: "stressThreshold", value: 3, when: { armed: "edged" } }
+			]
+		};
+		const knife = { id: "w1", name: "Knife", system: { category: "edged", subCategory: "KN", hands: 1, ready: "stowed", carried: true }, improvised: false };
+		const plain = deriveNpc({ ...GUARD, weapons: [knife] });
+		expect(deriveNpc({ ...GUARD, weapons: [knife], featItems: [knifeHand] }).stressThreshold).toBe(plain.stressThreshold + 3);
+		expect(deriveNpc({ ...GUARD, weapons: [{ ...knife, system: { ...knife.system, carried: false } }], featItems: [knifeHand] }).stressThreshold)
+			.toBe(plain.stressThreshold);
+	});
+
 	it("never shadows a stored field", () => {
 		const npc = deriveNpc(GUARD);
 		const stored = [

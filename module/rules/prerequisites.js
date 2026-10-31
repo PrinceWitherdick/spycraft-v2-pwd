@@ -22,7 +22,16 @@
  *   count yet.
  * - Anything else names a feat. `Grand Skill Mastery (any)` matches any feat
  *   of that name whatever its parenthetical.
+ * - `Martial Arts (same)`: that feat, with the same option chosen as the feat
+ *   being checked (Master's Art, p189; the Skill Mastery feats, p201–202).
+ * - `the chosen Basic Skill feat`: the feat of that tree the feat being
+ *   checked chose, its option being the feat's name ("private-eye" for
+ *   Private Eye; Advanced Skill Mastery, False Start, p201–202).
  * - `A or B` is met by either.
+ *
+ * The last two read the checked feat's option from the facts' `choice`. With
+ * none yet, as for a feat not yet taken, they're met by any feat of that name
+ * or tree.
  */
 
 import { ATTRIBUTES, DRIVE_FOCUS_KINDS, FEAT_TREES, PROFICIENCIES, SKILLS } from "../config.js";
@@ -48,6 +57,16 @@ const ATTRIBUTE_KEYS = Object.fromEntries([
 
 /** A parenthetical that matches any other. */
 const ANY = "(any)";
+/** A parenthetical asking for the same option as the feat being checked. */
+const SAME = "(same)";
+
+/**
+ * A feat's name as its option key: "Private Eye" to "private-eye", as the
+ * Skill Mastery feats name the Basic Skill feat they build on (p201).
+ * @param {string} name
+ * @returns {string}
+ */
+export const optionKeyOf = (name) => String(name ?? "").toLowerCase().replace(/[‘’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
  * Read one term (no "or").
@@ -80,6 +99,10 @@ function parseTerm(text) {
 	if ((match = /^(\d+) ([a-z ]+?) feats?$/.exec(lower)) && match[2] in TREE_KEYS) {
 		return { type: "featCount", key: TREE_KEYS[match[2]], value: Number(match[1]), text };
 	}
+	if ((match = /^the chosen ([a-z ]+?) feat$/.exec(lower)) && match[1] in TREE_KEYS) {
+		return { type: "chosenFeat", key: TREE_KEYS[match[1]], text };
+	}
+	if (lower.endsWith(` ${SAME}`)) return { type: "feat", name: text.slice(0, -SAME.length - 1), same: true, text };
 	return { type: "feat", name: text, text };
 }
 
@@ -107,7 +130,8 @@ const featKey = (name) => String(name).toLowerCase().replace(/[‘’]/g, "'").t
 
 /**
  * Whether an owned feat satisfies a named one: the same name, or for "Name
- * (any)", any feat called Name with some parenthetical.
+ * (any)", any feat called Name, bare or with some parenthetical. A feat held
+ * keeps its option apart from its name, so it's usually bare.
  * @param {string} wanted
  * @param {string} owned
  * @returns {boolean}
@@ -115,7 +139,10 @@ const featKey = (name) => String(name).toLowerCase().replace(/[‘’]/g, "'").t
 export function featMatches(wanted, owned) {
 	const want = featKey(wanted);
 	const have = featKey(owned);
-	if (want.endsWith(` ${ANY}`)) return have.startsWith(`${want.slice(0, -ANY.length - 1)} (`);
+	if (want.endsWith(` ${ANY}`)) {
+		const bare = want.slice(0, -ANY.length - 1);
+		return have === bare || have.startsWith(`${bare} (`);
+	}
 	return want === have;
 }
 
@@ -129,7 +156,9 @@ export function featMatches(wanted, owned) {
  * @property {Iterable<string>} proficiencies
  * @property {number} lifestyle
  * @property {number} [sneakAttack]                    Sneak attack dice the feats give.
- * @property {{name: string, tree: string}[]} feats       Feats that count, without the one being checked.
+ * @property {{name: string, tree: string, choice?: string}[]} feats Feats that count, without the one being checked.
+ * @property {string} [choice]                         The option the feat being checked has chosen, for `(same)` and
+ *                                                     `the chosen … feat`.
  */
 
 /**
@@ -161,7 +190,9 @@ function checkTerm(term, facts) {
 			return focuses.some((focus) => featKey(focus) === featKey(term.value));
 		}
 		case "featCount": return (facts.feats ?? []).filter((feat) => feat.tree === term.key).length >= term.value;
-		case "feat": return (facts.feats ?? []).some((feat) => featMatches(term.name, feat.name));
+		case "chosenFeat": return (facts.feats ?? []).some((feat) => feat.tree === term.key && (!facts.choice || optionKeyOf(feat.name) === facts.choice));
+		case "feat": return (facts.feats ?? []).some((feat) => (term.same ? featMatches(`${term.name} ${ANY}`, feat.name) && (!facts.choice || feat.choice === facts.choice)
+			: featMatches(term.name, feat.name)));
 		case "any": {
 			const results = term.options.map((option) => checkTerm(option, facts));
 			if (results.includes(true)) return true;
@@ -205,7 +236,7 @@ export function referencedFeats(terms) {
  * @returns {string[]}
  */
 function countedTrees(terms) {
-	return terms.flatMap((term) => (term.type === "any" ? countedTrees(term.options) : term.type === "featCount" ? [term.key] : []));
+	return terms.flatMap((term) => (term.type === "any" ? countedTrees(term.options) : ["featCount", "chosenFeat"].includes(term.type) ? [term.key] : []));
 }
 
 /**

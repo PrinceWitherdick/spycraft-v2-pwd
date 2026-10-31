@@ -37,6 +37,12 @@ import { stackModifiers, synergyRanges } from "./modifiers.js";
  * @property {number} [errorCost=1]   Dice the opponent must spend to activate an error (p303–304).
  * @property {number} [synergyMax]     The check's synergy maximum, when a feat raises it past +5 (p208).
  * @property {number|null} [errorLimit] Most dice that may go into the error in all: 2 under comedy of errors (p408).
+ * @property {boolean} [anyError]   An error may be activated though the result succeeds, failing it (All or Nothing, p191).
+ * @property {number} [boostCap]     What each boost adds to the result cap, to 60 at most (Well-Rounded, p203).
+ * @property {number} [strayCost]    Dice more for an attack's critical misses that hit someone else (Safe Attack, p71).
+ * @property {{ref: string, name: string, dice: number, failedOnly: boolean}[]} [rerolls] The roller's re-rolls this
+ *   check may take, once (Perfect Skill Mastery, Meticulous, p87, p202; module/actions/rerolls.js).
+ * @property {{natural: number, name: string}} [rerolled] The roll a re-roll replaced, and whose it was.
  * @property {boolean} [threatActivated] A threat activated for no dice (a laser, p340).
  * @property {boolean} [errorActivated]  An error activated for no dice (an unreliable weapon, p304).
  * @property {object} [attack]        An attack's weapon, target and damage (module/actions/attack.js).
@@ -149,6 +155,20 @@ export function canBoostDc(state, outcome, limit) {
  */
 export const errorDiceLeft = (state) => (state.errorLimit == null ? Infinity : Math.max(0, state.errorLimit - state.errorDice));
 
+/** The highest result cap Well-Rounded's boosts may lift a check's to (p203). */
+export const BOOST_CAP_MAX = 60;
+
+/**
+ * A card's result cap, lifted by each boost when the roller's rules say so (Well-Rounded's 10 a boost, at most 60,
+ * p203). A cap already past 60 stays.
+ * @param {CardState} state
+ * @returns {number|null}
+ */
+export function boostedCap(state) {
+	if (state.cap == null || !(state.boostCap > 0) || !state.boosts?.length) return state.cap;
+	return Math.max(state.cap, Math.min(BOOST_CAP_MAX, state.cap + state.boostCap * state.boosts.length));
+}
+
 /**
  * A card's outcome and what may happen next.
  * @param {CardState} state
@@ -156,9 +176,11 @@ export const errorDiceLeft = (state) => (state.errorLimit == null ? Infinity : M
 export function cardOutcome(state) {
 	const boost = state.boosts.reduce((sum, value) => sum + value, 0);
 	const { bonus } = cardModifiers(state);
-	const resolved = resolveCheck({ ...state, bonus, boost });
+	const resolved = resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
+	// All or Nothing: a roll in the error range errs even when the result succeeds (p191).
+	const erred = state.anyError && !state.take && state.natural <= state.error ? { ...resolved, error: true } : resolved;
 	// Saves and Initiative checks never threaten or err (p325, p349).
-	const plain = state.noCriticals ? { ...resolved, threat: false, error: false, triumph: false } : resolved;
+	const plain = state.noCriticals ? { ...erred, threat: false, error: false, triumph: false } : erred;
 	// All Over the World and its kin: a failure without an error succeeds when the DC is low enough (p33).
 	const rescued = Boolean(state.autoSucceed) && plain.success === false && !plain.error && state.dc != null && state.dc <= state.autoSucceed;
 	const outcome = rescued ? { ...plain, success: true, rescued: true } : plain;
@@ -170,8 +192,11 @@ export function cardOutcome(state) {
 	const freeDice = state.attack && (outcome.triumph || autoCritical || (state.attack.freeCritical && outcome.success === true)) ? 1 : 0;
 	const critical = state.threatDice > 0 || Boolean(state.threatActivated) || freeDice > 0;
 	const criticalFailure = state.errorDice > 0 || Boolean(state.errorActivated);
+	// An error activated on a success makes it a critical failure or miss after all (All or Nothing, p191).
+	const failedAnyway = criticalFailure && state.anyError && outcome.success === true;
 	return {
 		...outcome,
+		...(failedAnyway ? { success: false, threat: false, triumph: false } : {}),
 		bonus,
 		// The result before any helpers joined in, which sets their DC (p93).
 		baseResult: state.cooperative ? resolveCheck({ ...state, boost }).result : outcome.result,
@@ -183,8 +208,8 @@ export function cardOutcome(state) {
 		// The attacker may still pay 1 die to hold bloodbath's critical back, before adding dice of their own.
 		canDecline: autoCritical && !outcome.triumph && state.threatDice === 0,
 		criticalFailure,
-		// Boosting stops once an error has been activated (p64).
-		canBoost: state.boostable && !criticalFailure,
+		// Boosting stops once an error has been activated (p64), and a check taken as 10 or 20 is never boosted (p91).
+		canBoost: state.boostable && !state.take && !criticalFailure,
 		// The roller turns a threat into a critical with 1 die or more (p64, p98), and may add more after. A
 		// standard NPC's threats stay threats unless it's treacherous (p331).
 		canActivateThreat: (outcome.threat || freeDice > 0) && !criticalFailure && !state.noCritical,
@@ -289,7 +314,7 @@ export function applyDue(state, outcome) {
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
 export const PLAYER_CHANGES = Object.freeze([
-	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted"
+	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll"
 ]);
 
 /**
@@ -359,6 +384,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state?.target && !state.attack && !state.save && isGM) actions.push("shiftDisposition");
 	if (outcome.triumph && !state?.attack && !state?.save && !state?.triumphShared && isGM) actions.push("triumphDispositions");
 	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
+	// A re-roll the roller's rules allow, once a card (Perfect Skill Mastery, Meticulous, p87, p202).
+	if (state && ownsRoller && rerollsLeft(state, outcome).length) actions.push("reroll");
 	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
 	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
@@ -383,8 +410,25 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "catchPhrase"}
  *   | {type: "triumphDispositions"}
  *   | {type: "honorable"}
+ *   | {type: "reroll", ref: string, natural: number}
  *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
  */
+
+/**
+ * The re-rolls a card may still take (M68): once a card, never one taken as 10 or 20, a save, an attack or a Knowledge
+ * check, nor once what it settles has been carried out. Perfect Skill Mastery's needs a failure that isn't an error,
+ * since an error may be a critical failure (p202); Meticulous' takes any key skill check, even an error, activated or
+ * not (p87).
+ * @param {CardState} state
+ * @param {ReturnType<typeof cardOutcome>} [outcome]
+ * @returns {{ref: string, name: string, dice: number, failedOnly: boolean}[]}
+ */
+export function rerollsLeft(state, outcome = state ? cardOutcome(state) : null) {
+	if (!state?.rerolls?.length || state.rerolled || state.take || state.attack || state.save || state.knowledge || state.initiative) return [];
+	if (state.apply?.applied || state.contact?.settled || state.economy?.applied || state.flatFootedSet) return [];
+	const failedClean = outcome.success === false && !outcome.error && !outcome.criticalFailure;
+	return state.rerolls.filter((entry) => !entry.failedOnly || failedClean);
+}
 
 /**
  * Apply a change to a card, if the card still allows it.
@@ -479,6 +523,16 @@ export function changeCard(state, change) {
 			const used = state.attack?.reactionsUsed ?? [];
 			if (!state.attack || !change.ref || used.includes(change.ref)) return null;
 			return { ...state, attack: { ...state.attack, reactionsUsed: [...used, change.ref] } };
+		}
+		// A new d20 in place of the roll: what was spent on the old one is gone, boosts and activations with it (M68).
+		case "reroll": {
+			const entry = rerollsLeft(state, outcome).find((option) => option.ref === change.ref);
+			if (!entry || !Number.isInteger(change.natural) || change.natural < 1 || change.natural > 20) return null;
+			const { errorBy: _errorBy, rolledTwice: _rolledTwice, ...rest } = state;
+			return {
+				...rest, natural: change.natural, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false,
+				criticalDeclined: false, rerolled: { natural: state.natural, name: entry.name }
+			};
 		}
 		case "cooperative": {
 			const help = change.cooperative;

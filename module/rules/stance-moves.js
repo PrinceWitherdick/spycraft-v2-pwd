@@ -98,6 +98,7 @@ export function shiftSquares(kind, { mover, target, blocked }) {
  * @property {string} source  What gave it: an attack card's id, or a rule's ref.
  * @property {string} opponent Whose attacks it counts against, by actor uuid; "" for every attack.
  * @property {number} dodge
+ * @property {boolean} [plain] A Defense bonus that isn't a dodge bonus, so it adds to the rest (Fake Out, p187).
  */
 
 /**
@@ -108,8 +109,19 @@ export function shiftSquares(kind, { mover, target, blocked }) {
  * @returns {number}
  */
 export function dodgeAgainst(entries, opponent = "") {
-	return (entries ?? []).filter((entry) => !entry.opponent || entry.opponent === opponent)
+	return (entries ?? []).filter((entry) => !entry.plain && (!entry.opponent || entry.opponent === opponent))
 		.reduce((best, entry) => Math.max(best, entry.dodge), 0);
+}
+
+/**
+ * The plain Defense bonuses a character's round-long entries give against an attacker, added up (Fake Out, p187).
+ * @param {DodgeEntry[]} entries
+ * @param {string} [opponent] The attacker's uuid.
+ * @returns {number}
+ */
+export function plainDefenseAgainst(entries, opponent = "") {
+	return (entries ?? []).filter((entry) => entry.plain && (!entry.opponent || entry.opponent === opponent))
+		.reduce((sum, entry) => sum + entry.dodge, 0);
 }
 
 /**
@@ -121,7 +133,7 @@ export function dodgeAgainst(entries, opponent = "") {
  */
 export function withDodge(entries, source, entry) {
 	const others = (entries ?? []).filter((item) => item.source !== source);
-	return entry ? [...others, { source, opponent: entry.opponent ?? "", dodge: Math.trunc(entry.dodge) }] : others;
+	return entry ? [...others, { source, opponent: entry.opponent ?? "", dodge: Math.trunc(entry.dodge), ...(entry.plain ? { plain: true } : {}) }] : others;
 }
 
 /**

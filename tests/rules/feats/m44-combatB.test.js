@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilitySource, maximizeDice, rollModifiers, ruleEffects, ruleNotes, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, maximizeDice, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { combatProfile, defenseParts } from "../../../module/rules/character.js";
 import { conditionModifiers, swappedCondition, vulnerableOnlyFlatFooted } from "../../../module/rules/conditions.js";
@@ -128,10 +128,11 @@ describe("the pure pieces", () => {
 });
 
 describe("the feats", () => {
-	it("Crippling Strike reminds a Cheap Shot on a vulnerable target (p196)", () => {
+	it("Crippling Strike worsens a Cheap Shot on a vulnerable target (p196; M65 made it more than a reminder)", () => {
 		const rules = rulesOf(["crippling-strike"]);
-		expect(ruleNotes(rules, "attack", { trick: "cheapShot", target: { vulnerable: true } })).toHaveLength(1);
-		expect(ruleNotes(rules, "attack", { trick: "none", target: { vulnerable: true } })).toHaveLength(0);
+		expect(ruleEffects(rules, "attack", { trick: "cheapShot", target: { vulnerable: true } }).effects.cheapShotCrippling).toBe(true);
+		expect(ruleEffects(rules, "attack", { trick: "cheapShot", target: { vulnerable: false } }).effects.cheapShotCrippling).toBeUndefined();
+		expect(ruleEffects(rules, "attack", { trick: "none", target: { vulnerable: true } }).effects.cheapShotCrippling).toBeUndefined();
 	});
 
 	it("No Quarter trades sneak attack dice for threat range (p197)", () => {

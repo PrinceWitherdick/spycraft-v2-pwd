@@ -158,9 +158,20 @@ export const FALL_CATCH = Object.freeze({ failBy: 5, dcAdd: 10, impossibleAt: 30
  * caught (p115–116).
  * @param {number|null} dc The Climb check's DC.
  * @param {number|null} result Its result.
+ * @param {{upTo?: number}} [options] `upTo`: the highest surface DC the climber may catch themselves along, past the
+ *   usual (Spider Mastery's 40, p198).
  * @returns {{dc: number|null, fell: boolean}}
  */
-export function fallCatch(dc, result) {
+export function fallCatch(dc, result, { upTo = 0 } = {}) {
 	if (dc == null || result == null || dc - result < FALL_CATCH.failBy) return { dc: null, fell: false };
-	return { dc: dc >= FALL_CATCH.impossibleAt ? null : dc + FALL_CATCH.dcAdd, fell: true };
+	const catchable = dc < FALL_CATCH.impossibleAt || dc <= upTo;
+	return { dc: catchable ? dc + FALL_CATCH.dcAdd : null, fell: true };
 }
+
+/**
+ * A fall's distance as a faller counts it (Equilibrium Basics' 20 ft. shorter, p196), never below 0.
+ * @param {number} feet
+ * @param {number} [shorter=0]
+ * @returns {number}
+ */
+export const fallFor = (feet, shorter = 0) => Math.max(0, feet - Math.max(0, Number(shorter) || 0));

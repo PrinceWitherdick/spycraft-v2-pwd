@@ -156,6 +156,8 @@ export function checkMode(row, chosen) {
  * @property {boolean} [opposed=false]
  * @property {boolean} [cooperative=false]
  * @property {boolean} [noTake10=false]     The tense campaign quality forbids taking 10 (p410).
+ * @property {number} [take10Error=0]       The highest error range a feat lets taking 10 go with (Well-Funded's Bribe, p200).
+ * @property {number} [take20Error=0]       The same for taking 20 (Attention to Detail's 1–2, p202).
  */
 
 /**
@@ -165,7 +167,7 @@ export function checkMode(row, chosen) {
  * @returns {{allowed: boolean, reason: string|null, needsApproval: boolean}}
  *   `reason` is one of "check", "error", "concentration", "passive", "opposed", "cooperative", "campaign".
  */
-export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false, take20Error = 0 }) {
+export function canTake({ take, allowed, error, tags = [], mode = "active", opposed = false, cooperative = false, noTake10 = false, take10Error = 0, take20Error = 0 }) {
 	const refuse = (reason) => ({ allowed: false, reason, needsApproval: false });
 	if (take !== 10 && take !== 20) return refuse("check");
 	if (!allowed) return refuse("check");
@@ -174,8 +176,8 @@ export function canTake({ take, allowed, error, tags = [], mode = "active", oppo
 	if (opposed) return refuse("opposed");
 	if (cooperative) return refuse("cooperative");
 	if (tags.includes(CONCENTRATION_TAG)) return refuse("concentration");
-	// A feat may let taking 20 go with a wider error range (Attention to Detail's 1–2, p202).
-	if (error >= Math.max(TAKE_ERROR_LIMIT, take === 20 ? take20Error + 1 : 0)) return refuse("error");
+	// A feat may let taking 10 or 20 go with a wider error range (Well-Funded's any, Attention to Detail's 1–2, p200, p202).
+	if (error >= Math.max(TAKE_ERROR_LIMIT, (take === 20 ? take20Error : take10Error) + 1)) return refuse("error");
 	return { allowed: true, reason: null, needsApproval: allowed === "gc" };
 }
 
