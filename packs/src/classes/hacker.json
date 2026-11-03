@@ -432,8 +432,12 @@
 					},
 					{
 						"id": "hardWired",
-						"kind": "note",
-						"text": "Hard-Wired: 3 class skills of your choice ignore ability damage, stress and fatigue penalties.",
+						"kind": "effect",
+						"key": "steadyCheck",
+						"value": true,
+						"when": {
+							"skill": "@optionPicks"
+						},
 						"option": "hardWired"
 					},
 					{
@@ -504,7 +508,11 @@
 					},
 					{
 						"key": "hardWired",
-						"label": "Hard-Wired"
+						"label": "Hard-Wired",
+						"picks": {
+							"count": 3,
+							"kind": "classSkill"
+						}
 					},
 					{
 						"key": "iceMan",
@@ -555,7 +563,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

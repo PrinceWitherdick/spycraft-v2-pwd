@@ -314,11 +314,6 @@
 						"kind": "effect",
 						"key": "consciousAtZero",
 						"value": true
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Dying (below 0 wounds) you stay conscious and may act, though the system marks you unconscious: the GC lets you act. You still lose wounds until stabilized, and die at −10."
 					}
 				]
 			},
@@ -385,7 +380,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

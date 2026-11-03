@@ -32,6 +32,10 @@
 						"Berserker Mastery",
 						"Berserker Supremacy"
 					]
+				},
+				"after": {
+					"status": "exhausted",
+					"per": 10
 				}
 			},
 			{
@@ -59,12 +63,22 @@
 				}
 			},
 			{
-				"id": "end",
-				"kind": "note",
-				"text": "You may end the rage early with a half action. When it ends, you're exhausted for as many minutes as the rage lasted rounds."
+				"id": "calm",
+				"kind": "action",
+				"key": "calm",
+				"text": "Calm down: end the berserker rage",
+				"label": "End the rage",
+				"time": "half",
+				"ends": "enraged",
+				"when": {
+					"mark": "berserk",
+					"withoutFeat": [
+						"Berserker Supremacy"
+					]
+				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

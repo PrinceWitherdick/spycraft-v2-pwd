@@ -35,14 +35,17 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Name one of your Favored Gear items below. A critical failure can't destroy it."
+				"id": "unbreakable",
+				"kind": "effect",
+				"key": "unbreakable",
+				"value": {
+					"name": "@pick"
+				}
 			}
 		],
 		"pickKind": "text",
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "351438c732036254",

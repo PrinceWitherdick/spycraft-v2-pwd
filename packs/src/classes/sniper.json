@@ -296,8 +296,27 @@
 					},
 					{
 						"id": "tunnelVision",
-						"kind": "note",
-						"text": "Tunnel Vision: ranged attacks with 2-handed firearms and hurled weapons ignore fatigue, attribute and stress damage.",
+						"kind": "effect",
+						"key": "steadyAttack",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": "firearm",
+								"hands": 2
+							}
+						},
+						"option": "tunnelVision"
+					},
+					{
+						"id": "tunnelVisionHurled",
+						"kind": "effect",
+						"key": "steadyAttack",
+						"value": true,
+						"when": {
+							"weapon": {
+								"kind": "hurled"
+							}
+						},
 						"option": "tunnelVision"
 					}
 				],
@@ -396,7 +415,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

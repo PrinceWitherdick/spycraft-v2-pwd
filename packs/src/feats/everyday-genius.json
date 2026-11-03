@@ -21,15 +21,14 @@
 				"uses": {
 					"per": "mission",
 					"max": "@featCount.advancedSkill"
+				},
+				"temporaryFeat": {
+					"tree": "basicSkill",
+					"per": "session"
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Add the feat from the compendium; it's temporary and leaves at the session's end."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

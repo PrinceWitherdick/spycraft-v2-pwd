@@ -50,11 +50,17 @@
 			},
 			{
 				"id": "request",
-				"kind": "note",
-				"text": "A weapon capable of Autofire, or its ammunition, comes with twice the shots when you request it."
+				"kind": "effect",
+				"key": "requestShotScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"autofire": true
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

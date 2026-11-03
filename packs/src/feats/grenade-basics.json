@@ -50,11 +50,18 @@
 			},
 			{
 				"id": "request",
-				"kind": "note",
-				"text": "Whenever you request grenades, you get 1 more."
+				"kind": "effect",
+				"key": "requestExtra",
+				"value": 1,
+				"when": {
+					"weapon": {
+						"category": "hurled",
+						"sub": "HG"
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

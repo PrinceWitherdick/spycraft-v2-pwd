@@ -167,13 +167,15 @@
 					{
 						"id": "points",
 						"kind": "effect",
-						"key": "bonusSkillPoints",
-						"value": "@classLevel"
+						"key": "skillPointsFor",
+						"skill": "@option",
+						"value": "@classLevel",
+						"eachOption": true
 					},
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Pick the key skill (6+ ranks) once. Spend the extra point each class level on it, and add +2 insight with one related Profession focus by hand."
+						"text": "Pick the key skill (6+ ranks) once; for a focus skill, its focus. Add +2 insight with one related Profession focus by hand."
 					},
 					{
 						"id": "masteries",
@@ -1021,7 +1023,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -22,14 +22,8 @@
 				"value": 1
 			}
 		],
-		"rules": [
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Ties among your lowest bought scores go to the first in sheet order; to raise another of them instead, move the point by hand."
-			}
-		],
-		"rulesVersion": 3
+		"rules": [],
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

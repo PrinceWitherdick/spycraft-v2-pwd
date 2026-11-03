@@ -48,11 +48,17 @@
 			},
 			{
 				"id": "request",
-				"kind": "note",
-				"text": "A pistol or pistol ammunition comes with twice the shots when you request it."
+				"kind": "effect",
+				"key": "requestShotScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "handgun"
+					}
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

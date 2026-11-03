@@ -13,23 +13,29 @@
 		"rules": [
 			{
 				"id": "gear",
-				"kind": "note",
-				"text": "At home, Gear checks gain a bonus equal to your Gear feats."
+				"kind": "effect",
+				"key": "gearCheckBonus",
+				"value": "@featCount.gear",
+				"when": {
+					"ask": true
+				},
+				"text": "At home: your Gear feats"
 			},
 			{
 				"id": "free",
-				"kind": "action",
-				"key": "personalStash",
-				"text": "A Gear check at home with no Reserve Common Item",
-				"label": "Gear check at home",
-				"time": "free",
+				"kind": "effect",
+				"key": "gearCheckFree",
 				"uses": {
 					"per": "session",
 					"max": 1
-				}
+				},
+				"when": {
+					"ask": true
+				},
+				"text": "At home: no Reserve Common Item (once a session)"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

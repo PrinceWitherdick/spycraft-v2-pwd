@@ -169,6 +169,13 @@
 				"description": "<p>You gain 1 extra skill point per level, which must be spent on ranks in Bureaucracy. In addition, every attempt to research you or your activities (including Analysis, Investigation and Knowledge checks) has its error range increased by 2 at Level 1, by 3 at Level 5 and by 4 at Level 9.</p>",
 				"rules": [
 					{
+						"id": "points",
+						"kind": "effect",
+						"key": "skillPointsFor",
+						"skill": "bureaucracy",
+						"value": "@classLevel"
+					},
+					{
 						"id": "error",
 						"kind": "modifier",
 						"roll": "against",
@@ -194,7 +201,7 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "1 extra skill point a level, for Bureaucracy. Other ways of researching you widen their error range by as much: the GC's call."
+						"text": "Other ways of researching you widen their error range by as much: the GC's call."
 					}
 				]
 			},
@@ -337,7 +344,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

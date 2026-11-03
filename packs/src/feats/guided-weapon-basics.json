@@ -47,11 +47,17 @@
 			},
 			{
 				"id": "request",
-				"kind": "note",
-				"text": "A guided weapon or its ammunition you request comes with twice the shots."
+				"kind": "effect",
+				"key": "requestShotScale",
+				"value": 2,
+				"when": {
+					"weapon": {
+						"proficiency": "guided"
+					}
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

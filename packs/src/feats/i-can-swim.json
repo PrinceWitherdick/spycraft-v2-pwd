@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Skill points may be banked and spent as a free action just before a check, on the skill being used, up to the maximum rank; spend them all before your next level."
+				"id": "bank",
+				"kind": "effect",
+				"key": "bankSkillPoints",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

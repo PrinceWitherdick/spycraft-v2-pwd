@@ -344,9 +344,184 @@
 		],
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Each rank bought in one of the feat's skills also buys one in the other, up to the maximum."
+				"id": "actorPair",
+				"option": "actor",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"bluff",
+						"impress"
+					]
+				]
+			},
+			{
+				"id": "advisorPair",
+				"option": "advisor",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"resolve",
+						"profession"
+					]
+				]
+			},
+			{
+				"id": "burglarPair",
+				"option": "burglar",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"acrobatics",
+						"sneak"
+					]
+				]
+			},
+			{
+				"id": "diplomatPair",
+				"option": "diplomat",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"networking",
+						"senseMotive"
+					]
+				]
+			},
+			{
+				"id": "examinerPair",
+				"option": "examiner",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"analysis",
+						"medicine"
+					]
+				]
+			},
+			{
+				"id": "fencePair",
+				"option": "fence",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"sleightOfHand",
+						"streetwise"
+					]
+				]
+			},
+			{
+				"id": "hustlerPair",
+				"option": "hustler",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"falsify",
+						"manipulate"
+					]
+				]
+			},
+			{
+				"id": "observerPair",
+				"option": "observer",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"notice",
+						"search"
+					]
+				]
+			},
+			{
+				"id": "officerPair",
+				"option": "officer",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"intimidate",
+						"tactics"
+					]
+				]
+			},
+			{
+				"id": "private-eyePair",
+				"option": "private-eye",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"investigation",
+						"security"
+					]
+				]
+			},
+			{
+				"id": "scholarPair",
+				"option": "scholar",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"bureaucracy",
+						"science"
+					]
+				]
+			},
+			{
+				"id": "speed-demonPair",
+				"option": "speed-demon",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"mechanics",
+						"drive"
+					]
+				]
+			},
+			{
+				"id": "survivalistPair",
+				"option": "survivalist",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"athletics",
+						"survival"
+					]
+				]
+			},
+			{
+				"id": "techiePair",
+				"option": "techie",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"computers",
+						"electronics"
+					]
+				]
+			},
+			{
+				"id": "world-travelerPair",
+				"option": "world-traveler",
+				"kind": "effect",
+				"key": "pairedSkills",
+				"value": [
+					[
+						"blend",
+						"cultures"
+					]
+				]
 			}
 		],
 		"options": [
@@ -411,7 +586,7 @@
 				"label": "World Traveler"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

@@ -24,12 +24,24 @@
 				"text": "Posing under a cover identity"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A cover identity Possession (Caliber up to ⅓ your career level); requested covers have Power Rating 1 higher (at most 10)."
+				"id": "possession",
+				"kind": "effect",
+				"key": "kindPossession",
+				"value": {
+					"kind": "coverIdentity"
+				}
+			},
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "requestPower",
+				"value": 1,
+				"when": {
+					"gearKind": "coverIdentity"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

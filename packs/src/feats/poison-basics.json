@@ -22,12 +22,29 @@
 				"text": "Resisting a poison"
 			},
 			{
+				"id": "possession",
+				"kind": "effect",
+				"key": "kindPossession",
+				"value": {
+					"kind": "injector"
+				}
+			},
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "requestDoses",
+				"value": 1,
+				"when": {
+					"gearKind": "poison"
+				}
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "An injector Possession (Caliber up to ⅓ your career level); requested poisons come with 1 more dose; you can't poison yourself making or preparing one."
+				"text": "You can't poison yourself making or preparing a poison."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

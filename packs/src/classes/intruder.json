@@ -477,9 +477,10 @@
 						"option": "procure"
 					},
 					{
-						"id": "procureNote",
-						"kind": "note",
-						"text": "Procure: your Reserve picks arrive in half the time.",
+						"id": "procureDelivery",
+						"kind": "effect",
+						"key": "requestDeliveryHalf",
+						"value": true,
 						"option": "procure"
 					},
 					{
@@ -598,7 +599,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

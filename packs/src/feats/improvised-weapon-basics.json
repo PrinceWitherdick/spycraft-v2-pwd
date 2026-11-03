@@ -19,11 +19,12 @@
 			},
 			{
 				"id": "find",
-				"kind": "note",
-				"text": "+3 on Gear checks to find an improvised weapon."
+				"kind": "effect",
+				"key": "improvisedBonus",
+				"value": 3
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

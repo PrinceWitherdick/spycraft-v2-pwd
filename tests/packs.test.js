@@ -661,8 +661,12 @@ function ruleDataProblems(name, data) {
 			if (ids.has(rule.id)) problems.push(`${name}: duplicate rule id ${rule.id}`);
 			ids.add(rule.id);
 		}
-		// "@pick" is a choice made later: a feat's pick, or a gadget Mechanism's when it's requested (p283).
-		for (const skill of [rule.when?.skill ?? []].flat()) if (skill !== "@pick" && !(skill in SKILLS)) problems.push(`${name}: unknown skill ${skill}`);
+		// "@pick" is a choice made later: a feat's pick, or a gadget Mechanism's when it's requested (p283). "@optionPicks"
+		// is an option's own picks, which only a rule for an option that asks for some may name (Hard-Wired's, M73).
+		const picksOf = (data.options ?? []).find((option) => option.key === rule.option)?.picks?.count > 0;
+		for (const skill of [rule.when?.skill ?? []].flat()) {
+			if (skill === "@optionPicks" ? !picksOf : skill !== "@pick" && !(skill in SKILLS)) problems.push(`${name}: unknown skill ${skill}`);
+		}
 	}
 	return problems;
 }
@@ -677,7 +681,8 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 	});
 
 	it("cover every feat and every class ability", () => {
-		const empty = (data) => !(data.grants?.length || data.rules?.length);
+		// The Cross-Class Ability's picks are other classes' abilities, with theirs (M72).
+		const empty = (data) => !(data.grants?.length || data.rules?.length || data.crossClass?.length);
 		const missing = [
 			...items("feats").filter((doc) => empty(doc.system)).map((doc) => doc.name),
 			...items("classes")

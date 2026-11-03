@@ -27,12 +27,30 @@
 				"text": "You're hiding a bug"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A bug Possession (Caliber up to ⅓ your career level). Requested bugs come doubled, and bugs you plant have twice the range increment."
+				"id": "possession",
+				"kind": "effect",
+				"key": "kindPossession",
+				"value": {
+					"kind": "bug"
+				}
+			},
+			{
+				"id": "request",
+				"kind": "effect",
+				"key": "requestQuantityScale",
+				"value": 2,
+				"when": {
+					"gearKind": "bug"
+				}
+			},
+			{
+				"id": "range",
+				"kind": "effect",
+				"key": "bugRangeScale",
+				"value": 2
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",
