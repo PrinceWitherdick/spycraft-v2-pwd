@@ -21,6 +21,7 @@ import {
 	tierRules,
 	vitalityForLevel
 } from "./classes.js";
+import { crossClassKey, crossClassProblems } from "./cross-class.js";
 import { FRAGILE_VITALITY, NO_CAMPAIGN, cakewalkLimit, featFitsChoice, modularTrade, stepDie } from "./campaign-qualities.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import {
@@ -38,6 +39,7 @@ import { agingModifiers, checkPointBuy } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
 import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
+import { strainOf } from "./endurance.js";
 import { buildUpTracks } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
 import {
@@ -68,9 +70,11 @@ import { bonusFeatSlots, boostedFacts, featCovers, fitBonusFeats, prerequisitesW
 import {
 	APPEARANCE_SKILLS,
 	ORIGIN_RESULT_CAP_LIMIT,
+	earmarkedSkillPoints,
 	focusesEarned,
 	freeFocuses,
 	maxFirstProblems,
+	pairedRanks,
 	rankCost,
 	ranksHeld,
 	spendSkillPoints
@@ -278,10 +282,6 @@ function deriveOnce(input, lapsed) {
 	const careerLevel = advancement.length;
 	const classOf = (id) => input.classes[id];
 
-	// Conditions (p342–344) and critical injuries (Table 5.5, p334) change scores and numbers below.
-	// A held status's own numbers on top (a doubled Cheap Shot's, an Atemi's; M65).
-	const conditions = conditionModifiers(input.conditions ?? [], input.conditionAdds ?? []);
-	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
 	// Permanent attribute damage lowers the lasting score, though not the skill points it gave (p19).
 	const lastingLoss = permanentLoss(input.attributeDamage);
 
@@ -308,7 +308,19 @@ function deriveOnce(input, lapsed) {
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed or a temporary feat already held.
 	const idle = new Set([...lapsed.feats, ...duplicates]);
-	const classSources = new Map(classes.map((cls) => [cls.id, classAbilitySources(input, cls, legacy)]));
+	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
+	const native = new Set(classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => crossClassKey(cls.name, ability.key))));
+	const classSources = new Map(classes.map((cls) => [cls.id, classAbilitySources(input, cls, legacy, native)]));
+	// A cross-class pick taken more often than its grades allow, or held already, which wants another pick (p42).
+	for (const cls of classes.filter((entry) => entry.level > 0)) {
+		const ability = (input.classes[cls.id].abilities ?? []).find((entry) => entry.crossClass?.length);
+		if (!ability) continue;
+		const key = abilityKey(ability.name);
+		const chosen = (input.classes[cls.id].picks ?? []).filter((pick) => pick.ability === key).map((pick) => pick.option);
+		const { repeated, held: dup } = crossClassProblems(ability.crossClass, chosen, native);
+		if (repeated.length) warnings.push(warning("spycraft.warnings.crossClassRepeated", { names: repeated.join(", ") }));
+		if (dup.length) warnings.push(warning("spycraft.warnings.crossClassHeld", { names: dup.join(", ") }));
+	}
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
 	const featSources = ruleSources(input, idle).map((source) => widenFeatSource(source, covers));
@@ -318,6 +330,15 @@ function deriveOnce(input, lapsed) {
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
 	const levelRules = sourceRules(sources, { careerLevel });
 	const levelEffects = ruleEffects(levelRules, "actor", {}).effects;
+	// Conditions (p342–344) and critical injuries (Table 5.5, p334) change scores and numbers below.
+	// A held status's own numbers on top (a doubled Cheap Shot's, an Atemi's; M65). Dying doesn't knock out an agent
+	// with Must Complete the Mission (p69), and Guts shrugs off fatigued's numbers (p176; M73).
+	const conditions = conditionModifiers(input.conditions ?? [], input.conditionAdds ?? [], {
+		awake: Boolean(levelEffects.consciousAtZero), shrugFatigue: Boolean(levelEffects.shrugFatigue)
+	});
+	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
+	// What fatigue and attribute damage take off each score, which Hard-Wired's and Tunnel Vision's rolls ignore (p39, p82).
+	const strain = strainOf(conditions, input.attributeDamage, { shrugFatigue: Boolean(levelEffects.shrugFatigue) });
 	const allClassSkillsFrom = classSkillsEverywhere(levelRules);
 	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
@@ -340,9 +361,11 @@ function deriveOnce(input, lapsed) {
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
 		const permanent = lastingScore(key, careerLevel) + input.attributes[key].bonus - lastingLoss[key];
 		const value = (Number.isFinite(replaced[key]) ? replaced[key] : permanent) + temporary[key];
+		// A score that replaces the lasting one takes no permanent damage off.
+		const steady = value + strain.temporary[key] + (Number.isFinite(replaced[key]) ? 0 : strain.permanent[key]);
 		// The record sheet keeps the score before conditions and injuries beside the temporary one (p501).
 		return [key, {
-			value, mod: attributeModifier(value), permanent, permanentMod: attributeModifier(permanent),
+			value, mod: attributeModifier(value), steady, steadyMod: attributeModifier(steady), permanent, permanentMod: attributeModifier(permanent),
 			talent: grants.attributes[key] ?? 0, aging: aging[key] ?? 0, conditions: temporary[key]
 		}];
 	}));
@@ -497,7 +520,11 @@ function deriveOnce(input, lapsed) {
 		const { bought, ranks = 0 } = input.skills[key] ?? {};
 		return [key, bought ?? (ranks ? [ranks] : [])];
 	}));
-	const held = ranksHeld(boughtRanks, careerLevel);
+	// Talented's pairs: a rank bought in one skill gives one in the other, neither past its maximum (p203).
+	const ownRanks = ranksHeld(boughtRanks, careerLevel);
+	const held = pairedRanks(ownRanks, levelEffects.pairedSkills ?? [], (key) => maxRanks + (grants.maxRank[key] ?? 0));
+	// Well-Rounded's first ranks at 1 point each, even cross-class (p203).
+	const cheapRanks = Math.max(0, Number(levelEffects.cheapRanks) || 0);
 	// Skill training lends ranks for the mission, none past 4, one resource at a time (p284). They count toward the
 	// skills' bonuses and caps, not toward what the agent has bought or the prerequisites ranks meet.
 	const training = input.training
@@ -510,8 +537,16 @@ function deriveOnce(input, lapsed) {
 		// The ranks bought at drained levels wait for their recovery rather than go stale (p343).
 		bought: drained ? Object.fromEntries(Object.entries(boughtRanks).map(([key, list]) => [key, list.slice(0, careerLevel)])) : boughtRanks,
 		// Points no level owns, 1 rank a point (Training, Evolved Mind, Hyperconscious, p80, p203).
-		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0)
+		bonus: Math.max(0, Number(levelEffects.bonusSkillPoints) || 0),
+		earmarked: earmarkedSkillPoints(levelRules),
+		cheapRanks
 	});
+	// I Can Swim: the latest level's points, and any no level owns, may wait for a check; an earlier level's must be
+	// spent before the next was gained (p202).
+	const banking = Boolean(levelEffects.bankSkillPoints);
+	const banked = banking ? Math.max(0, spending.levels.at(-1)?.remaining ?? 0) + spending.bonus.total - spending.bonus.used : null;
+	const bankedEarlier = banking ? spending.levels.slice(0, -1).flatMap((level, index) => (level.remaining > 0 ? [index + 1] : [])) : [];
+	if (bankedEarlier.length) warnings.push(warning("spycraft.warnings.bankedUnspent", { levels: bankedEarlier.join(", ") }));
 	// Skills each level raises to their maximum before any other (Unlocked Potential, p203).
 	const maxFirstLevels = maxFirstProblems(levels.map((row) => ({ maxBonus: row.maxBonus })), boughtRanks,
 		levelEffects.maxFirst ?? []);
@@ -527,7 +562,9 @@ function deriveOnce(input, lapsed) {
 		const trained = training.ranks[key] ?? 0;
 		const ranks = held[key] + trained;
 		const isClass = currentClassSkills.has(key);
-		const cost = rankCost(isClass);
+		// The next rank's price. Well-Rounded's cheap ranks count those bought, as spendSkillPoints charges them, not
+		// Talented's paired ones (p203).
+		const cost = rankCost(isClass, (ownRanks[key] ?? 0) + 1, cheapRanks);
 		const skillInsight = insight(key);
 		const appearance = APPEARANCE_SKILLS.includes(key) ? lifestyle.appearance : 0;
 		const threatIncrease = grants.threat[key] ?? 0;
@@ -542,8 +579,9 @@ function deriveOnce(input, lapsed) {
 		const skillMax = maxRanks + (grants.maxRank[key] ?? 0);
 		const skill = {
 			ranks,
-			// Of them, the ranks Skill training lends for the mission (p284).
+			// Of them, the ranks Skill training lends for the mission (p284), and those Talented's pair gives (p203).
 			trained,
+			paired: held[key] - ownRanks[key],
 			maxRanks: skillMax,
 			classSkill: isClass,
 			cost,
@@ -852,8 +890,13 @@ function deriveOnce(input, lapsed) {
 			cash: missionCash(input.wealth.spendingCash + grants.spendingCash)
 		},
 		skills,
-		// `bonus`: the points no level owns, and those used (Training, p203).
-		skillPoints: { budget: skillPoints, spent, remaining: skillPoints - spent, bonus: spending.bonus },
+		// `bonus`: the points no level owns, and those used (Training, p203); `earmarked`: those for one skill each
+		// (Field of Expertise, Plausible Deniability, p76, p86); `cheapRanks`: Well-Rounded's (p203); `banked`: what I Can
+		// Swim leaves to spend before a check, null without it (p202).
+		skillPoints: {
+			budget: skillPoints, spent, remaining: skillPoints - spent, bonus: spending.bonus, earmarked: spending.earmarked,
+			cheapRanks, banked
+		},
 		maxRanks,
 		focusPool: { total: focusPool, used: Math.min(focusOverflow, focusPool), remaining: focusPool - focusOverflow },
 		allowances: {
@@ -963,9 +1006,10 @@ function ruleSources(input, idle) {
  * @param {object} input deriveAgent's.
  * @param {{id: string, name: string, level: number, core: boolean, abilities: object[]}} cls deriveAgent's, with its abilities held.
  * @param {object} legacy legacyAbilities's.
+ * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, core, abilities }, legacy) {
+function classAbilitySources(input, { id, name, level, core, abilities }, legacy, native = new Set()) {
 	const source = input.classes[id];
 	// A class's core ability counts only from the first base class and the first expert class taken (p30).
 	const coreKey = abilityKey(source.coreAbility ?? "");
@@ -973,6 +1017,7 @@ function classAbilitySources(input, { id, name, level, core, abilities }, legacy
 		classes: [{ id, name, level, table: source.table ?? [], abilities: abilities.filter((ability) => core || !coreKey || ability.key !== coreKey) }],
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
-		picks: { [id]: source.picks ?? [] }
+		picks: { [id]: source.picks ?? [] },
+		native
 	});
 }

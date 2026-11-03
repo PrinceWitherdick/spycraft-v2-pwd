@@ -55,7 +55,7 @@
 
 import { CONDITION_KEYS, matchWhen } from "./feat-conditions.js";
 import { MODIFIER_TYPES } from "./modifiers.js";
-import { abilityKey, readAbility } from "./classes.js";
+import { abilityKey, countPicks, readAbility } from "./classes.js";
 import { attackKind } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
 import { readyWeapon } from "./readiness.js";
@@ -64,6 +64,7 @@ import { FEAT_TREES } from "../config.js";
 import { SHIFT_KINDS } from "./stance-moves.js";
 import { MOVE_ALSO } from "./conflicts.js";
 import { MANEUVER_KEYS, TRICK_WIN_KEYS } from "./maneuvers.js";
+import { validAftermath } from "./endurance.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -127,7 +128,7 @@ export const DERIVED_TARGETS = Object.freeze([
 ]);
 
 /** The hand-written rule data of a class's ability (module/data-models/items.js). */
-export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots"]);
+export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "crossClass"]);
 
 /** The hand-written rule data of a feat. */
 export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
@@ -549,6 +550,16 @@ export const EFFECTS = Object.freeze({
 	lethalToSubdual: { scope: "actor", merge: "any" },
 	stunNauseates: { scope: "actor", merge: "any" },
 	consciousAtZero: { scope: "actor", merge: "any" },
+	// M73: Guts (p176): the Table of Ouch's die (module/rules/hits.js), and under revolving door a return 2d10 rounds into
+	// the next dramatic scene (module/actions/endurance.js).
+	ouchDie: { scope: "actor", merge: "min" },
+	gutsReturn: { scope: "actor", merge: "any" },
+	// Fatigued's numbers don't count, though it still bars running (Guts, p176; module/rules/agent.js).
+	shrugFatigue: { scope: "actor", merge: "any" },
+	// A check or attack that ignores fatigue, attribute damage and stress (Hard-Wired, Tunnel Vision, p39, p82): it
+	// takes the score's steadyMod and leaves the shaken numerals out (module/rules/endurance.js).
+	steadyCheck: { scope: "check", merge: "any" },
+	steadyAttack: { scope: "attack", merge: "any" },
 	// Losing wounds to an attack, a fall or an explosion gives an action die, within the rule's uses (Adrenaline Junkie,
 	// p83; module/actions/hurt-rules.js).
 	adrenalineDie: { scope: "actor", merge: "any" },
@@ -606,6 +617,16 @@ export const EFFECTS = Object.freeze({
 	// Skill points any Career Level may spend, 1 rank a point even cross-class (Training, Evolved Mind, Hyperconscious,
 	// p203, p80; module/rules/skills.js spendSkillPoints).
 	bonusSkillPoints: { scope: "actor", merge: "sum" },
+	// M72: skill points for one skill, the rule's `skill` (Field of Expertise's key skill, Plausible Deniability's
+	// Bureaucracy, p76, p86). Read from the rules by module/rules/skills.js earmarkedSkillPoints, one entry a rule.
+	skillPointsFor: { scope: "actor", merge: "sum" },
+	// Ranks up to which every rank costs 1 point, even cross-class (Well-Rounded's 3, p203; module/rules/skills.js).
+	cheapRanks: { scope: "actor", merge: "max" },
+	// Pairs of skills where a rank bought in one gives one in the other (Talented, p203; module/rules/skills.js
+	// pairedRanks).
+	pairedSkills: { scope: "actor", merge: "set" },
+	// The latest level's skill points may wait to be spent before a check (I Can Swim, p202; module/actions/skill-bank.js).
+	bankSkillPoints: { scope: "actor", merge: "any" },
 	// Every skill is a class skill for the levels of the ability's class from this class level on (Evolved Mind, p80).
 	// Read from the rules by module/rules/agent.js, which takes the class from the rule's ref.
 	allClassSkills: { scope: "actor", merge: "max" },
@@ -688,6 +709,35 @@ export const EFFECTS = Object.freeze({
 	caliberUpPicks: { scope: "picks", merge: "set" },
 	extraReserveItems: { scope: "picks", merge: "sum" },
 	teamCaliberRise: { scope: "picks", merge: "any" },
+	// M71: gear the character requests (module/rules/requested-gear.js), read as each item reaches them
+	// (module/actions/gear-arrivals.js), with the item in the context (`weapon`, `gearKind`). The reloads its stockpile
+	// comes with, multiplied (Guided Weapon Basics, Rock and Roll!, Style Over Caliber, p183–185), and the quantity
+	// (Bug Basics' doubled bugs, p210); more of it (Grenade Basics' extra grenade, p183); more doses of a poison (Poison
+	// Basics, p211); a higher Power Rating, 10 at most (Superior Documentation's cover identity, p211).
+	requestShotScale: { scope: "requested", merge: "max" },
+	requestQuantityScale: { scope: "requested", merge: "max" },
+	requestExtra: { scope: "requested", merge: "sum" },
+	requestDoses: { scope: "requested", merge: "sum" },
+	requestPower: { scope: "requested", merge: "sum" },
+	// A Possession of one kind ({kind}: "bug", "injector", "coverIdentity"), its Caliber ⅓ the career level at most (Bug
+	// Basics, Poison Basics, Superior Documentation, p210–211; module/rules/gear.js deriveLoadout).
+	kindPossession: { scope: "picks", merge: "set" },
+	// A bug the character plants has its range increment multiplied (Bug Basics' ×2, p210; module/rules/gear-feats.js signalOf).
+	bugRangeScale: { scope: "actor", merge: "product" },
+	// A Request check's gear arrives in half the delivery time, rounded up (Procure, p40).
+	requestDeliveryHalf: { scope: "request", merge: "any" },
+	// Read by a Gear check alone (module/actions/gear.js gearCheck), beside the "fieldGear" scope: a bonus (Personal
+	// Stash's Gear feats at home, p199), and a check that spends no Reserve Common Item (Personal Stash, once a session).
+	gearCheckBonus: { scope: "gearCheck", merge: "sum" },
+	gearCheckFree: { scope: "gearCheck", merge: "any" },
+	// Read by the search for an improvised weapon (module/actions/readiness.js findImprovised): a bonus with its Gear
+	// check (Improvised Weapon Basics' +3, p181); the character picks any type, found in an adjacent square; a search that
+	// costs no action die (Improvised Weapon Mastery, once a combat, p181).
+	improvisedBonus: { scope: "improvised", merge: "sum" },
+	improvisedAnyType: { scope: "improvised", merge: "any" },
+	improvisedFree: { scope: "improvised", merge: "any" },
+	// Items a critical failure can't destroy ({name}: Signature Gear's pick, p199; module/actions/repair.js).
+	unbreakable: { scope: "actor", merge: "set" },
 	// Read by M41's mission's end and Wealth code: +1 Reputation or $50,000 Net Worth a mission (Career Agent, p210;
 	// module/actions/mission.js missionTotals); cash in the Intel Phase for up to this many action dice, $500 × their
 	// total, and the same to each teammate (War Chest, p79; an action's `warChest`, module/actions/gear-feats.js); a cover
@@ -1021,6 +1071,7 @@ export function readCell(text) {
  * @property {object[]} rules
  * @property {string[]} options The options chosen, if the source has any.
  * @property {string} [pick]    What a feat's choice names (a skill, proficiency, weapon…).
+ * @property {Record<string, string[]>} [optionPicks] An ability's options' own picks, by option key (Hard-Wired's skills).
  * @property {object} context   Its own part of the formula context: numeral, classLevel, cell.
  */
 
@@ -1037,8 +1088,30 @@ export function readCell(text) {
  * @param {Record<string, number>} held.optionCount
  * @returns {RuleSource}
  */
-export function abilitySource(ref, definition, { options = [], ...context }) {
-	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, context };
+export function abilitySource(ref, definition, { options = [], optionPicks = {}, ...context }) {
+	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, optionPicks, context };
+}
+
+/**
+ * The key an option's own picks are kept under in a class's `picks` (Hard-Wired's skills under Mad Skillz, p39).
+ * @param {string} ability The ability's key.
+ * @param {string} option The option's key.
+ * @returns {string}
+ */
+export const optionPickKey = (ability, option) => `${ability}.${option}`;
+
+/**
+ * An option's own picks in place of "@optionPicks" in a rule for that option, as a list (none until picked).
+ * @param {object} entry
+ * @param {Record<string, string[]>} [optionPicks] By option key; only ability sources carry them.
+ * @returns {object}
+ */
+function withOptionPicks(entry, optionPicks) {
+	// Only an ability's option rules can name "@optionPicks", so skip the JSON round trip for everything else.
+	if (!optionPicks || !entry.option) return entry;
+	const text = JSON.stringify(entry);
+	if (!text.includes("\"@optionPicks\"")) return entry;
+	return JSON.parse(text.replace(/"@optionPicks"/g, JSON.stringify(optionPicks?.[entry.option] ?? [])));
 }
 
 /**
@@ -1051,23 +1124,39 @@ export function abilitySource(ref, definition, { options = [], ...context }) {
  *   Each class's ability list, by class id.
  * @param {Record<string, {stage: number}>} [input.legacy] legacyAbilities' result.
  * @param {Record<string, {ability: string, option: string}[]>} [input.picks] The options chosen, by class id.
+ * @param {Set<string>} [input.native] Cross-class option keys (module/rules/cross-class.js crossClassKey) of the
+ *   abilities the character holds from those classes' own levels, which a cross-class pick doesn't add again (p42).
  * @returns {RuleSource[]}
  */
-export function heldAbilities({ classes, sources, legacy = {}, picks = {} }) {
+export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set() }) {
 	const held = [];
 	for (const cls of classes ?? []) {
 		if (!(cls.level > 0)) continue;
 		const list = sources?.[cls.id] ?? [];
+		const optionsOf = (key) => (picks[cls.id] ?? []).filter((entry) => entry.ability === key).map((entry) => entry.option);
 		for (const ability of cls.abilities ?? []) {
 			const definition = list.find((entry) => abilityKey(entry.name) === ability.key);
 			if (!definition) continue;
 			const stage = legacy[ability.key]?.stage ?? readAbility(ability.text).numeral;
-			const chosen = (picks[cls.id] ?? []).filter((entry) => entry.ability === ability.key).map((entry) => entry.option);
-			// How many times each option was picked, for abilities picked anew each time they're gained (Fight On, p51).
-			const optionCount = chosen.reduce((counts, option) => ({ ...counts, [option]: (counts[option] ?? 0) + 1 }), {});
+			const chosen = optionsOf(ability.key);
+			const counts = countPicks(chosen);
+			// An option's own picks, under its key (Hard-Wired's skills, p39).
+			const optionPicks = Object.fromEntries((definition.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key))
+				.map((option) => [option.key, optionsOf(optionPickKey(ability.key, option.key))]));
 			held.push(abilitySource(`ability:${cls.id}:${ability.key}`, definition, {
-				options: chosen, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount
+				options: chosen, optionPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts
 			}));
+			// The Cross-Class Ability's picks: each another class's ability at the lowest class level that grants it, its
+			// stage and uses as the list gives them, gained as often as it was picked (p42). Its own options are picked
+			// under its key.
+			for (const entry of definition.crossClass ?? []) {
+				if (!counts[entry.key] || native.has(entry.key)) continue;
+				const own = optionsOf(entry.key);
+				held.push(abilitySource(`ability:${cls.id}:${entry.key}`, entry, {
+					options: own, numeral: readAbility(entry.cell).numeral, classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
+					cell: readCell(entry.cell), optionCount: countPicks(own)
+				}));
+			}
 		}
 	}
 	return held;
@@ -1230,7 +1319,7 @@ export function sourceRules(sources, context = {}) {
 		// synergy with each skill picked, p43, p86).
 		source.rules.flatMap((rule, index) => optionCopies(rule, source.options).map(([copy, option]) => [copy, index, option === null ? "" : `:${option}`])).forEach(([rule, index, suffix]) => {
 			if (!chosen(rule, source.options) || superseded(rule) || !reached(rule, own)) return;
-			const entry = withPick(withoutSettled(rule), source.pick);
+			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks), source.pick);
 			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
 			for (const [path, fallback] of Object.entries(COUNT_FIELDS)) {
@@ -1356,13 +1445,15 @@ function mergeEffect(effects, key, value) {
  * The effects rules make in one scope, merged, on top of some already there
  * (an attack's ammunition's, for instance).
  * @param {object[]} rules
- * @param {string} scope "attack", "check" or "actor".
+ * @param {string|string[]} scope `attack`, `check`, `actor` and so on; several when a check reads more than one
+ *   (a Request's `request` and `fieldGear`).
  * @param {object} context
  * @param {object} [options] As for splitRules, plus `base`, the effects to start from.
  * @returns {{effects: object, offered: OfferedRule[], applied: object[]}}
  */
 export function ruleEffects(rules, scope, context, { base = {}, ...options } = {}) {
-	const { applied, offered } = splitRules(rules, (rule) => rule.kind === "effect" && EFFECTS[rule.key]?.scope === scope, context, options);
+	const scopes = [scope].flat();
+	const { applied, offered } = splitRules(rules, (rule) => rule.kind === "effect" && scopes.includes(EFFECTS[rule.key]?.scope), context, options);
 	const effects = { ...base };
 	/** @type {Map<string, Map<string, number>>} Each "bestSource" key's product so far, by source. */
 	const bySource = new Map();
@@ -1379,6 +1470,15 @@ export function ruleEffects(rules, scope, context, { base = {}, ...options } = {
 	for (const [key, sources] of bySource) effects[key] = Math.min(effects[key] ?? Infinity, ...sources.values());
 	return { effects, offered, applied };
 }
+
+/**
+ * The names of the feats and abilities behind the rules applied, once each, for a card's line.
+ * @param {object[]} applied ruleEffects' `applied`.
+ * @param {string} [key] Only the rules for this effect.
+ * @returns {string} Joined with commas.
+ */
+export const appliedNames = (applied, key) => [...new Set((applied ?? []).filter((rule) => !key || rule.key === key)
+	.map((rule) => rule.name).filter(Boolean))].join(", ");
 
 /**
  * The re-rolls a check's card may offer (M68): `reroll` effects whose circumstances hold, or whose box was ticked (as
@@ -1691,6 +1791,14 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.dice != null && !(Number.isInteger(rule.dice) && rule.dice > 0)) problems.push("an action's dice are a whole number");
 			if (rule.kind === "action" && rule.hint != null && !["number", "string"].includes(typeof rule.hint)) problems.push("a hint gives a number of dice");
 			if (rule.kind === "action" && rule.freePick) problems.push(...freePickProblems(rule.freePick));
+			// M73: what follows the status the action sets or boosts with (a rage's exhaustion), a status it ends early, and a
+			// score it raises for a while (Mental Leap) (module/actions/endurance.js).
+			if (rule.kind === "action" && rule.after !== undefined && (!validAftermath(rule.after) || !(rule.status || rule.boost))) {
+				problems.push("an action's after is {status, per} on one that sets a status");
+			}
+			if (rule.kind === "action" && rule.ends !== undefined && typeof rule.ends !== "string") problems.push("an action ends one status");
+			if (rule.kind === "action" && rule.boost !== undefined && (!rule.boost.status || !(rule.boost.rounds > 0)
+				|| !(rule.boost.attributes ?? []).length || rule.value == null)) problems.push("a boost needs a status, rounds, attributes and a value");
 			// A temporary feat of a tree for the mission (p31), helpers called in (p44, p48, p53, p79), and the conflict a
 			// move is made in (p48, p50).
 			if (rule.kind === "action" && rule.temporaryFeat && !FEAT_TREES.includes(rule.temporaryFeat.tree)) problems.push(`unknown feat tree ${rule.temporaryFeat.tree}`);

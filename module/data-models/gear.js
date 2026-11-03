@@ -35,6 +35,7 @@ import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js"
 import { epochs } from "../actions/feat-rules.js";
 import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { REQUESTED_FLAG } from "../rules/requested-gear.js";
 import { sealedSuit } from "../rules/sealed.js";
 import { unbuckledDr } from "../rules/grapple.js";
 import { mechanismKind, miniatureChanges, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
@@ -317,7 +318,8 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	 */
 	ownedWith(effects) {
 		return ownedNumbers({
-			power: this.powerValue ?? 0, increment: rangeFeet(this.range), source: this.pick?.source ?? "", category: this.pickCategory ?? ""
+			power: this.powerValue ?? 0, increment: rangeFeet(this.range), source: this.pick?.source ?? "", category: this.pickCategory ?? "",
+			kind: this.itemKind ?? ""
 		}, effects);
 	}
 
@@ -413,7 +415,10 @@ export class GearModel extends GearItemModel {
 		this.basePower = powerNumber(this.powerRating);
 		// An ability's boost for the scene or mission (Custom 'Ware, Perfect Cover, p37–38, p76), to 10 at most.
 		const boosts = this.parent?.flags?.[SYSTEM_ID]?.[BOOST_FLAG];
-		const worked = boosts ? boostedPower(this.workedPower(this.basePower), activeBoost(boosts, epochs())) : this.workedPower(this.basePower);
+		const boosted = boosts ? boostedPower(this.workedPower(this.basePower), activeBoost(boosts, epochs())) : this.workedPower(this.basePower);
+		// What it gained as it was requested (Superior Documentation's cover identity, p211, M71), to 10 at most.
+		const requested = Number(this.parent?.flags?.[SYSTEM_ID]?.[REQUESTED_FLAG]?.power) || 0;
+		const worked = requested && Number.isFinite(boosted) ? boostedPower(boosted, requested) : boosted;
 		// A computer loses Power Rating to viruses, and at 0 or less is broken (p278–279).
 		const virusLost = (this.viruses ?? []).reduce((sum, virus) => sum + (virus.lost ?? 0), 0);
 		const { power, broken } = this.computer ? computerPower(worked, this.powerLost + virusLost) : { power: worked, broken: false };

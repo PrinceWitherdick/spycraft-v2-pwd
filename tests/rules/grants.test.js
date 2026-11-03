@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	extremeAttribute, grantKeys, grantTarget, isOpenGrant, parseLevels, scaledValue, totalGrants, upgradeOriginGrants
+	extremeTies, grantKeys, grantTarget, isOpenGrant, parseLevels, scaledValue, tieTarget, totalGrants, upgradeOriginGrants
 } from "../../module/rules/grants.js";
 
 describe("parseLevels", () => {
@@ -53,12 +53,19 @@ describe("grantTarget", () => {
 	});
 });
 
-describe("extremeAttribute (p19)", () => {
+describe("extremeTies (p19)", () => {
 	const scores = { str: 10, dex: 14, con: 8, int: 14, wis: 8, cha: 12 };
 
-	it("finds the lowest and highest, first in order on a tie", () => {
-		expect(extremeAttribute("lowest", scores)).toBe("con");
-		expect(extremeAttribute("highest", scores)).toBe("dex");
+	it("finds the lowest and highest, ties in sheet order", () => {
+		expect(extremeTies("lowest", scores)).toEqual(["con", "wis"]);
+		expect(extremeTies("highest", scores)).toEqual(["dex", "int"]);
+		expect(extremeTies("lowest", scores, new Set(["con"]))).toEqual(["wis"]);
+	});
+
+	it("lands on the player's choice among the ties, else the first", () => {
+		expect(tieTarget(["con", "wis"], "wis")).toBe("wis");
+		expect(tieTarget(["con", "wis"], "str")).toBe("con");
+		expect(tieTarget([], "str")).toBeNull();
 	});
 });
 
@@ -103,13 +110,18 @@ describe("totalGrants", () => {
 		expect(totals.attributes).toEqual({});
 	});
 
-	it("puts a lowest/highest adjustment on the right attribute unless the player chose", () => {
+	it("puts a lowest/highest adjustment on the right attribute, the player's choice only breaking a tie (p19)", () => {
 		const scores = { str: 8, dex: 12, con: 10, int: 16, wis: 10, cha: 10 };
 		const grants = [
 			{ type: "attribute", key: "lowest", value: 2 },
 			{ type: "attribute", key: "highest", value: -2, choice: "dex" }
 		];
-		expect(totalGrants(grants, 1, { scores }).attributes).toEqual({ str: 2, dex: -2 });
+		// Dex isn't the highest, so the choice doesn't count.
+		expect(totalGrants(grants, 1, { scores }).attributes).toEqual({ str: 2, int: -2 });
+		// Con, Wis and Cha tie for the lowest: the choice picks among them.
+		const tied = { str: 12, dex: 12, con: 10, int: 16, wis: 10, cha: 10 };
+		expect(totalGrants([{ type: "attribute", key: "lowest", value: 1, choice: "cha" }], 1, { scores: tied }).attributes).toEqual({ cha: 1 });
+		expect(totalGrants([{ type: "attribute", key: "lowest", value: 1 }], 1, { scores: tied }).attributes).toEqual({ con: 1 });
 	});
 
 	it("pools focuses meant for any focus skill", () => {

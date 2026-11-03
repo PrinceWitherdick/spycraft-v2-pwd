@@ -37,14 +37,14 @@ describe("M44 follow-ups", () => {
 		const feats = read("feats").filter((doc) => doc.type === "feat" && onlyNotes(doc.system)).map((doc) => doc.name);
 		const abilities = read("classes").flatMap((doc) => (doc.system?.abilities ?? []).filter(onlyNotes).map((ability) => `${doc.name}: ${ability.name}`));
 		expect(feats.sort()).toEqual([
-			// Companions the player and GC build, ranks paired or banked, line of sight, no temporary vitality or barred dice.
-			// Crippling Strike and Undermine became rules in M65, and Tough Luck in M68.
-			"Animal Partner", "Containment Supremacy", "Fire-Team Mastery", "Fortune's Fool", "I Can Swim", "Personal Lieutenant"
+			// Companions the player and GC build, line of sight, no temporary vitality or barred dice.
+			// Crippling Strike and Undermine became rules in M65, Tough Luck in M68, and I Can Swim in M72.
+			"Animal Partner", "Containment Supremacy", "Fire-Team Mastery", "Fortune's Fool", "Personal Lieutenant"
 		]);
 		expect(abilities.sort()).toEqual([
 			"Advocate: Persistent", "Con Artist: Bait and Switch", "Con Artist: Long Con", "Counter-Terrorist: Hostile Negotiator",
-			"Illuminatus: Terminally Harmless", "Inventor: Edison", "Pointman: Cross-Class Ability",
-			"Raptor: Cyclone", "Schemer: Cross-Class Ability",
+			"Illuminatus: Terminally Harmless", "Inventor: Edison",
+			"Raptor: Cyclone",
 			"Tactician: Blood of Heroes", "Transporter: Take the Hit", "Virtuoso: Bamboozle", "Virtuoso: Brain Trust",
 			"Virtuoso: Professional Courtesy"
 		]);

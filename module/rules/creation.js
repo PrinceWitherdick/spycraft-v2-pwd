@@ -279,6 +279,7 @@ export const WARNING_STEPS = Object.freeze({
 	ranksWaiting: "skills",
 	focusesOver: "skills",
 	maxFirst: "skills",
+	bankedUnspent: "skills",
 	proficienciesOver: "skills",
 	contactsOver: "skills",
 	contactPeople: "skills",
@@ -297,9 +298,11 @@ export const WARNING_STEPS = Object.freeze({
 
 /**
  * Warnings that are only confirmed at their step: ranks a Level 0 agent has
- * recorded for Level 1 are allowed, and count once it's taken.
+ * recorded for Level 1 are allowed, and count once it's taken; I Can Swim's
+ * points left from an earlier level are spent on the sheet, which the level
+ * being gained can't do (p202).
  */
-export const CONFIRMED_WARNINGS = Object.freeze(["ranksWaiting"]);
+export const CONFIRMED_WARNINGS = Object.freeze(["ranksWaiting", "bankedUnspent"]);
 
 /**
  * @typedef {object} CreationIssue
@@ -420,7 +423,8 @@ export function levelSteps({ agent, before, entry = { allowed: true } }) {
 		if (!entry.allowed) block("class", "spycraft.builder.issues.classNotAllowed", { name: entry.name ?? row.className, list: (entry.unmet ?? []).join(", ") });
 		if (row.vitality == null) block("class", "spycraft.builder.issues.vitalityMissing", { level });
 		if (row.skillRemaining < 0) block("skills", "spycraft.builder.issues.levelSkillPointsOver", { level });
-		else if (row.skillRemaining > 0) confirm("skills", "spycraft.builder.issues.levelSkillPointsUnspent", { count: row.skillRemaining, level });
+		// I Can Swim's points may wait for a check, until the next level (p202).
+		else if (row.skillRemaining > 0 && agent.skillPoints?.banked == null) confirm("skills", "spycraft.builder.issues.levelSkillPointsUnspent", { count: row.skillRemaining, level });
 	}
 	if (row?.increase && !ATTRIBUTES.includes(row.attribute)) block("attributes", "spycraft.builder.issues.increaseMissing");
 	for (const { step, ...issue } of [...openChoices(agent), ...wealthLeft(agent)]) issues[step].push(issue);
@@ -505,7 +509,8 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 
 	const unspentPoints = agent.pointBuy?.remaining ?? 0;
 	if (unspentPoints > 0) confirm("attributes", "spycraft.builder.issues.pointsUnspent", { count: unspentPoints });
-	const unspentSkillPoints = agent.skillPoints?.remaining ?? 0;
+	// I Can Swim's points may wait for a check (p202).
+	const unspentSkillPoints = agent.skillPoints?.banked != null ? 0 : agent.skillPoints?.remaining ?? 0;
 	if (unspentSkillPoints > 0) confirm("skills", "spycraft.builder.issues.skillPointsUnspent", { count: unspentSkillPoints });
 	for (const { step, ...issue } of openChoices(agent)) issues[step].push(issue);
 	const allowances = agent.allowances ?? {};

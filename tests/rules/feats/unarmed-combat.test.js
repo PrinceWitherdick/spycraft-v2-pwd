@@ -20,10 +20,11 @@ describe("Unarmed Combat feats (p185–191)", () => {
 
 	it("Berserker Mastery's rage replaces Basics', +5 in place of +3, and both draw on one count (p185)", () => {
 		const basics = rulesOf(["berserker-basics"]);
-		expect(basics.filter((rule) => rule.kind === "action")).toHaveLength(1);
+		// The rage, and calming down from it (M73).
+		expect(basics.filter((rule) => rule.kind === "action").map((rule) => rule.key)).toEqual(["rage", "calm"]);
 		expect(derivedModifiers(basics, { statuses: ["enraged"], marks: ["berserk"] }).str).toBe(3);
 		const both = rulesOf(["berserker-basics", "berserker-mastery"]);
-		const rages = both.filter((rule) => rule.kind === "action");
+		const rages = both.filter((rule) => rule.kind === "action" && rule.key === "rage");
 		expect(rages.map((rule) => [rule.time, rule.rounds])).toEqual([["free", "3d4+3"]]);
 		expect(derivedModifiers(both, { statuses: ["enraged"], marks: ["berserk"] }).str).toBe(5);
 		expect(useKey(rages[0])).toBe("pool:berserkerRage");

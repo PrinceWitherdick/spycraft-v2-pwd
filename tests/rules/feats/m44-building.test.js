@@ -7,7 +7,7 @@ import { contactCheck, contactsOwed, ruleContactData } from "../../../module/rul
 import { heldAbilities, ruleEffects, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
 import { totalGrants } from "../../../module/rules/grants.js";
 import { lendPlan, lendableFeats, lentInForce } from "../../../module/rules/lent-feats.js";
-import { maxFirstProblems, spendSkillPoints } from "../../../module/rules/skills.js";
+import { earmarkedSkillPoints, maxFirstProblems, spendSkillPoints } from "../../../module/rules/skills.js";
 import { effectsOf, grantsOf, rulesOf } from "./feat-data.js";
 
 const DIR = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
@@ -190,7 +190,9 @@ describe("Field of Expertise's key skill (p86)", () => {
 		expect(totals.classSkills.has("medicine")).toBe(true);
 		expect(totals.insight.medicine).toBe(2);
 		expect(totals.threat.medicine).toBe(1);
-		expect(ruleEffects(sourceRules(sources), "actor", {}).effects.bonusSkillPoints).toBe(3);
+		// The point a level must buy the key skill's ranks (M72).
+		expect(earmarkedSkillPoints(sourceRules(sources))).toEqual([{ skill: "medicine", points: 3 }]);
+		expect(ruleEffects(sourceRules(sources), "actor", {}).effects.bonusSkillPoints).toBeUndefined();
 		// Nothing until it's picked.
 		expect(totalGrants(sourceGrants(abilitySources("Virtuoso", 1)), 1).classSkills.size).toBe(0);
 	});

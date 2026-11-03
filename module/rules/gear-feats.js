@@ -1,5 +1,6 @@
 import { markInForce } from "./feat-uses.js";
 import { MISSION_SOURCES } from "./gear.js";
+import { bugIncrement, kindPossessions } from "./requested-gear.js";
 import { withBonus } from "./wealth.js";
 
 /**
@@ -34,15 +35,18 @@ export const ownGear = (source) => source === "possession" || MISSION_SOURCES.in
  * @param {number|null} signal.increment Feet.
  * @param {string} [signal.source]   The item's pick source.
  * @param {string} [signal.category] The item's gear category letter.
+ * @param {string} [signal.kind]     The item's gear kind: a bug the owner plants has Bug Basics' longer increment, from any
+ *   source (p210, M71).
  * @param {object} [effects] The owner's.
  * @returns {{power: number, increment: number|null}}
  */
-export function signalOf({ power, increment, source = "", category = "" }, effects = {}) {
-	if (!ownGear(source)) return { power, increment };
+export function signalOf({ power, increment, source = "", category = "", kind = "" }, effects = {}) {
+	const planted = kind === "bug" ? bugIncrement(increment, effects.bugRangeScale) : increment;
+	if (!ownGear(source)) return { power, increment: planted };
 	const percent = category === "E" ? Number(effects.electronicRange) || 0 : 0;
 	return {
 		power: power + (Number(effects.signalBoost) || 0),
-		increment: increment ? withBonus(increment, percent) : increment
+		increment: planted ? withBonus(planted, percent) : planted
 	};
 }
 
@@ -81,11 +85,12 @@ export function deviceBoost(power, effects = {}, source = "possession") {
  * @param {number|null} item.increment    Its range increment, in feet.
  * @param {string} [item.source]          Its pick source.
  * @param {string} [item.category]        Its gear category letter.
+ * @param {string} [item.kind]            Its gear kind (module/rules/gear-kinds.js).
  * @param {object} [effects] The owner's.
- * @returns {{signal: {power: number, increment: number|null}, device: {power: number, perDie: number}, saveBonus: number}}
+ * @returns {{signal:{power: number, increment: number|null}, device: {power: number, perDie: number}, saveBonus: number}}
  */
-export const ownedNumbers = ({ power, increment, source = "", category = "" }, effects = {}) => ({
-	signal: signalOf({ power, increment, source, category }, effects),
+export const ownedNumbers = ({ power, increment, source = "", category = "", kind = "" }, effects = {}) => ({
+	signal: signalOf({ power, increment, source, category, kind }, effects),
 	device: deviceBoost(power, effects, source),
 	saveBonus: possessionSave(0, source, effects)
 });
@@ -208,20 +213,25 @@ export const warChestCash = (total) => Math.max(0, Math.trunc(total) || 0) * WAR
  * What the character's gear picks gain from their "picks" effects (p39, p52, p74, p77, p80, p199, p211): the category
  * letters of Extra Gear's extra picks; Favored Gear's extra Possessions, each of Caliber ⅓ the career level at most
  * (rounded up); the picks chosen as if the Caliber were 1 higher, by category ("" any), which at Caliber V give the
- * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; and Total Control's rise.
+ * starting action dice in extra upgrades instead; Utility Belt's extra Reserve Common Items; Total Control's rise; and
+ * the Possessions of one kind that Bug Basics, Poison Basics and Superior Documentation give (p210–211).
  * @param {object} [effects] ruleEffects(rules, "picks", {}).effects.
  * @param {number} [careerLevel=1]
  * @returns {{extraPicks: string[], favored: number, favoredCaliber: number, caliberUp: {category: string, picks: number}[],
- *   reserveItems: number, teamCaliberRise: boolean}}
+ *   reserveItems: number, teamCaliberRise: boolean, kindPossessions: {count: number, caliber: number, kind: string}[]}}
  */
-export const pickFeatures = (effects = {}, careerLevel = 1) => ({
-	extraPicks: [effects.extraPicks ?? []].flat().filter(Boolean),
-	favored: Number(effects.favoredGear) || 0,
-	favoredCaliber: Math.ceil(Math.max(1, Math.trunc(careerLevel) || 1) / 3),
-	caliberUp: [effects.caliberUpPicks ?? []].flat().filter((entry) => entry && Number(entry.picks) > 0),
-	reserveItems: Number(effects.extraReserveItems) || 0,
-	teamCaliberRise: Boolean(effects.teamCaliberRise)
-});
+export function pickFeatures(effects = {}, careerLevel = 1) {
+	const favoredCaliber = Math.ceil(Math.max(1, Math.trunc(careerLevel) || 1) / 3);
+	return {
+		extraPicks: [effects.extraPicks ?? []].flat().filter(Boolean),
+		favored: Number(effects.favoredGear) || 0,
+		favoredCaliber,
+		caliberUp: [effects.caliberUpPicks ?? []].flat().filter((entry) => entry && Number(entry.picks) > 0),
+		reserveItems: Number(effects.extraReserveItems) || 0,
+		teamCaliberRise: Boolean(effects.teamCaliberRise),
+		kindPossessions: kindPossessions(effects.kindPossession, favoredCaliber)
+	};
+}
 
 /**
  * What the character's "actor" effects do between and around missions: Career Agent's rewards a mission (p210), War
@@ -276,4 +286,17 @@ export function activeBoost(boosts, now) {
 export function boostedPower(power, boost) {
 	if (power == null || !boost) return power;
 	return Math.max(power, Math.min(BOOSTED_POWER_MAX, power + boost));
+}
+
+/**
+ * Whether a critical failure can't destroy one of the owner's items (Signature Gear, p199): its name is one an
+ * `unbreakable` effect names, as the feat's pick matches a weapon (the name holds it, in any case).
+ * @param {string} name The item's.
+ * @param {object} [effects] The owner's "actor" effects.
+ * @returns {boolean}
+ */
+export function unbreakableItem(name, effects = {}) {
+	const value = String(name ?? "").toLowerCase();
+	return Boolean(value) && [effects.unbreakable ?? []].flat()
+		.some((entry) => typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase()));
 }

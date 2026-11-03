@@ -69,23 +69,49 @@ export function grantTarget({ key, choice }) {
 }
 
 /**
- * The attribute a "lowest" or "highest" adjustment lands on when the player
- * hasn't picked one. Ties go to the first in sheet order; the player may
- * choose otherwise (p19).
+ * Every attribute tied for the lowest or highest score, in sheet order: those a "lowest" or "highest" adjustment
+ * may land on, the player choosing among them (p19; Candidate, p210). With no choice, the first is taken.
  * @param {"lowest"|"highest"} which
  * @param {Record<string, number>} scores Scores before the Talent applies.
  * @param {Set<string>} [taken] Attributes left out: those another grant of the same feat already raised (Candidate's
  *   2 lowest, p210).
+ * @returns {string[]}
+ */
+export function extremeTies(which, scores, taken = new Set()) {
+	const open = Object.entries(scores).filter(([key]) => !taken.has(key));
+	if (!open.length) return [];
+	const values = open.map(([, score]) => score);
+	const extreme = which === "lowest" ? Math.min(...values) : Math.max(...values);
+	return open.filter(([, score]) => score === extreme).map(([key]) => key);
+}
+
+/**
+ * The attribute a "lowest" or "highest" grant lands on: the player's choice when it's among those tied, else the
+ * first in sheet order (p19, p210).
+ * @param {string[]} ties extremeTies'.
+ * @param {string} [choice]
  * @returns {string|null}
  */
-export function extremeAttribute(which, scores, taken = new Set()) {
-	let best = null;
-	for (const [key, score] of Object.entries(scores)) {
-		if (taken.has(key)) continue;
-		if (best === null) best = key;
-		else if (which === "lowest" ? score < scores[best] : score > scores[best]) best = key;
-	}
-	return best;
+export const tieTarget = (ties, choice) => (ties.includes(choice) ? choice : ties[0] ?? null);
+
+/**
+ * The attributes each of one feat's "lowest" or "highest" grants may land on, in turn: those tied for it once its
+ * earlier grants have taken theirs (Candidate's 2 lowest, p210). A grant's choice counts only among its ties.
+ * @param {object[]} grants One feat's or ability's.
+ * @param {Record<string, number>} scores
+ * @returns {Map<number, string[]>} By the grant's index; only "lowest" and "highest" attribute grants.
+ */
+export function extremeChoices(grants, scores) {
+	const result = new Map();
+	const taken = new Set();
+	(grants ?? []).forEach((grant, index) => {
+		if (GRANT_TYPES[grant.type]?.keys !== "attribute" || !["lowest", "highest"].includes(grant.key)) return;
+		const ties = extremeTies(grant.key, scores, taken);
+		result.set(index, ties);
+		const target = tieTarget(ties, grant.choice);
+		if (target) taken.add(target);
+	});
+	return result;
 }
 
 /**
@@ -274,9 +300,11 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		}
 
 		let target = config.anyPool && grant.key === "any" ? "any" : grantTarget(grant);
-		if (config.keys === "attribute" && !target && (grant.key === "lowest" || grant.key === "highest")) {
+		if (config.keys === "attribute" && (grant.key === "lowest" || grant.key === "highest")) {
+			// The player's choice only breaks a tie: one no longer tied for the score falls back to sheet order (p19, p210).
 			const taken = grant.source ? extremes.get(grant.source) ?? new Set() : new Set();
-			target = extremeAttribute(grant.key, scores, taken);
+			const ties = extremeTies(grant.key, scores, taken);
+			target = tieTarget(ties, grant.choice);
 			if (grant.source && target) extremes.set(grant.source, taken.add(target));
 		}
 		// A choice that brings nothing until a later Career Level can wait until then.

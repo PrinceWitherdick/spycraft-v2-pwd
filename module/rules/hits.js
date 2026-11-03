@@ -33,8 +33,10 @@ import {
 	reduceDamage,
 	standardDamageOutcome,
 	stressFromDamage,
-	thresholdSave
+	thresholdSave,
+	woundConditions
 } from "./damage.js";
+import { ouchFormula } from "./endurance.js";
 import { cutTotal } from "./falling.js";
 import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
@@ -102,6 +104,7 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {boolean} [lethalToSubdual=false] Half of each shot's damage past DR becomes subdual (Juggernaut, p68).
  * @property {boolean} [consciousAtZero=false] 0 wounds doesn't knock the character out (Must Complete the Mission, p69).
  * @property {number|null} [rideOn=null] On Death Ride, the Constitution score whose negative kills (p194).
+ * @property {number} [ouchDie=20]       The Table of Ouch's die: 1d10 with Guts (p176).
  */
 
 /**
@@ -422,8 +425,9 @@ function specialState(target) {
  * @param {Dice} dice
  * @returns {Promise<number>} The stress the injury brings.
  */
-async function injure(state, plan, { injury, severe = false }, { scores, construct = false }, { roll, random = Math.random }) {
-	const result = await roll(`1d20 + ${injury}`);
+async function injure(state, plan, { injury, severe = false }, { scores, construct = false, ouchDie = 20 }, { roll, random = Math.random }) {
+	// Guts rolls 1d10 rather than 1d20 (p176).
+	const result = await roll(ouchFormula(injury, ouchDie));
 	const row = criticalInjury(result);
 	// A construct's result of 51 or more also costs it 4 points of Str, Dex or Con for good (p449).
 	if (construct && result >= CONSTRUCT_INTERNAL_DAMAGE.result) {
@@ -478,13 +482,10 @@ function finishSpecial(target, state, plan, { stress, critical = false }) {
 	if (state.stress !== (target.stress ?? 0) || state.subdual !== (target.subdual ?? 0)) {
 		plan.lines.push(message("spycraft.damage.totals", { stress: state.stress, subdual: state.subdual }));
 	}
-	const statuses = new Set(target.statuses);
 	const health = healthConditions({ vitality: state.vitality, wounds: state.wounds, woundsMax: target.woundsMax, size: target.size ?? "M" });
 	// Death Ride keeps a driver going below 0 wounds until −Con (p194).
-	const conditions = (Number.isFinite(target.rideOn) ? rideOnConditions(health, state.wounds, target.rideOn) : health)
-		.filter((condition) => condition !== "fatigued" || !(statuses.has("fatigued") || statuses.has("exhausted")))
-		// Must Complete the Mission keeps the character conscious at 0 wounds (p69).
-		.filter((condition) => condition !== "unconscious" || !target.consciousAtZero);
+	const conditions = woundConditions(Number.isFinite(target.rideOn) ? rideOnConditions(health, state.wounds, target.rideOn) : health,
+		{ held: target.statuses ?? [], consciousAtZero: target.consciousAtZero });
 	if (conditions.includes("dead") || conditions.includes("destroyed")) plan.remove.push("dying");
 	plan.add.push(...conditions.map((id) => ({ id })));
 	return plan;

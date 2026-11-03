@@ -554,6 +554,8 @@ function inventoryEntry(item) {
 		// Under historical, an item from after the season's year is a gadget 1 Caliber higher (p409).
 		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10)),
 		category: system.pickCategory,
+		// What it works as, for the feats' Possessions of one kind (module/rules/requested-gear.js, p210–211).
+		gearKind: system.itemKind ?? "",
 		source: system.pick.source,
 		mode: system.pick.mode ?? "",
 		// Gear picked after the Caliber fell reaches only the lower Caliber (p223).

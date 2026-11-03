@@ -28,7 +28,8 @@ import {
 	stressFromDamage,
 	TABLE_OF_OUCH,
 	thresholdSave,
-	thresholdsExceeded
+	thresholdsExceeded,
+	woundConditions
 } from "../../module/rules/damage.js";
 
 describe("parseDamage", () => {
@@ -306,5 +307,14 @@ describe("resisting sneak attack damage (sneakTaken, p174, p187, p190)", () => {
 		expect(sneakTaken(7, { sneakResistance: 6 })).toBe(1);
 		expect(sneakTaken(7, { sneakHalved: true, sneakResistance: 6 })).toBe(0);
 		expect(sneakTaken(0, {})).toBe(0);
+	});
+});
+
+describe("woundConditions (p69, p342)", () => {
+	it("leaves out a fatigue already held, and unconscious with Must Complete the Mission", () => {
+		expect(woundConditions(["fatigued", "unconscious"])).toEqual(["fatigued", "unconscious"]);
+		expect(woundConditions(["fatigued", "unconscious"], { held: ["exhausted"] })).toEqual(["unconscious"]);
+		expect(woundConditions(["fatigued", "unconscious"], { held: ["fatigued"], consciousAtZero: true })).toEqual([]);
+		expect(woundConditions(["fatigued", "dying"], { consciousAtZero: true })).toEqual(["fatigued", "dying"]);
 	});
 });

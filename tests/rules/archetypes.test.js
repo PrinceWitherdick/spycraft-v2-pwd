@@ -111,6 +111,20 @@ describe("gear from wishlists (p217–221)", () => {
 		expect(chosen.map(({ name }) => name)).toEqual(["Disguise Kit II", "Walther PPK, .32 ACP", "Computer, laptop"]);
 	});
 
+	it("puts only a bug in Bug Basics' bug Possession, read from the name (p210, M71)", () => {
+		const gear = [
+			{ name: "Bug, audio (×4)", caliber: 1 }, { name: "Disguise Kit I", caliber: 1 }, { name: "Lockpicking Kit I", caliber: 1 },
+			{ name: "Forgery Kit I", caliber: 1 }
+		];
+		const slots = [{ caliber: 1, count: 2 }, { caliber: 1, count: 1, kind: "bug" }];
+		// Three wishes for two plain slots: the third waits, and the bug, wished last, still takes its own slot.
+		const chosen = planPossessions({ slots, held: [], wishlist: ["Disguise Kit", "Lockpicking Kit", "Forgery Kit", "Bug, audio (×4)"], catalog: gear });
+		expect(chosen.map(({ name }) => name)).toEqual(["Disguise Kit I", "Lockpicking Kit I", "Bug, audio (×4)"]);
+		// A bug already held fills it.
+		const held = planPossessions({ slots, held: [{ caliber: 1, gearKind: "bug" }], wishlist: ["Disguise Kit", "Lockpicking Kit", "Forgery Kit"], catalog: gear });
+		expect(held.map(({ name }) => name)).toEqual(["Disguise Kit I", "Lockpicking Kit I"]);
+	});
+
 	it("doesn't take again what the agent holds", () => {
 		const chosen = planPossessions({ slots: [{ caliber: 1, count: 2 }], held: [1], wishlist: ["Walther PPK, .32 ACP", "Disguise Kit"],
 			owned: ["Walther PPK, .32 ACP"], catalog });

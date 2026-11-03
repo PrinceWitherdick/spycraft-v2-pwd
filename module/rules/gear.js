@@ -14,6 +14,7 @@ import { toolLimit } from "./organizations.js";
 import { vehicleGearProblems } from "./vehicle-upgrades.js";
 import { WEALTH_STAT_MIN, personalVehicles, possessionPicks } from "./wealth.js";
 import { LARGE_SCALE_UPGRADES, installedCost, locationsOverfilled, upgradeBarred, weaponFit } from "./gear-fit.js";
+import { possessionKindOf } from "./requested-gear.js";
 
 /**
  * Where an agent's item came from, which decides what it counts against and
@@ -238,18 +239,43 @@ export function caliberMoved(record, from, to, scene, at = 0) {
 }
 
 /**
- * Fit Possessions into Table 4.2's personal gear picks (p219). An item fits a
- * pick of its own Caliber or higher; the smallest pick that fits is used.
- * @param {{count: number, caliber: number}[]} slots As possessionPicks returns them.
- * @param {number[]} calibers Each Possession's Caliber.
- * @returns {{slots: {caliber: number, count: number, used: number}[], unplaced: number}}
+ * @typedef {object} PossessionFit A Possession as fitPossessions reads it: its Caliber, and for the feats' Possessions of
+ * one kind, its gear kind and quality codes (module/rules/requested-gear.js possessionKindOf). A bare number is a
+ * Caliber alone.
+ * @property {number} caliber
+ * @property {string} [gearKind]
+ * @property {string[]} [qualities]
  */
-export function fitPossessions(slots, calibers) {
-	const filled = slots.map(({ count, caliber }) => ({ caliber, count, used: 0 }))
+
+/**
+ * An item as fitPossessions reads it.
+ * @param {{caliber: number, itemKind?: string, gearKind?: string, qualityList?: {code: string}[]}} item The item's system
+ *   data (its `itemKind`), or an inventory entry (its `gearKind`).
+ * @returns {PossessionFit}
+ */
+export const possessionFit = ({ caliber, itemKind, gearKind, qualityList }) => ({
+	caliber, gearKind: itemKind ?? gearKind ?? "", qualities: (qualityList ?? []).map((quality) => quality.code)
+});
+
+/**
+ * Fit Possessions into Table 4.2's personal gear picks (p219). An item fits a
+ * pick of its own Caliber or higher; the smallest pick that fits is used. A
+ * pick of one kind (Bug Basics' bug, Poison Basics' injector, Superior
+ * Documentation's cover identity, p210–211) takes only that kind, and an item
+ * of the kind goes in one first.
+ * @param {{count: number, caliber: number, kind?: string}[]} slots As possessionPicks and withFavoredGear return them.
+ * @param {(number|PossessionFit)[]} held Each Possession.
+ * @returns {{slots: {caliber: number, count: number, used: number, kind?: string}[], unplaced: number}}
+ */
+export function fitPossessions(slots, held) {
+	const filled = slots.map(({ count, caliber, kind }) => ({ caliber, count, used: 0, ...(kind ? { kind } : {}) }))
 		.sort((a, b) => a.caliber - b.caliber);
+	const items = held.map((entry) => (typeof entry === "number" ? { caliber: entry } : entry)).sort((a, b) => b.caliber - a.caliber);
 	let unplaced = 0;
-	for (const caliber of [...calibers].sort((a, b) => b - a)) {
-		const slot = filled.find((entry) => entry.caliber >= caliber && entry.used < entry.count);
+	for (const item of items) {
+		const open = (entry) => entry.caliber >= item.caliber && entry.used < entry.count;
+		const slot = filled.find((entry) => open(entry) && entry.kind && possessionKindOf(entry.kind, item))
+			?? filled.find((entry) => open(entry) && !entry.kind);
 		if (slot) slot.used++;
 		else unplaced++;
 	}
@@ -257,16 +283,21 @@ export function fitPossessions(slots, calibers) {
 }
 
 /**
- * The highest Caliber one more Possession could have and still fit Table
- * 4.2's picks (p219), moving the others about as fitPossessions does.
- * @param {{count: number, caliber: number}[]} slots As possessionPicks returns them.
- * @param {number[]} calibers The Possessions held.
+ * The highest Caliber one more Possession could have and still fit Table 4.2's
+ * picks (p219), moving the others about as fitPossessions does. The feats'
+ * picks of one kind take it only when it's of that kind (a bug, an injector or
+ * a cover identity, p210–211).
+ * @param {{count: number, caliber: number, kind?: string}[]} slots As possessionPicks returns them.
+ * @param {(number|PossessionFit)[]} held The Possessions held.
+ * @param {string} [gearKind=""] The new Possession's gear kind (module/rules/gear-kinds.js).
+ * @param {string[]} [qualities=[]] Its quality codes: INJ makes it an injector (p210).
  * @returns {number} 0 when nothing more fits.
  */
-export function possessionRoom(slots, calibers) {
-	const before = fitPossessions(slots, calibers).unplaced;
+export function possessionRoom(slots, held, gearKind = "", qualities = []) {
+	const before = fitPossessions(slots, held).unplaced;
+	const plain = !gearKind && !qualities.length;
 	for (let caliber = MAX_PICK_CALIBER; caliber >= 1; caliber--) {
-		if (fitPossessions(slots, [...calibers, caliber]).unplaced === before) return caliber;
+		if (fitPossessions(slots, [...held, plain ? caliber : { caliber, gearKind, qualities }]).unplaced === before) return caliber;
 	}
 	return 0;
 }
@@ -882,15 +913,22 @@ export function withExtraPicks(classPicks, extra = []) {
 }
 
 /**
- * Table 4.2's Possessions with Favored Gear's: each an extra one of ⅓ the career level's Caliber at most (p199).
+ * Table 4.2's Possessions with Favored Gear's, each an extra one of ⅓ the career level's Caliber at most (p199), and the
+ * feats' Possessions of one kind (Bug Basics, Poison Basics, Superior Documentation, p210–211).
  * @param {{count: number, caliber: number}[]} slots
- * @param {{favored?: number, favoredCaliber?: number}|null} [features] pickFeatures's.
- * @returns {{count: number, caliber: number}[]}
+ * @param {{favored?: number, favoredCaliber?: number, kindPossessions?: {count: number, caliber: number, kind: string}[]}|null} [features]
+ *   pickFeatures's.
+ * @returns {{count: number, caliber: number, kind?: string}[]}
  */
 export function withFavoredGear(slots, features) {
 	const count = Math.max(0, Math.trunc(features?.favored ?? 0) || 0);
-	if (!count) return slots;
-	return [...slots, { count, caliber: Math.min(MAX_PICK_CALIBER, Math.max(1, features.favoredCaliber ?? 1)) }];
+	const kinds = features?.kindPossessions ?? [];
+	if (!count && !kinds.length) return slots;
+	return [
+		...slots,
+		...(count ? [{ count, caliber: Math.min(MAX_PICK_CALIBER, Math.max(1, features.favoredCaliber ?? 1)) }] : []),
+		...kinds.map((slot) => ({ ...slot, caliber: Math.min(MAX_PICK_CALIBER, slot.caliber) }))
+	];
 }
 
 /**
@@ -1052,7 +1090,7 @@ export function deriveLoadout({
 
 	// Possessions (p219).
 	const personal = counted.filter((item) => item.source === "possession");
-	const fitted = fitPossessions(withFavoredGear(possessionPicks(possessions), featPicks), personal.map((item) => item.caliber));
+	const fitted = fitPossessions(withFavoredGear(possessionPicks(possessions), featPicks), personal.map(possessionFit));
 	if (fitted.unplaced) warning("spycraft.warnings.possessionsOver", { count: fitted.unplaced });
 
 	// The personal vehicles Lifestyle gives (Table 4.1, p218): only vehicles, none above its Caliber.

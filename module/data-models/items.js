@@ -65,7 +65,9 @@ export class ClassModel extends DescribedModel {
 				options: optionsField(),
 				// How many options are picked: one each time it's gained (""), or as many as the table entry's
 				// parentheses say ("cell": Versatility (4 skills), p41).
-				slots: textField()
+				slots: textField(),
+				// The Cross-Class Ability's picks, each another class's ability with its data (module/rules/cross-class.js, p42).
+				crossClass: new fields.ArrayField(new fields.ObjectField())
 			})),
 			// On an agent: the option chosen each time an ability with options was gained, by ability key.
 			picks: new fields.ArrayField(new fields.SchemaField({ ability: textField(), option: textField() })),
@@ -135,9 +137,16 @@ function grantsField() {
 	}));
 }
 
-/** The options a feat or class ability offers, such as Armor Basics' armor types: a key and a label. */
+/**
+ * The options a feat or class ability offers, such as Armor Basics' armor types: a key and a label. A class ability's
+ * option may ask for picks of its own once chosen (Hard-Wired's 3 Hacker class skills, p39): how many, and of what,
+ * "classSkill" or "skill" (module/rules/feat-rules.js optionPickKey).
+ */
 function optionsField() {
-	return new fields.ArrayField(new fields.SchemaField({ key: textField(), label: textField() }));
+	return new fields.ArrayField(new fields.SchemaField({
+		key: textField(), label: textField(),
+		picks: new fields.SchemaField({ count: countField(), kind: textField() })
+	}));
 }
 
 /**

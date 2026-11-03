@@ -190,6 +190,8 @@ export const CONDITION_READERS = Object.freeze({
 	// The gear category a Request or pick is for, by letter (CATEGORY_LETTERS): Priority Request's (p68, p72). M41's
 	// Request check puts it in the context.
 	gearCategory: (expected, context) => oneOf(expected, context.gearCategory),
+	// The kind of gear a requested item is (module/rules/gear-kinds.js), as its arrival reads it (M71).
+	gearKind: (expected, context) => oneOf(expected, context.gearKind),
 	// Always asked: whatever the rule's text says.
 	ask: () => undefined
 });

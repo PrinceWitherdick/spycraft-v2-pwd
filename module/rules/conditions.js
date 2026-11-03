@@ -227,6 +227,8 @@ export const CONDITIONS = Object.freeze({
 	// until the scene ends (p190), and Undermine's hold on a Taunt's loser, who can't spend action dice (p207). Each
 	// effect's own numbers, its `adds` flag, say how much (the attribute, the Cha modifier off Initiative and skills).
 	atemi: { img: "icons/svg/pawprint.svg", notCondition: true, endsWithScene: true },
+	// Mental Leap's raised score, held in its effect's adds for 10 rounds (p80; module/actions/endurance.js).
+	mentalLeap: { img: "icons/svg/upgrade.svg", notCondition: true },
 	undermined: { img: "icons/svg/sun.svg", notCondition: true, effects: { noDice: true } },
 	// Not a condition the book names (M68; module/actions/black-cat.js): a Black Cat's curse, 2 more error range with
 	// every check until the scene ends (p191). Its effect's `adds` carry Tough Luck's dearer threats (p193), and its
@@ -268,14 +270,16 @@ export const costsInitiative = (id) => ROUND_CONDITIONS.includes(id) || SHAKEN.i
  * Every condition a set of statuses amounts to, with those they imply.
  * Unknown ids pass through, so another module's statuses do no harm.
  * @param {Iterable<string>} statuses
+ * @param {object} [options]
+ * @param {boolean} [options.awake=false] Dying doesn't make the character unconscious (Must Complete the Mission, p69).
  * @returns {Set<string>}
  */
-export function expandConditions(statuses) {
+export function expandConditions(statuses, { awake = false } = {}) {
 	const result = new Set();
 	const add = (id) => {
 		if (result.has(id)) return;
 		result.add(id);
-		for (const implied of CONDITIONS[id]?.implies ?? []) add(implied);
+		for (const implied of CONDITIONS[id]?.implies ?? []) if (!(awake && id === "dying" && implied === "unconscious")) add(implied);
 	};
 	for (const id of statuses ?? []) add(id);
 	return result;
@@ -341,11 +345,14 @@ export const conditionCosts = (effects) => ({ error: Math.max(0, Number(effects?
  * @param {Iterable<string>} statuses
  * @param {object[]} [adds=[]] Numbers some held statuses add to their own, from each effect's `adds` flag: a doubled or
  *   crippling Cheap Shot's, an Atemi's attribute point, Undermine's penalty (M65; module/actions/conditions.js
- *   statusAdds). Only their number fields count.
+ *   statusAdds), Mental Leap's score (M73). Only their number fields count.
+ * @param {object} [options]
+ * @param {boolean} [options.awake=false] As for expandConditions.
+ * @param {boolean} [options.shrugFatigue=false] Fatigued's numbers don't count, though it still bars running (Guts, p176).
  * @returns {ConditionModifiers}
  */
-export function conditionModifiers(statuses, adds = []) {
-	const active = expandConditions(statuses);
+export function conditionModifiers(statuses, adds = [], { awake = false, shrugFatigue = false } = {}) {
+	const active = expandConditions(statuses, { awake });
 	const total = {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
 		initiative: 0, speed: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {}, error: 0, threatCost: 0,
@@ -367,7 +374,7 @@ export function conditionModifiers(statuses, adds = []) {
 	for (const id of active) {
 		const effects = CONDITIONS[id]?.effects;
 		if (!effects) continue;
-		addNumbers(effects);
+		if (!(shrugFatigue && id === "fatigued")) addNumbers(effects);
 		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold", "noDice"]) {
 			total[key] ||= Boolean(effects[key]);
 		}
@@ -635,11 +642,13 @@ export function swappedCondition(id, effects) {
  * time during a round: each applies once, even if the condition ended before
  * the round did (Table 5.2 †, p326).
  * @param {Iterable<string>} seen
+ * @param {object} [options]
+ * @param {boolean} [options.shrugFatigue=false] Fatigued's −3 doesn't count (Guts, p176), as for conditionModifiers.
  * @returns {{id: string, value: number}[]}
  */
-export function roundConditionFluid(seen) {
+export function roundConditionFluid(seen, { shrugFatigue = false } = {}) {
 	const active = expandConditions(seen);
-	return ROUND_CONDITIONS.filter((id) => active.has(id)).map((id) => ({ id, value: CONDITIONS[id].effects.fluid }));
+	return ROUND_CONDITIONS.filter((id) => active.has(id) && !(shrugFatigue && id === "fatigued")).map((id) => ({ id, value: CONDITIONS[id].effects.fluid }));
 }
 
 /**
@@ -650,6 +659,29 @@ export function roundConditionFluid(seen) {
  * @returns {boolean}
  */
 export const losesDexForRanks = (mods, ranksIn) => (mods?.loseDexUnder ?? []).some((entry) => (ranksIn(entry.skill) ?? 0) < entry.ranks);
+
+/** The numbers a check or attack that shrugs off stress leaves out: the shaken numerals' (p344). */
+const STEADY_FIELDS = Object.freeze(["skill", "attack", "meleeAttack", "save"]);
+const STEADY_RECORDS = Object.freeze(["skillAttributes", "attackAttributes", "saves"]);
+
+/**
+ * A character's conditions on a check or attack that ignores stress damage's penalties (Hard-Wired, Tunnel Vision,
+ * p39, p82): the shaken numerals stress brings (p333) take nothing off it. What else is wrong stays.
+ * @param {ConditionModifiers|null} mods
+ * @returns {ConditionModifiers|null} The same mods when the character isn't shaken.
+ */
+export function steadyModifiers(mods) {
+	const shaken = SHAKEN.filter((id) => mods?.active?.includes(id));
+	if (!shaken.length) return mods;
+	const own = conditionModifiers(shaken);
+	const steady = { ...mods };
+	for (const key of STEADY_FIELDS) steady[key] = (mods[key] ?? 0) - own[key];
+	for (const key of STEADY_RECORDS) {
+		steady[key] = { ...mods[key] };
+		for (const [field, value] of Object.entries(own[key])) steady[key][field] = (steady[key][field] ?? 0) - value;
+	}
+	return steady;
+}
 
 /**
  * A climber whose feat denies attackers their bonus (Spider Basics, p198): the climbing status's +2 comes off what

@@ -7,8 +7,8 @@
 import { CONTAGIONS } from "./contagions.js";
 import { SECURITY_DEVICES } from "./security.js";
 
-/** The picks this file plays. */
-export const COVERT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "coverIdentity"]);
+/** The picks this file plays, and bugs, which Bug Basics changes (module/rules/requested-gear.js). */
+export const COVERT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "coverIdentity", "bug"]);
 
 /**
  * A pick of this file by its name, as the packs print it (module/rules/gear-kinds.js).
@@ -21,6 +21,8 @@ export function covertKind(name) {
 	if (value.startsWith("drone, security") || value === "security drone") return "drone";
 	if (/^(basic|improved|advanced) poison\b/.test(value)) return "poison";
 	if (value.startsWith("cover identity")) return "coverIdentity";
+	// "Bug, audio (×4)", not a bug sweeper: what Bug Basics doubles and lengthens (p210, M71).
+	if (/^bugs?\s*,/.test(value)) return "bug";
 	return null;
 }
 
@@ -70,6 +72,9 @@ export const SECURITY_DRONE = Object.freeze({ npc: "Security Drone", tier: 3 });
 
 /** A Poison pick gives 3 doses and 3 antidote shots good for that poison alone (p290). */
 export const POISON_PICK = Object.freeze({ doses: 3, antidotes: 3 });
+
+/** The item flag holding what's left of a Poison pick ({doses, antidotes}). */
+export const POISON_FLAG = "poisonStock";
 
 /**
  * The Table 4.70 row a Poison pick's name gives (p289–290): "Basic poison, knockout" is basic knockout poison.

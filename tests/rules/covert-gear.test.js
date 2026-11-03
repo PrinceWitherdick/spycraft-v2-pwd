@@ -13,7 +13,11 @@ describe("covert gear by name (p285–290)", () => {
 		expect(covertKind("Improved poison, truth serum")).toBe("poison");
 		expect(covertKind("Cover identity")).toBe("coverIdentity");
 		expect(covertKind("Poison Basics"), "a feat isn't a pick").toBeNull();
-		expect(COVERT_KINDS).toHaveLength(4);
+		// Bugs, which Bug Basics doubles and lengthens (p210, M71); a bug sweeper isn't one.
+		expect(covertKind("Bug, audio (×4)")).toBe("bug");
+		expect(covertKind("Bug, tracer (×4)")).toBe("bug");
+		expect(covertKind("Bug sweeper, commercial")).toBeNull();
+		expect(COVERT_KINDS).toHaveLength(5);
 	});
 
 	it("names them as gear kinds too", () => {

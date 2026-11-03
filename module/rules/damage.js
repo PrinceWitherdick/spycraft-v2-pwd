@@ -271,6 +271,22 @@ export function healthConditions({ vitality, wounds, woundsMax, size = "M" }) {
 }
 
 /**
+ * Of the conditions wounds bring (healthConditions', or Death Ride's in their place), those a character takes: not a
+ * fatigue they already hold (fatigued or exhausted), and not unconscious with Must Complete the Mission (p69). Every
+ * place that applies them goes through here.
+ * @param {string[]} conditions
+ * @param {object} [options]
+ * @param {Iterable<string>} [options.held] The statuses the character holds.
+ * @param {boolean} [options.consciousAtZero=false] Must Complete the Mission's effect.
+ * @returns {string[]}
+ */
+export function woundConditions(conditions, { held = [], consciousAtZero = false } = {}) {
+	const have = new Set(held);
+	return conditions.filter((id) => !(id === "fatigued" && (have.has("fatigued") || have.has("exhausted")))
+		&& !(id === "unconscious" && consciousAtZero));
+}
+
+/**
  * The Fortitude save a single big hit calls for (p333): 25–49 damage risks a
  * critical injury, 50 or more also drops wounds to −9 on a failure. The DC is
  * half the damage suffered. The keen quality raises the damage that decides

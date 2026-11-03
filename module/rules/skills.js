@@ -10,12 +10,82 @@ import { wholeNumber } from "./modifiers.js";
 /**
  * Skill points per rank (p89): 1 in a class skill, 2 cross-class. Which
  * skills are class skills depends on the Career Level spending the points
- * (see spendSkillPoints).
+ * (see spendSkillPoints). Well-Rounded prices a skill's first 3 ranks at 1
+ * whatever the skill (p203).
  * @param {boolean} classSkill
+ * @param {number} [rank=Infinity]  Which rank of the skill this is, 1 for the first.
+ * @param {number} [cheapRanks=0]   Ranks up to which every rank costs 1.
  * @returns {number}
  */
-export function rankCost(classSkill) {
-	return classSkill ? 1 : 2;
+export function rankCost(classSkill, rank = Infinity, cheapRanks = 0) {
+	return classSkill || rank <= cheapRanks ? 1 : 2;
+}
+
+/**
+ * What some ranks of one skill cost, bought on top of those already held (p89, p203).
+ * @param {number} ranks
+ * @param {number} before        Ranks held before these.
+ * @param {boolean} classSkill
+ * @param {number} [cheapRanks=0] Ranks up to which every rank costs 1 (Well-Rounded).
+ * @returns {number}
+ */
+export function ranksCost(ranks, before, classSkill, cheapRanks = 0) {
+	if (classSkill) return ranks;
+	const cheap = Math.max(0, Math.min(ranks, cheapRanks - before));
+	return cheap + 2 * (ranks - cheap);
+}
+
+/**
+ * The points a character's rules set aside for one skill each (Field of Expertise's key skill, Plausible
+ * Deniability's Bureaucracy, p76, p86): `skillPointsFor` effects, each naming its `skill`, their values worked out.
+ * @param {object[]} rules As module/rules/feat-rules.js sourceRules gives them.
+ * @returns {{skill: string, points: number}[]}
+ */
+export function earmarkedSkillPoints(rules) {
+	return (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "skillPointsFor" && rule.skill)
+		.map((rule) => ({ skill: rule.skill, points: Math.max(0, Number(rule.value) || 0) }))
+		.filter((entry) => entry.points > 0);
+}
+
+/**
+ * What one more rank of a skill costs from I Can Swim's banked points before a check (p202), or null when it can't
+ * be bought: no banked points, the skill at its maximum, or too few points left. Points for that skill alone (Field
+ * of Expertise's) count too.
+ * @param {object} input
+ * @param {number|null} input.banked The points banked, null without the feat.
+ * @param {number} [input.earmarked=0] Points left that must buy this skill's ranks.
+ * @param {number} input.cost       The next rank's price.
+ * @param {number} input.ranks
+ * @param {number} input.max
+ * @returns {number|null}
+ */
+export function bankedRankCost({ banked, earmarked = 0, cost, ranks, max }) {
+	if (banked == null || ranks >= max) return null;
+	return cost <= banked + Math.max(0, earmarked) ? cost : null;
+}
+
+/**
+ * Ranks held with Talented's pairs counted (p203): each rank bought in one skill of a pair also gives one in the
+ * other, neither past its maximum. The ranks a pair gives don't give more in turn.
+ * @param {Record<string, number>} held   Ranks bought, per skill.
+ * @param {string[][]} pairs             The pairs of skills, each from a Basic Skill feat.
+ * @param {(key: string) => number} maxOf The most ranks a skill may hold.
+ * @returns {Record<string, number>} A new record, or `held` itself with no pairs.
+ */
+export function pairedRanks(held, pairs, maxOf) {
+	if (!pairs?.length) return held;
+	const result = { ...held };
+	const gained = {};
+	for (const [a, b] of pairs) {
+		if (!a || !b || a === b) continue;
+		gained[a] = (gained[a] ?? 0) + (held[b] ?? 0);
+		gained[b] = (gained[b] ?? 0) + (held[a] ?? 0);
+	}
+	for (const [key, more] of Object.entries(gained)) {
+		const own = held[key] ?? 0;
+		result[key] = Math.max(own, Math.min(maxOf(key), own + more));
+	}
+	return result;
 }
 
 /**
@@ -60,14 +130,21 @@ export function ranksHeld(bought, careerLevel) {
  * Bonus skill points (Training, Evolved Mind, Hyperconscious, p80, p203) belong
  * to no level: they buy 1 rank a point whatever the skill, so they pay first for
  * the cross-class ranks of a level that's short, earliest level first.
+ *
+ * Points that must buy one skill's ranks (Field of Expertise's key skill, Plausible Deniability's Bureaucracy,
+ * p76, p86) pay that skill's costs first, a point for a point, earliest level first: its class-skill ranks, then
+ * its cross-class ones. What they don't pay for is left for that skill.
  * @param {object} input
  * @param {SkillLevel[]} input.levels         One per Career Level, Level 1 first.
  * @param {Record<string, number[]>} input.bought Ranks bought per skill at each Career Level.
  * @param {number} [input.bonus=0]            Bonus skill points.
+ * @param {{skill: string, points: number}[]} [input.earmarked] Points for one skill each.
+ * @param {number} [input.cheapRanks=0]       Ranks up to which every rank costs 1 (Well-Rounded, p203).
  * @returns {{
  *   levels: {budget: number, spent: number, remaining: number, bonus?: number}[],
  *   budget: number, spent: number,
  *   bonus: {total: number, used: number},
+ *   earmarked: {skill: string, total: number, used: number}[],
  *   overspent: number[],
  *   overMax: string[],
  *   stale: number,
@@ -75,12 +152,14 @@ export function ranksHeld(bought, careerLevel) {
  * }} `overspent` lists the Career Levels spending more than they have, `overMax` the skills over
  *   the limit at some level, `stale` the ranks recorded against levels the agent no longer has, and
  *   `waiting` those a Level 0 agent has recorded for Level 1, which count once it's taken. A level's `bonus` is the
- *   bonus points it used, and its `remaining` counts what they paid for.
+ *   bonus points it used, and its `remaining` counts what they paid for. `earmarked` has one entry per skill.
  */
-export function spendSkillPoints({ levels, bought, bonus = 0 }) {
+export function spendSkillPoints({ levels, bought, bonus = 0, earmarked = [], cheapRanks = 0 }) {
 	const classSets = levels.map((level) => new Set(level.classSkills));
 	const spending = levels.map((level) => ({ budget: level.budget, spent: 0, remaining: level.budget }));
 	const cross = levels.map(() => 0);
+	// What each level spent on each skill: the ranks, and how many of them cost 2.
+	const parts = levels.map(() => ({}));
 	const overMax = [];
 	let stale = 0;
 	let waiting = 0;
@@ -97,13 +176,39 @@ export function spendSkillPoints({ levels, bought, bonus = 0 }) {
 				stale += ranks;
 				return;
 			}
-			spending[index].spent += ranks * rankCost(classSets[index].has(key));
-			if (!classSets[index].has(key)) cross[index] += ranks;
+			const classSkill = classSets[index].has(key);
+			const cost = ranksCost(ranks, held, classSkill, cheapRanks);
+			spending[index].spent += cost;
+			cross[index] += cost - ranks;
+			parts[index][key] = { ones: ranks - (cost - ranks), twos: cost - ranks };
 			held += ranks;
 			if (held > levelMax(levels[index], index, key)) over = true;
 		});
 		if (over) overMax.push(key);
 	}
+	// Points for one skill, merged by skill.
+	const marked = new Map();
+	for (const { skill, points } of earmarked ?? []) {
+		if (skill && points > 0) marked.set(skill, (marked.get(skill) ?? 0) + points);
+	}
+	const earmarkedUsed = [...marked].map(([skill, total]) => {
+		let left = total;
+		spending.forEach((level, index) => {
+			const part = parts[index][skill];
+			if (!part || !left) return;
+			const ones = Math.min(left, part.ones);
+			part.ones -= ones;
+			left -= ones;
+			// A cross-class rank takes 2 of them; an odd point left pays half of one.
+			const twos = Math.min(left, 2 * part.twos);
+			const whole = Math.floor(twos / 2);
+			part.twos -= whole;
+			cross[index] -= whole;
+			left -= twos;
+			level.spent -= ones + twos;
+		});
+		return { skill, total, used: total - left };
+	});
 	let pool = Math.max(0, bonus);
 	let covered = 0;
 	spending.forEach((level, index) => {
@@ -119,11 +224,13 @@ export function spendSkillPoints({ levels, bought, bonus = 0 }) {
 		pool -= used;
 	});
 	for (const level of spending) level.remaining = level.budget - level.spent;
+	const sum = (list, field) => list.reduce((total, entry) => total + entry[field], 0);
 	return {
 		levels: spending,
-		budget: spending.reduce((sum, level) => sum + level.budget, 0) + Math.max(0, bonus),
-		spent: spending.reduce((sum, level) => sum + level.spent, 0) + covered,
+		budget: sum(spending, "budget") + Math.max(0, bonus) + sum(earmarkedUsed, "total"),
+		spent: sum(spending, "spent") + covered + sum(earmarkedUsed, "used"),
 		bonus: { total: Math.max(0, bonus), used: covered },
+		earmarked: earmarkedUsed,
 		overspent: spending.flatMap((level, index) => (level.remaining < 0 ? [index + 1] : [])),
 		overMax,
 		stale,
@@ -159,12 +266,13 @@ export function maxFirstProblems(levels, bought, first) {
  * @param {SkillLevel[]} input.levels         One per Career Level, Level 1 first.
  * @param {Record<string, number[]>} input.bought Ranks bought per skill at each Career Level.
  * @param {number} input.index                The level's index (Level 1 is 0).
+ * @param {number} [input.cheapRanks=0]       Ranks up to which every rank costs 1 (Well-Rounded, p203).
  * @returns {{
  *   budget: number, spent: number, remaining: number,
  *   skills: Record<string, {before: number, here: number, after: number, cost: number, classSkill: boolean, max: number, over: boolean}>
- * }}
+ * }} Each skill's `cost` is its next rank's.
  */
-export function levelSpending({ levels, bought, index }) {
+export function levelSpending({ levels, bought, index, cheapRanks = 0 }) {
 	const level = levels[index];
 	const classSkills = new Set(level.classSkills);
 	const skills = {};
@@ -174,9 +282,9 @@ export function levelSpending({ levels, bought, index }) {
 		const before = list.slice(0, index).reduce((sum, ranks) => sum + (ranks || 0), 0);
 		const here = list[index] || 0;
 		const classSkill = classSkills.has(key);
-		const cost = rankCost(classSkill);
+		const cost = rankCost(classSkill, before + here + 1, cheapRanks);
 		const max = levelMax(level, index, key);
-		spent += here * cost;
+		spent += ranksCost(here, before, classSkill, cheapRanks);
 		skills[key] = { before, here, after: before + here, cost, classSkill, max, over: before + here > max };
 	}
 	return { budget: level.budget, spent, remaining: level.budget - spent, skills };
@@ -237,9 +345,10 @@ export function spreadRanks(ranks, careerLevel) {
  * @param {object} input
  * @param {Record<string, number>} input.totals
  * @param {SkillLevel[]} input.levels
+ * @param {number} [input.cheapRanks=0] Ranks up to which every rank costs 1 (Well-Rounded, p203).
  * @returns {Record<string, number[]>} Ranks bought per skill at each Career Level.
  */
-export function distributeRanks({ totals, levels }) {
+export function distributeRanks({ totals, levels, cheapRanks = 0 }) {
 	const count = levels.length;
 	const classSets = levels.map((level) => new Set(level.classSkills));
 	const budget = levels.map((level) => level.budget);
@@ -266,8 +375,18 @@ export function distributeRanks({ totals, levels }) {
 	for (let index = 0; index < count; index++) {
 		for (const key of order) if (classSets[index].has(key)) buy(key, index, 1);
 	}
+	// Well-Rounded's first ranks cost 1 cross-class too, so they're bought a rank at a time.
+	const heldBy = (key, index) => placed[key].slice(0, index + 1).reduce((sum, ranks) => sum + ranks, 0);
 	for (let index = 0; index < count; index++) {
-		for (const key of order) if (!classSets[index].has(key)) buy(key, index, 2);
+		for (const key of order) {
+			if (classSets[index].has(key)) continue;
+			while (cheapRanks > 0 && left[key] > 0 && heldBy(key, index) < cheapRanks && room(key, index) > 0 && budget[index] >= 1) {
+				placed[key][index] += 1;
+				left[key] -= 1;
+				budget[index] -= 1;
+			}
+			buy(key, index, 2);
+		}
 	}
 	if (count) for (const key of order) placed[key][count - 1] += left[key];
 	return Object.fromEntries(Object.entries(placed).map(([key, perLevel]) => [key, trimmed(perLevel)]));

@@ -280,7 +280,7 @@ describe("warChestCash (War Chest, p79)", () => {
 
 describe("pickFeatures (p39, p52, p74, p77, p80, p199, p211)", () => {
 	it("is nothing without effects", () => {
-		expect(pickFeatures()).toEqual({ extraPicks: [], favored: 0, favoredCaliber: 1, caliberUp: [], reserveItems: 0, teamCaliberRise: false });
+		expect(pickFeatures()).toEqual({ extraPicks: [], favored: 0, favoredCaliber: 1, caliberUp: [], reserveItems: 0, teamCaliberRise: false, kindPossessions: [] });
 	});
 
 	it("reads Extra Gear's categories, one or many, dropping blanks", () => {

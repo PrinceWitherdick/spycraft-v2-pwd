@@ -228,6 +228,33 @@ export function cellCount(entry) {
 }
 
 /**
+ * How many times each option was picked (an ability gained again, Fight On, p51; a cross-class pick, p42).
+ * @param {string[]} [keys] The options picked.
+ * @returns {Record<string, number>}
+ */
+export function countPicks(keys) {
+	const counts = {};
+	for (const key of keys ?? []) counts[key] = (counts[key] ?? 0) + 1;
+	return counts;
+}
+
+/**
+ * How many options an ability with options asks for: as many as its table entry's parentheses say (`slots: "cell"`,
+ * Versatility's skills, p41), one for good (`"once"`, Field of Expertise's key skill, p86), or one each time it was
+ * gained. None without options.
+ * @param {{options?: object[], slots?: string}} ability
+ * @param {number} times How many times it was gained (or picked, for a cross-class pick).
+ * @param {string} [cell] Its latest table entry.
+ * @returns {number}
+ */
+export function optionSlots(ability, times, cell = "") {
+	if (!ability?.options?.length) return 0;
+	if (ability.slots === "cell") return cellCount(cell);
+	if (ability.slots === "once") return Math.min(1, times);
+	return times;
+}
+
+/**
  * A class ability's name with each word capitalized, as sheets show it: the
  * tables print "Fight on, fortunes of war II". A bracketed note and a
  * "1/session" stay as they are: "Portable Cover (1/4 cover)".

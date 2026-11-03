@@ -11,10 +11,11 @@
  */
 
 import { ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, PROFICIENCIES, SKILLS } from "../config.js";
-import { abilityKey, abilityLevels, cellCount } from "./classes.js";
+import { abilityKey, abilityLevels, optionSlots } from "./classes.js";
 import { checkPrerequisites } from "./prerequisites.js";
 import { boostedFacts } from "./feat-picks.js";
 import { possessionRoom } from "./gear.js";
+import { kindFromName } from "./gear-kinds.js";
 import { WEALTH_STATS, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "./wealth.js";
 
 /** The Career Levels an archetype plans: up to 10, so a game started higher builds the rest by hand. */
@@ -180,28 +181,38 @@ const holds = (owned, wanted) => owned.some((name) => gearMatches(wanted, name))
 /**
  * Possessions from a wishlist (Table 4.2, p219): each wanted item at the best
  * Caliber the slots still have room for, in the wishlist's order, until the
- * slots are full or the list runs out. Each name is taken once.
+ * slots are full or the list runs out. Each name is taken once. A slot of one
+ * kind (a feat's bug or cover identity, p210–211) takes only that kind, read
+ * from the wanted name; a feat's injector slot takes an item with the INJ
+ * quality, read from the catalog entries of that name.
  * @param {object} input
- * @param {{caliber: number, count: number}[]} input.slots The Possession slots.
- * @param {number[]} input.held Calibers of the Possessions already held.
+ * @param {{caliber: number, count: number, kind?: string}[]} input.slots The Possession slots.
+ * @param {(number|{caliber: number, gearKind?: string, qualities?: string[]})[]} input.held The Possessions already
+ *   held: Calibers, or Calibers, gear kinds and quality codes.
  * @param {string[]} input.wishlist
  * @param {string[]} [input.owned] Names already held, which aren't taken again.
- * @param {{name: string, caliber: number}[]} input.catalog
+ * @param {{name: string, caliber: number, qualities?: string[]}[]} input.catalog
  * @returns {object[]} The entries to take.
  */
 export function planPossessions({ slots, held, wishlist, owned = [], catalog }) {
-	const calibers = [...held];
+	const placed = [...held];
 	const chosen = [];
 	const taken = new Set();
 	for (const wanted of wishlist) {
 		if (holds(owned, wanted)) continue;
-		const room = possessionRoom(slots, calibers);
-		if (!room) break;
+		const gearKind = kindFromName(wanted) ?? "";
+		const injector = catalog.some((entry) => gearMatches(wanted, entry.name) && entry.qualities?.includes("INJ"));
+		const room = possessionRoom(slots, placed, gearKind, injector ? ["INJ"] : []);
+		if (!room) {
+			// Full up, unless a slot of one kind is left for a later wish of that kind.
+			if (!slots.some((slot) => slot.kind)) break;
+			continue;
+		}
 		const entry = bestGear(wanted, catalog, room, taken);
 		if (!entry) continue;
 		taken.add(entry);
 		chosen.push(entry);
-		calibers.push(entry.caliber);
+		placed.push({ caliber: entry.caliber, gearKind, qualities: entry.qualities ?? [] });
 	}
 	return chosen;
 }
@@ -272,7 +283,7 @@ export function abilityPicks({ abilities, rows, classLevel, picks, wanted = {} }
 		const key = abilityKey(ability.name);
 		const entry = gained.get(key);
 		if (!entry) continue;
-		const slots = ability.slots === "cell" ? cellCount(entry.text) : ability.slots === "once" ? Math.min(1, entry.levels.length) : entry.levels.length;
+		const slots = optionSlots(ability, entry.levels.length, entry.text);
 		const choices = (wanted[ability.name] ?? []).filter((option) => options.some((other) => other.key === option));
 		// A cell's slots are different choices (four skills, say); an ability gained again may take the same option again.
 		const distinct = ability.slots === "cell";
