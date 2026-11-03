@@ -303,25 +303,38 @@ export async function reviveFallen() {
 			await postNote(actor, t("spycraft.campaign.reviveDramatic", { name: actor.name }), { mode: "gm" });
 			continue;
 		}
-		const key = standingKey(actor.system.allegiance);
-		const cost = revivalCost(campaign, key);
-		const price = key === "reputation" ? t("spycraft.mission.reputationValue", { value: signed(-cost) })
-			: t("spycraft.mission.netWorthValue", { value: signed(-cost, money) });
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
-			window: { title: t("spycraft.campaign.revive") },
-			content: `<p>${t("spycraft.campaign.reviveConfirm", { name: foundry.utils.escapeHTML(actor.name), price })}</p>`
-		});
-		if (!confirmed) continue;
-		await actor.update({
-			[`system.${key}`]: actor.system[key] - cost,
-			"system.vitality.damage": 0,
-			"system.wounds.damage": 0,
-			"system.stress": 0,
-			"system.subdual": 0
-		});
-		await removeStatuses(actor, ["dead", "dying", "unconscious", "bleeding"]);
-		await postNote(actor, t("spycraft.campaign.revived", { name: actor.name, price }));
+		await reviveAgent(actor, campaign);
 	}
+}
+
+/**
+ * Bring one dead agent back under revolving door, for its price, the GM confirming (p410): at a new mission's start,
+ * or with Guts 2d10 rounds into the next dramatic scene (p176; module/actions/endurance.js).
+ * @param {Actor} actor
+ * @param {object} [campaign] activeCampaign()'s.
+ * @returns {Promise<boolean>} Whether they came back.
+ */
+export async function reviveAgent(actor, campaign = activeCampaign()) {
+	if (!game.user.isGM || !campaign.revival || !actor.statuses.has("dead")) return false;
+	const key = standingKey(actor.system.allegiance);
+	const cost = revivalCost(campaign, key);
+	const price = key === "reputation" ? t("spycraft.mission.reputationValue", { value: signed(-cost) })
+		: t("spycraft.mission.netWorthValue", { value: signed(-cost, money) });
+	const confirmed = await foundry.applications.api.DialogV2.confirm({
+		window: { title: t("spycraft.campaign.revive") },
+		content: `<p>${t("spycraft.campaign.reviveConfirm", { name: foundry.utils.escapeHTML(actor.name), price })}</p>`
+	});
+	if (!confirmed) return false;
+	await actor.update({
+		[`system.${key}`]: actor.system[key] - cost,
+		"system.vitality.damage": 0,
+		"system.wounds.damage": 0,
+		"system.stress": 0,
+		"system.subdual": 0
+	});
+	await removeStatuses(actor, ["dead", "dying", "unconscious", "bleeding"]);
+	await postNote(actor, t("spycraft.campaign.revived", { name: actor.name, price }));
+	return true;
 }
 
 /** Cakewalk's picks last a mission (p408): a new one starts with none. GM only. */

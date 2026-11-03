@@ -95,7 +95,9 @@ function hitTarget(actor) {
 		lethalToSubdual: Boolean(system.featEffects?.lethalToSubdual),
 		consciousAtZero: Boolean(system.featEffects?.consciousAtZero),
 		// Death Ride: at the controls of something moving, only −Con wounds take the character down (p194).
-		rideOn: system.featEffects?.rideOn ? (system.attributes?.con?.value ?? 0) : null
+		rideOn: system.featEffects?.rideOn ? (system.attributes?.con?.value ?? 0) : null,
+		// Guts' Table of Ouch roll (p176).
+		ouchDie: system.featEffects?.ouchDie || 20
 	};
 }
 

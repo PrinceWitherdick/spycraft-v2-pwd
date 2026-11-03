@@ -3,7 +3,7 @@ import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
-import { ruleEffects } from "../rules/feat-rules.js";
+import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
 import { REQUEST_POWERS, REQUEST_POWER_CATEGORIES, autoSuccessPrice, codeRequestCaliber, requestFeatures } from "../rules/gear-feats.js";
 import {
 	DELIVERY_TIMES,
@@ -103,16 +103,18 @@ export function withinTools(actor, category, caliber) {
 
 /**
  * Roll a delivery time from Table 4.5 and apply any divisor (p221–222). An
- * organization's Site halves it again (p396).
+ * organization's Site halves it again (p396), and so does Procure (p40), each
+ * rounded up.
  * @param {string} location A key of DELIVERY_TIMES.
  * @param {"standard"|"delayedDetails"|"electronicFunds"} kind
- * @param {boolean} [site=false]
+ * @param {number} [halvings=0] How many times it's halved: once for a Site, once for Procure's Reserve picks.
  * @returns {Promise<{roll: Roll, text: string}>}
  */
-export async function rollDelivery(location, kind, site = false) {
+export async function rollDelivery(location, kind, halvings = 0) {
 	const { formula, unit } = DELIVERY_TIMES[location] ?? DELIVERY_TIMES.city;
 	const roll = await new Roll(formula).evaluate();
-	const time = site ? siteDeliveryTime(deliveryTime(roll.total, kind)) : deliveryTime(roll.total, kind);
+	let time = deliveryTime(roll.total, kind);
+	for (let i = 0; i < halvings; i++) time = siteDeliveryTime(time);
 	return { roll, text: t(`spycraft.request.${unit}`, { count: time }) };
 }
 
@@ -135,21 +137,10 @@ export async function postDelivery(actor, location, card, options = {}) {
 }
 
 /**
- * What an agent's rules do to a Request check (module/rules/gear-feats.js requestFeatures): its own "request" effects
- * and the "fieldGear" ones it shares with Gear checks (Technophile, p77), together.
- * @param {object[]} rules The agent's (actorRules).
- * @param {object} context What the Request knows: `gearCategory` once it's chosen.
- * @param {object} options As for ruleEffects: the boxes ticked and the uses left.
- * @returns {{effects: object, offered: object[], applied: object[]}}
+ * The effect scopes a Request check reads (module/rules/gear-feats.js requestFeatures): its own "request" effects and
+ * the "fieldGear" ones it shares with Gear checks (Technophile, p77).
  */
-function requestRules(rules, context, options) {
-	const parts = ["request", "fieldGear"].map((scope) => ruleEffects(rules, scope, context, options));
-	return {
-		effects: Object.assign({}, ...parts.map((part) => part.effects)),
-		offered: parts.flatMap((part) => part.offered),
-		applied: parts.flatMap((part) => part.applied)
-	};
-}
+const REQUEST_SCOPES = Object.freeze(["request", "fieldGear"]);
 
 /**
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
@@ -173,7 +164,7 @@ export async function requestCheck(actor) {
 	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
 	const left = usesLeftFor(actor);
 	const freeRules = rules.filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0);
-	const gearRules = (context, ticked) => requestRules(rules, context, { ticked, usesLeft: left });
+	const gearRules = (context, ticked) => ruleEffects(rules, REQUEST_SCOPES, context, { ticked, usesLeft: left });
 	// What feats and abilities do to it before the category's known (module/rules/gear-feats.js requestFeatures): Total
 	// Control's Caliber V (p211) and a code's or software's lower Power Rating (p38, p210).
 	const known = requestFeatures(gearRules({}).effects);
@@ -310,7 +301,8 @@ export async function requestCheck(actor) {
 	let delivery = null;
 	if (success) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
-		delivery = await rollDelivery(String(form.location), kind, Boolean(site));
+		// Procure's Reserve picks arrive in half the time; money isn't a pick (p40).
+		delivery = await rollDelivery(String(form.location), kind, Number(Boolean(site)) + Number(!cash && Boolean(after.effects.requestDeliveryHalf)));
 	}
 	// Money asked for joins the agent's cash on hand (p222), a Financier's 20% more (p25).
 	const cashAmount = cash ? withBonus(total * REQUEST_CASH_PER_POINT, Number(system.featEffects?.cashInBonus) || 0) : 0;
@@ -320,12 +312,13 @@ export async function requestCheck(actor) {
 			: t("spycraft.request.granted", { time: delivery.text });
 	const lines = [granted];
 	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
-	const named = (key) => [...new Set(after.applied.filter((rule) => rule.key === key).map((rule) => rule.name))].join(", ");
+	const named = (key) => appliedNames(after.applied, key);
 	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
 	if (rolls.length > 1) lines.push(t("spycraft.request.diceRolled", { names: named("requestDiceRolled"), total: rolls[1].total }));
 	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named("codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
 	if (bought) lines.push(t("spycraft.request.boughtLine", { names: named("gearAutoSuccess"), dice: bought }));
+	if (success && !cash && after.effects.requestDeliveryHalf) lines.push(t("spycraft.request.halfDelivery", { names: named("requestDeliveryHalf") }));
 	if (teamPaid.length) {
 		lines.push(t("spycraft.request.teammatesPaid", { names: teamPaid.map((entry) => `${entry.actor.name} (${entry.count})`).join(", ") }));
 	}
@@ -346,39 +339,61 @@ export async function requestCheck(actor) {
 }
 
 /**
+ * The effect scopes a Gear check reads: the "fieldGear" effects it shares with Request checks, and its own "gearCheck"
+ * ones (Personal Stash's bonus and free check at home, p199).
+ */
+const GEAR_CHECK_SCOPES = Object.freeze(["fieldGear", "gearCheck"]);
+
+/**
  * Make a Gear check (p222): spend a Reserve Common Item and roll d20 + the
- * Gear check bonus. Over 20, the agent brought the item after all.
+ * Gear check bonus. Over 20, the agent brought the item after all. Personal
+ * Stash adds the Gear feats at home, and once a session spends no Common Item
+ * there (p199).
  * @param {Actor} actor An agent.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function gearCheck(actor) {
 	if (!controls(actor) || !hasMissionAccess(actor)) return null;
 	const reserve = actor.system.gear.reserve;
-	if (reserve.items + reserve.bonusItems <= 0) {
-		warn("spycraft.gearCheck.noItems");
-		return null;
-	}
 	// The "fieldGear" rules it shares with Request checks, asked about as boxes: Technophile's die buys the success (p77).
 	// A Gear check names no category, so theirs never rules one out.
 	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
 	const rules = actorRules(actor);
 	const usesLeft = usesLeftFor(actor);
-	const featToggles = ruleToggles(actor, ruleEffects(rules, "fieldGear", {}, { usesLeft }).offered);
+	const offered = ruleEffects(rules, GEAR_CHECK_SCOPES, {}, { usesLeft }).offered;
+	const hasItem = reserve.items + reserve.bonusItems > 0;
+	// With no Common Item left, only a check that spends none may be made.
+	if (!hasItem && !offered.some((entry) => entry.rule.key === "gearCheckFree")) {
+		warn("spycraft.gearCheck.noItems");
+		return null;
+	}
+	const featToggles = ruleToggles(actor, offered);
 	const form = await formDialog("gear-check", { bonus: signed(actor.system.gearCheck), featToggles }, t("spycraft.gearCheck.title"), {
 		label: t("spycraft.gearCheck.roll"), icon: ICON
 	});
 	if (!form) return null;
-	const after = ruleEffects(rules, "fieldGear", {}, { usesLeft, ticked: tickedRules(form, featToggles) });
+	const after = ruleEffects(rules, GEAR_CHECK_SCOPES, {}, { usesLeft, ticked: tickedRules(form, featToggles) });
+	const free = Boolean(after.effects.gearCheckFree);
+	if (!free && !hasItem) {
+		warn("spycraft.gearCheck.noItems");
+		return null;
+	}
 	const bought = autoSuccessPrice(after.effects);
 	if (bought && (await spendRollerDice(actor, bought)) === false) return null;
-	await actor.update(reserve.items > 0
-		? { "system.gear.reserve.items": reserve.items - 1 }
-		: { "system.gear.reserve.bonusItems": reserve.bonusItems - 1 });
+	if (!free) {
+		await actor.update(reserve.items > 0
+			? { "system.gear.reserve.items": reserve.items - 1 }
+			: { "system.gear.reserve.bonusItems": reserve.bonusItems - 1 });
+	}
 	await spendRuleUses(actor, after.applied);
-	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}`).evaluate();
+	const featBonus = Math.trunc(Number(after.effects.gearCheckBonus) || 0);
+	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}${featBonus ? ` + ${featBonus}` : ""}`).evaluate();
 	const success = Boolean(bought) || roll.total >= GEAR_CHECK_TARGET;
 	const item = String(form.item ?? "").trim();
-	const outcome = [t(success ? "spycraft.gearCheck.found" : "spycraft.gearCheck.notFound", { total: roll.total })];
+	const outcome = [t(success ? "spycraft.gearCheck.found" : free ? "spycraft.gearCheck.notFoundFree" : "spycraft.gearCheck.notFound", { total: roll.total })];
+	const named = (key) => appliedNames(after.applied, key);
+	if (featBonus) outcome.push(t("spycraft.gearCheck.featBonus", { names: named("gearCheckBonus"), bonus: signed(featBonus) }));
+	if (free) outcome.push(t("spycraft.gearCheck.free", { names: named("gearCheckFree") }));
 	if (bought) outcome.push(t("spycraft.gearCheck.bought", { dice: bought }));
 	const content = await renderCard("gear-card", {
 		title: item ? t("spycraft.gearCheck.card", { name: actor.name, item }) : t("spycraft.gearCheck.cardUnnamed", { name: actor.name }),

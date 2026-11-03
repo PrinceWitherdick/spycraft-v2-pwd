@@ -357,7 +357,12 @@ export function rulesUpdate(item, source) {
 	}
 	// A feat takes its grants and rules, gear its rules (module/rules/gear-rules.js).
 	const fields = item.type === "feat" ? FEAT_RULE_FIELDS : GEAR_TYPES.includes(item.type) ? GEAR_RULE_FIELDS : null;
-	if (fields) return Object.fromEntries(fields.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
+	if (fields) {
+		const update = Object.fromEntries(fields.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
+		// A feat's grants keep the choices made on the copy, such as which tied attribute Candidate raises (p210).
+		if (item.type === "feat") update["system.grants"] = keepGrantChoices(item.system.toObject().grants, source.system.grants);
+		return update;
+	}
 	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
 	const abilities = item.system.toObject().abilities.map((ability) => {
 		const match = byKey.get(abilityKey(ability.name));
@@ -460,7 +465,8 @@ export function ruleButtons(actor, rules) {
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
 			action: "featStance", ref: rule.ref, ...words(rule), icon: "fa-solid fa-person-rays", active: actor.system.stance === rule.ref
 		})),
-		...rules.filter((rule) => rule.kind === "action").map((rule) => ({
+		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73).
+		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => ({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
 			uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
 		})),
@@ -604,8 +610,9 @@ export async function useFeatAction(actor, ref) {
 		const combatant = combatantOf(actor);
 		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
 	}
+	// What follows the status when it ends, however it ends: a rage's exhaustion (p185; module/actions/endurance.js).
 	if (rule.status) {
-		await addStatusFor(actor, rule.status, rule.rounds);
+		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null);
 	}
 	if (rule.mark) {
 		const now = epochs();

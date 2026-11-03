@@ -14,7 +14,7 @@ import {
 	splitWealth
 } from "../rules/archetypes.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
-import { PERSONAL_SOURCES } from "../rules/gear.js";
+import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
 import { toolLimit } from "../rules/organizations.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { pickCatalog } from "../apps/pack-entries.js";
@@ -369,8 +369,9 @@ async function fillPersonalGear(archetype, context, { creation }) {
 	const personal = draft.items.filter((item) => PERSONAL_SOURCES.includes(item.system?.pick?.source));
 	const held = personal.filter((item) => item.system.pick.source === "possession");
 	const chosen = planPossessions({
-		slots: agent.loadout.possessions.slots.map(({ caliber, count }) => ({ caliber, count })),
-		held: held.map((item) => item.system.caliber),
+		// A feat's Possession of one kind takes only a bug, injector or cover identity (p210–211).
+		slots: agent.loadout.possessions.slots,
+		held: held.map((item) => possessionFit(item.system)),
 		wishlist: (archetype.possessions ?? []).filter((name) => !catalog.some((entry) => entry.vehicle && entry.name === name)),
 		owned: personal.map((item) => item.name),
 		catalog: catalog.filter((entry) => !entry.vehicle && entry.type !== "mechanism")

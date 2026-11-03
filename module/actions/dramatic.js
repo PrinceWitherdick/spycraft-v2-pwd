@@ -73,6 +73,19 @@ async function doubleOpponents() {
 	}
 }
 
+/** What runs as a dramatic scene starts (onDramaticSceneStart). */
+const SCENE_START_LISTENERS = [];
+
+/**
+ * Run a listener on the GC's client each time a dramatic scene starts, once its opponents' counts are doubled (the dead
+ * with Guts coming back 2d10 rounds in, p176). Listeners run in the order they were added; one failing doesn't stop
+ * the rest.
+ * @param {() => Promise<void>} listener
+ */
+export function onDramaticSceneStart(listener) {
+	SCENE_START_LISTENERS.push(listener);
+}
+
 /**
  * Make the current scene dramatic (p400, p426): scripted as a complication,
  * which the mission ledger prices, or prompted in play for 4 of the GC's
@@ -94,6 +107,13 @@ export async function startDramaticScene() {
 	if (how === "prompted" && !(await spendGcDice(GC_COSTS.dramaticScene))) return false;
 	await setSetting(SETTINGS.dramaticScene, true);
 	await doubleOpponents();
+	for (const listener of SCENE_START_LISTENERS) {
+		try {
+			await listener();
+		} catch (error) {
+			console.error(error);
+		}
+	}
 	await postNote(null, t(`spycraft.dramatic.${how}Note`, { cost: GC_COSTS.dramaticScene }), { mode: "gm" });
 	return true;
 }

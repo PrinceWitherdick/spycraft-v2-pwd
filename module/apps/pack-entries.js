@@ -1,3 +1,4 @@
+import { parseQualities } from "../rules/gear-codes.js";
 import { PICKED_TYPES, defaultPickCategory, isPickable } from "../rules/gear.js";
 import { packId } from "../system-id.js";
 
@@ -71,10 +72,12 @@ const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicl
  * What a gear pick may take: the gear compendiums' items, and with `world`, the world's own the user can see.
  * @param {object} [options]
  * @param {boolean} [options.world=false]
- * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, category: string}[]>}
+ * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, category: string,
+ *   qualities: string[]}[]>} `qualities` are the printed quality codes, such as INJ for Poison Basics' injector (p210).
  */
 export async function pickCatalog({ world = false } = {}) {
-	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, ["system.caliber", "system.category"], PICKED_TYPES)));
+	const fields = ["system.caliber", "system.category", "system.qualities"];
+	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, fields, PICKED_TYPES)));
 	const own = world ? worldEntries(PICKED_TYPES) : [];
 	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
 		uuid: entry.uuid,
@@ -82,7 +85,8 @@ export async function pickCatalog({ world = false } = {}) {
 		type: entry.type,
 		vehicle: entry.type === "vehicle",
 		caliber: entry.system.caliber,
-		category: defaultPickCategory(entry.type, entry.system.category)
+		category: defaultPickCategory(entry.type, entry.system.category),
+		qualities: typeof entry.system.qualities === "string" ? parseQualities(entry.system.qualities).map((quality) => quality.code) : []
 	}));
 }
 

@@ -6,7 +6,7 @@ import { BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheck
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
 import { COVER_LEVELS, dispositionSide } from "../rules/combat.js";
-import { checkConditions, conditionCosts, underwaterPenalty } from "../rules/conditions.js";
+import { checkConditions, conditionCosts, steadyModifiers, underwaterPenalty } from "../rules/conditions.js";
 import { checkGearEffect, kitFor } from "../rules/gear.js";
 import { GROUP_ROLE_RULES } from "../rules/group-checks.js";
 import { MODIFIER_TYPES, synergyBonus } from "../rules/modifiers.js";
@@ -854,11 +854,13 @@ export function shakenBarsTake(noTake, take) {
  *   tags (Spider Basics' Hands-On and Vision, p198), while what a condition rules out still holds by the row's own.
  * @returns {{noTake: boolean, blocked: boolean, senses: ReturnType<typeof senseModifier>, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { senseRange = true } = {}) {
+function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { senseRange = true, steady = false } = {}) {
 	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
-	// A check aimed at an invisible character is made as if blinded (p344).
-	const conditionsOf = (tags) => checkConditions(effectsAiming(actor, other), { attribute, tags, check: row?.key ?? null, aimedAt: other ? effectsToward(other, actor) : null });
+	// A check aimed at an invisible character is made as if blinded (p344). Hard-Wired's skills leave stress's shaken
+	// numerals out (p39).
+	const own = effectsAiming(actor, other);
+	const conditionsOf = (tags) => checkConditions(steady ? steadyModifiers(own) : own, { attribute, tags, check: row?.key ?? null, aimedAt: other ? effectsToward(other, actor) : null });
 	const effect = conditionsOf(row?.tags ?? []);
 	const eased = kept === row ? effect : conditionsOf(kept?.tags ?? []);
 	// Underwater, every skill check but Athletics/Swim (p351).
@@ -869,6 +871,20 @@ function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { s
 		noTake: effect.noTake, blocked: effect.blocked, senses,
 		choices: { conditions: eased.modifier + underwater + senses.modifier, capPenalty: eased.cap, skillRule: eased.rule }
 	};
+}
+
+/**
+ * The attribute modifier a check or attack adds: without fatigue's and attribute damage's toll on the score when the
+ * roller's rules say so (a check's `steadyCheck`, Hard-Wired, p39; an attack's `steadyAttack`, Tunnel Vision, p82;
+ * module/rules/endurance.js strainOf).
+ * @param {Actor} actor
+ * @param {string} attribute
+ * @param {boolean} [steady] Whether the rules steady it.
+ * @returns {number}
+ */
+export function steadyAttributeMod(actor, attribute, steady) {
+	const score = actor.system.attributes[attribute];
+	return (steady ? score?.steadyMod ?? score?.mod : score?.mod) ?? 0;
 }
 
 /**
@@ -1052,7 +1068,7 @@ export function defaultCheck(actor, skill, row, attribute, {
 	const quality = qualityChoices(actor, tagged);
 	return assembleCheck({
 		skill: { ...data, focusSkill: SKILLS[skill].focus },
-		attributeMod: actor.system.attributes[attribute]?.mod ?? 0,
+		attributeMod: steadyAttributeMod(actor, attribute, featRules?.effects?.steadyCheck),
 		check: row ?? {},
 		ranksBySkill: ranksBySkill(actor),
 		choices: {
@@ -1062,7 +1078,7 @@ export function defaultCheck(actor, skill, row, attribute, {
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
 			...gear,
-			...conditionChoices(actor, tagged, attribute, aimedAt, kept, { senseRange }).choices,
+			...conditionChoices(actor, tagged, attribute, aimedAt, kept, { senseRange, steady: Boolean(featRules.effects.steadyCheck) }).choices,
 			...quality,
 			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
 			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
@@ -1416,7 +1432,7 @@ export async function rollSkillCheck(actor, skill, {
 	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
-	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept);
+	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept, { steady: Boolean(featRules.effects.steadyCheck) });
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
 	// may take no actions still makes passive checks (p342–344).
 	if (conditions.blocked) return warn("spycraft.check.conditionBlocked", { name: actor.name });
@@ -1525,7 +1541,7 @@ export async function rollSkillCheck(actor, skill, {
 	};
 	const assembled = assembleCheck({
 		skill: { ...data, focusSkill: config.focus },
-		attributeMod: actor.system.attributes[attribute].mod,
+		attributeMod: steadyAttributeMod(actor, attribute, featRules?.effects?.steadyCheck),
 		check: row ?? {},
 		ranksBySkill: ranksBySkill(actor),
 		choices

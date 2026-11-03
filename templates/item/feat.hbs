@@ -33,6 +33,14 @@
 		</div>
 	</div>
 	{{/if}}
+	{{#each tiePicks}}
+	<div class="form-group">
+		<label for="{{../rootId}}-tie{{index}}">{{label}}</label>
+		<div class="form-fields">
+			<select id="{{../rootId}}-tie{{index}}" name="tiePicks.{{index}}">{{selectOptions options selected=selected valueAttr="value" labelAttr="label"}}</select>
+		</div>
+	</div>
+	{{/each}}
 	{{#if system.pickKind}}
 	<div class="form-group">
 		<label for="{{rootId}}-pick">{{pickLabel}}</label>

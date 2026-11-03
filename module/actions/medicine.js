@@ -36,7 +36,7 @@ import { chooseOption, registerCheckSituation } from "./check.js";
 import {
 	actorRef, harmTracks, healTracks, missionEpoch, patientOf, postResult, refuse, registerResult, rollAmount, sceneEpoch
 } from "./check-results.js";
-import { addStatus, addStatuses, removeStatuses } from "./conditions.js";
+import { addStatus, addStatuses, removeStatuses, stabilize } from "./conditions.js";
 import { applyDamage, targetKind } from "./damage.js";
 import { keyOf, runningContagions, treatContagion } from "./hazards.js";
 import { inCombat } from "./initiative.js";
@@ -352,10 +352,8 @@ async function applyStabilize(message, state, tier) {
 	const effect = stabilizeEffect(tier);
 	if (effect.wounds !== undefined) {
 		const wounds = await rollAmount(effect.wounds, rolls);
-		await patient.update(patient.system.healthUpdate("wounds", wounds));
-		await removeStatuses(patient, ["dying", ...(effect.conscious ? ["unconscious"] : [])]);
-		if (!effect.conscious) await addStatus(patient, "unconscious");
-		lines.push(t(effect.conscious ? "spycraft.medicine.stabilizedAwake" : "spycraft.medicine.stabilized", { name: patient.name, wounds }));
+		const awake = await stabilize(patient, wounds, { conscious: effect.conscious });
+		lines.push(t(awake ? "spycraft.medicine.stabilizedAwake" : "spycraft.medicine.stabilized", { name: patient.name, wounds }));
 	}
 	if (effect.lose) {
 		await applyDamage(patient, { amounts: [effect.lose], types: ["lethal"], toWounds: true, ignoreDr: true, silent: true, reason: t("spycraft.conditions.dying") });

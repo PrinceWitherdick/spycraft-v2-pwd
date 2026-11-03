@@ -1,6 +1,6 @@
 import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
-import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
+import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, POISON_FLAG, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
 import { dossierCut } from "../rules/gear-feats.js";
 import { ALTERNATE_IDENTITY } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -26,10 +26,9 @@ import { tokenCenter } from "./area.js";
  */
 
 /**
- * Flags: what's left of a poison pick; the device a Security Device pick set up (its card's id) and which device it
+ * Flags: the device a Security Device pick set up (its card's id) and which device it
  * is; a cover identity blown.
  */
-const POISON_FLAG = "poisonStock";
 const DEVICE_FLAG = "placedDevice";
 const DEVICE_KEY_FLAG = "placedDeviceKey";
 const BLOWN_FLAG = "blown";

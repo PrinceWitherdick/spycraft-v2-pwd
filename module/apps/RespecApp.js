@@ -85,6 +85,12 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** The level being shown, by index. */
 	#index = 0;
 
+	/**
+	 * What the agent's feats and abilities do to the points no level owns: Training's, those for one skill (Field of
+	 * Expertise, p86), and Well-Rounded's cheap first ranks (p203).
+	 */
+	#pooled = { bonus: 0, earmarked: [], cheapRanks: 0 };
+
 	/** @override */
 	get title() {
 		return t("spycraft.respec.title", { name: this.actor.name });
@@ -101,6 +107,12 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 			careerLevel: row.careerLevel, className: row.className
 		}));
 		this.#bought = Object.fromEntries(Object.keys(SKILLS).map((key) => [key, [...(system._source.skills[key]?.bought ?? [])]]));
+		const points = system.skillPoints ?? {};
+		this.#pooled = {
+			bonus: points.bonus?.total ?? 0,
+			earmarked: (points.earmarked ?? []).map(({ skill, total }) => ({ skill, points: total })),
+			cheapRanks: points.cheapRanks ?? 0
+		};
 		this.#index = Math.clamp(Math.trunc(level) || 0, 0, this.#levels.length - 1);
 	}
 
@@ -109,8 +121,8 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 		const context = await super._prepareContext(options);
 		const index = this.#index;
 		const level = this.#levels[index];
-		const spending = levelSpending({ levels: this.#levels, bought: this.#bought, index });
-		const plan = spendSkillPoints({ levels: this.#levels, bought: this.#bought });
+		const spending = levelSpending({ levels: this.#levels, bought: this.#bought, index, cheapRanks: this.#pooled.cheapRanks });
+		const plan = spendSkillPoints({ levels: this.#levels, bought: this.#bought, ...this.#pooled });
 		const overMax = new Set(plan.overMax);
 		const levelLabel = (row) => t("spycraft.agent.spendLevelOption", { level: row.careerLevel, name: row.className ?? t("spycraft.agent.missingClass") });
 		return Object.assign(context, {
@@ -204,7 +216,7 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 			this.#startFrom(this.#index);
 			return this.render();
 		}
-		const plan = spendSkillPoints({ levels: this.#levels, bought: this.#bought });
+		const plan = spendSkillPoints({ levels: this.#levels, bought: this.#bought, ...this.#pooled });
 		if (plan.overspent.length || plan.overMax.length) {
 			const confirmed = await foundry.applications.api.DialogV2.confirm({
 				window: { title: t("spycraft.respec.saveAnyway") },

@@ -218,7 +218,7 @@ async function prepareTemporaryFeat(actor, rule) {
 	const picked = await chooseOption({
 		title: rule.label || rule.name,
 		label: t("spycraft.lentFeats.temporary.label", { tree: treeName }),
-		hint: foundry.utils.escapeHTML(t("spycraft.lentFeats.temporary.hint")),
+		hint: foundry.utils.escapeHTML(t(temporaryPer(rule) === "session" ? "spycraft.lentFeats.temporary.hintSession" : "spycraft.lentFeats.temporary.hint")),
 		options: choices.map((entry) => ({ value: entry.uuid, label: entry.unknown ? t("spycraft.lentFeats.temporary.check", { name: entry.name }) : entry.name })),
 		ok: t("spycraft.lentFeats.temporary.ok")
 	});
@@ -227,7 +227,15 @@ async function prepareTemporaryFeat(actor, rule) {
 }
 
 /**
- * Give the agent the feat chosen, as a temporary feat stamped for the mission (p31). Its prerequisites aren't waived.
+ * How long a rule's temporary feat lasts: the mission (p31), or the session (Everyday Genius, p202).
+ * @param {object} rule
+ * @returns {"mission"|"session"}
+ */
+const temporaryPer = (rule) => (rule.temporaryFeat?.per === "session" ? "session" : "mission");
+
+/**
+ * Give the agent the feat chosen, as a temporary feat stamped for the mission (p31), or the session (Everyday Genius,
+ * p202). Its prerequisites aren't waived.
  * @param {Actor} actor
  * @param {object} rule
  * @param {{uuid: string}} state
@@ -237,8 +245,10 @@ async function takeTemporaryFeat(actor, rule, { uuid }) {
 	const source = await fromUuid(uuid);
 	if (!source) return false;
 	const feat = source.pack ? game.items.fromCompendium(source) : source.toObject();
-	const given = await giveFeats({ feats: [feat], borrowers: [actor], per: "mission", until: epochs().mission, from: actor.name, source: rule.name, waived: false });
-	if (given.length) await postNote(actor, t("spycraft.lentFeats.temporary.taken", { name: actor.name, feat: feat.name, source: rule.name }));
+	const per = temporaryPer(rule);
+	const given = await giveFeats({ feats: [feat], borrowers: [actor], per, until: epochs()[per], from: actor.name, source: rule.name, waived: false });
+	const key = per === "session" ? "spycraft.lentFeats.temporary.takenSession" : "spycraft.lentFeats.temporary.taken";
+	if (given.length) await postNote(actor, t(key, { name: actor.name, feat: feat.name, source: rule.name }));
 	return given.length > 0;
 }
 

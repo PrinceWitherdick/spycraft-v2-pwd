@@ -4,6 +4,10 @@ import { t } from "../i18n.js";
 import { packEntries } from "../apps/pack-entries.js";
 import { includedMatch, parseIncludes } from "../rules/gear-fit.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
+import { chosenAmmo, stockpileReloads } from "../rules/ammo.js";
+import { POISON_FLAG, poisonStock } from "../rules/covert-gear.js";
+import { EFFECTS, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
+import { REQUESTED_FLAG, REQUESTED_SOURCES, requestedChanges, requestedContext } from "../rules/requested-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
 
@@ -14,6 +18,10 @@ import { playerAgents } from "./action-dice.js";
  *   such as Common Items or a choice of poison, is named on a card so it can be added by hand;
  * - a vehicle pick marked one per team member (`perTeam`: bicycles, mopeds, parachutes, p238) comes as many times
  *   over as the team has agents.
+ * - what the character's feats add to gear they requested (module/rules/requested-gear.js, M71): more shots, grenades,
+ *   bugs or doses, or a higher Power Rating. It's given when the item arrives as requested gear, or when its pick source
+ *   is set to one later, as when gear dragged onto the sheet is marked as mission gear; ammunition waits until it's
+ *   loaded into a weapon, whose kind decides it.
  * Each item is marked once it's done, so a copy of it made later brings nothing more.
  */
 
@@ -36,24 +44,22 @@ async function catalog() {
  * @returns {Promise<Item[]>} The items created.
  */
 export async function giveArrivals(actor, items) {
+	const requested = await requestedUpdates(actor, items);
 	const hosts = items.filter((item) => item.system.includes?.length && !item.getFlag(SYSTEM_ID, INCLUDED_FLAG) && !item.system.includedWith);
 	const teams = items.filter((item) => item.type === "vehicle" && item.system.perTeam && !item.getFlag(SYSTEM_ID, TEAM_FLAG)
 		&& MISSION_SOURCES.includes(item.system.pick?.source));
-	if (!hosts.length && !teams.length) return [];
-	// Marked first, so a second pass can't give them twice.
-	const marks = new Map();
-	for (const item of hosts) marks.set(item.id, { _id: item.id, [`flags.${SYSTEM_ID}.${INCLUDED_FLAG}`]: true });
+	if (!requested.updates.length && !hosts.length && !teams.length) return [];
+	// Marked first, so a second pass can't give them twice. Each item gets one update, what its request brings included.
+	const marks = new Map(requested.updates.map((update) => [update._id, update]));
+	const mark = (item, changes) => marks.set(item.id, { ...(marks.get(item.id) ?? { _id: item.id }), ...changes });
+	for (const item of hosts) mark(item, { [`flags.${SYSTEM_ID}.${INCLUDED_FLAG}`]: true });
 	const team = Math.max(1, playerAgents().length);
-	for (const item of teams) {
-		marks.set(item.id, {
-			...(marks.get(item.id) ?? { _id: item.id }),
-			[`flags.${SYSTEM_ID}.${TEAM_FLAG}`]: true,
-			"system.quantity": Math.max(1, item.system.quantity) * team
-		});
-	}
+	const quantityOf = (item) => Math.max(1, marks.get(item.id)?.["system.quantity"] ?? item.system.quantity);
+	for (const item of teams) mark(item, { [`flags.${SYSTEM_ID}.${TEAM_FLAG}`]: true, "system.quantity": quantityOf(item) * team });
+	// The count in all, once the team's share is counted out.
+	const lines = [...requested.lines, ...teams.map((item) => t("spycraft.included.perTeam", { item: item.name, count: quantityOf(item) }))];
 	await actor.updateEmbeddedDocuments("Item", [...marks.values()]);
 
-	const lines = teams.map((item) => t("spycraft.included.perTeam", { item: item.name, count: Math.max(1, item.system.quantity) }));
 	const data = [];
 	if (hosts.length) {
 		const entries = await catalog();
@@ -100,15 +106,145 @@ function includedData(document, host, count) {
 	return data;
 }
 
+/* -------------------------------------------- */
+/*  Requested gear (M71)                         */
+/* -------------------------------------------- */
+
+/**
+ * What a requested item is and holds, for module/rules/requested-gear.js: null when it's nothing the feats change yet,
+ * as ammunition not loaded into a weapon.
+ * @param {Actor} actor
+ * @param {Item} item
+ * @returns {{context: object, item: import("../rules/requested-gear.js").RequestedItem}|null}
+ */
+function requestedFacts(actor, item) {
+	const system = item.system;
+	const base = { type: item.type, quantity: system.quantity ?? 1, reloads: null, doses: null, power: null };
+	if (item.type === "weapon") {
+		const reloads = system.ammoState?.tracked && system.reloads == null ? system.ammoState.reloads : null;
+		return {
+			context: requestedContext({ weapon: weaponDescriptor(system, item.name, item.id), fireModes: system.fireModes }),
+			item: { ...base, reloads }
+		};
+	}
+	if (item.type === "ammunition") {
+		const weapon = actor.items.get(system.weapon);
+		if (weapon?.type !== "weapon") return null;
+		const option = chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice);
+		const reloads = option && system.reloads == null ? stockpileReloads(option, system.stockpiles) : null;
+		return {
+			context: requestedContext({ weapon: weaponDescriptor(weapon.system, weapon.name, weapon.id), fireModes: weapon.system.fireModes }),
+			item: { ...base, reloads }
+		};
+	}
+	const kind = system.itemKind ?? "";
+	return {
+		context: requestedContext({ gearKind: kind }),
+		item: {
+			...base,
+			doses: kind === "poison" ? poisonStock(item.getFlag(SYSTEM_ID, POISON_FLAG)).doses : null,
+			// The rise is worked from the printed Power, not one a scene or mission boost raises for a while (Perfect
+			// Cover, p76): it's kept, and added to whatever the Power is then, to 10 at most.
+			power: kind === "coverIdentity" && Number.isFinite(system.basePower) ? system.basePower : null
+		}
+	};
+}
+
+/**
+ * What the character's feats add to gear they requested (p183–185, p210–211), once an item: the item updates, and the
+ * lines that say so.
+ * @param {Actor} actor
+ * @param {Item[]} items
+ * @returns {Promise<{updates: object[], lines: string[]}>}
+ */
+async function requestedUpdates(actor, items) {
+	const updates = [];
+	const lines = [];
+	const waiting = items.filter((item) => REQUESTED_SOURCES.includes(item.system.pick?.source) && !item.system.includedWith
+		&& !item.getFlag(SYSTEM_ID, REQUESTED_FLAG));
+	if (!waiting.length) return { updates, lines };
+	const { actorRules } = await import("./feat-rules.js");
+	const rules = actorRules(actor).filter((rule) => rule.kind === "effect" && EFFECTS[rule.key]?.scope === "requested");
+	if (!rules.length) return { updates, lines };
+	for (const item of waiting) {
+		const facts = requestedFacts(actor, item);
+		if (!facts) continue;
+		const { effects, applied } = ruleEffects(rules, "requested", facts.context);
+		const changes = requestedChanges(facts.item, effects);
+		if (!Object.keys(changes).length) continue;
+		const names = appliedNames(applied);
+		const update = { _id: item.id, [`flags.${SYSTEM_ID}.${REQUESTED_FLAG}`]: { given: true, power: changes.power ?? 0 } };
+		if ("quantity" in changes) {
+			update["system.quantity"] = changes.quantity;
+			lines.push(t("spycraft.requested.quantity", { item: item.name, count: changes.quantity, names }));
+		}
+		if ("reloads" in changes) {
+			update["system.reloads"] = changes.reloads;
+			lines.push(t("spycraft.requested.reloads", { item: item.name, count: changes.reloads, names }));
+		}
+		if ("doses" in changes) {
+			update[`flags.${SYSTEM_ID}.${POISON_FLAG}`] = { ...poisonStock(item.getFlag(SYSTEM_ID, POISON_FLAG)), doses: changes.doses };
+			lines.push(t("spycraft.requested.doses", { item: item.name, count: changes.doses, names }));
+		}
+		if ("power" in changes) lines.push(t("spycraft.requested.power", { item: item.name, power: facts.item.power + changes.power, names }));
+		updates.push(update);
+	}
+	return { updates, lines };
+}
+
+/**
+ * Give what the character's feats add to gear they requested, and say so: for gear marked as requested after it
+ * arrived, or ammunition loaded into the weapon it was requested for.
+ * @param {Actor} actor
+ * @param {Item[]} items
+ * @returns {Promise<void>}
+ */
+export async function giveRequested(actor, items) {
+	const { updates, lines } = await requestedUpdates(actor, items);
+	if (!updates.length) return;
+	await actor.updateEmbeddedDocuments("Item", updates);
+	await postNote(actor, lines.join(" "));
+}
+
+/** Items just added, by agent, waiting to be given what they bring together. */
+const ARRIVING = new Map();
+
+/**
+ * Gather the items one creation adds to an agent, so giveArrivals takes them in one go: one update, one note.
+ * @param {Item} item
+ */
+function queueArrival(item) {
+	const actor = item.parent;
+	const queued = ARRIVING.get(actor);
+	if (queued) {
+		queued.push(item);
+		return;
+	}
+	ARRIVING.set(actor, [item]);
+	// The hooks for one creation's items all run before this.
+	setTimeout(() => {
+		const items = ARRIVING.get(actor) ?? [];
+		ARRIVING.delete(actor);
+		giveArrivals(actor, items.filter((entry) => actor.items.has(entry.id))).catch((error) => console.error(error));
+	}, 0);
+}
+
 /** Called during init: the user who adds the gear gives what comes with it. */
 export function registerGearArrivals() {
 	Hooks.on("createItem", (item, _options, userId) => {
 		if (userId !== game.user.id || item.parent?.type !== "agent" || !GEAR_TYPES.includes(item.type)) return;
-		giveArrivals(item.parent, [item]);
+		queueArrival(item);
 	});
 	// An agent made with its gear, as the builder makes one, brings it in one go.
 	Hooks.on("createActor", (actor, _options, userId) => {
 		if (userId !== game.user.id || actor.type !== "agent") return;
 		giveArrivals(actor, actor.items.filter((item) => GEAR_TYPES.includes(item.type)));
+	});
+	// Gear marked as requested after it arrived, or ammunition loaded into the weapon it was requested for.
+	Hooks.on("updateItem", (item, changes, _options, userId) => {
+		if (userId !== game.user.id || item.parent?.type !== "agent") return;
+		const source = foundry.utils.getProperty(changes, "system.pick.source");
+		const loaded = item.type === "ammunition" && foundry.utils.hasProperty(changes, "system.weapon");
+		if (REQUESTED_SOURCES.includes(source) || loaded) giveRequested(item.parent, [item]);
 	});
 }

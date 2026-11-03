@@ -10,6 +10,7 @@ import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../
 import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
+import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
 import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
@@ -22,9 +23,6 @@ const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
 /** Combat flags: who may act in the surprise round, and which round it is (p325). */
 const SURPRISE_FLAG = "surprise";
 const SURPRISE_ROUND_FLAG = "surpriseRound";
-
-/** Ten 6-second rounds make a minute (p325). */
-const ROUNDS_PER_MINUTE = 10;
 
 /** Stances that last one full round, to the start of the character's next Initiative Count (p348). */
 const ONE_ROUND_STANCES = Object.freeze(["fightDefensively", "totalDefense"]);
@@ -294,7 +292,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			}
 			const statuses = [...(actor?.statuses ?? [])];
 			const seen = [...new Set([...system.seen, ...statuses])];
-			const conditionModifiers = mode === "static" ? [] : roundConditionFluid(seen).map((entry) => entry.value);
+			// Guts shrugs off fatigued's −3 (p176).
+			const conditionModifiers = mode === "static" ? []
+				: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) }).map((entry) => entry.value);
 			// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
 			// no count but by Regroup and character options (p327).
 			const count = system.readyAt === null || mode === "static" ? combatant.initiative : Math.min(combatant.initiative, system.readyAt);

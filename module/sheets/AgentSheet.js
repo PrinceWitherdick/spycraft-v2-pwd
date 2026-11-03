@@ -226,6 +226,7 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 			pointBuyOpen: this.#openDetails.get("pointBuy") ?? !system.pointBuy.valid,
 			...this.#mainContext(),
 			skillColumns: this.#skillColumns(),
+			skillPointsHint: this.#skillPointsHint(),
 			skillSpending: this.#skillSpendingContext(),
 			focusColumns: this.#focusContext(),
 			classes,
@@ -715,8 +716,9 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 				.map(([name, entry]) => t("spycraft.loadout.commonHousing", { name, count: entry.count, max: entry.max ?? "?" })).join(" · "),
 			personalOver: taken.creation > allowed.creation,
 			missionOver: taken.mission > allowed.mission,
-			possessions: loadout.possessions.slots.map((slot) => t("spycraft.loadout.possessionSlot", {
-				count: slot.count, caliber: caliberNumeral(slot.caliber), used: slot.used
+			// A feat Possession of one kind takes only that kind (Bug Basics, Poison Basics, Superior Documentation, p210–211).
+			possessions: loadout.possessions.slots.map((slot) => t(slot.kind ? "spycraft.loadout.possessionKindSlot" : "spycraft.loadout.possessionSlot", {
+				count: slot.count, caliber: caliberNumeral(slot.caliber), used: slot.used, kind: slot.kind ? t(`spycraft.loadout.possessionKinds.${slot.kind}`) : ""
 			})).join(" · "),
 			possessionsOver: loadout.possessions.unplaced > 0,
 			load: t(`spycraft.loads.${carrying.load}`),
@@ -996,6 +998,18 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 		};
 	}
 
+	/**
+	 * What the skill points line's tooltip adds: points for one skill each (Field of Expertise, Plausible Deniability,
+	 * p76, p86), and I Can Swim's banked points (p202). Empty when there's neither.
+	 * @returns {string}
+	 */
+	#skillPointsHint() {
+		const points = this.actor.system.skillPoints ?? {};
+		const lines = (points.earmarked ?? []).map(({ skill, total, used }) => t("spycraft.agent.skillPointsFor", { skill: t(`spycraft.skills.${skill}`), used, total }));
+		if (points.banked != null) lines.push(t("spycraft.agent.skillPointsBanked", { count: points.banked }));
+		return lines.join(" ");
+	}
+
 	/** The skill rows split into two equal columns, down then across, as the record sheet lays them out (p501). */
 	#skillColumns() {
 		const rows = this.#skillsContext();
@@ -1259,8 +1273,13 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 		});
 		if (!confirmed) return;
 		const bought = distributeRanks({
-			totals: Object.fromEntries(Object.keys(SKILLS).map((key) => [key, system.skills[key].ranks])),
-			levels: system.levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus }))
+			// Ranks Talented's pair gives aren't bought (p203), nor those Skill training lends for the mission (p284).
+			totals: Object.fromEntries(Object.keys(SKILLS).map((key) => {
+				const skill = system.skills[key];
+				return [key, skill.ranks - (skill.paired ?? 0) - (skill.trained ?? 0)];
+			})),
+			levels: system.levels.map((row) => ({ budget: row.skillPoints, classSkills: row.classSkills, maxBonus: row.maxBonus })),
+			cheapRanks: system.skillPoints?.cheapRanks ?? 0
 		});
 		await this.actor.update(Object.fromEntries(Object.entries(bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));
 	}

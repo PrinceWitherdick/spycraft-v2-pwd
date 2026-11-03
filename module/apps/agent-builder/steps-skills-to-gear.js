@@ -1,7 +1,8 @@
 import { AGENT_LOOKS, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../../config.js";
 import { signed, t } from "../../i18n.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
-import { PERSONAL_SOURCES, possessionRoom } from "../../rules/gear.js";
+import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
+import { kindFromName } from "../../rules/gear-kinds.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
@@ -316,11 +317,21 @@ export async function gearContext(app) {
 	const lang = game.i18n.lang;
 	const personal = app.preview.items.filter((item) => PERSONAL_SOURCES.includes(item.system.pick?.source));
 	const slots = loadout.possessions.slots;
-	const room = possessionRoom(slots, personal.filter((item) => item.system.pick.source === "possession").map((item) => item.system.caliber));
+	// A held bug, injector or cover identity may sit in a feat Possession of its kind (p210–211).
+	const held = personal.filter((item) => item.system.pick.source === "possession").map((item) => possessionFit(item.system));
+	// A bug or a cover identity, read from its name, or an injector (the INJ quality) also fits a feat Possession of its
+	// kind left open. The room depends only on the kind, so it's worked out once a kind.
+	const rooms = new Map();
+	const roomOf = (gearKind, injector) => {
+		const key = `${gearKind}|${injector}`;
+		if (!rooms.has(key)) rooms.set(key, possessionRoom(slots, held, gearKind, injector ? ["INJ"] : []));
+		return rooms.get(key);
+	};
 	const { vehicles } = loadout;
 	const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
 	const filter = kit.gearFilter;
 	const catalog = (await kit.gearCatalog()).map((entry) => {
+		const room = roomOf(kindFromName(entry.name) ?? "", Boolean(entry.qualities?.includes("INJ")));
 		const fits = entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom);
 		return { ...entry, fits, hidden: !gearShown({ ...entry, fits }, filter) };
 	});
@@ -342,8 +353,9 @@ export async function gearContext(app) {
 			fact("spycraft.agent.missionCash", `$${wealth.cash.toLocaleString(lang)}`),
 			fact("spycraft.builder.gearPicks", system.gearPicks || "—")
 		],
-		possessionLine: slots.map((slot) => t("spycraft.builder.possessionSlot", { caliber: caliberNumeral(slot.caliber), used: slot.used, count: slot.count }))
-			.join(" · "),
+		possessionLine: slots.map((slot) => t(slot.kind ? "spycraft.builder.possessionKindSlot" : "spycraft.builder.possessionSlot", {
+			caliber: caliberNumeral(slot.caliber), used: slot.used, count: slot.count, kind: slot.kind ? t(`spycraft.loadout.possessionKinds.${slot.kind}`) : ""
+		})).join(" · "),
 		possessionsOver: loadout.possessions.unplaced > 0,
 		vehicleLine: t("spycraft.builder.vehicleLine", { held: vehicles.held, allowed: vehicles.allowed, caliber: caliberNumeral(vehicles.caliber) }),
 		vehiclesOver: vehicles.over > 0,

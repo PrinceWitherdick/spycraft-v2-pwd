@@ -6,7 +6,7 @@ import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ranThisMove } from "../rules/bleeding.js";
 import { ACTIONS, TERMINAL, dispositionSide, strafeHits } from "../rules/combat.js";
-import { actionBarred, expandConditions, freeOfConditions } from "../rules/conditions.js";
+import { actionBarred, freeOfConditions } from "../rules/conditions.js";
 import {
 	DIVERSION,
 	FLUID_EVENTS,
@@ -30,7 +30,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { chooseMany, confirm, rollQuickCheck } from "./check.js";
-import { addStatus, hasCondition, removeStatuses } from "./conditions.js";
+import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
 import { postContest, registerContestKind } from "./contest.js";
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
@@ -75,7 +75,7 @@ const READY_CANCEL_DC = 15;
  * @returns {{halves: number, oneAction: boolean}}
  */
 export function combatantBudget(combatant, operators = chaseOperators(combatant.combat)) {
-	const statuses = expandConditions(combatant.actor?.statuses ?? []);
+	const statuses = heldConditions(combatant.actor);
 	return actionBudget({
 		pressed: combatant.system.pressed,
 		reeling: statuses.has("reeling"),
@@ -956,9 +956,7 @@ export async function rollDying(actor) {
 	const con = system.attributes?.con?.value ?? 10;
 	const name = actor.name;
 	if (roll.total <= con) {
-		await actor.update(system.healthUpdate("wounds", 0));
-		await removeStatuses(actor, ["dying"]);
-		await addStatus(actor, "unconscious");
+		await stabilize(actor, 0);
 		return t("spycraft.combat.stabilized", { name, roll: roll.total, con });
 	}
 	await applyDamage(actor, { amounts: [1], types: ["lethal"], toWounds: true, ignoreDr: true, silent: true, reason: t("spycraft.conditions.dying") });

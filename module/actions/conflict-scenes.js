@@ -1,7 +1,6 @@
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
-import { expandConditions } from "../rules/conditions.js";
 import { EARMARKED_EVENTS, FIGHTS, SNAP_DAMAGE, outOfFight } from "../rules/conflict-scenes.js";
 import { sideOf } from "../rules/conflicts.js";
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
@@ -9,6 +8,7 @@ import { grantAmbush } from "./ambush.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { chooseMany, chooseOption, rollSkillCheck } from "./check.js";
 import { actorRef, registerResult } from "./check-results.js";
+import { heldConditions } from "./conditions.js";
 import { registerSaveConsequence } from "./damage.js";
 import { intelStore } from "./intel.js";
 import { membersOf } from "./membership.js";
@@ -188,7 +188,7 @@ function allOut(uuids, combat) {
 		const actor = fromUuidSync(uuid);
 		const combatants = combat ? combat.combatants.filter((entry) => entry.actor?.uuid === uuid || entry.actorId === actor?.id) : [];
 		const defeated = combatants.length > 0 && combatants.every((entry) => entry.defeated);
-		return outOfFight({ statuses: expandConditions(actor?.statuses ?? []), defeated });
+		return outOfFight({ statuses: heldConditions(actor), defeated });
 	});
 }
 

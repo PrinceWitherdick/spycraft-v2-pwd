@@ -41,7 +41,15 @@ export function statusEffectsOf(actor, id) {
  * @param {string} id
  * @returns {boolean}
  */
-export const hasCondition = (actor, id) => expandConditions(actor?.statuses ?? []).has(id);
+export const hasCondition = (actor, id) => heldConditions(actor).has(id);
+
+/**
+ * Every condition an actor is under, implied ones included. Dying doesn't make one with Must Complete the Mission
+ * unconscious (p69).
+ * @param {Actor|null|undefined} actor
+ * @returns {Set<string>}
+ */
+export const heldConditions = (actor) => expandConditions(actor?.statuses ?? [], { awake: Boolean(actor?.system?.featEffects?.consciousAtZero) });
 
 /**
  * The statuses an actor holds from its own effects, without implied ones.
@@ -71,6 +79,24 @@ function outlasts(held, rounds) {
 	const remaining = Math.max(...held.map(left));
 	if (!Number.isFinite(remaining)) return false;
 	return !(rounds > 0) || rounds * (roundTime || 1) > remaining;
+}
+
+/**
+ * Options for deleting the duplicate effects of a status that stays held: the status hasn't ended, so nothing that
+ * follows its end runs (module/actions/endurance.js).
+ */
+export const REPLACED_OPTIONS = Object.freeze({ [SYSTEM_ID]: { replaced: true } });
+
+/**
+ * When a held status began: the start its effect had before any lengthening (the `began` flag), else its start.
+ * @param {ActiveEffect} effect
+ * @returns {{time: number, combat: string|null, round: number|null}|null}
+ */
+export function heldSince(effect) {
+	const began = effect.flags?.[SYSTEM_ID]?.began;
+	if (began) return began;
+	const start = effect.start;
+	return start ? { time: start.time ?? null, combat: start.combat ?? null, round: start.round ?? null } : null;
 }
 
 /**
@@ -104,7 +130,14 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 	if (held.length) {
 		// Lengthened where it is, so the status never goes and comes back (p342).
 		const [kept, ...rest] = held;
-		return { update: { _id: kept.id, duration: durationOf(rounds), start: ActiveEffect.getEffectStart() }, remove: rest.map((effect) => effect.id) };
+		// What it's about, or what follows it (a rage's exhaustion, M73), comes with the new length, and an aftermath
+		// on a duplicate taken away stays. An update merges the flags object into those already there.
+		const ownFlags = kept.flags?.[SYSTEM_ID] ?? {};
+		const after = flags?.after ?? ownFlags.after ?? rest.map((effect) => effect.flags?.[SYSTEM_ID]?.after).find(Boolean);
+		// The new length counts from now, but the status has been held since it began: what follows it counts that.
+		const began = ownFlags.began ?? heldSince(kept);
+		const about = { [`flags.${SYSTEM_ID}`]: { ...flags, ...(after ? { after } : {}), began } };
+		return { update: { _id: kept.id, duration: durationOf(rounds), start: ActiveEffect.getEffectStart(), ...about }, remove: rest.map((effect) => effect.id) };
 	}
 	const effect = await ActiveEffect.fromStatusEffect(id, { parent: actor });
 	if (rounds > 0) effect.updateSource({ duration: durationOf(rounds) });
@@ -160,7 +193,7 @@ export async function addStatuses(actor, ids, { rounds, flags = null, swap = tru
 	await Promise.all([
 		created.length ? actor.createEmbeddedDocuments("ActiveEffect", created) : null,
 		updated.length ? actor.updateEmbeddedDocuments("ActiveEffect", updated) : null,
-		removed.length ? actor.deleteEmbeddedDocuments("ActiveEffect", removed) : null
+		removed.length ? actor.deleteEmbeddedDocuments("ActiveEffect", removed, REPLACED_OPTIONS) : null
 	]);
 	return unique.filter((_, index) => changes[index]);
 }
@@ -187,26 +220,31 @@ export async function addStatus(actor, id, options) {
  * @param {number} [options.rounds] How long it lasts, in rounds; a longer one held already stands (p342).
  * @param {boolean} [options.sum=false] Add these to the numbers it holds already (a second Atemi on the same scene),
  *   rather than put them in their place.
+ * @param {object|null} [options.flags] Other system flags for a new effect, such as what follows it (M73's `after`).
  * @returns {Promise<boolean>} Whether the actor holds the status now.
  */
-export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false } = {}) {
+export async function addStatusWithAdds(actor, id, adds, { rounds, sum = false, flags = null } = {}) {
 	const held = statusEffectsOf(actor, id).find((effect) => effect.active);
 	const before = held?.flags?.[SYSTEM_ID]?.adds ?? null;
 	const next = sum ? sumAdds(before, adds) : adds;
 	if (!held) {
-		await addStatuses(actor, [id], { rounds, swap: false, flags: next ? { adds: next } : null });
+		await addStatuses(actor, [id], { rounds, swap: false, flags: next || flags ? { ...flags, ...(next ? { adds: next } : {}) } : null });
 		return statusEffectsOf(actor, id).some((entry) => entry.active);
 	}
 	// A status held already keeps its effect, lengthened if this lasts longer, and its numbers change in place, in one
 	// update. They keep the same fields or gain some, so Foundry's merge of the flag leaves them right.
-	const change = await statusEffectChange(actor, id, rounds);
+	const change = await statusEffectChange(actor, id, rounds, flags);
 	const addsChanged = !foundry.utils.objectsEqual({ adds: before }, { adds: next });
-	if (change?.update || addsChanged) {
+	// The flags given (what follows it, such as Mental Leap's exhaustion) go on the held effect even when the length
+	// doesn't change.
+	const flagged = !change?.update && flags ? Object.fromEntries(Object.entries(flags).map(([key, value]) => [`flags.${SYSTEM_ID}.${key}`, value])) : {};
+	if (change?.update || addsChanged || Object.keys(flagged).length) {
 		await actor.updateEmbeddedDocuments("ActiveEffect", [{
-			_id: held.id, ...change?.update, ...(addsChanged ? { [`flags.${SYSTEM_ID}.adds`]: next ?? new foundry.data.operators.ForcedDeletion() } : {})
+			_id: held.id, ...change?.update, ...flagged,
+			...(addsChanged ? { [`flags.${SYSTEM_ID}.adds`]: next ?? new foundry.data.operators.ForcedDeletion() } : {})
 		}]);
 	}
-	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove);
+	if (change?.remove?.length) await actor.deleteEmbeddedDocuments("ActiveEffect", change.remove, REPLACED_OPTIONS);
 	return true;
 }
 
@@ -231,11 +269,12 @@ export const conditionAddsOf = (actor) => (actor.effects?.filter((effect) => eff
  * @param {Actor} actor
  * @param {string} id
  * @param {string|number|null} [rounds]
+ * @param {object|null} [flags] System flags for its effect, such as what follows it (M73's `after`).
  * @returns {Promise<boolean>} Whether it was added.
  */
-export async function addStatusFor(actor, id, rounds) {
+export async function addStatusFor(actor, id, rounds, flags = null) {
 	const count = rounds ? (await new Roll(String(rounds)).evaluate()).total : 0;
-	return addStatus(actor, id, count ? { rounds: count } : {});
+	return addStatus(actor, id, { ...(count ? { rounds: count } : {}), flags });
 }
 
 /**
@@ -246,6 +285,22 @@ export async function addStatusFor(actor, id, rounds) {
 export async function removeStatuses(actor, ids) {
 	const doomed = ids.flatMap((id) => statusEffectsOf(actor, id)).map((effect) => effect.id);
 	if (doomed.length) await actor.deleteEmbeddedDocuments("ActiveEffect", doomed);
+}
+
+/**
+ * Stabilize a dying character at some wounds (p343): no longer dying, and unconscious unless the stabilizing keeps
+ * them awake or Must Complete the Mission does (p69). Every way of stabilizing goes through here.
+ * @param {Actor} actor
+ * @param {number} wounds
+ * @param {{conscious?: boolean}} [options] Whether the stabilizing itself leaves them awake.
+ * @returns {Promise<boolean>} Whether they're awake.
+ */
+export async function stabilize(actor, wounds, { conscious = false } = {}) {
+	await actor.update(actor.system.healthUpdate("wounds", wounds));
+	const awake = conscious || Boolean(actor.system.featEffects?.consciousAtZero);
+	await removeStatuses(actor, ["dying", ...(awake ? ["unconscious"] : [])]);
+	if (!awake) await addStatus(actor, "unconscious");
+	return awake;
 }
 
 /**

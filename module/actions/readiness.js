@@ -1,11 +1,11 @@
 import { postNote } from "../chat/cards.js";
-import { t, warn } from "../i18n.js";
-import { IMPROVISED_SEARCH, improvisedChoices } from "../rules/combat.js";
+import { signed, t, warn } from "../i18n.js";
+import { IMPROVISED_SEARCH, IMPROVISED_WEAPONS, improvisedChoices } from "../rules/combat.js";
 import { isAugmentedItem } from "../rules/npc-qualities.js";
 import { canDraw, handlingTime, heldInHand, readyWeapon } from "../rules/readiness.js";
 import { needsMount, readyCost, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
-import { alwaysReadyFor, weaponDescriptor } from "../rules/feat-rules.js";
+import { alwaysReadyFor, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
@@ -215,25 +215,47 @@ export async function cycleReady(actor, weapon) {
 /**
  * Find an improvised weapon (Table 5.12, p349): anywhere not barren, 1 action die and a Gear check turn up
  * something within 4 squares, with the statistics of a weapon from the result's line or a lower one, the
- * player's choice. It lies where it was found until picked up, and an error with it destroys it.
+ * player's choice. It lies where it was found until picked up, and an error with it destroys it. The
+ * "improvised" rules add to the check (Improvised Weapon Basics' +3, p181), and let the player pick any type, found
+ * in an adjacent square, and search once a combat without the die (Improvised Weapon Mastery, p181).
  * @param {Actor} actor
  * @returns {Promise<Item|null>}
  */
 export async function findImprovised(actor) {
 	if (!actor?.isOwner) return null;
 	const { spendRollerDice } = await import("./action-dice.js");
+	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const rules = actorRules(actor);
+	const usesLeft = usesLeftFor(actor);
+	const own = ruleEffects(rules, "improvised", {}, { usesLeft });
+	// A free search, once a combat, with uses left is always the better buy, so it's taken without asking.
+	const offer = combatantOf(actor)?.combat?.started ? own.offered.find((entry) => entry.rule.key === "improvisedFree") ?? null : null;
+	const free = offer?.rule ?? null;
+	const { effects, applied } = ruleEffects(rules, "improvised", {}, { usesLeft, ticked: new Set(offer ? [offer.ref] : []) });
+	const adjacent = Boolean(effects.improvisedAnyType);
 	const ok = await foundry.applications.api.DialogV2.confirm({
 		window: { title: t("spycraft.improvised.title"), icon: "fa-solid fa-chair" },
-		content: `<p>${t("spycraft.improvised.confirm", { dice: IMPROVISED_SEARCH.dice, squares: IMPROVISED_SEARCH.squares })}</p>`,
+		content: `<p>${free
+			? t("spycraft.improvised.confirmFree", { name: free.name, squares: IMPROVISED_SEARCH.squares })
+			: t("spycraft.improvised.confirm", { dice: IMPROVISED_SEARCH.dice, squares: IMPROVISED_SEARCH.squares })}</p>`,
 		rejectClose: false
 	});
 	if (!ok) return null;
-	if ((await spendRollerDice(actor, IMPROVISED_SEARCH.dice)) === false) return null;
-	const roll = await new Roll(`1d20 + ${actor.system.gearCheck ?? 0}`).evaluate();
-	const choices = improvisedChoices(roll.total);
+	if (!free && (await spendRollerDice(actor, IMPROVISED_SEARCH.dice)) === false) return null;
+	await spendRuleUses(actor, applied);
+	const bonus = Math.trunc(Number(effects.improvisedBonus) || 0);
+	const roll = await new Roll(`1d20 + ${actor.system.gearCheck ?? 0}${bonus ? ` + ${bonus}` : ""}`).evaluate();
+	// Improvised Weapon Mastery picks the type found, whatever the line, once the check succeeds (p181).
+	const byLine = improvisedChoices(roll.total);
+	const choices = adjacent && byLine.length ? [...IMPROVISED_WEAPONS].reverse().flatMap((line) => line.weapons) : byLine;
+	const named = (key) => appliedNames(applied, key);
 	await postResult(actor, t("spycraft.improvised.title"), [
 		t("spycraft.improvised.result", { name: actor.name, total: roll.total }),
-		choices.length ? t("spycraft.improvised.within", { squares: IMPROVISED_SEARCH.squares }) : t("spycraft.improvised.nothing")
+		...(bonus ? [t("spycraft.improvised.bonus", { names: named("improvisedBonus"), bonus: signed(bonus) })] : []),
+		...(free ? [t("spycraft.improvised.free", { names: free.name })] : []),
+		!choices.length ? t("spycraft.improvised.nothing")
+			: adjacent ? t("spycraft.improvised.adjacent", { names: named("improvisedAnyType") })
+				: t("spycraft.improvised.within", { squares: IMPROVISED_SEARCH.squares })
 	], [roll]);
 	if (!choices.length) return null;
 	const picked = await chooseOption({

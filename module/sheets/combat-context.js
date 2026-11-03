@@ -3,14 +3,14 @@ import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
 import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/readiness.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
 import { cureInjury } from "../actions/medicine.js";
-import { addStatus, ownStatuses, removeStatuses } from "../actions/conditions.js";
+import { addStatus, heldConditions, ownStatuses, removeStatuses } from "../actions/conditions.js";
 import { drainLevel, recoverLevel } from "../actions/drain.js";
 import { rest } from "../actions/rest.js";
 import { promptSave } from "../actions/save.js";
 import { SAVES } from "../config.js";
 import { signed, t, warn } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
-import { CONDITIONS, SHAKEN, expandConditions } from "../rules/conditions.js";
+import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
 import { sheetDialogClasses } from "./actor-sheets.js";
 import { qualityTags } from "./quality-tags.js";
@@ -113,7 +113,7 @@ export function statusContext(actor) {
 	const system = actor.system;
 	const own = ownStatuses(actor);
 	// actor.statuses holds only the effects' own statuses; what they imply (flat-footed → vulnerable) comes from the rules.
-	const held = expandConditions(actor.statuses);
+	const held = heldConditions(actor);
 	const conditions = Object.entries(CONDITIONS).map(([id, { img }]) => ({
 		id,
 		img,

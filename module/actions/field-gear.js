@@ -20,7 +20,7 @@ import { pickPoint } from "./area.js";
 import { useCharge } from "./battery.js";
 import { registerCheckSituation } from "./check.js";
 import { healTracks, postResult } from "./check-results.js";
-import { addStatus, removeStatuses } from "./conditions.js";
+import { removeStatuses, stabilize } from "./conditions.js";
 import { epochs } from "./feat-rules.js";
 import { startLight } from "./hazards.js";
 import { combatantOf } from "./initiative.js";
@@ -86,9 +86,7 @@ async function useOne(item) {
 async function treat(patient, kind) {
 	if (kind === "atropine") {
 		// Stabilized as by a successful Stabilize check: unconscious at 0 wounds (p144).
-		await patient.update(patient.system.healthUpdate("wounds", 0));
-		await removeStatuses(patient, ["dying"]);
-		await addStatus(patient, "unconscious");
+		await stabilize(patient, 0);
 		return [t("spycraft.fieldGear.stabilized", { name: patient.name })];
 	}
 	if (kind === "bloodExpander") {

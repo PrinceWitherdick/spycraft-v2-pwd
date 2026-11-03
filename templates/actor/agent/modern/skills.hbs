@@ -3,7 +3,7 @@
 	<section class="spycraft-panel">
 		<h2 class="spycraft-heading">
 			{{localize "spycraft.agent.skillsTitle"}}
-			<span class="spycraft-muted {{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}">{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
+			<span class="spycraft-muted {{#if (lt system.skillPoints.remaining 0)}}spycraft-hint--bad{{/if}}"{{#if skillPointsHint}} data-tooltip="{{skillPointsHint}}"{{/if}}>{{localize "spycraft.agent.skillPoints" spent=system.skillPoints.spent budget=system.skillPoints.budget}}</span>
 			<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.maxRanksHint'}}">{{localize "spycraft.agent.maxRanksShort"}} {{system.maxRanks}}</span>
 		</h2>
 		{{!-- Each Career Level's points buy ranks at its own class's prices (p66). Shown in edit mode. --}}

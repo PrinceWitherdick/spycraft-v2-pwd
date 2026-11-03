@@ -17,9 +17,9 @@ import {
 	rageTargets,
 	sightCount
 } from "../rules/condition-play.js";
-import { conditionModifiers, expandConditions } from "../rules/conditions.js";
+import { conditionModifiers } from "../rules/conditions.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { BURIED_FLAG, addStatus, hasCondition, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
+import { BURIED_FLAG, addStatus, hasCondition, heldConditions, hiddenFrom, hideFrom, ownStatuses, removeStatuses, statusFocus } from "./conditions.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { inSight, readsMap } from "./map-reading.js";
 import { drawnWeapons, dropWeapon, fittedWeapon } from "./readiness.js";
@@ -49,7 +49,7 @@ import { actingActor, actorToken, distanceBetween, onClockTick, shownName } from
  * @returns {boolean}
  */
 const ragesPast = (actor) => {
-	const held = expandConditions(actor.statuses);
+	const held = heldConditions(actor);
 	return RAGE_IGNORES.some((id) => held.has(id));
 };
 

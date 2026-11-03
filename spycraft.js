@@ -120,6 +120,8 @@ import { registerFeatRules, syncRules } from "./module/actions/feat-rules.js";
 import { registerCheckFeats } from "./module/actions/check-feats.js";
 import { registerOriginRules } from "./module/actions/origin-rules.js";
 import { registerLentFeats } from "./module/actions/lent-feats.js";
+import { registerSkillBank } from "./module/actions/skill-bank.js";
+import { registerEndurance } from "./module/actions/endurance.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
@@ -284,6 +286,8 @@ Hooks.once("init", () => {
 	registerOriginRules();
 	// Feats lent to the team, and the contacts feats bring (M44).
 	registerLentFeats();
+	registerSkillBank();
+	registerEndurance();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();

@@ -1,5 +1,6 @@
 import {
 	ARMOR_SLOTS,
+	ATTRIBUTES,
 	CALIBERS,
 	CATEGORY_LETTERS,
 	CLASS_TIERS,
@@ -18,10 +19,12 @@ import { activeCampaign } from "../actions/campaign.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, cellCount, maxClassLevel } from "../rules/classes.js";
+import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
-import { isOpenGrant } from "../rules/grants.js";
+import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
+import { crossClassSlots } from "../rules/cross-class.js";
+import { optionPickKey } from "../rules/feat-rules.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -436,8 +439,36 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			],
 			choiceOptions: system.options.map((option) => ({ value: option.key, label: option.label || option.key })),
 			pickOptions: this.#pickOptions(system.pickKind),
-			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : ""
+			pickLabel: system.pickKind ? t(`spycraft.featRules.pick.${system.pickKind}`) : "",
+			tiePicks: this.#tiePicks()
 		};
+	}
+
+	/**
+	 * On an agent, the attributes each of the feat's "lowest" and "highest" grants may land on (grants.js extremeChoices),
+	 * from the scores before Talents and feats; none elsewhere.
+	 * @returns {Map<number, string[]>}
+	 */
+	#attributeTies() {
+		const actor = this.item.parent;
+		if (actor?.type !== "agent") return new Map();
+		const scores = Object.fromEntries(ATTRIBUTES.map((key) => [key, actor.system.attributes[key]?.base ?? 10]));
+		return extremeChoices(this.item.system.grants, scores);
+	}
+
+	/**
+	 * On an agent, which of the attributes tied for the lowest (or highest) score each of the feat's grants raises
+	 * (Candidate, p210): a select for each grant with a tie to break.
+	 * @returns {{index: number, label: string, options: {value: string, label: string}[], selected: string}[]}
+	 */
+	#tiePicks() {
+		const grants = this.item.system.grants;
+		return [...this.#attributeTies()].filter(([, ties]) => ties.length > 1).map(([index, ties]) => ({
+			index,
+			label: t(`spycraft.grants.tiePick.${grants[index].key}`),
+			options: ties.map((key) => ({ value: key, label: t(`spycraft.attributes.${key}`) })),
+			selected: tieTarget(ties, grants[index].choice)
+		}));
 	}
 
 	/**
@@ -467,14 +498,33 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			const levels = levelsOf.get(key) ?? [];
 			const options = (ability.options ?? []).map((option) => ({ value: option.key, label: option.label || option.key }));
 			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
-			// One pick each time it was gained, or as many as its latest table entry says (Versatility's skills, p41).
-			const latest = latestText.get(key) ?? "";
-			// "once": one pick for good however often it's gained (Field of Expertise's key skill, p86).
 			const gainedTimes = levels.filter((level) => level <= classLevel).length;
-			const slots = !options.length ? 0 : ability.slots === "cell" ? cellCount(latest) : ability.slots === "once" ? Math.min(1, gainedTimes) : gainedTimes;
+			const slots = optionSlots(ability, gainedTimes, latestText.get(key));
+			// A cross-class pick with options of its own asks for them too (By Any Means' skill, Ph.D.'s, p42).
+			const times = countPicks(chosen);
+			const crossPicks = (ability.crossClass ?? []).flatMap((entry, crossIndex) => {
+				const count = crossClassSlots(entry, times[entry.key] ?? 0);
+				if (!count) return [];
+				const own = system.picks.filter((pick) => pick.ability === entry.key).map((pick) => pick.option);
+				const entryOptions = entry.options.map((option) => ({ value: option.key, label: option.label || option.key }));
+				return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: entryOptions, selected: own[slot] ?? "" })) }];
+			});
+			// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
+			const pickChoices = (kind) => (kind === "classSkill" ? [...(system.classSkills ?? [])] : Object.keys(SKILLS))
+				.map((skill) => ({ value: skill, label: t(`spycraft.skills.${skill}`) }));
+			const optionPicks = (ability.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key)).map((option) => {
+				const own = system.picks.filter((pick) => pick.ability === optionPickKey(key, option.key)).map((pick) => pick.option);
+				const choices = pickChoices(option.picks.kind);
+				return {
+					label: option.label || option.key, optionKey: option.key,
+					picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" }))
+				};
+			});
 			return {
 				...ability,
 				index,
+				crossPicks,
+				optionPicks,
 				ruleLines: [
 					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
 					...(ability.rules ?? []).map(describeRule)
@@ -502,8 +552,23 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				const ability = abilityKey(stored[Number(index)]?.name ?? "");
 				return Object.values(slots).filter(Boolean).map((option) => ({ ability, option }));
 			});
+			// A cross-class pick's own options, under its key (p42).
+			const entries = stored.flatMap((ability) => ability.crossClass ?? []);
+			for (const [crossIndex, slots] of Object.entries(data.crossPicks ?? {})) {
+				const entry = entries[Number(crossIndex)];
+				if (entry) data.system.picks.push(...Object.values(slots).filter(Boolean).map((option) => ({ ability: entry.key, option })));
+			}
+			// An option's own picks, under the ability's and option's keys (Hard-Wired's skills, p39).
+			for (const [index, byOption] of Object.entries(data.optionPicks ?? {})) {
+				const ability = abilityKey(stored[Number(index)]?.name ?? "");
+				for (const [option, slots] of Object.entries(byOption ?? {})) {
+					data.system.picks.push(...[...new Set(Object.values(slots).filter(Boolean))].map((skill) => ({ ability: optionPickKey(ability, option), option: skill })));
+				}
+			}
 			delete data.abilityPicks;
 		}
+		delete data.crossPicks;
+		delete data.optionPicks;
 	}
 
 	/** The class's details and its table, padded out to the tier's number of levels. */
@@ -541,6 +606,23 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
 		if (this.item.type === "class") this.#classFormData(data);
+		// A feat's tie picks become its grants' choices, the rest of each grant kept (Candidate, p210). The grant
+		// editor's fields in the same submit are kept too; where it changed a grant's type or choice, that wins.
+		if (this.item.type === "feat" && data.tiePicks) {
+			const stored = this.item.system._source.grants;
+			const grants = foundry.utils.deepClone(stored);
+			for (const [index, edited] of Object.entries(data.system?.grants ?? {})) {
+				if (grants[Number(index)] && edited) Object.assign(grants[Number(index)], edited);
+			}
+			for (const [index, choice] of Object.entries(data.tiePicks)) {
+				const grant = grants[Number(index)];
+				const was = stored[Number(index)];
+				if (grant && grant.type === was?.type && grant.choice === was?.choice) grant.choice = choice;
+			}
+			data.system ??= {};
+			data.system.grants = grants;
+			delete data.tiePicks;
+		}
 		const rows = data.system?.table;
 		if (this.item.type !== "class" || !rows) return data;
 		const table = foundry.utils.deepClone(this.item.system._source.table);
@@ -553,8 +635,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	#grantsContext() {
 		const typeOptions = Object.keys(GRANT_TYPES).map((type) => ({ value: type, label: t(`spycraft.grants.types.${type}`) }));
 		const careerLevel = this.item.parent?.system.careerLevel ?? 1;
+		// On an agent, a "lowest" or "highest" attribute may only pick among those tied for it (Candidate, p210).
+		const ties = this.#attributeTies();
 		return this.item.system.grants.map((grant, index) => {
 			const config = GRANT_TYPES[grant.type] ?? {};
+			const tied = ties.get(index);
 			return {
 				...grant,
 				index,
@@ -564,7 +649,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				textLabel: config.limit ? "spycraft.grants.limit" : config.text ? "spycraft.grants.text" : "",
 				keyOptions: grantKeyOptions(grant.type),
 				open: isOpenGrant(grant),
-				choiceOptions: grantChoiceOptions(grant.type),
+				choiceOptions: tied ? grantChoiceOptions(grant.type).filter(({ value }) => tied.includes(value)) : grantChoiceOptions(grant.type),
 				summary: describeGrant(grant, careerLevel)
 			};
 		});

@@ -29,6 +29,22 @@
 			<select name="abilityPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
 		</label>
 		{{/each}}
+		{{!-- A cross-class pick's own options (module/rules/cross-class.js, p42). --}}
+		{{#each crossPicks}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{../label}}
+			<select name="crossPicks.{{../crossIndex}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{/each}}
+		{{!-- A chosen option's own picks (Hard-Wired's skills, p39). --}}
+		{{#each optionPicks}}
+		{{#each picks}}
+		<label class="spycraft-ability__pick">{{../label}}
+			<select name="optionPicks.{{../../index}}.{{../optionKey}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
+		{{/each}}
 	</details>
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.class.noAbilities"}}</p>

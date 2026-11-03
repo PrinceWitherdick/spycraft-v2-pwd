@@ -4,6 +4,7 @@ import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { breakingPoint, damageSaveDc } from "../rules/damage.js";
 import { ARMOR_SAVES } from "../rules/gear.js";
+import { unbreakableItem } from "../rules/gear-feats.js";
 import {
 	SPOT_CHECKS,
 	SPOT_REACH,
@@ -208,8 +209,12 @@ async function applyRepair(_message, state, tier) {
 		if (save.failed) await item.update(failedSaveUpdate(item));
 		lines.push(t(save.failed ? "spycraft.repair.errorFailed" : "spycraft.repair.errorSaved", { item: item.name, dc: outcome.saveDc, result: save.total }));
 	} else if (outcome.barred) {
-		await item.update({ "system.repairBarred": true, ...(outcome.destroyed ? destroyedUpdate(item) : {}) });
-		lines.push(t(outcome.destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));
+		// A critical failure can't destroy a Signature Gear item (p199).
+		const spared = outcome.destroyed && unbreakableItem(item.name, item.parent?.system?.featEffects);
+		const destroyed = outcome.destroyed && !spared;
+		await item.update({ "system.repairBarred": true, ...(destroyed ? destroyedUpdate(item) : {}) });
+		lines.push(t(destroyed ? "spycraft.repair.destroyed" : "spycraft.repair.barred", { item: item.name }));
+		if (spared) lines.push(t("spycraft.repair.spared", { item: item.name }));
 	} else {
 		lines.push(t("spycraft.repair.notFixed", { item: item.name }));
 	}

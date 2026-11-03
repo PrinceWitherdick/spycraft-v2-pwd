@@ -24,6 +24,7 @@ import {
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
+import { steadyAttributeMod } from "./check.js";
 import { actionBlock } from "./combat-actions.js";
 import { actorSize } from "./grapple.js";
 import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
@@ -132,7 +133,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const guided = isTerminalGuided(qualityList) ? { aimed: situation.aimed, range: sightedRange(actor, range.penalty), rounds: delay } : null;
 	const assembled = assembleAttack({
 		base: standing.combat.baseAttack,
-		attributeMod: actor.system.attributes[sighted.attribute]?.mod ?? 0,
+		attributeMod: steadyAttributeMod(actor, sighted.attribute, attackRules?.effects?.steadyAttack),
 		basics: sighted,
 		kind,
 		qualities: qualityList,

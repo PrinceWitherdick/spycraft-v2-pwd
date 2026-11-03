@@ -14,7 +14,7 @@ import { WEAPON_CATEGORIES } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { natureModifier } from "../campaign-play.js";
 import { underwaterOf } from "../check.js";
-import { UNDERWATER } from "../../rules/conditions.js";
+import { UNDERWATER, steadyModifiers } from "../../rules/conditions.js";
 import { effectsToward, hasCondition } from "../conditions.js";
 import { attackQualityEffects } from "../npc-situation.js";
 import { combatOf } from "./weapons.js";
@@ -99,7 +99,8 @@ export function attackOptions(actor, {
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
-	const strength = actor.system.attributes.str.value;
+	// Tunnel Vision's attacks ignore fatigue's and attribute damage's toll on Strength too, for recoil (p82).
+	const strength = (effects.steadyAttack ? actor.system.attributes.str.steady : null) ?? actor.system.attributes.str.value;
 	const strafe = action === "strafe";
 	return {
 		npc: actor.type !== "agent",
@@ -119,7 +120,9 @@ export function attackOptions(actor, {
 		target: targetAttackBonus(target ? effectsToward(target, actor)?.attackers : null, { adjacent, ranged }),
 		// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
 		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
-		conditions: attackConditionPenalty(actor.system.conditionEffects ?? {}, { ranged, attribute, kind, underwater: standing.underwater }),
+		// Tunnel Vision leaves stress's shaken numerals out (p82).
+		conditions: attackConditionPenalty((effects.steadyAttack ? steadyModifiers(actor.system.conditionEffects) : actor.system.conditionEffects) ?? {},
+			{ ranged, attribute, kind, underwater: standing.underwater }),
 		size: standing.combat.sizeModifier,
 		// Subtle costs every attack 1 (p410). Black and white adds 2 against the other nature (p408).
 		campaign: standing.campaignAttack + (strafe ? 0 : natureModifier(actor, target)),

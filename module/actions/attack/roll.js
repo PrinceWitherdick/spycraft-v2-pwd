@@ -48,7 +48,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, modifierFields, num } from "../check.js";
+import { coverOptions, formDialog, modifierFields, num, steadyAttributeMod } from "../check.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
@@ -710,7 +710,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (charge && !charge.kit) attackRules.modifiers.push({ label: "feat", name: t("spycraft.explosives.noKit"), type: "gear", value: SETTING.noKit });
 	const assembled = assembleAttack({
 		base: standing.combat.baseAttack,
-		attributeMod: actor.system.attributes[basics.attribute]?.mod ?? 0,
+		attributeMod: steadyAttributeMod(actor, basics.attribute, attackRules?.effects?.steadyAttack),
 		basics,
 		kind,
 		qualities: qualityList,
