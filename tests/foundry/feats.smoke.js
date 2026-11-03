@@ -154,7 +154,7 @@ describe("feat stances, tricks, hits, reactions and actions", () => {
 	it("takes an action for its use and sets its status and mark (Berserker Basics, p185)", async () => {
 		const agent = await makeAgent();
 		await giveFeats(agent, ["Berserker Basics"]);
-		const action = await waitFor(() => agent.system.rules.find((rule) => rule.kind === "action"), { message: "the action" });
+		const action = await waitFor(() => agent.system.rules.find((rule) => rule.kind === "action" && rule.key === "rage"), { message: "the action" });
 		const str = agent.system.attributes.str.value;
 		expect(await useFeatAction(agent, action.ref)).toBe(true);
 		await waitFor(() => agent.statuses.has("enraged") && agent.system.attributes.str.value === str + 3, { message: "the rage" });
@@ -168,7 +168,7 @@ describe("combat feats as data", () => {
 		const agent = await makeAgent();
 		await giveFeats(agent, ["Berserker Basics", "Berserker Mastery"]);
 		const action = await waitFor(() => {
-			const actions = agent.system.rules.filter((rule) => rule.kind === "action");
+			const actions = agent.system.rules.filter((rule) => rule.kind === "action" && rule.key === "rage");
 			return actions.length === 1 && actions[0].time === "free" ? actions[0] : null;
 		}, { message: "Mastery's rage alone" });
 		const str = agent.system.attributes.str.value;

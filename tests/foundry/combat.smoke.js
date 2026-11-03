@@ -558,6 +558,8 @@ describe("combat", () => {
 		await clickCard(damageCard, "[data-damage-action=apply]");
 		await waitFor(() => npc.system.wounds.value < wounds, { message: "the critical to cost wounds" });
 		expect(npc.system.vitality.value, "vitality untouched").toBe(vitality);
+		// The card records the hit last; the test ends only once it has, or the card is gone before it saves.
+		await waitFor(() => flagOf(game.messages.get(damageCard.id), "damage")?.applied?.some((entry) => entry.uuid === npc.uuid), { message: "the card to record the hit" });
 	});
 
 	it("Autofire and Burst use the shots they say", async () => {

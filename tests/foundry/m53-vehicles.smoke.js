@@ -143,8 +143,11 @@ describe("collisions (p336–337, p367)", () => {
 			await clickCard(ours, `[data-crash-action=save][data-uuid="${rider.uuid}"]`);
 			return newMessage(count, (message) => cardState(message)?.crash?.message === ours.id, "the rider's Reflex save");
 		});
+		const reported = game.messages.size;
 		await clickCard(save, "[data-check-action=resolve]");
 		await waitFor(() => rider.system.vitality.value < before, { message: "the rider hurt" });
+		// The resolve's report comes last; the test ends only once it's posted, or the save card is gone before it saves.
+		await newMessage(reported, (message) => message.id !== save.id && message.content.includes(rider.name), "the rider's report");
 	}, SLOW);
 });
 
