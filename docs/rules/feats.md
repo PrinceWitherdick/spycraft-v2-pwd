@@ -221,6 +221,40 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Dash's "running jumps go 25% farther (rounded up)" counts after Wuxia's percent and before the height limit (M70).
 - Equilibrium Supremacy's "move through squares adjacent to or occupied by opponents" lets a player's move pass any
   opponent, the M69 lead-in moves too (M70).
+- "Request" (M71) is gaining gear as mission gear, the team pick, a Request check or a Reputation pick, as p225's
+  example says Kevin "requests" his M16. Possessions, mission bundles and an origin's gear aren't requested, and nor
+  is what comes with a requested item: only the item itself gains.
+- "The number of shots you gain is doubled" (Guided Weapon Basics, Rock and Roll!, Style Over Caliber; M71) doubles
+  the reloads the ammo code supplies, which p225 counts as the magazines: a 15M4 pistol comes with 8. Ammunition
+  bought as more stockpiles doubles its reloads too, once it's loaded into the weapon its kind is read from. Two such
+  feats on one weapon double it once. "A pistol" is a Handgun-proficiency weapon, as Style Over Caliber's other
+  rules read it, and "may be used in Autofire mode" is a weapon with the Full Auto fire mode, after its upgrades.
+- Grenade Basics' extra grenade (M71) is for hand grenades (the HG hurled weapons). Molotovs and pipe bombs aren't
+  grenades, and a grenade launcher's grenades are its ammunition stockpiles.
+- Bug Basics' "range increment of each bug you plant" (M71) is every bug the character holds, whatever its source.
+- Superior Documentation's +1 Power Rating (M71) is kept beside the printed one, so the cover's own notes still print
+  the old Lifestyle and DC; the Power Rating the system reads is the higher.
+- Well-Rounded's ranks 1–3 and Talented's paired ranks (M72) count for every rank held, since the system doesn't
+  record the level a feat was taken at. Talented's pair gives ranks for those bought, not for those it gave.
+- I Can Swim (M72) banks only the latest level's points: an earlier level's had to be spent before the next level, so
+  points left there are a warning, not a bank. Training's bonus points, which no level owns, may be banked too.
+- Plausible Deniability's "1 additional skill point per level" (M72) is a point per Illuminatus level, as Field of
+  Expertise's is per Virtuoso level. Both pay a point of the skill's cost, so a cross-class rank takes 2.
+- Candidate's "you choose which of them rise" (M72) is a choice among the attributes tied for the lowest; a choice
+  that isn't tied falls back to the first in sheet order. An origin's "lowest" and "highest" choice reads the same.
+- Personal Stash's "while in your home" (M71) is a box on the Gear check; its once-a-session free check is a second
+  box, so a Common Item is still spent when only the bonus applies.
+- Improvised Weapon Mastery's "choose the improvised weapon type found" (M71) offers every type on Table 5.12,
+  whatever the result, since a search always finds something outside a barren place. Its free search is taken by
+  itself in a started combat, the only place "once per combat" counts.
+- Signature Gear's "a critical failure can't destroy the item" (M71) reaches the Repair check, the only critical
+  failure the system lets destroy an item. The item is the one whose name holds the feat's pick.
+- A berserker rage's "exhausted for a number of minutes equal to the number of rounds you were enraged" (M73) is
+  gained as the condition is: a rage that ends while fatigued leaves the character exhausted, and one that ends while
+  exhausted knocks them out (p343). Berserker Supremacy's fatigue lasts the same minutes. The rounds are counted
+  however the rage ends, by the scene's end too.
+- Guts' "ignore all fatigued condition penalties" (M73) is the −2 Str and Dex and the −3 fluid Initiative. Not being
+  able to Run is a limit, not a penalty, so it stays.
 
 ## Class ability readings
 
@@ -260,3 +294,13 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   to the full Speed. The Tracking table gains a pace group for it, which Table 2.48 leaves to the text.
 - Overland Shortcut's "your team" travels a grade easier on the Guide's own Forced March card; the GC applies it to
   the rest (M70).
+- Procure's "Reserve gear picks arrive in half the standard delivery time (rounded up)" (M71) halves the time a Site
+  already halved, rounding up each time. A Request for money isn't a pick, so it isn't halved.
+- Mental Leap's exhaustion (M73) counts the rounds the boost lasted, so ending it in round 3 exhausts for 6 rounds.
+  Its "free action during your Initiative Count" holds only in a fight.
+- Hard-Wired's "ability damage, stress, or the fatigued condition" and Tunnel Vision's "attribute and stress damage"
+  (M73) read attribute damage as temporary and permanent damage alike, and stress as the shaken numerals stress
+  brings (p333). Both still count exhaustion, injuries and other conditions. Tunnel Vision's fatigue is off
+  Strength for recoil too.
+- Must Complete the Mission's "do not fall unconscious when reduced to 0 or fewer wound points" (M73) holds while
+  dying and after being stabilized.

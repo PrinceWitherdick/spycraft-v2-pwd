@@ -1808,5 +1808,105 @@ and the class abilities that hang on terrain. Feats went from 113 notes to 102, 
   - Ghost Basics' move as part of a Hide check;
   - Silent Rush where the map names no terrain, and Overland Shortcut for the rest of the team.
 
+### M71: Requested gear and Possessions (built; smoke-tested in Foundry)
+Picked after M70 from the notes still left: what the feats add to gear the character requests, the Possessions of one
+kind they give, and the feats that find gear in the field. Feats went from 102 notes to 92, and class abilities from
+103 to 102. Pure rules are in `module/rules/requested-gear.js`, and the Foundry side is `module/actions/gear-arrivals.js`.
+- Requested gear is mission gear, the team pick, a Request and a Reputation pick (p221–224: Kevin "requests" his M16).
+  What the feats add comes once, as the item arrives, or when its pick source is set to one of those later. A card
+  says what it gained:
+  - Guided Weapon Basics, Rock and Roll! and Style Over Caliber double the shots of a guided weapon, a weapon that
+    fires on full auto and a pistol, or ammunition for one (p183–185): the reloads its stockpile comes with, so a 15M4
+    pistol comes with 8 magazines. Ammunition counts once it's loaded into its weapon. Two of them double it once.
+  - Grenade Basics brings 1 more hand grenade (p183), and Bug Basics twice the bugs (p210).
+  - Poison Basics gives a requested poison 1 more dose, and Superior Documentation a requested cover identity 1 more
+    Power Rating, 10 at most (p211).
+- Possessions of one kind (p210–211): Bug Basics gives a bug, Poison Basics an item with the injector quality, and
+  Superior Documentation a cover identity, each of Caliber ⅓ the career level at most (rounded up). The Gear tab lists
+  them as Possessions that take only that kind; an item of the kind goes in one first. Bugs are a gear kind now.
+- Bug Basics doubles the range increment of every bug the character holds, whatever its source (p210).
+- Procure's Reserve picks arrive in half the delivery time, after a Site's halving, rounded up (p40).
+- Finding gear (p181, p199):
+  - Personal Stash's two boxes on a Gear check, "at home": the Gear feats held as a bonus, and once a session no
+    Reserve Common Item spent. Gear checks read their own `gearCheck` effects beside the `fieldGear` ones Request
+    checks share.
+  - Improvised Weapon Basics adds 3 to the search for an improvised weapon. Improvised Weapon Mastery picks any type
+    on Table 5.12, found in an adjacent square, and once a combat searches without spending the action die.
+- Signature Gear: a Repair check's critical failure can't destroy the item its pick names (p199).
+- Left to the GC:
+  - Disease Basics' sample, which Table 3.2 picks from contagions no gear item holds, and Poison Basics' and Disease
+    Basics' safety while making one, since the system never exposes a maker;
+  - Micro-Miniaturized's smaller Mechanisms (its extra Mechanism is M44's);
+  - Favored Gear's session dice against the mission Caliber, Trademark Gear's doubled dice box, and Clean and
+    Polished lapsing;
+  - Field Test's pick under test, which stays a box;
+  - Forest Training's clubs and spears as Common Items, and the Wheelman's Spare Keys and Trade-In.
+
+### M72: Skill points and picks (built; smoke-tested in Foundry)
+Picked after M71 from the notes still left: how skill points are priced, set aside, paired and banked, and the
+picks that bring a feat or another class's ability. Feats went from 92 notes to 87, and class abilities from 102 to
+100. Pure rules are in `module/rules/skills.js` and `module/rules/cross-class.js`.
+- Skill points:
+  - Well-Rounded prices ranks 1 to 3 of any skill at 1 point, even cross-class (p203): on the sheet, the respec and
+    the rank spreader.
+  - Talented's pair (p203): a rank bought in one skill of the chosen Basic Skill feat gives one in the other, neither
+    past its maximum. The ranks it gives cost nothing.
+  - Points for one skill: Field of Expertise's point a class level must buy the key skill's ranks, and Plausible
+    Deniability's point a level Bureaucracy's (p76, p86). They pay that skill's costs, a point for a point; the skill
+    points line's tooltip shows what's left.
+  - I Can Swim (p202): the latest level's points may wait. The skill check dialog has a button that buys 1 rank in the
+    skill at a time before the roll, a GC's requested roll too. The builder doesn't ask to spend them, and the sheet
+    warns when an earlier level still has points.
+- Candidate's tie (p210): the feat's sheet asks which of the tied lowest attributes each grant raises. A choice that
+  isn't tied no longer counts, for an origin's "lowest" or "highest" too (p19), and an owned feat keeps its grants'
+  choices when its compendium entry changes.
+- Everyday Genius (p202) takes a Basic Skill feat it lacks as a temporary feat until the session ends, through M61's
+  temporary feats.
+- The Pointman's and Schemer's Cross-Class Ability (p42, p81) offers the 42 abilities on p42's list. Each counts at
+  the lowest class level its class gains it at, with the list's grade (Trap Door 1/session, Rough Living +1); "×1,
+  ×2" ones gain a grade each time they're picked. A pick with options of its own (By Any Means, Ph.D., Masks,
+  Networks, Fight On, Crash Course) asks for them on the class sheet. The list's "driving school" is the Wheelman's
+  Crash Course. The abilities' data is copied into both classes by `npm run cross-class`, and a test fails while it's
+  out of date. A pick held already from that class's own levels gives nothing more and warns, as does one picked more
+  often than its grades.
+- Left to the GC:
+  - Field of Expertise's virtual Skill Mastery feats at Levels 3–9 and its Profession focus, and a focus skill's focus;
+  - Plausible Deniability's wider error range on research the system doesn't roll;
+  - a cross-class stage added to the same ability held from another class (legacy stacking, p31), and actual levels
+    in the emulated class that pass the assumed one;
+  - Well-Rounded and Talented apply to ranks bought before the feat was taken, since the system doesn't record when
+    a feat was;
+  - the Pointman's Improved Fortune dice for abilities that count a teammate's starting dice.
+
+### M73: Rage, fatigue and pushing through (built; smoke-tested in Foundry)
+Picked after M72 from the notes still left: how a rage or a Mental Leap ends and what it costs, and the feats and
+abilities that shrug off fatigue, damage and dying. Feats went from 87 notes to 83, and class abilities from 100 to 96.
+Pure rules are in `module/rules/endurance.js`, and the Foundry side is `module/actions/endurance.js`.
+- A berserker rage (p185–186):
+  - A button ends it early while it lasts: a half action, or a free action with Berserker Supremacy.
+  - When it ends, however it ends (it runs out, is ended early, ends with the scene or is taken off by hand), the
+    character is exhausted for a minute for each round it lasted, or fatigued with Supremacy. The rounds are the
+    fight's rounds, or the clock's out of one.
+- Mental Leap (p80–81) raises the Dex, Int or Wis the player picks by the starting action dice for 10 rounds. A free
+  action ends it sooner, on the Schemer's own Initiative Count in a fight. Then the Schemer is exhausted for twice the
+  rounds it lasted.
+- Guts (p176):
+  - Fatigued takes nothing off the scores or the fluid Initiative count, though the character still can't Run.
+  - The Table of Ouch roll is 1d10 + the damage.
+  - Under revolving door, a dead agent is set to come back 2d10 rounds after the next dramatic scene starts. The GC
+    confirms the usual price when the clock gets there.
+- Hard-Wired (p39) and Tunnel Vision (p82): a check with one of the 3 Hacker class skills picked on the class sheet,
+  and a ranged attack with a 2-handed firearm or a hurled weapon, ignore fatigue and attribute damage on the score
+  and stress's shaken penalties. A class ability's option can now ask for picks of its own.
+- Must Complete the Mission (p69): dying no longer makes the Cleaner unconscious, so they may act. Being stabilized
+  leaves them conscious too.
+- Death Ride (p194): once the vehicle or mount stops, crashes or is destroyed, the driver's wounds bring their usual
+  conditions.
+- Left to the GC:
+  - shaken from anything but stress, which the system doesn't tell apart: Hard-Wired and Tunnel Vision leave out
+    every shaken penalty;
+  - a Death Ride ended by leaving the controls while still moving;
+  - the NPCs' Guts, whose fatigue the system still counts.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

@@ -20,6 +20,23 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Wealth, Lifestyle, Possessions and standing (M41).
 - A Networking contact may take the theme of one of the agent's 15 Contacts feats, on its sheet, and then enters play
   as an associate (M67).
+- Skill points and picks (M72):
+  - Well-Rounded's first 3 ranks of any skill cost 1 point, and Talented's pair gives a rank in one skill for each
+    bought in the other.
+  - Field of Expertise's and Plausible Deniability's extra points buy only their skill's ranks.
+  - I Can Swim's points may wait: the skill check dialog buys a rank in the skill before the roll.
+  - Candidate's sheet picks among tied attributes, and Everyday Genius takes a Basic Skill feat for the session.
+  - The Pointman's and Schemer's cross-class abilities are picks from p42's list that work as the other class's
+    ability, at the lowest level it's gained.
+- Rage, fatigue and pushing through (M73):
+  - A berserker rage has a button to end it early. However it ends, the berserker is then exhausted for a minute a
+    round, or fatigued with Berserker Supremacy.
+  - Mental Leap raises the Schemer's picked score for 10 rounds, then exhausts them for twice as long.
+  - Guts ignores fatigue's penalties, rolls the Table of Ouch on 1d10, and under revolving door brings a dead agent
+    back 2d10 rounds into the next dramatic scene.
+  - Hard-Wired's 3 skills, picked on the class sheet, and Tunnel Vision's attacks ignore fatigue, attribute damage and
+    stress.
+  - The Cleaner stays conscious while dying, and Death Ride's injuries take hold once the vehicle stops.
 - Feat picks and choices (M66):
   - A class's Bonus Feat takes feats from its own two trees, as Intense Study does. The sheet warns when a feat
     past the free choices fits none, and the builder lists each class's bonus feats with their trees. Intense
@@ -181,6 +198,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Fit and the loadout: what goes on what, scaled melee weapons, items that come with an item, weight (M52).
 - Vehicles outside chases, fuel on the game clock, drone links, gadgets such as Burrow and Incorporeal,
   electronics, security devices and the environment (M30, M33, M43, M53).
+- Requested gear and Possessions (M71):
+  - Requested gear arrives with what the feats add: Guided Weapon Basics, Rock and Roll! and Style Over Caliber
+    double a weapon's reloads, or its ammunition's; Grenade Basics brings 1 more grenade, Bug Basics twice the bugs,
+    Poison Basics 1 more dose, and Superior Documentation 1 more Power Rating on a cover identity. A card says so.
+  - Bug Basics, Poison Basics and Superior Documentation give a Possession of their kind, which the Gear tab lists.
+    Bug Basics doubles the range of the character's bugs.
+  - Procure's Reserve picks arrive in half the time. Personal Stash adds the Gear feats to a Gear check at home, and
+    once a session spends no Common Item.
+  - Improvised Weapon Basics adds 3 to the search for an improvised weapon; Improvised Weapon Mastery picks its type,
+    finds it next to the character, and searches once a combat without an action die.
+  - A Repair check's critical failure can't destroy a Signature Gear item.
 
 ### For the GC
 - NPCs, organizations and sample agencies (M6, M9, M43). Organization, NPC and vehicle sheets read as

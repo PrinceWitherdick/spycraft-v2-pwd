@@ -2306,6 +2306,88 @@ the rest:
 - Tables: Tracking (rules/dc-tables.js) gains a `pace` group (p169's text), whose `full` row Trail Signs scales to 0
   through `tableRows`.
 
+**Requested gear and Possessions (M71).** `module/rules/requested-gear.js` holds the pure part, and
+`giveRequested` (actions/gear-arrivals.js) the Foundry side:
+- A new `requested` effect scope, read per item with `requestedContext` ({weapon, gearKind}: a weapon's
+  `weaponDescriptor` plus `autofire` from its `fireModes`; ammunition reads the weapon its `system.weapon` names).
+  `requestedChanges` turns `requestShotScale`, `requestQuantityScale`, `requestExtra`, `requestDoses` and
+  `requestPower` into the new quantity, reloads (a weapon's `system.reloads`, an ammunition item's `system.reloads`)
+  and doses (the `poisonStock` flag, now `POISON_FLAG` in rules/covert-gear.js), and a Power Rating rise.
+- Once an item: `giveArrivals` folds what a request brings into its one update per item, and `giveRequested` gives it from
+  an `updateItem` hook when `system.pick.source` becomes one of `REQUESTED_SOURCES`, or an ammunition item's
+  `system.weapon` is set. The `createItem` hook gathers one creation's items per agent (`queueArrival`), so they come in
+  one update and one note. It marks the item with the
+  `requested` flag ({given, power}); GearModel's prepareDerivedData adds `power` to the boosted Power Rating, 10 at
+  most. Included items (`includedWith`) are skipped.
+- The `gearKind` condition reads `context.gearKind`. `bug` joins COVERT_KINDS, read from "Bug, …" names.
+- `kindPossession` ({kind}, a "picks" effect) becomes `pickFeatures().kindPossessions` ({count, caliber, kind});
+  `withFavoredGear` appends them to Table 4.2's slots. `fitPossessions` takes items as Calibers or `PossessionFit`s
+  ({caliber, gearKind, qualities}): a slot with a `kind` takes only `possessionKindOf` matches, which go there first.
+  The loadout's inventory entries carry `gearKind`; the builder passes the same shape to `possessionRoom`.
+- `bugRangeScale` multiplies a bug's increment in `signalOf`, before Electronic Warrior's percent; `ownedNumbers`
+  takes the item's `kind`.
+- `requestDeliveryHalf` ("request") halves `rollDelivery`'s time once more. The Gear check reads `fieldGear` and the
+  new `gearCheck` scope together (`gearCheckRules`): `gearCheckBonus` adds to the roll, and `gearCheckFree` (with uses)
+  spends no Reserve Common Item and lets a check run with none left.
+- The `improvised` scope: `findImprovised` adds `improvisedBonus`, offers every Table 5.12 weapon with
+  `improvisedAnyType`, and in a started combat takes an `improvisedFree` use instead of the die.
+- `unbreakable` ({name}, "actor", "set") is read by the Repair card's Apply through `unbreakableItem`.
+
+**Skill points and picks (M72).** In `module/rules/skills.js` and `module/rules/cross-class.js`:
+- `rankCost(classSkill, rank, cheapRanks)` and `ranksCost` price ranks with the `cheapRanks` effect (Well-Rounded's
+  3). `spendSkillPoints`, `levelSpending` and `distributeRanks` take `cheapRanks`; the agent's `skills.<key>.cost` is
+  the next rank's, and `skillPoints.cheapRanks` hands it to the respec (RespecApp's `#pooled`) and the respread.
+- `skillPointsFor` effects name a `skill` (Field of Expertise's "@option" with `eachOption`); `earmarkedSkillPoints`
+  reads them per rule, and `spendSkillPoints({earmarked})` pays that skill's costs before the bonus pool, returning
+  `earmarked` [{skill, total, used}] (the agent's `skillPoints.earmarked`, the skill points line's tooltip).
+- `pairedSkills` ([[a, b]], one rule per Talented option) feeds `pairedRanks`, which raises `held` after `ranksHeld`;
+  `skills.<key>.paired` is what the pair gave, which the respread leaves out.
+- `bankSkillPoints` (I Can Swim) sets `skillPoints.banked`: the latest level's remaining points plus the unused bonus
+  pool, null without it. Earlier levels with points left warn `bankedUnspent` (only confirmed in the builder).
+  creationSteps and levelSteps don't ask to spend banked points. actions/skill-bank.js registers a check dialog part
+  whose button buys one rank at the latest level (`bankedRankCost`); dialog parts' fields now render in a GC's
+  requested roll too.
+- grants.js: a "lowest" or "highest" grant's `choice` counts only among `extremeTies`; `extremeChoices` lists each of
+  one feat's grants' ties for the feat sheet's `tiePicks` selects, which `_processFormData` folds into the grants.
+  `rulesUpdate` keeps an owned feat's grant choices (`keepGrantChoices`), as an origin's.
+- A `temporaryFeat` action may say `per: "session"` (Everyday Genius); takeTemporaryFeat stamps the session epoch.
+- Cross-class abilities: a class ability may carry `crossClass` entries ({key, label, className, name, cell, level,
+  grades, grants, rules, options, slots}), written by scripts/cross-class.js from `CROSS_CLASS_LIST` and checked by
+  `crossClassUpdate` in a test. Its `options` are the entries' keys ("advocate: by any means"). `heldAbilities` adds a
+  source for each entry picked, ref `ability:<class id>:<key>`, with `classLevel` the entry's level, `numeral` and
+  `cell` from its list entry, `gained` the times picked (up to `grades`), and its own options from picks filed under
+  its key. `native` (the agent's held abilities as cross-class keys) skips one already held; deriveAgent warns
+  `crossClassHeld` and `crossClassRepeated` (`crossClassProblems`). The class sheet's `crossPicks` selects take a
+  pick's own options (`crossClassSlots`). `crossClass` is one of ABILITY_RULE_FIELDS.
+
+**Rage, fatigue and pushing through (M73).** `module/rules/endurance.js` holds the pure part, and
+`module/actions/endurance.js` the Foundry side:
+- An action's `after` ({status: "exhausted"|"fatigued", per}) rides on the status it sets as the effect's `after`
+  flag (addStatusFor's and addStatusWithAdds' `flags`). A `deleteActiveEffect` hook, on the client that took the
+  effect off, gives `gainConditionOn(after.status)` for `roundsHeld × per` rounds. `roundsHeld` reads the effect's
+  `start` against its combat's round, else the clock (6-second rounds, at least 1).
+- An action's `ends` (a status key) is an action part that removes it; its button shows only while the status is
+  held (`ruleButtons`). `ownCount` limits it to the character's own count in a started combat (`ownTurn`).
+- An action's `boost` ({attributes, status, rounds}) asks which attribute and gives `boost.status` (the notCondition
+  `mentalLeap`) with `adds: {attributes: {<key>: value}}`; `value` is the rule's resolved top-level value.
+- conditionModifiers and expandConditions take `{awake}`: dying doesn't imply unconscious (consciousAtZero). The
+  agent works its conditions out after the level effects, for `awake` and `shrugFatigue` (fatigued's numbers left
+  out). `heldConditions(actor)` is the actor-side expansion that the combat budget, condition play, conflicts and the
+  sheet use. A stabilize roll or Medicine doesn't add unconscious with consciousAtZero.
+- Each agent attribute has `steady` and `steadyMod`, the score without fatigued's and attribute damage's toll
+  (`strainOf`). The check-scope `steadyCheck` and attack-scope `steadyAttack` effects make a roll take `steadyMod`
+  (`steadyAttributeMod`) and `steadyModifiers(conditions)`, which drops the shaken numerals'
+  numbers. NPCs have no `steadyMod` and fall back to `mod`.
+- A class ability's option may carry `picks` ({count, kind: "classSkill"|"skill"}). They're filed in the class's
+  `picks` under `optionPickKey(ability, option)` ("madSkillz.hardWired"), shown as the class sheet's `optionPicks`
+  selects, and put in place of `"@optionPicks"` in that option's rules by sourceRules (a source's `optionPicks`).
+- Guts: `ouchDie` (hits.js `injure` rolls `ouchFormula`), `shrugFatigue` (also off the round's fluid count in
+  documents/combat.js) and `gutsReturn`. startDramaticScene calls `scheduleGutsReturns`, which flags each eligible
+  dead agent with `gutsReturn: {at, rounds}`; a clock tick past `at` calls campaign-play's `reviveAgent`, which
+  reviveFallen now uses too.
+- Death Ride: an `updateActor` hook on a vehicle whose `moving` turns false adds `deathRideToll` (the conditions
+  `healthConditions` gives the driver's wounds) to a driver who holds the `rideOn` rule.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

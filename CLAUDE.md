@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M70 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
+Milestones M1–M53 and M55–M73 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
 tooling is in place, but the rename the Spycraft name needs waits on the IP owners, and Alex handles that.
 
 ## Legal rules (read before touching data)
@@ -46,6 +46,7 @@ npm run parse     # .extract -> packs/src; keeps written descriptions and grants
 npm run overlap   # flag descriptions that share long runs of words with the book
 npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)
 npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sandbox (--check only reports)
+npm run cross-class  # copy the cross-class abilities' data into the Pointman and Schemer (--check only reports)
 npm run wiki      # wiki/ + the Guides pages -> dist/wiki (HTML site and GitHub-wiki tree; --publish later)
 npm run wiki:shots  # the wiki's screenshots (wiki/shots.json) into wiki/images, in a sandbox (--only a,b)
 npm run pack      # packs/src -> packs (run with Foundry closed)
@@ -85,6 +86,6 @@ These match `../mythic-bastionland-pwd`.
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
-- `docs/ROADMAP.md`: milestones M0–M70.
+- `docs/ROADMAP.md`: milestones M0–M73.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.
