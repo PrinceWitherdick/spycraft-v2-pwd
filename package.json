@@ -16,6 +16,7 @@
     "overlap": "node scripts/overlap.js",
     "icons": "node scripts/icons.js",
     "premades": "node scripts/premades.js",
+    "cross-class": "node scripts/cross-class.js",
     "wiki": "node scripts/wiki.js",
     "wiki:shots": "node scripts/wiki-shots.js",
     "smoke": "node scripts/smoke.js"
