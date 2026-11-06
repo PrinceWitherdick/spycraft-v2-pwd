@@ -326,18 +326,13 @@
 						"roll": "defense",
 						"value": "@base.reflex",
 						"when": {
-							"attackerStatus": "flatFooted"
+							"attackerFlatFooted": true
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Also against an attacker who was flat-footed earlier this round but isn't now: the GC adds your base Reflex save to your Defense."
 					}
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

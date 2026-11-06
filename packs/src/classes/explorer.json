@@ -266,11 +266,6 @@
 								"cultures"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -448,25 +443,19 @@
 				"rules": [
 					{
 						"id": "lifeline",
-						"kind": "action",
+						"kind": "effect",
 						"key": "lifeline",
-						"text": "You or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled)",
-						"label": "Hold at 0",
-						"time": "free",
+						"value": true,
 						"uses": {
 							"per": "session",
 							"max": "@classLevel"
-						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only from 1 vitality or 1 wound or more; the extra damage is lost."
+						},
+						"text": "Lifeline: you or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled); the rest of the hit is lost"
 					}
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

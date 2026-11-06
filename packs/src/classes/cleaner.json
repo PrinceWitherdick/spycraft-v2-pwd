@@ -293,9 +293,15 @@
 						}
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Teammates within 30 ft. of you gain the same synergy bonus with Blend."
+						"id": "team",
+						"kind": "effect",
+						"key": "teamCheck",
+						"value": "floor(@classLevel / 2)",
+						"team": {
+							"skill": "blend",
+							"type": "synergy",
+							"within": 30
+						}
 					}
 				]
 			},
@@ -380,7 +386,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

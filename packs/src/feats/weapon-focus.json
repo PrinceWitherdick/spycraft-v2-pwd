@@ -23,14 +23,17 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Build, Modify and Repair checks on weapons of this proficiency are 10 easier (DC 5 at least)."
+				"id": "workDc",
+				"kind": "effect",
+				"key": "weaponWorkFocus",
+				"value": [
+					"@pick"
+				]
 			}
 		],
 		"pickKind": "proficiency",
 		"repeatable": true,
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

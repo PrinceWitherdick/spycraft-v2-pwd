@@ -29,22 +29,16 @@
 		"reputation": "",
 		"rules": [
 			{
-				"kind": "modifier",
-				"roll": "skill",
-				"field": "cap",
-				"value": 5,
-				"when": {
-					"check": "search.perception",
-					"ask": true
-				},
-				"text": "Recording with the camera"
-			},
-			{
-				"kind": "note",
-				"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+				"id": "record",
+				"kind": "effect",
+				"key": "records",
+				"value": {
+					"grade": "commercial",
+					"media": "video"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "cea488652992060a",

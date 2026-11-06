@@ -61,16 +61,19 @@
 				}
 			},
 			{
-				"id": "blackPalmNote",
-				"kind": "note",
-				"scope": "attack",
+				"id": "blackPalmPoison",
+				"kind": "reaction",
+				"trigger": "hit",
+				"attack": false,
+				"poison": "exotic.blackPalm",
+				"dice": 1,
 				"when": {
 					"trick": "blackPalm"
 				},
-				"text": "Black Palm: on a hit, spend 1 action die to poison the target (1d2 Con at once, DC 20; drained 1 level after 12 hours, DC 20). One Black Palm at a time; they're immune until healed."
+				"text": "Black Palm: spend 1 action die to poison the target"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -57,12 +57,13 @@
 				"text": "Closed Stance: the target shares your square"
 			},
 			{
-				"id": "closedNote",
-				"kind": "note",
+				"id": "closedPin",
+				"kind": "effect",
+				"key": "pinStep",
+				"value": true,
 				"when": {
 					"stance": "closedStance"
-				},
-				"text": "Closed Stance: an opponent sharing your square can't take a bonus 5-ft. step."
+				}
 			},
 			{
 				"id": "doubleJab",
@@ -91,7 +92,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

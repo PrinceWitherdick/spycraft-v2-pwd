@@ -141,9 +141,44 @@
 						"F"
 					]
 				}
+			},
+			{
+				"id": "partialHidden",
+				"kind": "effect",
+				"key": "armorSpotDc",
+				"value": [
+					"P"
+				]
+			},
+			{
+				"id": "defense",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armor": [
+						"P",
+						"M",
+						"F"
+					]
+				}
+			},
+			{
+				"id": "coup",
+				"kind": "effect",
+				"key": "coupNeedsHelpless",
+				"value": true,
+				"when": {
+					"armor": [
+						"P",
+						"M",
+						"F"
+					]
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -15,14 +15,9 @@
 				"id": "drone",
 				"kind": "effect",
 				"key": "droneControl"
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may take the Regroup action while operating a drone."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

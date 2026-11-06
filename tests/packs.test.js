@@ -696,7 +696,7 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 		const problems = [];
 		for (const doc of items("feats")) {
 			const rules = doc.system.rules ?? [];
-			if (/per session|per mission|per scene|each session|each mission|each scene|per combat/i.test(text(doc)) && !rules.some((rule) => rule.uses || rule.limit)) {
+			if (/per session|per mission|per scene|each session|each mission|each scene|per combat/i.test(text(doc)) && !rules.some((rule) => rule.uses || rule.limit || rule.oncePerOpponent)) {
 				problems.push(`${doc.name}: uses`);
 			}
 			if (/^Pick (one|1)\b/i.test(text(doc).trim()) && !(doc.system.options?.length || doc.system.pickKind)) problems.push(`${doc.name}: options`);
@@ -719,7 +719,10 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	const withRules = GEAR_PACKS.flatMap((pack) => items(pack)).filter((doc) => doc.system.rules?.length);
 	const checkKeys = new Set(CHECKS.map((check) => `${check.skill}.${check.key}`));
 	// What changes a weapon. An item's air supply is its own number, held by suits and tanks (module/rules/sealed.js).
-	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && key !== "airSupply").map(([key]) => key));
+	// An item's own effects that gear and armor read off themselves: a suit's air (p286), and the recording devices,
+	// voice modulator, Media-safe Mechanism, taps and tap detectors of M82 (p280, p282, p288).
+	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector"]);
+	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && !OWN_GEAR_EFFECTS.has(key)).map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);
 

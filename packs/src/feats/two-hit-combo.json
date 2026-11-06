@@ -19,7 +19,12 @@
 				"label": "Combo attack",
 				"time": "free",
 				"mark": "twoHitCombo",
-				"duration": "round"
+				"duration": "fullRound",
+				"finalAttack": true,
+				"finalKinds": [
+					"unarmed"
+				],
+				"ownCount": true
 			},
 			{
 				"id": "twoHitComboAttack",
@@ -38,14 +43,9 @@
 				"when": {
 					"mark": "twoHitCombo"
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

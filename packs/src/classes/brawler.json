@@ -328,7 +328,8 @@
 							"actions": [
 								"threaten"
 							],
-							"time": "free"
+							"time": "free",
+							"unhurt": true
 						},
 						"when": {
 							"ask": true
@@ -490,7 +491,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

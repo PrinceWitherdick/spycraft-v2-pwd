@@ -274,8 +274,12 @@
 					},
 					{
 						"id": "time",
-						"kind": "note",
-						"text": "Disable checks treat the Complexity as 10 lower for time."
+						"kind": "effect",
+						"key": "timeComplexity",
+						"value": -10,
+						"when": {
+							"check": "disable"
+						}
 					}
 				]
 			},
@@ -349,7 +353,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

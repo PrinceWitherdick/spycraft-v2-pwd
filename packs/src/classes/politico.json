@@ -246,6 +246,7 @@
 						"box": "closedDoors",
 						"when": {
 							"attribute": "cha",
+							"conflict": false,
 							"ask": true
 						},
 						"text": "Opposed check: +3 error and threat range"
@@ -259,14 +260,50 @@
 						"box": "closedDoors",
 						"when": {
 							"attribute": "cha",
+							"conflict": false,
 							"ask": true
 						},
 						"text": "Opposed check: +3 error and threat range"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A success taken this way completes 2 Challenges. In a Dramatic Conflict, a Cha-based check may take +3 error range; its success gains 1 more Advantage."
+						"id": "challenges",
+						"kind": "effect",
+						"key": "challengeBonus",
+						"value": 1,
+						"box": "closedDoors",
+						"when": {
+							"attribute": "cha",
+							"conflict": false,
+							"ask": true
+						},
+						"text": "Opposed check: +3 error and threat range"
+					},
+					{
+						"id": "conflictError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": 3,
+						"box": "closedDoorsConflict",
+						"when": {
+							"attribute": "cha",
+							"conflict": true,
+							"ask": true
+						},
+						"text": "Dramatic Conflict: +3 error range for 1 more Advantage"
+					},
+					{
+						"id": "advantage",
+						"kind": "effect",
+						"key": "moreAdvantages",
+						"value": 1,
+						"box": "closedDoorsConflict",
+						"when": {
+							"attribute": "cha",
+							"conflict": true,
+							"ask": true
+						},
+						"text": "Dramatic Conflict: +3 error range for 1 more Advantage"
 					}
 				]
 			},
@@ -308,13 +345,17 @@
 						"callIn": {
 							"npc": "Bodyguard",
 							"tier": 2,
-							"lasts": "mission"
+							"lasts": "mission",
+							"dispositions": {
+								"owner": "supportive",
+								"team": "friendly"
+							}
 						}
 					},
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "The bodyguards are Supportive toward you and Friendly toward your teammates, and keep within 30 ft. If you dismiss them, or all are killed or captured, a Request check (DC 15, +10 for each replacement this mission) brings an identical group 2d6 hours later."
+						"text": "The bodyguards keep within 30 ft. If you dismiss them, or all are killed or captured, a Request check (DC 15, +10 for each replacement this mission) brings an identical group 2d6 hours later."
 					}
 				]
 			},
@@ -377,7 +418,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

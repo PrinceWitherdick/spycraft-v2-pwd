@@ -269,11 +269,6 @@
 								"senseMotive"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -582,7 +577,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -23,12 +23,26 @@
 				"text": "Planned at night or in darkness"
 			},
 			{
+				"id": "dark",
+				"kind": "effect",
+				"key": "senseHalved",
+				"value": [
+					"nightLight"
+				]
+			},
+			{
+				"id": "close",
+				"kind": "effect",
+				"key": "closeSight",
+				"value": 10
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Dawn, dusk and night visual range penalties are halved; smell range 3 ft. × Wis; within 10 ft. you're never blinded for targeting unless deafened."
+				"text": "Your smell range is 3 ft. × your Wisdom score; the system doesn't use smell."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

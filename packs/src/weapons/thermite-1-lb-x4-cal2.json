@@ -34,16 +34,15 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Nothing reduces its fire damage, and it doesn't fade as usual: at the end of each round roll 1d4, and on a 4 it drops by 1.",
-				"id": "burn"
+				"id": "burn",
+				"kind": "effect",
+				"key": "lastingFire",
+				"value": {
+					"fire": "thermite"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "94eeb2b2b4c68965",

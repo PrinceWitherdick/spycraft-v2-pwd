@@ -286,11 +286,6 @@
 								"search"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -451,8 +446,14 @@
 					},
 					{
 						"id": "wiredForSound",
-						"kind": "note",
-						"text": "Wired for Sound: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on someone that only an inspector's threat finds.",
+						"kind": "effect",
+						"key": "stashOnOther",
+						"value": true,
+						"when": {
+							"check": "sleightOfHand.stashItemPerson",
+							"ask": true
+						},
+						"text": "Wired for Sound: 1 object of 1 lb. or less on the character this is aimed at, a full action; only an inspection that threatens finds it",
 						"option": "wiredForSound"
 					}
 				],
@@ -554,12 +555,26 @@
 						"uses": {
 							"per": "mission",
 							"max": "@cell.uses"
-						}
+						},
+						"bugArea": true,
+						"value": "@classLevel"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Checks through the feed gain +2 gear (+4 at Level 20); finding the bugs is DC class level + 30."
+						"id": "feed",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": "2 + 2 * floor(@classLevel / 20)",
+						"when": {
+							"skill": [
+								"investigation",
+								"search",
+								"security",
+								"senseMotive"
+							],
+							"ask": true
+						},
+						"text": "Through your Big Brother feed, scrutinizing a person or event"
 					}
 				]
 			},
@@ -587,7 +602,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

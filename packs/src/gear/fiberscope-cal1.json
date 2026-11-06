@@ -40,14 +40,27 @@
 					],
 					"ask": true
 				},
-				"text": "Looking through the fiberscope"
+				"text": "Looking through the fiberscope",
+				"id": "cap",
+				"box": "scope"
 			},
 			{
-				"kind": "note",
-				"text": "While you look through it, your Notice/Awareness and Search/Perception range penalties follow its Range column (5 ft.)."
+				"id": "range",
+				"kind": "effect",
+				"key": "visualIncrement",
+				"value": 5,
+				"box": "scope",
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					],
+					"ask": true
+				},
+				"text": "Looking through the fiberscope"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

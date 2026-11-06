@@ -46,12 +46,24 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once a round, you may make a melee attack up to 5 ft. beyond your Reach; a miss leaves you flat-footed."
+				"id": "reach",
+				"kind": "effect",
+				"key": "reachStretch",
+				"value": 5,
+				"when": {
+					"weapon": {
+						"kind": "melee"
+					},
+					"beyondReach": 5
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "A melee attack up to 5 ft. beyond your Reach (a miss leaves you flat-footed)"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

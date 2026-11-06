@@ -280,9 +280,10 @@
 				"description": "<p>Once per Complex Task, before its first Challenge, you may spend and roll 1 action die. You may take 10 on a number of that task's Challenges equal to the result, and taking 10 on those checks doesn't double the time they take.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once per Complex Task, before its first Challenge, spend and roll 1 action die: take 10 on that many of its Challenges, without doubling their time."
+						"id": "persistent",
+						"kind": "effect",
+						"key": "persistentTask",
+						"value": true
 					}
 				]
 			},
@@ -292,20 +293,15 @@
 				"rules": [
 					{
 						"id": "behindTheScenes",
-						"kind": "action",
-						"key": "behindTheScenes",
-						"text": "Brief your supporters (1 hour, in a city): a Request check succeeds free",
-						"label": "Free Request check",
-						"time": "free",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [],
+						"text": "Brief your supporters for 1 hour, in a city: a Request check that costs no action dice and succeeds by itself",
+						"max": "10 + 10 * @numeral",
 						"uses": {
 							"per": "mission",
 							"max": "@startingDice"
 						}
-					},
-					{
-						"id": "dc",
-						"kind": "note",
-						"text": "Up to DC 20 at its first stage, 30 at its second and 40 at its third."
 					}
 				]
 			},
@@ -1289,8 +1285,21 @@
 					},
 					{
 						"id": "favorForAFavor",
-						"kind": "note",
-						"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+						"kind": "effect",
+						"key": "favorBribe",
+						"value": true,
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						},
+						"when": {
+							"check": [
+								"bureaucracy.bribe",
+								"streetwise.bribe"
+							],
+							"ask": true
+						},
+						"text": "Favor for a Favor: bribe an honorable target without the penalty",
 						"option": "favorForAFavor"
 					},
 					{
@@ -1402,7 +1411,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

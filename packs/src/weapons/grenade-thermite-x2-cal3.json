@@ -34,16 +34,15 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Nothing reduces its fire damage. Each round it burns, roll 1d4: on a 4 the fire damage drops by 1.",
-				"id": "burn"
+				"id": "burn",
+				"kind": "effect",
+				"key": "lastingFire",
+				"value": {
+					"fire": "thermite"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "3c7359e412c633bb",

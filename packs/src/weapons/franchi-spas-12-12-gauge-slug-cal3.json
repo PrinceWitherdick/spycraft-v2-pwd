@@ -35,27 +35,34 @@
 		"rules": [
 			{
 				"id": "pump",
-				"kind": "modifier",
-				"roll": "attack",
-				"field": "error",
-				"value": -1,
-				"when": {
-					"item": true,
-					"ask": true
-				},
-				"text": "Switched to pump action (error range −1)"
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "pump"
+				}
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "pumpAction",
+				"kind": "effect",
+				"key": "gainQualities",
+				"value": [
+					"MAC (–2)"
+				],
 				"when": {
-					"item": true
-				},
-				"text": "Switching to pump action takes 1 half action with it ready; it then has the manual action (−2) quality.",
-				"id": "pumpNote"
+					"switched": true
+				}
+			},
+			{
+				"id": "pumpError",
+				"kind": "effect",
+				"key": "errorChange",
+				"value": -1,
+				"when": {
+					"switched": true
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18bc3d17e34d2b7b",

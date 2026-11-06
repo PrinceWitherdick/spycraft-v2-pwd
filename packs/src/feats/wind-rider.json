@@ -63,12 +63,20 @@
 				"text": "A Crisis check in a chase, at an air vehicle's controls"
 			},
 			{
+				"id": "notice",
+				"kind": "effect",
+				"key": "senseHalved",
+				"value": [
+					"noticeRange"
+				]
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Visual range penalties to Notice are halved; gliding's lateral distance multiplier is 2 higher."
+				"text": "Gliding's lateral distance multiplier is 2 higher."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

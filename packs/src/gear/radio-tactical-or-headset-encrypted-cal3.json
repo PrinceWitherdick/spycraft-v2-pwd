@@ -27,13 +27,8 @@
 		"battery": "8 hrs.",
 		"damageSave": "+5",
 		"reputation": "",
-		"rules": [
-			{
-				"kind": "note",
-				"text": "Making out its signal takes an Analysis/Decipher check (DC 25)."
-			}
-		],
-		"rulesVersion": 1
+		"rules": [],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d44dbbdee0de8537",

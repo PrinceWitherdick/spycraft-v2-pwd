@@ -24,12 +24,22 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Driving one-handed costs no Maneuver penalty."
+				"id": "oneHand",
+				"kind": "effect",
+				"key": "dropTags",
+				"value": [
+					"HDO"
+				],
+				"when": {
+					"check": [
+						"maneuverVehicle",
+						"maneuverPersonalVehicle",
+						"maneuverAnimal"
+					]
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

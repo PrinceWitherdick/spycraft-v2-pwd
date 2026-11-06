@@ -297,11 +297,6 @@
 								"falsify"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -322,9 +317,10 @@
 				],
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Codes and software you create or crack count their Power Rating lower by the stage for skill check DCs."
+						"id": "decipher",
+						"kind": "effect",
+						"key": "codeDcCut",
+						"value": "@numeral"
 					},
 					{
 						"id": "request",
@@ -563,7 +559,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

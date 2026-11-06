@@ -35,12 +35,22 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once you've gone, a DC of 20 or more means only Tracking Basics can follow you. Complex Analysis Tasks about you need 2 more Challenges (10 at most)."
+				"id": "trail",
+				"kind": "effect",
+				"key": "tracelessTrail",
+				"value": true
+			},
+			{
+				"id": "examined",
+				"kind": "effect",
+				"key": "aimedChallenges",
+				"value": 2,
+				"when": {
+					"skill": "analysis"
+				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

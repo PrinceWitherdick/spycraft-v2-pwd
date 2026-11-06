@@ -20,16 +20,16 @@
 				"time": "free",
 				"uses": {
 					"per": "combat",
-					"max": "@startingDice"
+					"max": "@startingDice",
+					"round": 1
+				},
+				"finalAttack": true,
+				"when": {
+					"targetSpecial": false
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Once a round. Make it with the attack dialog's Final Attack (a feat or ability)."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

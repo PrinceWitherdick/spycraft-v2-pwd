@@ -122,8 +122,89 @@
 			{
 				"id": "partialHidden",
 				"option": "partial",
-				"kind": "note",
-				"text": "Your partial armor's Notice/Search DC to spot it is 4 higher."
+				"kind": "effect",
+				"key": "armorSpotDc",
+				"value": [
+					"P"
+				],
+				"when": {
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "partialMasteryDefense",
+				"option": "partial",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armor": "P",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "partialMasteryCoup",
+				"option": "partial",
+				"kind": "effect",
+				"key": "coupNeedsHelpless",
+				"value": true,
+				"when": {
+					"armor": "P",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "moderateMasteryDefense",
+				"option": "moderate",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armor": "M",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "moderateMasteryCoup",
+				"option": "moderate",
+				"kind": "effect",
+				"key": "coupNeedsHelpless",
+				"value": true,
+				"when": {
+					"armor": "M",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "fullMasteryDefense",
+				"option": "full",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "defense",
+				"value": 1,
+				"when": {
+					"armor": "F",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
+			},
+			{
+				"id": "fullMasteryCoup",
+				"option": "full",
+				"kind": "effect",
+				"key": "coupNeedsHelpless",
+				"value": true,
+				"when": {
+					"armor": "F",
+					"withFeat": "Armor Mastery",
+					"withoutFeat": "Armor Supremacy"
+				}
 			}
 		],
 		"options": [
@@ -140,7 +221,7 @@
 				"label": "Full armor"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

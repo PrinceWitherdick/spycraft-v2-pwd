@@ -29,11 +29,16 @@
 		"reputation": "",
 		"rules": [
 			{
-				"kind": "note",
-				"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+				"id": "record",
+				"kind": "effect",
+				"key": "records",
+				"value": {
+					"grade": "consumer",
+					"media": "audio"
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

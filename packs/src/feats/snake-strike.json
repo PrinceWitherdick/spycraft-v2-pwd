@@ -25,7 +25,8 @@
 				"when": {
 					"ask": true
 				},
-				"text": "Snake Strike: drawing a weapon unused this combat, and Feinting with it, on an opponent you haven't struck this way this combat"
+				"text": "Snake Strike: drawing a weapon unused this combat, and Feinting with it, on an opponent you haven't struck this way this combat",
+				"oncePerOpponent": "combat"
 			},
 			{
 				"id": "sneak",
@@ -36,15 +37,9 @@
 					"ask": true
 				},
 				"text": "Snake Strike: your first hit since a successful Snake Strike Feint on this opponent this round, with the weapon drawn"
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"limit": true,
-				"text": "Once per opponent a combat; you and the GC keep track of which opponents."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

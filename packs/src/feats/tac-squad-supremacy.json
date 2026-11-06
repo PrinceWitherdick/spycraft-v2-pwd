@@ -20,14 +20,9 @@
 					"odds": 2
 				},
 				"text": "Your side outnumbers the opposition 2 to 1"
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Only opponents you can see count as flanked; untick flanking against one out of your sight."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

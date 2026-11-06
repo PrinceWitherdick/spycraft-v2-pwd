@@ -155,24 +155,24 @@
 						"extraHalf": true,
 						"uses": {
 							"per": "session",
-							"max": "@classLevel"
-						}
-					},
-					{
-						"id": "uses",
-						"kind": "note",
-						"text": "These are extra uses of Surge of Speed, which is still once a round in all."
+							"max": "@classLevel",
+							"round": 1,
+							"roundPool": "surgeOfSpeed"
+						},
+						"surge": true
 					},
 					{
 						"id": "teammate",
-						"kind": "note",
-						"text": "Each Surge of Speed also gives a teammate a free non-attack half action.",
+						"kind": "effect",
+						"key": "surgeTeammate",
+						"value": true,
 						"minLevel": 5
 					},
 					{
 						"id": "attack",
-						"kind": "note",
-						"text": "Surge of Speed's actions may be final attacks: make one with the attack dialog's Final Attack (a feat or ability).",
+						"kind": "effect",
+						"key": "surgeFinal",
+						"value": true,
 						"minLevel": 9
 					}
 				]
@@ -210,11 +210,6 @@
 						"kind": "effect",
 						"key": "roundInitiative",
 						"value": "@cell.bonus"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only teammates who can see or hear you gain it; the system raises your whole side's counts, and the GC takes it back from any out of touch."
 					}
 				]
 			},
@@ -309,7 +304,7 @@
 					{
 						"id": "note",
 						"kind": "note",
-						"text": "Only teammates who can see or hear you; the system covers your whole side on the map."
+						"text": "The system keeps your whole side from being outnumbered, not only the teammates who can see or hear you."
 					}
 				]
 			},
@@ -332,7 +327,7 @@
 				]
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -300,18 +300,14 @@
 					{
 						"id": "succeed",
 						"kind": "effect",
-						"key": "autoSucceed",
+						"key": "autoSucceedDc",
 						"value": "@classLevel",
 						"when": {
-							"skill": [
-								"athletics"
+							"check": [
+								"athletics.powerLifting",
+								"athletics.forcedMarch"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -354,7 +350,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -33,12 +33,13 @@
 				"text": "Your attack just dropped an opponent to 0 wounds or less"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You may Threaten an opponent you haven't hurt."
+				"id": "unhurt",
+				"kind": "effect",
+				"key": "threatenUnhurt",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

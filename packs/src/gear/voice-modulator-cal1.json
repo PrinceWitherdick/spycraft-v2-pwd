@@ -29,11 +29,13 @@
 		"reputation": "",
 		"rules": [
 			{
-				"kind": "note",
-				"text": "Unmasking your voice takes 3 clues from Analysis/Examine Media checks."
+				"id": "mask",
+				"kind": "effect",
+				"key": "voiceMask",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "96312be02fd0df26",

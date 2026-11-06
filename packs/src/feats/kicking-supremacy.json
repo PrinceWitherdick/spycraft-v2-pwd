@@ -28,7 +28,8 @@
 					"kick"
 				],
 				"time": "full",
-				"attacks": 5
+				"attacks": 5,
+				"split": true
 			},
 			{
 				"id": "hurricaneKickDamage",
@@ -38,15 +39,6 @@
 				"when": {
 					"trick": "hurricaneKick"
 				}
-			},
-			{
-				"id": "hurricaneKickNote",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"trick": "hurricaneKick"
-				},
-				"text": "Hurricane Kick (once a round): split the 5 kicks among adjacent opponents; each damage at least 1. Apply the hits after the last kick: each opponent hit is pushed once."
 			},
 			{
 				"id": "hurricaneKickPush",
@@ -80,7 +72,7 @@
 				"text": "Thrust Kick: Bull Rush the same opponent as a free action"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

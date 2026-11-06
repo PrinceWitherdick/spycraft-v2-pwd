@@ -34,16 +34,13 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "After a reload, wind its spring before it can fire: 1 full action, or 2 with Strength below 11.",
-				"id": "wind"
+				"id": "wind",
+				"kind": "effect",
+				"key": "springWind",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "18bc3d17e34d2b7b",

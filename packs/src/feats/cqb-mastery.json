@@ -46,9 +46,18 @@
 				"when": {
 					"armed": "ranged"
 				}
+			},
+			{
+				"id": "uninjured",
+				"kind": "effect",
+				"key": "threatenUnhurt",
+				"value": true,
+				"when": {
+					"armed": "ranged"
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

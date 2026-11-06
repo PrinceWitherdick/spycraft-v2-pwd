@@ -42,12 +42,13 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A successful Tracking check also tells you whether the target was hurt and what conditions it had."
+				"id": "trail",
+				"kind": "effect",
+				"key": "readsTrail",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

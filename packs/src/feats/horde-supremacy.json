@@ -24,12 +24,22 @@
 				"text": "Your side outnumbers the opposition 2 to 1"
 			},
 			{
+				"id": "count",
+				"kind": "effect",
+				"key": "halfRiseInSight",
+				"value": true,
+				"when": {
+					"odds": 2
+				},
+				"text": "Your side outnumbers the opposition 2 to 1"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "You and your teammates gain +2 morale damage within CQB Range, and opponents you can see raise their Initiative Count by only half. Only while your side outnumbers the opposition 2 to 1 or more."
+				"text": "Your teammates gain the +2 morale damage too; the GC gives them theirs."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

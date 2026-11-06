@@ -12,17 +12,12 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A failed Reflex save against a crash takes 1 off each of its dice (at least 1 a die); a successful one already leaves nothing. As the Prey you may try Long Gone any time, crashing as the round ends."
-			},
-			{
 				"id": "crash",
 				"kind": "effect",
 				"key": "bailOut"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

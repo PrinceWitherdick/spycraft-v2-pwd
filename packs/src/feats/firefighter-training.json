@@ -27,12 +27,28 @@
 				"text": "Avoiding catching fire, or against smoke inhalation"
 			},
 			{
+				"id": "smoke",
+				"kind": "effect",
+				"key": "senseHalved",
+				"value": [
+					"smoke"
+				]
+			},
+			{
+				"id": "stress",
+				"kind": "effect",
+				"key": "halfStressFrom",
+				"value": [
+					"fire"
+				]
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Extreme heat's Fortitude saves come half as often; fire's stress and smoke's visual range penalties are halved."
+				"text": "Extreme heat's Fortitude saves come half as often; the system doesn't time them."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

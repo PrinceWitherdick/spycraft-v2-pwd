@@ -63,12 +63,18 @@
 				"text": "A Crisis check in a chase, mounted"
 			},
 			{
+				"id": "defense",
+				"kind": "effect",
+				"key": "mountRiderDefense",
+				"value": true
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "Your mount uses your Defense and Reflex save bonuses when they're better."
+				"text": "Your mount uses your Reflex save bonus when it's better; the system doesn't roll a mount's Reflex saves."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

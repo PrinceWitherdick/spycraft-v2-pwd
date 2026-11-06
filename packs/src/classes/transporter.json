@@ -155,7 +155,14 @@
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"cargo": true
+					},
+					{
+						"id": "guard",
+						"kind": "effect",
+						"key": "cargoGuard",
+						"value": true
 					},
 					{
 						"id": "cover",
@@ -165,8 +172,9 @@
 					},
 					{
 						"id": "defense",
-						"kind": "note",
-						"text": "Its Defense matches yours too.",
+						"kind": "effect",
+						"key": "cargoDefense",
+						"value": true,
 						"minLevel": 9
 					}
 				]
@@ -188,9 +196,17 @@
 				"description": "<p>From Level 2, if a melee or unarmed attack hits an adjacent character, animal, or item of Medium size or smaller, you may attempt a Reflex save (DC 1/2 the attack check result, rounded up); success means you trade places with the target and take the hit yourself. From Level 7, you can also do this against ranged attacks, but the save DC is the full attack check result.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A Reflex save (DC half the attack result) lets you swap places with an adjacent target of a melee or unarmed hit; at the second stage, ranged too (DC the full result)."
+						"id": "melee",
+						"kind": "effect",
+						"key": "takeHit",
+						"value": 1
+					},
+					{
+						"id": "ranged",
+						"kind": "effect",
+						"key": "takeHit",
+						"value": 2,
+						"minLevel": 7
 					}
 				]
 			},
@@ -211,8 +227,9 @@
 					},
 					{
 						"id": "free",
-						"kind": "note",
-						"text": "An attack on your cargo may be answered with a free Stand Off, no die, which cancels it.",
+						"kind": "effect",
+						"key": "thinkAgain",
+						"value": true,
 						"minLevel": 7
 					}
 				]
@@ -282,7 +299,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

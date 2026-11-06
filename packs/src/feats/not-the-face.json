@@ -26,11 +26,18 @@
 			},
 			{
 				"id": "cha",
-				"kind": "note",
-				"text": "Under Total Defense or Fighting Defensively, you also resist Charisma damage equal to your Cha modifier."
+				"kind": "effect",
+				"key": "chaDamageDr",
+				"value": "max(0, @mod.cha)",
+				"when": {
+					"status": [
+						"totalDefense",
+						"fightDefensively"
+					]
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

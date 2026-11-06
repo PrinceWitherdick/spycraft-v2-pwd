@@ -34,16 +34,24 @@
 		"installedIn": "",
 		"rules": [
 			{
+				"id": "phosphorus",
+				"kind": "effect",
+				"key": "lastingFire",
+				"value": {
+					"fire": "phosphorus"
+				}
+			},
+			{
+				"id": "casing",
 				"kind": "note",
 				"scope": "attack",
 				"when": {
 					"item": true
 				},
-				"text": "Dropping and rolling doesn't reduce its fire damage. While it's releasing, its casing deals 1d6 fire damage to anything touching it.",
-				"id": "phosphorus"
+				"text": "While it’s releasing, its casing deals 1d6 fire damage to anything touching it."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "3c7359e412c633bb",

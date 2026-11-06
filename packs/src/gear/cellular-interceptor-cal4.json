@@ -29,11 +29,19 @@
 		"reputation": "",
 		"rules": [
 			{
+				"id": "tap",
+				"kind": "effect",
+				"key": "tapLine",
+				"value": {
+					"dc": null
+				}
+			},
+			{
 				"kind": "note",
-				"text": "Works as an undetectable wireless tap, but takes 10 minutes to set up and catches a cell phone call only as it's placed."
+				"text": "Setting it up takes 10 minutes, and it catches a cell phone call only as the call is placed."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",

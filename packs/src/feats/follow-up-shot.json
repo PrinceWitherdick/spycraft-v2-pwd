@@ -19,7 +19,12 @@
 				"label": "Follow-up shot",
 				"time": "free",
 				"mark": "followUpShot",
-				"duration": "round"
+				"duration": "fullRound",
+				"finalAttack": true,
+				"finalKinds": [
+					"firearm"
+				],
+				"ownCount": true
 			},
 			{
 				"id": "followUpShotAttack",
@@ -38,14 +43,9 @@
 				"when": {
 					"mark": "followUpShot"
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Make it with the attack dialog's Final Attack (a feat or ability). The −2 lasts 1 full round."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

@@ -351,8 +351,21 @@
 					},
 					{
 						"id": "favorForAFavor",
-						"kind": "note",
-						"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+						"kind": "effect",
+						"key": "favorBribe",
+						"value": true,
+						"uses": {
+							"per": "mission",
+							"max": "@startingDice"
+						},
+						"when": {
+							"check": [
+								"bureaucracy.bribe",
+								"streetwise.bribe"
+							],
+							"ask": true
+						},
+						"text": "Favor for a Favor: bribe an honorable target without the penalty",
 						"option": "favorForAFavor"
 					},
 					{
@@ -370,8 +383,14 @@
 					},
 					{
 						"id": "followMyLead",
-						"kind": "note",
-						"text": "Follow My Lead: a disguised teammate with you adds your Cha modifier (at least +1) as insight to Falsify/Disguise.",
+						"kind": "effect",
+						"key": "teamCheck",
+						"value": "max(1, @mod.cha)",
+						"team": {
+							"check": "falsify.disguise",
+							"type": "insight",
+							"senses": true
+						},
 						"option": "followMyLead"
 					},
 					{
@@ -556,7 +575,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

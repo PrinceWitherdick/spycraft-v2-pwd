@@ -33,11 +33,18 @@
 			},
 			{
 				"id": "disposition",
-				"kind": "note",
-				"text": "Characters with 2 or more Unarmed Combat feats start 2 disposition grades worse toward you."
+				"kind": "effect",
+				"key": "hostileStart",
+				"value": [
+					{
+						"tree": "unarmedCombat",
+						"feats": 2,
+						"steps": 2
+					}
+				]
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

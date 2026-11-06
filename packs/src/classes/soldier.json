@@ -416,8 +416,25 @@
 					},
 					{
 						"id": "foibles",
-						"kind": "note",
-						"text": "Foibles: attacked with a weapon of your proficiencies, you gain DR 1/— and +1 dodge.",
+						"kind": "modifier",
+						"roll": "defense",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"proficiency": "@abilityPicks"
+							}
+						},
+						"text": "Foibles: attacked with a weapon of your specialist proficiencies",
+						"option": "foibles"
+					},
+					{
+						"id": "foiblesDr",
+						"kind": "effect",
+						"key": "weaponDr",
+						"value": {
+							"proficiencies": "@abilityPicks",
+							"dr": 1
+						},
 						"option": "foibles"
 					},
 					{
@@ -426,9 +443,30 @@
 						"roll": "damage",
 						"value": "1d4",
 						"when": {
-							"ask": true
+							"weapon": {
+								"proficiency": "@abilityPicks",
+								"ranged": false
+							}
 						},
-						"text": "A weapon of your specialist proficiencies (ranged: within CQB Range)",
+						"text": "Killer Instinct: a weapon of your specialist proficiencies",
+						"option": "killerInstinct"
+					},
+					{
+						"id": "killerInstinctRanged",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "1d4",
+						"when": {
+							"weapon": {
+								"proficiency": "@abilityPicks",
+								"ranged": true
+							},
+							"band": [
+								"melee",
+								"cqb"
+							]
+						},
+						"text": "Killer Instinct: a ranged weapon of your specialist proficiencies, within CQB Range",
 						"option": "killerInstinct"
 					},
 					{
@@ -437,9 +475,11 @@
 						"key": "critCost",
 						"value": -1,
 						"when": {
-							"ask": true
+							"weapon": {
+								"proficiency": "@abilityPicks"
+							}
 						},
-						"text": "A weapon of your specialist proficiencies",
+						"text": "Most Deadly: a weapon of your specialist proficiencies",
 						"option": "mostDeadly"
 					},
 					{
@@ -454,7 +494,12 @@
 							"per": "round",
 							"max": 1
 						},
-						"option": "mowDown"
+						"option": "mowDown",
+						"when": {
+							"armed": {
+								"proficiency": "@abilityPicks"
+							}
+						}
 					},
 					{
 						"id": "noWorries",
@@ -463,9 +508,11 @@
 						"field": "error",
 						"value": -2,
 						"when": {
-							"ask": true
+							"weapon": {
+								"proficiency": "@abilityPicks"
+							}
 						},
-						"text": "A weapon of your specialist proficiencies",
+						"text": "No Worries: a weapon of your specialist proficiencies",
 						"option": "noWorries"
 					},
 					{
@@ -480,12 +527,6 @@
 							"max": "@startingDice"
 						},
 						"option": "showdown"
-					},
-					{
-						"id": "proficiency",
-						"kind": "note",
-						"text": "Your specialist options also cover another weapon proficiency you have.",
-						"option": "proficiency"
 					}
 				],
 				"options": [
@@ -521,7 +562,12 @@
 						"key": "proficiency",
 						"label": "Another proficiency"
 					}
-				]
+				],
+				"picks": {
+					"count": 1,
+					"kind": "proficiency",
+					"more": "proficiency"
+				}
 			},
 			{
 				"name": "Portable Cover",
@@ -613,7 +659,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -401,7 +401,7 @@
 					{
 						"id": "invisible",
 						"kind": "effect",
-						"key": "hiddenInvisible",
+						"key": "camouflageInvisible",
 						"value": true,
 						"when": {
 							"check": [
@@ -411,16 +411,11 @@
 							"ask": true
 						},
 						"text": "On your home turf, or in a terrain of your Terrain feats"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Moving faster than half your Speed, attacking or drawing attention ends the invisibility for 1 minute."
 					}
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

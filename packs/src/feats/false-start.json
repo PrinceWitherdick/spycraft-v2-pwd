@@ -25,11 +25,37 @@
 				}
 			},
 			{
+				"id": "actorRestart",
+				"option": "actor",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					]
+				}
+			},
+			{
 				"id": "advisorTake20",
 				"option": "advisor",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"resolve",
+						"profession"
+					]
+				}
+			},
+			{
+				"id": "advisorRestart",
+				"option": "advisor",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"resolve",
@@ -51,11 +77,37 @@
 				}
 			},
 			{
+				"id": "burglarRestart",
+				"option": "burglar",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"acrobatics",
+						"sneak"
+					]
+				}
+			},
+			{
 				"id": "diplomatTake20",
 				"option": "diplomat",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"networking",
+						"senseMotive"
+					]
+				}
+			},
+			{
+				"id": "diplomatRestart",
+				"option": "diplomat",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"networking",
@@ -77,11 +129,37 @@
 				}
 			},
 			{
+				"id": "examinerRestart",
+				"option": "examiner",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"analysis",
+						"medicine"
+					]
+				}
+			},
+			{
 				"id": "fenceTake20",
 				"option": "fence",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				}
+			},
+			{
+				"id": "fenceRestart",
+				"option": "fence",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"sleightOfHand",
@@ -103,11 +181,37 @@
 				}
 			},
 			{
+				"id": "hustlerRestart",
+				"option": "hustler",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"falsify",
+						"manipulate"
+					]
+				}
+			},
+			{
 				"id": "observerTake20",
 				"option": "observer",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					]
+				}
+			},
+			{
+				"id": "observerRestart",
+				"option": "observer",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"notice",
@@ -129,11 +233,37 @@
 				}
 			},
 			{
+				"id": "officerRestart",
+				"option": "officer",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"intimidate",
+						"tactics"
+					]
+				}
+			},
+			{
 				"id": "private-eyeTake20",
 				"option": "private-eye",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"investigation",
+						"security"
+					]
+				}
+			},
+			{
+				"id": "private-eyeRestart",
+				"option": "private-eye",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"investigation",
@@ -155,11 +285,37 @@
 				}
 			},
 			{
+				"id": "scholarRestart",
+				"option": "scholar",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"bureaucracy",
+						"science"
+					]
+				}
+			},
+			{
 				"id": "speed-demonTake20",
 				"option": "speed-demon",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"mechanics",
+						"drive"
+					]
+				}
+			},
+			{
+				"id": "speed-demonRestart",
+				"option": "speed-demon",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"mechanics",
@@ -181,11 +337,37 @@
 				}
 			},
 			{
+				"id": "survivalistRestart",
+				"option": "survivalist",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"athletics",
+						"survival"
+					]
+				}
+			},
+			{
 				"id": "techieTake20",
 				"option": "techie",
 				"kind": "effect",
 				"key": "take20Time",
 				"value": 15,
+				"when": {
+					"skill": [
+						"computers",
+						"electronics"
+					]
+				}
+			},
+			{
+				"id": "techieRestart",
+				"option": "techie",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
 				"when": {
 					"skill": [
 						"computers",
@@ -207,9 +389,17 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A failed unopposed check longer than 1 round with the chosen feat's skills may be abandoned and restarted at the next step of its time, using half its materials."
+				"id": "world-travelerRestart",
+				"option": "world-traveler",
+				"kind": "effect",
+				"key": "falseStart",
+				"value": true,
+				"when": {
+					"skill": [
+						"blend",
+						"cultures"
+					]
+				}
 			}
 		],
 		"options": [
@@ -275,7 +465,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

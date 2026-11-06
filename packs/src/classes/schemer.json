@@ -480,20 +480,15 @@
 						"rules": [
 							{
 								"id": "behindTheScenes",
-								"kind": "action",
-								"key": "behindTheScenes",
-								"text": "Brief your supporters (1 hour, in a city): a Request check succeeds free",
-								"label": "Free Request check",
-								"time": "free",
+								"kind": "effect",
+								"key": "freeRequest",
+								"value": [],
+								"text": "Brief your supporters for 1 hour, in a city: a Request check that costs no action dice and succeeds by itself",
+								"max": "10 + 10 * @numeral",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
 								}
-							},
-							{
-								"id": "dc",
-								"kind": "note",
-								"text": "Up to DC 20 at its first stage, 30 at its second and 40 at its third."
 							}
 						],
 						"options": [],
@@ -1479,11 +1474,6 @@
 										"cultures"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"options": [],
@@ -1733,8 +1723,21 @@
 							},
 							{
 								"id": "favorForAFavor",
-								"kind": "note",
-								"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+								"kind": "effect",
+								"key": "favorBribe",
+								"value": true,
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"when": {
+									"check": [
+										"bureaucracy.bribe",
+										"streetwise.bribe"
+									],
+									"ask": true
+								},
+								"text": "Favor for a Favor: bribe an honorable target without the penalty",
 								"option": "favorForAFavor"
 							},
 							{
@@ -1752,8 +1755,14 @@
 							},
 							{
 								"id": "followMyLead",
-								"kind": "note",
-								"text": "Follow My Lead: a disguised teammate with you adds your Cha modifier (at least +1) as insight to Falsify/Disguise.",
+								"kind": "effect",
+								"key": "teamCheck",
+								"value": "max(1, @mod.cha)",
+								"team": {
+									"check": "falsify.disguise",
+									"type": "insight",
+									"senses": true
+								},
 								"option": "followMyLead"
 							},
 							{
@@ -1873,11 +1882,6 @@
 										"falsify"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"options": [],
@@ -1905,9 +1909,10 @@
 						],
 						"rules": [
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Codes and software you create or crack count their Power Rating lower by the stage for skill check DCs."
+								"id": "decipher",
+								"kind": "effect",
+								"key": "codeDcCut",
+								"value": "@numeral"
 							},
 							{
 								"id": "request",
@@ -2510,11 +2515,6 @@
 										"tactics"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"options": [],
@@ -2617,11 +2617,6 @@
 										"senseMotive"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"options": [],
@@ -2736,11 +2731,6 @@
 										"search"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"options": [],
@@ -3017,27 +3007,50 @@
 						"rules": [
 							{
 								"id": "manualAdjustment",
-								"kind": "action",
+								"kind": "effect",
 								"key": "manualAdjustment",
-								"text": "Whack it: a failed Mechanics check up to DC class level + 20 succeeds (a half action)",
-								"label": "Whack it",
-								"time": "half",
+								"value": "@classLevel",
+								"when": {
+									"skill": "mechanics"
+								},
 								"uses": {
 									"per": "session",
-									"max": "@startingDice"
-								}
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: a failed Mechanics check that may be retried succeeds up to DC class level + 20 (a half action, from the card)"
 							},
 							{
 								"id": "electronics",
-								"kind": "note",
-								"text": "Electronics checks too.",
-								"minLevel": 11
+								"kind": "effect",
+								"key": "manualAdjustment",
+								"value": "@classLevel",
+								"minLevel": 11,
+								"when": {
+									"skill": "electronics"
+								},
+								"uses": {
+									"per": "session",
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: Electronics checks too"
 							},
 							{
 								"id": "security",
-								"kind": "note",
-								"text": "Security checks too.",
-								"minLevel": 19
+								"kind": "effect",
+								"key": "manualAdjustment",
+								"value": "@classLevel",
+								"minLevel": 19,
+								"when": {
+									"skill": "security"
+								},
+								"uses": {
+									"per": "session",
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: Security checks too"
 							}
 						],
 						"options": [],
@@ -3096,7 +3109,7 @@
 								"roll": "initiative",
 								"value": "@numeral",
 								"when": {
-									"ask": true
+									"driving": "familiar"
 								},
 								"text": "Using your familiar vehicle or mount"
 							},
@@ -3112,14 +3125,41 @@
 										"maneuverCrewedVehicle",
 										"maneuverAnimal"
 									],
-									"ask": true
+									"driving": "familiar"
 								},
 								"text": "With your familiar vehicle or mount"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Your familiar vehicle gains the same bonus to Defense and Damage saves, and you to repairing or healing it. A second at its third stage, a third at its fifth."
+								"id": "repair",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": "@numeral",
+								"when": {
+									"check": [
+										"electronics.repair",
+										"mechanics.repair",
+										"medicine.firstAid",
+										"medicine.surgery",
+										"medicine.treatment"
+									],
+									"ask": true
+								},
+								"text": "Repairing or healing your familiar vehicle or mount"
+							},
+							{
+								"id": "bonus",
+								"kind": "effect",
+								"key": "familiarBonus",
+								"value": "@numeral"
+							},
+							{
+								"id": "pick",
+								"kind": "action",
+								"key": "vehicleFamiliarity",
+								"text": "Pick a vehicle or mount you're familiar with this mission. Mission gear needs twice its highest Caliber in hours at the controls first (half from Level 8, 1 hour from Level 16); Lifestyle and Favored Gear need none.",
+								"label": "Pick familiar",
+								"familiarPick": true,
+								"value": "@numeral"
 							}
 						],
 						"options": [],
@@ -3185,7 +3225,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

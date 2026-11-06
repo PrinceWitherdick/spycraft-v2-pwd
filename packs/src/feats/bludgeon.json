@@ -19,11 +19,12 @@
 			},
 			{
 				"id": "sneak",
-				"kind": "note",
-				"text": "Converting lethal to subdual may convert your sneak attack damage too."
+				"kind": "effect",
+				"key": "convertSneak",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

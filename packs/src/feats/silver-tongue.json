@@ -45,11 +45,12 @@
 			},
 			{
 				"id": "seduction",
-				"kind": "note",
-				"text": "Winning a seduction Conflict deals 1 temporary Wis damage to the loser, not below 6."
+				"kind": "effect",
+				"key": "seductionToll",
+				"value": 1
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

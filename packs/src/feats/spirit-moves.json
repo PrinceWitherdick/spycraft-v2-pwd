@@ -21,6 +21,7 @@
 					"threaten"
 				],
 				"oncePerOpponent": "combat",
+				"unhurt": true,
 				"limit": true,
 				"win": {
 					"stress": "max(0, @bab - @targetBab)"
@@ -35,25 +36,49 @@
 				"actions": []
 			},
 			{
-				"id": "shatterNote",
-				"kind": "note",
-				"text": "Shatter Weapon: under Total Defense, once a round, Athletics/Smash the weapon an adjacent opponent just attacked you with."
+				"id": "shatter",
+				"kind": "reaction",
+				"side": "target",
+				"trigger": "attack",
+				"attack": false,
+				"smash": true,
+				"when": {
+					"status": "totalDefense",
+					"adjacent": true
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "Shatter Weapon: Smash the weapon this adjacent opponent attacked you with"
 			},
 			{
 				"id": "vitalize",
 				"kind": "trick",
 				"key": "vitalize",
 				"text": "Vitalize",
-				"group": "unarmed"
+				"group": "unarmed",
+				"allies": true,
+				"noDamage": true
 			},
 			{
-				"id": "vitalizeNote",
-				"kind": "note",
+				"id": "vitalizeHeal",
+				"kind": "reaction",
+				"trigger": "hit",
+				"attack": false,
 				"limit": true,
-				"text": "Vitalize (once a scene per teammate): an unarmed hit on a teammate restores 1 wound point and 1d6 vitality instead of hurting."
+				"oncePerTarget": "scene",
+				"heal": {
+					"wounds": 1,
+					"vitality": "1d6"
+				},
+				"when": {
+					"trick": "vitalize"
+				},
+				"text": "Vitalize: your teammate recovers 1 wound point and 1d6 vitality"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

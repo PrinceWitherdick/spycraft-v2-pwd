@@ -16,7 +16,8 @@
 				"kind": "effect",
 				"key": "sideCover",
 				"value": {
-					"steps": 1
+					"steps": 1,
+					"ignores": true
 				},
 				"when": {
 					"odds": 2
@@ -28,20 +29,16 @@
 				"kind": "effect",
 				"key": "sideCover",
 				"value": {
-					"steps": 2
+					"steps": 2,
+					"ignores": true
 				},
 				"when": {
 					"odds": 3
 				},
 				"text": "Your side outnumbers the opposition 3 to 1"
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "This is personal cover: an attack that hits the cover rather than you is simply ignored."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

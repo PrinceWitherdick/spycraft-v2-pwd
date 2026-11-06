@@ -296,9 +296,27 @@
 				"description": "<p>From Level 6, your Intimidate skill bonus can replace your normal skill bonus on Manipulate or Networking checks, as long as the target's disposition toward you is Neutral or worse.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Against a Neutral or worse target, your Intimidate bonus may stand in for Manipulate or Networking."
+						"id": "intimidate",
+						"kind": "effect",
+						"key": "skillBonusFrom",
+						"value": [
+							"intimidate"
+						],
+						"when": {
+							"skill": [
+								"manipulate",
+								"networking"
+							],
+							"disposition": [
+								"neutral",
+								"aloof",
+								"unfriendly",
+								"hostile",
+								"adversarial"
+							],
+							"ask": true
+						},
+						"text": "Your Intimidate bonus in place of this skill's: the target is Neutral or worse toward you"
 					}
 				]
 			},
@@ -349,7 +367,7 @@
 				]
 			}
 		],
-		"rulesVersion": 5
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

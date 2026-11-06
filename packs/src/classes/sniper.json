@@ -249,8 +249,26 @@
 					},
 					{
 						"id": "range",
-						"kind": "note",
-						"text": "With those weapons, sneak attack reaches as many range increments as your class level."
+						"kind": "effect",
+						"key": "sneakIncrements",
+						"value": "@classLevel",
+						"when": {
+							"weapon": {
+								"kind": "firearm",
+								"hands": 2
+							}
+						}
+					},
+					{
+						"id": "rangeHurled",
+						"kind": "effect",
+						"key": "sneakIncrements",
+						"value": "@classLevel",
+						"when": {
+							"weapon": {
+								"kind": "hurled"
+							}
+						}
 					}
 				]
 			},
@@ -261,8 +279,16 @@
 				"rules": [
 					{
 						"id": "nest",
-						"kind": "note",
-						"text": "Nest: with ½ cover or better, use Tactics for Sneak checks to stay unseen.",
+						"kind": "effect",
+						"key": "skillBonusFrom",
+						"value": [
+							"tactics"
+						],
+						"when": {
+							"check": "sneak.hide",
+							"ask": true
+						},
+						"text": "Nest: your Tactics bonus in place of Sneak, with 1/2 cover or better",
 						"option": "nest"
 					},
 					{
@@ -415,7 +441,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

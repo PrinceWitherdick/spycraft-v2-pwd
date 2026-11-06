@@ -263,11 +263,6 @@
 								"tactics"
 							]
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 					}
 				]
 			},
@@ -383,8 +378,13 @@
 					},
 					{
 						"id": "roughRiding",
-						"kind": "note",
-						"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+						"kind": "effect",
+						"key": "roughRiding",
+						"value": [
+							"personalGround",
+							"standardGround",
+							"heavyGround"
+						],
 						"option": "roughRiding"
 					},
 					{
@@ -524,7 +524,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

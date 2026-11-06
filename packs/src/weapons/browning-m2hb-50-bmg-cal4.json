@@ -43,16 +43,13 @@
 				"text": "Can't be fired unless it's mounted on a tripod or a vehicle (its weight includes the tripod)."
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Slow-firing: in Single-Shot mode it fires only every other round. Burst and Full Auto have no such limit.",
-				"id": "slow"
+				"id": "slow",
+				"kind": "effect",
+				"key": "slowSingleShot",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "7a3735b1073b9178",

@@ -29,11 +29,15 @@
 		"reputation": "",
 		"rules": [
 			{
-				"kind": "note",
-				"text": "At the start of each minute of a call on the tapped line, each caller may make a Notice/Awareness check (DC 30) to hear it click. It keeps working once unplugged from the line."
+				"id": "tap",
+				"kind": "effect",
+				"key": "tapLine",
+				"value": {
+					"dc": 30
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",
