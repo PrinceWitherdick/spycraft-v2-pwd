@@ -73,9 +73,9 @@ const stableId = (seed) => createHash("sha256").update(`${SYSTEM_ID}.${PACK}.${s
  */
 async function buildInPage({ id, premades }) {
 	const load = (path) => import(`/systems/${id}/module/${path}`);
-	const [{ AgentBuilder }, { applyMissionKit }, { SETTINGS }, { useFeatAction }, { contactsOwed }, { FOCUS_OPTIONS }, { nextWanted }, { archetypeByKey }] = await Promise.all([
+	const [{ AgentBuilder }, { applyMissionKit }, { SETTINGS }, { useFeatAction }, { contactsOwed }, { FOCUS_OPTIONS }, { nextWanted }, { archetypeByKey }, { arrivalsSettled }] = await Promise.all([
 		load("apps/AgentBuilder.js"), load("actions/archetypes.js"), load("settings.js"), load("actions/feat-rules.js"), load("rules/contacts.js"),
-		load("config.js"), load("rules/archetypes.js"), load("archetypes/index.js")
+		load("config.js"), load("rules/archetypes.js"), load("archetypes/index.js"), load("actions/gear-arrivals.js")
 	]);
 	await game.settings.set(id, SETTINGS.startingLevel, 1);
 	await game.settings.set(id, SETTINGS.missionCaliber, 1);
@@ -98,10 +98,12 @@ async function buildInPage({ id, premades }) {
 	Hooks.on("renderDialogV2", (dialog) => setTimeout(() => dialog.element?.querySelector("button[data-action=yes]")?.click(), 50));
 
 	/**
-	 * Wait for what new gear comes with (module/actions/gear-arrivals.js), which a hook adds after the gear: every
-	 * host marked as given, then no more items arriving for a moment.
+	 * Wait for what new gear comes with (module/actions/gear-arrivals.js), which a hook adds after the gear: its work
+	 * done, including what requested gear gains, which adds no item; every host marked as given; then no more items
+	 * arriving for a moment.
 	 */
 	const settle = async (actor) => {
+		await arrivalsSettled();
 		await waitFor(() => actor.items.every((item) => !item.system.includes?.length || item.system.includedWith
 			|| item.getFlag(id, "includesGiven")), `${actor.name}'s included gear`);
 		for (let count = -1; count !== actor.items.size;) {

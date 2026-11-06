@@ -209,6 +209,27 @@ export async function giveRequested(actor, items) {
 /** Items just added, by agent, waiting to be given what they bring together. */
 const ARRIVING = new Map();
 
+/** Arrival work queued or under way. */
+const PENDING = new Set();
+
+/**
+ * Keep track of a piece of arrival work until it ends. An error is logged, as the hooks always have.
+ * @param {Promise} work
+ */
+function track(work) {
+	const promise = work.catch((error) => console.error(error)).finally(() => PENDING.delete(promise));
+	PENDING.add(promise);
+}
+
+/**
+ * Wait until what new gear brings has all been given, including what arrives along the way (included gear brings
+ * its own). Code that copies an agent just after adding gear, such as the premades build, waits on this.
+ * @returns {Promise<void>}
+ */
+export async function arrivalsSettled() {
+	while (PENDING.size) await Promise.all([...PENDING]);
+}
+
 /**
  * Gather the items one creation adds to an agent, so giveArrivals takes them in one go: one update, one note.
  * @param {Item} item
@@ -222,11 +243,11 @@ function queueArrival(item) {
 	}
 	ARRIVING.set(actor, [item]);
 	// The hooks for one creation's items all run before this.
-	setTimeout(() => {
+	track(new Promise((resolve) => setTimeout(resolve, 0)).then(() => {
 		const items = ARRIVING.get(actor) ?? [];
 		ARRIVING.delete(actor);
-		giveArrivals(actor, items.filter((entry) => actor.items.has(entry.id))).catch((error) => console.error(error));
-	}, 0);
+		return giveArrivals(actor, items.filter((entry) => actor.items.has(entry.id)));
+	}));
 }
 
 /** Called during init: the user who adds the gear gives what comes with it. */
@@ -238,13 +259,13 @@ export function registerGearArrivals() {
 	// An agent made with its gear, as the builder makes one, brings it in one go.
 	Hooks.on("createActor", (actor, _options, userId) => {
 		if (userId !== game.user.id || actor.type !== "agent") return;
-		giveArrivals(actor, actor.items.filter((item) => GEAR_TYPES.includes(item.type)));
+		track(giveArrivals(actor, actor.items.filter((item) => GEAR_TYPES.includes(item.type))));
 	});
 	// Gear marked as requested after it arrived, or ammunition loaded into the weapon it was requested for.
 	Hooks.on("updateItem", (item, changes, _options, userId) => {
 		if (userId !== game.user.id || item.parent?.type !== "agent") return;
 		const source = foundry.utils.getProperty(changes, "system.pick.source");
 		const loaded = item.type === "ammunition" && foundry.utils.hasProperty(changes, "system.weapon");
-		if (REQUESTED_SOURCES.includes(source) || loaded) giveRequested(item.parent, [item]);
+		if (REQUESTED_SOURCES.includes(source) || loaded) track(giveRequested(item.parent, [item]));
 	});
 }
