@@ -2046,7 +2046,14 @@
 			},
 			"effects": [],
 			"folder": null,
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"requested": {
+						"given": true,
+						"power": 1
+					}
+				}
+			},
 			"ownership": {
 				"default": 0
 			},
