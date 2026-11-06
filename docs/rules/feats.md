@@ -196,6 +196,17 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Dash's 5 × Speed Run is a quarter more than the usual 4 × (so 3¾ × in full armor).
 - Maneuvering room counted roomier "for you" (Dash, Lane Dancer, Mount Up, Wave Runner, Wind Rider) stays a
   reminder: a chase has one room for both sides.
+- Bail Out!'s "attempt the Long Gone strategy at any time" (M76) opens Long Gone whatever the Prey's ratings. The crash
+  comes only when the feat was needed to choose it; a Prey who meets Long Gone's ratings anyway doesn't crash. "The end
+  of the current Conflict round" is when the GC moves on to the next round, or the chase's end that round.
+- One Hand on the Wheel's "operating a vehicle with only one hand" (M76) drops the Hands-On tag from the Maneuver
+  checks that drive a vehicle or ride a mount, so the one-hand box costs nothing. A Maneuver check on foot isn't one.
+- Mount Up's "Defense ... become equal to your own" (M76) compares the mount's Defense, with the rider's Dex while it
+  moves and its Ratings against the attacker, to the rider's own Defense against the same attack (so a laser ignores
+  their dodge bonus), and keeps the higher. A mount's Reflex save stays the GC's, since the system rolls none for a
+  vehicle.
+- Simulator Jockey's "you may take the Regroup action while operating a drone" (M76) lifts the drone quality's own bar
+  (p294): the driver of a vehicle with the drone quality can't Regroup without the feat.
 - Terrain trainings read the terrain a Region or the scene names (M22). They ask whether the character is in their
   terrain only where neither names one, the GC has turned that reading off, or the character has no token.
 - A Terrain Training's −2 to opponents determining surprise against an ambush planned in its terrain lowers the
@@ -255,6 +266,63 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   however the rage ends, by the scene's end too.
 - Guts' "ignore all fatigued condition penalties" (M73) is the −2 Str and Dex and the −3 fluid Initiative. Not being
   able to Run is a limit, not a penalty, so it stays.
+- "When your Initiative Count begins" (Darting Weapon, Follow-Up Shot, Two-Hit Combo, Two-Weapon Basics; M74) is the
+  character's own count in a started fight; out of one, the button works any time. "For 1 full round" lasts until
+  the count comes round again in a later round, as elsewhere, so the −2 covers the rest of this round and the start of
+  the next. "A firearm or heavy weapon" (Follow-Up Shot) is any weapon the system attacks with as a firearm.
+- Two-Weapon Basics' "two different 1-handed weapons" (M74) is two 1-handed weapons held ready, of any kind; two
+  knives count. "Attacked with fewer times this round" counts the round's attacks with each, final attacks included.
+- Contempt's "once per round" (M74) is a second limit beside its uses per combat, and the target is the one the user
+  aims at when the button is pressed. Surge of Speed's "once per round" is a limit the feat's uses and Tempo's extra
+  uses share. Outside a fight neither counts a round.
+- Hurricane Kick's "split among adjacent opponents however you like" (M74) goes to the opponents the user targets that
+  stand within the kicker's reach; the first target takes at least 1 kick. The kicks' attack bonus is the first's.
+  "Once per round" needs no count of its own, since the trick takes a full action.
+- Black Palm's "until they heal all its damage" (M74) is its Con damage and the drained levels a character has: while
+  either is left after a Black Palm, another can't poison them. Its primary onset is instant, so a special
+  character's save comes at once; a standard character's is rolled for them, as other contagions' are.
+- Vitalize's "make an unarmed Standard Attack against that teammate" (M74) is aimed at a token on the attacker's side;
+  at anyone else the dialog stops a player, and warns the GC. Its once a scene is counted per teammate, by the
+  attacker.
+- Shatter Weapon's "the weapon an adjacent opponent just used to attack you" (M74) is the weapon on the attack card,
+  whose attacker stood within 5 ft. The Smash check lists the attacker's items, and the player picks the weapon.
+- Dueling Basics' "up to 5 ft. beyond your Reach" (M74) is measured edge to edge on the map, as Reach is (p329). The
+  box is offered only when the target stands past Reach, and its use is spent only when ticked.
+- "Within your line of sight" (Containment Supremacy, Horde Supremacy, Tac-Squad Supremacy; M75) is no wall that
+  blocks sight between the holder's token and the opponent's, the holder not blinded. Containment Supremacy's half
+  Speed counts in the moves the system charges and limits; Horde Supremacy's half rise is the count's whole rise as
+  the round ends (or as Stratagem raises it at a fight's start), rounded down. Both still need the 2-to-1 advantage
+  the map shows.
+- Night Training's "visual range penalties for dawn, dusk, and night" (M75) are Table 5.14's visual increment
+  changes for dim and faint light, −30 and −60 ft., which become −15 and −30. Pitch black has no number to halve.
+  "Never considered blinded when targeting any character within 10 ft." takes away blinded's +8 Defense, an
+  invisible target's, and pitch black's, for attacks at a target within 10 ft.; a deafened character loses it.
+- Wind Rider's "Notice check penalty due to visual range" (M75) is the −2 an increment past the first on Notice
+  checks aimed at someone, which becomes −1 an increment. Search checks and the hearing side keep theirs.
+- Firefighter Training's "visual range penalty due to smoke" (M75) is the smoke cloud's visual increment change
+  (−10, −20 or −40 ft.), halved; a scene's fog isn't smoke and stays whole. Its half stress from fire is fire's
+  equal share of the vitality and wounds lost (p339), rounded down.
+- The Marks' "starting disposition toward you ... worsens by 2 grades" (M77) counts the NPC's own feat items in the
+  Mark's tree: 2 or more Ranged, Unarmed or Melee Combat feats start it 2 grades below Neutral toward the holder. A
+  friendlier start (Professional Courtesy, Hacker Culture) counts against it. Agents have no dispositions (p459).
+- Threaten's "lost 5 or more vitality points, or 1 or more wound points, to one of his attacks" (p363, M77) is counted
+  per hit, in the fight it came in, from the damage card or an area attack's card. A standard character, who has
+  neither, counts once a hit deals it 5 or more damage. Glint of Madness's "an opponent you have not injured" lifts
+  only the hurt; the opponent must still be within CQB Range. CQB Mastery's "uninjured target" lifts it while a
+  ranged weapon is readied, and One Warning's only for a Threaten made with the trick.
+- Silver Tongue's "each time you win a seduction Conflict" (M77) is the holder's side winning, whatever its role: the
+  GC's change deals each character on the losing side 1 temporary Wisdom damage, never taking it below 6.
+- Armor Basics' partial "Notice/Search DC increases by 4" (M78) raises the DC to spot worn partial armor hidden under
+  clothes or disguised as clothing (p227). Armor Mastery gives it when its added type is partial, and Armor Supremacy
+  always, since it grants Basics with every type.
+- Explosive Basics' "Reflex saves made to avoid damage from mines and other explosives you place" (M78) are those
+  against a charge, mine or bomb the holder set; one that goes off on whoever carries it isn't placed.
+- Traceless' "if you're no longer present" (M78) is any Tracking check aimed at the holder: following a trail means
+  they've gone. Its DC is the one the tables or the roller set, plus the holder's Covert feats.
+- Tracking Basics' "conditions he possessed when he made the trail" (M78) reads the quarry as the check is made, which
+  the GC corrects when the trail is old.
+- Zeroed's "resulting in a threat or critical success" (M78) is a threat rolled on a check that doesn't fail, or a
+  critical success; the card says which way it went.
 
 ## Class ability readings
 
@@ -264,9 +332,9 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - A Bonus Feat's feats come from its two trees (M66). The player doesn't say which feat fills it: the system fits the
   feats held to the picks, and warns only when a feat past the free choices fits none. Intense Study's "career
   level counts as up to 2 higher" reads 2 higher, for one feat a pick; a feat met only that way fills that pick.
-- Menus' Skill Mastery, Pointman's Cross-Class Ability and Weapon Specialist's proficiencies are picked but
-  applied by hand: an option can't hold a further pick. Weapon Specialist's options ask whether the weapon is one
-  of the chosen proficiencies.
+- Menus' Skill Mastery and Pointman's Cross-Class Ability are picked but applied by hand. Weapon Specialist's
+  proficiencies are picked on the class sheet (M80), 1 and 1 more for each "Another proficiency" option, and its
+  options read the weapon's proficiency from then on; until one is picked, none of them applies.
 - Fight On, Networks and Crash Course choose anew each time they're gained: a feat counts toward the
   allowance, and 2 proficiencies or 2 Drive focuses go to their pools.
 - One in a Million's skill check, attack and Fortitude save share one use a session; the save is a box in its
@@ -304,3 +372,106 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   Strength for recoil too.
 - Must Complete the Mission's "do not fall unconscious when reduced to 0 or fewer wound points" (M73) holds while
   dying and after being stabilized.
+- Tempo's teammate "who can see or hear you" (M74) is a combatant on the Tactician's side the player picks. Since M75
+  the list offers only those the map shows can see or hear the Tactician. The extra action spent on a final attack
+  from Level 9 gives no extra half action besides.
+- A teammate "who can see or hear you" (Stratagem, Ten Against Ten Thousand, Generous, Tempo; M75) is one whose token
+  can see or hear the holder's, as docs/rules/combat.md reads sight and hearing. Generous asks it of the teammate
+  who rolled, when the button is offered and pressed rather than when the roll was made. Ten Against Ten Thousand's
+  "never outnumbered" still covers the whole side, since the numerical advantage is counted for a side, not a person.
+- Vehicle Familiarity's pick (M76) is any vehicle or mount in play, taken from a button and kept for the mission; a
+  new mission asks again. The hours a mission gear vehicle needs at the controls first are the GC's to check. The
+  vehicle's +1 to +5 to Defense and Damage saves holds wherever the Wheelman is, and the best bonus counts when
+  several are familiar with it. The bonus to repairing or healing it stays a box, since a repair check doesn't name a
+  vehicle. Soup Her Up's "any vehicle with which you're familiar" is the vehicles picked this way, and its cap "to
+  all familiar vehicles" counts only the improvements on those, so a car from an earlier mission holds none of it.
+- Rough Riding's "considered to have the off-road quality" (M76) reads Table 4.76's off-road column, and the speeds it
+  sets, while the character drives: the Scout's personal, standard and heavy ground vehicles, and the Wheelman's
+  mounts and animal-drawn vehicles too. A tracked vehicle keeps its own column.
+- Hostile Negotiator's "substitute your Intimidate skill bonus" (M77) is a box on Manipulate and Networking checks
+  against a target Neutral or worse toward the Counter-Terrorist, asked when no NPC is targeted. The check takes the
+  best Intimidate bonus in place of its own with the attribute chosen.
+- Favor for a Favor's "bribe honorable characters without penalty" (M77) is a box on Bribe checks that waives the
+  DC +15, the +2 error range and the disposition a failure costs (p165). It spends a use only when the target is
+  honorable already; one the GC makes honorable on the card later takes the penalty.
+- Follow My Lead's "present with a teammate who's in disguise" (M77) reads as the Faceman seeing or hearing the
+  teammate making the Falsify/Disguise check. Cleaning Crew's teammates "within 30 ft." are measured between the
+  tokens. Without both tokens on the scene, neither counts, and the GC adds it.
+- Security Detail's bodyguards (M77) start Supportive toward the Politico and Friendly toward each agent a player
+  owns.
+- Stash It's and Wired for Sound's "even a successful inspection ... fails to find this object unless the inspector
+  also scores a threat" (M78) is the search's own threat, or a critical success; Sleight of Hand/Conceal Item is the
+  system's Stash Item (Person) check. Wired for Sound moves the object to the character it's hidden on.
+- Big Brother's feed bonus (M78) is a box, since the system doesn't know which checks go through the feed.
+- Nest's "at least 1/2 cover" (M78) is the player's to tick: the Hide check doesn't read the map's cover.
+- Master Key's "for the purpose of determining skill and Request check DCs" (M78) reaches the Decipher DC of an
+  encrypted signal (5 × its Power Rating) and the Request DCs of codes and software. A code's own Decipher DC is the
+  lowest Mathematics result, and software's build DC is its complexity, so neither reads a Power Rating.
+- All Over the World's and its kin's "only the lowest possible positive result" (M79) counts the rescued result as the
+  DC, so whatever reads how far a check got past its DC finds nothing more. "Your opponent's check result" is a
+  contest's or a Dramatic Conflict round's other side: the loser who failed without an error wins anyway when the
+  winner's result is no higher than the class levels + 20, with no margin and no critical, so a conflict round gives
+  1 Advantage and no shift. An opposed check settled outside a contest or a conflict reads the opposing result as its
+  DC already.
+- "Put Your Backs Into It!" (p74, M79) covers only Athletics/Power Lifting and Athletics/Forced March checks, as its
+  text says; the system had it on every Athletics check. It names no opposing result and no grades, so it never wins
+  a contest or a conflict round anyway, and beside All Over the World on the same check the higher of the two holds
+  (they're different abilities, so their levels don't add). Its teammate
+  half, making the same check beside an adjacent teammate, is the GC's.
+- Long Con's "set your result to the check's DC + 1" (M79) in a conflict round's opposed check is the other side's
+  result + 1, set when the round is settled; when both sides set theirs, both stand as rolled. Its uses are counted
+  per Complex Task and per Dramatic Conflict apart.
+- Behind Closed Doors' "you complete 2 Challenges instead of 1" (M79) is 1 more Challenge than the success would
+  complete, so a critical success completes 3. Its box outside a conflict still asks whether the check is opposed. In
+  a conflict its own box widens only the error range, and "successful" is winning the round.
+- Persistent's "take 10 with a number of Challenges" (M79) lets those Challenges take 10 even when the check's own
+  entry doesn't allow it; the rest of what keeps a check from taking 10 still does. The die is rolled from the task's
+  card before its first Challenge; pressure checks aren't Challenges.
+- Traceless' "Complex Analysis Task undertaken to examine your actions" (M79) is a task card on an Analysis check
+  whose "Examining" is the holder, as the GC sets it.
+- Behind the Scenes' "1 Request check with a DC of 20 or less" (M79) is the Request's DC as the system works it out,
+  after a code's lower Power Rating. Money has no DC, and costs no dice anyway, so it spends no use.
+- Protect the Package's cargo (M80) is a character or animal on the scene; "within 15 ft." is measured between the
+  tokens, and a cargo without a token there gains nothing. "Before cover and other effects" is the sheet's Reflex save
+  and Defense. Its Initiative Count rises whenever a count in the fight changes, or a token in it moves, and leaves
+  it lower.
+- Take the Hit's "adjacent" (M80) is a token beside the target's, and the hit is offered until its damage is rolled.
+  The Transporter takes the hit whatever their own Defense, and the two tokens trade places. Each Transporter gets
+  one save an attack: a failed save can't be tried again on the same hit.
+- You Better Think Again's "take a Stand Off action ... (thus canceling the attack)" (M80) makes no Reflex save and
+  costs no Initiative: the attack is cancelled outright, and the action die is waived.
+- Weapon Specialist's Killer Instinct (M80) counts a hurled melee weapon's attack as ranged, so it too needs CQB Range.
+- Horde Basics' "any attack that hits this cover is ignored" (M80) holds when the side's cover is all the cover the
+  attack met; beside a wall or a hostage, the GC rolls which cover was hit (p347).
+- Armor Mastery's +1 Defense (M80) counts only in the types chosen with Armor Basics and Armor Mastery, as the book
+  says; the system gave it in any armor. Its "may not be targeted with a Coup de Grace unless you're helpless" bars
+  Curb Stomp's sprawled target; a helpless wearer is still open to one.
+- Bludgeon's "when converting lethal damage to subdual damage, you may also convert sneak attack damage" (M83) keeps
+  the dice on a lethal attack converted to subdual, as subdual damage. Subdual converted to lethal loses them, as p341
+  says of any converted attack.
+- Ranged Sneak Attack's "a number of range increments equal to your class level" (M83) counts the increment the target
+  stands in, with a 2-handed firearm or a hurled weapon, past CQB Range.
+- Snake Strike's "once per opponent per combat" (M83) is spent on the opponent when the free Feint is settled, won or
+  lost. Feint's own "once a round against a target it beat" still holds.
+- Tricky's "misses you by 5 or more" (M83) is an attack card that falls 5 or more short of the Intruder's Defense; the
+  Tire is the Intruder's free maneuver, made with Acrobatics (Dex).
+- Open Stance's "an opponent within your Reach" (M83) is measured square to square from the holder's token, against
+  the holder's Reach by Size. The attacker is drawn into the holder's square before the free Grapple or Trip.
+- Closed Stance's "the opponent may not take bonus 5-ft. steps" (M83) holds while an opponent token shares the boxer's
+  square where its round's movement began. Beside an opponent who can act, that leaves only a Withdraw (p328).
+- Rolling Basics' "Stand Up action is a free action" (M83) means standing up isn't counted as a move this round.
+- Manual Adjustment's "a Mechanics check that may be re-tried" (M84) is a check whose row allows a retry, against a DC;
+  a check with no DC, such as Disable, has nothing for the whack to beat. Its "declare its use before action dice are
+  spent to activate a critical failure" means the card's button goes once the error is activated, and after a whack
+  there's no error left to activate. A cross-class pick counts as Level 2, so on its own it never reaches Electronics or
+  Security, but "add together your levels in all classes" counts its 2 on a Wheelman's Electronics and Security whacks
+  too, each class once.
+- Weapon Focus' "Build, Modify, and Repair checks made targeting weapons covered by the proficiency" (M84) reads the
+  weapon's proficiency off its category (Table 4.77), or a vehicle weapon's off its type (p299–300). The cut comes
+  after a Large build's Size multiplies the DC, and a DC already under 5 stays as it is. It lowers the DC, not the
+  item's Complexity, so a Repair or Modify check's Table 2.8 time and money stay those of the Complexity (p103–104).
+- Breakdown's "Complexity is considered 10 lower for the purpose of determining the time" (M84) reads Table 2.8's Low
+  column 10 lower, so a Complexity under 25 takes Table 2.8's first row, 1 round.
+- False Start's "requires longer than 1 round" (M84) needs a time the card knows: a Table 2.8 time rolled from dice and
+  a Complex Task's Challenges are left to the GC. "Unopposed" leaves out a check marked opposed and a contest's or a
+  Dramatic Conflict's.

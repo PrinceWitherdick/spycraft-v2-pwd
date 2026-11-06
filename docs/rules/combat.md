@@ -145,6 +145,9 @@ what they do.
 - Damage goes to wounds once vitality is gone, and what's left of a hit carries over. The book only
   says the first part (p333), but the Explorer's *Lifeline* (p35), which stops a hit at 0 vitality
   with "all excess damage ignored", needs the excess to carry over normally.
+- Lifeline (M83) is asked of the Explorer's player as the hit lands, for the Explorer or an adjacent teammate with 1
+  or more vitality, or for the Explorer's own wounds from 1 or more. Taken, the hit stops at 0 vitality and leaves the
+  character flat-footed, or at 0 wounds and sprawled; the massive damage save counts only what was suffered.
 - A single hit of 25 or more calls for a Fortitude save (DC half the damage). A failure rolls
   1d20 + the damage on the **Table of Ouch**; at 50 or more wounds also drop to −9. Those injuries
   take whole missions to heal. The 50+ save applies to a hit "of any type", subdual and stress
@@ -233,6 +236,11 @@ Points that are easy to miss:
     rain's only, but its check modifier isn't. The weather is the scene's, the noise where the roller stands. A sense
     shrunk to 0 ft. or less reaches no one some way off; pitch black is left to the light's own −8. An item detection
     observer's distance is Table 2.43's 30 ft. at a time, so the senses don't count it again.
+  - M75: a smoke cloud a character stands in shrinks their visual increment as its fog row does (−10, −20 or −40 ft.),
+    again the thicker of smoke and fog once. Who "can see or hear" someone is read from the map: no wall that blocks
+    sight (or sound) between their tokens, eyes (or ears) that work, the one seen not invisible or hidden from them,
+    and within 10 increments of that sense. "Line of sight" is the walls alone, for a character who isn't blinded.
+    With the map's sight reading off, everyone counts as in touch and in sight.
 
 ## Other rules
 

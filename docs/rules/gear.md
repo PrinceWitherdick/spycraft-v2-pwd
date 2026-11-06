@@ -525,6 +525,69 @@ How the system reads these:
   lands; the set's count isn't changed.
 - **Backblast** (p317) has no rule beyond giving the position away, so it stays a note on the card.
 
+## One-off weapon rules (p304, p307, p310–315, M81)
+
+- **The Reutech Striker (p312):** each reload unwinds its spring, and it can't fire until it's wound again: 1 full
+  action, or 2 below Strength 11, from the weapon's sheet.
+- **The SPAS-12 and SPAS-15 (p312):** a half action while held ready switches them to pump action: manual action (−2)
+  and 1 less error range.
+- **Manual action (p304):** the first attack since the weapon was reloaded costs no Initiative.
+- **The Browning M2hB (p313):** Single-Shot once every other round; Burst and Full Auto any time.
+- **The Hecate II (p310–311):** a round that isn't subsonic destroys its removable suppressor.
+- **Thermite (p307, p315):** its fire's damage never drops but by 1 on a 4 on 1d4, rolled at each round's end, and
+  nothing puts it out. **White phosphorus (p307):** dropping and rolling doesn't lower its fire.
+
+How the system reads these:
+- **Switching back** to semi-automatic takes a half action with the weapon ready too; the book only names the switch
+  to pump action.
+- **A Single-Shot attack** is a Standard or final attack with no Burst, Autofire or Strafe; Cover Fire and Suppressive
+  Fire lay down fire, so they don't count. One fired in a round bars another that round and the next. Outside a fight
+  no rounds are counted.
+- **"The first attack since it was reloaded"** follows the magazine each reload gives the weapon. A weapon never fired
+  counts as just loaded, so an NPC's weapon, which isn't reloaded, pays from its second attack on.
+- **The Hecate II's suppressor** is any suppressor upgrade fitted to it. A round is subsonic when subsonic ammunition
+  is loaded, or the weapon is the .50 BMG Subsonic entry. Rounds fired as Cover Fire or Suppressive Fire destroy it
+  too.
+- **"Nothing can reduce" thermite's fire damage** is read as the fire's damage itself: no water, blanket, extinguisher
+  or rolling lowers it, and the 1d4 replaces the fire's Damage save at the round's end, so it neither burns down nor
+  spreads. DR still counts against the damage, less its armor-piercing.
+- **Left to the GC:** the Masterkey's mount, the Neostead's two magazines, the Hawk's and Milkor's loading order, the
+  LAW's collapsed Size, the Sten's magazine, the DShK's carriage, the boomerang's return, the combo chain, the SR25's
+  quieter suppressor and white phosphorus' hot casing.
+
+## Recordings, taps and listening gear (p113–114, p279–282, p288, M82)
+
+- **Recording devices (p288):** recording is a Search/Perception check, with the device's Cap column (+5
+  commercial-grade, +10 professional-grade). An Examine Media check on the recording is capped at the examiner's own
+  cap or that Perception result, whichever is lower.
+- **Examine Media (p113–114):** Table 2.17 sets the DC and error range by the recording gear's grade: professional 15,
+  commercial 20, consumer 30 with +1. A success gleans 1 clue; a critical success 1 more per die spent on it, 5 at most.
+  Retrying needs an enhancement first: a check at the original DC + 10 that gleans no clue. A failed enhancement leaves
+  nothing more to learn.
+- **Voice modulator (p280):** unmasking the voice takes 3 clues from Examine Media checks.
+- **Media-safe (p230–231, p282):** recording checks of the gadget's user take −10 to their result cap.
+- **Taps (p279–280):** each minute of a call, each caller may make a Notice/Awareness check to hear it click: DC 20 for
+  a physical tap, 30 for a wireless one. A tap detector on the phone lowers it by 5. The cellular interceptor's tap
+  can't be detected.
+- **Fiberscope (p288):** looking through it, Notice and Search checks take −5 to the result cap, and their range
+  penalties count in 5-ft. increments.
+
+How the system reads these:
+- **The recording** is kept on the device by the card's button, with whatever result the card shows then. The Record
+  button is the one way to make it, so the device's Cap column is no longer a box of its own.
+- **A masked voice** is read from the character the recording check is aimed at: one carrying a voice modulator that's
+  switched on. Only video and sound recordings keep it. Each recording counts its own clues toward the 3.
+- **An error** on Examine Media gleans an inaccurate clue, which the GC gives and the system doesn't count; like a
+  failure, it calls for the enhancement.
+- **Examine Media is Secret,** so the GC counts what its card gleaned, and a player's view of the device shows the
+  recordings but not their clues or an enhancement owed. The cap the recording sets holds even when Well-Rounded's
+  boosts would lift it.
+- **Looking through the fiberscope,** a Notice or Search check is made by sight alone, so hearing's better range doesn't
+  stand in for it.
+- **Callers** are picked from the tokens on the scene; a tap detector counts when it's carried and switched on.
+- **Left to the GC:** which clues a recording holds, film loads, the Media-safe gadget model, the field glasses' flat
+  Wis × 100 ft., the TEMPEST interceptor, the laser microphone and the SATCOM relays.
+
 ## Vehicle, gadget and gear leftovers (p227, p278–282, p291–297, p336–337, p359, M53)
 
 - **Fuel (p227):** the R/F column is hours of fuel at cruising speed; each hour above cruising uses 2. A combat or

@@ -2388,6 +2388,330 @@ the rest:
 - Death Ride: an `updateActor` hook on a vehicle whose `moving` turns false adds `deathRideToll` (the conditions
   `healthConditions` gives the driver's wounds) to a driver who holds the `rideOn` rule.
 
+**Final attacks and special strikes (M74).** `module/rules/strikes.js` holds the pure parts (and `strikeProblems`,
+which ruleProblems calls), `module/actions/strikes.js` the Foundry side:
+- Actions: `finalKinds` names the weapon kinds an action's final attack may use (`finalChoices` in `finalWeapon`;
+  "unarmed" only when listed), and `otherWeapon` takes the ready 1-handed weapon the combatant's new `weaponAttacks`
+  (each attack's weapon id this round, which recordAttack fills and roundEndReset clears) counts least (`offHandWeapons`).
+  `ownCount` is now an action part of its own for any action (endurance.js still checks it for `ends`).
+- useFeatAction sets an action's mark before its final attack, so the mark's modifiers count on it, and puts the marks
+  back if the dialog closes. A part's state may say `finalAttack`, which makes the action a final attack and takes away
+  its `extraHalf` (Tempo's Level 9 Surge). It reads `when` with the user's target too (`targetContext`), for Contempt's
+  `targetSpecial: false`.
+- The `fullRound` duration: a mark `per: "combat"` with `round`, a new mark field. Combat#_onStartTurn drops the marks
+  `fullRoundMarksKept` doesn't keep: those set in an earlier round. Outside a fight it lasts the scene, as "round" does.
+- Uses: `uses.round` caps a longer period's uses a round, a second record under the rule's key (or `roundPool`'s) with
+  `per: "round"`; `usesLeft` takes the fewest, or with `{period: true}` the period's alone, which ruleButtons show.
+  Outside a fight (no round epoch) the round cap is skipped. `spendRuleUses` returns every limit's record (`spentRecords`),
+  so a refund (a deleted card, a closed dialog) gives back the round's use too.
+- The `surge` action part: `surgeFinal` (actor effect) asks whether the extra action is a final attack, and
+  `surgeTeammate` asks which teammate combatant gets a half action back (`SURGE_QUERY` on the GC's client).
+- Hurricane Kick: a trick's `split` asks after the dialog how many kicks each other targeted opponent within reach takes
+  (`splitKicks`, `splitAttacks`). roll.js's extra cards take `kickAt(entry)`: that opponent's Defense with no cover,
+  critical range and price, and missedInitiative; Gun-Fu's vengeance stays with the first.
+- Tricks: `allies` warns (and stops a player) when the target isn't a teammate (`isTeammate`, rules/combat.js
+  `sameSide`: the same non-neutral side, which close-combat.js's Lifeline uses too), and `noDamage` puts `noDamage` on the card.
+- Reactions with `attack: false` that react() hands to `strikeReaction`: `poison` (a contagion id; `dice` paid first,
+  `POISON_QUERY` exposes the target, flags `strikePoisons`, and calls hazards.js `settleContagions` for an instant
+  onset), `heal` ({wounds, vitality}, `HEAL_QUERY` runs healTracks; `oncePerTarget: "scene"` is the reactor's
+  `reactionTargets` flag, `usedOnThisScene`; a target with none of the tracks named is refused before anything is spent, and the query returns
+  its lines and rolls' data for the note), and `smash` (targets the attacker and opens the Smash check). A
+  reaction's context now carries `target.adjacent` from the card.
+- Black Palm's poison is `STRIKE_POISONS["exotic.blackPalm"]` in rules/contagions.js, which `contagion()` finds: its
+  secondary phase's `conditions` give drained with no duration. `strikesOnce` and `attribute` feed `poisonImmune`.
+  The `strikePoisons` flag keeps, by poison, the attribute damage and drained levels the target had as it struck, and
+  only what's above them keeps the target immune.
+  It isn't among `contagionIds()`, so the GC's hazard tools don't list it.
+- Reach: roll.js puts `reachGap` (feet past Reach, edge to edge, from `reachGap`) on the target context, for the
+  `beyondReach` condition. A `reachStretch` effect at least the gap sets `missFlatFooted`; a gap past it warns
+  `outOfReach`.
+- `handsOnPenalty` (actor effect) replaces the 1-handed Hands-On −4 in check-tags.js.
+
+**Sight, hearing and the senses (M75).** `module/rules/senses.js` holds the pure parts, `module/actions/senses.js`
+the map side:
+- `perceivesToken(viewer, subject)`: with the "sight" map reading on and both tokens on the canvas, `perceives` from the
+  viewer's blinded and deafened, the subject's invisible or hidden-from, map-reading.js `inSight` and the new
+  `inHearing` (walls that block sound), and with the "senses" reading `rangeIncrements` (senseModifier's increments,
+  now shared as `incrementsFor`). Off the canvas or with the reading off it's true. `perceivesActor` goes through
+  `actorToken`.
+- Who uses it: team-rules.js `roundInitiativeBonuses` passes `sideBonuses` a `reaches(holder, member)` (rules/team.js
+  now finds each member's best holder that reaches them); `sideNeverFlanked` keeps the holders the target perceives;
+  check-feats.js `generousControls` and check-card.js's boost check need the roller to perceive the helper; strikes.js
+  `runSurge` lists the teammates who perceive the Tactician.
+- `inLineOfSight(holder, token)` and `opponentsInSightWith(token, key)`: opposing tokens in the fight whose own rules
+  give an actor effect now (holdersOf, so `when: {odds: 2}` reads the map) and see the token. `slowInSight` makes
+  exertion.js `moveSpeed` call `speedInSight` (`slowedSpeed`); `halfRiseInSight` makes Combat#endRound and
+  startCombat's Stratagem raise call `countInSight` (`halvedRise`). The round line names the holders, and at a
+  fight's start `noteRoundInitiative` posts a note for each halved rise (`spycraft.senses.riseHalvedTo`). situation.js
+  flanking's `flankInCqb` needs `inLineOfSight` too.
+- `senseHalved` (an actor effect listing `HALVED_SENSES`, which ruleProblems checks): "nightLight" makes lightSeen run
+  `nightVisual` on dim and faint light's visual change; "smoke" passes `halveSmoke` to senseConditions, which now adds
+  the smoke status's fog row's visual change (`SMOKE_ROWS`); "noticeRange" passes `halveVisualRange` to senseCheck
+  for a Notice check (check.js conditionChoices passes the row's skill). `halvedPenalty` lives in rules/map-reading.js
+  so senses.js can import it without a cycle.
+- `closeSight` (feet): defense.js asks `seesClose` (rules `closeSight`), and sightDefense and lightDefense take
+  `{closeSight}`, which drops blinded's and an unseen target's +8 and pitch black's.
+- `halfStressFrom` (damage types): damage.js puts it on the HitTarget, and hits.js `shotStress` runs `typeStress`.
+
+**Drivers, mounts and familiar vehicles (M76).** `module/rules/drivers.js` holds the pure parts, `module/actions/drivers.js`
+the Foundry side (registered from registerVehicleFeats):
+- Vehicle Familiarity: the `familiarPick` action part asks which vehicle in play the character picks (the one they
+  drive first) and keeps `{mission, vehicles}` in the actor flag `familiarVehicles` (`FAMILIAR_PICKS_FLAG`).
+  `pickFamiliar` drops the oldest past `familiarLimit(stage)` (1, 2 from stage III, 3 from stage V), and a pick from
+  another mission has lapsed (`familiarThisMission`). `familiarTo(actor, vehicle)` matches the vehicle's UUID, or for
+  an unlinked token's actor its world actor's.
+- `familiarBonus` (actor effect, the ability's numeral): `familiarBonusOf(vehicle)` takes the best among the actors in
+  play who picked it. defense.js `defenseAgainst` adds it to a vehicle's Defense, and `vehicleCrewEffects` passes it to
+  `crewEffects` as `{familiar}`, which adds it to the Damage save. `drivingOf` and `sideDriving` (the chase side's
+  roller) pass `{familiar}` to `drivingFacts`, and the `driving` condition's "familiar" kind reads it: unknown, so
+  asked, when `familiar` isn't on the facts. The repair and healing bonus stays an asked box.
+- Soup Her Up's `prepareSoup` refuses a vehicle `mayImprove` doesn't allow (`spycraft.vehicleFeats.soup.notFamiliar`),
+  and `improvementsElsewhere` counts only the improvements on vehicles still `familiarTo` the Wheelman.
+- `roughRiding` (actor effect, the vehicle categories): vehicle-qualities.js `readHazards` reads the qualities through
+  `hazardQualities(vehicle, driver)`, which `roughRidden` gives the off-road quality, so Table 4.76's middle column
+  and its speeds follow.
+- `mountRiderDefense` (actor effect): `mountDefenseOf` makes a ridden mount's Defense the rider's `attackDefense` when
+  that's higher, after the usual Dex and Ratings. defense.js passes the attack's dodge and Size options to it.
+- One Hand on the Wheel is data: `dropTags: ["HDO"]` on the Maneuver checks that drive a vehicle or mount.
+- combat-actions.js `regroupCombatant` warns (`spycraft.drivers.droneRegroup`) when `regroupBarredByDrone`: the
+  combatant drives a DRN vehicle and lacks `droneControl`.
+- Bail Out!: conflict/reading.js `sideStrategies` runs `bailOutOptions` (unless `anyStrategy` already opened all),
+  which opens Long Gone to a chase's Prey whose roller has `bailOut` and marks it `bailOut`. The reveal records
+  `conflict.bailingOut[side] = round` for such a pick, and `crashBailedOut` runs `crashSide` (now taking a `reason`)
+  for this round's sides from the nextRound handler and from `postEnding`.
+
+**Dispositions, threats and favors (M77).** `module/rules/standing.js` holds the pure parts, `module/actions/standing.js`
+the Foundry side:
+- `hostileStart` (actor effect, entries of `{tree, feats, steps}`): the NPC model's `startingDispositionToward` counts
+  the NPC's own feat items by tree (`featCountByTree`) and passes `hostileStartSteps` as `startingDisposition`'s new
+  `worse` argument, beside `friendlyStartSteps`.
+- Threaten: damage-card.js `applyTo` and area.js `applyArea` take `hurtPrior` before a hit and call `noteHurt` after,
+  which keeps `{combat, by}` in the target's flag `hurtBy` (`HURT_FLAG`) when `hurtEnoughToThreaten` (5 vitality or a
+  wound, or 5 scene damage for a standard character). maneuvers.js `startManeuver` warns with `threatenRefusal`
+  (`spycraft.dealings.threaten.range` or `.unhurt`): `threatenBar` reads the distance against `cqbRangeOf` and lets
+  `threatenUnhurt` (actor effect, Glint of Madness, CQB Mastery's with `when.armed`) skip the hurt. A Threaten barred
+  only by the hurt still goes ahead when something chosen later reaches the unhurt (`reachesUnhurt`): a trick with
+  `unhurt: true` (One Warning), or an `actionTime` rule whose value has `unhurt: true` (Stare Down), which
+  `startManeuver` asks for through `actionTimeFor`'s new `only` option before counting the action.
+- `skillBonusFrom` (check effect, a list of skills): check.js adds `bonusFromModifiers`, the best bonus of the other
+  skill less the check's own with its attribute, when the box is ticked. Hostile Negotiator's `when` reads the
+  `disposition` condition, asked with no NPC targeted.
+- `favorBribe` (check effect with mission uses): check.js drops it from the applied rules unless `honorableOffer`
+  found the target honorable already, then `favorWaives` marks the card's `honorable` as `waived`.
+  `honorablePenalized` decides the DC and error range in check.js and rules/check-card.js `typedDc`; social.js skips
+  the failed bribe's disposition loss, and the card notes `spycraft.dealings.favorWaived`.
+- `seductionToll` (actor effect): conflict/changes.js `endingChanges` adds an `attributeDamage` change per winner with
+  it and loser (`seductionTolls`), which `applyChange` deals through `damageAttribute`, cut by `flooredLoss` to stop
+  at `SILVER_TONGUE.floor`.
+- A class ability's `callIn` may carry `dispositions: {owner, team}`: companions.js `callIn` gives the made NPC
+  `calledInDispositions` toward the caller and the player agents (Security Detail).
+- `teamCheck` (an effect read from the holder's rules, never merged): the rule's `team` names a skill or check, a
+  modifier type, and `within` feet or `senses`, which ruleProblems checks. check-assist.js `teamCheckBonuses` reads
+  each teammate's rules (teammatesOf), the feet between the tokens and `perceivesActor`, and check.js adds
+  `teamCheckModifiers`' typed modifiers, so the best of a type counts.
+
+**Hiding things and finding them (M78).** `module/rules/hiding.js` holds the pure parts, `module/actions/hiding.js`
+the Foundry side:
+- `stashUnfound` and `stashOnOther` (check effects, boxes on Sleight of Hand/Stash Item (Person)): stash.js's
+  `hideSituation` puts `stashHide: {threatOnly, onto?, ontoName?}` on the card, and calls the roll off
+  (`spycraft.stash.needsOther`) when `stashOnOther` has nobody else to aim at. `markStashed` then offers only items
+  that are `smallStashable` (1 lb. or less as carried, not a vehicle) and writes the item's `stashed` flag as
+  `{result, threatOnly}`; with `onto`, `plantStash` (run here when the user owns both actors, or as the GM query `plantStash`) copies the item to the
+  target with the flag and deletes the original. `stashedItems` passes `threatOnly` along, and detection.js
+  `stashFinds(items, result, {threat})` asks `stashFound`, which needs the search's threat or critical for those.
+- `armorSpotDc` (actor effect, a set of armor types): field-gear.js `hiddenArmor` raises each worn armor's DC by
+  `ARMOR_BASICS_SPOT` when its type is named (`armorSpotDc`). Armor Basics and Armor Mastery name "P" under their
+  partial option, Armor Supremacy always.
+- `placedSaveDc` (actor effect): explosives.js `detonateCharge` passes the setter's as `placeArea`'s new
+  `saveDcBonus`, which joins the area's `dcBonus`; a charge going off on a carrier gets none.
+- `codeDcCut` (actor effect, Master Key's stage): electronics.js `encryptionDc` reads `codeDcPower`, which takes it
+  off beside `codePowerCut`. Code cracking time still reads gear-feats.js `codePowerFor`, which ignores it.
+- An action rule's `bugArea: true` (Big Brother, with `value: "@classLevel"`) is an action part that posts
+  `bugArea`'s volume and DC with BIG_BROTHER's setup times in place of the "used" note. The feed is a plain `gear`
+  modifier box whose value formula is `2 + 2 * floor(@classLevel / 20)`.
+- `readsTrail`, `tracelessTrail` and `zeroed` (actor effects): hiding.js registers a Survival/Tracking situation that,
+  for a quarry with `tracelessTrail` and a tracker without `readsTrail`, keeps the DC its `adjustDc` sees (after the
+  DC tables, order -1) and calls the roll off in its `commit` when `tracelessBars` (DC + Covert feats ≥ 20); for a
+  tracker with `readsTrail` it keeps `trailRead` (`trailReading` of the quarry's tracks and condition names). A
+  situation on the 4 `ZEROED_CHECKS` keeps `zeroedProof: {name}`. The card notes (`hidingNotes`) say what the trail
+  shows on a success, and whether `zeroedProof` holds.
+
+**Sure successes and Complex Tasks (M79).** `module/rules/sure-success.js` holds the pure parts,
+`module/actions/sure-success.js` the card notes (`sureNotes`); the rest lives where each piece is read:
+- `autoSucceed` (check effect, class levels + 20 on the card): check-card.js `cardOutcome` asks `succeedsAnyway` and
+  gives a rescued failure `rescuedOutcome`, whose `result` is the DC and `rolled` what it came to, so a margin read from
+  the result is 0 (the lowest grade). A contest's `sidesOf` and a conflict's `readRoll` carry `autoSucceed` and
+  `error`; contest.js `summarize` runs `rescueContest` over `contestWinner` (the sides swap, `margin` 0, no critical,
+  `rescued: true`), and actions-check.js `resolve` runs `sureRound` in place of `resolveRound`. "Put Your Backs Into
+  It!" has `autoSucceedDc` instead (class levels + 20 on the card too), which `cardOutcome` reads beside `autoSucceed`
+  (the higher holds) and contests and conflicts don't carry.
+- `declareResult` (check effect, Long Con's two boxes): rollSkillCheck refuses it without a DC unless it's a conflict
+  round's opposed check, and puts `declared: true` on the card. `cardOutcome` takes `declaredResult(dc)` in place of
+  `resolveCheck` (DC + 1, no error or threat, no boosts; All or Nothing's error skips it, and with no DC the card
+  still has no threat, error or boost); with no DC, `readRoll` passes `declared` and `sureRound`'s
+  `declareOpposed` sets that side to the other's result + 1, which `conflict.results` keeps. The task box counts its
+  uses `per: "task"`, a new period: `epochs({task})` is the task card's id, which rollSkillCheck passes to `rollRules`
+  (`context.taskId`), `ruleToggles` and `spendRuleUses`.
+- New conditions: `complexTask` ("challenge" or "pressure", "" outside a task) and `conflict: true|false` for any
+  conflict or none.
+- `challengeBonus` and `moreAdvantages` (check effects, on the card through `ruleCardFields`): task-card.js `resultOf`
+  passes `extra`, which complex-tasks.js `challengeDelta` adds to a success; `sureRound` adds `moreAdvantages` to the
+  round winner's Advantages.
+- `persistentTask` (actor effect): the task card offers a Persistent button before its first Challenge
+  (`persistentOpen`, from `progress.challenges`). `usePersistent` spends and rolls 1 action die, and the GC records
+  `persistent: {by, name, count}` on the task through the `persistentTask` query (`amendTask`). `rollNext` passes
+  `complexTask.persistent` while `persistentLeft` holds; rollSkillCheck then allows taking 10, takes it without the
+  doubling, and marks the card, which `taskProgress` counts as `persistentUsed`.
+- `aimedChallenges` (against effect, Traceless' 2 on Analysis): the Complex Task dialog's "Examining" select names a
+  `subject`; `postTaskCard` reads the subject's `againstRules` for the task's check and keeps `subject: {uuid, name,
+  more}`, with `examinedChallenges` capping the need at 10 (a task already past 10 keeps its own).
+- `freeRequest` may carry `max`, the highest DC it reaches (Behind the Scenes' `10 + 10 * @numeral`, a COUNT_FIELD):
+  gear.js `requestCheck` refuses a higher one before anything is spent (`freeRequestReaches`), and counts the Request a
+  success whatever the roll.
+
+**Guarding others, Defense and cover (M80).** `module/rules/guarding.js` holds the pure parts,
+`module/actions/guarding.js` the Foundry side:
+- A class ability may ask for picks of its own beside its options: `picks: {count, kind, more}` on the ability (an
+  optional SchemaField, left out of abilities that ask for none), 1 more each time the option `more` is chosen
+  (`ownPickCount`). They're kept in the class's `picks` under `optionPickKey(ability, OWN_PICKS)`, shown as the class
+  sheet's `ownPicks` selects (a "proficiency" kind lists the agent's proficiencies), and put in place of
+  `"@abilityPicks"` in any of the ability's rules by sourceRules (a source's `abilityPicks`, null for an ability that
+  asks for none, so its rules skip the JSON round trip on every data prepare). Weapon Specialist's
+  options name `weapon: {proficiency: "@abilityPicks"}` (Mow Down `armed`), so they need no box.
+- `weaponDr` (actor effect, a set of `{proficiencies, dr}`): the damage card keeps the attack weapon's `proficiency`
+  (from `featWeapon`), and damage-card.js `applyTo` adds `weaponDrAgainst` to `closeDr`. Foibles' +1 is a plain
+  `defense` modifier with the same `weapon` condition.
+- The `attackerFlatFooted` condition reads `context.attacker.flatFootedRound`, which defense.js `defenseRulesFor`
+  fills from `flatFootedThisRoundOf`: flat-footed now, or the combatant's `flatFootedRound` flag is the current round.
+  A `deleteActiveEffect` hook on the GM's client writes the flag when a flat-footed effect ends.
+- The cargo: an action rule's `cargo: true` (Protect the Package) is an action part that asks for a character on the
+  scene and keeps `{uuid, name}` in the Transporter's `cargo` flag. `guardsOf(actor)` finds the holders of `cargoGuard`
+  who named that actor (from an index by cargo, forgotten as a cargo flag, an actor, an unlinked token or the canvas
+  changes), and those within `CARGO_REACH` on the map count: save.js adds `cargoReflexRaise` to a Reflex
+  save (rollSave and flatSave), defense.js `defenseAgainst` adds `cargoDefenseRaise` for holders of `cargoDefense`,
+  and `updateCombatant` and `moveToken` hooks raise the cargo's `initiative` to theirs (`queueCargoCounts`, once a
+  batch of changes).
+- `takeHit` (actor effect, the stage): `takeHitControls` (card controls) offer each owned holder beside an attack's
+  target a button while the card hits and has no damage yet (`takeHitOffered`; ranged from stage 2). It rolls the Reflex save
+  at `takeHitDc`; once it's rolled (a closed dialog is no try), the GM query `takeHit` with `claim` marks the try on the
+  card (a `featReaction` ref `takeHit:<uuid>`, so each holder tries once an attack, pass or fail). The save is
+  boostable while it fails, and the same query records the check-card change `takeHit` (the target becomes the holder, `tookHit` keeps who it was, cover 0)
+  and swaps the two tokens.
+- `thinkAgain` (actor effect): roll.js asks `guardStandOff` after the target's own stand off: each holder guarding the
+  target within 15 ft. is asked through the `thinkAgain` query, and the first to accept faces the attacker in a stand
+  off (stand-off.js `beginStandOff`, which `offerStandOff` now uses too), with no die or save; the attack is cancelled.
+- `sideCover` entries may carry `ignores: true` (Horde Basics). team-rules.js `sideCoverParts` returns the steps and
+  the `ignoringCoverSteps`; the target situation's `ignoredCover` is that when it's the only cover there
+  (`ignoredCoverOf`: no wall or vehicle between, no hostage or Portable Cover as good), and marks the card's target
+  `coverIgnored` when the chosen cover is no more than that (`coverHitIgnored`). check-card.js `coverHitIgnoredOf` keeps `damageDue` false for
+  such a hit on the cover, rollDamage returns early, and the card note says the attack is ignored.
+- `coupNeedsHelpless` (actor effect): roll.js `coupOnSprawled` asks `coupAllowed`, so Curb Stomp's sprawled target
+  doesn't count against such a wearer. Armor Basics' options carry Armor Mastery's +1 Defense and the effect under
+  `withFeat: "Armor Mastery"`, a new condition beside `withoutFeat`; Armor Mastery's options carry them for its own
+  type, and Armor Supremacy for every type.
+- `chaDamageDr` (actor effect): attribute-damage.js `damageAttribute` takes it off Charisma damage
+  (`resistedAttributeDamage`) and says so in the report.
+
+**One-off weapon rules (M81).** `module/rules/weapon-quirks.js` holds the pure parts,
+`module/actions/weapon-quirks.js` the Foundry side:
+- A weapon's own rules mark its quirks with "item" effects: `springWind`, `operationSwitch` ({to}), `slowSingleShot`,
+  `subsonicSuppressor` and `lastingFire` ({fire}). The two take objects, since sourceRules reads a string value as a
+  formula. WeaponModel reads them into `system.quirks` (`weaponQuirks`) beside `system.handling`.
+- `upgradeEffects` takes a `context`, and the weapon passes `{switched}`: rules under the new `switched` condition
+  (the SPAS-12's `gainQualities` MAC (−2) and `errorChange` −1) apply only while the weapon's `system.switched` is on.
+  The gear sheet's `switchOperation` play button toggles it, a half action with the weapon held ready.
+- `system.unwound` and `system.windSpent`: ammo.js `reloadWeapon` adds `reloadQuirks` to the weapon's update, and the
+  `windSpring` play button winds it a full action at a time in a fight (`windActions`, `windProgress`).
+- roll.js asks `quirkBlock` once the attack's mode is known (an unwound spring; `singleShotBarred` against the
+  weapon's `singleShot` flag, {combat, round}), and calls `afterQuirkAttack` once the card posts: it keeps the
+  magazine fired from in the `firedMagazine` flag, the Single-Shot round, and destroys a fitted suppressor
+  (`destroyedUpdate`) when `suppressorBurns`. `fluidFor` charges `manualCost(weapon)`, 0 when the weapon's magazine
+  isn't the `firedMagazine` (`manualActionCost`, p304).
+- `lasting` ("thermite", "phosphorus") rides from area.js `attackArea` on the area state, its hits and `startFire`'s
+  hazard, and from hazards.js `afterHit` through `catchFire` and the `ignite` consequence to `hazards.burning`.
+  `fireRoundEnds` and `characterRound` roll `THERMITE.die` in place of the fire's Damage save (`fadesByDie`,
+  `thermiteFade`), and `tend` offers only the methods `lowersFire` allows. explosives.js `makeBomb` keeps `bombRules`
+  (the lasting fire) on a bomb built from raw thermite, and lay-down-fire.js calls `afterQuirkAttack` too, so Cover
+  Fire and Suppressive Fire count for manual action and the Hecate II's suppressor.
+
+**Recordings, taps and listening gear (M82).** `module/rules/surveillance.js` holds the pure parts,
+`module/actions/surveillance.js` the Foundry side:
+- Items mark themselves with "item" effects read off their own rules: `records` ({grade, media}), `voiceMask`,
+  `mediaSafe` ({user}), `tapLine` ({dc}, null for the cellular interceptor) and `tapDetector`. The packs test lets
+  gear and Mechanisms hold these, as it lets armor hold `airSupply`.
+- The gear sheet's `surveillance` play section: `record` rolls Search/Perception with `cardExtra.recording`, whose
+  situation adds the device's Cap column, Media-safe's −10 against an aimed-at user, and a masked voice
+  (`state.recordingMade`). The card's `keepRecording` button writes `makeRecording` into the device's `recordings`
+  flag. `examineRecording` rolls Analysis/Examine Media with `cardExtra.media`; its situation (order 10, after the
+  Chapter 2 table's) sets the grade's DC, or an `adjustDc` for the enhancement, the error range unless the table's
+  grade is picked, and `retryHandled`. `countMedia` runs `examineResult` with the card's tier and `threatDice`.
+- A new CheckSituation field, `capMax`: the lowest of the parts' holds the result cap down (check.js `cappedBy`,
+  `recordingCap`), after a Hail Mary or Attention to Detail lifts it, on the dialog's roll and the quick one. The
+  dialog's roll puts it on the card as `capMax` too, so check-card.js `boostedCap` keeps Well-Rounded's boosts under it.
+- The card's buttons show only where `message.isContentVisible`, so a Secret Examine Media card is counted by the GC
+  (`mayCountMedia`; a player counts an active one once no error can be activated). A player's sheet line leaves out
+  the clues counted and an enhancement owed (`recordingView`).
+- `tapCall` (GC only) asks for the callers among the scene's tokens and rolls each one's quick Notice/Awareness check
+  at `tapHearingDc`, with `tapCall` on the card for its line.
+- `visualIncrement` (check effect, merge min) rides from the ticked box through check.js `conditionChoices` to
+  map-reading.js `senseModifier`, which swaps the visual increment (`lookingThrough`).
+
+**Sneak attacks, stances and close-quarters reactions (M83).** `module/rules/close-combat.js` holds the pure parts,
+`module/actions/close-combat.js` the Foundry side:
+- `sneakCounts` decides whether a hit's sneak attack dice join its damage, in attack/damage.js `damageFor` and in
+  roll.js for No Quarter's dice: `convertSneak` (attack effect, Bludgeon) keeps them on lethal converted to subdual,
+  and `sneakIncrements` (attack effect, Ranged Sneak Attack, "@classLevel") lets a far shot keep them up to that many
+  range increments.
+- An `actionTime` effect may carry `oncePerOpponent: "combat"` (Snake Strike). maneuvers.js `startManeuver` passes
+  takeAction an `only` that skips it against an opponent already marked, and a `used` callback (new in
+  combat-actions.js `actionTimeFor`) that puts `opponentOnceKey` on the contest as `once`; `resolveManeuver` marks it
+  under the opponent combatant's `system.maneuvered`, beside a once-per-opponent trick's key.
+- Reactions with a free maneuver may carry `swap` ({skill, attribute, tags}), passed by stance-moves.js
+  `freeManeuver` to `startManeuver`'s new `swap` option in place of `impressSwap` (Tricky's Acrobatics (Dex) Tire), and
+  `pull: true` (Open Stance), which first asks `pullInto`: refused beyond the holder's Reach (`withinReach`, square to
+  square), otherwise the GM's client places the attacker in the holder's square through the `closeCombat` query.
+  `closeCombatProblems` checks these fields and `oncePerOpponent`.
+- `pinStep` (actor effect, Closed Stance): exertion.js `moveFor` reads `stepPinned` (an opponent token with the effect
+  in the mover's square where the round's movement began, `system.moveFrom`) through `bonusStepFeet`, so the step
+  costs a move action; `moveLimit` refuses a player's pinned move unless it's a Withdraw or Combat Mobility's move away,
+  but only while the boxer stands in `stoppingSquares` (`sharesSquare`'s `stops`).
+  `standUpFree` (actor effect, Rolling Basics) keeps `onStatusChange` from counting Stand Up as a move
+  (`standUpMoves`).
+- `lifeline` (actor effect with uses, Explorer): it's never in `featEffects`, so close-combat.js reads the rules.
+  damage.js `applyDamage` gives a special character's HitTarget `lifeline`, `lifelineAsker`'s callback, and
+  hits.js `planSpecialHit` calls it for each of `lifelineNeeds`. The callback asks each Explorer able to (the
+  character, or an adjacent one of the same disposition) through `askAnswerer` and the `closeCombat` query; the
+  answer spends the use, unless it came after `LIFELINE_ANSWER_TIME` (the question closes then, before the asker's
+  `LIFELINE_TIMEOUT`; `lifelineInTime`). `lifelineResult` replaces applyToHealth's result, and the plan adds `LIFELINE_STATUS`.
+- `camouflageInvisible` (check effect, Master of Camouflage) stands beside `hiddenInvisible` in detection.js, only
+  while `camouflageReady`; the apply state's `camouflage` makes applyDetection call `noteCamouflaged` (actor flag
+  `camouflage`: {on, until}). On the active GM, an attack card, a contest card that's an attack action
+  (`contestAttacker`: a Grapple, Disarm, Taunt, Threaten or Trip), a weapon's `ready` becoming "drawn" and a combatant's
+  `travelled` past `camouflageMoveBreaks` call `breakCamouflage`: the invisibility goes and `until` is set
+  `CAMOUFLAGE_OFF_SECONDS` on.
+
+**Fixing, building and taking things apart (M84).** `module/rules/workshop.js` holds the pure parts,
+`module/actions/workshop.js` the Foundry side:
+- `manualAdjustment` (actor effect with uses, Wheelman, "@classLevel", a `when.skill` each for Mechanics, Electronics
+  from Level 11 and Security from Level 19, one `manualAdjustment` use pool): like `lifeline`, it's never a box in the
+  roll's dialog. check.js `rollSkillCheck` adds up `whackLevels` (once a rule with a use left covers the skill, the
+  `value` of each granting ability, told apart by its rule ref, counted once) and, on a row that may be retried, puts `manualAdjustment` (the levels + 20) and `retryable` on the card. check-card.js
+  `allowedActions` offers the roller "whack" while `whackDue`; the "whack" change sets `whacked`, and `cardOutcome`
+  then gives `whackedOutcome` (`rescuedOutcome` with no error). workshop.js's card action spends the rule's use (given
+  back if the change is refused) and, once it's recorded, a half action; a player's goes through the GM's change query (`PLAYER_CHANGES`).
+- `weaponWorkFocus` (actor effect, merge set, Weapon Focus's `["@pick"]`): `weaponFocusDc` (`focusedWorkDc` on
+  `weaponProficiency`, the category's Table 4.77 proficiency, or a vehicle weapon's type's) lowers the DC in repair.js's
+  Repair and Modify situations (`focusedParts`, which adds the reason and keeps the unfocused DC as `investmentDc`) and
+  building.js `planBuild`'s task for a weapon. While the situation's DC stands, check.js prices Table 2.8 at
+  `investmentDc` (`investment.base`), since the item's Complexity hasn't changed.
+- A situation's `timeDc` (repair.js `timeParts`, for Disable and Sabotage, which set no DC) survives
+  `mergeSituations`; check.js reads the investment's time at `timeComplexity(base ?? timeDc, timeComplexity effect)`
+  (Breakdown's −10 on Disable) as `investment.timeBase`, and check-fields.js `fieldNotes` prices the money at the base
+  and the time at `timeBase`.
+- `falseStart` (check effect, one per Basic Skill feat option beside its `take20Time`) puts `falseStart` on the card;
+  workshop.js's card line shows `falseStartPoint` (Table 3.1) while `falseStartDue`: failed, against a DC, not opposed
+  nor in a contest, conflict or Complex Task, with a known time longer than 1 round.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

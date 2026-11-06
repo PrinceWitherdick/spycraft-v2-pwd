@@ -151,6 +151,114 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     Training holds the breath longer. Card Shark gives Streetwise's synergy to Profession.
   - The Tracking table asks the tracker's pace (+2 error range past ½ Speed), which Trail Signs waives up to the full
     Speed.
+- Final attacks and special strikes (M74):
+  - Darting Weapon's, Follow-Up Shot's, Two-Hit Combo's and Two-Weapon Basics' buttons make their final attack, on the
+    character's own count and with their own weapons. Their −2 covers the final attack too and lasts until the count
+    comes round again. Two-Weapon Basics attacks with the weapon used less this round, and cuts the 1-handed Hands-On
+    penalty to −2.
+  - Contempt is once a round, at a standard character. Surge of Speed is once a round, Tempo's extra uses included;
+    Tempo gives a teammate a half action from Level 5, and may make the extra action a final attack from Level 9.
+  - Hurricane Kick splits its 5 kicks among targeted opponents within reach.
+  - Black Palm's hit may spend an action die on its poison, Vitalize's heals a teammate once a scene each, and Shatter
+    Weapon answers an adjacent attacker with a Smash at their weapon.
+  - Dueling Basics reaches 5 ft. past Reach once a round, and a melee attack further out warns that it's out of reach.
+- Sight, hearing and the senses (M75):
+  - Who can see or hear whom is read from the map's walls and the sense ranges. Stratagem's count, Ten Against Ten
+    Thousand's flanking, Generous's boost and Tempo's teammate reach only teammates who can see or hear the holder.
+  - With a 2-to-1 advantage, Containment Supremacy halves the Speed of opponents in the holder's line of sight, and
+    Horde Supremacy halves their Initiative rises. Tac-Squad Supremacy flanks only opponents in its line of sight.
+  - Night Training halves the light's visual range penalty at dawn, dusk and night, and isn't blinded against a target
+    within 10 ft. unless deafened. Wind Rider halves a Notice check's visual range penalty.
+  - A smoke cloud now shrinks the visual range increment as fog does; Firefighter Training halves that, and fire's
+    stress.
+- Drivers, mounts and familiar vehicles (M76):
+  - Vehicle Familiarity picks its vehicle or mount for the mission from a button, 1 at a time (2 from Level 12, 3 at
+    Level 20). The vehicle gains the bonus to Defense and Damage saves, and the Wheelman to Initiative and Maneuver
+    checks with it, without a box to tick. Soup Her Up improves only a familiar vehicle.
+  - Rough Riding reads Table 4.76 as if the vehicle the character drives were off-road: the Scout's ground vehicles,
+    the Wheelman's mounts too.
+  - Mount Up gives a ridden mount the rider's Defense when that's higher. One Hand on the Wheel drops the Hands-On
+    penalty on Maneuver checks.
+  - Operating a drone leaves no time to Regroup, except with Simulator Jockey.
+  - Bail Out! lets a chase's Prey choose Long Gone whatever its ratings, and crashes them as the round ends.
+- Dispositions, threats and favors (M77):
+  - Mark of Conflict, Strife and Turmoil start an NPC with 2 or more feats of the Mark's tree 2 grades worse toward
+    the holder.
+  - A Threaten now needs an opponent within CQB Range whom the character's attacks have hurt this fight (5 vitality
+    or a wound). Glint of Madness, CQB Mastery with a ranged weapon readied, One Warning and Stare Down's free
+    Threaten may reach one the character hasn't hurt.
+  - Hostile Negotiator puts the Intimidate bonus on Manipulate and Networking checks against a Neutral or worse
+    target. Favor for a Favor bribes an honorable target without the penalty, as many times a mission as the
+    starting dice.
+  - Silver Tongue's won seduction costs the loser 1 temporary Wisdom, never below 6. Security Detail's bodyguards
+    start Supportive toward the Politico and Friendly toward the team.
+  - Follow My Lead gives a teammate's Disguise check the Faceman's Cha modifier, and Cleaning Crew gives teammates
+    within 30 ft. its Blend synergy.
+- Hiding things and finding them (M78):
+  - Stash It hides an object of 1 lb. or less that a search finds only when it threatens; Wired for Sound hides it
+    that way on someone else.
+  - Big Brother's card gives the bugged area's size and the DC to find the bugs, and its feed is a +2 gear box (+4
+    at Level 20). Nest puts Tactics in place of Sneak on a Hide check.
+  - Master Key counts an encrypted signal's Power Rating lower for the Decipher DC. Armor Basics makes partial armor
+    4 harder to spot, and Explosive Basics the saves against its holder's explosives 2 harder.
+  - Traceless keeps a tracker without Tracking Basics off the trail once its DC reaches 20; Tracking Basics tells
+    whether the quarry was hurt and its conditions; Zeroed's proof of life turns up only on a threat or critical.
+- Sure successes and Complex Tasks (M79):
+  - All Over the World, 'L337, Stalker, Human Nature, Flawless Search and "Put Your Backs Into It!" succeed at the
+    lowest grade: the result counts as the DC. A contest's or a conflict round's loser wins anyway when the winner's
+    result is low enough, with no margin. "Put Your Backs Into It!" now covers only Power Lifting and Forced March,
+    and only against a DC.
+  - Long Con sets a Charisma-based check to the DC + 1 in a Complex Task, or to the other side's result + 1 in a
+    conflict round, as often as the Cha modifier each.
+  - Behind Closed Doors' success completes 1 more Challenge, and in a Dramatic Conflict wins 1 more Advantage.
+  - Persistent's button on a task card rolls an action die before the first Challenge, and that many Challenges may
+    be taken as 10 without the time doubling.
+  - A Complex Task may name whose actions it examines: Traceless makes an Analysis task 2 Challenges longer, 10 at
+    most.
+  - Behind the Scenes is a free Request in the Request dialog that succeeds by itself, up to DC 20, 30 or 40.
+- Guarding others, Defense and cover (M80):
+  - Protect the Package's button names the cargo. Within 15 ft. of the Transporter, its Reflex save, Initiative Count
+    and, from Level 9, Defense rise to the Transporter's when lower.
+  - Take the Hit offers a Reflex save on an attack card that hits a character beside the Transporter; success swaps
+    their places and the hit lands on the Transporter. You Better Think Again cancels an attack on the cargo with a
+    Stand Off that costs no action die.
+  - Weapon Specialist's proficiencies are picked on the class sheet, and its options apply with those weapons without
+    a box. Against those weapons, Foibles gives +1 Defense and DR 1.
+  - Fleeting Shadow counts an attacker who was flat-footed earlier in the round.
+  - An attack that hits Horde Basics' cover is ignored.
+  - Armor Mastery's +1 Defense counts only in the chosen armor types, and it bars a Coup de Grace short of helpless.
+  - "Not the Face!" resists Charisma damage under Total Defense or Fighting Defensively.
+- One-off weapon rules (M81):
+  - The Reutech Striker's spring is wound from its sheet after each reload (1 full action, 2 below Strength 11)
+    before it fires.
+  - The SPAS-12 and SPAS-15 switch to pump action from their sheet: manual action (−2) and 1 less error range.
+  - Manual action costs no Initiative on the first attack since a reload.
+  - The Browning M2hB fires Single-Shot only every other round; a Hecate II's suppressor is destroyed by a round that
+    isn't subsonic.
+  - Thermite's fire drops only by 1 on a 4 on 1d4 each round, and nothing puts it out; rolling doesn't lower white
+    phosphorus' fire.
+- Recordings, taps and listening gear (M82):
+  - Cameras and tape recorders record from their sheet with a Search/Perception check, and Examine Media checks on
+    the recording are capped at its result. Media-safe gadgets take 10 off that check's cap.
+  - Examining a recording counts its clues, calls for an enhancement after a failure, and unmasks a voice modulator's
+    voice at 3 clues.
+  - The GC's button on a tap rolls each caller's check to hear it click; a tap detector makes it 5 easier.
+  - The fiberscope's box sets a 5-ft. visual range increment.
+- Sneak attacks, stances and close-quarters reactions (M83):
+  - Bludgeon keeps sneak attack dice on lethal damage converted to subdual. Ranged Sneak Attack reaches as many range
+    increments as the Sniper's class level with a 2-handed firearm or a hurled weapon.
+  - Snake Strike's free Feint is once per opponent a combat.
+  - Tricky answers an adjacent attacker's miss by 5 or more with a free Tire made with Acrobatics (Dex). Open Stance
+    draws an attacker within Reach into the holder's square before its free Grapple or Trip.
+  - Closed Stance leaves an opponent in the boxer's square no bonus 5-ft. step. Rolling Basics' Stand Up isn't a move.
+  - Lifeline is asked as the hit lands, and stops it at 0 vitality or 0 wounds.
+  - Master of Camouflage's invisibility goes for a minute after a fast move, an attack or a drawn weapon.
+- Fixing, building and taking things apart (M84):
+  - Manual Adjustment's "Whack it" button on a failed Mechanics card (Electronics from Level 11, Security from Level
+    19) turns it into the lowest success, up to DC class levels + 20, even after an error.
+  - Weapon Focus makes Build, Modify and Repair checks on its weapons 10 easier, never under DC 5.
+  - Disable and Sabotage cards show their time from the item's Complexity; Breakdown reads a Disable's 10 lower.
+  - False Start's card line says where a failed check longer than 1 round may begin again.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

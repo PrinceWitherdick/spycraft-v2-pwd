@@ -1908,5 +1908,421 @@ Pure rules are in `module/rules/endurance.js`, and the Foundry side is `module/a
   - a Death Ride ended by leaving the controls while still moving;
   - the NPCs' Guts, whose fatigue the system still counts.
 
+### M74: Final attacks and special strikes (built)
+Picked after M73 from the notes still left: the final attacks feats give as the character's count begins, the uses a
+round caps, and the unarmed and melee tricks that heal, poison, smash or reach further. Feats went from 83 notes to 73,
+and class abilities from 96 to 93. Pure rules are in `module/rules/strikes.js`, and the Foundry side is
+`module/actions/strikes.js`.
+- Final attacks as the count begins (p178–190): Darting Weapon's, Follow-Up Shot's, Two-Hit Combo's and Two-Weapon
+  Basics' buttons now make the attack. Each works only on the character's own count in a fight, and offers only its
+  weapons: melee or hurled, a firearm or heavy weapon, or unarmed.
+  - The −2 now covers the final attack too, and lasts 1 full round, until the character's count comes round again.
+  - Two-Weapon Basics needs two 1-handed weapons ready, and attacks with whichever was attacked with fewer times this
+    round; the player picks on a tie (p178). Its 1-handed Hands-On checks cost −2 rather than −4.
+- Uses a round beside a longer period:
+  - Contempt's free final attack is once a round, with uses per combat equal to the starting dice, and only at a
+    standard character (p176).
+  - Surge of Speed is once a round, as the book says, and Tempo's extra uses share that one (p83, p177). The sheet
+    shows the period's uses left.
+- Tempo (p83): from Level 5, each Surge of Speed also gives a teammate in the fight a free half action that isn't an
+  attack; the player picks them. From Level 9, the extra action may be a final attack instead.
+- Hurricane Kick (p188): its 5 kicks may go to other targeted opponents within reach. The player says how many each
+  takes, and the first target takes the rest, at least 1. Each kick at another opponent meets that opponent's Defense
+  and critical range.
+- Reactions on the attack card that make no attack (p189–190):
+  - Black Palm's hit offers to spend 1 action die on its exotic poison: 1d2 Con at once (DC 20), then drained 1 level
+    12 hours on (DC 20). Its target is immune while it runs, and until the Con damage and drained levels are healed.
+  - Vitalize is made on a teammate and deals no damage. Its hit's button restores 1 wound point and 1d6 vitality, once
+    a scene for each teammate.
+  - Shatter Weapon: under Total Defense, an adjacent attacker's card offers the target a Smash check at the weapon it
+    used, once a round.
+- Dueling Basics (p180): a melee attack at a target up to 5 ft. past Reach, once a round, leaves the attacker
+  flat-footed if it misses. A melee attack at a target further out now warns that it's out of reach (p329).
+- Left to the GC:
+  - Hurricane Kick's attack bonus, which stays the first kick's against the other opponents;
+  - who can see or hear the Tactician for Tempo's teammate, and Contempt at a target changed after the button;
+  - Clobber's Athletics check, for which the book gives no DC or opposing roll, and Tighten the Noose;
+  - This… is my Boom Stick!'s shotgun used as a heavy club, Trick Shot's hold, Quake Strike and Cyclone;
+  - and Fortune's Fool, Tricky, Spirit Basics' and Rolling Basics' notes.
+
+### M75: Sight, hearing and the senses (built; smoke-tested in Foundry)
+Picked after M74 from the notes still left: the feats and abilities that hang on who can see or hear whom, and the
+feats that sharpen the senses. Feats went from 73 notes to 71, and class abilities from 93 to 91; five more notes keep
+only what's left to the GC. Pure rules are in `module/rules/senses.js`, and the Foundry side is
+`module/actions/senses.js`.
+- Who can see or hear whom (p352), read from the map: no wall that blocks sight (or sound) between the two tokens,
+  eyes (or ears) that work, the other not invisible or hidden from them, and within 10 range increments of the sense.
+  With the map's sight reading off, everyone counts as in touch, as before.
+- Teammates "who can see or hear you":
+  - Stratagem's count each round reaches only those teammates; the Tactician always gains their own (p83).
+  - Ten Against Ten Thousand keeps from flanking only the holder and those teammates (p84).
+  - Generous's boost is offered only while the teammate who rolled can see or hear the Pointman (p41).
+  - Tempo's teammate list offers only those who can see or hear the Tactician (p83).
+- Opponents in the holder's line of sight, with a 2-to-1 advantage (p176–177):
+  - Containment Supremacy halves their Speed, rounded up to 5 ft., in the moves the system charges and limits.
+  - Horde Supremacy halves each rise of their Initiative Count, rounded down: at the round's end, and as Stratagem
+    raises it when a fight starts. The round's line, or the fight's opening note, names who halved it.
+  - Tac-Squad Supremacy counts an opponent in CQB Range as flanked only in its line of sight.
+- Senses the feats sharpen:
+  - Night Training halves dim and faint light's visual range penalty (dawn, dusk and night, −30 and −60 ft.), and in
+    pitch black or blinded isn't blinded against a target within 10 ft., unless deafened (p209).
+  - Wind Rider halves a Notice check's visual range penalty, rounded down (p195).
+  - A smoke cloud shrinks the visual range increment as Table 5.14's fog row does (−10, −20, −40 ft.), the thicker of
+    smoke and fog once. Firefighter Training halves that, and fire's stress, rounded down (p208, p339, p353).
+- Left to the GC:
+  - Night Training's smell range, and the Scout's and Sleuth's Keen Senses scent, since the system doesn't use smell;
+  - Wind Rider's gliding distance and Firefighter Training's extreme heat, which the system doesn't time;
+  - Ten Against Ten Thousand's "never outnumbered" for teammates out of touch, since the numerical advantage is a
+    side's;
+  - Horde Supremacy's +2 damage for teammates, Blood of Heroes' temporary vitality, and the sight the other
+    "who can see or hear you" abilities need (Seize the Moment, Synchronized, Overrun, Crowd Control, "Abort!");
+  - Ghost Mastery's and Ghost Supremacy's invisibility to only some observers.
+
+### M76: Drivers, mounts and familiar vehicles (built; smoke-tested in Foundry)
+Picked after M75 from the notes still left: the Wheelman's familiar vehicles and what hangs on them, Rough Riding,
+and the Chase feats that change how a vehicle or mount is driven. Feats went from 71 notes to 68, and class abilities
+from 91 to 87; Mount Up's note keeps only what's left to the GC. The Wheelman Courier, Team Leader and Jungle Commando
+premades were rebuilt with the new rules. Pure rules are in `module/rules/drivers.js`, and the Foundry side is
+`module/actions/drivers.js`.
+- Vehicle Familiarity (p53):
+  - A button picks the vehicle or mount for the mission, among those in play. The Wheelman is familiar with 1 at a
+    time, 2 from Level 12 and 3 at Level 20; a new pick takes the oldest one's place, and a new mission asks again.
+  - The vehicle gains the bonus, +1 to +5, to its Defense and its Damage saves, wherever the Wheelman is. The best
+    bonus counts when several are familiar with it.
+  - The Wheelman's bonus to Initiative and Maneuver checks counts while they drive that vehicle, without a box to
+    tick, in a chase too. The bonus to repairing or healing it is a box on the Electronics, Mechanics and Medicine
+    checks.
+- Soup Her Up improves only a vehicle the Wheelman picked as familiar, and the class-level cap counts only the
+  improvements on vehicles still familiar (p54).
+- Rough Riding (p46, p53): the vehicle the character drives reads Table 4.76's off-road column, and the speeds it
+  sets: the Scout's personal, standard and heavy ground vehicles, and the Wheelman's mounts and animal-drawn vehicles
+  too.
+- At the controls (p193–195):
+  - Mount Up gives a ridden mount its rider's Defense when that's higher, read against the same attack.
+  - One Hand on the Wheel drops the Hands-On penalty from Maneuver checks that drive a vehicle or ride a mount (p103).
+  - Rules fix: operating a drone leaves no time to Regroup (the drone quality, p294), unless the driver has Simulator
+    Jockey.
+  - Bail Out! opens Long Gone to a chase's Prey whatever its ratings. Chosen that way, the reveal says so, and the
+    Prey's vehicle crashes as the round ends: when the GC moves on, or as the chase ends that round.
+- Left to the GC:
+  - the hours a mission gear vehicle needs at the controls before it can be picked, and Spare Keys and Trade-In;
+  - a mount's Reflex save under Mount Up, since the system rolls none for a vehicle;
+  - It's All Relative's other costs of lacking the focus, and Get Radical!'s jump distance;
+  - the Wheelman's Manual Adjustment, which stays a use counter.
+
+### M77: Dispositions, threats and favors (built; smoke-tested in Foundry)
+Picked after M76 from the notes still left: the feats and abilities that set how NPCs feel about a character, who a
+Threaten may humiliate, and the talk and favors that lean on an NPC's disposition. Feats went from 68 notes to 63, and
+class abilities from 87 to 82; Security Detail's note keeps only what's left to the GC. The Gentleman Spy, Deep Cover
+Agent, Team Leader and Crusading Analyst premades were rebuilt with the new rules. Pure rules are in
+`module/rules/standing.js`, and the Foundry side is `module/actions/standing.js`.
+- Starting dispositions (p192, p459): Mark of Conflict, Strife and Turmoil start an NPC 2 grades worse toward the holder
+  when the NPC has 2 or more feats of the Mark's tree (Ranged, Unarmed or Melee Combat). A friendlier start, such as
+  Professional Courtesy's, counts against it.
+- Threaten (p363):
+  - Rules fix: a Threaten needs an opponent within CQB Range who has lost 5 or more vitality points, or a wound, to one
+    of the character's attacks this fight. A standard character, who has neither, counts once an attack deals it 5 or
+    more damage. The damage card and an area attack's card note who hurt whom.
+  - Glint of Madness may threaten an opponent the character hasn't hurt, still within CQB Range (p205). So may CQB
+    Mastery while a ranged weapon is readied (p182), a Threaten made with One Warning (p189), and Stare Down's free
+    Threaten once it's taken (p68).
+- Talk and favors:
+  - Hostile Negotiator (p72): a box puts the Intimidate bonus in place of the check's own on Manipulate and Networking
+    checks against a target Neutral or worse toward the Counter-Terrorist.
+  - Favor for a Favor (Advocate p33, Faceman p36): a box on Bribe checks, as many times a mission as the starting
+    action dice, bribes an honorable target without the penalty (DC +15, error range +2 and the disposition lost on a
+    failure, p165). The use is spent only on a target already honorable; the card says the penalty was waived.
+  - Silver Tongue (p207): winning a seduction Conflict offers the GC a change that deals each loser 1 temporary Wisdom
+    damage, never below 6.
+  - Security Detail (p79): the bodyguards arrive Supportive toward the Politico and Friendly toward each teammate.
+- What teammates bring a check, read from the map:
+  - Follow My Lead (p36): a teammate's Falsify/Disguise check gains the Faceman's Cha modifier (at least +1) as insight
+    while the Faceman can see or hear them.
+  - Cleaning Crew (p69): teammates within 30 ft. of the Cleaner gain the Cleaner's Blend synergy too.
+- Left to the GC:
+  - Security Detail's replacement squad, and the bodyguards keeping within 30 ft.;
+  - Professional Courtesy's note, which only says that Field of Expertise counts it;
+  - a Favor for a Favor on a target the GC makes honorable after the roll, and where the bribe money goes;
+  - Follow My Lead and Cleaning Crew for agents without tokens on the scene, since the distance can't be read;
+  - Bait and Switch's d4 action die and penalty, Long Con, Old Debts' Helpful friends and True Believer's crowd.
+
+### M78: Hiding things and finding them (built; smoke-tested in Foundry)
+Picked after M77 from the notes still left: the feats and abilities that hide an object, armor, a bug or a trail, and
+those that change what a search or a tracker finds. Feats went from 63 notes to 60, and class abilities from 82 to 77;
+Explosive Basics' and Traceless' notes keep only what's left to the GC. The Impossible Operative, Digital Ghost,
+Surveillance Expert and Team Leader premades were rebuilt with the new rules. Pure rules are in
+`module/rules/hiding.js`, and the Foundry side is `module/actions/hiding.js`.
+- Stashed objects (p41, p50, p162):
+  - Stash It (Intruder) is a box on the Stash Item (Person) check: the object, 1 lb. or less, is missed by a search
+    that reaches its result unless the search also threatens.
+  - Wired for Sound (Snoop) is the same box for the character the check is aimed at: the object goes to them, hidden
+    the same way. Without someone else to aim at, the check isn't made.
+  - The mark offers only items of 1 lb. or less as carried, never a vehicle; an item that lists no weight counts as
+    light enough.
+- Big Brother (p50): its card gives the bugged area's size, up to 4,000 cubic ft. a class level, the time to place the
+  bugs (1 minute a 10-ft. zone from inside, 15 from outside) and the Notice or Search DC to find them, the class level
+  + 30. The feed is a box on Investigation, Search, Security and Sense Motive checks: +2 gear, +4 at Level 20.
+- Nest (Sniper, p82): a box on Hide checks puts the Tactics bonus in place of Sneak's, with ½ cover or better.
+- Master Key (p38): an encrypted signal's Power Rating counts lower by the stage (1, 2, 3) for the Decipher DC, beside
+  Cryptographer's 2. A code's own Decipher DC is its lowest result, and software's build DC its complexity, so no other
+  DC the system sets reads a Power Rating; its Request DCs were counted already.
+- Armor Basics (p174): worn partial armor is 4 harder to spot under clothes. Armor Mastery gives the same when partial
+  is its added type, and Armor Supremacy always.
+- Explosive Basics (p176): the Reflex saves against a charge or mine its holder placed are 2 harder, not one that goes
+  off on a carrier.
+- Trails (p198, p209):
+  - Traceless: a Tracking check aimed at the holder isn't made by a tracker without Tracking Basics once the DC plus
+    the holder's Covert feats reaches 20.
+  - Tracking Basics: a successful Tracking check's card says whether the quarry had lost vitality or wound points
+    (damage taken, for a standard character) and names its conditions.
+  - Zeroed: an Examine Media, Forensics, Canvass Area or Research check aimed at the holder says whether it turned up
+    proof they're alive: only a threat or a critical success does.
+- Left to the GC:
+  - Explosive Basics' +4 to locate an explosive, since the system doesn't search for them, and Big Brother's bugs, which
+    stay a card rather than items on the map;
+  - Traceless' 2 more Challenges for a Complex Analysis Task, and its bar when the GC sets the Tracking DC on the card
+    after the roll; Zeroed's public records;
+  - Tracking Basics reads the quarry as it is when the check is made, not as it was when it left the trail;
+  - Cryptographer's codes written, which no DC reads, and Nest's cover, which the player ticks.
+
+### M79: Sure successes and Complex Tasks (built; smoke-tested in Foundry)
+Picked after M78 from the notes still left: the six abilities that succeed anyway, and the class abilities and the
+feat that change how a Complex Task or a Dramatic Conflict check goes. Feats went from 60 notes to 59, and class
+abilities from 77 to 68; Long Con's note keeps only what's left to the GC. The Digital Ghost, Spymaster, Surveillance
+Expert, Team Leader, Adventurer Archaeologist, Jungle Commando and Crusading Analyst premades were rebuilt with the new
+rules. Pure rules are in `module/rules/sure-success.js`, and the Foundry side is `module/actions/sure-success.js`.
+- Succeeding anyway (All Over the World p34, 'L337 p38, Stalker p45, Human Nature p46–47, Flawless Search p49):
+  - A failure without an error that succeeds anyway counts its result as the DC, the lowest grade of success, so
+    nothing that reads how far it got past the DC finds a margin. The card says so.
+  - Against an opposing result: a contest's or a Dramatic Conflict round's loser wins anyway when the winner's result
+    is no higher than the class levels + 20, with no margin and no critical. A conflict round won that way gives 1
+    Advantage and no shift.
+  - Rules fix: "Put Your Backs Into It!" covers only Athletics/Power Lifting and Athletics/Forced March checks (p74),
+    not every Athletics check. It names only the check's DC, so it never wins a contest or a conflict round anyway; it
+    has an effect of its own, `autoSucceedDc`, for that.
+- Long Con (p70): a box on a Charisma-based check sets its result to the DC + 1, with no error or threat and no
+  boosts, even with All or Nothing, and even on a conflict round's card before the round sets it. It's offered on a Complex Task's Challenges, as many times a task as the Cha modifier (at least 1), and in a
+  Dramatic Conflict, as many times a conflict. In a conflict round's opposed check the result becomes the other side's
+  result + 1 as the round is settled. A rule's uses may now be counted per Complex Task.
+- Behind Closed Doors (p79): its box on an opposed Charisma-based check also completes 1 more Challenge on a success,
+  so a critical success completes 3. In a Dramatic Conflict a box of its own adds only the 3 error range, and winning
+  the round gains 1 more Advantage.
+- Persistent (p32): the task card offers a button before the first Challenge. It spends and rolls 1 action die, and
+  that many of the task's Challenges may be taken as 10, even where the check doesn't allow it, without the time
+  doubling. The card counts them down.
+- Traceless (p198): the Complex Task dialog may name whose actions the task examines. An Analysis task about a
+  Traceless holder needs 2 more Challenges, 10 at most.
+- Behind the Scenes (p32): a free Request in the Request dialog, as often a mission as the starting dice. It succeeds
+  by itself up to DC 20, 30 from Level 11 and 40 from Level 19, and refuses a higher one before anything is spent.
+- Left to the GC:
+  - Long Con's lower starting Lead or Challenges against a target the Con Artist has seduced, since the system doesn't
+    record who seduced whom;
+  - "Put Your Backs Into It!"'s check beside an adjacent teammate, whose result the teammate may take;
+  - the six abilities on an opposed check settled outside a contest or a conflict round, where the system doesn't
+    know the other side's result;
+  - Behind the Scenes' hour with the supporters in a city, and whether a Behind Closed Doors check is opposed, which
+    the player ticks;
+  - a Traceless holder's task when the GC names nobody as examined;
+  - Persistent on a team's Complex Task, whose card has no single roller to offer it to.
+
+### M80: Guarding others, Defense and cover (built; smoke-tested in Foundry)
+Picked after M79 from the notes still left: the Transporter's cargo and Take the Hit, the Defense and DR that hang on
+who attacks or with what, and the cover and armor feats that change what an attack can do. Feats went from 59 notes to
+56, and class abilities from 68 to 62; Protect the Package keeps only its cover identity as a note. The Amnesiac
+Operative and Retired Hitman premades were rebuilt with the new class data. Pure rules are in
+`module/rules/guarding.js`, and the Foundry side is `module/actions/guarding.js`.
+- The Transporter's cargo (p85):
+  - Protect the Package's button names the cargo, a character on the scene, once a session. While it stands within
+    15 ft. of the Transporter on the map, its Reflex saves use the Transporter's bonus and its Initiative Count rises
+    to theirs when lower, and from Level 9 its Defense does too, each before cover and other effects.
+  - Take the Hit: an attack card that hits a character beside the Transporter offers them a Reflex save, DC ½ the
+    attack result rounded up, or from Level 7 the whole result against a ranged hit. Success swaps their places, and
+    the attack hits the Transporter instead; its damage is rolled at them. Each Transporter gets one try an attack.
+  - The cargo's count rises as counts change and as either token moves within 15 ft.
+  - You Better Think Again (Level 7): an attack on the cargo within 15 ft. asks the Transporter first. A Stand Off
+    against the attacker cancels the attack, with no action die and no save.
+- Weapon Specialist (p51–52): the class sheet asks for the proficiency, and 1 more for each "Another proficiency"
+  option. Killer Instinct (a ranged weapon only within CQB Range), Most Deadly, No Worries and Mow Down's final attack
+  apply with those weapons without a box. Against attacks with them, Foibles gives +1 Defense and DR 1 that no damage
+  type gets past. A class ability may now ask for picks of its own beside its options.
+- Fleeting Shadow (p80): the base Reflex save counts against an attacker who has been flat-footed at any time this
+  round, not only one flat-footed now.
+- Horde Basics (p176): an attack that hits its personal cover is ignored. The card says so and offers no damage when
+  the side's cover is all the cover the attack met: no wall or vehicle between, and no hostage or Portable Cover as
+  good.
+- Armor Mastery (p174):
+  - Rules fix: the +1 Defense counts only in the armor types chosen with Armor Basics and Armor Mastery, not in any
+    armor. Armor Supremacy gives it in every type.
+  - No Coup de Grace may be made on the wearer unless they're helpless, so Curb Stomp's sprawled target doesn't count.
+- "Not the Face!" (p206): under Total Defense or Fighting Defensively, Charisma damage is cut by the Cha modifier.
+- Left to the GC:
+  - a cargo that's an item, the cover identity that comes with the cargo, and a cargo or Transporter without a token on
+    the scene, whose distance can't be read;
+  - Take the Hit for an item, against a Strafe or an area attack, or once the damage is rolled;
+  - Foibles' dodge bonus against an attack that ignores dodge bonuses (a laser, gatling Autofire), which still counts it;
+  - Horde Basics' cover beside a wall or a hostage, where the GC rolls which cover was hit (p347);
+  - Showdown's free Stand Off, which stays a use counter, and Weapon Specialist's options on an agent built before
+    M80 until the proficiency is picked.
+
+### M81: One-off weapon rules (built; smoke-tested in Foundry)
+Picked after M80 from the notes still left: the weapons whose own descriptions change how they're loaded, worked or
+fired, which M57 left to the GC, and the incendiaries whose fire won't go out as fire does. Weapons went from 51 notes
+to 40; white phosphorus' note keeps only its hot casing. Feats and class abilities are unchanged, and no premade
+carries these weapons. Pure rules are in `module/rules/weapon-quirks.js`, and the Foundry side is
+`module/actions/weapon-quirks.js`.
+- Loading and working the weapon (p312):
+  - The Reutech Striker's spring must be wound after each reload before it fires. The weapon's sheet has the button:
+    1 full action, or 2 for a character with Strength below 11, a full action at a time in a fight. Until it's wound,
+    the attack is refused.
+  - The SPAS-12 and SPAS-15 switch to pump action, and back, with a half action while held ready. Switched, they have
+    the manual action (−2) quality and 1 less error range, with no box to tick on the attack.
+- Rules fix: manual action costs the Initiative Count nothing on the first attack since the weapon was reloaded
+  (p304). Each reload gives the weapon a new magazine, and the attack card reads whether it has fired from it yet.
+- Firing (p310–311, p313):
+  - The Browning M2hB fires in Single-Shot mode only every other round in a fight. A Burst or Full Auto isn't limited,
+    and Cover Fire and Suppressive Fire don't count as Single-Shot.
+  - The Hecate II's suppressor is destroyed when the rifle fires a round that isn't subsonic through it: subsonic
+    ammunition, or the .50 BMG Subsonic entry, spares it. Cover Fire and Suppressive Fire count too. The chat says
+    so.
+- Lasting fire (p307, p315):
+  - Thermite's fire, from the thermite grenade or a bomb built from 1 lb. blocks, doesn't burn down or spread at the
+    round's end. It rolls 1d4 instead, and drops by 1 on a 4, on the map and on a character it set alight. Water, a
+    blanket, an extinguisher and rolling on the ground don't lower it. DR still counts against its damage, less its
+    armor-piercing.
+  - White phosphorus' fire can't be lowered by dropping and rolling. Water, a blanket and an extinguisher still work.
+- Left to the GC:
+  - the Masterkey's underbarrel mount and Recoil, since a weapon isn't installed in another weapon (M52 left the
+    underbarrel footnote too);
+  - the Neostead's two magazines and the Hawk's and Milkor's loading order, which one weapon's loaded ammunition
+    can't tell apart;
+  - the LAW's collapsed Size, the Sten's loaded magazine, the DShK's carriage, the boomerang's return and the combo
+    chain's throw;
+  - the SR25's quieter suppressor, since the system makes no check to hear a shot, and white phosphorus' hot casing;
+  - backblast, mortars under open sky, the flamethrowers' unlit spray and tank, and thermite on equipment, whose
+    Damage saves are the GC's.
+
+### M82: Recordings, taps and listening gear (built; smoke-tested in Foundry)
+Picked after M81 from the notes still left: the recording devices, whose Search/Perception result caps the Examine
+Media checks made on what they record, and the voice modulator, Media-safe gadget, taps, tap detectors and fiberscope
+that change what a recording or a listener can get. Gear went from 60 notes to 44, and gadgets from 103 to 102; the
+cellular interceptor's note keeps only what's left to the GC. Feats and class abilities are unchanged. The Spymaster
+premade's camera and tape recorder were given the new rules, so premade agents went from 52 notes to 50. Pure rules are
+in `module/rules/surveillance.js`, and the Foundry side is `module/actions/surveillance.js`.
+- Recording (p288): a camera's or tape recorder's sheet has a Record button. It makes a Search/Perception check with
+  the device's Cap column (+5 commercial-grade, +10 professional-grade), and the card's button keeps the recording on
+  the device: its result, grade and media. The device must be carried, intact and switched on.
+  - Aimed at someone with a working Media-safe gadget of the user model, the check takes −10 to its result cap
+    (p282).
+  - Aimed at someone speaking through a voice modulator that's switched on, a recording with sound keeps their voice
+    masked (p280).
+- Examining a recording (p113–114): the device's sheet makes an Analysis/Examine Media check on one of its
+  recordings, at Table 2.17's DC and error range for its grade (15, 20, or 30 with +1 error range). Its result cap is
+  the examiner's own or the recording's Perception result, whichever is lower. The card's button counts what it
+  gleaned:
+  - a success gleans 1 clue, and a critical success 1 more for each die spent on it, 5 at most;
+  - a failure gleans nothing, and an error an inaccurate clue the GC gives. The next try must enhance the recording
+    first: a check at that DC + 10 that gleans no clue. A failed enhancement leaves nothing more to learn;
+  - a masked voice is unmasked once its recording has given 3 clues.
+- Taps (p279–280): a tap's sheet has the GC's button for each minute of a call. Each caller picked rolls
+  Notice/Awareness to hear it click, at DC 20 for a physical tap or 30 for a wireless one, 5 lower with a working tap
+  detector. The cellular interceptor's tap can't be heard.
+- The fiberscope's box on Notice and Search checks (p288) gives its −5 result cap and, with a target on the map, a
+  visual range increment of 5 ft. Looking through it, the check is made by sight alone.
+- The encrypted tactical radio's note is dropped: its Decipher DC, 5 × its Power Rating (p279), was counted already.
+- Review fixes: Examine Media is a Secret check, so its card's count button is the GC's, and a player's sheet no longer
+  shows a recording's clues or an enhancement owed, which would tell an error's inaccurate clue from a real one.
+  Well-Rounded's boosts no longer lift the cap past the recording's result, and a recording deleted before its check
+  says so.
+- Left to the GC:
+  - which clues a recording holds, the other Examine Media conditions (black and white, grainy audio, old media, a
+    recorder in motion), which the dialog's Table 2.17 picks add, and film loads;
+  - clues from different recordings of the same masked voice, which each recording counts alone;
+  - the Media-safe gadget model, which hides only the gadget from a recording of whoever carries it;
+  - the length of a call, callers without a token on the scene, and the cellular interceptor's setup;
+  - the field glasses, whose table gives Wis × 100 ft. as a flat maximum distance while their text says they raise
+    the visual range, and the TEMPEST interceptor, laser microphone and SATCOM relays.
+
+### M83: Sneak attacks, stances and close-quarters reactions (built; smoke-tested in Foundry)
+Picked after M82 from the notes still left: the feats and abilities that change where sneak attack damage reaches, the
+reactions and stances that answer an opponent up close, and the abilities that stop a hit at 0 or end a hidden
+character's invisibility. Feats went from 56 notes to 51, and class abilities from 62 to 58. Rolling Basics keeps only
+Forward Stance's move as a note. The Adventurer Archaeologist's and Impossible Operative's class data were given the
+new Lifeline and Tricky rules, so premade agents went from 50 notes to 48. Pure rules are in
+`module/rules/close-combat.js`, and the Foundry side is `module/actions/close-combat.js`.
+- Sneak attack damage (p341), which joins only a Standard Attack, never one converted between lethal and subdual,
+  and a ranged one only within CQB Range:
+  - Bludgeon (p195): a lethal attack converted to subdual keeps its sneak attack dice, as subdual damage. Subdual
+    converted to lethal still loses them.
+  - Ranged Sneak Attack (p82): with a 2-handed firearm or a hurled weapon, sneak attack reaches targets as many range
+    increments away as the Sniper's class level, past CQB Range.
+- Snake Strike (p177): its free draw and Feint is once per opponent a combat. The opponent's combatant keeps who has
+  used it on them, won or lost. Used again on the same opponent, the Feint costs its usual half action, and the
+  player is told why.
+- Reactions up close:
+  - Tricky (Intruder, p41): an adjacent attacker who misses by 5 or more offers a free Tire, once a round, made with
+    Acrobatics (Dex) in place of Resolve (Con). A reaction's free maneuver may now name the skill it's made with.
+  - Open Stance (p191): the free Grapple or Trip after a miss reaches only an attacker within the holder's Reach. The
+    attacker is drawn into the holder's square first; one beyond Reach is refused with a warning.
+  - Closed Stance (p186): an opponent in the boxer's square takes no bonus 5-ft. step. Their 5-ft. step out costs a
+    move action, and while the boxer can act, a player's move is refused unless it's a Withdraw, as beside any
+    opponent (p328).
+  - Rolling Basics (p189): Stand Up is a free action, so it no longer counts as a move.
+- Lifeline (Explorer, p35): as a hit lands that would take the Explorer or an adjacent teammate from 1 or more vitality
+  below 0, the Explorer's player is asked. Yes stops it at 0 vitality and flat-footed, and the rest of the damage is
+  lost. A hit that would take the Explorer's own wounds from 1 or more below 0 is asked about the same way: 0 wounds
+  and sprawled. Each use is spent only when it's taken in time, a class level's worth a session, and a massive damage
+  save counts only what the character suffered. The old "Hold at 0" button is gone.
+- Master of Camouflage (Guide, p75): its invisibility goes for 1 minute when the Guide moves faster than ½ their Speed
+  in a round (rounded up), attacks or draws a weapon. A Grapple, Disarm, Taunt, Threaten or Trip is an attack action
+  too (p358–359, p363). Until the minute is up, a Stealth or Hide check makes them hidden, not invisible.
+- Left to the GC:
+  - sneak attack against a target whose vitals are out of reach, and Ranged Sneak Attack's braced hurled weapons,
+    which the class data still reads as 2-handed ranged weapons for the extra dice;
+  - Snake Strike's weapon not yet used this combat, and its sneak attack die, which stays a box;
+  - Open Stance's Reach with a weapon that lengthens it, and a pull where the map can't tell the distance;
+  - Closed Stance and Open Stance off a square grid;
+  - Lifeline for an Explorer off the map or not beside the teammate, and for a hit that comes without a report (a
+    silent hit);
+  - Master of Camouflage's "drawing attention", such as shouting, and a fast move outside a fight, which the system
+    doesn't time.
+
+### M84: Fixing, building and taking things apart (built; smoke-tested in Foundry)
+Picked after M83 from the notes still left: the class abilities and feats that change how a Mechanics, Electronics or
+Security check on gear comes out, how hard it is or how long it takes, and the feat that lets a failed check begin
+again. Feats went from 51 notes to 49, and class abilities from 58 to 55. `npm run cross-class` refreshed the
+Pointman's and Schemer's copies of Manual Adjustment, and the Wheelman Courier's and Team Leader's class data were given
+the new rules, so premade agents went from 48 notes to 44. Pure rules are in `module/rules/workshop.js`, and the
+Foundry side is `module/actions/workshop.js`.
+- Manual Adjustment (Wheelman, p52–53):
+  - A failed Mechanics check that may be retried offers its roller a "Whack it" button on the card, while a use is
+    left, when the DC is no higher than the class levels + 20. From Level 11 it covers Electronics checks too, and
+    from Level 19 Security checks.
+  - The whack is a half action and spends one of the session's uses, as many as the starting dice. The failure
+    becomes the lowest grade of success: its result counts as the DC.
+  - It works on an error too, as long as no die has been spent to make it a critical failure. After the whack there's
+    no error left to activate.
+  - The levels of every class that grants it add up, each class once, on every skill it covers; a Pointman's or
+    Schemer's cross-class pick counts as Level 2.
+    The old "Whack it" button on the sheet, which only counted uses, is gone, and the ability is never a box in the
+    roll's dialog.
+- Weapon Focus (p178): Build, Modify and Repair checks on a weapon of the picked proficiency are 10 easier, never under
+  DC 5. The card and the build dialog say so. Table 2.8's time and money still go by the item's Complexity, and a
+  vehicle weapon's proficiency comes from its type (a bomb is Indirect Fire, a missile or torpedo Guided).
+- Disable and Sabotage cards now show the time the item's Complexity sets on Table 2.8, with no money (p128–130,
+  p141–143). Before, they showed none, since neither check has a DC. Breakdown (Inventor, p78) reads a Disable check's
+  time at the Complexity 10 lower.
+- False Start (p202): a failed unopposed check with the chosen Basic Skill feat's skills that takes longer than 1
+  round says on its card where it may be stopped and begun again (Table 3.1: the next round, minute, 10 minutes, hour,
+  day, week or month). An aborted check spends only half its money and materials, rounded down.
+- Left to the GC:
+  - Manual Adjustment on a check with no DC (Disable, Sabotage) or one settled against an opposing result;
+  - Weapon Focus on a weapon whose category Table 4.77 doesn't list, such as a gadget;
+  - False Start on a check whose time varies or is rolled (Table 2.8's dice, a Complex Task's Challenges), and the
+    materials to replace before the restart;
+  - Breakdown on a Disable check the GC runs as a Complex Task;
+  - Micro-Miniaturized's smaller Mechanisms, the Inventor's Assembly (still a use counter) and so Edison's quicker
+    assembly, Field Test's pick under test, and Disease Basics' and Poison Basics' safety while making a contagion,
+    since the system doesn't expose the maker on a Genetics or Pharmacology error.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
