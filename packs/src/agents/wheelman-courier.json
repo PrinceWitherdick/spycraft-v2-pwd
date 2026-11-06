@@ -874,7 +874,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Daredevil",
@@ -896,7 +897,8 @@
 						],
 						"rules": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Driven",
@@ -936,7 +938,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Manual Adjustment",
@@ -944,32 +947,56 @@
 						"rules": [
 							{
 								"id": "manualAdjustment",
-								"kind": "action",
+								"kind": "effect",
 								"key": "manualAdjustment",
-								"text": "Whack it: a failed Mechanics check up to DC class level + 20 succeeds (a half action)",
-								"label": "Whack it",
-								"time": "half",
+								"value": "@classLevel",
+								"when": {
+									"skill": "mechanics"
+								},
 								"uses": {
 									"per": "session",
-									"max": "@startingDice"
-								}
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: a failed Mechanics check that may be retried succeeds up to DC class level + 20 (a half action, from the card)"
 							},
 							{
 								"id": "electronics",
-								"kind": "note",
-								"text": "Electronics checks too.",
-								"minLevel": 11
+								"kind": "effect",
+								"key": "manualAdjustment",
+								"value": "@classLevel",
+								"minLevel": 11,
+								"when": {
+									"skill": "electronics"
+								},
+								"uses": {
+									"per": "session",
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: Electronics checks too"
 							},
 							{
 								"id": "security",
-								"kind": "note",
-								"text": "Security checks too.",
-								"minLevel": 19
+								"kind": "effect",
+								"key": "manualAdjustment",
+								"value": "@classLevel",
+								"minLevel": 19,
+								"when": {
+									"skill": "security"
+								},
+								"uses": {
+									"per": "session",
+									"max": "@startingDice",
+									"pool": "manualAdjustment"
+								},
+								"text": "Whack it: Security checks too"
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Crash Course",
@@ -1001,14 +1028,23 @@
 						"options": [
 							{
 								"key": "feat",
-								"label": "A Chase feat"
+								"label": "A Chase feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "focuses",
-								"label": "2 Drive focuses or vehicle fortes"
+								"label": "2 Drive focuses or vehicle fortes",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Vehicle Familiarity",
@@ -1020,7 +1056,7 @@
 								"roll": "initiative",
 								"value": "@numeral",
 								"when": {
-									"ask": true
+									"driving": "familiar"
 								},
 								"text": "Using your familiar vehicle or mount"
 							},
@@ -1036,19 +1072,47 @@
 										"maneuverCrewedVehicle",
 										"maneuverAnimal"
 									],
-									"ask": true
+									"driving": "familiar"
 								},
 								"text": "With your familiar vehicle or mount"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Your familiar vehicle gains the same bonus to Defense and Damage saves, and you to repairing or healing it. A second at its third stage, a third at its fifth."
+								"id": "repair",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": "@numeral",
+								"when": {
+									"check": [
+										"electronics.repair",
+										"mechanics.repair",
+										"medicine.firstAid",
+										"medicine.surgery",
+										"medicine.treatment"
+									],
+									"ask": true
+								},
+								"text": "Repairing or healing your familiar vehicle or mount"
+							},
+							{
+								"id": "bonus",
+								"kind": "effect",
+								"key": "familiarBonus",
+								"value": "@numeral"
+							},
+							{
+								"id": "pick",
+								"kind": "action",
+								"key": "vehicleFamiliarity",
+								"text": "Pick a vehicle or mount you're familiar with this mission. Mission gear needs twice its highest Caliber in hours at the controls first (half from Level 8, 1 hour from Level 16); Lifestyle and Favored Gear need none.",
+								"label": "Pick familiar",
+								"familiarPick": true,
+								"value": "@numeral"
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Drivers Only",
@@ -1127,8 +1191,14 @@
 							},
 							{
 								"id": "roughRiding",
-								"kind": "note",
-								"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+								"kind": "effect",
+								"key": "roughRiding",
+								"value": [
+									"personalGround",
+									"standardGround",
+									"heavyGround",
+									"mount"
+								],
 								"option": "roughRiding"
 							},
 							{
@@ -1184,42 +1254,79 @@
 						"options": [
 							{
 								"key": "elbowGrease",
-								"label": "Elbow Grease"
+								"label": "Elbow Grease",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "gunnery",
-								"label": "Gunnery"
+								"label": "Gunnery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mostLethal",
-								"label": "Most Lethal"
+								"label": "Most Lethal",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "pitCrew",
-								"label": "Pit Crew"
+								"label": "Pit Crew",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "roughRiding",
-								"label": "Rough Riding"
+								"label": "Rough Riding",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "spareKeys",
-								"label": "Spare Keys"
+								"label": "Spare Keys",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "tradeIn",
-								"label": "Trade-In"
+								"label": "Trade-In",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "vehicularInstinct",
-								"label": "Vehicular Instinct"
+								"label": "Vehicular Instinct",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "That's Impossible!",
@@ -1240,7 +1347,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Soup Her Up",
@@ -1254,19 +1362,15 @@
 								"label": "Soup her up",
 								"soupUp": true,
 								"value": "@classLevel"
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only a vehicle you know well can be improved."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 9,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],

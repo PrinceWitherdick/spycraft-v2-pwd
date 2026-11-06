@@ -887,7 +887,8 @@
 							}
 						],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Doublespeak",
@@ -910,7 +911,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Cold Read",
@@ -931,7 +933,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Quick Change",
@@ -952,7 +955,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Masks",
@@ -974,8 +978,21 @@
 							},
 							{
 								"id": "favorForAFavor",
-								"kind": "note",
-								"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+								"kind": "effect",
+								"key": "favorBribe",
+								"value": true,
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"when": {
+									"check": [
+										"bureaucracy.bribe",
+										"streetwise.bribe"
+									],
+									"ask": true
+								},
+								"text": "Favor for a Favor: bribe an honorable target without the penalty",
 								"option": "favorForAFavor"
 							},
 							{
@@ -993,8 +1010,14 @@
 							},
 							{
 								"id": "followMyLead",
-								"kind": "note",
-								"text": "Follow My Lead: a disguised teammate with you adds your Cha modifier (at least +1) as insight to Falsify/Disguise.",
+								"kind": "effect",
+								"key": "teamCheck",
+								"value": "max(1, @mod.cha)",
+								"team": {
+									"check": "falsify.disguise",
+									"type": "insight",
+									"senses": true
+								},
 								"option": "followMyLead"
 							},
 							{
@@ -1060,38 +1083,71 @@
 						"options": [
 							{
 								"key": "convincing",
-								"label": "Convincing"
+								"label": "Convincing",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "favorForAFavor",
-								"label": "Favor for a Favor"
+								"label": "Favor for a Favor",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "fakeIt",
-								"label": "Fake It"
+								"label": "Fake It",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "followMyLead",
-								"label": "Follow My Lead"
+								"label": "Follow My Lead",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "oldDebts",
-								"label": "Old Debts"
+								"label": "Old Debts",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "readyForTheWorst",
-								"label": "Ready for the Worst"
+								"label": "Ready for the Worst",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "schmooze",
-								"label": "Schmooze"
+								"label": "Schmooze",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Backup",
@@ -1117,7 +1173,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Smooth Operator",
@@ -1147,7 +1204,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bald-Faced Lie",
@@ -1168,7 +1226,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Doppelganger",
@@ -1189,10 +1248,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 7,
+				"rulesVersion": 8,
 				"picks": []
 			},
 			"effects": [],
@@ -1427,6 +1487,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],

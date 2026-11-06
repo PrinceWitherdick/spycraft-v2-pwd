@@ -864,16 +864,12 @@
 										"tactics"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Trailblazer",
@@ -897,7 +893,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Rough Living",
@@ -923,7 +920,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -942,7 +940,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Sneak Attack",
@@ -958,7 +957,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Huntsman",
@@ -999,8 +999,13 @@
 							},
 							{
 								"id": "roughRiding",
-								"kind": "note",
-								"text": "Rough Riding: ground vehicles (and mounts) you control count as off-road.",
+								"kind": "effect",
+								"key": "roughRiding",
+								"value": [
+									"personalGround",
+									"standardGround",
+									"heavyGround"
+								],
 								"option": "roughRiding"
 							},
 							{
@@ -1063,38 +1068,71 @@
 						"options": [
 							{
 								"key": "gameHunter",
-								"label": "Game Hunter"
+								"label": "Game Hunter",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "keenSenses",
-								"label": "Keen Senses"
+								"label": "Keen Senses",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "lowLightVision",
-								"label": "Low-Light Vision"
+								"label": "Low-Light Vision",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "roughRiding",
-								"label": "Rough Riding"
+								"label": "Rough Riding",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "silentRush",
-								"label": "Silent Rush"
+								"label": "Silent Rush",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "trailSigns",
-								"label": "Trail Signs"
+								"label": "Trail Signs",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "woodcraft",
-								"label": "Woodcraft"
+								"label": "Woodcraft",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Master Tracker",
@@ -1115,7 +1153,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Overrun",
@@ -1144,10 +1183,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 9,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],
@@ -1402,6 +1442,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],
@@ -1474,6 +1517,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],

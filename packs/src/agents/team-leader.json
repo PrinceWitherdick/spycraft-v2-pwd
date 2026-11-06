@@ -862,16 +862,12 @@
 								"kind": "effect",
 								"key": "boostOthers",
 								"value": true
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only a teammate who can see or hear you."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Versatility",
@@ -1272,126 +1268,247 @@
 						"options": [
 							{
 								"key": "acrobatics",
-								"label": "Acrobatics"
+								"label": "Acrobatics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "analysis",
-								"label": "Analysis"
+								"label": "Analysis",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "athletics",
-								"label": "Athletics"
+								"label": "Athletics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "blend",
-								"label": "Blend"
+								"label": "Blend",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bluff",
-								"label": "Bluff"
+								"label": "Bluff",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bureaucracy",
-								"label": "Bureaucracy"
+								"label": "Bureaucracy",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "computers",
-								"label": "Computers"
+								"label": "Computers",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "cultures",
-								"label": "Cultures"
+								"label": "Cultures",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "drive",
-								"label": "Drive"
+								"label": "Drive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "electronics",
-								"label": "Electronics"
+								"label": "Electronics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "falsify",
-								"label": "Falsify"
+								"label": "Falsify",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "impress",
-								"label": "Impress"
+								"label": "Impress",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "intimidate",
-								"label": "Intimidate"
+								"label": "Intimidate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "investigation",
-								"label": "Investigation"
+								"label": "Investigation",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "manipulate",
-								"label": "Manipulate"
+								"label": "Manipulate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mechanics",
-								"label": "Mechanics"
+								"label": "Mechanics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "medicine",
-								"label": "Medicine"
+								"label": "Medicine",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "networking",
-								"label": "Networking"
+								"label": "Networking",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "notice",
-								"label": "Notice"
+								"label": "Notice",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "profession",
-								"label": "Profession"
+								"label": "Profession",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "resolve",
-								"label": "Resolve"
+								"label": "Resolve",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "science",
-								"label": "Science"
+								"label": "Science",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "search",
-								"label": "Search"
+								"label": "Search",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "security",
-								"label": "Security"
+								"label": "Security",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "senseMotive",
-								"label": "Sense Motive"
+								"label": "Sense Motive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sleightOfHand",
-								"label": "Sleight of Hand"
+								"label": "Sleight of Hand",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sneak",
-								"label": "Sneak"
+								"label": "Sneak",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "streetwise",
-								"label": "Streetwise"
+								"label": "Streetwise",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "survival",
-								"label": "Survival"
+								"label": "Survival",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "tactics",
-								"label": "Tactics"
+								"label": "Tactics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": "cell"
+						"slots": "cell",
+						"crossClass": []
 					},
 					{
 						"name": "Assistance",
@@ -1425,7 +1542,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Lead",
@@ -1446,7 +1564,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Orders",
@@ -1472,20 +1591,3083 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Cross-Class Ability",
 						"description": "<p>At Levels 6, 9, 12, 15 and 18, choose 1 base class ability from the lists below. Most can be taken only once; entries showing 2 or more grades (such as ×1, ×2) can be taken again, gaining 1 grade per pick.</p><ul><li><strong>Advocate:</strong> Absolute Certainty; Behind the Scenes I; Networks; By Any Means.</li><li><strong>Explorer:</strong> All Over the World; Bookworm I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Faceman:</strong> 1,000 Faces; Cold Read 1/session; Quick Change 2/session; Masks.</li><li><strong>Hacker:</strong> 'L337; Master Key I; Trap Door 1/session; Bonus Feat.</li><li><strong>Intruder:</strong> Gear Prep; Evasion I; Bonus Feat; Uncanny Dodge I.</li><li><strong>Scientist:</strong> Intense Study ×1, ×2; Ph.D. (1 skill); Bright Idea 1/session.</li><li><strong>Scout:</strong> Stalker; Rough Living +1; Bonus Feat; Sneak Attack 1 die.</li><li><strong>Sleuth:</strong> Human Nature; Sources I; Little Details 1/session; Bonus Feat.</li><li><strong>Snoop:</strong> Flawless Search; Intuition I; Intercept Communication 1/session; Bonus Feat.</li><li><strong>Soldier:</strong> Fight On ×1, ×2; Fortunes of War I; Armor Use I.</li><li><strong>Wheelman:</strong> Custom Ride; Manual Adjustment I; Driving School; Vehicle Familiarity +1.</li></ul><p>You can't pick a cross-class ability you already have from the class it comes from. If you later gain, through levels in that class, an ability you already have as a cross-class ability, you don't gain it again and it doesn't improve; make a new cross-class choice instead. For a cross-class ability that depends on class level, you count as having the minimum level in the emulated class needed to gain it. Actual levels in that class don't add to this assumed level, but once your actual levels there equal or exceed it, use your actual levels instead. If the GC bars a base class from the campaign, its options are unavailable; the GC may also allow options for base classes from other sources.</p>",
-						"rules": [
+						"rules": [],
+						"options": [
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Pick a base class ability from the lists (p41) at each gain; add its effects by hand, counting the minimum class level that gives it."
+								"key": "advocate: absolute certainty",
+								"label": "Advocate: Absolute Certainty",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "advocate: behind the scenes",
+								"label": "Advocate: Behind the Scenes",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "advocate: networks",
+								"label": "Advocate: Networks",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "advocate: by any means",
+								"label": "Advocate: By Any Means",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "explorer: all over the world",
+								"label": "Explorer: All Over the World",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "explorer: bookworm",
+								"label": "Explorer: Bookworm",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "explorer: bonus feat",
+								"label": "Explorer: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "explorer: uncanny dodge",
+								"label": "Explorer: Uncanny Dodge",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "faceman: 1000 faces",
+								"label": "Faceman: 1,000 Faces",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "faceman: cold read",
+								"label": "Faceman: Cold Read",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "faceman: quick change",
+								"label": "Faceman: Quick Change",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "faceman: masks",
+								"label": "Faceman: Masks",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "hacker: 'l337",
+								"label": "Hacker: 'L337",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "hacker: master key",
+								"label": "Hacker: Master Key",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "hacker: trap door",
+								"label": "Hacker: Trap Door",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "hacker: bonus feat",
+								"label": "Hacker: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "intruder: gear prep",
+								"label": "Intruder: Gear Prep",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "intruder: evasion",
+								"label": "Intruder: Evasion",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "intruder: bonus feat",
+								"label": "Intruder: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "intruder: uncanny dodge",
+								"label": "Intruder: Uncanny Dodge",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scientist: intense study",
+								"label": "Scientist: Intense Study",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scientist: phd",
+								"label": "Scientist: Ph.D.",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scientist: bright idea",
+								"label": "Scientist: Bright Idea",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scout: stalker",
+								"label": "Scout: Stalker",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scout: rough living",
+								"label": "Scout: Rough Living",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scout: bonus feat",
+								"label": "Scout: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "scout: sneak attack",
+								"label": "Scout: Sneak Attack",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "sleuth: human nature",
+								"label": "Sleuth: Human Nature",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "sleuth: sources",
+								"label": "Sleuth: Sources",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "sleuth: little details",
+								"label": "Sleuth: Little Details",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "sleuth: bonus feat",
+								"label": "Sleuth: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "snoop: flawless search",
+								"label": "Snoop: Flawless Search",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "snoop: intuition",
+								"label": "Snoop: Intuition",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "snoop: intercept communication",
+								"label": "Snoop: Intercept Communication",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "snoop: bonus feat",
+								"label": "Snoop: Bonus Feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "soldier: fight on",
+								"label": "Soldier: Fight On",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "soldier: fortunes of war",
+								"label": "Soldier: Fortunes of War",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "soldier: armor use",
+								"label": "Soldier: Armor Use",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "wheelman: custom ride",
+								"label": "Wheelman: Custom Ride",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "wheelman: manual adjustment",
+								"label": "Wheelman: Manual Adjustment",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "wheelman: crash course",
+								"label": "Wheelman: Driving School (Crash Course)",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							},
+							{
+								"key": "wheelman: vehicle familiarity",
+								"label": "Wheelman: Vehicle Familiarity",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
+							}
+						],
+						"crossClass": [
+							{
+								"key": "advocate: absolute certainty",
+								"label": "Advocate: Absolute Certainty",
+								"className": "Advocate",
+								"name": "Absolute Certainty",
+								"cell": "Absolute certainty",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "threshold",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "stressThreshold",
+										"value": "@classLevel"
+									},
+									{
+										"id": "certainty",
+										"kind": "modifier",
+										"roll": "skill",
+										"type": "morale",
+										"value": 2,
+										"when": {
+											"ask": true
+										},
+										"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "advocate: behind the scenes",
+								"label": "Advocate: Behind the Scenes",
+								"className": "Advocate",
+								"name": "Behind the Scenes",
+								"cell": "Behind the scenes I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "behindTheScenes",
+										"kind": "effect",
+										"key": "freeRequest",
+										"value": [],
+										"text": "Brief your supporters for 1 hour, in a city: a Request check that costs no action dice and succeeds by itself",
+										"max": "10 + 10 * @numeral",
+										"uses": {
+											"per": "mission",
+											"max": "@startingDice"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "advocate: networks",
+								"label": "Advocate: Networks",
+								"className": "Advocate",
+								"name": "Networks",
+								"cell": "Networks",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feat",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@optionCount.feat",
+										"option": "feat"
+									},
+									{
+										"id": "contact",
+										"kind": "action",
+										"key": "networks",
+										"text": "Add a new associate-grade contact to the Dossier, one for each time you picked it",
+										"label": "New contact",
+										"time": "free",
+										"contact": {
+											"grade": "associate"
+										},
+										"max": "@optionCount.contact",
+										"option": "contact"
+									}
+								],
+								"options": [
+									{
+										"key": "feat",
+										"label": "A Gear feat"
+									},
+									{
+										"key": "contact",
+										"label": "An associate-grade contact"
+									}
+								],
+								"slots": ""
+							},
+							{
+								"key": "advocate: by any means",
+								"label": "Advocate: By Any Means",
+								"className": "Advocate",
+								"name": "By Any Means",
+								"cell": "By any means",
+								"level": 4,
+								"grades": 1,
+								"grants": [
+									{
+										"type": "classSkill",
+										"key": "acrobatics",
+										"option": "acrobatics"
+									},
+									{
+										"type": "classSkill",
+										"key": "analysis",
+										"option": "analysis"
+									},
+									{
+										"type": "classSkill",
+										"key": "athletics",
+										"option": "athletics"
+									},
+									{
+										"type": "classSkill",
+										"key": "blend",
+										"option": "blend"
+									},
+									{
+										"type": "classSkill",
+										"key": "bluff",
+										"option": "bluff"
+									},
+									{
+										"type": "classSkill",
+										"key": "bureaucracy",
+										"option": "bureaucracy"
+									},
+									{
+										"type": "classSkill",
+										"key": "computers",
+										"option": "computers"
+									},
+									{
+										"type": "classSkill",
+										"key": "cultures",
+										"option": "cultures"
+									},
+									{
+										"type": "classSkill",
+										"key": "drive",
+										"option": "drive"
+									},
+									{
+										"type": "classSkill",
+										"key": "electronics",
+										"option": "electronics"
+									},
+									{
+										"type": "classSkill",
+										"key": "falsify",
+										"option": "falsify"
+									},
+									{
+										"type": "classSkill",
+										"key": "impress",
+										"option": "impress"
+									},
+									{
+										"type": "classSkill",
+										"key": "intimidate",
+										"option": "intimidate"
+									},
+									{
+										"type": "classSkill",
+										"key": "investigation",
+										"option": "investigation"
+									},
+									{
+										"type": "classSkill",
+										"key": "manipulate",
+										"option": "manipulate"
+									},
+									{
+										"type": "classSkill",
+										"key": "mechanics",
+										"option": "mechanics"
+									},
+									{
+										"type": "classSkill",
+										"key": "medicine",
+										"option": "medicine"
+									},
+									{
+										"type": "classSkill",
+										"key": "networking",
+										"option": "networking"
+									},
+									{
+										"type": "classSkill",
+										"key": "notice",
+										"option": "notice"
+									},
+									{
+										"type": "classSkill",
+										"key": "profession",
+										"option": "profession"
+									},
+									{
+										"type": "classSkill",
+										"key": "resolve",
+										"option": "resolve"
+									},
+									{
+										"type": "classSkill",
+										"key": "science",
+										"option": "science"
+									},
+									{
+										"type": "classSkill",
+										"key": "search",
+										"option": "search"
+									},
+									{
+										"type": "classSkill",
+										"key": "security",
+										"option": "security"
+									},
+									{
+										"type": "classSkill",
+										"key": "senseMotive",
+										"option": "senseMotive"
+									},
+									{
+										"type": "classSkill",
+										"key": "sleightOfHand",
+										"option": "sleightOfHand"
+									},
+									{
+										"type": "classSkill",
+										"key": "sneak",
+										"option": "sneak"
+									},
+									{
+										"type": "classSkill",
+										"key": "streetwise",
+										"option": "streetwise"
+									},
+									{
+										"type": "classSkill",
+										"key": "survival",
+										"option": "survival"
+									},
+									{
+										"type": "classSkill",
+										"key": "tactics",
+										"option": "tactics"
+									}
+								],
+								"rules": [
+									{
+										"id": "acrobatics",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "acrobatics"
+										},
+										"option": "acrobatics"
+									},
+									{
+										"id": "analysis",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "analysis"
+										},
+										"option": "analysis"
+									},
+									{
+										"id": "athletics",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "athletics"
+										},
+										"option": "athletics"
+									},
+									{
+										"id": "blend",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "blend"
+										},
+										"option": "blend"
+									},
+									{
+										"id": "bluff",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "bluff"
+										},
+										"option": "bluff"
+									},
+									{
+										"id": "bureaucracy",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "bureaucracy"
+										},
+										"option": "bureaucracy"
+									},
+									{
+										"id": "computers",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "computers"
+										},
+										"option": "computers"
+									},
+									{
+										"id": "cultures",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "cultures"
+										},
+										"option": "cultures"
+									},
+									{
+										"id": "drive",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "drive"
+										},
+										"option": "drive"
+									},
+									{
+										"id": "electronics",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "electronics"
+										},
+										"option": "electronics"
+									},
+									{
+										"id": "falsify",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "falsify"
+										},
+										"option": "falsify"
+									},
+									{
+										"id": "impress",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "impress"
+										},
+										"option": "impress"
+									},
+									{
+										"id": "intimidate",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "intimidate"
+										},
+										"option": "intimidate"
+									},
+									{
+										"id": "investigation",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "investigation"
+										},
+										"option": "investigation"
+									},
+									{
+										"id": "manipulate",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "manipulate"
+										},
+										"option": "manipulate"
+									},
+									{
+										"id": "mechanics",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "mechanics"
+										},
+										"option": "mechanics"
+									},
+									{
+										"id": "medicine",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "medicine"
+										},
+										"option": "medicine"
+									},
+									{
+										"id": "networking",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "networking"
+										},
+										"option": "networking"
+									},
+									{
+										"id": "notice",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "notice"
+										},
+										"option": "notice"
+									},
+									{
+										"id": "profession",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "profession"
+										},
+										"option": "profession"
+									},
+									{
+										"id": "resolve",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "resolve"
+										},
+										"option": "resolve"
+									},
+									{
+										"id": "science",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "science"
+										},
+										"option": "science"
+									},
+									{
+										"id": "search",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "search"
+										},
+										"option": "search"
+									},
+									{
+										"id": "security",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "security"
+										},
+										"option": "security"
+									},
+									{
+										"id": "senseMotive",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "senseMotive"
+										},
+										"option": "senseMotive"
+									},
+									{
+										"id": "sleightOfHand",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "sleightOfHand"
+										},
+										"option": "sleightOfHand"
+									},
+									{
+										"id": "sneak",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "sneak"
+										},
+										"option": "sneak"
+									},
+									{
+										"id": "streetwise",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "streetwise"
+										},
+										"option": "streetwise"
+									},
+									{
+										"id": "survival",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "survival"
+										},
+										"option": "survival"
+									},
+									{
+										"id": "tactics",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"when": {
+											"skill": "tactics"
+										},
+										"option": "tactics"
+									},
+									{
+										"id": "acrobaticsTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "acrobatics"
+										},
+										"option": "acrobatics"
+									},
+									{
+										"id": "analysisTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "analysis"
+										},
+										"option": "analysis"
+									},
+									{
+										"id": "athleticsTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "athletics"
+										},
+										"option": "athletics"
+									},
+									{
+										"id": "blendTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "blend"
+										},
+										"option": "blend"
+									},
+									{
+										"id": "bluffTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "bluff"
+										},
+										"option": "bluff"
+									},
+									{
+										"id": "bureaucracyTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "bureaucracy"
+										},
+										"option": "bureaucracy"
+									},
+									{
+										"id": "computersTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "computers"
+										},
+										"option": "computers"
+									},
+									{
+										"id": "culturesTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "cultures"
+										},
+										"option": "cultures"
+									},
+									{
+										"id": "driveTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "drive"
+										},
+										"option": "drive"
+									},
+									{
+										"id": "electronicsTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "electronics"
+										},
+										"option": "electronics"
+									},
+									{
+										"id": "falsifyTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "falsify"
+										},
+										"option": "falsify"
+									},
+									{
+										"id": "impressTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "impress"
+										},
+										"option": "impress"
+									},
+									{
+										"id": "intimidateTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "intimidate"
+										},
+										"option": "intimidate"
+									},
+									{
+										"id": "investigationTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "investigation"
+										},
+										"option": "investigation"
+									},
+									{
+										"id": "manipulateTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "manipulate"
+										},
+										"option": "manipulate"
+									},
+									{
+										"id": "mechanicsTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "mechanics"
+										},
+										"option": "mechanics"
+									},
+									{
+										"id": "medicineTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "medicine"
+										},
+										"option": "medicine"
+									},
+									{
+										"id": "networkingTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "networking"
+										},
+										"option": "networking"
+									},
+									{
+										"id": "noticeTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "notice"
+										},
+										"option": "notice"
+									},
+									{
+										"id": "professionTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "profession"
+										},
+										"option": "profession"
+									},
+									{
+										"id": "resolveTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "resolve"
+										},
+										"option": "resolve"
+									},
+									{
+										"id": "scienceTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "science"
+										},
+										"option": "science"
+									},
+									{
+										"id": "searchTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "search"
+										},
+										"option": "search"
+									},
+									{
+										"id": "securityTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "security"
+										},
+										"option": "security"
+									},
+									{
+										"id": "senseMotiveTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "senseMotive"
+										},
+										"option": "senseMotive"
+									},
+									{
+										"id": "sleightOfHandTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "sleightOfHand"
+										},
+										"option": "sleightOfHand"
+									},
+									{
+										"id": "sneakTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "sneak"
+										},
+										"option": "sneak"
+									},
+									{
+										"id": "streetwiseTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "streetwise"
+										},
+										"option": "streetwise"
+									},
+									{
+										"id": "survivalTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "survival"
+										},
+										"option": "survival"
+									},
+									{
+										"id": "tacticsTake10",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"when": {
+											"skill": "tactics"
+										},
+										"option": "tactics"
+									}
+								],
+								"options": [
+									{
+										"key": "acrobatics",
+										"label": "Acrobatics"
+									},
+									{
+										"key": "analysis",
+										"label": "Analysis"
+									},
+									{
+										"key": "athletics",
+										"label": "Athletics"
+									},
+									{
+										"key": "blend",
+										"label": "Blend"
+									},
+									{
+										"key": "bluff",
+										"label": "Bluff"
+									},
+									{
+										"key": "bureaucracy",
+										"label": "Bureaucracy"
+									},
+									{
+										"key": "computers",
+										"label": "Computers"
+									},
+									{
+										"key": "cultures",
+										"label": "Cultures"
+									},
+									{
+										"key": "drive",
+										"label": "Drive"
+									},
+									{
+										"key": "electronics",
+										"label": "Electronics"
+									},
+									{
+										"key": "falsify",
+										"label": "Falsify"
+									},
+									{
+										"key": "impress",
+										"label": "Impress"
+									},
+									{
+										"key": "intimidate",
+										"label": "Intimidate"
+									},
+									{
+										"key": "investigation",
+										"label": "Investigation"
+									},
+									{
+										"key": "manipulate",
+										"label": "Manipulate"
+									},
+									{
+										"key": "mechanics",
+										"label": "Mechanics"
+									},
+									{
+										"key": "medicine",
+										"label": "Medicine"
+									},
+									{
+										"key": "networking",
+										"label": "Networking"
+									},
+									{
+										"key": "notice",
+										"label": "Notice"
+									},
+									{
+										"key": "profession",
+										"label": "Profession"
+									},
+									{
+										"key": "resolve",
+										"label": "Resolve"
+									},
+									{
+										"key": "science",
+										"label": "Science"
+									},
+									{
+										"key": "search",
+										"label": "Search"
+									},
+									{
+										"key": "security",
+										"label": "Security"
+									},
+									{
+										"key": "senseMotive",
+										"label": "Sense Motive"
+									},
+									{
+										"key": "sleightOfHand",
+										"label": "Sleight of Hand"
+									},
+									{
+										"key": "sneak",
+										"label": "Sneak"
+									},
+									{
+										"key": "streetwise",
+										"label": "Streetwise"
+									},
+									{
+										"key": "survival",
+										"label": "Survival"
+									},
+									{
+										"key": "tactics",
+										"label": "Tactics"
+									}
+								],
+								"slots": ""
+							},
+							{
+								"key": "explorer: all over the world",
+								"label": "Explorer: All Over the World",
+								"className": "Explorer",
+								"name": "All Over the World",
+								"cell": "All over the world",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "succeed",
+										"kind": "effect",
+										"key": "autoSucceed",
+										"value": "@classLevel",
+										"when": {
+											"skill": [
+												"athletics",
+												"cultures"
+											]
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "explorer: bookworm",
+								"label": "Explorer: Bookworm",
+								"className": "Explorer",
+								"name": "Bookworm",
+								"cell": "Bookworm I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "half",
+										"kind": "effect",
+										"key": "timeScale",
+										"value": 0.5,
+										"when": {
+											"check": "investigation.research"
+										}
+									},
+									{
+										"id": "quarter",
+										"kind": "effect",
+										"key": "timeScale",
+										"value": 0.5,
+										"minStage": 2,
+										"when": {
+											"check": "investigation.research"
+										}
+									},
+									{
+										"id": "tenth",
+										"kind": "effect",
+										"key": "timeScale",
+										"value": 0.4,
+										"minStage": 3,
+										"when": {
+											"check": "investigation.research"
+										}
+									},
+									{
+										"id": "min",
+										"kind": "effect",
+										"key": "timeMin",
+										"value": 300,
+										"when": {
+											"check": "investigation.research"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "explorer: bonus feat",
+								"label": "Explorer: Bonus Feat",
+								"className": "Explorer",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"basicCombat",
+											"chance"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "explorer: uncanny dodge",
+								"label": "Explorer: Uncanny Dodge",
+								"className": "Explorer",
+								"name": "Uncanny Dodge",
+								"cell": "Uncanny dodge I",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "keep",
+										"kind": "effect",
+										"key": "keepDex",
+										"value": true
+									},
+									{
+										"id": "flank",
+										"kind": "effect",
+										"key": "neverFlanked",
+										"value": true,
+										"minStage": 2
+									},
+									{
+										"id": "devicesSave",
+										"kind": "modifier",
+										"roll": "save",
+										"value": 4,
+										"when": {
+											"save": "reflex",
+											"ask": true
+										},
+										"text": "Avoiding a security device",
+										"minStage": 3
+									},
+									{
+										"id": "devices",
+										"kind": "effect",
+										"key": "deviceDefense",
+										"value": 4,
+										"minStage": 3
+									},
+									{
+										"id": "count",
+										"kind": "effect",
+										"key": "halfFluidLoss",
+										"value": true,
+										"minStage": 4
+									},
+									{
+										"id": "never",
+										"kind": "effect",
+										"key": "neverFlatFooted",
+										"value": true,
+										"minStage": 5
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "faceman: 1000 faces",
+								"label": "Faceman: 1,000 Faces",
+								"className": "Faceman",
+								"name": "1,000 Faces",
+								"cell": "1,000 faces",
+								"level": 1,
+								"grades": 1,
+								"grants": [
+									{
+										"type": "feat",
+										"text": "Flawless Identity"
+									}
+								],
+								"rules": [
+									{
+										"id": "persona",
+										"kind": "action",
+										"key": "thousandFaces",
+										"label": "Add a persona",
+										"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+										"uses": {
+											"per": "mission",
+											"max": "@startingDice"
+										},
+										"time": "free"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "faceman: cold read",
+								"label": "Faceman: Cold Read",
+								"className": "Faceman",
+								"name": "Cold Read",
+								"cell": "Cold read 1/session",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "coldRead",
+										"kind": "action",
+										"key": "coldRead",
+										"text": "Ask the GC personal questions about a character you've just met",
+										"label": "Ask about a stranger",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "faceman: quick change",
+								"label": "Faceman: Quick Change",
+								"className": "Faceman",
+								"name": "Quick Change",
+								"cell": "Quick change 2/session",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "quickChange",
+										"kind": "action",
+										"key": "quickChange",
+										"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
+										"label": "Quick disguise or hide",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "faceman: masks",
+								"label": "Faceman: Masks",
+								"className": "Faceman",
+								"name": "Masks",
+								"cell": "Masks",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "convincing",
+										"kind": "action",
+										"key": "convincing",
+										"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
+										"label": "Force disguise re-roll",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": 1
+										},
+										"option": "convincing"
+									},
+									{
+										"id": "favorForAFavor",
+										"kind": "effect",
+										"key": "favorBribe",
+										"value": true,
+										"uses": {
+											"per": "mission",
+											"max": "@startingDice"
+										},
+										"when": {
+											"check": [
+												"bureaucracy.bribe",
+												"streetwise.bribe"
+											],
+											"ask": true
+										},
+										"text": "Favor for a Favor: bribe an honorable target without the penalty",
+										"option": "favorForAFavor"
+									},
+									{
+										"id": "fakeIt",
+										"kind": "action",
+										"key": "fakeIt",
+										"text": "Pass as having a skill for 10 minutes: +20 Bluff/Deception to pretend",
+										"label": "Fake a skill",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@startingDice"
+										},
+										"option": "fakeIt"
+									},
+									{
+										"id": "followMyLead",
+										"kind": "effect",
+										"key": "teamCheck",
+										"value": "max(1, @mod.cha)",
+										"team": {
+											"check": "falsify.disguise",
+											"type": "insight",
+											"senses": true
+										},
+										"option": "followMyLead"
+									},
+									{
+										"id": "oldDebts",
+										"kind": "note",
+										"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+										"option": "oldDebts"
+									},
+									{
+										"id": "readyForTheWorst",
+										"kind": "modifier",
+										"roll": "skill",
+										"type": "synergy",
+										"value": 5,
+										"when": {
+											"skill": [
+												"blend",
+												"sneak"
+											],
+											"ask": true
+										},
+										"text": "A check to determine surprise while you are disguised (Ready for the Worst)",
+										"option": "readyForTheWorst"
+									},
+									{
+										"id": "schmooze",
+										"kind": "action",
+										"key": "schmooze",
+										"text": "Add a new associate-grade contact to the Dossier (Schmooze)",
+										"label": "New contact",
+										"time": "free",
+										"contact": {
+											"grade": "associate"
+										},
+										"option": "schmooze"
+									},
+									{
+										"id": "skillMastery",
+										"kind": "modifier",
+										"roll": "skill",
+										"field": "error",
+										"value": -2,
+										"box": "skillMastery",
+										"when": {
+											"ask": true
+										},
+										"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+										"option": "skillMastery"
+									},
+									{
+										"id": "skillMasteryTake",
+										"kind": "effect",
+										"key": "take10NoDouble",
+										"value": true,
+										"box": "skillMastery",
+										"when": {
+											"ask": true
+										},
+										"text": "Your Skill Mastery skill (error range 2 lower, at least 1)",
+										"option": "skillMastery"
+									}
+								],
+								"options": [
+									{
+										"key": "convincing",
+										"label": "Convincing"
+									},
+									{
+										"key": "favorForAFavor",
+										"label": "Favor for a Favor"
+									},
+									{
+										"key": "fakeIt",
+										"label": "Fake It"
+									},
+									{
+										"key": "followMyLead",
+										"label": "Follow My Lead"
+									},
+									{
+										"key": "oldDebts",
+										"label": "Old Debts"
+									},
+									{
+										"key": "readyForTheWorst",
+										"label": "Ready for the Worst"
+									},
+									{
+										"key": "schmooze",
+										"label": "Schmooze"
+									},
+									{
+										"key": "skillMastery",
+										"label": "Skill Mastery"
+									}
+								],
+								"slots": ""
+							},
+							{
+								"key": "hacker: 'l337",
+								"label": "Hacker: 'L337",
+								"className": "Hacker",
+								"name": "'L337",
+								"cell": "'L337",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "succeed",
+										"kind": "effect",
+										"key": "autoSucceed",
+										"value": "@classLevel",
+										"when": {
+											"skill": [
+												"computers",
+												"falsify"
+											]
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "hacker: master key",
+								"label": "Hacker: Master Key",
+								"className": "Hacker",
+								"name": "Master Key",
+								"cell": "Master key I",
+								"level": 2,
+								"grades": 1,
+								"grants": [
+									{
+										"type": "maxRank",
+										"key": "computers",
+										"formula": "@numeral + 2"
+									},
+									{
+										"type": "maxRank",
+										"key": "science",
+										"formula": "@numeral + 2"
+									}
+								],
+								"rules": [
+									{
+										"id": "decipher",
+										"kind": "effect",
+										"key": "codeDcCut",
+										"value": "@numeral"
+									},
+									{
+										"id": "request",
+										"kind": "effect",
+										"key": "codeRequestCut",
+										"value": "@numeral"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "hacker: trap door",
+								"label": "Hacker: Trap Door",
+								"className": "Hacker",
+								"name": "Trap Door",
+								"cell": "Trap door 1/session",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "trapDoor",
+										"kind": "action",
+										"key": "trapDoor",
+										"text": "A cover identity or dossier of Power Rating up to half your class level",
+										"label": "Cover or dossier",
+										"time": "free",
+										"uses": {
+											"per": "mission",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "hacker: bonus feat",
+								"label": "Hacker: Bonus Feat",
+								"className": "Hacker",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"gear",
+											"advancedSkill"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "intruder: gear prep",
+								"label": "Intruder: Gear Prep",
+								"className": "Intruder",
+								"name": "Gear Prep",
+								"cell": "Gear prep",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "picks",
+										"kind": "effect",
+										"key": "caliberUpPicks",
+										"value": [
+											{
+												"category": "",
+												"picks": 1
+											}
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "intruder: evasion",
+								"label": "Intruder: Evasion",
+								"className": "Intruder",
+								"name": "Evasion",
+								"cell": "Evasion I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "evasion",
+										"kind": "effect",
+										"key": "evasion",
+										"value": "@numeral"
+									},
+									{
+										"id": "take10",
+										"kind": "effect",
+										"key": "saveTake10",
+										"value": true,
+										"when": {
+											"save": [
+												"reflex"
+											]
+										},
+										"minStage": 3
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "intruder: bonus feat",
+								"label": "Intruder: Bonus Feat",
+								"className": "Intruder",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"basicCombat",
+											"covert"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "intruder: uncanny dodge",
+								"label": "Intruder: Uncanny Dodge",
+								"className": "Intruder",
+								"name": "Uncanny Dodge",
+								"cell": "Uncanny dodge I",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "keep",
+										"kind": "effect",
+										"key": "keepDex",
+										"value": true
+									},
+									{
+										"id": "flank",
+										"kind": "effect",
+										"key": "neverFlanked",
+										"value": true,
+										"minStage": 2
+									},
+									{
+										"id": "devicesSave",
+										"kind": "modifier",
+										"roll": "save",
+										"value": 4,
+										"when": {
+											"save": "reflex",
+											"ask": true
+										},
+										"text": "Avoiding a security device",
+										"minStage": 3
+									},
+									{
+										"id": "devices",
+										"kind": "effect",
+										"key": "deviceDefense",
+										"value": 4,
+										"minStage": 3
+									},
+									{
+										"id": "count",
+										"kind": "effect",
+										"key": "halfFluidLoss",
+										"value": true,
+										"minStage": 4
+									},
+									{
+										"id": "never",
+										"kind": "effect",
+										"key": "neverFlatFooted",
+										"value": true,
+										"minStage": 5
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scientist: intense study",
+								"label": "Scientist: Intense Study",
+								"className": "Scientist",
+								"name": "Intense Study",
+								"cell": "Intense study",
+								"level": 1,
+								"grades": 2,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"basicSkill",
+											"advancedSkill"
+										],
+										"prereqCareerLevel": 2
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scientist: phd",
+								"label": "Scientist: Ph.D.",
+								"className": "Scientist",
+								"name": "Ph.D.",
+								"cell": "Ph.D. (1 skill)",
+								"level": 2,
+								"grades": 1,
+								"grants": [
+									{
+										"type": "maxRank",
+										"key": "acrobatics",
+										"value": 5,
+										"option": "acrobatics"
+									},
+									{
+										"type": "maxRank",
+										"key": "analysis",
+										"value": 5,
+										"option": "analysis"
+									},
+									{
+										"type": "maxRank",
+										"key": "athletics",
+										"value": 5,
+										"option": "athletics"
+									},
+									{
+										"type": "maxRank",
+										"key": "blend",
+										"value": 5,
+										"option": "blend"
+									},
+									{
+										"type": "maxRank",
+										"key": "bluff",
+										"value": 5,
+										"option": "bluff"
+									},
+									{
+										"type": "maxRank",
+										"key": "bureaucracy",
+										"value": 5,
+										"option": "bureaucracy"
+									},
+									{
+										"type": "maxRank",
+										"key": "computers",
+										"value": 5,
+										"option": "computers"
+									},
+									{
+										"type": "maxRank",
+										"key": "cultures",
+										"value": 5,
+										"option": "cultures"
+									},
+									{
+										"type": "maxRank",
+										"key": "drive",
+										"value": 5,
+										"option": "drive"
+									},
+									{
+										"type": "maxRank",
+										"key": "electronics",
+										"value": 5,
+										"option": "electronics"
+									},
+									{
+										"type": "maxRank",
+										"key": "falsify",
+										"value": 5,
+										"option": "falsify"
+									},
+									{
+										"type": "maxRank",
+										"key": "impress",
+										"value": 5,
+										"option": "impress"
+									},
+									{
+										"type": "maxRank",
+										"key": "intimidate",
+										"value": 5,
+										"option": "intimidate"
+									},
+									{
+										"type": "maxRank",
+										"key": "investigation",
+										"value": 5,
+										"option": "investigation"
+									},
+									{
+										"type": "maxRank",
+										"key": "manipulate",
+										"value": 5,
+										"option": "manipulate"
+									},
+									{
+										"type": "maxRank",
+										"key": "mechanics",
+										"value": 5,
+										"option": "mechanics"
+									},
+									{
+										"type": "maxRank",
+										"key": "medicine",
+										"value": 5,
+										"option": "medicine"
+									},
+									{
+										"type": "maxRank",
+										"key": "networking",
+										"value": 5,
+										"option": "networking"
+									},
+									{
+										"type": "maxRank",
+										"key": "notice",
+										"value": 5,
+										"option": "notice"
+									},
+									{
+										"type": "maxRank",
+										"key": "profession",
+										"value": 5,
+										"option": "profession"
+									},
+									{
+										"type": "maxRank",
+										"key": "resolve",
+										"value": 5,
+										"option": "resolve"
+									},
+									{
+										"type": "maxRank",
+										"key": "science",
+										"value": 5,
+										"option": "science"
+									},
+									{
+										"type": "maxRank",
+										"key": "search",
+										"value": 5,
+										"option": "search"
+									},
+									{
+										"type": "maxRank",
+										"key": "security",
+										"value": 5,
+										"option": "security"
+									},
+									{
+										"type": "maxRank",
+										"key": "senseMotive",
+										"value": 5,
+										"option": "senseMotive"
+									},
+									{
+										"type": "maxRank",
+										"key": "sleightOfHand",
+										"value": 5,
+										"option": "sleightOfHand"
+									},
+									{
+										"type": "maxRank",
+										"key": "sneak",
+										"value": 5,
+										"option": "sneak"
+									},
+									{
+										"type": "maxRank",
+										"key": "streetwise",
+										"value": 5,
+										"option": "streetwise"
+									},
+									{
+										"type": "maxRank",
+										"key": "survival",
+										"value": 5,
+										"option": "survival"
+									},
+									{
+										"type": "maxRank",
+										"key": "tactics",
+										"value": 5,
+										"option": "tactics"
+									}
+								],
+								"rules": [
+									{
+										"id": "knowledge",
+										"kind": "modifier",
+										"roll": "knowledge",
+										"type": "synergy",
+										"value": "floor(@ranks.@option / 2)",
+										"eachOption": true,
+										"when": {
+											"topic": "@option"
+										},
+										"text": "About one of your Ph.D. skills"
+									}
+								],
+								"options": [
+									{
+										"key": "acrobatics",
+										"label": "Acrobatics"
+									},
+									{
+										"key": "analysis",
+										"label": "Analysis"
+									},
+									{
+										"key": "athletics",
+										"label": "Athletics"
+									},
+									{
+										"key": "blend",
+										"label": "Blend"
+									},
+									{
+										"key": "bluff",
+										"label": "Bluff"
+									},
+									{
+										"key": "bureaucracy",
+										"label": "Bureaucracy"
+									},
+									{
+										"key": "computers",
+										"label": "Computers"
+									},
+									{
+										"key": "cultures",
+										"label": "Cultures"
+									},
+									{
+										"key": "drive",
+										"label": "Drive"
+									},
+									{
+										"key": "electronics",
+										"label": "Electronics"
+									},
+									{
+										"key": "falsify",
+										"label": "Falsify"
+									},
+									{
+										"key": "impress",
+										"label": "Impress"
+									},
+									{
+										"key": "intimidate",
+										"label": "Intimidate"
+									},
+									{
+										"key": "investigation",
+										"label": "Investigation"
+									},
+									{
+										"key": "manipulate",
+										"label": "Manipulate"
+									},
+									{
+										"key": "mechanics",
+										"label": "Mechanics"
+									},
+									{
+										"key": "medicine",
+										"label": "Medicine"
+									},
+									{
+										"key": "networking",
+										"label": "Networking"
+									},
+									{
+										"key": "notice",
+										"label": "Notice"
+									},
+									{
+										"key": "profession",
+										"label": "Profession"
+									},
+									{
+										"key": "resolve",
+										"label": "Resolve"
+									},
+									{
+										"key": "science",
+										"label": "Science"
+									},
+									{
+										"key": "search",
+										"label": "Search"
+									},
+									{
+										"key": "security",
+										"label": "Security"
+									},
+									{
+										"key": "senseMotive",
+										"label": "Sense Motive"
+									},
+									{
+										"key": "sleightOfHand",
+										"label": "Sleight of Hand"
+									},
+									{
+										"key": "sneak",
+										"label": "Sneak"
+									},
+									{
+										"key": "streetwise",
+										"label": "Streetwise"
+									},
+									{
+										"key": "survival",
+										"label": "Survival"
+									},
+									{
+										"key": "tactics",
+										"label": "Tactics"
+									}
+								],
+								"slots": "cell"
+							},
+							{
+								"key": "scientist: bright idea",
+								"label": "Scientist: Bright Idea",
+								"className": "Scientist",
+								"name": "Bright Idea",
+								"cell": "Bright idea 1/session",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "brightIdea",
+										"kind": "action",
+										"key": "brightIdea",
+										"text": "Roll an Int- or Wis-based skill check twice and keep either",
+										"label": "Roll twice",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scout: stalker",
+								"label": "Scout: Stalker",
+								"className": "Scout",
+								"name": "Stalker",
+								"cell": "Stalker",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "succeed",
+										"kind": "effect",
+										"key": "autoSucceed",
+										"value": "@classLevel",
+										"when": {
+											"skill": [
+												"survival",
+												"tactics"
+											]
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scout: rough living",
+								"label": "Scout: Rough Living",
+								"className": "Scout",
+								"name": "Rough Living",
+								"cell": "Rough living +1",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "defense",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "defense",
+										"value": "@cell.bonus"
+									},
+									{
+										"id": "saves",
+										"kind": "modifier",
+										"roll": "save",
+										"value": "@cell.bonus",
+										"when": {
+											"ask": true
+										},
+										"text": "Against cold, fire or heat, starvation, thirst, underwater hazards or nature's fury"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scout: bonus feat",
+								"label": "Scout: Bonus Feat",
+								"className": "Scout",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"basicCombat",
+											"terrain"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "scout: sneak attack",
+								"label": "Scout: Sneak Attack",
+								"className": "Scout",
+								"name": "Sneak Attack",
+								"cell": "Sneak attack +1d6",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "dice",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "sneakAttack",
+										"value": "@gained"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "sleuth: human nature",
+								"label": "Sleuth: Human Nature",
+								"className": "Sleuth",
+								"name": "Human Nature",
+								"cell": "Human nature",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "succeed",
+										"kind": "effect",
+										"key": "autoSucceed",
+										"value": "@classLevel",
+										"when": {
+											"skill": [
+												"investigation",
+												"senseMotive"
+											]
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "sleuth: sources",
+								"label": "Sleuth: Sources",
+								"className": "Sleuth",
+								"name": "Sources",
+								"cell": "Sources I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "sources",
+										"kind": "action",
+										"key": "sources",
+										"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
+										"label": "Dossier Request",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@startingDice"
+										}
+									},
+									{
+										"id": "skills",
+										"kind": "note",
+										"text": "Skill training requests too, even outside the Intel Phase.",
+										"minStage": 2
+									},
+									{
+										"id": "immunity",
+										"kind": "note",
+										"text": "Legal immunity requests too.",
+										"minStage": 3
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "sleuth: little details",
+								"label": "Sleuth: Little Details",
+								"className": "Sleuth",
+								"name": "Little Details",
+								"cell": "Little details 1/session",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "littleDetails",
+										"kind": "action",
+										"key": "littleDetails",
+										"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
+										"label": "Free Smash or Disarm",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "sleuth: bonus feat",
+								"label": "Sleuth: Bonus Feat",
+								"className": "Sleuth",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"basicSkill",
+											"style"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "snoop: flawless search",
+								"label": "Snoop: Flawless Search",
+								"className": "Snoop",
+								"name": "Flawless Search",
+								"cell": "Flawless search",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "succeed",
+										"kind": "effect",
+										"key": "autoSucceed",
+										"value": "@classLevel",
+										"when": {
+											"skill": [
+												"analysis",
+												"search"
+											]
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "snoop: intuition",
+								"label": "Snoop: Intuition",
+								"className": "Snoop",
+								"name": "Intuition",
+								"cell": "Intuition I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "intuition",
+										"kind": "action",
+										"key": "intuition",
+										"text": "Ask the GC for a hint that earns the GC no dice (1 minute); a refusal gives you action dice equal to the stage",
+										"label": "Ask for a hint",
+										"time": "free",
+										"uses": {
+											"per": "mission",
+											"max": "@startingDice"
+										},
+										"hint": "@numeral"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "snoop: intercept communication",
+								"label": "Snoop: Intercept Communication",
+								"className": "Snoop",
+								"name": "Intercept Communication",
+								"cell": "Intercept communication 1/session",
+								"level": 3,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "interceptCommunication",
+										"kind": "action",
+										"key": "interceptCommunication",
+										"text": "Secretly intercept the next message to or from a known location",
+										"label": "Intercept a message",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@cell.uses"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "snoop: bonus feat",
+								"label": "Snoop: Bonus Feat",
+								"className": "Snoop",
+								"name": "Bonus Feat",
+								"cell": "Bonus feat",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "feats",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@gained",
+										"trees": [
+											"covert",
+											"gear"
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "soldier: fight on",
+								"label": "Soldier: Fight On",
+								"className": "Soldier",
+								"name": "Fight On",
+								"cell": "Fight on",
+								"level": 1,
+								"grades": 2,
+								"grants": [
+									{
+										"type": "proficiency",
+										"formula": "2 * @optionCount.proficiencies",
+										"option": "proficiencies"
+									}
+								],
+								"rules": [
+									{
+										"id": "feat",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@optionCount.feat",
+										"option": "feat"
+									}
+								],
+								"options": [
+									{
+										"key": "feat",
+										"label": "A Basic, Melee, Ranged or Unarmed Combat feat"
+									},
+									{
+										"key": "proficiencies",
+										"label": "2 weapon proficiencies"
+									}
+								],
+								"slots": ""
+							},
+							{
+								"key": "soldier: fortunes of war",
+								"label": "Soldier: Fortunes of War",
+								"className": "Soldier",
+								"name": "Fortunes of War",
+								"cell": "Fortunes of war I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "drMelee",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "drMelee",
+										"value": "@numeral"
+									},
+									{
+										"id": "drRanged",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "drRanged",
+										"value": "@numeral"
+									},
+									{
+										"id": "fortunesOfWar",
+										"kind": "action",
+										"key": "fortunesOfWar",
+										"text": "Double your Fortunes of War DR for 1 full round",
+										"label": "Double DR",
+										"time": "free",
+										"uses": {
+											"per": "session",
+											"max": "@startingDice"
+										},
+										"mark": "fortunesOfWar",
+										"duration": "round"
+									},
+									{
+										"id": "doubledMelee",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "drMelee",
+										"value": "@numeral",
+										"when": {
+											"mark": "fortunesOfWar"
+										}
+									},
+									{
+										"id": "doubledRanged",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "drRanged",
+										"value": "@numeral",
+										"when": {
+											"mark": "fortunesOfWar"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "soldier: armor use",
+								"label": "Soldier: Armor Use",
+								"className": "Soldier",
+								"name": "Armor Use",
+								"cell": "Armor use I",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "defense",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "defense",
+										"value": "@numeral",
+										"when": {
+											"armor": [
+												"P",
+												"M",
+												"F"
+											]
+										}
+									},
+									{
+										"id": "acp",
+										"kind": "modifier",
+										"roll": "derived",
+										"target": "armorAcp",
+										"value": 1,
+										"when": {
+											"armor": [
+												"P",
+												"M",
+												"F"
+											]
+										}
+									},
+									{
+										"id": "gear",
+										"kind": "action",
+										"key": "armorUse",
+										"text": "Take a free piece of armor as mission gear, of a Caliber up to the stage (any at the fifth stage)",
+										"label": "Free armor",
+										"time": "free",
+										"uses": {
+											"per": "mission",
+											"max": 1
+										},
+										"freePick": {
+											"pack": "armor",
+											"kind": "armor",
+											"maxCaliber": "@numeral"
+										}
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "wheelman: custom ride",
+								"label": "Wheelman: Custom Ride",
+								"className": "Wheelman",
+								"name": "Custom Ride",
+								"cell": "Custom ride",
+								"level": 1,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "picks",
+										"kind": "effect",
+										"key": "caliberUpPicks",
+										"value": [
+											{
+												"category": "V",
+												"picks": 1
+											}
+										]
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "wheelman: manual adjustment",
+								"label": "Wheelman: Manual Adjustment",
+								"className": "Wheelman",
+								"name": "Manual Adjustment",
+								"cell": "Manual adjustment I",
+								"level": 2,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "manualAdjustment",
+										"kind": "effect",
+										"key": "manualAdjustment",
+										"value": "@classLevel",
+										"when": {
+											"skill": "mechanics"
+										},
+										"uses": {
+											"per": "session",
+											"max": "@startingDice",
+											"pool": "manualAdjustment"
+										},
+										"text": "Whack it: a failed Mechanics check that may be retried succeeds up to DC class level + 20 (a half action, from the card)"
+									},
+									{
+										"id": "electronics",
+										"kind": "effect",
+										"key": "manualAdjustment",
+										"value": "@classLevel",
+										"minLevel": 11,
+										"when": {
+											"skill": "electronics"
+										},
+										"uses": {
+											"per": "session",
+											"max": "@startingDice",
+											"pool": "manualAdjustment"
+										},
+										"text": "Whack it: Electronics checks too"
+									},
+									{
+										"id": "security",
+										"kind": "effect",
+										"key": "manualAdjustment",
+										"value": "@classLevel",
+										"minLevel": 19,
+										"when": {
+											"skill": "security"
+										},
+										"uses": {
+											"per": "session",
+											"max": "@startingDice",
+											"pool": "manualAdjustment"
+										},
+										"text": "Whack it: Security checks too"
+									}
+								],
+								"options": [],
+								"slots": ""
+							},
+							{
+								"key": "wheelman: crash course",
+								"label": "Wheelman: Driving School (Crash Course)",
+								"className": "Wheelman",
+								"name": "Crash Course",
+								"cell": "Crash course",
+								"level": 3,
+								"grades": 1,
+								"grants": [
+									{
+										"type": "focus",
+										"key": "drive",
+										"formula": "2 * @optionCount.focuses",
+										"option": "focuses"
+									}
+								],
+								"rules": [
+									{
+										"id": "feat",
+										"kind": "effect",
+										"key": "bonusFeats",
+										"value": "@optionCount.feat",
+										"option": "feat"
+									}
+								],
+								"options": [
+									{
+										"key": "feat",
+										"label": "A Chase feat"
+									},
+									{
+										"key": "focuses",
+										"label": "2 Drive focuses or vehicle fortes"
+									}
+								],
+								"slots": ""
+							},
+							{
+								"key": "wheelman: vehicle familiarity",
+								"label": "Wheelman: Vehicle Familiarity",
+								"className": "Wheelman",
+								"name": "Vehicle Familiarity",
+								"cell": "Vehicle familiarity I",
+								"level": 4,
+								"grades": 1,
+								"grants": [],
+								"rules": [
+									{
+										"id": "initiative",
+										"kind": "modifier",
+										"roll": "initiative",
+										"value": "@numeral",
+										"when": {
+											"driving": "familiar"
+										},
+										"text": "Using your familiar vehicle or mount"
+									},
+									{
+										"id": "maneuver",
+										"kind": "modifier",
+										"roll": "skill",
+										"value": "@numeral",
+										"when": {
+											"check": [
+												"maneuverVehicle",
+												"maneuverPersonalVehicle",
+												"maneuverCrewedVehicle",
+												"maneuverAnimal"
+											],
+											"driving": "familiar"
+										},
+										"text": "With your familiar vehicle or mount"
+									},
+									{
+										"id": "repair",
+										"kind": "modifier",
+										"roll": "skill",
+										"value": "@numeral",
+										"when": {
+											"check": [
+												"electronics.repair",
+												"mechanics.repair",
+												"medicine.firstAid",
+												"medicine.surgery",
+												"medicine.treatment"
+											],
+											"ask": true
+										},
+										"text": "Repairing or healing your familiar vehicle or mount"
+									},
+									{
+										"id": "bonus",
+										"kind": "effect",
+										"key": "familiarBonus",
+										"value": "@numeral"
+									},
+									{
+										"id": "pick",
+										"kind": "action",
+										"key": "vehicleFamiliarity",
+										"text": "Pick a vehicle or mount you're familiar with this mission. Mission gear needs twice its highest Caliber in hours at the controls first (half from Level 8, 1 hour from Level 16); Lifestyle and Favored Gear need none.",
+										"label": "Pick familiar",
+										"familiarPick": true,
+										"value": "@numeral"
+									}
+								],
+								"options": [],
+								"slots": ""
 							}
 						],
 						"grants": [],
-						"options": [],
 						"slots": ""
 					},
 					{
@@ -1513,7 +4695,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Serendipity",
@@ -1534,10 +4717,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 13,
 				"picks": [
 					{
 						"ability": "versatility",
@@ -1720,11 +4904,14 @@
 						"extraHalf": true,
 						"uses": {
 							"per": "session",
-							"max": "@startingDice"
-						}
+							"max": "@startingDice",
+							"round": 1,
+							"roundPool": "surgeOfSpeed"
+						},
+						"surge": true
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
@@ -1804,6 +4991,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],

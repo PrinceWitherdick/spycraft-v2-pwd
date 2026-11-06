@@ -891,7 +891,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Gear Prep",
@@ -911,7 +912,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Evasion",
@@ -938,7 +940,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -957,7 +960,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Uncanny Dodge",
@@ -1012,7 +1016,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Criminal Mind",
@@ -1153,52 +1158,110 @@
 							},
 							{
 								"id": "stashIt",
-								"kind": "note",
-								"text": "Stash It: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on you that only a searcher's threat finds.",
+								"kind": "effect",
+								"key": "stashUnfound",
+								"value": true,
+								"when": {
+									"check": "sleightOfHand.stashItemPerson",
+									"ask": true
+								},
+								"text": "Stash It: 1 object of 1 lb. or less on you, a full action; only a search that threatens finds it",
 								"option": "stashIt"
 							},
 							{
 								"id": "tricky",
-								"kind": "note",
-								"text": "Tricky: an adjacent opponent who misses you by 5+ may be Tired as a free action (once a round), with Acrobatics (Dex).",
-								"option": "tricky"
+								"kind": "reaction",
+								"side": "target",
+								"trigger": "missBy",
+								"by": 5,
+								"attack": false,
+								"maneuver": "tire",
+								"swap": {
+									"skill": "acrobatics",
+									"attribute": "dex",
+									"tags": [
+										"ACP"
+									]
+								},
+								"when": {
+									"adjacent": true
+								},
+								"uses": {
+									"per": "round",
+									"max": 1
+								},
+								"option": "tricky",
+								"text": "Tricky: Tire the adjacent attacker who missed you by 5 or more, as a free action, with Acrobatics (Dex)"
 							}
 						],
 						"options": [
 							{
 								"key": "boobyTrap",
-								"label": "Booby Trap"
+								"label": "Booby Trap",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "improvisation",
-								"label": "Improvisation"
+								"label": "Improvisation",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "masterThief",
-								"label": "Master Thief"
+								"label": "Master Thief",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "procure",
-								"label": "Procure"
+								"label": "Procure",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sprint",
-								"label": "Sprint"
+								"label": "Sprint",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "stashIt",
-								"label": "Stash It"
+								"label": "Stash It",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "tricky",
-								"label": "Tricky"
+								"label": "Tricky",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Wildcard Gear",
@@ -1219,7 +1282,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "The Great Escape",
@@ -1238,10 +1302,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 15,
 				"picks": []
 			},
 			"effects": [],

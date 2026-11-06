@@ -884,7 +884,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Professor",
@@ -908,7 +909,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Ph.D.",
@@ -1322,126 +1324,247 @@
 						"options": [
 							{
 								"key": "acrobatics",
-								"label": "Acrobatics"
+								"label": "Acrobatics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "analysis",
-								"label": "Analysis"
+								"label": "Analysis",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "athletics",
-								"label": "Athletics"
+								"label": "Athletics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "blend",
-								"label": "Blend"
+								"label": "Blend",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bluff",
-								"label": "Bluff"
+								"label": "Bluff",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bureaucracy",
-								"label": "Bureaucracy"
+								"label": "Bureaucracy",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "computers",
-								"label": "Computers"
+								"label": "Computers",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "cultures",
-								"label": "Cultures"
+								"label": "Cultures",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "drive",
-								"label": "Drive"
+								"label": "Drive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "electronics",
-								"label": "Electronics"
+								"label": "Electronics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "falsify",
-								"label": "Falsify"
+								"label": "Falsify",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "impress",
-								"label": "Impress"
+								"label": "Impress",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "intimidate",
-								"label": "Intimidate"
+								"label": "Intimidate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "investigation",
-								"label": "Investigation"
+								"label": "Investigation",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "manipulate",
-								"label": "Manipulate"
+								"label": "Manipulate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mechanics",
-								"label": "Mechanics"
+								"label": "Mechanics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "medicine",
-								"label": "Medicine"
+								"label": "Medicine",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "networking",
-								"label": "Networking"
+								"label": "Networking",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "notice",
-								"label": "Notice"
+								"label": "Notice",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "profession",
-								"label": "Profession"
+								"label": "Profession",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "resolve",
-								"label": "Resolve"
+								"label": "Resolve",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "science",
-								"label": "Science"
+								"label": "Science",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "search",
-								"label": "Search"
+								"label": "Search",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "security",
-								"label": "Security"
+								"label": "Security",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "senseMotive",
-								"label": "Sense Motive"
+								"label": "Sense Motive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sleightOfHand",
-								"label": "Sleight of Hand"
+								"label": "Sleight of Hand",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sneak",
-								"label": "Sneak"
+								"label": "Sneak",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "streetwise",
-								"label": "Streetwise"
+								"label": "Streetwise",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "survival",
-								"label": "Survival"
+								"label": "Survival",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "tactics",
-								"label": "Tactics"
+								"label": "Tactics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": "cell"
+						"slots": "cell",
+						"crossClass": []
 					},
 					{
 						"name": "Bright Idea",
@@ -1462,7 +1585,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Research Project",
@@ -1598,38 +1722,71 @@
 						"options": [
 							{
 								"key": "elbowGrease",
-								"label": "Elbow Grease"
+								"label": "Elbow Grease",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "electronicsFamiliarity",
-								"label": "Electronics Familiarity"
+								"label": "Electronics Familiarity",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "faculty",
-								"label": "Faculty"
+								"label": "Faculty",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "improvisation",
-								"label": "Improvisation"
+								"label": "Improvisation",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "noWorries",
-								"label": "No Worries"
+								"label": "No Worries",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "professionalRecognition",
-								"label": "Professional Recognition"
+								"label": "Professional Recognition",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "schmooze",
-								"label": "Schmooze"
+								"label": "Schmooze",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Brilliant",
@@ -1651,7 +1808,8 @@
 						],
 						"rules": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Know It All",
@@ -1672,7 +1830,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "10-Second Solution",
@@ -1713,7 +1872,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
 				"rulesVersion": 7,

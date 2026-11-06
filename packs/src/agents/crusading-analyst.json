@@ -891,21 +891,24 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Persistent",
 						"description": "<p>Once per Complex Task, before its first Challenge, you may spend and roll 1 action die. You may take 10 on a number of that task's Challenges equal to the result, and taking 10 on those checks doesn't double the time they take.</p>",
 						"rules": [
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Once per Complex Task, before its first Challenge, spend and roll 1 action die: take 10 on that many of its Challenges, without doubling their time."
+								"id": "persistent",
+								"kind": "effect",
+								"key": "persistentTask",
+								"value": true
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Behind the Scenes",
@@ -913,25 +916,21 @@
 						"rules": [
 							{
 								"id": "behindTheScenes",
-								"kind": "action",
-								"key": "behindTheScenes",
-								"text": "Brief your supporters (1 hour, in a city): a Request check succeeds free",
-								"label": "Free Request check",
-								"time": "free",
+								"kind": "effect",
+								"key": "freeRequest",
+								"value": [],
+								"text": "Brief your supporters for 1 hour, in a city: a Request check that costs no action dice and succeeds by itself",
+								"max": "10 + 10 * @numeral",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
 								}
-							},
-							{
-								"id": "dc",
-								"kind": "note",
-								"text": "Up to DC 20 at its first stage, 30 at its second and 40 at its third."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Networks",
@@ -962,14 +961,23 @@
 						"options": [
 							{
 								"key": "feat",
-								"label": "A Gear feat"
+								"label": "A Gear feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "contact",
-								"label": "An associate-grade contact"
+								"label": "An associate-grade contact",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "By Any Means",
@@ -2001,126 +2009,247 @@
 						"options": [
 							{
 								"key": "acrobatics",
-								"label": "Acrobatics"
+								"label": "Acrobatics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "analysis",
-								"label": "Analysis"
+								"label": "Analysis",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "athletics",
-								"label": "Athletics"
+								"label": "Athletics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "blend",
-								"label": "Blend"
+								"label": "Blend",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bluff",
-								"label": "Bluff"
+								"label": "Bluff",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "bureaucracy",
-								"label": "Bureaucracy"
+								"label": "Bureaucracy",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "computers",
-								"label": "Computers"
+								"label": "Computers",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "cultures",
-								"label": "Cultures"
+								"label": "Cultures",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "drive",
-								"label": "Drive"
+								"label": "Drive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "electronics",
-								"label": "Electronics"
+								"label": "Electronics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "falsify",
-								"label": "Falsify"
+								"label": "Falsify",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "impress",
-								"label": "Impress"
+								"label": "Impress",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "intimidate",
-								"label": "Intimidate"
+								"label": "Intimidate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "investigation",
-								"label": "Investigation"
+								"label": "Investigation",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "manipulate",
-								"label": "Manipulate"
+								"label": "Manipulate",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mechanics",
-								"label": "Mechanics"
+								"label": "Mechanics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "medicine",
-								"label": "Medicine"
+								"label": "Medicine",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "networking",
-								"label": "Networking"
+								"label": "Networking",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "notice",
-								"label": "Notice"
+								"label": "Notice",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "profession",
-								"label": "Profession"
+								"label": "Profession",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "resolve",
-								"label": "Resolve"
+								"label": "Resolve",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "science",
-								"label": "Science"
+								"label": "Science",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "search",
-								"label": "Search"
+								"label": "Search",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "security",
-								"label": "Security"
+								"label": "Security",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "senseMotive",
-								"label": "Sense Motive"
+								"label": "Sense Motive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sleightOfHand",
-								"label": "Sleight of Hand"
+								"label": "Sleight of Hand",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "sneak",
-								"label": "Sneak"
+								"label": "Sneak",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "streetwise",
-								"label": "Streetwise"
+								"label": "Streetwise",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "survival",
-								"label": "Survival"
+								"label": "Survival",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "tactics",
-								"label": "Tactics"
+								"label": "Tactics",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Small Steps",
@@ -2163,8 +2292,21 @@
 							},
 							{
 								"id": "favorForAFavor",
-								"kind": "note",
-								"text": "Favor for a Favor: as many times a mission as your starting action dice, Bribe an honorable character without penalty; the money goes to a cause they think ethical.",
+								"kind": "effect",
+								"key": "favorBribe",
+								"value": true,
+								"uses": {
+									"per": "mission",
+									"max": "@startingDice"
+								},
+								"when": {
+									"check": [
+										"bureaucracy.bribe",
+										"streetwise.bribe"
+									],
+									"ask": true
+								},
+								"text": "Favor for a Favor: bribe an honorable target without the penalty",
 								"option": "favorForAFavor"
 							},
 							{
@@ -2206,34 +2348,63 @@
 						"options": [
 							{
 								"key": "backers",
-								"label": "Backers"
+								"label": "Backers",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "charm",
-								"label": "Charm"
+								"label": "Charm",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "coverUp",
-								"label": "Cover-Up"
+								"label": "Cover-Up",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "favorForAFavor",
-								"label": "Favor for a Favor"
+								"label": "Favor for a Favor",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "innerDrive",
-								"label": "Inner Drive"
+								"label": "Inner Drive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mediaPersonality",
-								"label": "Media Personality"
+								"label": "Media Personality",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "professionalRecognition",
-								"label": "Professional Recognition"
+								"label": "Professional Recognition",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Crusade",
@@ -2254,7 +2425,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "True Believer",
@@ -2280,10 +2452,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 4,
+				"rulesVersion": 6,
 				"picks": []
 			},
 			"effects": [],
@@ -2629,6 +2802,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],

@@ -869,7 +869,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Flawless Search",
@@ -886,16 +887,12 @@
 										"search"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Intuition",
@@ -917,7 +914,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Intercept Communication",
@@ -938,7 +936,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -957,7 +956,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Spookshow",
@@ -1063,50 +1063,93 @@
 							},
 							{
 								"id": "wiredForSound",
-								"kind": "note",
-								"text": "Wired for Sound: a full-action Sleight of Hand/Conceal Item hides a 1-lb. object on someone that only an inspector's threat finds.",
+								"kind": "effect",
+								"key": "stashOnOther",
+								"value": true,
+								"when": {
+									"check": "sleightOfHand.stashItemPerson",
+									"ask": true
+								},
+								"text": "Wired for Sound: 1 object of 1 lb. or less on the character this is aimed at, a full action; only an inspection that threatens finds it",
 								"option": "wiredForSound"
 							}
 						],
 						"options": [
 							{
 								"key": "complexSubstitution",
-								"label": "Complex Substitution"
+								"label": "Complex Substitution",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "currentDossier",
-								"label": "Current Dossier"
+								"label": "Current Dossier",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "intelligenceAnalysis",
-								"label": "Intelligence Analysis"
+								"label": "Intelligence Analysis",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "noWorries",
-								"label": "No Worries"
+								"label": "No Worries",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "schmooze",
-								"label": "Schmooze"
+								"label": "Schmooze",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "spyVsSpy",
-								"label": "Spy vs. Spy"
+								"label": "Spy vs. Spy",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "subvert",
-								"label": "Subvert"
+								"label": "Subvert",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "wiredForSound",
-								"label": "Wired for Sound"
+								"label": "Wired for Sound",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Black Hat",
@@ -1136,7 +1179,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "\"Abort!\"",
@@ -1157,7 +1201,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Big Brother",
@@ -1173,17 +1218,32 @@
 								"uses": {
 									"per": "mission",
 									"max": "@cell.uses"
-								}
+								},
+								"bugArea": true,
+								"value": "@classLevel"
 							},
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Checks through the feed gain +2 gear (+4 at Level 20); finding the bugs is DC class level + 30."
+								"id": "feed",
+								"kind": "modifier",
+								"roll": "skill",
+								"type": "gear",
+								"value": "2 + 2 * floor(@classLevel / 20)",
+								"when": {
+									"skill": [
+										"investigation",
+										"search",
+										"security",
+										"senseMotive"
+									],
+									"ask": true
+								},
+								"text": "Through your Big Brother feed, scrutinizing a person or event"
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Eye in the Sky",
@@ -1209,10 +1269,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 9,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],

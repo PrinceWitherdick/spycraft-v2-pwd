@@ -873,16 +873,12 @@
 										"senseMotive"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Sympathetic",
@@ -902,7 +898,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Sources",
@@ -935,7 +932,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Little Details",
@@ -956,7 +954,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -975,7 +974,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "It's Elementary",
@@ -1120,38 +1120,71 @@
 						"options": [
 							{
 								"key": "alertness",
-								"label": "Alertness"
+								"label": "Alertness",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "friendsOnTheForce",
-								"label": "Friends on the Force"
+								"label": "Friends on the Force",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "theGameIsAfoot",
-								"label": "The Game is Afoot"
+								"label": "The Game is Afoot",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "innerDrive",
-								"label": "Inner Drive"
+								"label": "Inner Drive",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "keenSenses",
-								"label": "Keen Senses"
+								"label": "Keen Senses",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "theTruthWillSetYouFree",
-								"label": "The Truth Will Set You Free"
+								"label": "The Truth Will Set You Free",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "trailSigns",
-								"label": "Trail Signs"
+								"label": "Trail Signs",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Perceptive",
@@ -1173,7 +1206,8 @@
 						],
 						"rules": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Global Search",
@@ -1194,7 +1228,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Final Deduction",
@@ -1215,10 +1250,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 8,
+				"rulesVersion": 9,
 				"picks": []
 			},
 			"effects": [],
@@ -1624,11 +1660,16 @@
 				"reputation": "",
 				"rules": [
 					{
-						"kind": "note",
-						"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+						"id": "record",
+						"kind": "effect",
+						"key": "records",
+						"value": {
+							"grade": "consumer",
+							"media": "audio"
+						}
 					}
 				],
-				"rulesVersion": 1,
+				"rulesVersion": 2,
 				"includedWith": "",
 				"failedSaves": 0,
 				"shoddy": 0,
@@ -1698,11 +1739,16 @@
 				"reputation": "",
 				"rules": [
 					{
-						"kind": "note",
-						"text": "Recording is a Search/Perception check; Analysis/Examine Media checks on the recording are capped at its result."
+						"id": "record",
+						"kind": "effect",
+						"key": "records",
+						"value": {
+							"grade": "consumer",
+							"media": "still"
+						}
 					}
 				],
-				"rulesVersion": 1,
+				"rulesVersion": 2,
 				"includedWith": "",
 				"failedSaves": 0,
 				"shoddy": 0,

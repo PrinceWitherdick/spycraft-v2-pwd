@@ -900,7 +900,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "'L337",
@@ -917,16 +918,12 @@
 										"falsify"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Master Key",
@@ -961,9 +958,10 @@
 						],
 						"rules": [
 							{
-								"id": "note",
-								"kind": "note",
-								"text": "Codes and software you create or crack count their Power Rating lower by the stage for skill check DCs."
+								"id": "decipher",
+								"kind": "effect",
+								"key": "codeDcCut",
+								"value": "@numeral"
 							},
 							{
 								"id": "request",
@@ -973,7 +971,8 @@
 							}
 						],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Trap Door",
@@ -994,7 +993,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -1013,7 +1013,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Master Cracker",
@@ -1034,7 +1035,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Mad Skillz",
@@ -1083,12 +1085,12 @@
 							{
 								"id": "hardWired",
 								"kind": "effect",
-								"option": "hardWired",
 								"key": "steadyCheck",
 								"value": true,
 								"when": {
 									"skill": "@optionPicks"
-								}
+								},
+								"option": "hardWired"
 							},
 							{
 								"id": "iceMan",
@@ -1142,19 +1144,35 @@
 						"options": [
 							{
 								"key": "complexSubstitution",
-								"label": "Complex Substitution"
+								"label": "Complex Substitution",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "digitalFingerprints",
-								"label": "Digital Fingerprints"
+								"label": "Digital Fingerprints",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "electronicsFamiliarity",
-								"label": "Electronics Familiarity"
+								"label": "Electronics Familiarity",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "hackerCulture",
-								"label": "Hacker Culture"
+								"label": "Hacker Culture",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "hardWired",
@@ -1166,18 +1184,31 @@
 							},
 							{
 								"key": "iceMan",
-								"label": "Ice Man"
+								"label": "Ice Man",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "intelligenceAnalysis",
-								"label": "Intelligence Analysis"
+								"label": "Intelligence Analysis",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "skillMastery",
-								"label": "Skill Mastery"
+								"label": "Skill Mastery",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Synchronized",
@@ -1199,7 +1230,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Ghost in the Machine",
@@ -1217,10 +1249,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 12,
 				"picks": []
 			},
 			"effects": [],

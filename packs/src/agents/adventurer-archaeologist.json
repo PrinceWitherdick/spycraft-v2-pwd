@@ -833,16 +833,12 @@
 										"cultures"
 									]
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only the lowest grade of success. Against an opposing result, compare it as the DC."
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Connected",
@@ -871,7 +867,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bookworm",
@@ -918,7 +915,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Bonus Feat",
@@ -937,7 +935,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Uncanny Dodge",
@@ -992,7 +991,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Rugged",
@@ -1014,7 +1014,8 @@
 						],
 						"rules": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "The Notebook",
@@ -1035,7 +1036,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Lifeline",
@@ -1043,28 +1045,23 @@
 						"rules": [
 							{
 								"id": "lifeline",
-								"kind": "action",
+								"kind": "effect",
 								"key": "lifeline",
-								"text": "You or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled)",
-								"label": "Hold at 0",
-								"time": "free",
+								"value": true,
 								"uses": {
 									"per": "session",
 									"max": "@classLevel"
-								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Only from 1 vitality or 1 wound or more; the extra damage is lost."
+								},
+								"text": "Lifeline: you or an adjacent teammate stop at 0 vitality (flat-footed), or you at 0 wounds (sprawled); the rest of the hit is lost"
 							}
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 8,
+				"rulesVersion": 10,
 				"picks": []
 			},
 			"effects": [],
@@ -1202,15 +1199,27 @@
 				"options": [
 					{
 						"key": "focuses",
-						"label": "2 focuses"
+						"label": "2 focuses",
+						"picks": {
+							"count": 0,
+							"kind": ""
+						}
 					},
 					{
 						"key": "fortes",
-						"label": "2 fortes"
+						"label": "2 fortes",
+						"picks": {
+							"count": 0,
+							"kind": ""
+						}
 					},
 					{
 						"key": "both",
-						"label": "1 focus and 1 forte"
+						"label": "1 focus and 1 forte",
+						"picks": {
+							"count": 0,
+							"kind": ""
+						}
 					}
 				],
 				"repeatable": true,
@@ -1393,6 +1402,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],

@@ -864,7 +864,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Fight On",
@@ -896,14 +897,23 @@
 						"options": [
 							{
 								"key": "feat",
-								"label": "A Basic, Melee, Ranged or Unarmed Combat feat"
+								"label": "A Basic, Melee, Ranged or Unarmed Combat feat",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "proficiencies",
-								"label": "2 weapon proficiencies"
+								"label": "2 weapon proficiencies",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Fortunes of War",
@@ -960,7 +970,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Armor Use",
@@ -1014,7 +1025,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Weapon Specialist",
@@ -1035,8 +1047,25 @@
 							},
 							{
 								"id": "foibles",
-								"kind": "note",
-								"text": "Foibles: attacked with a weapon of your proficiencies, you gain DR 1/— and +1 dodge.",
+								"kind": "modifier",
+								"roll": "defense",
+								"value": 1,
+								"when": {
+									"weapon": {
+										"proficiency": "@abilityPicks"
+									}
+								},
+								"text": "Foibles: attacked with a weapon of your specialist proficiencies",
+								"option": "foibles"
+							},
+							{
+								"id": "foiblesDr",
+								"kind": "effect",
+								"key": "weaponDr",
+								"value": {
+									"proficiencies": "@abilityPicks",
+									"dr": 1
+								},
 								"option": "foibles"
 							},
 							{
@@ -1045,9 +1074,30 @@
 								"roll": "damage",
 								"value": "1d4",
 								"when": {
-									"ask": true
+									"weapon": {
+										"proficiency": "@abilityPicks",
+										"ranged": false
+									}
 								},
-								"text": "A weapon of your specialist proficiencies (ranged: within CQB Range)",
+								"text": "Killer Instinct: a weapon of your specialist proficiencies",
+								"option": "killerInstinct"
+							},
+							{
+								"id": "killerInstinctRanged",
+								"kind": "modifier",
+								"roll": "damage",
+								"value": "1d4",
+								"when": {
+									"weapon": {
+										"proficiency": "@abilityPicks",
+										"ranged": true
+									},
+									"band": [
+										"melee",
+										"cqb"
+									]
+								},
+								"text": "Killer Instinct: a ranged weapon of your specialist proficiencies, within CQB Range",
 								"option": "killerInstinct"
 							},
 							{
@@ -1056,9 +1106,11 @@
 								"key": "critCost",
 								"value": -1,
 								"when": {
-									"ask": true
+									"weapon": {
+										"proficiency": "@abilityPicks"
+									}
 								},
-								"text": "A weapon of your specialist proficiencies",
+								"text": "Most Deadly: a weapon of your specialist proficiencies",
 								"option": "mostDeadly"
 							},
 							{
@@ -1073,7 +1125,12 @@
 									"per": "round",
 									"max": 1
 								},
-								"option": "mowDown"
+								"option": "mowDown",
+								"when": {
+									"armed": {
+										"proficiency": "@abilityPicks"
+									}
+								}
 							},
 							{
 								"id": "noWorries",
@@ -1082,9 +1139,11 @@
 								"field": "error",
 								"value": -2,
 								"when": {
-									"ask": true
+									"weapon": {
+										"proficiency": "@abilityPicks"
+									}
 								},
-								"text": "A weapon of your specialist proficiencies",
+								"text": "No Worries: a weapon of your specialist proficiencies",
 								"option": "noWorries"
 							},
 							{
@@ -1099,49 +1158,81 @@
 									"max": "@startingDice"
 								},
 								"option": "showdown"
-							},
-							{
-								"id": "proficiency",
-								"kind": "note",
-								"text": "Your specialist options also cover another weapon proficiency you have.",
-								"option": "proficiency"
 							}
 						],
 						"options": [
 							{
 								"key": "bigStick",
-								"label": "Big Stick"
+								"label": "Big Stick",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "foibles",
-								"label": "Foibles"
+								"label": "Foibles",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "killerInstinct",
-								"label": "Killer Instinct"
+								"label": "Killer Instinct",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mostDeadly",
-								"label": "Most Deadly"
+								"label": "Most Deadly",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "mowDown",
-								"label": "Mow Down"
+								"label": "Mow Down",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "noWorries",
-								"label": "No Worries"
+								"label": "No Worries",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "showdown",
-								"label": "Showdown"
+								"label": "Showdown",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							},
 							{
 								"key": "proficiency",
-								"label": "Another proficiency"
+								"label": "Another proficiency",
+								"picks": {
+									"count": 0,
+									"kind": ""
+								}
 							}
 						],
-						"slots": ""
+						"picks": {
+							"count": 1,
+							"kind": "proficiency",
+							"more": "proficiency"
+						},
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "Portable Cover",
@@ -1180,7 +1271,8 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					},
 					{
 						"name": "One in a Million",
@@ -1236,10 +1328,11 @@
 						],
 						"grants": [],
 						"options": [],
-						"slots": ""
+						"slots": "",
+						"crossClass": []
 					}
 				],
-				"rulesVersion": 7,
+				"rulesVersion": 8,
 				"picks": [
 					{
 						"ability": "fight on",
@@ -1514,6 +1607,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],
@@ -1586,6 +1682,9 @@
 				"hardpointReloads": 0,
 				"apart": false,
 				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
 				"scale": ""
 			},
 			"effects": [],
