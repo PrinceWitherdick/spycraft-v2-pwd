@@ -18,7 +18,9 @@ import {
 	intelKinds,
 	intelPieces
 } from "../../rules/intel.js";
+import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
 import { SYSTEM_ID } from "../../system-id.js";
+import { damageAttribute } from "../attribute-damage.js";
 import { chooseMany, chooseOption, previewCheck } from "../check.js";
 import { setDisposition, setDispositions } from "../disposition.js";
 import { addEffects, intelEffects, relocateIntel, revealIntel, turnedCharacter, writeIntelNote } from "../intel.js";
@@ -408,6 +410,7 @@ export function endingChanges(conflict, winnerSide) {
 		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) entries.push(...noteChange(actor, "brainwashed", { conflict: conflict.name }));
 	}
 	if (conflict.type === "infiltration" && winner === "prey") entries.push(...coverChanges(conflict.sides[sideOf(conflict, "predator")], { blowAll: true }));
+	if (conflict.type === "seduction") entries.push(...seductionTolls(conflict, winnerSide));
 	// A successful infiltrator learns every Rating and goal, the standard characters' statistics and the special ones' code names (p381).
 	const organization = conflict.type === "infiltration" && winner === "predator" ? actorOf(conflict.sides[otherSide(winnerSide)].organization) : null;
 	if (organization?.type === "organization") {
@@ -418,6 +421,22 @@ export function endingChanges(conflict, winnerSide) {
 		}));
 	}
 	return entries;
+}
+
+/**
+ * What winning a seduction costs the loser (Silver Tongue, p207): each character on the winning side with the feat
+ * deals each character on the losing side 1 temporary Wisdom damage, never taking it below 6.
+ * @param {object} conflict
+ * @param {string} winnerSide
+ * @returns {object[]}
+ */
+function seductionTolls(conflict, winnerSide) {
+	const winners = charactersOf(conflict.sides[winnerSide]).filter((actor) => Number(actor.system?.featEffects?.seductionToll) > 0);
+	if (!winners.length) return [];
+	const losers = charactersOf(conflict.sides[otherSide(winnerSide)]);
+	return winners.flatMap((winner) => losers.map((loser) => change("attributeDamage", t("spycraft.dealings.silverTongue", { name: loser.name, by: winner.name }), {
+		actor: loser.uuid, attribute: SILVER_TONGUE.attribute, amount: Math.trunc(Number(winner.system.featEffects.seductionToll)), floor: SILVER_TONGUE.floor
+	})));
 }
 
 /**
@@ -491,6 +510,14 @@ export async function applyChange(entry) {
 		}
 		case "conspiracy":
 			return applyConspiracy(entry);
+		// Temporary attribute damage that stops at a floor (Silver Tongue's Wisdom, never below 6, p207).
+		case "attributeDamage": {
+			const actor = actorOf(entry.actor);
+			if (!actor) return false;
+			const amount = flooredLoss(actor.system.attributes?.[entry.attribute]?.value ?? 0, entry.amount, entry.floor ?? 0);
+			if (amount > 0) await damageAttribute(actor, { attribute: entry.attribute, amount });
+			return true;
+		}
 		default:
 			return false;
 	}

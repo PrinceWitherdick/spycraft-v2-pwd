@@ -14,6 +14,8 @@ import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES,
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { REGIONS } from "../rules/talk.js";
+import { featCountByTree } from "../rules/feat-rules.js";
+import { hostileStartSteps } from "../rules/standing.js";
 import { DEFAULT_TIER, MAX_GRADE, MIN_GRADE, TIER_OFFSETS } from "../rules/npc-tables.js";
 import { attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField } from "./fields.js";
 import { membershipField } from "./organization.js";
@@ -251,7 +253,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * Where this NPC's disposition toward a character starts before anything shifts it (p459): Neutral, or better
-	 * for an agent's `friendlyStart` effects (Professional Recognition, Hacker Culture, Professional Courtesy).
+	 * for an agent's `friendlyStart` effects (Professional Recognition, Hacker Culture, Professional Courtesy), and
+	 * worse for their `hostileStart` ones when this NPC holds the feats they name (the Marks, p192).
 	 * @param {string} actorId
 	 * @returns {string}
 	 */
@@ -259,7 +262,11 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		const holder = globalThis.game?.actors?.get?.(actorId);
 		if (holder?.type !== "agent" || !this.skills) return DEFAULT_DISPOSITION;
 		const entries = holder.system.featEffects?.friendlyStart ?? [];
-		return entries.length ? startingDisposition(friendlyStartSteps(entries, { npcSkills: this.skills, holderSkills: holder.system.skills })) : DEFAULT_DISPOSITION;
+		const hostile = holder.system.featEffects?.hostileStart ?? [];
+		if (!entries.length && !hostile.length) return DEFAULT_DISPOSITION;
+		const better = entries.length ? friendlyStartSteps(entries, { npcSkills: this.skills, holderSkills: holder.system.skills }) : 0;
+		const feats = (this.parent?.items ?? []).filter((item) => item.type === "feat").map((item) => ({ tree: item.system.tree }));
+		return startingDisposition(better, hostile.length ? hostileStartSteps(hostile, featCountByTree(feats)) : 0);
 	}
 
 	/**

@@ -11,6 +11,9 @@ import { movementOf } from "../../rules/vehicles.js";
 import { chaseRange } from "../conflict.js";
 import { actorToken } from "../scene.js";
 import { lightDefense, weatherDefense } from "../map-reading.js";
+import { seesClose } from "../senses.js";
+import { familiarBonusOf, mountDefenseOf } from "../drivers.js";
+import { cargoDefenseRaise, flatFootedThisRoundOf } from "../guarding.js";
 
 /** A target's Defense against an attack (p331, p343–344, p353, p356), and the rules that change it. */
 
@@ -23,11 +26,14 @@ import { lightDefense, weatherDefense } from "../map-reading.js";
  * @param {string|null} attack.band rangeBand().
  * @param {string} attack.action
  * @param {string} attack.trick
- * @param {Actor} [attack.attacker] Whose conditions the rules may read (Fleeting Shadow, p80).
+ * @param {Actor} [attack.attacker] Whose conditions the rules may read, and whether they've been flat-footed this round
+ *   (Fleeting Shadow, p80; M80).
  * @returns {{modifiers: object[], threat: number}}
  */
 export function defenseRulesFor(target, { weapon, band, action, trick, attacker = null }) {
-	const from = attacker ? { statuses: attacker.system?.conditionEffects?.active ?? [...(attacker.statuses ?? [])] } : undefined;
+	const from = attacker ? {
+		statuses: attacker.system?.conditionEffects?.active ?? [...(attacker.statuses ?? [])], flatFootedRound: flatFootedThisRoundOf(attacker)
+	} : undefined;
 	return rollRules(target, "defense", { ...rollerContext(target), weapon, band, action, trick, attacker: from });
 }
 
@@ -55,6 +61,8 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	// An Anticipate's dodge, or a hit's or a feat's for 1 full round (p187, p189): the better, as dodge bonuses don't add up.
 	const round = roundDefenses(target, attacker);
 	const extraDodge = theirs?.vulnerable || exposed ? 0 : Math.max(anticipatedBy(target, attacker).dodge, round.dodge);
+	// Night Training: never blinded against a target within 10 ft., unless deafened (p209).
+	const closeSight = seesClose(attacker, target);
 	return defenseAgainst(target, {
 		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
 		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft),
@@ -64,9 +72,9 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 		+ (exposed ? exposedDex(target.system.defense) : 0)
 		// A feat's plain Defense bonus against this attacker for 1 full round (Fake Out, p187).
 		+ round.plain
-		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid })
+		+ sightDefense(attacker.system.conditionEffects ?? {}, theirs, { onFocus: statusFocus(attacker, "fixated", "source") === target.uuid, closeSight })
 		// The light the target stands in (Table 5.14, module/actions/map-reading.js).
-		+ lightDefense(attacker, actorToken(target), weapon, sights)
+		+ lightDefense(attacker, actorToken(target), weapon, sights, { closeSight })
 		// The scene's weather (Table 5.14, p353).
 		+ weatherDefense(attacker, target)
 		// A chase round's Defense Advantage, against the other chase participants for 1 full round (p369).
@@ -97,7 +105,7 @@ export function defenseAgainst(target, {
 		const system = target.system;
 		const driver = driverOf(target);
 		const attributes = attacker.system.attributes ?? {};
-		return vehicleDefense({
+		const defense = vehicleDefense({
 			base: system.defense ?? 10,
 			moving: system.moving,
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
@@ -105,10 +113,15 @@ export function defenseAgainst(target, {
 			// An attacker on foot rates their Str and Dex modifiers (p366).
 			attacker: { acceleration: Math.max(0, attributes.str?.mod ?? 0), turning: Math.max(0, attributes.dex?.mod ?? 0) },
 			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"
-		})
+		});
+		// A mount takes its rider's Defense when higher (Mount Up, p194), and a vehicle or mount someone picked as
+		// familiar gains their bonus (Vehicle Familiarity, p53).
+		return mountDefenseOf(target, driver, defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, doubleDodge }) + familiarBonusOf(target)
 			// Defense its statuses give it, such as a Prey's spent Smash point (p367).
 			+ conditionModifiers(target.statuses).defense;
 	}
 	const defense = target.system.defense;
-	return defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, extraDodge, doubleDodge }) : 10;
+	// A Transporter's cargo within 15 ft. takes their Defense when lower, before cover and other effects (Protect the
+	// Package, p85; M80).
+	return (defense ? attackDefense(defense, { ignoreDodge, halveDodgeSize, halveDodge, halveSize, extraDodge, doubleDodge }) : 10) + cargoDefenseRaise(target);
 }

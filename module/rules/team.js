@@ -20,21 +20,24 @@ export function inFight(statuses) {
 }
 
 /**
- * The bonus each member of a side gets from the side's best holder, as Stratagem's Initiative Count each round (p83):
- * the holders don't add up, and a holder who can't act gives nothing.
+ * The bonus each member of a side gets from the best holder on it they're in touch with, as Stratagem's Initiative
+ * Count each round (p83): the holders don't add up, and a holder who can't act gives nothing. A holder always reaches
+ * themself; another member only when `reaches` says so (a teammate who can see or hear them; M75).
  * @param {{id: string, side: number, value: number, able: boolean}[]} members Every combatant, with their side
  *   (dispositionSide) and their own bonus.
+ * @param {(holder: string, member: string) => boolean} [reaches] Whether a holder's bonus reaches a member, by id.
  * @returns {Map<string, {value: number, from: string}>} By member id, only those who get something.
  */
-export function sideBonuses(members) {
-	const best = new Map();
-	for (const member of members ?? []) {
-		if (!member.able || !member.side || !(member.value > 0)) continue;
-		if (!best.has(member.side) || member.value > best.get(member.side).value) best.set(member.side, { value: member.value, from: member.id });
-	}
+export function sideBonuses(members, reaches = () => true) {
+	const holders = (members ?? []).filter((member) => member.able && member.side && member.value > 0);
 	const result = new Map();
 	for (const member of members ?? []) {
-		if (best.has(member.side)) result.set(member.id, best.get(member.side));
+		let best = null;
+		for (const holder of holders) {
+			if (holder.side !== member.side || (holder.id !== member.id && !reaches(holder.id, member.id))) continue;
+			if (!best || holder.value > best.value) best = { value: holder.value, from: holder.id };
+		}
+		if (best) result.set(member.id, best);
 	}
 	return result;
 }

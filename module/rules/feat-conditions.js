@@ -131,12 +131,16 @@ export const CONDITION_READERS = Object.freeze({
 	mounted: (expected, context) => flag(expected, context.mounted),
 	// What the character operates (module/rules/vehicle-feats.js drivingFacts, null on foot): anything (true), nothing
 	// (false), or a vehicle of these categories or movements ("personalGround", "water", "mount"), or "moving" while what
-	// they operate moves (Death Ride, Lane Dancer, p194).
+	// they operate moves (Death Ride, Lane Dancer, p194), or "familiar" while it's one they picked as familiar (Vehicle
+	// Familiarity, p53; undefined, so asked, when that isn't known).
 	driving: (expected, context) => {
 		if (context.driving === undefined) return undefined;
 		if (typeof expected === "boolean") return Boolean(context.driving) === expected;
-		const { type, movement, moving } = context.driving ?? {};
-		return Boolean(context.driving) && list(expected).some((kind) => kind === type || kind === movement || (kind === "moving" && Boolean(moving)));
+		const { type, movement, moving, familiar } = context.driving ?? {};
+		if (!context.driving) return false;
+		const kinds = list(expected);
+		if (kinds.some((kind) => kind === type || kind === movement || (kind === "moving" && Boolean(moving)) || (kind === "familiar" && familiar === true))) return true;
+		return kinds.includes("familiar") && familiar === undefined ? undefined : false;
 	},
 	underwater: (expected, context) => flag(expected, context.underwater),
 	// The target: special or standard, its statuses, and whether it's flanked or adjacent.
@@ -146,8 +150,16 @@ export const CONDITION_READERS = Object.freeze({
 	targetVulnerable: (expected, context) => flag(expected, context.target?.vulnerable),
 	// A Defense rule's attacker holds a condition (Fleeting Shadow, p80).
 	attackerStatus: (expected, context) => anyIn(expected, context.attacker?.statuses),
+	// The attacker has been flat-footed at any time this round (Fleeting Shadow, p80; module/rules/guarding.js).
+	attackerFlatFooted: (expected, context) => flag(expected, context.attacker?.flatFootedRound),
 	flanked: (expected, context) => flag(expected, context.target?.flanked),
 	adjacent: (expected, context) => flag(expected, context.target?.adjacent),
+	// The target stands past a melee attacker's Reach by no more than this many feet (Dueling Basics' 5, p180; M74):
+	// false within Reach or further out, unknown without a distance.
+	beyondReach: (expected, context) => {
+		const gap = context.target?.reachGap;
+		return gap === undefined ? undefined : gap > 0 && gap <= Number(expected);
+	},
 	marked: (expected, context) => anyIn(expected, context.target?.marks),
 	// A targeted NPC's disposition toward the roller (module/rules/disposition.js DISPOSITIONS), such as Charmer's
 	// Neutral, Intrigued or Friendly (p204).
@@ -156,7 +168,13 @@ export const CONDITION_READERS = Object.freeze({
 	mark: (expected, context) => anyIn(expected, context.marks),
 	// A Dramatic Conflict's type and the character's role in it.
 	// A skill check outside any conflict has `conflict: null` (module/actions/vehicle-feats.js conflictRuleContext).
-	conflict: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.type)),
+	// `true` for any conflict and `false` for none (Behind Closed Doors' and Long Con's, p70, p79).
+	conflict: (expected, context) => {
+		if (typeof expected === "boolean") return context.conflict === undefined ? undefined : (context.conflict !== null) === expected;
+		return context.conflict === null ? false : oneOf(expected, context.conflict?.type);
+	},
+	// A Complex Task's check: "challenge" or "pressure", "" outside one (Long Con, p70; module/chat/task-card.js).
+	complexTask: (expected, context) => (context.complexTask === undefined ? undefined : oneOf(expected, context.complexTask)),
 	role: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.role)),
 	// What a conflict check answers: "crisis" for a Crisis Advantage's, "" for the round's opposed check (Lane Dancer, p194).
 	conflictPrompt: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.prompt)),
@@ -178,6 +196,9 @@ export const CONDITION_READERS = Object.freeze({
 	// or so many range increments.
 	item: (expected, context) => (context.weapon === undefined ? undefined : context.weapon?.id === expected),
 	ammo: (expected, context) => oneOf(expected, context.ammo),
+	// The weapon is switched to its other way of working (a SPAS-12's pump action, p312; module/rules/weapon-quirks.js,
+	// M81), as the weapon's data model reads its own rules.
+	switched: (expected, context) => flag(expected, context.switched),
 	within: (expected, context) => (context.feet > 0 ? context.feet <= Number(expected) : undefined),
 	increments: (expected, context) => (context.increments === undefined ? undefined : context.increments <= Number(expected)),
 	// The character doesn't hold a feat, by name: a lesser feat's rules give way to a greater one's that covers them
@@ -186,6 +207,13 @@ export const CONDITION_READERS = Object.freeze({
 		if (context.feats === undefined) return undefined;
 		const held = new Set(context.feats.map((name) => String(name).toLowerCase()));
 		return !list(expected).some((name) => held.has(String(name).toLowerCase()));
+	},
+	// The character holds a feat, by name: a lesser feat's rules that a greater one widens (Armor Basics' armor type
+	// under Armor Mastery, p174; M80).
+	withFeat: (expected, context) => {
+		if (context.feats === undefined) return undefined;
+		const held = new Set(context.feats.map((name) => String(name).toLowerCase()));
+		return list(expected).every((name) => held.has(String(name).toLowerCase()));
 	},
 	// The gear category a Request or pick is for, by letter (CATEGORY_LETTERS): Priority Request's (p68, p72). M41's
 	// Request check puts it in the context.

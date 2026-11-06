@@ -11,6 +11,7 @@
 
 import { EXPOSURE_TYPES, exposureInjuries, heatSavePenalty } from "./attribute-damage.js";
 import { campaignStress } from "./campaign-qualities.js";
+import { typeStress } from "./senses.js";
 import { criticalEffect } from "./combat.js";
 import {
 	BLAST_STRESS,
@@ -37,6 +38,7 @@ import {
 	woundConditions
 } from "./damage.js";
 import { ouchFormula } from "./endurance.js";
+import { LIFELINE_STATUS, lifelineNeeds, lifelineResult } from "./close-combat.js";
 import { cutTotal } from "./falling.js";
 import { bruiseSpared } from "./field-gear.js";
 import { DAMAGE_TYPES } from "./gear-codes.js";
@@ -105,6 +107,10 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {boolean} [consciousAtZero=false] 0 wounds doesn't knock the character out (Must Complete the Mission, p69).
  * @property {number|null} [rideOn=null] On Death Ride, the Constitution score whose negative kills (p194).
  * @property {number} [ouchDie=20]       The Table of Ouch's die: 1d10 with Guts (p176).
+ * @property {string[]} [halfStressFrom=[]] Damage types whose stress the character takes at half (Firefighter Training's
+ *   fire, p208).
+ * @property {(need: "vitality"|"wounds") => Promise<{by: string}|null>} [lifeline] Asks for a Lifeline that stops the
+ *   hit at 0 vitality or wounds, and says whose it was (p35; module/actions/close-combat.js lifelineAsker).
  */
 
 /**
@@ -280,9 +286,10 @@ export function reduceFor(target, input) {
 }
 
 /**
- * The stress a shot brings (p335–341): the share some types cost, double
- * from fire for an animal (p447), explosions' 1d4, and a sneak attack's 1. A
- * construct suffers none (p449).
+ * The stress a shot brings (p335–341): the share some types cost, half
+ * from fire with Firefighter Training (p208), double from fire for an animal
+ * (p447), explosions' 1d4, and a sneak attack's 1. A construct suffers none
+ * (p449).
  * @param {HitTarget} target
  * @param {object} input
  * @param {string} input.type
@@ -293,7 +300,7 @@ export function reduceFor(target, input) {
  */
 async function shotStress(target, { type, lost, sneak }, roll) {
 	if (target.construct) return 0;
-	let stress = animalStress(Boolean(target.animal), type, stressFromDamage(type, lost));
+	let stress = animalStress(Boolean(target.animal), type, typeStress(stressFromDamage(type, lost), type, target.halfStressFrom));
 	if (type === "explosive") stress += await roll(BLAST_STRESS);
 	if (sneak) stress += SNEAK_ATTACK_STRESS;
 	return scaleStress(target, stress);
@@ -574,7 +581,21 @@ export async function planSpecialHit(target, hit, dice) {
 				added.subdual += moved;
 				plan.lines.push(message("spycraft.damage.toSubdual", { amount: moved }));
 			}
-			const result = applyToHealth({ vitality: state.vitality, wounds: state.wounds, amount: reduction.amount - moved, toWounds });
+			const dealt = { vitality: state.vitality, wounds: state.wounds, amount: reduction.amount - moved, toWounds };
+			let result = applyToHealth(dealt);
+			// Lifeline: the hit stops at 0 vitality, flat-footed, or at 0 wounds, sprawled, and the rest is lost (p35).
+			let held = null;
+			if (target.lifeline) {
+				for (const need of lifelineNeeds(dealt)) {
+					const by = await target.lifeline(need);
+					if (!by) continue;
+					held = need;
+					result = lifelineResult(need, dealt);
+					plan.add.push({ id: LIFELINE_STATUS[need] });
+					plan.lines.push(message(`spycraft.closeCombat.lifelineHeld.${need}`, { by: by.by }));
+					break;
+				}
+			}
 			Object.assign(state, { vitality: result.vitality, wounds: result.wounds });
 			plan.lines.push(message("spycraft.damage.healthLine", {
 				amount: reduction.amount, raw: amount, stopped: amount - reduction.amount,
@@ -589,10 +610,12 @@ export async function planSpecialHit(target, hit, dice) {
 			added.stress += stress;
 
 			if (!reduction.negated) {
-				const massive = massiveDamageSave(reduction.amount, hit.keen ?? 0, target.massiveDamage);
+				// After a Lifeline only what the character suffered counts (p35).
+				const suffered = held ? result.lostVitality + result.lostWounds : reduction.amount;
+				const massive = massiveDamageSave(suffered, hit.keen ?? 0, target.massiveDamage);
 				if (massive) {
 					plan.saves.push({
-						key: "fortitude", dc: massive.dc, reason: message("spycraft.damage.massive", { amount: reduction.amount }),
+						key: "fortitude", dc: massive.dc, reason: message("spycraft.damage.massive", { amount: suffered }),
 						consequence: { type: "ouch", injury: massive.injury, severe: massive.severe }
 					});
 				}

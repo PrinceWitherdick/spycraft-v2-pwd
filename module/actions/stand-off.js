@@ -125,17 +125,31 @@ export async function offerStandOff(attacker, target, { weapon, distance }) {
 		timeout: OFFER_TIMEOUT, waiting: t("spycraft.standOff.waiting", { name: target.token.name })
 	});
 	if (!answer?.success) return false;
+	await beginStandOff(attacker, target.actor, { name: target.token.name });
+	return true;
+}
+
+/**
+ * Post a stand off's card between an attacker and the character who answered them (p361): the attack's target, or a
+ * Transporter guarding them (You Better Think Again, p85; M80).
+ * @param {Actor} attacker
+ * @param {Actor} defender
+ * @param {object} [options]
+ * @param {string} [options.name] The defender's name as shown; their token's by default.
+ * @param {string} [options.line] The card's first line, in place of the usual one.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function beginStandOff(attacker, defender, { name = shownName(defender), line = "" } = {}) {
 	const attackerName = shownName(attacker);
-	await postContest({
+	return postContest({
 		kind: "standOff",
 		waiting: true,
 		sides: [
 			{ key: "a", name: attackerName, members: [{ uuid: attacker.uuid, name: attackerName, hurt: hurt(attacker) }] },
-			{ key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name, hurt: hurt(target.actor) }] }
+			{ key: "b", name, members: [{ uuid: defender.uuid, name, hurt: hurt(defender) }] }
 		],
-		lines: [t("spycraft.standOff.started", { name: target.token.name, attacker: attackerName })]
+		lines: [line || t("spycraft.standOff.started", { name, attacker: attackerName })]
 	});
-	return true;
 }
 
 /**

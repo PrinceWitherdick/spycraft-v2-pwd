@@ -202,13 +202,31 @@ export function blindingBlister() {
 }
 
 /**
+ * Poisons a feat delivers, shaped as Table 4.70's rows are (M74). Black Palm's exotic poison (p190): its primary phase
+ * strikes at once (DC 20, 1d2 Con), its secondary 12 hours later (DC 20, drained 1 level). A character suffers only
+ * one at a time and is immune to another until they heal all its damage (`strikesOnce`, module/rules/strikes.js
+ * poisonImmune), its `attribute` and drained levels included.
+ * @type {Readonly<Record<string, Contagion>>}
+ */
+export const STRIKE_POISONS = Object.freeze({
+	"exotic.blackPalm": Object.freeze({
+		key: "blackPalm", group: "exotic", complexity: "", contagious: false, once: false, strikesOnce: true, attribute: "con",
+		primary: phase(["0 rounds", 20, "1d2 Con"]),
+		secondary: Object.freeze({
+			onset: Object.freeze(parseTime("12 hours")), dc: 20, text: "Drained (1 level)",
+			effect: Object.freeze({ attributes: [], condition: null, lethal: null, conditions: [{ id: "drained", duration: null, unit: null }] })
+		})
+	})
+});
+
+/**
  * A contagion by id, with the blinding variant of the blister agent.
  * @param {string} id `group.key`, or "gas.blisterAgent" for the blinding variant.
  * @returns {Contagion|null}
  */
 export function contagion(id) {
 	if (id === "gas.blisterAgent") return blindingBlister();
-	return CONTAGIONS[id] ?? INVENTED.get(id) ?? null;
+	return CONTAGIONS[id] ?? STRIKE_POISONS[id] ?? INVENTED.get(id) ?? null;
 }
 
 /**

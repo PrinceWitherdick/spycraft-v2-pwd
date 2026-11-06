@@ -6,6 +6,8 @@ import {
 	AMBIENT_NOISE, ambientLight, coverFromCorners, cornered, lightFor, senseCheck, senseConditions, senseIncrements, sideOdds
 } from "../rules/map-reading.js";
 import { SIGHTS, bestLight } from "../rules/field-gear.js";
+import { nightVisual } from "../rules/senses.js";
+import { lookingThrough } from "../rules/surveillance.js";
 import { inFight } from "../rules/team.js";
 import { HAZARD_GROUND, HAZARD_WEATHER, WEATHER_GROUPS } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -72,10 +74,10 @@ function corners(token) {
 }
 
 /**
- * Whether a wall stands between two points, for sight or movement.
+ * Whether a wall stands between two points, for sight, sound or movement.
  * @param {{x: number, y: number}} from
  * @param {{x: number, y: number}} to
- * @param {"sight"|"move"} [type="sight"]
+ * @param {"sight"|"sound"|"move"} [type="sight"]
  * @returns {boolean}
  */
 function walled(from, to, type = "sight") {
@@ -105,6 +107,18 @@ export const moveWalled = (scene, from, to) => canvas.ready && canvas.scene === 
 export function inSight(from, to) {
 	if (!onCanvas(from) || !onCanvas(to)) return false;
 	return !walled(tokenCenter(docOf(from)), tokenCenter(docOf(to)), "sight");
+}
+
+/**
+ * Whether one token can hear another on the canvas: no wall that blocks sound stands between their centers (p352;
+ * M75, module/actions/senses.js).
+ * @param {Token|TokenDocument} from
+ * @param {Token|TokenDocument} to
+ * @returns {boolean}
+ */
+export function inHearing(from, to) {
+	if (!onCanvas(from) || !onCanvas(to)) return false;
+	return !walled(tokenCenter(docOf(from)), tokenCenter(docOf(to)), "sound");
 }
 
 /**
@@ -239,9 +253,19 @@ function senseConditionsAt(actor, token) {
 	const scene = canvas.scene;
 	return senseConditions({
 		weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow",
-		noise: noiseAt(scene, token ? tokenCenter(token) : null), smoke: actor?.system?.conditionEffects?.smoke ?? 0
+		noise: noiseAt(scene, token ? tokenCenter(token) : null), smoke: actor?.system?.conditionEffects?.smoke ?? 0,
+		// Firefighter Training: smoke's visual range penalty at half (p208).
+		halveSmoke: halvesSense(actor, "smoke")
 	});
 }
+
+/**
+ * Whether a character's feats halve one of their sense penalties (module/rules/senses.js HALVED_SENSES; M75).
+ * @param {Actor|null|undefined} actor
+ * @param {string} key
+ * @returns {boolean}
+ */
+const halvesSense = (actor, key) => (actor?.system?.featEffects?.senseHalved ?? []).includes(key);
 
 /**
  * The special surface at a point: the first Region there that names one, which may name plain ground, else the
@@ -381,11 +405,16 @@ export function sightsOf(actor, weapon = null) {
  * @param {Token|TokenDocument|null} target
  * @param {Item|null} [weapon] The weapon attacking, whose sights count.
  * @param {string[]} [sights] sightsOf(attacker, weapon), when read once for many targets.
+ * @param {object} [options]
+ * @param {boolean} [options.closeSight=false] The attacker is never blinded against this target, so pitch black adds
+ *   nothing (Night Training within 10 ft., p209; M75).
  * @returns {number}
  */
-export function lightDefense(attacker, target, weapon = null, sights = null) {
+export function lightDefense(attacker, target, weapon = null, sights = null, { closeSight = false } = {}) {
 	if (!readsMap("light") || !target || !canvas.ready) return 0;
-	return lightFor(bestLight(lightAtPoint(tokenCenter(target)), sights ?? sightsOf(attacker, weapon))).defense;
+	const light = bestLight(lightAtPoint(tokenCenter(target)), sights ?? sightsOf(attacker, weapon));
+	if (closeSight && light === "none") return 0;
+	return lightFor(light).defense;
 }
 
 /**
@@ -411,7 +440,10 @@ export function lightCheck(actor, { aimedAt = null } = {}) {
  * @returns {{check: number, defense: number, visual: number|null}}
  */
 function lightSeen(actor, token, aimedAt) {
-	return lightFor(bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) }));
+	const light = bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) });
+	const entry = lightFor(light);
+	// Night Training: the visual range penalty at dawn, dusk and night at half (p209).
+	return { ...entry, visual: nightVisual(entry.visual, light, halvesSense(actor, "nightLight")) };
 }
 
 /**
@@ -424,21 +456,51 @@ function lightSeen(actor, token, aimedAt) {
  * @param {string[]} options.tags The check's tags.
  * @param {Actor|null} [options.aimedAt]
  * @param {boolean} [options.range=true] Whether the distance to them counts; not where the check's table counts it.
+ * @param {string|null} [options.skill] The check's skill: Wind Rider halves a Notice check's visual range penalty (p195).
+ * @param {number|null} [options.visualIncrement] The visual range increment of a device looked through, in feet (a
+ *   fiberscope's 5 ft., p288; module/rules/surveillance.js lookingThrough).
  * @returns {{modifier: number, out: boolean, sense: string|null, feet: number|null}}
  */
-export function senseModifier(actor, { tags, aimedAt = null, range = true }) {
+export function senseModifier(actor, { tags, aimedAt = null, range = true, skill = null, visualIncrement = null }) {
 	const token = tokenFor(actor);
 	const light = token && readsMap("light") ? lightSeen(actor, token, aimedAt) : null;
 	if (!readsMap("senses") || !token) return { modifier: tags.includes("VIS") ? light?.check ?? 0 : 0, out: false, sense: null, feet: null };
 	const conditions = senseConditionsAt(actor, token);
 	const other = range && aimedAt && aimedAt !== actor ? tokenFor(aimedAt) : null;
 	const feet = other ? distanceBetween(token, other) : null;
+	const increments = lookingThrough(incrementsFor(actor, light, conditions), visualIncrement);
+	const halveVisualRange = skill === "notice" && halvesSense(actor, "noticeRange");
+	// Looking through a device that sets its own increment, the check is made by sight alone (a fiberscope, p288).
+	const senses = visualIncrement > 0 ? tags.filter((tag) => tag !== "HER") : tags;
+	return { ...senseCheck({ tags: senses, conditions, increments, feet, light: light?.check ?? 0, halveVisualRange }), feet };
+}
+
+/**
+ * A character's visual and hearing range increments where they stand (p352, Table 5.14), as senseModifier reads them.
+ * @param {Actor} actor
+ * @param {{visual: number|null}|null} light lightSeen's, or null when the light isn't read.
+ * @param {import("../rules/map-reading.js").SenseConditions} conditions
+ * @returns {{visual: number|null, hearing: number}}
+ */
+function incrementsFor(actor, light, conditions) {
 	const senses = actor.system.senses ?? {};
-	const increments = senseIncrements({
+	return senseIncrements({
 		wis: actor.system.attributes?.wis?.value ?? 0, vision: senses.vision ?? 0, hearing: senses.hearing ?? 0, extra: senses.extra ?? 0,
 		light: light ? light.visual : 0, conditions
 	});
-	return { ...senseCheck({ tags, conditions, increments, feet, light: light?.check ?? 0 }), feet };
+}
+
+/**
+ * A character's range increments on the map, for whether they can see or hear someone (module/actions/senses.js; M75):
+ * null when the senses aren't read or they have no token there.
+ * @param {Actor} actor
+ * @returns {{visual: number|null, hearing: number}|null}
+ */
+export function rangeIncrements(actor) {
+	const token = tokenFor(actor);
+	if (!readsMap("senses") || !token) return null;
+	const light = readsMap("light") ? lightSeen(actor, token, null) : null;
+	return incrementsFor(actor, light, senseConditionsAt(actor, token));
 }
 
 /**

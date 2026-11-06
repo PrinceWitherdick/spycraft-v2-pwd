@@ -94,7 +94,8 @@ describe("only one option cuts the time (p31)", () => {
 
 	it("Short Con's stages, ticked together, leave only the deepest cut and its error range (p70)", () => {
 		const shortCon = abilityRules("Con Artist", 20);
-		const context = { skill: "impress" };
+		// Outside a Complex Task and a conflict, as a check's dialog says, so Long Con isn't asked (M79).
+		const context = { skill: "impress", complexTask: "", conflict: null };
 		const offered = ruleEffects(shortCon, "check", context).offered.map((entry) => entry.ref);
 		expect(offered).toHaveLength(3);
 		const ticked = oneTimeCut(new Set(offered), shortCon, boxRef);

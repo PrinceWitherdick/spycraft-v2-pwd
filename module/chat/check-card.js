@@ -11,6 +11,7 @@ import {
 import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine } from "../actions/initiative.js";
+import { perceivesActor } from "../actions/senses.js";
 import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
@@ -268,7 +269,8 @@ function campaignNotes(state, outcome) {
 	if (outcome.autoCritical) notes.push(t("spycraft.campaign.bloodbathCritical"));
 	else if (state.criticalDeclined) notes.push(t("spycraft.campaign.criticalDeclined"));
 	if (state.catchPhrase?.used) notes.push(t("spycraft.campaign.catchPhraseUsedCard", { bonus: signed(state.catchPhrase.bonus), rounds: state.catchPhrase.rounds }));
-	if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
+	if (state.honorable?.waived) notes.push(t("spycraft.dealings.favorWaived"));
+	else if (state.honorable?.applied) notes.push(t("spycraft.campaign.honorableApplied"));
 	if (state.complexShift) notes.push(t("spycraft.campaign.complexShift", { change: signed(state.complexShift) }));
 	if (state.target?.name) notes.push(t("spycraft.disposition.cardTarget", { name: state.target.name }));
 	if (state.rollRequest) notes.push(t("spycraft.rollRequest.cardNote"));
@@ -500,9 +502,9 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	});
 	// A teammate boosting with their own die: the asking user's agent, holding Generous (p41; module/actions/check-feats.js).
 	const helper = user.character;
-	// As the button does: an agent's roll the helper can see.
+	// As the button does: an agent's roll the helper can see, by a roller who can see or hear the helper.
 	const helping = change.type === "boost" && Boolean(change.helper) && helper?.uuid === change.helper && helper !== actor
-		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind;
+		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind && perceivesActor(actor, helper);
 	if (!actions.includes(change.type) && !helping) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
 	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc") } : change);

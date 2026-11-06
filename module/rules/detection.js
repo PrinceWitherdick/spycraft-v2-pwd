@@ -14,6 +14,7 @@ import { succeeded } from "./check-card.js";
 import { SIZE_MODIFIERS } from "./combat.js";
 import { readTable } from "./dc-tables.js";
 import { SIZE_ORDER } from "./gear-codes.js";
+import { stashFound } from "./hiding.js";
 
 /** The observer's two checks: Notice/Awareness when not looking, Search/Perception when looking (p120). */
 export const OBSERVER_CHECKS = Object.freeze({ notice: "notice.awareness", search: "search.perception" });
@@ -316,12 +317,15 @@ export function successStreak(tiers) {
 
 /**
  * What one Notice or Search result finds among the items stashed on someone (p162): each stashed item's result is
- * compared in turn, lowest first, and the item escapes only when its result exceeds the search's.
- * @param {{name: string, result: number}[]} items
+ * compared in turn, lowest first, and the item escapes only when its result exceeds the search's. An item hidden by
+ * Stash It or Wired for Sound escapes unless the search also threatens (p41, p50; module/rules/hiding.js).
+ * @param {{name: string, result: number, threatOnly?: boolean}[]} items
  * @param {number} result
+ * @param {object} [options]
+ * @param {boolean} [options.threat=false] The search threatened, or scored a critical success.
  * @returns {{found: object[], missed: object[]}}
  */
-export function stashFinds(items, result) {
+export function stashFinds(items, result, { threat = false } = {}) {
 	const sorted = [...(items ?? [])].sort((a, b) => a.result - b.result);
-	return { found: sorted.filter((item) => item.result <= result), missed: sorted.filter((item) => item.result > result) };
+	return { found: sorted.filter((item) => stashFound(item, result, threat)), missed: sorted.filter((item) => !stashFound(item, result, threat)) };
 }

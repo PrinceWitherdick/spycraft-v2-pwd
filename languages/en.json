@@ -1371,7 +1371,8 @@
         "consultant": "Consultant",
         "guidance": "Guidance",
         "repeat": "Already suffering it",
-        "underwater": "Underwater"
+        "underwater": "Underwater",
+        "cargo": "Protect the Package"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
@@ -1721,7 +1722,8 @@
         "combat": "combat",
         "session": "session",
         "mission": "mission",
-        "conflict": "conflict"
+        "conflict": "conflict",
+        "task": "Complex Task"
       },
       "sheetHeading": "What it does",
       "sheetHint": "The system applies these itself. A rule it can't decide alone is a box in the roll dialog.",
@@ -1801,10 +1803,12 @@
         "targetStatus": "target",
         "targetVulnerable": "vulnerable target",
         "attackerStatus": "attacker",
+        "attackerFlatFooted": "attacker flat-footed this round",
         "flanked": "flanked",
         "adjacent": "adjacent",
         "marked": "marked",
         "conflict": "conflict",
+        "complexTask": "Complex Task check",
         "role": "role",
         "conflictPrompt": "conflict check for",
         "dramatic": "dramatic scene",
@@ -1817,6 +1821,7 @@
         "topic": "about",
         "mark": "while",
         "withoutFeat": "without",
+        "withFeat": "with",
         "gearCategory": "gear category",
         "gearKind": "gear kind",
         "indirect": "indirect",
@@ -1824,6 +1829,7 @@
         "ranks": "ranks",
         "item": "with this weapon",
         "ammo": "loaded with",
+        "switched": "switched to its other way of working",
         "within": "within (ft.)",
         "increments": "within (range increments)",
         "groupRole": "in a group check as",
@@ -1918,6 +1924,11 @@
         "temporaryFeats": "+{value} temporary feats a mission",
         "doubledDice": "boosts roll 2 dice a die",
         "autoSucceed": "succeeds anyway up to class level + 20",
+        "autoSucceedDc": "succeeds anyway against a DC up to class level + 20",
+        "declareResult": "the result set to the DC + 1",
+        "challengeBonus": "a success completes {value} more Challenge",
+        "moreAdvantages": "winning the round gains {value} more Advantage",
+        "persistentTask": "takes 10 on Complex Task Challenges for an action die",
         "evasion": "evasion",
         "autoNatural20": "an automatic natural 20",
         "attackNatural20": "an automatic natural 20",
@@ -1953,6 +1964,7 @@
         "ambushRush": "a faster ambush, for more error range",
         "terrainAmbush": "targets take −2 to spot an ambush in your terrain",
         "aimedPassive": "checks aimed at you are passive",
+        "aimedChallenges": "Analysis Complex Tasks about you need {value} more Challenges",
         "aimedTime": "checks aimed at you take ×{value} the time",
         "crowdSynergy": "synergy from the crowd's Size Rating",
         "crowdInvisible": "invisible in a crowd of {value} or more",
@@ -2021,7 +2033,10 @@
         "drivenCollisionCut": "collision damage to a vehicle you operate {value} lower a die (at least 1)",
         "drivenFallingHalf": "a vehicle you operate takes half falling damage",
         "rideOn": "below 0 wounds you stay up until your wounds reach −Con",
-        "droneControl": "no penalty with attacks and Maneuver checks through a drone",
+        "droneControl": "no penalty with attacks and Maneuver checks through a drone, and Regroup while operating one",
+        "familiarBonus": "+{value} to a familiar vehicle's or mount's Defense and Damage saves",
+        "roughRiding": "vehicles you control count as off-road",
+        "mountRiderDefense": "a mount you ride takes your Defense when it's higher",
         "breathCon": "Constitution +{value} for holding your breath",
         "preyEscape": "as a chase's Prey, winning a round by {value} or more ends the chase in your favor",
         "signalBoost": "+{value} Signal Rating on your Possessions and mission gear",
@@ -2081,6 +2096,17 @@
         "bipodBrace": "Brace as a free action while prone or on a flat surface",
         "tripodBrace": "set up as a half action to count as Braced",
         "assemblyActions": "{value} half actions to assemble or take apart",
+        "springWind": "the spring wound after each reload before it fires",
+        "operationSwitch": "switched to its other way of working with a half action",
+        "slowSingleShot": "Single-Shot once every other round",
+        "subsonicSuppressor": "a round that isn't subsonic destroys its suppressor",
+        "lastingFire": "a fire that lasts in its own way",
+        "records": "makes a recording with a Search/Perception check",
+        "voiceMask": "masks its user's voice on recordings",
+        "mediaSafe": "hidden from recordings",
+        "tapLine": "taps a phone line",
+        "tapDetector": "{value} off the DC to hear a tap on the line",
+        "visualIncrement": "a visual range increment of {value} ft.",
         "bruiseSpared": "no subdual when DR stops {value}",
         "swimLighter": "load {value} lbs. lighter for Athletics/Swim",
         "afloat": "no Athletics checks to stay afloat",
@@ -2177,7 +2203,47 @@
         "sharedSquareDr": "DR {value}/— against an opponent in your square",
         "adjacentDr": "DR {value}/— against adjacent opponents",
         "levelFlankGuard": "characters of a lower career level can't flank you",
-        "cleaveStep": "may move 5 ft. before each cleave attack"
+        "cleaveStep": "may move 5 ft. before each cleave attack",
+        "reachStretch": "a melee attack may reach {value} ft. beyond your Reach",
+        "surgeTeammate": "Surge of Speed also gives a teammate a free half action",
+        "surgeFinal": "Surge of Speed's extra action may be a final attack",
+        "handsOnPenalty": "a Hands-On check with 1 hand costs you only {value}",
+        "senseHalved": "some of your sense penalties fall to half",
+        "closeSight": "never blinded against a target within {value} ft., unless deafened",
+        "halfStressFrom": "half the stress from some damage types",
+        "slowInSight": "opponents in your line of sight move at half Speed",
+        "halfRiseInSight": "opponents in your line of sight raise their Initiative Counts by only half",
+        "hostileStart": "characters with enough feats of a combat tree start worse toward you",
+        "threatenUnhurt": "you may Threaten an opponent you haven't hurt",
+        "skillBonusFrom": "another skill's bonus may stand in for this check's",
+        "favorBribe": "bribe an honorable target without the penalty",
+        "seductionToll": "a seduction you win costs the loser {value} temporary Wisdom, not below 6",
+        "teamCheck": "+{value} to a teammate's check",
+        "stashUnfound": "a stashed object of 1 lb. or less escapes any search that doesn't threaten",
+        "stashOnOther": "hide an object of 1 lb. or less on someone else, found only by a search that threatens",
+        "armorSpotDc": "some armor you wear is 4 harder to spot",
+        "placedSaveDc": "Reflex saves against the explosives you place are {value} harder",
+        "codeDcCut": "codes count their Power Rating {value} lower for Decipher DCs",
+        "readsTrail": "follow any trail, and read from it whether the quarry was hurt and its conditions",
+        "tracelessTrail": "only a tracker with Tracking Basics follows your trail once its DC reaches 20",
+        "zeroed": "only a threat or critical success turns up proof you're alive",
+        "cargoGuard": "your cargo within 15 ft. takes your Initiative Count and Reflex save when lower",
+        "cargoDefense": "your cargo within 15 ft. takes your Defense when lower",
+        "takeHit": "take the hit for an adjacent character (stage {value})",
+        "thinkAgain": "answer an attack on your cargo with a Stand Off, no action die",
+        "weaponDr": "DR against weapons of some proficiencies",
+        "coupNeedsHelpless": "no Coup de Grace on you unless you're helpless",
+        "chaDamageDr": "resist {value} Charisma damage",
+        "convertSneak": "sneak attack damage stays when lethal damage is converted to subdual",
+        "sneakIncrements": "sneak attack reaches {value} range increments",
+        "pinStep": "an opponent in your square takes no bonus 5-ft. step",
+        "standUpFree": "Stand Up is a free action",
+        "lifeline": "stop a hit at 0 vitality or wounds",
+        "camouflageInvisible": "invisible instead of hidden, until a move, an attack or a drawn weapon breaks it",
+        "manualAdjustment": "a whack turns a failed check up to DC {value} + 20 into a success",
+        "weaponWorkFocus": "Build, Modify and Repair checks on {value} weapons are 10 easier",
+        "timeComplexity": "Complexity {value} for the time it takes",
+        "falseStart": "a failed check may be stopped and begun again"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -2260,7 +2326,10 @@
         "day": "Days"
       },
       "late": "Out of time: the last Challenge came too late (p102).",
-      "timeLeft": "Time left: {time}."
+      "timeLeft": "Time left: {time}.",
+      "subject": "Examining",
+      "subjectHint": "Whose actions the task looks into, if anyone's. Their abilities may make it longer, as Traceless does.",
+      "noSubject": "Nobody in particular"
     },
     "group": {
       "appTitle": "Group Check",
@@ -3994,6 +4063,7 @@
         "tooFar": "{name} can't move that far this round: a Run reaches 4 × Speed, or 3 × in full armor.",
         "mustStop": "{name} must stop on reaching a square beside an opponent who can act.",
         "adjacent": "{name} is beside an opponent who can act: only the bonus 5-ft. step or a Withdraw.",
+        "closedStance": "{name} shares a square with an opponent in Closed Stance: no bonus 5-ft. step, so only a Withdraw.",
         "stance": "{name}'s stance doesn't let them move that far this round.",
         "stanceRun": "{name}'s stance doesn't let them Run."
       },
@@ -4197,7 +4267,10 @@
       "title": "Stashed items on {target}",
       "found": "{name} finds {item} on {target} ({result} against its {dc}).",
       "missed": "{name} misses {count} stashed item(s) on {target} with {result}.",
-      "drawing": "Retrieving a stashed item takes 1 full action (p162)."
+      "drawing": "Retrieving a stashed item takes 1 full action (p162).",
+      "markOnLabel": "The item hidden on {name}",
+      "needsOther": "Wired for Sound hides the object on someone else: aim the check at them first.",
+      "nothingSmall": "Nothing you carry weighs 1 lb. or less, as Stash It and Wired for Sound need."
     },
     "footing": {
       "hurt": "{name} took damage and must make the {check} check again, with its DC 5 higher (p108, p115, p120)."
@@ -4406,7 +4479,8 @@
       "contagionGroups": {
         "basic": "basic",
         "improved": "improved",
-        "advanced": "advanced"
+        "advanced": "advanced",
+        "exotic": "exotic"
       },
       "stages": {
         "primary": "primary",
@@ -4523,7 +4597,8 @@
         "psychotropicPoison": "Psychotropic poison",
         "radiationPoison": "Radiation poison",
         "truthSerum": "Truth serum",
-        "weakeningPoison": "Weakening poison"
+        "weakeningPoison": "Weakening poison",
+        "blackPalm": "Black Palm poison"
       },
       "smother": "{name} smothers it",
       "smotherHint": "They take the dice's maximum, and the blast spreads with their Con score less.",
@@ -5190,13 +5265,26 @@
           "save": "Damage save",
           "top": "Top MPH (+1/10 each)"
         },
-        "tooMany": "That's more improvements than your class level ({level}), with the {elsewhere} on your other vehicles.",
+        "tooMany": "That's more improvements than your class level ({level}), with the {elsewhere} on your other familiar vehicles.",
         "lopsided": "No statistic may take more than half the vehicle's improvements (rounded down).",
         "mount": "A mount can't be improved.",
+        "notFamiliar": "You can improve only a vehicle you're familiar with: pick {name} with Vehicle Familiarity first.",
         "owner": "You need to own {name} to improve it.",
         "done": "{name} improves {vehicle}: {list}. It takes {minutes} minutes."
       },
       "changeSource": "Shortest Way to the Heart"
+    },
+    "drivers": {
+      "noVehicles": "There's no vehicle or mount in play to pick.",
+      "pickLabel": "Vehicle or mount",
+      "pickHint": "You may be familiar with {limit} at a time this mission. A new pick takes the place of the oldest.",
+      "alreadyFamiliar": "{name} (familiar already)",
+      "already": "You're familiar with {name} already this mission.",
+      "picked": "{name} is familiar with {vehicle} this mission: +{bonus} to its Defense and Damage saves, and to their Initiative and Maneuver checks with it.",
+      "dropped": "No longer familiar with {vehicle}.",
+      "droneRegroup": "{name} can't Regroup while operating {vehicle}, a drone. Simulator Jockey allows it.",
+      "bailingOut": "{name} tries Long Gone through Bail Out!, and crashes as the round ends.",
+      "bailOutReason": "{name} bails out with Long Gone (Bail Out!)"
     },
     "vehicleCrew": {
       "aboard": "{count} aboard",
@@ -11621,6 +11709,45 @@
       "sinks": "{name} slips another 5 ft. under and is holding their breath.",
       "afloat": "{name}'s flotation vest keeps them at the surface."
     },
+    "quirks": {
+      "unwound": "The {weapon}'s spring needs winding since its reload: wind it from its sheet before firing.",
+      "slowSingle": "The {weapon} fires in Single-Shot mode only every other round. Fire a Burst or Full Auto, or wait a round.",
+      "alreadyWound": "The {weapon}'s spring is wound already.",
+      "wound": "{name} winds the {weapon}'s spring. It can fire.",
+      "winding": "{name} winds the {weapon}'s spring: {spent} of {needed} full actions.",
+      "switchReady": "Hold the {weapon} ready (drawn) to switch how it works.",
+      "switched": {
+        "pump": "{name} switches the {weapon} to pump action: manual action (−2), and 1 less error range."
+      },
+      "switchedBack": {
+        "pump": "{name} switches the {weapon} back to semi-automatic."
+      },
+      "switchedLine": {
+        "pump": "Switched to pump action: manual action (−2), error range 1 less."
+      },
+      "unswitchedLine": {
+        "pump": "Semi-automatic. Switching to pump action takes a half action with it held ready."
+      },
+      "switchTo": {
+        "pump": "Switch to pump action"
+      },
+      "switchBack": {
+        "pump": "Switch back to semi-automatic"
+      },
+      "unwoundLine": "The spring needs winding before it fires: {needed} full action(s) (2 below Strength {strength}).",
+      "woundLine": "The spring is wound. Each reload unwinds it.",
+      "windingLine": "Winding: {spent} of {needed} full actions.",
+      "wind": "Wind the spring",
+      "slowLine": "Slow-firing: Single-Shot once every other round; Burst and Full Auto any time.",
+      "suppressorLine": "A round that isn't subsonic destroys a suppressor fitted to it.",
+      "lastingLine": {
+        "thermite": "Thermite: nothing puts its fire out. It drops by 1 on a 4 on 1d4 each round.",
+        "phosphorus": "White phosphorus: dropping and rolling doesn't lower its fire."
+      },
+      "suppressorDestroyed": "The {weapon} fired a round that isn't subsonic: its {suppressor} is destroyed.",
+      "thermiteFades": "The thermite on {name} burns lower: {damage} fire damage.",
+      "cantPutOut": "Nothing puts out the thermite on {name}. It burns down by itself."
+    },
     "fieldGear": {
       "mountFirst": "The {weapon} fires only set on its tripod: Brace first, or mount it on a vehicle.",
       "apart": "The {weapon} is taken apart: assemble it from its sheet before firing.",
@@ -12532,6 +12659,176 @@
       "button": "Re-roll: {name}",
       "buttonAny": "Re-roll",
       "done": "Re-rolled with {name}; the first roll was {natural}."
+    },
+    "strikes": {
+      "twoWeapons": "{name} needs two 1-handed weapons ready for this final attack.",
+      "noFinalWeapon": "{name} has no weapon ready for {action}.",
+      "outOfReach": "{name} stands {feet} ft. beyond your Reach.",
+      "teammateOnly": "{trick} is made on a teammate, and {name} isn't one.",
+      "splitHint": "Hurricane Kick's {count} kicks: how many go to each other opponent? {name} takes the rest, at least 1.",
+      "splitTooMany": "{name} must take at least 1 of the {count} kicks.",
+      "surgeAs": "Use the extra action for",
+      "surgeHalf": "An extra half action that isn't an attack",
+      "surgeFinal": "A final attack",
+      "surgeTeammateTitle": "Tempo",
+      "surgeTeammate": "Which teammate who can see or hear you gains a free half action that isn't an attack?",
+      "surgeNobody": "Nobody",
+      "surgeGiven": "{name}'s Tempo gives {teammate} a free half action that isn't an attack.",
+      "poisonImmune": "{name} is immune to {poison} until they heal all its damage.",
+      "poisoned": "{name}'s {trick} poisons {target} with {poison}.",
+      "usedOnThisScene": "{name} has had your {trick} this scene already.",
+      "healed": "{name}'s {trick} heals {target}.",
+      "nothingToHeal": "{name} has no vitality or wounds for your {trick} to heal.",
+      "noWeaponToSmash": "That attack was made with no weapon to Smash."
+    },
+    "senses": {
+      "riseHalved": "Horde Supremacy ({names}) halves the rise.",
+      "riseHalvedTo": "{name}: Horde Supremacy ({names}) halves the rise, to {count}."
+    },
+    "dealings": {
+      "threaten": {
+        "range": "{name} is out of CQB Range: a Threaten reaches only an opponent within it.",
+        "unhurt": "A Threaten needs an opponent your attacks have hurt this fight (5 or more vitality points, or a wound). {name} hasn't been."
+      },
+      "favorWaived": "Favor for a Favor: the honorable target is bribed without the penalty.",
+      "silverTongue": "Silver Tongue: {name} takes 1 temporary Wisdom damage from losing to {by} (not below 6)."
+    },
+    "hiding": {
+      "traceless": "{name} is Traceless: once the DC reaches {dc} or more, only a tracker with Tracking Basics can follow the trail.",
+      "trailHurt": "Tracking Basics: {name} had lost vitality or wound points.",
+      "trailUnhurt": "Tracking Basics: {name} hadn't lost any vitality or wound points.",
+      "trailConditions": "Tracking Basics: {name}'s conditions were {conditions}.",
+      "trailNoConditions": "Tracking Basics: {name} had no conditions.",
+      "zeroedFound": "Zeroed: the threat or critical success turns up physical proof that {name} is alive.",
+      "zeroedHidden": "Zeroed: public records say {name} is dead, and only a threat or critical success turns up proof otherwise.",
+      "bugArea": "{name} bugs an area of up to {volume} cubic ft. Everything seen, heard or sent in or out of it is recorded and relayed.",
+      "bugSetup": "Placing the bugs takes {inside} minute for each {zone}-ft. by {zone}-ft. zone inside the area, or {outside} minutes for each from outside it. Taking them out takes as long.",
+      "bugDc": "The Notice or Search DC to find the bugs is {dc}."
+    },
+    "workshop": {
+      "whack": "Whack it (half action)",
+      "noWhacks": "{name} has no Manual Adjustment use left this session for this skill.",
+      "whacked": "Manual Adjustment: a whack reverses the failure. Only the lowest success, so it counts as the DC, {dc}, though it came to {rolled}.",
+      "weaponFocus": "Weapon Focus: DC {dc}, 10 lower (at least 5).",
+      "falseStart": "False Start: this check may be stopped at {point} and begun again. An aborted check spends only half its money and materials (rounded down), and they must be replaced before the restart.",
+      "restart": {
+        "round": "the next round",
+        "minute": "the next minute",
+        "tenMinutes": "the next 10 minutes",
+        "hour": "the next hour",
+        "day": "the next day",
+        "week": "the next week",
+        "month": "the next month"
+      }
+    },
+    "sureSuccess": {
+      "rescued": "Succeeds anyway: only the lowest success, so it counts as the DC, {dc}, though it came to {rolled}.",
+      "declared": "Long Con: the result is set to {result}, the DC + 1, with no error or threat.",
+      "declaredLater": "Long Con: the result becomes the other side's result + 1 when the round is settled, with no error or threat.",
+      "challengeBonus": "Behind Closed Doors: a success completes {count} more Challenge.",
+      "moreAdvantages": "Behind Closed Doors: winning the round gains {count} more Advantage.",
+      "contestRescued": "{name} wins anyway, at the lowest grade of success.",
+      "conflictDeclared": "Long Con: {name}'s result is set to {result}, the other side's result + 1.",
+      "conflictRescued": "{name} wins the round anyway, at the lowest grade of success: 1 Advantage and no shift.",
+      "conflictMoreAdvantages": "Behind Closed Doors: {name} gains {count} more Advantage.",
+      "persistentButton": "Persistent",
+      "persistentRolled": "Persistent: {name} rolls {count}, and may take 10 on that many of {task}'s Challenges without the time doubling.",
+      "persistentLeft": "Persistent: {name} may take 10 on {left} more of its Challenges ({count} in all), without the time doubling.",
+      "persistentClosed": "Persistent is used before a Complex Task's first Challenge, once a task.",
+      "tracelessMore": "{name}'s actions are hard to examine: {more} more Challenges (Traceless).",
+      "longConNeedsDc": "Long Con sets the result to the DC + 1, so the check needs its DC first.",
+      "freeRequestTooHigh": "{name} reaches a Request check of DC {most} at most; this one is DC {dc}.",
+      "freeRequestSure": "{name}: it succeeds by itself (DC {most} at most)."
+    },
+    "guarding": {
+      "ownPick": "Proficiency",
+      "chaResisted": "\"Not the Face!\" resists {amount} Charisma damage.",
+      "noCargo": "{name} has no one on the scene to name as cargo.",
+      "cargoPick": "Cargo",
+      "cargoHint": "Within 15 ft. of you, its Initiative Count and Reflex save rise to yours when lower, and from Level 9 its Defense too.",
+      "cargoNamed": "{name} names {cargo} as their cargo.",
+      "cargoCount": "Protect the Package: {name}'s Initiative Count rises to {count}.",
+      "takeHitButton": "{name}: take the hit for {target}",
+      "takeHitTitle": "Take the Hit",
+      "takeHitReason": "Take the Hit for {name}",
+      "boostSave": "The save came to {result}, short of DC {dc}. Spend an action die to boost it?",
+      "takeHitFailed": "{name} can't get to {target} in time.",
+      "tookHit": "{name} trades places with {target} and takes the hit.",
+      "tookHitLine": "{name} took the hit for {target} (Take the Hit).",
+      "thinkAgainTitle": "You Better Think Again",
+      "thinkAgainOffer": "{name} attacks your cargo, {cargo}, with {weapon}. Answer with a Stand Off? It cancels the attack and costs no action die.",
+      "thinkAgainWaiting": "Waiting for {name} to answer the attack on their cargo.",
+      "thinkAgainStarted": "{name} stands off against {attacker} to protect {cargo}. The attack is cancelled.",
+      "coverIgnored": "The attack hits the cover Horde Basics gives {name}, and is ignored."
+    },
+    "closeCombat": {
+      "lifelineWaiting": "Asking {name} whether to use Lifeline.",
+      "lifelineAsk": {
+        "vitality": "Use Lifeline on this hit? {name} stops at 0 vitality and becomes flat-footed, and the rest of the damage is lost.",
+        "wounds": "Use Lifeline on this hit? {name} stops at 0 wounds and becomes sprawled, and the rest of the damage is lost."
+      },
+      "lifelineLeft": "Uses left this session: {count}.",
+      "lifelineHeld": {
+        "vitality": "Lifeline ({by}): stopped at 0 vitality and flat-footed. The rest of the damage is lost.",
+        "wounds": "Lifeline ({by}): stopped at 0 wounds and sprawled. The rest of the damage is lost."
+      },
+      "beyondReach": "{name} is beyond your Reach ({reach} ft.), so Open Stance can't draw them in.",
+      "pulled": "{name} draws {other} into their square.",
+      "onceSpent": "{rule} has been used on {name} already this combat, so this action costs its usual time.",
+      "camouflageBroken": {
+        "move": "{name} moves faster than half their Speed. Master of Camouflage's invisibility is gone for 1 minute.",
+        "attack": "{name} attacks. Master of Camouflage's invisibility is gone for 1 minute.",
+        "draw": "{name} draws a weapon. Master of Camouflage's invisibility is gone for 1 minute."
+      }
+    },
+    "surveillance": {
+      "media": {
+        "still": "pictures",
+        "video": "video",
+        "audio": "sound"
+      },
+      "recordingLine": "Recording {number} ({media}, by {by}): Perception {result}, {clues} clues so far.",
+      "recordingLinePlayer": "Recording {number} ({media}, by {by}): Perception {result}.",
+      "voiceMaskedLine": "{name}'s voice is masked on it ({clues} clues unmask it).",
+      "voiceUnmaskedLine": "{name}'s voice on it is unmasked.",
+      "spentLine": "Nothing more can be learned from it.",
+      "enhanceLine": "It must be enhanced before another try (Examine Media, DC {dc}).",
+      "noRecordings": "No recordings yet.",
+      "record": "Record",
+      "examine": "Examine a recording",
+      "whichRecording": "Recording",
+      "tapSilent": "This tap can't be heard on the line: no caller's check finds it.",
+      "tapLine": "Each minute of a call on the line, each caller may make a Notice/Awareness check (DC {dc}, {cut} lower with a tap detector) to hear it click.",
+      "tapCall": "A minute of a call",
+      "callersHint": "Who is on the call? Each one picked makes a Notice/Awareness check against DC {dc} to hear the tap click, 5 lower with a working tap detector.",
+      "callersOk": "Roll their checks",
+      "noCallers": "There's no one on the scene to be on the call.",
+      "tapReason": "Hearing {item} click on the line (DC {dc})",
+      "tapHeard": "{name} hears a click on the line: it's tapped.",
+      "tapMissed": "{name} hears nothing odd on the line.",
+      "notWorking": "{item} isn't working: it must be carried, intact and switched on.",
+      "notYours": "Only the owner of {item} can keep the recording on it.",
+      "keep": "Keep the recording",
+      "kept": "{item} keeps the recording. Examine Media checks on it are capped at {result}.",
+      "keptMasked": "{name}'s voice is masked on it: {clues} clues from Examine Media checks unmask it.",
+      "recordingNote": "Recording with {item}: Examine Media checks on what it records are capped at this result.",
+      "mediaSafeNote": "{name}'s Media-safe gadget: {cap} to the result cap.",
+      "maskedNote": "{name} speaks through a voice modulator: their voice is masked on the recording.",
+      "nothingToExamine": "{item} holds no recording that can still be examined.",
+      "spent": "Nothing more can be learned from that recording on {item}.",
+      "recordingGone": "The recording on {item} is gone.",
+      "needsDc": "The check needs its DC before what it gleaned can be counted.",
+      "examineNote": "Examining a recording on {item}: the result is capped at its Perception result, {result}.",
+      "enhanceNote": "This check enhances the recording after a failed try: it gleans no clue, and failing it leaves nothing more to learn.",
+      "count": "Count what it shows",
+      "outcome": {
+        "clues": "{name} gleans {gained} clue(s) from the recording ({clues} in all). The GC says what they are.",
+        "none": "{name} gleans nothing. Before another try, the recording must be enhanced: an Examine Media check at DC {dc}.",
+        "inaccurate": "{name} gleans an inaccurate clue, the GC's to give. Before another try, the recording must be enhanced: an Examine Media check at DC {dc}.",
+        "enhanced": "{name} enhances the recording: it may be examined again.",
+        "spent": "{name} fails to enhance the recording: nothing more can be learned from it."
+      },
+      "unmasked": "{name}'s voice is unmasked."
     }
   }
 }

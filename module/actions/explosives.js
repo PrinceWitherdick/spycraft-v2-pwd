@@ -6,6 +6,7 @@ import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { SQUARE_FEET, blastArea, blastFeet, blastIncrement } from "../rules/areas.js";
 import { damageSaveDc, parseDamage } from "../rules/damage.js";
+import { bombRules } from "../rules/weapon-quirks.js";
 import {
 	CAP_SAVE, DEMOLITIONS_KIT, TRIGGERS, bombBlastFeet, bombBuild, bombDamage, capExposure, disarmDc, settingTime, susceptibleTypes, wiring
 } from "../rules/explosives.js";
@@ -302,10 +303,12 @@ export async function detonateCharge(message) {
 	// A directional mine sprays one way from where it stands (p314).
 	const cone = state.rotation != null && !atToken;
 	const toward = cone ? { x: point.x + Math.cos((state.rotation * Math.PI) / 180) * 100, y: point.y + Math.sin((state.rotation * Math.PI) / 180) * 100 } : point;
+	// Explosive Basics makes the Reflex saves against an explosive its holder placed 2 harder (p176), not one carried.
+	const saveDcBonus = carrier ? 0 : Number(actor?.system?.featEffects?.placedSaveDc) || 0;
 	const posted = await placeArea({
 		actor: actor ?? carrier, area: cone ? { ...area, kind: "cone" } : area, damage, amount,
 		name: state.weapon?.name ?? t("spycraft.explosives.charge"), point: toward, fixed: true, source: message.id, rolls,
-		origin: cone ? point : null, noReflex: state.noReflex ?? []
+		origin: cone ? point : null, noReflex: state.noReflex ?? [], saveDcBonus
 	});
 	if (posted) await updateCharge(message, { status: "detonated" });
 	// An agent setting off an explosive in the public's sight or hearing makes noise (Table 7.7).
@@ -578,7 +581,8 @@ export async function makeBomb(actor, bomb) {
 		...source, _id: undefined, name,
 		system: {
 			...source.system, explosive: "bomb", damage: dice ? `${grown}${printed.slice(printed.indexOf(dice) + dice.length)}` : printed,
-			qualities, quantity: 1, weight: (explosive.system.weight ?? 0) * bomb.units, rules: [], rulesVersion: 0,
+			// A thermite bomb's fire still lasts as thermite's does (p315; M81).
+			qualities, quantity: 1, weight: (explosive.system.weight ?? 0) * bomb.units, rules: bombRules(source.system.rules), rulesVersion: 0,
 			source: explosive.system.source
 		}
 	}]);

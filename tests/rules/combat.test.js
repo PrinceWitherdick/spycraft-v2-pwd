@@ -48,6 +48,7 @@ import {
 	attackDefense,
 	dispositionSide,
 	opposedSides,
+	sameSide,
 	exposedDex,
 	sightDefense,
 	SELF_GUIDANCE,
@@ -640,6 +641,11 @@ describe("sides by disposition", () => {
 		expect(opposedSides(-1, -2)).toBe(false);
 		expect(opposedSides(0, -1)).toBe(false);
 		expect(opposedSides(undefined, 1)).toBe(false);
+		expect(sameSide(-1, -2)).toBe(true);
+		expect(sameSide(1, 1)).toBe(true);
+		expect(sameSide(0, 0)).toBe(false);
+		expect(sameSide(1, -1)).toBe(false);
+		expect(sameSide(undefined, undefined)).toBe(false);
 	});
 });
 

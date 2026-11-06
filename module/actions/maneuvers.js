@@ -1,6 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { ACTIONS } from "../rules/combat.js";
+import { timeOverrides } from "../rules/action-time.js";
 import { resolveValue, ruleEffects } from "../rules/feat-rules.js";
 import { sizeSteps } from "../rules/grapple.js";
 import {
@@ -17,6 +18,9 @@ import { actorRules, rollerContext } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
 import { intimidateModifiers } from "./hit-triggers.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
+import { reachesUnhurt } from "../rules/standing.js";
+import { opponentOnceKey } from "../rules/close-combat.js";
+import { THREATEN_UNHURT, threatenRefusal } from "./standing.js";
 
 /**
  * Combat maneuvers settled by opposed checks (module/rules/maneuvers.js): the
@@ -35,6 +39,21 @@ import { actorToken, currentTargets, shownName } from "./scene.js";
  * @returns {string}
  */
 const onceKey = (trick, actor) => `trick-${trick.key}-${actor.id}`;
+
+/**
+ * Whether a Threaten barred only because the character hasn't hurt the target may still be made once something is
+ * chosen: a trick that reaches the unhurt (One Warning, p189), or in a started fight a cheaper Threaten that does
+ * (Stare Down's free one, p68).
+ * @param {Actor} actor
+ * @param {string} time The Threaten's time otherwise.
+ * @param {boolean} free It takes no action already.
+ * @returns {boolean}
+ */
+function reachesUnhurtLater(actor, time, free) {
+	const rules = actorRules(actor);
+	if (maneuverTricks(rules, "threaten").some(reachesUnhurt)) return true;
+	return !free && Boolean(combatantOf(actor)?.combat?.started) && timeOverrides(rules, "threaten", time).some(reachesUnhurt);
+}
 
 /**
  * Ask which of the character's tricks to make a maneuver with, if any (p178: a trick names the action it's made with).
@@ -63,9 +82,11 @@ async function pickTrick(actor, key) {
  * @param {boolean} [options.free=false] It takes no action, as a reaction's does (Thrust Kick, Weather the Storm, p187).
  * @param {{actor: Actor, token: Token|TokenDocument}} [options.against] Its target, in place of the user's.
  * @param {boolean} [options.back=false] A free Trip back after a critical one, which can't prompt a third (p363).
+ * @param {{skill: string, attribute: string, tags?: string[]}|null} [options.swap] The skill the acting side's check is
+ *   made with in place of the maneuver's own, as a reaction's rule names it (Tricky's Acrobatics (Dex), p41).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function startManeuver(actor, key, { free = false, against = null, back = false } = {}) {
+export async function startManeuver(actor, key, { free = false, against = null, back = false, swap: given = null } = {}) {
 	const maneuver = MANEUVERS[key];
 	const [target] = against ? [against] : currentTargets();
 	if (!maneuver || !actor) return null;
@@ -73,6 +94,13 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	const { animalMay } = await import("./combat-actions.js");
 	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
+	// A Threaten humiliates only an opponent within CQB Range whom the character's attacks have hurt, unless Glint of
+	// Madness or CQB Mastery lets them threaten one they haven't (p182, p205, p363). One Warning's trick and Stare
+	// Down's free Threaten reach one too once they're chosen, below (p68, p189).
+	let time = ACTIONS[key]?.time ?? maneuver.time;
+	const refusal = key === "threaten" ? threatenRefusal(actor, target) : null;
+	const unhurt = refusal === THREATEN_UNHURT;
+	if (refusal && !(unhurt && reachesUnhurtLater(actor, time, free))) return void warn(refusal, { name: target.token.name });
 	const theirs = combatantOf(target.actor);
 	const round = theirs?.combat?.round ?? 0;
 	if (maneuver.oncePerRound && theirs?.system.maneuvered?.[key] === round && round) {
@@ -84,11 +112,33 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	if (trick?.oncePerOpponent && theirs?.combat?.started && theirs.system.maneuvered?.[onceKey(trick, actor)]) {
 		return void warn("spycraft.maneuvers.trickOnce", { trick: trick.text, name: target.token.name });
 	}
-	const { takeAction } = await import("./combat-actions.js");
-	if (!free) await takeAction(actor, ACTIONS[key]?.time ?? maneuver.time, { action: key });
+	const { actionTimeFor, takeAction } = await import("./combat-actions.js");
+	if (unhurt && !reachesUnhurt(trick)) {
+		// Only a cheaper Threaten that reaches the unhurt is left (Stare Down): asked before the action is counted.
+		const cheaper = free ? time : await actionTimeFor(actor, key, time, { only: reachesUnhurt });
+		if (cheaper === time) return void warn(refusal, { name: target.token.name });
+		time = cheaper;
+	}
+	// A cheaper action that's once per opponent a combat (Snake Strike, p177): the target's combatant keeps who has used
+	// it on them, as for a once-per-opponent trick, once the maneuver is settled.
+	const spentOn = (rule) => Boolean(rule.oncePerOpponent && theirs?.combat?.started && theirs.system.maneuvered?.[opponentOnceKey(rule.ref, actor.id)]);
+	let once = null;
+	if (!free) {
+		await takeAction(actor, time, {
+			action: key,
+			only: (rule) => {
+				if (!spentOn(rule)) return true;
+				ui.notifications.info(t("spycraft.closeCombat.onceSpent", { rule: rule.name, name: target.token.name }));
+				return false;
+			},
+			used: (rule) => {
+				if (rule.oncePerOpponent && theirs?.combat?.started) once = opponentOnceKey(rule.ref, actor.id);
+			}
+		});
+	}
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: shownName(actor) };
-	const swap = await impressSwap(actor, key);
+	const swap = given ?? await impressSwap(actor, key);
 	const ours = [
 		...(sizes.actor ? [{ label: "size", value: sizes.actor }] : []),
 		// A trick's bonus with the check (Torpedo's +2, p189).
@@ -103,6 +153,7 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 		combatRound: round,
 		...(trick ? { trick: { key: trick.key, text: trick.text } } : {}),
 		...(back ? { back: true } : {}),
+		...(once ? { once } : {}),
 		sides: [
 			{ key: "a", name: self.name, members: [self], modifiers: ours, ...(swap ? { swap } : {}) },
 			{
@@ -382,8 +433,10 @@ async function resolveManeuver(message, state, summary) {
 	if (theirs?.isOwner) {
 		const marks = {
 			...(actorWon && MANEUVERS[state.maneuver]?.oncePerRound ? { [`system.maneuvered.${state.maneuver}`]: state.combatRound ?? 0 } : {}),
-			// A once-per-opponent trick is spent on this target for the combat, won or lost (One Warning, p189).
-			...(trick?.oncePerOpponent && actor ? { [`system.maneuvered.${onceKey(trick, actor)}`]: true } : {})
+			// A once-per-opponent trick is spent on this target for the combat, won or lost (One Warning, p189), as is a
+			// once-per-opponent cheaper action (Snake Strike, p177).
+			...(trick?.oncePerOpponent && actor ? { [`system.maneuvered.${onceKey(trick, actor)}`]: true } : {}),
+			...(state.once ? { [`system.maneuvered.${state.once}`]: true } : {})
 		};
 		if (Object.keys(marks).length) await theirs.update(marks);
 	}

@@ -146,12 +146,14 @@ export function actionUpdate(combatant, time) {
  * @param {object} [options]
  * @param {object|null} [options.weapon] The weapon it's taken with, as feats read it (weaponDescriptor), for a rule's
  *   `weapon` condition (Knife Basics' knives, Gunnery's vehicle weapons, p53, p181).
+ * @param {(rule: object) => boolean} [options.only] Only the rules this keeps (Stare Down's free Threaten on an opponent
+ *   the character hasn't hurt, p68; module/actions/maneuvers.js).
  * @returns {Promise<string>}
  */
-export async function actionTimeFor(actor, action, time, { weapon = null } = {}) {
+export async function actionTimeFor(actor, action, time, { weapon = null, only = null, used = null } = {}) {
 	if (!action || !actor?.isOwner || !combatantOf(actor)?.combat?.started) return time;
 	const { actorRules, rollerContext, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
-	const candidates = timeOverrides(actorRules(actor), action, time);
+	const candidates = timeOverrides(actorRules(actor), action, time).filter((rule) => !only || only(rule));
 	if (!candidates.length) return time;
 	const left = usesLeftFor(actor);
 	const context = { ...rollerContext(actor), action, ...(weapon ? { weapon } : {}) };
@@ -168,6 +170,8 @@ export async function actionTimeFor(actor, action, time, { weapon = null } = {})
 		}
 		if (dice && (await spendRollerDice(actor, dice)) === false) continue;
 		await spendRuleUses(actor, [rule]);
+		// What the rule spends besides, such as Snake Strike's once on this opponent (module/actions/maneuvers.js, p177).
+		used?.(rule);
 		await postNote(actor, t("spycraft.featRules.cheaperAction", { name: actor.name, text: `${rule.name}: ${rule.text || rule.value.time}` }));
 		return rule.value.time;
 	}
@@ -182,10 +186,12 @@ export async function actionTimeFor(actor, action, time, { weapon = null } = {})
  * @param {Combatant} [options.combatant]
  * @param {string} [options.action] Which action it is (a key of ACTIONS), for the feats that make it cheaper.
  * @param {object|null} [options.weapon] The weapon it's taken with (actionTimeFor).
+ * @param {(rule: object) => boolean} [options.only] Only the cheaper rules this allows (actionTimeFor).
+ * @param {(rule: object) => void} [options.used] Told of the cheaper rule taken (actionTimeFor).
  * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null } = {}) {
-	const charged = await actionTimeFor(actor, action, time, { weapon });
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null } = {}) {
+	const charged = await actionTimeFor(actor, action, time, { weapon, only, used });
 	const update = actionUpdate(combatant, charged);
 	if (update && combatant.isOwner) await combatant.update(update);
 	return charged;
@@ -214,6 +220,8 @@ export async function recordAttack(actor, time, { untrained = null, action = nul
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
 	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).
 	if (action === "finalAttack") update["system.finalAttacks"] = (system.finalAttacks ?? 0) + 1;
+	// Which weapon it was, for Two-Weapon Basics' weapon attacked with less this round (p178; M74).
+	if (weapon?.id) update["system.weaponAttacks"] = [...(system.weaponAttacks ?? []), weapon.id];
 	if (combatant.isOwner && !foundry.utils.isEmpty(update)) await combatant.update(update);
 }
 
@@ -429,11 +437,18 @@ function unhindered(combatant) {
 
 /**
  * Regroup (p361): the whole round, free of conditions, for 5 + the Int
- * bonus to the count within the round's +10.
+ * bonus to the count within the round's +10. Not while operating a drone (p294), without Simulator Jockey (p195).
  * @param {Combatant} combatant
  */
 export async function regroupCombatant(combatant) {
 	if (!unhindered(combatant)) return;
+	// Operating a drone leaves no time to Regroup (p294), without Simulator Jockey (p195).
+	const { regroupBarredByDrone } = await import("./drivers.js");
+	const { vehicleAboard } = await import("./vehicle-qualities.js");
+	const aboard = vehicleAboard(combatant.actor);
+	if (aboard?.driver && regroupBarredByDrone(combatant.actor, aboard.vehicle)) {
+		return warn("spycraft.drivers.droneRegroup", { name: combatant.name, vehicle: aboard.vehicle.name });
+	}
 	const intMod = combatant.actor?.system.attributes?.int?.mod ?? 0;
 	await beginAction(combatant, "regroup", { fluid: { event: "regroup", value: regroupGain(intMod), source: `regroup-${combatant.combat?.round ?? 0}` } });
 }

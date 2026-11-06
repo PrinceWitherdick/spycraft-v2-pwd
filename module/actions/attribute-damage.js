@@ -1,6 +1,7 @@
 import { ATTRIBUTES } from "../config.js";
 import { t } from "../i18n.js";
 import { EXPOSURE_TYPES, WIS_ZERO, attributeLossOverflow, wisZeroSeconds, zeroAttributeConditions } from "../rules/attribute-damage.js";
+import { resistedAttributeDamage } from "../rules/guarding.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postNote } from "../chat/cards.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
@@ -26,13 +27,16 @@ import { onClockTick } from "./scene.js";
 export async function damageAttribute(actor, { attribute, amount = 1, permanent = false }) {
 	const system = actor.system;
 	const stored = system.attributeDamage?.[attribute];
-	if (!stored || amount <= 0) return [];
+	// "Not the Face!": damage resistance against Charisma damage under Total Defense or Fighting Defensively (p206; M80).
+	const resisted = attribute === "cha" ? Math.min(amount, Math.max(0, Number(system.featEffects?.chaDamageDr) || 0)) : 0;
+	amount = resistedAttributeDamage(amount, resisted);
+	if (!stored || amount <= 0) return resisted && stored ? [t("spycraft.guarding.chaResisted", { amount: resisted })] : [];
 	const kind = permanent ? "permanent" : "temporary";
 	const before = { vitality: system.vitality?.value, wounds: system.wounds?.value };
 	await actor.update({ [`system.attributeDamage.${attribute}.${kind}`]: stored[kind] + amount });
 	const label = t(`spycraft.attributes.${attribute}`);
 	const score = actor.system.attributes[attribute].value;
-	const lines = [t(`spycraft.damage.attributeLoss.${kind}`, { attribute: label, amount, score })];
+	const lines = [t(`spycraft.damage.attributeLoss.${kind}`, { attribute: label, amount, score }), ...(resisted ? [t("spycraft.guarding.chaResisted", { amount: resisted })] : [])];
 
 	// A lower Con can take vitality and wounds with it (p19).
 	const overflow = attributeLossOverflow(before, { vitality: actor.system.vitality?.value, wounds: actor.system.wounds?.value });

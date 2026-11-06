@@ -3,6 +3,7 @@ import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-
 import { savedHalf } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
+import { weaponDrAgainst } from "../rules/guarding.js";
 import { afterHit, spreadByTouch } from "../actions/hazards.js";
 import { t, warn } from "../i18n.js";
 import { footprintsOverlap, injuryPrice } from "../rules/combat.js";
@@ -15,6 +16,7 @@ import { appendControls, flagState, postCard, postNote, renderCard, showDice } f
 import { wholeNumber } from "../rules/modifiers.js";
 import { saveUnits } from "../actions/gadgets.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
+import { hurtPrior, noteHurt } from "../actions/standing.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -183,12 +185,15 @@ async function applyTo(message, actors, options) {
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
 		// DR against an attacker close by: Closed Stance's in a shared square, Sticky Fingers' beside them (p186, p189).
 		const near = state.attacker ? closeDrAgainst(actor, fromUuidSync(state.attacker)) : 0;
-		if (near) dealt.closeDr = near;
+		// And against an attack with a weapon of the proficiencies Foibles names (p51; M80), added the same way.
+		const foibles = state.attacker ? weaponDrAgainst(actor.system.featEffects?.weaponDr, { proficiency: state.proficiency }) : 0;
+		if (near + foibles) dealt.closeDr = near + foibles;
 		const health = () => (actor.system.vitality?.value ?? 0) + (actor.system.wounds?.value ?? 0);
 		const before = health();
 		const prior = { wounds: actor.system.wounds?.value ?? 0, statuses: [...actor.statuses], total };
+		const hurtFrom = hurtPrior(actor);
 		const landed = await applyDamage(actor, dealt);
-		if (landed) landedOn.push({ actor, prior });
+		if (landed) landedOn.push({ actor, prior, hurtFrom });
 		await afterHit(actor, dealt, landed);
 		// A trick's or feat's saves on a hit, at the damage dealt (module/actions/feat-rules.js). Some need the hit to have cost
 		// a special character vitality or wounds (`hurt`, Fatal Attack, p69).
@@ -202,6 +207,8 @@ async function applyTo(message, actors, options) {
 	await saveState(message, state);
 	// An opponent dropped (Stone Cold, Overrun), and a hit a Triggerman may deal back (p46, p86, p207).
 	for (const { actor, prior } of landedOn) await afterDamageApplied(message, state, actor, prior);
+	// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
+	if (state.attacker) for (const { actor, hurtFrom } of landedOn) await noteHurt(actor, state.attacker, hurtFrom);
 }
 
 /** The d6 results on which acid hits armor of each type rather than the clothes (p335). */

@@ -1,8 +1,10 @@
 import { registerCardControls } from "../chat/check-card.js";
 import { GEAR_TYPES } from "../config.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
+import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { stashFinds } from "../rules/detection.js";
+import { smallStashable } from "../rules/hiding.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption, registerCheckSituation } from "./check.js";
 import { postResult } from "./check-results.js";
@@ -12,7 +14,11 @@ import { postResult } from "./check-results.js";
  * stashed, which keeps the check's result. A Notice/Awareness or Search/Perception check aimed at its carrier then
  * gives the GC a button that compares the result with each stashed item, lowest first, and whispers what's found.
  *
- * Flags: an item's `stashed` ({result}); a stash card's `stashMarked` (the item's id); a search card's `stashSpotted`.
+ * Stash It hides an object of 1 lb. or less that a search finds only when it also threatens, and Wired for Sound hides
+ * it that way on the character the check is aimed at, the item going to them (p41, p50; M78).
+ *
+ * Flags: an item's `stashed` ({result, threatOnly}); a stash card's `stashMarked` (the item's id); a search card's
+ * `stashSpotted`.
  */
 
 const ITEM_FLAG = "stashed";
@@ -21,6 +27,9 @@ const SPOTTED_FLAG = "stashSpotted";
 const STASH_CHECK = "sleightOfHand.stashItemPerson";
 const SEARCH_CHECKS = Object.freeze(["notice.awareness", "search.perception"]);
 
+/** GM query that plants a stashed item on someone else (Wired for Sound, p50). */
+const PLANT_QUERY = `${SYSTEM_ID}.plantStash`;
+
 /**
  * The items a character has stashed on them, with each one's result.
  * @param {Actor|null} actor
@@ -28,7 +37,27 @@ const SEARCH_CHECKS = Object.freeze(["notice.awareness", "search.perception"]);
  */
 export const stashedItems = (actor) => (actor?.items ?? [])
 	.filter((item) => Number.isFinite(item.getFlag(SYSTEM_ID, ITEM_FLAG)?.result) && item.system.carried !== false)
-	.map((item) => ({ id: item.id, name: item.name, result: item.getFlag(SYSTEM_ID, ITEM_FLAG).result }));
+	.map((item) => {
+		const flag = item.getFlag(SYSTEM_ID, ITEM_FLAG);
+		return { id: item.id, name: item.name, result: flag.result, ...(flag.threatOnly ? { threatOnly: true } : {}) };
+	});
+
+/**
+ * A Stash Item (Person) check under Stash It or Wired for Sound (p41, p50): its object escapes a search that doesn't
+ * threaten, and with Wired for Sound it's hidden on the character the check is aimed at, who must be someone else.
+ * @param {Actor} actor
+ * @param {import("./check.js").SituationContext} context
+ * @returns {Promise<object|null|false>}
+ */
+async function hideSituation(actor, { aimedAt, ruleEffects }) {
+	const onOther = Boolean(ruleEffects?.stashOnOther);
+	if (!onOther && !ruleEffects?.stashUnfound) return null;
+	if (onOther && (!aimedAt || aimedAt === actor)) {
+		warn("spycraft.stash.needsOther");
+		return false;
+	}
+	return { state: { stashHide: { threatOnly: true, ...(onOther ? { onto: aimedAt.uuid, ontoName: aimedAt.name } : {}) } } };
+}
 
 /**
  * Mark which item a Stash Item (Person) check stashed, keeping the check's result as its DC.
@@ -39,14 +68,56 @@ async function markStashed(message, state) {
 	const actor = fromUuidSync(state.actor);
 	const result = cardOutcome(state).result;
 	if (!actor?.isOwner || result == null) return;
-	const options = actor.items.filter((item) => item.system.carried !== false && GEAR_TYPES.includes(item.type))
+	const hide = state.stashHide ?? null;
+	// Stash It and Wired for Sound hide 1 object of 1 lb. or less as it's carried, never a vehicle (p41, p50).
+	const options = actor.items.filter((item) => item.system.carried !== false && GEAR_TYPES.includes(item.type)
+		&& (!hide || smallStashable({ type: item.type, weight: item.system.weight, carriedWeight: item.system.carriedWeight })))
 		.map((item) => ({ value: item.id, label: item.name }));
-	if (!options.length) return;
-	const id = await chooseOption({ title: t("spycraft.stash.markTitle"), label: t("spycraft.stash.markLabel"), options });
+	if (!options.length) {
+		if (hide) warn("spycraft.stash.nothingSmall");
+		return;
+	}
+	const label = hide?.onto ? t("spycraft.stash.markOnLabel", { name: hide.ontoName }) : t("spycraft.stash.markLabel");
+	const id = await chooseOption({ title: t("spycraft.stash.markTitle"), label, options });
 	const item = id ? actor.items.get(id) : null;
 	if (!item) return;
-	await item.setFlag(SYSTEM_ID, ITEM_FLAG, { result });
+	const flag = { result, ...(hide ? { threatOnly: true } : {}) };
+	if (hide?.onto) {
+		const planted = await askOrPlant({ from: actor.uuid, item: item.id, onto: hide.onto, flag });
+		if (!planted) return;
+	} else await item.setFlag(SYSTEM_ID, ITEM_FLAG, flag);
 	await message.setFlag(SYSTEM_ID, MARKED_FLAG, item.id);
+}
+
+/**
+ * Move a stashed item onto the character it's hidden on, with its stash (Wired for Sound, p50): the GC's side, or the
+ * user's own when they own both.
+ * @param {{from: string, item: string, onto: string, flag: object}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function plantStash({ from, item: id, onto, flag }, { user }) {
+	const source = fromUuidSync(from);
+	const target = fromUuidSync(onto);
+	const item = source?.items?.get(id);
+	if (!item || !target || target === source || !source.testUserPermission(user, "OWNER")) return false;
+	const data = item.toObject();
+	delete data._id;
+	foundry.utils.setProperty(data, `flags.${SYSTEM_ID}.${ITEM_FLAG}`, flag);
+	const [created] = await target.createEmbeddedDocuments("Item", [data]);
+	if (!created) return false;
+	await item.delete();
+	return true;
+}
+
+/**
+ * Plant the item here when this user owns both characters, or ask the active GC.
+ * @param {{from: string, item: string, onto: string, flag: object}} data
+ * @returns {Promise<boolean>}
+ */
+async function askOrPlant(data) {
+	if (game.user.isGM || fromUuidSync(data.onto)?.isOwner) return plantStash(data, { user: game.user });
+	return Boolean(await askActiveGm(PLANT_QUERY, data));
 }
 
 /**
@@ -71,7 +142,9 @@ async function spotStashed(message, state) {
 	const result = cardOutcome(state).result;
 	const roller = fromUuidSync(state.actor);
 	const spot = state.stashSpot;
-	const { found, missed } = stashFinds(spot.items, result);
+	// Stash It's and Wired for Sound's objects need the search to threaten too (p41, p50).
+	const outcome = cardOutcome(state);
+	const { found, missed } = stashFinds(spot.items, result, { threat: Boolean(outcome.threat || outcome.critical) });
 	const lines = [
 		...found.map((entry) => t("spycraft.stash.found", { name: roller?.name ?? "", target: spot.targetName, item: entry.name, dc: entry.result, result })),
 		...(missed.length ? [t("spycraft.stash.missed", { name: roller?.name ?? "", target: spot.targetName, count: missed.length, result })] : [])
@@ -116,6 +189,8 @@ async function unstashOnUse(item, changes) {
 /** Hook up the situations and the buttons. */
 export function registerStash() {
 	for (const key of SEARCH_CHECKS) registerCheckSituation(key, stashSituation, { everyRoll: true, quick: true });
+	registerCheckSituation(STASH_CHECK, hideSituation);
+	CONFIG.queries[PLANT_QUERY] = plantStash;
 	registerCardControls(stashControls);
 	Hooks.on("updateItem", (item, changes) => unstashOnUse(item, changes).catch((error) => console.error(error)));
 }

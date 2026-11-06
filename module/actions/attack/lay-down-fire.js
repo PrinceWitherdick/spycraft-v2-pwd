@@ -12,6 +12,7 @@ import { ZONE_FLAG, feetTo, newZone, pickSquare, squareOccupied } from "../suppr
 import { recordAttack } from "../combat-actions.js";
 import { rollSave } from "../save.js";
 import { attackBonus, weaponRange } from "./weapons.js";
+import { afterQuirkAttack } from "../weapon-quirks.js";
 
 /** Cover Fire and Suppressive Fire (p358, p363), and suppressing a final attack's target. */
 
@@ -69,9 +70,10 @@ export async function onSuppressQuery({ messageId }, { user }) {
  * @param {Item} weapon
  * @param {"coverFire"|"suppressiveFire"} action
  * @param {object} input
+ * @param {string} [input.load] The loaded round's load ("", "hot" or "subsonic"), for a Hecate II's suppressor (M81).
  * @returns {Promise<ChatMessage|null>}
  */
-export async function layDownFire(actor, weapon, action, { target, feet, category, strMod, effects, ammo, from }) {
+export async function layDownFire(actor, weapon, action, { target, feet, category, strMod, effects, ammo, from, load = "" }) {
 	const shots = shotsUsed({ action });
 	const fired = ammo ? fireShots(ammo.loaded, shots) : null;
 	if (fired && !fired.enough) return warn("spycraft.ammo.notEnough", { weapon: weapon.name, loaded: ammo.loaded, needed: shots });
@@ -102,6 +104,8 @@ export async function layDownFire(actor, weapon, action, { target, feet, categor
 	// Suppressive fire goes into a square, which A-A can't aim at; there's no damage roll to wait for either way.
 	animateAttack(actor, weapon, action === "coverFire" ? [target.token] : [], { damage: false, rounds: shots });
 	await recordAttack(actor, ACTIONS[action].time, { action });
+	// Its shots count for manual action and a Hecate II's suppressor, as any attack's do; never as Single-Shot (p304, p311; M81).
+	await afterQuirkAttack(actor, weapon, { mode: "", action, load });
 	if (action !== "coverFire") return note;
 	return rollSave(target.actor, "will", {
 		dc: coverFireDc(attackBonus(actor, weapon)),

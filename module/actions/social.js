@@ -643,7 +643,8 @@ async function applySocial(message, state, tier) {
 	const target = fromUuidSync(apply.patient?.uuid ?? "");
 	if (!roller || !target) return warn("spycraft.check.gone");
 	const won = succeeded(tier);
-	const honorable = Boolean(state.honorable?.applied || (target.type === "npc" && target.system.honorable));
+	// Favor for a Favor waives an honorable target's penalty, the disposition lost on a failure too (p33, p36, p165).
+	const honorable = !state.honorable?.waived && Boolean(state.honorable?.applied || (target.type === "npc" && target.system.honorable));
 	const effect = socialEffect(kind, tier, { pace: apply.pace, tableModifier: apply.tableModifier ?? 0, honorable });
 	const rolls = [];
 	const lines = [t(`spycraft.social.tiers.${tier}`)];

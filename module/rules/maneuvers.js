@@ -183,6 +183,8 @@ export function bullRushSquares(margin, bigger = 0) {
  * @property {{lose?: string[], critLose?: string[]}} [spare] Effects a loss leaves out, by status, note or follow-up key
  *   (Sweep, p187).
  * @property {"combat"} [oncePerOpponent] Once per opponent a combat (One Warning, p189).
+ * @property {boolean} [unhurt] A Threaten made with it may target an opponent the character hasn't hurt (One Warning,
+ *   p189; module/rules/standing.js reachesUnhurt).
  */
 
 /** What a maneuver trick's `win` may hold. */

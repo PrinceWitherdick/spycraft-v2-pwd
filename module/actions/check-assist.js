@@ -1,7 +1,9 @@
 import { t } from "../i18n.js";
 import { assistanceRules } from "../rules/check-time.js";
 import { playerAgents } from "./action-dice.js";
-import { actorToken } from "./scene.js";
+import { teamCheckModifiers } from "../rules/standing.js";
+import { actorToken, distanceBetween } from "./scene.js";
+import { perceivesActor } from "./senses.js";
 import { holdersOf, sideOf } from "./team-rules.js";
 
 /**
@@ -40,4 +42,30 @@ export function assistRules(actor, context) {
 		name: t("spycraft.check.assistance.name", { name: best.actor.name }),
 		text: (entry) => t("spycraft.check.assistance.box", { error: entry.error, fraction: t(`spycraft.check.assistance.fractions.${entry.stage}`) })
 	});
+}
+
+/**
+ * What teammates' `teamCheck` rules give a character's check (module/rules/standing.js teamCheckModifiers): Follow My
+ * Lead's Cha modifier as insight with Falsify/Disguise while the Faceman is present, which reads as the Faceman seeing
+ * or hearing them (p36), and Cleaning Crew's synergy with Blend within 30 ft. of the Cleaner (p69). A teammate is as
+ * teammatesOf has it; without both characters' tokens on the scene, neither counts.
+ * @param {Actor} actor The roller.
+ * @param {string} skill
+ * @param {string|null} check The check's "skill.key".
+ * @returns {{label: string, name: string, type: string, value: number}[]}
+ */
+export function teamCheckBonuses(actor, skill, check) {
+	const offers = [];
+	const own = canvas?.ready ? actorToken(actor) : null;
+	for (const member of teammatesOf(actor)) {
+		const mate = member?.documentName === "Actor" ? member : member?.actor;
+		const rules = (mate?.system?.rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "teamCheck" && rule.team);
+		if (!rules.length) continue;
+		const token = member?.documentName === "Actor" ? null : member;
+		const feet = own && token ? distanceBetween(own.object ?? own, token.object ?? token) : null;
+		// Without both tokens on the scene, nobody can say the holder is there.
+		const perceives = Boolean(own && token) && perceivesActor(mate, actor);
+		for (const rule of rules) offers.push({ name: rule.name ?? "", value: rule.value, team: rule.team, feet, perceives });
+	}
+	return teamCheckModifiers(offers, { skill, check });
 }

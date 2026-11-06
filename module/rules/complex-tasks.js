@@ -51,6 +51,8 @@ export function checkSeconds(time) {
  * @property {number} [errorDice]        Dice spent activating a critical failure.
  * @property {number} [at]               The game clock (seconds) when it was rolled, for a timed task.
  * @property {number} [seconds=0]        How long the check takes (checkSeconds).
+ * @property {number} [extra=0]          More Challenges a success completes (Behind Closed Doors' 1, p79).
+ * @property {boolean} [persistent]      Taken as 10 through Persistent (p32).
  */
 
 /**
@@ -63,6 +65,8 @@ export function checkSeconds(time) {
  * @property {number} errorIncrease What the next Challenge's error range rises by.
  * @property {"pressure"|"challenge"|null} next What to roll next, or null once it's over.
  * @property {number} pending       Checks that still wait for a DC.
+ * @property {number} challenges    Challenges rolled so far, pressure checks aside.
+ * @property {number} persistentUsed Challenges taken as 10 through Persistent (p32).
  * @property {boolean} [late]       It failed because its time limit ran out first (p102).
  * @property {number} [busyUntil]   On a timed task, the game clock when the checks so far are done.
  */
@@ -87,12 +91,16 @@ export function checkSeconds(time) {
  */
 export function taskProgress({ need, pressure = false, errorRise = 0, deadline = null }, results, { now = null } = {}) {
 	const total = Math.max(1, Math.trunc(need) || 1);
-	const progress = { done: 0, need: total, complete: false, failed: false, immune: false, errorIncrease: 0, next: null, pending: 0 };
+	const progress = { done: 0, need: total, complete: false, failed: false, immune: false, errorIncrease: 0, next: null, pending: 0, challenges: 0, persistentUsed: 0 };
 	const timed = Number.isFinite(deadline);
 	let clock = -Infinity;
 	let cleared = false;
 	for (const result of results ?? []) {
 		if (progress.complete || progress.failed) break;
+		if (result.kind !== "pressure") {
+			progress.challenges += 1;
+			if (result.persistent) progress.persistentUsed += 1;
+		}
 		if (timed) {
 			clock = Math.max(clock, Number.isFinite(result.at) ? result.at : clock) + Math.max(0, result.seconds ?? 0);
 			if (clock > deadline) {
@@ -135,13 +143,15 @@ export function taskProgress({ need, pressure = false, errorRise = 0, deadline =
  * What one Challenge does to the count (p101–102): +2 for a critical
  * success, +1 for a success, nothing for a failure, and minus the dice
  * spent activating a critical failure. A check without a DC does nothing yet.
+ * Behind Closed Doors' success completes 1 more (p79).
  * @param {TaskResult} result
  * @returns {number}
  */
 export function challengeDelta(result) {
 	if (result?.success == null) return 0;
-	if (result.critical && result.success) return 2;
-	if (result.success) return 1;
+	const extra = Math.max(0, Math.trunc(Number(result.extra) || 0));
+	if (result.critical && result.success) return 2 + extra;
+	if (result.success) return 1 + extra;
 	if (result.criticalFailure) return -Math.max(1, Math.trunc(result.errorDice ?? 1));
 	return 0;
 }

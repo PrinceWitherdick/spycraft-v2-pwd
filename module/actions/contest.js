@@ -6,6 +6,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { sideHelp } from "../rules/conflict-play.js";
 import { synergyBoost } from "../chat/group-card.js";
 import { contestWinner } from "../rules/grapple.js";
+import { rescueContest } from "../rules/sure-success.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollQuickCheck } from "./check.js";
 
@@ -135,7 +136,9 @@ function sidesOf(message, state) {
 			hidden: Boolean(data && data.mode !== "active"),
 			outcome: outcome && {
 				result: outcome.result, bonus: outcome.bonus, critical: outcome.critical, criticalFailure: outcome.criticalFailure,
-				threat: outcome.threat, error: outcome.error, baseResult: outcome.baseResult, ruined: outcome.ruined
+				threat: outcome.threat, error: outcome.error, baseResult: outcome.baseResult, ruined: outcome.ruined,
+				// The most the roller succeeds against anyway (All Over the World and its kin, p34).
+				...(data.autoSucceed ? { autoSucceed: data.autoSucceed } : {})
 			}
 		};
 	});
@@ -145,16 +148,22 @@ function sidesOf(message, state) {
  * The winner so far, once both sides have rolled.
  * @param {object} state
  * @param {object[]} sides From sidesOf.
- * @returns {{complete: boolean, winner: string|null, loser: string|null, critical: boolean, needsRollOff: boolean, margin: number}}
- *   `margin`: how far the winner's result beat the loser's (0 when a ruined check lost it).
+ * @returns {{complete: boolean, winner: string|null, loser: string|null, critical: boolean, needsRollOff: boolean, margin: number,
+ *   rescued?: boolean}}
+ *   `margin`: how far the winner's result beat the loser's (0 when a ruined check lost it, or the loser won anyway).
+ *   `rescued`: the side that rolled lower won anyway, at the lowest grade (All Over the World and its kin, p34).
  */
 function summarize(state, sides) {
 	const rolled = sides.filter((side) => side.outcome);
 	const complete = rolled.length === sides.length && sides.length > 1;
 	if (!complete) return { complete, winner: null, loser: null, critical: false, needsRollOff: false, margin: 0 };
-	const result = contestWinner(rolled.map((side) => ({ id: side.key, ...side.outcome, rollOff: state.rollOffs?.[side.key] })));
-	const margin = result.winner && result.loser && !result.loser.ruined ? Math.max(0, (result.winner.result ?? 0) - (result.loser.result ?? 0)) : 0;
-	return { complete, winner: result.winner?.id ?? null, loser: result.loser?.id ?? null, critical: result.critical, needsRollOff: result.needsRollOff, margin };
+	const result = rescueContest(contestWinner(rolled.map((side) => ({ id: side.key, ...side.outcome, rollOff: state.rollOffs?.[side.key] }))));
+	const margin = result.winner && result.loser && !result.loser.ruined && !result.rescued
+		? Math.max(0, (result.winner.result ?? 0) - (result.loser.result ?? 0)) : 0;
+	return {
+		complete, winner: result.winner?.id ?? null, loser: result.loser?.id ?? null, critical: result.critical, needsRollOff: result.needsRollOff, margin,
+		...(result.rescued ? { rescued: true } : {})
+	};
 }
 
 /**
@@ -170,7 +179,10 @@ async function renderContest(message, state) {
 	const lines = (state.lines ?? []).map((text) => ({ text }));
 	if (!state.over && !kind?.waiting?.(state)) {
 		if (summary.needsRollOff) lines.push({ text: t("spycraft.contest.tie"), bad: true });
-		else if (summary.winner) lines.push({ text: t("spycraft.contest.leads", { name: sides.find((side) => side.key === summary.winner)?.name }), good: true });
+		else if (summary.winner) {
+			const name = sides.find((side) => side.key === summary.winner)?.name;
+			lines.push({ text: t(summary.rescued ? "spycraft.sureSuccess.contestRescued" : "spycraft.contest.leads", { name }), good: true });
+		}
 	}
 	return renderCard("contest-card", {
 		title: kind?.title(state) ?? "",

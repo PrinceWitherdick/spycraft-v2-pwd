@@ -27,6 +27,7 @@ import {
 } from "../../rules/conflicts.js";
 import { flightSuitTieBonus } from "../../rules/field-gear.js";
 import { lockedOptions, otherStrategyOpen } from "../../rules/vehicle-feats.js";
+import { bailOutOptions } from "../../rules/drivers.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { previewCheck } from "../check.js";
 import { knowersFrom } from "../intel.js";
@@ -267,10 +268,13 @@ export const holdsIceMan = (conflict) => conflict.type === "hacking" && Boolean(
 export function sideStrategies(conflict, side) {
 	const role = roleOf(conflict, side);
 	const options = strategyOptions(conflict.type, role, sideFacts(conflict, side));
-	// Breaking Points and Hold Out open every Strategy of their role (p210–211).
-	const open = Boolean(conflictEffects(conflict, side).anyStrategy);
+	const effects = conflictEffects(conflict, side);
+	// Breaking Points and Hold Out open every Strategy of their role (p210–211); Bail Out! opens Long Gone to a chase's
+	// Prey, at the price of a crash as the round ends (p193).
+	const opened = effects.anyStrategy ? options.map((option) => ({ ...option, met: true }))
+		: bailOutOptions(options, { type: conflict.type, role, bailOut: Boolean(effects.bailOut) });
 	// Ghost in the Machine holds a side to last round's Strategy, Shortest Way to the Heart bars it (p39, p70).
-	return lockedOptions(open ? options.map((option) => ({ ...option, met: true })) : options, conflict.locks?.[side], conflict.previous?.[side]);
+	return lockedOptions(opened, conflict.locks?.[side], conflict.previous?.[side]);
 }
 
 /**

@@ -208,7 +208,7 @@ describe("round and turn resets", () => {
 		expect(roundEndReset(record, 3)).toEqual({
 			attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
 			moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: "none", from: null, to: null, last: false }, slowedMoves: 0, flightManeuver: false,
-			movedLast: false, finalAttacks: 0, pressed: false, delayed: 0, readyAt: null, untrained: []
+			movedLast: false, finalAttacks: 0, weaponAttacks: [], pressed: false, delayed: 0, readyAt: null, untrained: []
 		});
 		expect(roundEndReset(record, 3, { counted: false })).not.toHaveProperty("pressed");
 	});

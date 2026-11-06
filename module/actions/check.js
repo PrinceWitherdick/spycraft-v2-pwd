@@ -29,7 +29,10 @@ import { checkQualityEffects } from "./npc-situation.js";
 import { interestDialog, interestPlan, takeInterests } from "./interests.js";
 import { actorRules, currentStance, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound, usesLeftFor } from "./feat-rules.js";
 import { stanceBarsCheck } from "../rules/style-moves.js";
-import { assistRules } from "./check-assist.js";
+import { recordingCap } from "../rules/surveillance.js";
+import { assistRules, teamCheckBonuses } from "./check-assist.js";
+import { bonusFromModifiers } from "./standing.js";
+import { favorWaives, honorablePenalized } from "../rules/standing.js";
 import { oneTimeCut } from "../rules/check-time.js";
 import { boxRef, rerollOffers } from "../rules/feat-rules.js";
 import { senseModifier } from "./map-reading.js";
@@ -40,6 +43,7 @@ import { attemptsAt, lastFailure } from "./check-fields.js";
 import { actorToken, sceneCharacters, targetedActor } from "./scene.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
 import { keptNatural } from "../rules/check-feats.js";
+import { WHACK_OVER, timeComplexity, whackLevels } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
 import { intimidateModifiers } from "./hit-triggers.js";
 
@@ -64,11 +68,17 @@ const SURPRISE_SKILLS = Object.freeze(["blend", "sneak"]);
  * @property {number|null} [dc]   The DC the patient, restraint or load sets, used when none was typed.
  * @property {(typed: number|null) => number|null} [adjustDc] Works out the DC from the one typed (or the GC's), such
  *   as a Chapter 2 table's base DC or its modifiers to the DC typed. It comes before any situation's `dc`.
+ * @property {number} [timeDc]    The Complexity DC a check with no DC of its own reads its time at on Table 2.8, such
+ *   as a Disable or Sabotage check's item (M84).
+ * @property {number} [investmentDc] The Complexity DC Table 2.8 reads time and money at when the situation's `dc` is
+ *   lower than the item's, as Weapon Focus makes it (p178; M84). Only while that `dc` stands.
  * @property {number} [addedDc]   Added to whatever DC the check ends up with, now or set later on the card, such as a
  *   Balance error's +5 on the same surface (p108).
  * @property {number} [error]     Error range the situation adds (combat, Table 2.34, a restraint).
  * @property {number} [modifier]  A check modifier the situation gives, such as Table 2.31's for a request (M27).
  * @property {number} [cap]       What it does to the result cap, such as Table 2.25's to a Hide check (p163).
+ * @property {number} [capMax]    The highest the result cap may be, such as a recording's Perception result for the
+ *   Examine Media checks on it (p288).
  * @property {number} [threat]    Threat range it adds, such as a bluff's at a gambling table (p166).
  * @property {number} [synergy]   A synergy bonus it gives, such as a crowd's Size Rating to Stealth (Mingling Basics, p197).
  * @property {string} [reason]    A line for the card saying where the DC came from.
@@ -160,10 +170,14 @@ function mergeSituations(parts) {
 	return {
 		dc: parts.find((part) => part.dc !== undefined && part.dc !== null)?.dc ?? null,
 		adjustDc: (typed) => parts.reduce((dc, part) => (part.adjustDc ? part.adjustDc(dc) : dc), typed),
+		timeDc: parts.find((part) => Number.isFinite(part.timeDc))?.timeDc ?? null,
+		investmentDc: parts.find((part) => Number.isFinite(part.investmentDc))?.investmentDc ?? null,
 		addedDc: sum("addedDc"),
 		modifier: sum("modifier"),
 		error: sum("error"),
 		cap: sum("cap"),
+		// The lowest a situation lets the result cap be, such as a recording's Perception result (p288).
+		capMax: parts.reduce((low, part) => (Number.isFinite(part.capMax) ? Math.min(low ?? Infinity, part.capMax) : low), null),
 		threat: sum("threat"),
 		// Synergy a situation gives, such as a crowd's Size Rating to Stealth (Mingling Basics, p197): only the best counts.
 		synergy: Math.max(0, ...parts.map((part) => part.synergy ?? 0)),
@@ -843,6 +857,14 @@ export function shakenBarsTake(noTake, take) {
 }
 
 /**
+ * A result cap held to a situation's highest (module/rules/surveillance.js recordingCap; a recording, p288).
+ * @param {number|null} cap Null for none.
+ * @param {number|null|undefined} capMax
+ * @returns {number|null}
+ */
+const cappedBy = (cap, capMax) => (Number.isFinite(capMax) ? recordingCap(cap, capMax) : cap);
+
+/**
  * What the agent's conditions, and those of whoever the check is aimed at, do to a check (p342–344), with the
  * circumstances around them: being underwater (p351), and the light on a Vision-tagged check as the map shows it
  * (Table 5.14, module/actions/map-reading.js).
@@ -854,7 +876,7 @@ export function shakenBarsTake(noTake, take) {
  *   tags (Spider Basics' Hands-On and Vision, p198), while what a condition rules out still holds by the row's own.
  * @returns {{noTake: boolean, blocked: boolean, senses: ReturnType<typeof senseModifier>, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { senseRange = true, steady = false } = {}) {
+function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { senseRange = true, steady = false, visualIncrement = null } = {}) {
 	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check aimed at an invisible character is made as if blinded (p344). Hard-Wired's skills leave stress's shaken
@@ -866,7 +888,8 @@ function conditionChoices(actor, row, attribute, aimedAt = null, kept = row, { s
 	// Underwater, every skill check but Athletics/Swim (p351).
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
 	// The light, weather, noise and distance on a Vision- or Hearing-tagged check (Table 5.14, p352–353).
-	const senses = senseModifier(actor, { tags: kept?.tags ?? [], aimedAt: other, range: senseRange });
+	// A fiberscope looked through sets the visual range increment (p288).
+	const senses = senseModifier(actor, { tags: kept?.tags ?? [], aimedAt: other, range: senseRange, skill: row?.skill ?? null, visualIncrement });
 	return {
 		noTake: effect.noTake, blocked: effect.blocked, senses,
 		choices: { conditions: eased.modifier + underwater + senses.modifier, capPenalty: eased.cap, skillRule: eased.rule }
@@ -1023,17 +1046,22 @@ function quickRules(actor, skill, row, attribute, { tags = [], action = "", aime
  * @param {string|null} [check.check]
  * @param {boolean} [check.doubled=false] The dialog's box.
  * @returns {{autoSucceed?: number, naturalFloor?: number, errorCost?: number, synergyMax?: number, anyError?: boolean,
- *   boostCap?: number, perDie: number}}
+ *   boostCap?: number, challengeBonus?: number, moreAdvantages?: number, autoSucceedDc?: number, perDie: number}}
  */
 function ruleCardFields(actor, featRules, { attribute, skill, check = null, doubled = false }) {
-	const { autoSucceed, naturalFloor, doubleBoost, errorCost, synergyMax, anyError, boostCap } = featRules.effects;
+	const { autoSucceed, autoSucceedDc, naturalFloor, doubleBoost, errorCost, synergyMax, anyError, boostCap, challengeBonus, moreAdvantages } = featRules.effects;
 	return {
+		// Behind Closed Doors' success completes 1 more Challenge, or wins 1 more Advantage in a Dramatic Conflict (p79).
+		...(challengeBonus > 0 ? { challengeBonus } : {}),
+		...(moreAdvantages > 0 ? { moreAdvantages } : {}),
 		// All or Nothing's error, which may fail even a success (p191), and Well-Rounded's cap lifted by each boost (p203).
 		...(anyError ? { anyError: true } : {}),
 		...(boostCap > 0 ? { boostCap } : {}),
 		// A synergy maximum past +5, which the helpers' synergy may reach too (Always Get Your Man, p208).
 		...(synergyMax > 5 ? { synergyMax } : {}),
 		...(autoSucceed ? { autoSucceed: autoSucceed + 20 } : {}),
+		// "Put Your Backs Into It!" succeeds anyway against a DC only, never an opposing result (p74).
+		...(autoSucceedDc ? { autoSucceedDc: autoSucceedDc + 20 } : {}),
 		...(naturalFloor ? { naturalFloor } : {}),
 		// A dependable, unreliable or forgiving vehicle's Maneuver checks cost more or fewer dice to activate an error.
 		...(errorCost ? { errorCost: Math.max(0, 1 + errorCost) } : {}),
@@ -1078,7 +1106,9 @@ export function defaultCheck(actor, skill, row, attribute, {
 			hasFocus: (data.focuses?.size ?? 0) > 0,
 			synergy: autoSynergy(actor, row),
 			...gear,
-			...conditionChoices(actor, tagged, attribute, aimedAt, kept, { senseRange, steady: Boolean(featRules.effects.steadyCheck) }).choices,
+			...conditionChoices(actor, tagged, attribute, aimedAt, kept, {
+				senseRange, steady: Boolean(featRules.effects.steadyCheck), visualIncrement: featRules.effects.visualIncrement
+			}).choices,
 			...quality,
 			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
 			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
@@ -1163,7 +1193,7 @@ export async function rollQuickCheck(actor, {
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
 		// A cut (a Morale threat's -1) stops at 1, as on a check rolled from the sheet.
 		error: added < 0 ? narrowedError(assembled.error, -added) : assembled.error + added,
-		cap: assembled.cap == null ? null : Math.max(0, assembled.cap + (situation?.cap ?? 0)),
+		cap: cappedBy(assembled.cap == null ? null : Math.max(0, assembled.cap + (situation?.cap ?? 0)), situation?.capMax),
 		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
 		hailMaryCost: 0,
 		natural,
@@ -1290,12 +1320,16 @@ export async function rollSkillCheck(actor, skill, {
 		// Whether it's opposed, as a group's or a conflict's part says; asked otherwise (Mark of a Professional, p202).
 		opposed: role ? Boolean(role.opposed) : undefined,
 		// A targeted NPC's disposition toward the roller (Charmer, Hard Core, p204–205); asked with none targeted.
-		disposition: npc && !npc.system.dispositionImmune ? npc.system.dispositionToward(actor.id) : undefined
+		disposition: npc && !npc.system.dispositionImmune ? npc.system.dispositionToward(actor.id) : undefined,
+		// A Complex Task's Challenge or pressure check, and its card, whose uses a task count there (Long Con, p70).
+		complexTask: complexTask?.kind ?? "",
+		taskId: complexTask?.message ?? ""
 	};
+	const taskEpoch = complexTask?.message ? { task: complexTask.message } : {};
 	// A teammate's Assistance comes as boxes of their own (p42).
 	const rules = [...actorRules(actor), ...assistRules(actor, ruleContext)];
 	const earlyRules = rollRules(actor, "skill", ruleContext, { scope: "check", rules });
-	const featToggles = ruleToggles(actor, earlyRules.offered);
+	const featToggles = ruleToggles(actor, earlyRules.offered, taskEpoch);
 	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
 	const imageTarget = checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)) ? {
 		organizationOptions: organizationOptions({ none: "spycraft.organization.noTarget" }),
@@ -1432,7 +1466,9 @@ export async function rollSkillCheck(actor, skill, {
 	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
-	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept, { steady: Boolean(featRules.effects.steadyCheck) });
+	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept, {
+		steady: Boolean(featRules.effects.steadyCheck), visualIncrement: featRules.effects.visualIncrement
+	});
 	// A paralyzed character makes no Str or Dex checks and a bound one none with the Grasp or Hands-On tags; one who
 	// may take no actions still makes passive checks (p342–344).
 	if (conditions.blocked) return warn("spycraft.check.conditionBlocked", { name: actor.name });
@@ -1469,8 +1505,11 @@ export async function rollSkillCheck(actor, skill, {
 	const disposition = !form.useDisposition || !kept?.tags.includes("DSP") ? null
 		: npc && !npc.system.dispositionImmune ? dispositionFor(actor, npc, skill, row?.key ?? null)
 			: personalFor(actor, aimedAt, skill, row?.key ?? null);
-	// An honorable NPC makes a bribe 15 harder, with 2 more error range (p123).
-	const honorable = honorableOffer(aimedAt, row?.key ?? null);
+	// An honorable NPC makes a bribe 15 harder, with 2 more error range (p123). Favor for a Favor bribes one without the
+	// penalty, spending its use only on a target already honorable (p33, p36).
+	const offeredHonor = honorableOffer(aimedAt, row?.key ?? null);
+	if (featRules.effects.favorBribe && !offeredHonor?.applied) featRules.applied = featRules.applied.filter((rule) => rule.key !== "favorBribe");
+	const honorable = favorWaives(offeredHonor, Boolean(featRules.effects.favorBribe));
 	const targeted = organizationById(form.targetOrganization);
 	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, row?.key ?? null) : null;
 	// The GC's DC stands whatever the dialog says; with none typed, the situation's.
@@ -1478,8 +1517,19 @@ export async function rollSkillCheck(actor, skill, {
 	const dcTyped = dc;
 	// A Project Investment's time and money (Table 2.8), and building a Large or bigger item multiplies them and the DC (p103).
 	// Some spend time but no money (Disable, Sabotage, Mathematics, Programming); a build's task sets its own.
+	// The class levels Manual Adjustment's whack adds 20 to, while a use is left (p52–53; M84).
+	const whacks = whackLevels(rules, skill, usesLeftFor(actor));
+	// Table 2.8 goes by the item's Complexity, which Weapon Focus's lower DC leaves alone (p103–104, p178; M84), while the
+	// situation's DC stands.
+	const complexityDc = dc != null && dc === situation?.dc && Number.isFinite(situation?.investmentDc) ? situation.investmentDc : dc;
+	// A check with no DC whose time the item's Complexity still sets (Disable, Sabotage, p128–130, p141–143) reads it off
+	// the situation, and Breakdown reads it 10 lower (p78; M84).
+	const timeDc = timeComplexity(complexityDc ?? situation?.timeDc ?? null, featRules.effects.timeComplexity);
 	const investment = complexTask?.investment ? { ...complexTask.investment, complex: true }
-		: row?.pji ? { level: row.pji, size: form.buildSize || "M", base: dc, complex: Boolean(row.complex), ...(row.pjiFree ? { free: true } : {}) } : null;
+		: row?.pji ? {
+			level: row.pji, size: form.buildSize || "M", base: complexityDc, complex: Boolean(row.complex), ...(row.pjiFree ? { free: true } : {}),
+			...(timeDc != null && timeDc !== complexityDc ? { timeBase: timeDc } : {})
+		} : null;
 	if (investment && dc !== null && !complexTask?.investment) dc = projectInvestment({ dc, level: investment.level, size: investment.size })?.dc ?? dc;
 	// With no DC yet, the card adds the Image to the one the GC sets.
 	if (image?.dc && dc === null) ui.notifications.info(t("spycraft.organization.imageDcLater", { change: signed(image.dc) }));
@@ -1518,6 +1568,11 @@ export async function rollSkillCheck(actor, skill, {
 			...featRules.modifiers, ...(situation?.synergy ? [{ label: "synergy", type: "synergy", value: situation.synergy }] : []),
 			// The Profession bonus in place of the check's own, posing as a profession or spotting a pose (p148).
 			...professionPoseModifiers(actor, skill, row?.key ?? null, attribute, Boolean(form.professionPose)),
+			// Another skill's bonus in place of the check's own, when ticked (Hostile Negotiator's Intimidate, p72).
+			...bonusFromModifiers(actor, skill, attribute, featRules.effects.skillBonusFrom,
+				featRules.applied.find((rule) => rule.key === "skillBonusFrom")?.name ?? ""),
+			// What teammates bring the check (Follow My Lead, p36; Cleaning Crew, p69).
+			...teamCheckBonuses(actor, skill, row ? `${skill}.${row.key}` : null),
 			// A check made to decide surprise takes the character's surprise bonus (Clever, Vigilant, p20–23; p325).
 			...(form.surprise && SURPRISE_SKILLS.includes(skill) && actor.system.surprise > 0 ? [{ label: "surprise", value: actor.system.surprise }] : []),
 			// Stone Cold's drops this combat and a Backhand on the target (p68, p207; module/actions/hit-triggers.js).
@@ -1531,7 +1586,7 @@ export async function rollSkillCheck(actor, skill, {
 		interest: interests.check,
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
-			+ (honorable?.applied ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0) + (group?.error ?? 0)
+			+ (honorablePenalized(honorable) ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0) + (group?.error ?? 0)
 			+ featRules.error + situationError + retry.errorIncrease + shoddy
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
@@ -1557,8 +1612,9 @@ export async function rollSkillCheck(actor, skill, {
 	if (take) {
 		const allowed = canTake({
 			take,
-			// A feat may allow taking 10 or 20 where the check's entry doesn't (Tracking Basics and Mastery, p209).
-			allowed: !row || (featRules.effects.mayTake ?? []).includes(take) || row[`take${take}`],
+			// A feat may allow taking 10 or 20 where the check's entry doesn't (Tracking Basics and Mastery, p209), as
+			// Persistent does on so many of a Complex Task's Challenges (p32).
+			allowed: !row || (featRules.effects.mayTake ?? []).includes(take) || row[`take${take}`] || (take === 10 && Boolean(complexTask?.persistent)),
 			error: assembled.error,
 			tags: tagged?.tags ?? [],
 			mode: assembled.mode,
@@ -1577,6 +1633,17 @@ export async function rollSkillCheck(actor, skill, {
 		// Attention to Detail lifts the result cap of a check taken as 20 (p202).
 		if (take === 20 && featRules.effects.take20NoCap) assembled.cap = null;
 	}
+	// A recording caps the Examine Media checks made on it at its Perception result, whatever lifts the cap (p288).
+	assembled.cap = cappedBy(assembled.cap, situation?.capMax);
+	// Persistent's take 10 on a Challenge (p32).
+	const persistentTake = take === 10 && Boolean(complexTask?.persistent);
+	// Long Con sets the result to the DC + 1, so it needs the DC, unless it's a conflict round's opposed check, which
+	// the other side's result settles (p70).
+	const declared = Boolean(featRules.effects.declareResult);
+	if (declared && dc == null && !(conflict && !conflict.prompt)) {
+		warn("spycraft.sureSuccess.longConNeedsDc");
+		return null;
+	}
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
 	const hailMaryCost = assembled.hailMaryCost ? await spendRollerDice(actor, assembled.hailMaryCost) : 0;
 	if (hailMaryCost === false) return null;
@@ -1592,7 +1659,7 @@ export async function rollSkillCheck(actor, skill, {
 	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take, Boolean(featRules.effects.rollTwice));
 	const catchPhrase = catchPhraseOffer(actor);
 	// A feat's or ability's use is spent as its card posts, and given back if the card is deleted.
-	const ruleUses = await spendRuleUses(actor, featRules.applied);
+	const ruleUses = await spendRuleUses(actor, featRules.applied, taskEpoch);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
@@ -1606,7 +1673,7 @@ export async function rollSkillCheck(actor, skill, {
 		take,
 		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), a DC the GC
 		// sets on the card later as well; an honorable bribe's target adds 15 (p123).
-		dc: dc == null ? null : campaignDc(dc, campaign, { medicine: skill === "medicine" }) + (honorable?.applied ? HONORABLE.dc : 0),
+		dc: dc == null ? null : campaignDc(dc, campaign, { medicine: skill === "medicine" }) + (honorablePenalized(honorable) ? HONORABLE.dc : 0),
 		dcShift,
 		dcTyped,
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
@@ -1617,7 +1684,9 @@ export async function rollSkillCheck(actor, skill, {
 				? DISPOSITIONS[npc.system.dispositionToward(actor.id)].priority : 1),
 			// Feats' and abilities' times: taking 10 undoubled, taking 20 in 15×, a fraction of the time (p35, p70, p202, p209),
 			// and the target's, which may lengthen it (Faceless' ×3, p197).
-			...ruleTimes(featRules.effects, { take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
+			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
+			...ruleTimes(persistentTake ? { ...featRules.effects, take10NoDouble: true } : featRules.effects,
+				{ take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
 		}),
 		...(attempts.failures ? {
 			retry: {
@@ -1642,17 +1711,28 @@ export async function rollSkillCheck(actor, skill, {
 			? { complexShift: campaign.complexChallenges + (featRules.effects.taskChallenges ?? 0) } : {}),
 		// …I Know What I'm Doing's bonus d10, rolled into the result as the card posts (p83; module/actions/check-feats.js).
 		...(featRules.effects.freeBoost ? { freeBoost: featRules.effects.freeBoost } : {}),
+		// Long Con's result, set to the DC + 1 or, in a conflict's round, the other side's result + 1 (p70).
+		...(declared ? { declared: true } : {}),
 		...(complexTask ? {
 			complexTask: {
 				message: complexTask.message ?? null, subplot: complexTask.subplot ?? null, kind: complexTask.kind,
 				// The game clock as a timed task's check was rolled (p102).
-				...(Number.isFinite(complexTask.at) ? { at: complexTask.at } : {})
+				...(Number.isFinite(complexTask.at) ? { at: complexTask.at } : {}),
+				// Taken as 10 through Persistent, which counts against its die (p32).
+				...(persistentTake ? { persistent: true } : {})
 			}
 		} : {}),
 		// Common and rare spectacle move the Triumph (p408, p410), and comedy of errors caps the dice on an error (p408).
 		triumphAt: fromCampaign.triumphAt,
 		errorLimit: fromCampaign.errorLimit,
 		...ruleCardFields(actor, featRules, { attribute, skill, check: row?.key ?? null, doubled: Boolean(form.doubled) }),
+		// Manual Adjustment's whack, on a check that may be retried: the highest DC it beats, the class levels + 20, while a
+		// use is left. The card's button spends it (p52–53; module/actions/workshop.js).
+		...(whacks > 0 && row?.retry ? { manualAdjustment: whacks + WHACK_OVER, retryable: true } : {}),
+		// False Start's restart, offered on the card if the check fails (p202; M84).
+		...(featRules.effects.falseStart ? { falseStart: true } : {}),
+		// The highest the cap may go, which Well-Rounded's boosts don't lift past (a recording's result, p288).
+		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// The re-rolls the roller's rules allow this check, taken from its card (Perfect Skill Mastery, Meticulous, p87, p202).
 		...rerollField(actor, rules, { ...ruleContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }, tickedRules(form, featToggles)),
 		// Related Interests add to each boosting die (p55).

@@ -122,6 +122,14 @@ import { registerOriginRules } from "./module/actions/origin-rules.js";
 import { registerLentFeats } from "./module/actions/lent-feats.js";
 import { registerSkillBank } from "./module/actions/skill-bank.js";
 import { registerEndurance } from "./module/actions/endurance.js";
+import { registerStrikes } from "./module/actions/strikes.js";
+import { registerHiding } from "./module/actions/hiding.js";
+import { registerSureSuccess } from "./module/actions/sure-success.js";
+import { registerGuarding } from "./module/actions/guarding.js";
+import { registerWeaponQuirks } from "./module/actions/weapon-quirks.js";
+import { registerSurveillance } from "./module/actions/surveillance.js";
+import { registerCloseCombat } from "./module/actions/close-combat.js";
+import { registerWorkshop } from "./module/actions/workshop.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
@@ -288,6 +296,21 @@ Hooks.once("init", () => {
 	registerLentFeats();
 	registerSkillBank();
 	registerEndurance();
+	// Final attacks and special strikes (M74).
+	registerStrikes();
+	// Hiding things and finding them (M78).
+	registerHiding();
+	// Sure successes and Complex Tasks (M79).
+	registerSureSuccess();
+	// Guarding others, Defense and cover (M80).
+	registerGuarding();
+	// One-off weapon rules: springs, pump action, slow fire, suppressors, thermite (M81).
+	registerWeaponQuirks();
+	registerSurveillance();
+	// Sneak attacks, stances and close-quarters reactions (M83).
+	registerCloseCombat();
+	// Fixing, building and taking things apart: the whack, Weapon Focus, Breakdown and False Start (M84).
+	registerWorkshop();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();

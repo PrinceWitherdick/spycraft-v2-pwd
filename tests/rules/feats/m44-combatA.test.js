@@ -173,8 +173,9 @@ describe("numerical advantage and the side (module/rules/map-reading.js, module/
 		expect(sideCoverSteps([{ steps: 1, feet: 50 }, { steps: 2, within: 15, feet: 20 }])).toBe(1);
 		expect(sideCoverSteps([{ steps: 1, within: 10, feet: 10 }, { steps: 2, within: 15, feet: 15 }])).toBe(2);
 		const horde = rulesOf(["horde-basics"]);
-		expect(effectsOf(horde, "actor", { odds: 2 }).sideCover).toEqual([{ steps: 1 }]);
-		expect(effectsOf(horde, "actor", { odds: 3 }).sideCover).toEqual([{ steps: 1 }, { steps: 2 }]);
+		// Horde Basics' is personal cover, which ignores the attacks hitting it (M80).
+		expect(effectsOf(horde, "actor", { odds: 2 }).sideCover).toEqual([{ steps: 1, ignores: true }]);
+		expect(effectsOf(horde, "actor", { odds: 3 }).sideCover).toEqual([{ steps: 1, ignores: true }, { steps: 2, ignores: true }]);
 		expect(effectsOf(horde, "actor", { odds: 1 }).sideCover).toBeUndefined();
 		const soldier = (level, statuses) => effectsOf(abilityRules("Soldier", level), "actor", { statuses }).sideCover;
 		expect(soldier(10, [])).toEqual([{ steps: 1, within: 10 }]);

@@ -114,6 +114,20 @@ export const SENSE_BASE = Object.freeze({ vision: 10, hearing: 5 });
 export const SENSE_INCREMENTS = 10;
 
 /**
+ * A penalty at half, rounded down (towards nothing): −15 becomes −7. A bonus is left alone. For the feats that halve a
+ * sense's penalties (module/rules/senses.js, M75).
+ * @param {number} value
+ * @returns {number}
+ */
+export function halvedPenalty(value) {
+	const number = Number(value) || 0;
+	return number < 0 ? Math.ceil(number / 2) || 0 : number;
+}
+
+/** The smoke statuses' Defense bonus (module/rules/conditions.js), and the row of Table 5.14's "fog (or smoke)" each is. */
+const SMOKE_ROWS = Object.freeze({ 1: "light", 2: "moderate", 4: "dense" });
+
+/**
  * Table 5.14's ambient noise (p353): the change to the hearing range increment, in feet, and to Hearing-tagged checks.
  */
 export const AMBIENT_NOISE = Object.freeze({
@@ -171,16 +185,20 @@ export const SENSE_WEATHER = Object.freeze({
  * describe one sky, so a storm's row already holds its rain and wind: each column takes the worst the set groups give,
  * rather than adding them up. Noise is a row of its own, and adds. Fog is the table's "fog (or smoke)": smoke the
  * character already stands in (its status's Vision penalty and Defense, module/rules/conditions.js) counts toward the
- * fog's, so the thicker of the two applies once.
+ * fog's, so the thicker of the two applies once. The smoke also shrinks the visual range increment as its fog row
+ * does (M75), by half with Firefighter Training (p208).
  * @param {object} [input]
  * @param {Record<string, string>} [input.weather] Each set group's level, as the scene's weather flags hold them.
  * @param {boolean} [input.snow=false] The rain or snow group is snow.
  * @param {string} [input.noise] An AMBIENT_NOISE key; "" or unknown is light, Table 5.14's baseline.
  * @param {number} [input.smoke=0] The smoke status's Defense bonus where the character stands (1, 2 or 4).
+ * @param {boolean} [input.halveSmoke=false] Smoke's visual range penalty falls to half (Firefighter Training, p208).
  * @returns {SenseConditions}
  */
-export function senseConditions({ weather = {}, snow = false, noise = "", smoke = 0 } = {}) {
+export function senseConditions({ weather = {}, snow = false, noise = "", smoke = 0, halveSmoke = false } = {}) {
 	const rows = [];
+	const smokeRow = SENSE_WEATHER.fog[SMOKE_ROWS[smoke]];
+	if (smokeRow) rows.push({ visual: halveSmoke ? halvedPenalty(smokeRow.visual) : smokeRow.visual, hearing: 0, vision: 0, hear: 0, defense: 0 });
 	for (const [group, level] of Object.entries(weather ?? {})) {
 		const row = SENSE_WEATHER[group]?.[level];
 		if (!row) continue;
@@ -249,18 +267,21 @@ export function senseRange(feet, increment) {
  * @param {{visual: number|null, hearing: number|null}|null} [input.increments] The roller's, for a check aimed at someone.
  * @param {number|null} [input.feet] How far off the one aimed at stands; null when it isn't known.
  * @param {number} [input.light=0] The light's modifier, which is the vision side's.
+ * @param {boolean} [input.halveVisualRange=false] The penalty for the visual range falls to half, rounded down (Wind
+ *   Rider's Notice checks, p195; M75).
  * @returns {{modifier: number, out: boolean, sense: "vision"|"hearing"|null}}
  */
-export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0 }) {
+export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0, halveVisualRange = false }) {
 	const sides = [];
-	const side = (sense, modifier, increment) => {
+	const side = (sense, modifier, increment, halve = false) => {
 		const known = feet !== null && feet !== undefined;
 		const range = !known || increment === null || increment === undefined ? null : senseRange(feet, increment);
 		// Shrunk to nothing, the sense reaches no one who isn't right there.
 		const gone = known && increment === 0 && feet > 0;
-		sides.push({ sense, modifier: modifier + (range?.penalty ?? 0), out: gone || Boolean(range?.out) });
+		const penalty = range?.penalty ?? 0;
+		sides.push({ sense, modifier: modifier + (halve ? halvedPenalty(penalty) : penalty), out: gone || Boolean(range?.out) });
 	};
-	if (tags.includes("VIS")) side("vision", conditions.vision + light, increments?.visual);
+	if (tags.includes("VIS")) side("vision", conditions.vision + light, increments?.visual, halveVisualRange);
 	if (tags.includes("HER")) side("hearing", conditions.hear, increments?.hearing);
 	if (!sides.length) return { modifier: 0, out: false, sense: null };
 	const usable = sides.filter((entry) => !entry.out);

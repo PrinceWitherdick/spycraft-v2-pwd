@@ -2,7 +2,8 @@ import { postNote } from "../../chat/cards.js";
 import { signed, t } from "../../i18n.js";
 import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
-import { CONFLICT_TYPES, PACES, ROLES, SIDES, otherSide, resolveRound, sideOf, smashAfter } from "../../rules/conflicts.js";
+import { CONFLICT_TYPES, PACES, ROLES, SIDES, otherSide, sideOf, smashAfter } from "../../rules/conflicts.js";
+import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -163,12 +164,16 @@ Object.assign(HANDLERS, {
 				return { warning: "spycraft.conflict.pickLost" };
 			}
 			for (const side of SIDES) conflict.strategies[side] = mine[side].strategy;
+			// Long Gone chosen only through Bail Out! crashes the side as the round ends (p193; module/actions/drivers.js).
+			const bailing = SIDES.filter((side) => sideStrategies(conflict, side).find((option) => option.strategy.key === conflict.strategies[side])?.bailOut);
+			for (const side of bailing) conflict.bailingOut = { ...(conflict.bailingOut ?? {}), [side]: conflict.round };
 			// Driving Instincts: a right call costs the opponent the caller's Chase feats on their next Maneuver check (p195).
 			const calls = SIDES.filter((side) => conflict.calls?.[side]).map((side) => {
 				const penalty = calledPenalty(conflict.calls[side], conflict.strategies[otherSide(side)]);
 				if (penalty) conflict.sides[otherSide(side)].called = Math.min(conflict.sides[otherSide(side)].called ?? 0, penalty);
 				return { text: t(penalty ? "spycraft.vehicleFeats.calledRight" : "spycraft.vehicleFeats.calledWrong", { name: sideName(conflict, side), other: sideName(conflict, otherSide(side)), penalty: signed(penalty) }) };
 			});
+			for (const side of bailing) calls.push({ text: t("spycraft.drivers.bailingOut", { name: sideName(conflict, side) }), tone: "bad" });
 			delete picks[conflict.id];
 			await setSetting(SETTINGS.conflictPicks, picks);
 
@@ -255,9 +260,10 @@ Object.assign(HANDLERS, {
 				const side = sideOf(conflict, role);
 				return [role, { ...rolls[side], rollOff: conflict.rollOff[side], tieBonus: flightTieBonus(conflict, side, rolls[side]) }];
 			}));
-			const round = resolveRound(byRole);
+			// Long Con's set result, a loser who wins anyway and Behind Closed Doors' Advantage (p34, p70, p79).
+			const round = sureRound(byRole);
 			if (round.needsRollOff) return { warning: "spycraft.conflict.needsRollOff" };
-			conflict.results = rolls;
+			conflict.results = round.declared ? { ...rolls, [sideOf(conflict, round.declared)]: round.rolls[round.declared] } : rolls;
 			if (conflict.type === "chase") {
 				const threats = SIDES.filter((side) => rolls[side].threat && (conflict.flat?.[side] || String(rolls[side].check ?? "").startsWith("maneuver")));
 				const before = conflict.setup.smash;
@@ -276,6 +282,11 @@ Object.assign(HANDLERS, {
 			}
 			const winner = sideOf(conflict, round.winner);
 			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift, ruined: SIDES.filter((side) => rolls[side].ruined) };
+			const sure = [
+				round.declared ? t("spycraft.sureSuccess.conflictDeclared", { name: sideName(conflict, sideOf(conflict, round.declared)), result: round.rolls[round.declared].result }) : "",
+				round.rescued ? t("spycraft.sureSuccess.conflictRescued", { name: sideName(conflict, winner) }) : "",
+				round.moreAdvantages ? t("spycraft.sureSuccess.conflictMoreAdvantages", { name: sideName(conflict, winner), count: round.moreAdvantages }) : ""
+			].filter(Boolean);
 			conflict.lead += round.shift;
 			conflict.step = "advantages";
 			// A called Strategy's penalty lasts until the side's next Maneuver check, this one (Driving Instincts, p195).
@@ -286,6 +297,7 @@ Object.assign(HANDLERS, {
 			const escaped = conflict.type === "chase" && round.winner === "prey" && greatEscape(round.margin, conflictEffects(conflict, winner).preyEscape);
 			if (escaped) markEnded(conflict, winner);
 			await save(conflict);
+			if (sure.length) await postNote(null, sure.join(" "), { mode: "public" });
 			if (escaped) await postEnding(conflict, { winner, reason: "spycraft.conflict.greatEscape" });
 		}
 	}

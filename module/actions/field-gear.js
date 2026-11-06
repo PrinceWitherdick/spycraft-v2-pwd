@@ -14,6 +14,7 @@ import {
 	spottable
 } from "../rules/field-gear.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { armorSpotDc } from "../rules/hiding.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { pickPoint } from "./area.js";
@@ -299,13 +300,17 @@ async function workAssembly(weapon) {
 
 /**
  * The worn armor a Notice or Search check could find on a character: hidden under clothes or disguised as clothing
- * (p227), with its DC.
+ * (p227), with its DC, 4 higher for the armor types the wearer's Armor Basics or Armor Supremacy names (p174, M78).
  * @param {Actor|null} actor
  * @returns {{name: string, dc: number, disguised: boolean}[]}
  */
 export function hiddenArmor(actor) {
+	const harder = actor?.system?.featEffects?.armorSpotDc ?? [];
 	return (actor?.items ?? []).filter((item) => item.type === "armor" && item.system.worn && spottable(item.system.concealment))
-		.map((item) => ({ name: item.name, dc: item.system.concealment.dc, disguised: item.system.concealment.state === "disguised" }));
+		.map((item) => ({
+			name: item.name, dc: armorSpotDc(item.system.concealment.dc, item.system.armorType, harder),
+			disguised: item.system.concealment.state === "disguised"
+		}));
 }
 
 /**

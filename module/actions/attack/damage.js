@@ -18,6 +18,7 @@ import { num, underwaterOf } from "../check.js";
 import { actorSize } from "../grapple.js";
 import { warheadHit } from "../../rules/vehicle-qualities.js";
 import { maximizeDice, perDieDamage } from "../../rules/feat-rules.js";
+import { sneakCounts } from "../../rules/close-combat.js";
 import { SQUARE } from "./situation.js";
 import { basicsFor } from "./weapons.js";
 
@@ -50,29 +51,17 @@ export function damageFor(actor, {
 	// A feat may deal its own damage in place of the weapon's standard damage, such as Style Over Caliber's (p185).
 	if (weapon && effects.baseDamage) spec = { ...spec, formula: effects.baseDamage };
 	let formula = effects.shot ? shotDamage(spec.formula, increments) : spec.formula;
-	let types = spec.types;
 	// Unarmed attacks, and knuckles that add their damage to them (p331, p303).
 	if (!weapon || has("NKL")) {
 		// Martial Arts and Master's Art deal more with bare hands (p188–189), and a trick may deal its own instead (Atemi, p190).
 		const trained = effects.unarmedDamage && proficientUnarmed ? { formula: effects.unarmedDamage, type: "lethal" } : unarmedDamage(proficientUnarmed);
 		const unarmed = !weapon && effects.baseDamage ? { ...trained, formula: effects.baseDamage } : trained;
 		formula = weapon && spec.formula ? `${unarmed.formula} + ${spec.formula.replace(/^\+\s*/, "")}` : unarmed.formula;
-		types = weapon && spec.types.some((type) => type !== "lethal") ? spec.types : [unarmed.type];
-		if (!weapon) spec = { ...spec, types };
 	}
 	// A trick that changes each die, such as Double Jab's 2 less (p186), whether the dice are the weapon's or the fist's.
 	if (effects.damagePerDie) formula = perDieDamage(formula, effects.damagePerDie);
-	// Non-lethal rounds deal subdual, low-explosive ones explosive, rock salt by distance (p323).
 	const salt = effects.rockSalt ? rockSalt(feet > 0 ? feet : null) : null;
-	if (effects.types) types = [...effects.types];
-	// A feat's own damage types (Atemi's and Brush's subdual, p190–191).
-	if (effects.damageTypes?.length) types = [...effects.damageTypes];
-	if (salt) types = salt.types;
-	// Switching lethal and subdual (p347); Pummel is always subdual (p360).
-	if (form.convert && types.length === 1 && DAMAGE_KINDS[types[0]]?.convert) types = [types[0] === "subdual" ? "lethal" : "subdual"];
-	if (action === "pummel") types = ["subdual"];
-	// An animal told to subdue turns all its damage to subdual (p453).
-	if (command === "subdue") types = ["subdual"];
+	const types = damageTypes(actor, { weapon, action, form, profile, qualities, feet, command });
 	// Laser damage, and so its armor-piercing, loses a die per range increment past the first (p340).
 	if (types.includes("laser")) formula = laserDamage(formula, increments);
 
@@ -92,12 +81,17 @@ export function damageFor(actor, {
 	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323).
 	const multiplier = (action === "pummel" ? 2 : 1) * (effects.damageScale ?? 1);
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
-	// converted between lethal and subdual. A ranged or thrown attack adds them only within CQB Range, which
-	// gladiators and gunmen move (p341, p409).
+	// converted between lethal and subdual, unless Bludgeon turns lethal to subdual (p195). A ranged or thrown attack adds
+	// them only within CQB Range, which gladiators and gunmen move (p341, p409), or as many range increments as Ranged
+	// Sneak Attack reaches (p82).
 	const farShot = (thrown > 0 || (kind !== "melee" && kind !== "unarmed")) && rangeBand(feet, { reach: sizeReach(actorSize(actor), SQUARE), cqb: cqbRangeOf(actor) }) === "long";
+	const sneakJoins = sneakCounts({
+		action, convert: Boolean(form.convert), toSubdual: convertedToSubdual(form, types),
+		convertSneak: Boolean(effects.convertSneak), far: farShot, increments, reach: effects.sneakIncrements ?? 0
+	});
 	// Feats' sneak attack dice (Wolf Pack Mastery's against the flanked, p178) join the player's own.
 	// No Quarter's dice given up for threat range don't roll (p197).
-	const sneak = action === "standardAttack" && !farShot && !form.convert
+	const sneak = sneakJoins
 		? Math.max(0, Math.max(0, Math.trunc(num(form.sneak))) + (effects.sneakDice ?? 0) - sneakGiven) : 0;
 	// Whack adds to each die of subdual sneak attack damage (p198).
 	const sneakPerDie = (effects.sneakPerDie ?? 0) + (types.includes("subdual") ? effects.subdualSneakPerDie ?? 0 : 0);
@@ -180,6 +174,42 @@ export function damageFor(actor, {
 		trick
 	};
 }
+
+/**
+ * The damage types an attack deals, as damageFor deals them: the weapon's, or the fist's for an unarmed attack or
+ * knuckles that add to it (p303, p331), changed by special ammunition (non-lethal, low-explosive, rock salt by
+ * distance, p323), a feat's own types (Atemi's and Brush's subdual, p190–191), the switch between lethal and subdual
+ * (p347), a Pummel (p360) and an animal told to subdue (p453). The attack dialog reads the same, so what it counts
+ * for sneak attack dice matches what the damage rolls.
+ * @param {Actor} actor
+ * @param {object} input As for damageFor.
+ * @returns {string[]}
+ */
+export function damageTypes(actor, { weapon, action, form, profile, qualities, feet, command = null }) {
+	const effects = profile.effects ?? {};
+	const system = weapon?.system;
+	let types = weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : [];
+	if (!weapon || qualities.some((quality) => quality.code === "NKL")) {
+		const proficientUnarmed = actor.type !== "agent" || actor.system.proficiencies.has("unarmed");
+		const unarmed = effects.unarmedDamage && proficientUnarmed ? "lethal" : unarmedDamage(proficientUnarmed).type;
+		types = weapon && types.some((type) => type !== "lethal") ? types : [unarmed];
+	}
+	if (effects.types) types = [...effects.types];
+	if (effects.damageTypes?.length) types = [...effects.damageTypes];
+	const salt = effects.rockSalt ? rockSalt(feet > 0 ? feet : null) : null;
+	if (salt) types = salt.types;
+	if (form.convert && types.length === 1 && DAMAGE_KINDS[types[0]]?.convert) types = [types[0] === "subdual" ? "lethal" : "subdual"];
+	if (action === "pummel" || command === "subdue") types = ["subdual"];
+	return types;
+}
+
+/**
+ * Whether the dialog's switch turned the damage to subdual: what lets Bludgeon's sneak attack dice still join (p195).
+ * @param {object} form
+ * @param {string[]} types As damageTypes gives them.
+ * @returns {boolean}
+ */
+export const convertedToSubdual = (form, types) => Boolean(form.convert) && types.length === 1 && types[0] === "subdual";
 
 /**
  * The stress an unnerving NPC's unarmed or melee hit adds (p453).

@@ -108,7 +108,10 @@ export function featStateFields() {
 			per: new fields.StringField({ required: true, blank: false, initial: "round" }),
 			until: new fields.StringField({ required: true, blank: true, initial: "" }),
 			// An amount the player chose, such as Combat Expertise's trade (@markValue.<key> in formulas).
-			value: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 })
+			value: new fields.NumberField({ required: true, nullable: false, integer: true, initial: 0 }),
+			// The round a mark for 1 full round was set in: it ends as the character's count comes round in a later one
+			// (Darting Weapon's −2, p180; M74, module/rules/strikes.js fullRoundMarksKept).
+			round: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null })
 		}))
 	};
 }

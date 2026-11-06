@@ -1018,21 +1018,37 @@ export const dispositionSide = (disposition) => Math.sign(disposition ?? 0);
 export const opposedSides = (a, b) => dispositionSide(a) * dispositionSide(b) < 0;
 
 /**
+ * Whether two dispositions are on the same side: both friendly, or both hostile (or secret). Neutral tokens are on no
+ * side, so never a teammate's.
+ * @param {number|null|undefined} a
+ * @param {number|null|undefined} b
+ * @returns {boolean}
+ */
+export const sameSide = (a, b) => dispositionSide(a) !== 0 && dispositionSide(a) === dispositionSide(b);
+
+/**
  * What seeing, or not seeing, adds to a target's Defense against an attack
  * (p342–344, p353): whatever the attacker's own conditions add (blinded's +8),
  * the same +8 when an attacker who isn't blinded still can't see this target
  * (an invisible one, or anyone while fixated on someone else), and smoke
- * between them, counted once at its thickest (Table 5.14).
+ * between them, counted once at its thickest (Table 5.14). An attacker who sees close by other means is never
+ * blinded against this target (Night Training within 10 ft., p209; M75): neither blinded's +8 nor the unseen
+ * target's counts, though the smoke still does.
  * @param {{active?: string[], targetDefense?: number, smoke?: number}|null} attacker The attacker's condition modifiers.
  * @param {{active?: string[], smoke?: number}|null} target The target's.
+ * @param {object} [options]
+ * @param {boolean} [options.onFocus=false] The target is what fixated the attacker.
+ * @param {boolean} [options.closeSight=false] The attacker is never blinded against this target.
  * @returns {number}
  */
-export function sightDefense(attacker, target, { onFocus = false } = {}) {
+export function sightDefense(attacker, target, { onFocus = false, closeSight = false } = {}) {
 	const has = (mods, id) => (mods?.active ?? []).includes(id);
+	const smoke = Math.max(attacker?.smoke ?? 0, target?.smoke ?? 0);
+	const blindness = has(attacker, "blinded") ? CONDITIONS.blinded.effects.targetDefense : 0;
+	if (closeSight) return (attacker?.targetDefense ?? 0) - blindness + smoke;
 	// A fixated attacker is blinded to everyone but whatever fixated them (p343).
-	const blindTo = !has(attacker, "blinded") && (has(target, "invisible") || (has(attacker, "fixated") && !onFocus));
-	return (attacker?.targetDefense ?? 0) + (blindTo ? CONDITIONS.blinded.effects.targetDefense : 0)
-		+ Math.max(attacker?.smoke ?? 0, target?.smoke ?? 0);
+	const blindTo = !blindness && (has(target, "invisible") || (has(attacker, "fixated") && !onFocus));
+	return (attacker?.targetDefense ?? 0) + (blindTo ? CONDITIONS.blinded.effects.targetDefense : 0) + smoke;
 }
 
 /**

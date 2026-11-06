@@ -307,7 +307,8 @@ async function shiftAfter(state, actor, rule, commit) {
 
 /**
  * A free maneuver from a reaction: Thrust Kick's Bull Rush against the target it hit, Weather the Storm's Tire against
- * whoever attacked (p187). It takes no action.
+ * whoever attacked (p187), Tricky's Tire with Acrobatics (p41) and Open Stance's after drawing the attacker in (p191).
+ * It takes no action.
  * @param {object} state
  * @param {Actor} actor
  * @param {object} rule
@@ -322,6 +323,11 @@ async function freeManeuver(state, actor, rule, commit) {
 		warn("spycraft.stanceMoves.noTarget", { name: actor.name });
 		return false;
 	}
+	// Open Stance draws an attacker within the holder's Reach into their square first (p191; module/actions/close-combat.js).
+	if (rule.pull) {
+		const { pullInto } = await import("./close-combat.js");
+		if (!(await pullInto(actor, other))) return false;
+	}
 	// A Grapple is its own contest (p359), started without its action: Open Stance's after a miss (p191).
 	if (rule.maneuver === "grapple") {
 		const { startGrapple } = await import("./grapple.js");
@@ -331,7 +337,8 @@ async function freeManeuver(state, actor, rule, commit) {
 	}
 	// The reaction is spent only once the maneuver is posted: its trick picker may be closed, or One Warning refused.
 	const { startManeuver } = await import("./maneuvers.js");
-	const posted = await startManeuver(actor, rule.maneuver, { free: true, against: { actor: other, token } });
+	// Its own skill in place of the maneuver's, such as Tricky's Acrobatics (Dex) for a Tire (p41).
+	const posted = await startManeuver(actor, rule.maneuver, { free: true, against: { actor: other, token }, swap: rule.swap ?? null });
 	if (posted) await commit();
 	return Boolean(posted);
 }

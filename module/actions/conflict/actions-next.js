@@ -13,6 +13,7 @@ import { freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { needsGroup } from "./actions-check.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
+import { crashBailedOut } from "../drivers.js";
 
 // ---------- The actions: the next round, groups, commands, Favors and set-aside dice ----------
 
@@ -27,6 +28,8 @@ Object.assign(HANDLERS, {
 			// A Showdown or Confront is fought out before the conflict goes on (p380, p387).
 			if (conflict.fight && ["pending", "running"].includes(conflict.fight.status)) return { warning: "spycraft.conflictScenes.fightFirst" };
 			const checked = Boolean(conflict.outcome);
+			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193).
+			await crashBailedOut(conflict);
 			conflict.elapsed += conflict.duration ?? 0;
 			for (const side of SIDES) {
 				const entry = conflict.sides[side];

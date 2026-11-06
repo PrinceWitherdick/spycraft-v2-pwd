@@ -95,11 +95,12 @@ describe("weapons as data (p305–317)", () => {
 		expect(ruleEffects(rules, "attack", withWeapon(id, { ammo: "heat" })).offered).toEqual([]);
 	});
 
-	it("error ranges: a Minimi with M16 magazines +1, a SPAS-12 in pump action −1 (p312–313)", () => {
+	it("error ranges: a Minimi with M16 magazines +1 (p313)", () => {
 		const minimi = rulesOf(["fn-minimi-5-56x45mm-nato-cal4"]);
 		expect(roll(minimi, "attack", withWeapon("fn-minimi-5-56x45mm-nato-cal4"), { ticked: all(minimi), field: "error" }).total).toBe(1);
+		// A SPAS-12's pump action is the weapon's own switch now, no box on the attack (tests/rules/gear/m81-weapon-quirks.test.js).
 		const spas = rulesOf(["franchi-spas-12-12-gauge-shot-cal3"]);
-		expect(roll(spas, "attack", withWeapon("franchi-spas-12-12-gauge-shot-cal3"), { ticked: all(spas), field: "error" }).total).toBe(-1);
+		expect(roll(spas, "attack", withWeapon("franchi-spas-12-12-gauge-shot-cal3"), { ticked: all(spas), field: "error" }).total).toBe(0);
 	});
 
 	it("an MP5K fired from its briefcase takes a −2 gear penalty (p312)", () => {
@@ -124,8 +125,8 @@ describe("weapons as data (p305–317)", () => {
 			expect(roll(rules, "attack", withWeapon(id), { ticked: all(rules) }).total, id).toBe(0);
 			expect(ruleNotes(rules, "attack", withWeapon(id)), id).toEqual([]);
 		}
-		// Thermite keeps its burn.
-		expect(rulesOf(["thermite-1-lb-x4-cal2"]).length).toBeGreaterThan(0);
+		// Thermite keeps its burn, as its lasting fire (tests/rules/gear/m81-weapon-quirks.test.js).
+		expect(WEAPONS.get("thermite-1-lb-x4-cal2.json").system.rules.map((rule) => rule.key)).toContain("lastingFire");
 	});
 
 	it("reminders show on the weapon's own attack cards (p306, p307, p317)", () => {

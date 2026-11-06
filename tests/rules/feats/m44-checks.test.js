@@ -182,7 +182,8 @@ describe("the checks class abilities (p33–86)", () => {
 	});
 
 	it("Short Con and All the Right Questions: error range for time, one box each stage", () => {
-		const impress = { skill: "impress", check: "influence" };
+		// Outside a Complex Task and a conflict, as a check's dialog says, so Long Con isn't asked (M79).
+		const impress = { skill: "impress", check: "influence", complexTask: "", conflict: null };
 		const rules = abilityRules("Con Artist", 9);
 		expect(ruleEffects(rules, "check", impress).offered.map((entry) => entry.text))
 			.toEqual(["+1 error range for 1/2 the time", "+2 error range for 1/4 the time", "+3 error range for 1/10 the time"]);
@@ -213,7 +214,8 @@ describe("the checks class abilities (p33–86)", () => {
 
 	it("Behind Closed Doors: one box for +3 error and threat range on a Cha check", () => {
 		const rules = abilityRules("Politico", 4);
-		const context = { skill: "impress", attribute: "cha" };
+		// Outside a conflict, which has a box of its own (M79).
+		const context = { skill: "impress", attribute: "cha", conflict: null };
 		const offered = [...rollModifiers(rules, "skill", context, { field: "threat" }).offered, ...rollModifiers(rules, "skill", context, { field: "error" }).offered];
 		expect(new Set(offered.map((entry) => entry.ref)).size).toBe(1);
 		const ticked = new Set([offered[0].ref]);

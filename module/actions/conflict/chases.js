@@ -63,14 +63,15 @@ export async function grantSmashDefense(conflict, sideKey) {
 
 /**
  * A side that failed a chase's Crisis check crashes (p367): its vehicle at the chase's speed (Table 6.1), or each
- * participant on foot for 1d4 lethal collision damage.
+ * participant on foot for 1d4 lethal collision damage. Bail Out!'s Long Gone crashes a side the same way (p193).
  * @param {object} conflict
  * @param {string} sideKey
+ * @param {object} [options]
+ * @param {string} [options.reason] Why, for the crash card: a failed Crisis check by default.
  */
-export async function crashSide(conflict, sideKey) {
+export async function crashSide(conflict, sideKey, { reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) }) } = {}) {
 	const side = conflict.sides[sideKey];
 	const vehicle = actorOf(side.vehicle);
-	const reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) });
 	if (vehicle) {
 		const speed = chaseSpeed(conflict.setup.room, SIDES.map((key) => conflict.sides[key].stats?.top)) ?? vehicle.system.currentMph;
 		await crashVehicle(vehicle, { mph: speed, reason });

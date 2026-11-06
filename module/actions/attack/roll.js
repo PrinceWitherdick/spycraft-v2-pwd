@@ -53,10 +53,13 @@ import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
+import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
 import { actorSize, isGrappling, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
+import { guardStandOff } from "../guarding.js";
+import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { animalMay, anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
@@ -75,16 +78,18 @@ import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readi
 import { heldOneHanded } from "../../rules/readiness.js";
 import { readiedSingly, weaponAttackTime } from "../../rules/weapon-handling.js";
 import { afterThrown } from "../weapon-handling.js";
+import { afterQuirkAttack, manualCost, quirkBlock } from "../weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
 import { disarmInRange } from "../../rules/disarm.js";
 import { COMPASS, SETTING } from "../../rules/explosives.js";
 import { inReach, targetSituation, weaponSituation } from "./situation.js";
+import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
 import { attackOptions, attackerStanding, barredUnderwater, sightedRange } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
-import { damageFor, standardDamage } from "./damage.js";
+import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -109,12 +114,15 @@ function coupDeGraceAllowed(target) {
 }
 
 /**
- * Whether a trick lets a Coup de Grace be made on a target who's only sprawled (Curb Stomp, p187).
+ * Whether a trick lets a Coup de Grace be made on a target who's only sprawled (Curb Stomp, p187), unless the target's
+ * Armor Mastery bars any Coup de Grace short of helpless (p174; module/rules/guarding.js coupAllowed, M80).
  * @param {object|null} trick A feat's trick rule.
  * @param {Actor} target
  * @returns {boolean}
  */
-const coupOnSprawled = (trick, target) => Boolean(trick?.coupSprawled) && hasCondition(target, "sprawled");
+const coupOnSprawled = (trick, target) => coupAllowed({
+	helpless: false, trick: Boolean(trick?.coupSprawled) && hasCondition(target, "sprawled"), guarded: Boolean(target?.system?.featEffects?.coupNeedsHelpless)
+});
 
 /**
  * Whether a feat's trick may be made against the target: one with `against` needs a target with one of those
@@ -354,9 +362,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		.map((entry, index) => ({ ...entry, square: index + 1 }));
 	if (target && hiddenFrom(target.actor, actor)) warn("spycraft.attack.targetHidden", { name: target.token.name });
 	// Feats' and class abilities' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
+	// How far past the attacker's Reach a melee target stands, edge to edge on the map (Dueling Basics, p180; M74).
+	const gapAt = (feet) => (melee && target && feet > 0 ? reachGap(feet === situation.distance && situation.edge != null ? situation.edge : feet, reach) : undefined);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
-		target: target ? { ...targetContext(target.actor), flanked: flanks } : undefined
+		target: target ? { ...targetContext(target.actor), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
 	const offeredRules = new Map([
 		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
@@ -379,7 +389,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		untrained: !(indirect ? outOfSight : sighted)?.trained && firstUntrainedUse(actor, weapon?.id ?? UNARMED),
 		slowAttack: has("SLA"),
 		massive: has("MAS") ? massiveFluid(actor.system.attributes.str.mod) : 0,
-		manual: qualityValue(system?.qualityList ?? [], "MAC")
+		// Manual action costs nothing on the first attack since a reload (p304; M81).
+		manual: manualCost(weapon)
 	});
 	// What the choices so far would cost the count, shown as the player picks; only in a fight does it cost anything.
 	// Feats that waive a cost are read for the action chosen; boxes ticked in the dialog are counted once it closes.
@@ -536,7 +547,26 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	const featTrick = featTricks.find((rule) => rule.key === form.trick && trickActionsOf(rule).includes(action)) ?? null;
 	const trick = (action === "standardAttack" && tricks.includes(form.trick)) || featTrick ? form.trick : "none";
+	// A trick made on a teammate rather than an opponent (Vitalize, p189; M74). The GC may go on.
+	if (featTrick?.allies && target) {
+		const { isTeammate } = await import("../strikes.js");
+		if (!isTeammate(actor, target.token)) {
+			warn("spycraft.strikes.teammateOnly", { trick: featTrick.text, name: target.token.name });
+			if (!game.user.isGM) return null;
+		}
+	}
+	// Hurricane Kick: its kicks may go to other opponents the user targets within reach (p188; M74).
+	let kickTargets = null;
+	if (featTrick?.split && target) {
+		const others = targets.slice(1).filter((entry) => inReach(distanceBetween(from, entry.token) ?? 0, targetSituation(actor, entry, from), { reach, melee }));
+		const { splitKicks } = await import("../strikes.js");
+		kickTargets = await splitKicks(featTrick, target, others);
+		if (kickTargets === false) return null;
+	}
 	const mode = action === "autofire" || action === "strafe" ? "F" : trick === "burst" ? "B" : "S";
+	// A Striker's spring wound since its reload, and an M2hB's Single-Shot fire every other round (p312–313; M81).
+	const quirk = untargeted ? null : quirkBlock(actor, weapon, { mode, action });
+	if (quirk) return warn(quirk.key, quirk.data);
 	const feet = num(form.distance);
 	// A Disarm needs an opponent holding a weapon (p358), known before any weapon is drawn for it.
 	if (action === "disarm" && !opposed) {
@@ -547,7 +577,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (!untargeted && !(await readyForAttack(actor, weapon))) return null;
 	// Cover Fire and Suppressive Fire make no attack check of their own (p358, p363).
 	if (action === "coverFire" || action === "suppressiveFire") {
-		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from });
+		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load });
 	}
 	// A grapple is an opposed Athletics contest (p359).
 	if (action === "grapple") {
@@ -618,15 +648,22 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		weapon: { ...weaponContext, ranged, improvised: Boolean(form.improvised) },
-		target: target ? { ...attackContext.target, flanked, adjacent } : undefined
+		target: target ? { ...attackContext.target, flanked, adjacent, reachGap: ranged ? undefined : gapAt(feet > 0 ? feet : distance) } : undefined
 	};
 	const rules = actorRules(actor);
 	const attackRules = rollRules(actor, "attack", finalContext, { ticked, scope: "attack", base: profile.effects, rules });
 	const damageRules = rollRules(actor, "damage", finalContext, { ticked, rules });
 	// Sneak attack dice given up for threat range (No Quarter, p197): only those the attack would deal (p341).
 	let sneakGiven = 0;
-	const sneakDealt = action === "standardAttack" && !form.convert && !(ranged && band === "long")
-		? Math.max(0, Math.trunc(num(form.sneak))) + (attackRules.effects.sneakDice ?? 0) : 0;
+	// As the damage reads them (module/actions/attack/damage.js): Bludgeon's converted lethal damage and Ranged Sneak
+	// Attack's range increments keep them (p82, p195).
+	const sneakJoins = sneakCounts({
+		action, convert: Boolean(form.convert),
+		toSubdual: convertedToSubdual(form, damageTypes(actor, { weapon, action, form, profile: { ...profile, effects: attackRules.effects }, qualities: qualityList, feet, command })),
+		convertSneak: Boolean(attackRules.effects.convertSneak), far: ranged && band === "long", increments: finalContext.increments,
+		reach: attackRules.effects.sneakIncrements ?? 0
+	});
+	const sneakDealt = sneakJoins ? Math.max(0, Math.trunc(num(form.sneak))) + (attackRules.effects.sneakDice ?? 0) : 0;
 	// The tradeoffs taken: the penalty on the attack, the damage for it, and a miss that leaves the attacker flat-footed.
 	for (const tradeoff of tradeoffs) {
 		if (matchWhen(tradeoff.rule.when, finalContext) === false) continue;
@@ -646,6 +683,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (has("IMP") && !attackRules.effects.ignoreImprecise) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	// A Cheap Shot that misses leaves the attacker flat-footed (p357).
 	if (trick === "cheapShot" && !attackRules.effects.cheapShotSafe) attackRules.effects.missFlatFooted = true;
+	// A melee attack past Reach: Dueling Basics' 5 ft. beyond it, once a round, leaves the attacker flat-footed on a miss
+	// (p180); further out, or without it, the target is out of reach (p329). The GC may go on.
+	const pastReach = purpose === "attack" ? finalContext.target?.reachGap ?? 0 : 0;
+	if (pastReach > 0 && attackRules.effects.reachStretch >= pastReach) attackRules.effects.missFlatFooted = true;
+	else if (pastReach > 0) warn("spycraft.strikes.outOfReach", { name: target.token.name, feet: pastReach });
 	effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
@@ -853,6 +895,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (action !== "strafe" && purpose === "attack" && (await offerStandOff(actor, target, { weapon: weapon?.name ?? t("spycraft.attack.unarmed"), distance: feet > 0 ? feet : distance }))) {
 		return null;
 	}
+	// So may a Transporter whose cargo it is, with no action die (You Better Think Again, p85; M80).
+	if (action !== "strafe" && purpose === "attack" && target && (await guardStandOff(actor, target.actor, { weapon: weapon?.name ?? t("spycraft.attack.unarmed") }))) {
+		return null;
+	}
 	// Cover Fire's final attack costs 1 action die (p358).
 	if (finalFrom && FINAL_ATTACK[finalFrom].dice && (await spendRollerDice(actor, FINAL_ATTACK[finalFrom].dice)) === false) return null;
 	// A feat's or ability's own price in action dice (Fatal Attack's 1, p69).
@@ -925,7 +971,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			fired: fired && assembled.shots ? firedRecord(actor, weapon, assembled.shots) : null,
 			ammoName: profile.item?.name ?? "",
 			// Adjacent: within 5 ft., which an opponent's Dueling Mastery reads on a miss (p180).
-			target: action === "strafe" ? null : target ? { uuid: target.actor.uuid, name: target.token.name, cover, adjacent: Boolean(adjacent) && feet <= 5 } : null,
+			// Its cover may be Horde Basics' personal cover, which ignores the attacks that hit it (p176; M80).
+			target: action === "strafe" ? null : target ? {
+				uuid: target.actor.uuid, name: target.token.name, cover, adjacent: Boolean(adjacent) && feet <= 5,
+				...(coverHitIgnored(num(form.cover), situation.ignoredCover) ? { coverIgnored: true } : {})
+			} : null,
 			targets: action === "strafe" ? strafeTargets : null,
 			// The spot on the map it was aimed at, with no one targeted (module/actions/area.js).
 			...(aimSpot ? { aim: aimSpot } : {}),
@@ -963,7 +1013,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// A subdual hit that leaves a flat-footed target so (Whack, p198; module/actions/combat-actions.js syncAttack).
 			...(effects.keepFlatFooted && damage.types.includes("subdual") ? { keepFlatFooted: true } : {}),
 			// No damage to roll: a net's or caltrops' hit does what its rules say (p307).
-			...(!damage.formula && (effects.hitStatus?.length || effects.squareOnly) ? { noDamage: true } : {}),
+			// A trick whose hit heals rather than hurts deals none either (Vitalize, p189; M74).
+			...((!damage.formula && (effects.hitStatus?.length || effects.squareOnly)) || featTrick?.noDamage ? { noDamage: true } : {}),
 			// The range increment, for a deviating miss once the weapon may be gone (a thrown grenade, p306).
 			rangeIncrement: increment ?? null,
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
@@ -985,6 +1036,26 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			} : {})
 		}
 	};
+	/**
+	 * One of a split trick's attacks at another opponent (Hurricane Kick, p188): their Defense with no cover, their
+	 * critical range and price, and nothing the first target alone brings (Gun-Fu's vengeance, Dueling Mastery's count).
+	 * The attack bonus stays the first attack's.
+	 * @param {{token: Token, actor: Actor}} entry
+	 * @returns {object} What the card takes in place of the first target's.
+	 */
+	const kickAt = (entry) => {
+		const own = criticalAgainst(entry.actor, damage.types);
+		const { missedInitiative: _missed, vengeance: _vengeance, ...rest } = card.attack;
+		return {
+			dc: defenseOf(entry.actor),
+			threat: own.threat,
+			threatCost: Math.max(0, own.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost),
+			attack: {
+				...rest, fired: null, target: { uuid: entry.actor.uuid, name: entry.token.name, cover: 0, adjacent: true },
+				damage: { ...card.attack.damage, injuryCost: own.injuryCost ?? 0 }, ...missedInitiativeOf(entry.actor, true)
+			}
+		};
+	};
 	let message;
 	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
 	else {
@@ -992,7 +1063,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
-			await postCheckCard(actor, { ...card, ruleUses: undefined, attack: { ...card.attack, fired: null }, natural: again.total }, again);
+			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).
+			const aimedAt = kickTargets?.[extra - 1];
+			const elsewhere = aimedAt && aimedAt.actor !== target?.actor ? kickAt(aimedAt) : { attack: { ...card.attack, fired: null } };
+			await postCheckCard(actor, { ...card, ruleUses: undefined, ...elsewhere, natural: again.total }, again);
 		}
 	}
 	// Any error with an improvised weapon destroys it (p349).
@@ -1029,6 +1103,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const { stanceAfterAttack } = await import("../stance-moves.js");
 		await stanceAfterAttack(actor, kind);
 	}
+	// The magazine fired from, for manual action, an M2hB's Single-Shot round, and a Hecate II's suppressor (p304, p310,
+	// p313; M81).
+	if (purpose === "attack" && message && weapon) await afterQuirkAttack(actor, weapon, { mode, action, load: profile.load });
 	// A grenade, molotov cocktail or thrown bomb is used up, and the next isn't in hand (p306).
 	if (purpose === "attack" && message && readiedSingly(system)) await afterThrown(actor, weapon);
 	// An attacker is no longer hidden from their target once the attack is made (p344).

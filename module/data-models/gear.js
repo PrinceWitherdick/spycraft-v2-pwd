@@ -27,6 +27,7 @@ import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
 import { READINESS } from "../rules/readiness.js";
 import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, weaponHandling } from "../rules/field-gear.js";
+import { weaponQuirks } from "../rules/weapon-quirks.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
 import { parseBattery } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
@@ -558,6 +559,12 @@ export class WeaponModel extends GearItemModel {
 			// assembling it or taking it apart (module/actions/field-gear.js).
 			apart: new fields.BooleanField({ required: true, initial: false }),
 			assemblySpent: countField(),
+			// On an agent or NPC (module/actions/weapon-quirks.js, M81): a weapon switched to its other way of working (a
+			// SPAS-12's pump action, p312); and a spring that needs winding since the last reload, with the full actions
+			// spent winding it so far (a Striker, p312).
+			switched: new fields.BooleanField({ required: true, initial: false }),
+			unwound: new fields.BooleanField({ required: true, initial: false }),
+			windSpent: countField(),
 			// A melee weapon scaled for a Small or Large character (p302): Size, threat range and damage change.
 			scale: new fields.StringField({ required: true, blank: true, initial: "", choices: WEAPON_SCALES })
 		};
@@ -606,7 +613,7 @@ export class WeaponModel extends GearItemModel {
 		// The columns as printed, then as the weapon's own rules and the upgrades installed in it leave them
 		// (Table 4.60, p317–321). The printed qualities stay in `qualities`; `qualityList` is what the rules read.
 		const printed = parseQualities(this.qualities);
-		const effects = upgradeEffects(this.installedUpgrades, { caliber: this.caliber, own: this.rules });
+		const effects = upgradeEffects(this.installedUpgrades, { caliber: this.caliber, own: this.rules, context: { switched: this.switched } });
 		const upgraded = upgradedWeapon({
 			category: this.category, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
 			increment: parseRange(this.range).increment, sizeCategory: size
@@ -623,6 +630,8 @@ export class WeaponModel extends GearItemModel {
 		this.speedloader = upgraded.speedloader;
 		// Readying it, seeing in the dark, bracing and assembling it, as its upgrades and own rules leave them (M49).
 		this.handling = weaponHandling(effects);
+		// Its one-off rules: a spring to wind, a pump action, slow Single-Shot fire, a suppressor, a lasting fire (M81).
+		this.quirks = weaponQuirks(effects);
 		applyUpgradeWeight(this, effects);
 		// Rugged and fragile change the weapon's Damage saves (p304).
 		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);

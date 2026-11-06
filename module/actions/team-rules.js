@@ -3,16 +3,19 @@ import { t } from "../i18n.js";
 import { dispositionSide } from "../rules/combat.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.js";
+import { ignoringCoverSteps } from "../rules/guarding.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { giveRollerDice } from "./action-dice.js";
 import { mapContext, rulesReadMap } from "./map-reading.js";
+import { perceivesToken } from "./senses.js";
 
 /**
  * Feats and class abilities that reach a character's whole side (module/rules/team.js): a side that can't be
  * flanked or outnumbered, one that counts double, cover for those near a holder, opponents a holder counts as flanked,
  * an ambush's edge that lasts longer, easier Joint Actions, Initiative Counts raised as each round starts, and bonus
- * action dice as a fight starts. A teammate "who can see or hear you" is taken to be anyone on the holder's side on
- * the scene, or in the fight, still in it; the GC settles the rest.
+ * action dice as a fight starts. A teammate "who can see or hear you" is one on the holder's side who can (Stratagem,
+ * Ten Against Ten Thousand, p83–84; module/actions/senses.js perceivesToken, M75); with the map's sight reading off,
+ * anyone on the holder's side on the scene, or in the fight, still in it.
  *
  * Every holder's effect is read one way (effectNow): their own feats' and abilities' rules for that effect, worked
  * out with what's known now. Only what certainly applies counts, since nobody is asked.
@@ -126,7 +129,8 @@ export function sideEffect(subject, key, { merge = "any", members, ...options } 
 }
 
 /**
- * Whether a target can't be flanked: someone on its side holds Ten Against Ten Thousand (p84).
+ * Whether a target can't be flanked: they hold Ten Against Ten Thousand, or someone on their side they can see or hear
+ * does (p84).
  * @param {Token|null|undefined} token
  * @param {Token[]} [side] sideOf(token), when already read.
  * @param {typeof holdersOf} [holders] How the holders are read: cachedHolders() for many targets.
@@ -134,7 +138,8 @@ export function sideEffect(subject, key, { merge = "any", members, ...options } 
  */
 export function sideNeverFlanked(token, side, holders = holdersOf) {
 	if (!token) return false;
-	return Boolean(mergeSide(holders(side ?? sideOf(token), "sideNeverFlanked").map((entry) => entry.value), "any"));
+	const reached = holders(side ?? sideOf(token), "sideNeverFlanked").filter((entry) => perceivesToken(token, entry.member));
+	return Boolean(mergeSide(reached.map((entry) => entry.value), "any"));
 }
 
 /**
@@ -145,12 +150,25 @@ export function sideNeverFlanked(token, side, holders = holdersOf) {
  * @returns {number}
  */
 export function sideCoverOf(token, side, holders = holdersOf) {
-	if (!token) return 0;
+	return sideCoverParts(token, side, holders).steps;
+}
+
+/**
+ * The cover a target's side gives it (sideCoverOf), and how much of it is personal cover that ignores the attacks
+ * hitting it (Horde Basics, p176; M80).
+ * @param {Token|null|undefined} token
+ * @param {Token[]} [side] sideOf(token), when already read.
+ * @param {typeof holdersOf} [holders] How the holders are read: cachedHolders() for many targets.
+ * @returns {{steps: number, ignored: number, other: number}} All in quarters; `other` is the best of the side's cover
+ *   that doesn't ignore attacks (Portable Cover).
+ */
+export function sideCoverParts(token, side, holders = holdersOf) {
+	if (!token) return { steps: 0, ignored: 0, other: 0 };
 	const entries = holders(side ?? sideOf(token), "sideCover").flatMap(({ member, value }) => {
 		const feet = member === token ? 0 : canvas.grid.measurePath([member.center, token.center]).distance;
 		return (value ?? []).map((entry) => ({ ...entry, feet }));
 	});
-	return sideCoverSteps(entries);
+	return { steps: sideCoverSteps(entries), ignored: ignoringCoverSteps(entries), other: sideCoverSteps(entries.filter((entry) => !entry.ignores)) };
 }
 
 /**
@@ -166,24 +184,33 @@ export const flanksInCqb = (actor) => Boolean(effectNow(actor, "flankInCqb")?.va
  * @returns {Map<string, {value: number, from: string}>}
  */
 export function roundInitiativeBonuses(combat) {
+	const tokenOf = (id) => combat.combatants.get(id)?.token;
+	// Only teammates who can see or hear the holder gain it (p83).
 	return sideBonuses(combat.combatants.map((combatant) => ({
 		id: combatant.id,
 		side: dispositionSide(combatant.token?.disposition),
 		value: Number(effectNow(combatant.actor, "roundInitiative")?.value) || 0,
 		able: Boolean(combatant.actor) && !combatant.isDefeated && inFight(combatant.actor.statuses)
-	})));
+	})), (holder, member) => !tokenOf(member) || !tokenOf(holder) || perceivesToken(tokenOf(member), tokenOf(holder)));
 }
 
 /**
- * Post who gained what at a round's start, by the holder whose ability it was.
+ * Post who gained what at a round's start, by the holder whose ability it was, and whose rise an opponent's Horde
+ * Supremacy halved (module/actions/senses.js countInSight; M75).
  * @param {Combat} combat
  * @param {Map<string, {value: number, from: string}>} bonuses
+ * @param {Map<string, {count: number, sources: string[]}>} [sights] countInSight's results, by combatant id.
  */
-export async function noteRoundInitiative(combat, bonuses) {
+export async function noteRoundInitiative(combat, bonuses, sights = new Map()) {
 	const byHolder = Map.groupBy([...bonuses], ([, bonus]) => bonus.from);
 	for (const [from, entries] of byHolder) {
 		const who = entries.map(([id]) => combat.combatants.get(id)?.name).filter(Boolean).join(", ");
 		await postNote(null, t("spycraft.featRules.roundInitiative", { names: who, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }));
+	}
+	for (const [id, sight] of sights) {
+		const name = combat.combatants.get(id)?.name;
+		if (!name || !sight.sources?.length) continue;
+		await postNote(null, t("spycraft.senses.riseHalvedTo", { name, names: sight.sources.join(", "), count: sight.count }));
 	}
 }
 

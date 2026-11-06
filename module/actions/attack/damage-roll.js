@@ -1,7 +1,7 @@
 import { recordCheckChange } from "../../chat/check-card.js";
 import { postDamageCard } from "../../chat/damage-card.js";
 import { t, warn } from "../../i18n.js";
-import { cardOutcome, coverHitOf } from "../../rules/check-card.js";
+import { cardOutcome, coverHitIgnoredOf, coverHitOf } from "../../rules/check-card.js";
 import { criticalEffectDice, hitsFor, marginDamage, strafeHits, totalCover } from "../../rules/combat.js";
 import { doublesDice } from "../../rules/classes.js";
 import { animateHits } from "../animations.js";
@@ -85,6 +85,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		target: target?.uuid ?? null,
 		targetName: target?.name ?? "",
 		weapon: attack.ammoName ? `${attack.weapon.name} (${attack.ammoName})` : attack.weapon.name,
+		// The weapon's proficiency, for DR against weapons of some proficiencies (Foibles, p51; M80).
+		proficiency: attack.featWeapon?.proficiency ?? "",
 		formula,
 		hits,
 		types: damage.types,
@@ -167,6 +169,8 @@ export async function rollDamage(message, state) {
 	// An attack that hits the cover deals its damage to the cover first (p347).
 	const coverHit = coverHitOf(state, outcome);
 	if (outcome.success !== true && !coverHit) return;
+	// Horde Basics' personal cover ignores the attacks that hit it (p176; M80).
+	if (outcome.success !== true && coverHitIgnoredOf(state, outcome)) return;
 	const attack = state.attack;
 	const cover = attack.target?.cover ?? 0;
 	// Damage cards that land on the cover know whether it's total cover, which only damage past it gets through.

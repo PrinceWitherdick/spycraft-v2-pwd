@@ -97,7 +97,9 @@ function hitTarget(actor) {
 		// Death Ride: at the controls of something moving, only −Con wounds take the character down (p194).
 		rideOn: system.featEffects?.rideOn ? (system.attributes?.con?.value ?? 0) : null,
 		// Guts' Table of Ouch roll (p176).
-		ouchDie: system.featEffects?.ouchDie || 20
+		ouchDie: system.featEffects?.ouchDie || 20,
+		// Firefighter Training: fire's stress at half (p208).
+		halfStressFrom: system.featEffects?.halfStressFrom ?? []
 	};
 }
 
@@ -255,6 +257,12 @@ export async function applyDamage(actor, hit) {
 	const target = hitTarget(actor);
 	// Fall Guy and Spider Mastery take points off each die of collision or falling damage (p83, p198).
 	const cut = cutHit(landed, ownDamageCuts(actor.system.featEffects));
+	// A special character's hit may stop at 0 with an Explorer's Lifeline, asked of their player as it's planned (p35).
+	if (kind !== "standard" && !hit.silent) {
+		const { lifelineAsker } = await import("./close-combat.js");
+		const asker = lifelineAsker(actor);
+		if (asker) target.lifeline = asker;
+	}
 	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
 	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });

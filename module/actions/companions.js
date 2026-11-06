@@ -5,6 +5,7 @@ import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { DOWN_STATUSES } from "../rules/hit-triggers.js";
 import { MEDICAL_HOURS } from "../rules/resource-picks.js";
+import { calledInDispositions } from "../rules/standing.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SETTINGS } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -264,9 +265,12 @@ function abilityClass(actor, rule) {
  * @returns {Promise<Actor|null>}
  */
 async function callIn(actor, rule, cls) {
-	const { npc, tier = null, lasts = "nextScene", leavesHurt = false } = rule.callIn;
+	const { npc, tier = null, lasts = "nextScene", leavesHurt = false, dispositions = null } = rule.callIn;
 	const count = Math.max(1, Math.trunc(Number(rule.max)) || 1);
-	const made = await sendFor({ kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt });
+	// The helpers' feelings toward the caller and their teammates (Security Detail's Supportive and Friendly, p79).
+	const team = dispositions ? playerAgents().map((agent) => agent.id) : [];
+	const system = dispositions ? { dispositions: calledInDispositions(actor.id, team, dispositions) } : null;
+	const made = await sendFor({ kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt, ...(system ? { system } : {}) });
 	await postNote(actor, t(made ? `spycraft.companions.calledIn.${lasts}` : "spycraft.companions.calledIn.failed", {
 		name: actor.name, count, npc: made?.name ?? npc, source: rule.name
 	}));

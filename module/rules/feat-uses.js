@@ -17,6 +17,24 @@
 export const useKey = (rule) => (rule.uses?.pool ? `pool:${rule.uses.pool}` : rule.ref);
 
 /**
+ * The limits a rule's uses are counted against: its period's, and a round's beside it when `uses.round` caps how many
+ * of them a round may take (Contempt's once a round of its uses per combat, p176; M74). A `roundPool` shares the
+ * round's count between rules, as Surge of Speed's uses and Tempo's extra ones do (p83, p177).
+ * Outside a fight there's no round to count, so only the period's limit holds.
+ * @param {{ref: string, uses: {per: string, max: number, pool?: string, round?: number, roundPool?: string}}} rule
+ * @param {Record<string, string>} epochs
+ * @returns {{key: string, per: string, max: number}[]}
+ */
+function useLimits(rule, epochs) {
+	const limits = [{ key: useKey(rule), per: rule.uses.per, max: rule.uses.max ?? 0 }];
+	const round = Number(rule.uses.round);
+	if (round > 0 && rule.uses.per !== "round" && epochs?.round) {
+		limits.push({ key: rule.uses.roundPool ? `pool:${rule.uses.roundPool}` : useKey(rule), per: "round", max: round });
+	}
+	return limits;
+}
+
+/**
  * @typedef {object} UseRecord
  * @property {string} ref   The rule's ref (module/rules/feat-rules.js).
  * @property {string} per
@@ -25,22 +43,27 @@ export const useKey = (rule) => (rule.uses?.pool ? `pool:${rule.uses.pool}` : ru
  */
 
 /**
- * How many uses a rule has left in this period.
- * @param {{ref: string, uses: {per: string, max: number}}} rule
+ * How many uses a rule has left in this period: the fewest any of its limits leaves, or with `period` its period's
+ * alone, as a sheet shows them (Contempt's "2/3" while this round's is spent).
+ * @param {{ref: string, uses: {per: string, max: number, round?: number}}} rule
  * @param {UseRecord[]} records
  * @param {Record<string, string>} epochs The current epoch of each period.
+ * @param {object} [options]
+ * @param {boolean} [options.period=false]
  * @returns {number}
  */
-export function usesLeft(rule, records, epochs) {
+export function usesLeft(rule, records, epochs, { period = false } = {}) {
 	if (!rule?.uses) return Infinity;
-	const epoch = String(epochs?.[rule.uses.per] ?? "");
-	const record = (records ?? []).find((entry) => entry.ref === useKey(rule) && entry.per === rule.uses.per && entry.epoch === epoch);
-	return Math.max(0, (rule.uses.max ?? 0) - (record?.used ?? 0));
+	return Math.min(...useLimits(rule, epochs).slice(0, period ? 1 : undefined).map(({ key, per, max }) => {
+		const epoch = String(epochs?.[per] ?? "");
+		const record = (records ?? []).find((entry) => entry.ref === key && entry.per === per && entry.epoch === epoch);
+		return Math.max(0, max - (record?.used ?? 0));
+	}));
 }
 
 /**
  * The records after spending (or, with a negative count, giving back) uses
- * of a rule. Records from past epochs are dropped as they're replaced.
+ * of a rule, against each of its limits. Records from past epochs are dropped as they're replaced.
  * @param {UseRecord[]} records
  * @param {{ref: string, uses: {per: string}}} rule
  * @param {Record<string, string>} epochs
@@ -48,14 +71,25 @@ export function usesLeft(rule, records, epochs) {
  * @returns {UseRecord[]}
  */
 export function spendUses(records, rule, epochs, count = 1) {
-	const per = rule.uses.per;
-	const epoch = String(epochs?.[per] ?? "");
-	const key = useKey(rule);
-	const others = (records ?? []).filter((entry) => entry.ref !== key || entry.per !== per);
-	const current = (records ?? []).find((entry) => entry.ref === key && entry.per === per && entry.epoch === epoch);
-	const used = Math.max(0, (current?.used ?? 0) + count);
-	return used ? [...others, { ref: key, per, epoch, used }] : others;
+	let result = records ?? [];
+	for (const { key, per } of useLimits(rule, epochs)) {
+		const epoch = String(epochs?.[per] ?? "");
+		const others = result.filter((entry) => entry.ref !== key || entry.per !== per);
+		const current = result.find((entry) => entry.ref === key && entry.per === per && entry.epoch === epoch);
+		const used = Math.max(0, (current?.used ?? 0) + count);
+		result = used ? [...others, { ref: key, per, epoch, used }] : others;
+	}
+	return result;
 }
+
+/**
+ * The records one use of a rule is counted in: one for each of its limits, so giving the use back (a deleted card, a
+ * closed dialog) gives back the round's as well as the period's.
+ * @param {{ref: string, uses: {per: string}}} rule
+ * @param {Record<string, string>} epochs
+ * @returns {{ref: string, per: string, epoch: string}[]}
+ */
+export const spentRecords = (rule, epochs) => useLimits(rule, epochs).map(({ key, per }) => ({ ref: key, per, epoch: String(epochs?.[per] ?? "") }));
 
 /**
  * Whether a mark (a rage, a stance's trade…) is in force: set in the period that's still current.

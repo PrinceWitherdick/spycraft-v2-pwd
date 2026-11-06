@@ -45,6 +45,12 @@
 		</label>
 		{{/each}}
 		{{/each}}
+		{{!-- The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80). --}}
+		{{#each ownPicks}}
+		<label class="spycraft-ability__pick">{{localize "spycraft.guarding.ownPick"}}
+			<select name="ownPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
+		</label>
+		{{/each}}
 	</details>
 	{{else}}
 	<p class="spycraft-hint">{{localize "spycraft.class.noAbilities"}}</p>

@@ -9,6 +9,7 @@ import { hitSaves } from "../rules/feat-rules.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
+import { cargoReflexRaise } from "./guarding.js";
 
 /**
  * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
@@ -78,6 +79,8 @@ export async function rollSave(actor, key, {
 	const stacked = stackModifiers([
 		...saveParts(actor, key),
 		...featRules.modifiers,
+		// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
+		{ label: "cargo", value: key === "reflex" ? cargoReflexRaise(actor, saveParts(actor, key).reduce((sum, part) => sum + (part.value ?? 0), 0)) : 0 },
 		// Underwater, Reflex saves take the Athletics-based penalty (p351).
 		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
 		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
@@ -120,7 +123,9 @@ export async function rollSave(actor, key, {
  * @returns {Promise<{result: number, success: boolean, margin: number}>}
  */
 export async function flatSave(actor, key, dc, bonus = 0) {
-	const roll = await new Roll(`1d20 + ${(actor.system.saves?.[key]?.total ?? 0) + bonus}`).evaluate();
+	// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
+	const cargo = key === "reflex" ? cargoReflexRaise(actor) : 0;
+	const roll = await new Roll(`1d20 + ${(actor.system.saves?.[key]?.total ?? 0) + bonus + cargo}`).evaluate();
 	return { result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
 }
 

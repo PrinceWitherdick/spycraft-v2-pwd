@@ -26,6 +26,7 @@ import { sceneTiers } from "./check-fields.js";
 import { actorRef, postResult, registerResult } from "./check-results.js";
 import { addStatus, hideFrom, removeStatuses, statusFocus } from "./conditions.js";
 import { actorToken, sceneCharacters } from "./scene.js";
+import { camouflageReady, noteCamouflaged } from "./close-combat.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
 /**
@@ -145,8 +146,11 @@ function detectionSituation(key) {
 		const people = crowd ? Math.max(0, Math.trunc(Number(result.form.crowdPeople) || 0)) : 0;
 		const synergy = ruleEffects.crowdSynergy ? crowdRow(people)?.rating ?? 0 : 0;
 		if (synergy) lines.push(t("spycraft.detection.crowdSynergy", { synergy: signed(synergy) }));
-		const invisible = covert.character && Boolean(ruleEffects.hiddenInvisible
+		// Master of Camouflage's, unless a move, an attack or a drawn weapon broke it in the last minute (p75).
+		const camouflaged = covert.character && Boolean(ruleEffects.camouflageInvisible) && camouflageReady(actor);
+		const otherwise = covert.character && Boolean(ruleEffects.hiddenInvisible
 			|| (key === "blend.stealth" && ruleEffects.crowdInvisible && people >= ruleEffects.crowdInvisible));
+		const invisible = otherwise || camouflaged;
 		return {
 			// Hide's table modifiers go to its result cap (p163); Stealth's and the rest to the result.
 			modifier: covert.toCap ? 0 : tableModifier,
@@ -158,7 +162,9 @@ function detectionSituation(key) {
 				apply: {
 					kind: "detection", by: "gm", noDc: true, covert: key, auto: detectionAuto(reading), observers,
 					streak: covert.barrable ? successStreak(sceneTiers(actor, BARRABLE_CHECKS)) : 0,
-					...(invisible ? { invisible: true } : {})
+					...(invisible ? { invisible: true } : {}),
+					// Only Master of Camouflage's, which a move, an attack or a drawn weapon takes away (p75).
+					...(camouflaged && !otherwise ? { camouflage: true } : {})
 				}
 			}
 		};
@@ -242,6 +248,7 @@ async function applyDetection(message, state, tier) {
 		// p74, p197). Given before hidden changes, while the token is drawn as it was.
 		const invisible = Boolean(apply.invisible) && escaped.length > 0 && !spotted.length && !exposed;
 		if (invisible) await addStatus(roller, "invisible");
+		if (invisible && apply.camouflage) await noteCamouflaged(roller);
 		const was = roller.statuses?.has("hidden") ? statusFocus(roller, "hidden", "from") : [];
 		// Hidden from everyone before: from each of the others on the scene now, so those who noticed can come off.
 		const before = Array.isArray(was) ? was : possibleObservers(roller).map((token) => token.actor.uuid);

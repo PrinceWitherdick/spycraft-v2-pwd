@@ -18,6 +18,7 @@ import {
 import { liquidationTarget, standingKey } from "../rules/mission.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
+import { freeRequestReaches } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
@@ -268,6 +269,15 @@ export async function requestCheck(actor) {
 		warn("spycraft.request.buyCategory");
 		return null;
 	}
+	// A code or software counts its Power Rating lower for the DC: a lower Caliber's (Master Key, p38; Cryptographer, p210).
+	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, features.codeCut) : caliber;
+	const caliberDc = requestDc(dcCaliber);
+	// A free Request that succeeds by itself reaches only so high a DC: Behind the Scenes' 20, 30 or 40 (p32).
+	const sure = Boolean(free) && Number.isFinite(free.max);
+	if (sure && !freeRequestReaches(caliberDc, free.max)) {
+		warn("spycraft.sureSuccess.freeRequestTooHigh", { name: free.name, dc: caliberDc, most: free.max });
+		return null;
+	}
 	// Teammates pay first, as one may refuse; then the agent's own. Dice spent on a Request pay any shaken surcharge
 	// too (p344).
 	const teamPaid = pledges.length
@@ -294,10 +304,8 @@ export async function requestCheck(actor) {
 		rolls.push(extra);
 		total += extra.total;
 	}
-	// A code or software counts its Power Rating lower for the DC: a lower Caliber's (Master Key, p38; Cryptographer, p210).
-	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, features.codeCut) : caliber;
-	const dc = cash ? null : requestDc(dcCaliber);
-	const success = cash || Boolean(bought) || total >= dc;
+	const dc = cash ? null : caliberDc;
+	const success = cash || Boolean(bought) || sure || total >= dc;
 	let delivery = null;
 	if (success) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
@@ -312,6 +320,7 @@ export async function requestCheck(actor) {
 			: t("spycraft.request.granted", { time: delivery.text });
 	const lines = [granted];
 	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
+	if (sure) lines.push(t("spycraft.sureSuccess.freeRequestSure", { name: free.name, most: free.max }));
 	const named = (key) => appliedNames(after.applied, key);
 	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));

@@ -20,6 +20,7 @@ import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
 import { takeAction } from "./combat-actions.js";
 import { workingFeatNames } from "./feat-rules.js";
+import { reloadQuirks } from "./weapon-quirks.js";
 
 /**
  * An agent's ammunition in play (module/rules/ammo.js): the shots in each
@@ -163,8 +164,9 @@ export async function reloadWeapon(actor, weapon) {
 	const result = reload({ feed: state.feed, capacity: state.capacity, loaded: state.loaded, from: chosen.source, current, speedloader: Boolean(weapon.system.speedloader) });
 	if (!result) return warn("spycraft.ammo.full", { weapon: weapon.name });
 
+	// A spring-driven weapon must be wound again before it fires (the Striker, p312; M81).
 	const updates = new Map([[weapon.id, {
-		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID()
+		_id: weapon.id, "system.shots": result.loaded, "system.loadedAmmo": chosen.id, "system.magazine": foundry.utils.randomID(), ...reloadQuirks(weapon)
 	}]]);
 	const merge = (update) => {
 		if (update) updates.set(update._id, { ...(updates.get(update._id) ?? {}), ...update });

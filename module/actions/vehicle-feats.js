@@ -9,6 +9,7 @@ import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askFields } from "./check.js";
 import { refuse } from "./check-results.js";
+import { familiarBonusOf, familiarTo, mayImprove, registerDrivers } from "./drivers.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { actorsInPlay, rederiveActors } from "./scene.js";
 import { driverOf, registerAboardIndex, vehicleAboard } from "./vehicle-qualities.js";
@@ -38,24 +39,28 @@ export function documentOf(uuid) {
 // ---------- What a character operates ----------
 
 /**
- * What a character operates, as the `driving` condition reads it: the vehicle or mount they drive, or null.
+ * What a character operates, as the `driving` condition reads it: the vehicle or mount they drive, or null. It says
+ * whether they picked it as familiar (Vehicle Familiarity, p53).
  * @param {Actor|null|undefined} actor
- * @returns {{type: string, movement: string, moving: boolean}|null}
+ * @returns {{type: string, movement: string, moving: boolean, familiar: boolean}|null}
  */
 export function drivingOf(actor) {
 	const aboard = vehicleAboard(actor);
-	return aboard?.driver ? drivingFacts(aboard.vehicle.system) : null;
+	return aboard?.driver ? drivingFacts(aboard.vehicle.system, { familiar: familiarTo(actor, aboard.vehicle) }) : null;
 }
 
 /**
  * What a chase side's roller operates: the side's vehicle, nothing on foot, or undefined when the GC set a vehicle's
- * mode without naming one.
+ * mode without naming one. The side's roller may have picked its vehicle as familiar (p53).
  * @param {object|undefined} side
  * @returns {object|null|undefined}
  */
 export function sideDriving(side) {
 	const vehicle = documentOf(side?.vehicle);
-	if (vehicle?.type === "vehicle") return drivingFacts(vehicle.system);
+	if (vehicle?.type === "vehicle") {
+		const roller = documentOf(side?.roller);
+		return drivingFacts(vehicle.system, roller ? { familiar: familiarTo(roller, vehicle) } : {});
+	}
 	return (side?.stats?.mode ?? "foot") === "foot" ? null : undefined;
 }
 
@@ -77,14 +82,15 @@ export function conflictRuleContext(link) {
 }
 
 /**
- * What the feats of those aboard do to a vehicle (Demolition Derby, Duct Tape and Bubblegum, Get Radical!, p194).
+ * What the feats of those aboard do to a vehicle (Demolition Derby, Duct Tape and Bubblegum, Get Radical!, p194), with
+ * the Damage save bonus of those who picked it as familiar (Vehicle Familiarity, p53).
  * @param {Actor|null|undefined} vehicle
  * @returns {{save: number, cuts: import("../rules/hits.js").DamageCuts}}
  */
 export function vehicleCrewEffects(vehicle) {
 	if (vehicle?.type !== "vehicle") return crewEffects(null);
 	const aboard = (vehicle.system.occupants ?? []).map(documentOf).filter(Boolean);
-	return crewEffects(driverOf(vehicle)?.system?.featEffects, aboard.map((actor) => actor.system?.featEffects));
+	return crewEffects(driverOf(vehicle)?.system?.featEffects, aboard.map((actor) => actor.system?.featEffects), { familiar: familiarBonusOf(vehicle) });
 }
 
 /** Work out again, on this client, the characters whose rules read what they operate. */
@@ -167,13 +173,15 @@ async function familiarizeWith(actor, vehicle) {
 // ---------- Soup Her Up (p54) ----------
 
 /**
- * The improvements a character has made to their other vehicles.
+ * The improvements a character has made to their other familiar vehicles: the class level caps those "to all familiar
+ * vehicles" (p54), so a vehicle no longer familiar, from an earlier mission, doesn't hold any of them.
  * @param {Actor} actor
  * @param {Actor} vehicle
  * @returns {number}
  */
-function improvementsElsewhere(actor, vehicle) {
-	return actorsInPlay({ type: "vehicle", allScenes: true }).filter((other) => other !== vehicle && other.getFlag(SYSTEM_ID, SOUPED_FLAG)?.by === actor.uuid)
+export function improvementsElsewhere(actor, vehicle) {
+	return actorsInPlay({ type: "vehicle", allScenes: true })
+		.filter((other) => other !== vehicle && other.getFlag(SYSTEM_ID, SOUPED_FLAG)?.by === actor.uuid && familiarTo(actor, other))
 		.reduce((sum, other) => sum + soupTotal(soupCounts(other.getFlag(SYSTEM_ID, SOUPED_FLAG))), 0);
 }
 
@@ -188,6 +196,8 @@ async function prepareSoup(actor, rule) {
 	const vehicle = aboard?.driver ? aboard.vehicle : null;
 	if (!vehicle) return refuse("spycraft.vehicleFeats.driveFirst");
 	if (vehicle.system.vehicleType === "mount") return refuse("spycraft.vehicleFeats.soup.mount");
+	// Only a vehicle the Wheelman picked as familiar (p54).
+	if (!mayImprove(actor, vehicle)) return refuse("spycraft.vehicleFeats.soup.notFamiliar", { name: vehicle.name });
 	if (!vehicle.isOwner) return refuse("spycraft.vehicleFeats.soup.owner", { name: vehicle.name });
 	const classLevel = Math.max(0, Number(rule.value) || 0);
 	const elsewhere = improvementsElsewhere(actor, vehicle);
@@ -224,6 +234,7 @@ async function soupUp(actor, { vehicle, counts }) {
 export function registerVehicleFeats() {
 	// First, so the drivers below are worked out again from a fresh index.
 	registerAboardIndex();
+	registerDrivers();
 	registerActionPart({ field: "conflictMove", posts: true, prepare: prepareMove, run: async (_actor, rule, state) => {
 		const { conflictAction } = await import("./conflict.js");
 		// A pace names how the round changes (Breaking Points, Hold Out, p210–211).

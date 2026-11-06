@@ -16,14 +16,17 @@ export const SOUPED_FLAG = "soupedUp";
 
 /**
  * What a character operates, as the `driving` condition reads it (module/rules/feat-conditions.js): the vehicle's
- * category, how it moves and whether it's moving. A mount is a vehicle of the "mount" category. Null on foot.
+ * category, how it moves and whether it's moving, and when known whether the character picked it as familiar (Vehicle
+ * Familiarity, p53; module/rules/drivers.js). A mount is a vehicle of the "mount" category. Null on foot.
  * @param {{vehicleType?: string, moving?: boolean}|null|undefined} vehicle The driven vehicle's system data.
- * @returns {{type: string, movement: string, moving: boolean}|null}
+ * @param {object} [options]
+ * @param {boolean} [options.familiar] Left out when it isn't known.
+ * @returns {{type: string, movement: string, moving: boolean, familiar?: boolean}|null}
  */
-export function drivingFacts(vehicle) {
+export function drivingFacts(vehicle, { familiar } = {}) {
 	if (!vehicle) return null;
 	const type = vehicle.vehicleType ?? "";
-	return { type, movement: movementOf(type), moving: Boolean(vehicle.moving) };
+	return { type, movement: movementOf(type), moving: Boolean(vehicle.moving), ...(familiar === undefined ? {} : { familiar: Boolean(familiar) }) };
 }
 
 // ---------- Maneuvering Room (p194–195, p366) ----------
@@ -44,15 +47,18 @@ export const easedRoom = (room) => EASED_ROOM[room] ?? room;
 /**
  * What the feats of those aboard do to a vehicle: the driver's Damage save bonus (Demolition Derby's +2) plus the best
  * one anyone aboard gives (Duct Tape and Bubblegum: a vehicle benefits from 1 only), and the driver's cuts to the damage
- * it takes: points off each die of collision damage (Demolition Derby), and falling damage halved (Get Radical!).
+ * it takes: points off each die of collision damage (Demolition Derby), and falling damage halved (Get Radical!). A
+ * vehicle someone picked as familiar adds their Vehicle Familiarity bonus, wherever they are (p53).
  * @param {object|null|undefined} driver The driver's featEffects.
  * @param {(object|null|undefined)[]} [aboard] Everyone else's.
+ * @param {object} [options]
+ * @param {number} [options.familiar=0] The vehicle's Vehicle Familiarity bonus (module/rules/drivers.js familiarBonus).
  * @returns {{save: number, cuts: import("./hits.js").DamageCuts}}
  */
-export function crewEffects(driver, aboard = []) {
+export function crewEffects(driver, aboard = [], { familiar = 0 } = {}) {
 	const best = Math.max(0, ...[driver, ...aboard].filter(Boolean).map((effects) => Number(effects.aboardSave) || 0));
 	return {
-		save: (Number(driver?.drivenSave) || 0) + best,
+		save: (Number(driver?.drivenSave) || 0) + best + Math.max(0, Number(familiar) || 0),
 		cuts: {
 			collision: { perDie: Math.max(0, Number(driver?.drivenCollisionCut) || 0) },
 			falling: { half: Boolean(driver?.drivenFallingHalf) }

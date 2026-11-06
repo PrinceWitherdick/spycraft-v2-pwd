@@ -1,0 +1,189 @@
+import { postNote } from "../chat/cards.js";
+import { t, warn } from "../i18n.js";
+import { qualityValue } from "../rules/gear-codes.js";
+import {
+	SPRING, SWITCH_TIME, isSuppressor, manualActionCost, singleShot, singleShotBarred, subsonicRound, suppressorBurns, windActions, windProgress
+} from "../rules/weapon-quirks.js";
+import { button, registerGearPlay } from "../sheets/gear-play.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { postResult } from "./check-results.js";
+import { combatantOf } from "./initiative.js";
+import { readyToUse } from "./readiness.js";
+import { destroyedUpdate } from "./repair.js";
+
+/**
+ * M81: one-off weapon rules, the Foundry side (module/rules/weapon-quirks.js).
+ * - A Striker's spring (p312): a reload leaves it unwound (module/actions/ammo.js), the attack is refused until it's
+ *   wound, and the gear sheet's button winds it a full action at a time in a fight.
+ * - A SPAS-12's or SPAS-15's pump action (p312): the gear sheet's button switches it, a half action with it held ready.
+ *   Switched, its own rules give it manual action (−2) and 1 less error range (module/data-models/gear.js).
+ * - An M2hB's slow Single-Shot fire (p313): the round it last fired that way is kept on the weapon, and a Single-Shot
+ *   attack the next round is refused. Burst and Full Auto aren't limited.
+ * - A Hecate II's suppressor (p310): a round that isn't subsonic fired through a fitted suppressor destroys it.
+ * - Manual action (p304): the first attack since a reload costs no Initiative. The magazine of each attack is kept on
+ *   the weapon; a reload gives it a new one.
+ * Thermite's and white phosphorus' lasting fire is module/actions/hazards.js's.
+ */
+
+/** Weapon flags: the magazine its last attack was fired from, and the fight and round it last fired Single-Shot. */
+export const FIRED_FLAG = "firedMagazine";
+export const SINGLE_FLAG = "singleShot";
+
+/**
+ * The fight and round a character is in, or null outside a started fight.
+ * @param {Actor} actor
+ * @returns {{combat: string, round: number}|null}
+ */
+function roundOf(actor) {
+	const combat = combatantOf(actor)?.combat;
+	return combat?.started ? { combat: combat.id, round: combat.round } : null;
+}
+
+/**
+ * Count an action against a character's round, in a started fight only.
+ * @param {Actor} actor
+ * @param {"half"|"full"} time
+ * @returns {Promise<boolean>} Whether it was counted.
+ */
+async function spend(actor, time) {
+	if (!combatantOf(actor)?.combat?.started) return false;
+	const { takeAction } = await import("./combat-actions.js");
+	await takeAction(actor, time);
+	return true;
+}
+
+/**
+ * Why a weapon can't fire this attack now, if it can't: a spring not wound since the reload (p312), or Single-Shot fire
+ * the round after it last fired that way (p313).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {{mode: string, action: string}} attack
+ * @returns {{key: string, data: object}|null} A warning's key and data.
+ */
+export function quirkBlock(actor, weapon, { mode, action }) {
+	const quirks = weapon?.system?.quirks;
+	if (!quirks) return null;
+	if (quirks.spring && weapon.system.unwound) return { key: "spycraft.quirks.unwound", data: { weapon: weapon.name } };
+	if (singleShotBarred({ slowSingle: quirks.slowSingle, mode, action, now: roundOf(actor), last: weapon.getFlag(SYSTEM_ID, SINGLE_FLAG) })) {
+		return { key: "spycraft.quirks.slowSingle", data: { weapon: weapon.name } };
+	}
+	return null;
+}
+
+/**
+ * What manual action costs this attack's count (p304): nothing on the first attack since a reload.
+ * @param {Item|null} weapon
+ * @returns {number} The MAC value to charge, 0 for none.
+ */
+export function manualCost(weapon) {
+	const manual = qualityValue(weapon?.system?.qualityList ?? [], "MAC");
+	if (!manual) return 0;
+	return manualActionCost(manual, { magazine: weapon.system.magazine ?? "", firedFrom: weapon.getFlag(SYSTEM_ID, FIRED_FLAG) });
+}
+
+/**
+ * What a reload does to a weapon's quirks (p312): a spring weapon's spring needs winding again.
+ * @param {Item} weapon
+ * @returns {object} More for the reload's own update of the weapon.
+ */
+export const reloadQuirks = (weapon) => (weapon?.system?.quirks?.spring ? { "system.unwound": true, "system.windSpent": 0 } : {});
+
+/**
+ * After an attack is made with a weapon: the magazine it was fired from, for manual action (p304); the round of a slow
+ * weapon's Single-Shot fire (p313); and a suppressor a round that isn't subsonic destroys (p310).
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @param {object} attack
+ * @param {string} attack.mode
+ * @param {string} attack.action
+ * @param {string} [attack.load] The round loaded's load (module/actions/ammo.js ammoProfile).
+ */
+export async function afterQuirkAttack(actor, weapon, { mode, action, load = "" }) {
+	if (!weapon?.isOwner || weapon.type !== "weapon") return;
+	const quirks = weapon.system.quirks ?? {};
+	const flags = {};
+	if (qualityValue(weapon.system.qualityList ?? [], "MAC") && weapon.getFlag(SYSTEM_ID, FIRED_FLAG) !== (weapon.system.magazine ?? "")) {
+		flags[FIRED_FLAG] = weapon.system.magazine ?? "";
+	}
+	const now = roundOf(actor);
+	if (quirks.slowSingle && now && singleShot(mode, action)) flags[SINGLE_FLAG] = now;
+	if (Object.keys(flags).length) await weapon.update({ [`flags.${SYSTEM_ID}`]: flags });
+	if (!quirks.subsonicSuppressor) return;
+	const fitted = (actor.items ?? []).filter((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
+		&& item.system.condition === "intact" && isSuppressor(item.name));
+	const subsonic = subsonicRound({ load, weaponName: weapon.name });
+	if (!suppressorBurns({ subsonicSuppressor: true, suppressed: fitted.length > 0, subsonic })) return;
+	await actor.updateEmbeddedDocuments("Item", fitted.map((item) => ({ _id: item.id, ...destroyedUpdate(item) })));
+	await postNote(actor, t("spycraft.quirks.suppressorDestroyed", { weapon: weapon.name, suppressor: fitted.map((item) => item.name).join(", ") }));
+}
+
+/* -------------------------------------------- */
+/*  The gear sheet                               */
+/* -------------------------------------------- */
+
+/**
+ * Wind a weapon's spring (p312): a full action at a time in a fight, 2 of them below Strength 11; outside a fight all
+ * at once.
+ * @param {Item} weapon
+ */
+async function windSpring(weapon) {
+	const actor = weapon.parent;
+	if (!actor?.isOwner || !weapon.system.quirks?.spring) return;
+	if (!weapon.system.unwound) return warn("spycraft.quirks.alreadyWound", { weapon: weapon.name });
+	const needed = windActions(actor.system.attributes?.str?.value);
+	const fighting = await spend(actor, "full");
+	const progress = windProgress(needed, fighting ? (weapon.system.windSpent ?? 0) + 1 : needed);
+	if (progress.done) {
+		await weapon.update({ "system.unwound": false, "system.windSpent": 0 });
+		return postResult(actor, weapon.name, [t("spycraft.quirks.wound", { name: actor.name, weapon: weapon.name })]);
+	}
+	await weapon.update({ "system.windSpent": progress.spent });
+	return postResult(actor, weapon.name, [t("spycraft.quirks.winding", { name: actor.name, weapon: weapon.name, spent: progress.spent, needed })]);
+}
+
+/**
+ * Switch a weapon to its other way of working, or back (p312): a half action, with the weapon held ready.
+ * @param {Item} weapon
+ */
+async function switchOperation(weapon) {
+	const actor = weapon.parent;
+	const way = weapon.system.quirks?.switchTo;
+	if (!actor?.isOwner || !way) return;
+	if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });
+	await spend(actor, SWITCH_TIME);
+	const switched = !weapon.system.switched;
+	await weapon.update({ "system.switched": switched });
+	return postResult(actor, weapon.name, [t(switched ? `spycraft.quirks.switched.${way}` : `spycraft.quirks.switchedBack.${way}`, { name: actor.name, weapon: weapon.name })]);
+}
+
+/**
+ * The gear sheet's lines and buttons for a weapon's quirks.
+ * @param {Item} item
+ * @param {import("../sheets/gear-play.js").GearPlayHelpers} helpers
+ */
+function quirksPlay(item, { actor, editable }) {
+	const quirks = item.type === "weapon" ? item.system.quirks : null;
+	if (!quirks) return null;
+	const lines = [];
+	const buttons = [];
+	if (quirks.spring) {
+		const needed = windActions(actor?.system?.attributes?.str?.value);
+		lines.push(t(item.system.unwound ? "spycraft.quirks.unwoundLine" : "spycraft.quirks.woundLine", { needed, strength: SPRING.strength }));
+		if (item.system.unwound && item.system.windSpent) lines.push(t("spycraft.quirks.windingLine", { spent: item.system.windSpent, needed }));
+		if (editable && item.system.unwound) buttons.push(button("windSpring", "spycraft.quirks.wind", "fa-solid fa-arrows-spin"));
+	}
+	if (quirks.switchTo) {
+		const way = quirks.switchTo;
+		lines.push(t(item.system.switched ? `spycraft.quirks.switchedLine.${way}` : `spycraft.quirks.unswitchedLine.${way}`));
+		if (editable) buttons.push(button("switchOperation", item.system.switched ? `spycraft.quirks.switchBack.${way}` : `spycraft.quirks.switchTo.${way}`, "fa-solid fa-right-left"));
+	}
+	if (quirks.slowSingle) lines.push(t("spycraft.quirks.slowLine"));
+	if (quirks.subsonicSuppressor) lines.push(t("spycraft.quirks.suppressorLine"));
+	if (quirks.lastingFire) lines.push(t(`spycraft.quirks.lastingLine.${quirks.lastingFire}`));
+	return lines.length || buttons.length ? { lines, buttons } : null;
+}
+
+/** Called during init. */
+export function registerWeaponQuirks() {
+	registerGearPlay("weaponQuirks", { order: 85, context: quirksPlay, actions: { windSpring, switchOperation } });
+}

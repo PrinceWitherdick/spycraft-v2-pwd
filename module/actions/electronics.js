@@ -4,7 +4,7 @@ import {
 	INTERFERENCE, SIGNAL_TYPES, decipherDc, distanceToPath, isEncrypted, networkTask, rangeFeet, signalReception, softwareFits, softwareLoad, virusDamage,
 	virusRemoval
 } from "../rules/electronics.js";
-import { codePowerFor } from "../rules/gear-feats.js";
+import { codeDcPower } from "../rules/hiding.js";
 import { succeeded } from "../rules/check-card.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -229,14 +229,14 @@ export const encryptedRadios = (actor) => (actor?.items ?? []).filter((item) => 
 
 /**
  * The Decipher DC to translate an encrypted radio's signal (p279): 5 × its Power Rating, which Cryptographer counts 2
- * lower (p210), radio encryption being a code.
+ * lower (p210) and Master Key lower by its stage (p38, M78), radio encryption being a code.
  * @param {number|Item} radio The radio, or its Power Rating.
  * @param {Actor} decipherer
  * @returns {number}
  */
 export function encryptionDc(radio, decipherer) {
 	const power = typeof radio === "number" ? radio : radio?.system?.powerValue ?? 0;
-	return decipherDc(codePowerFor(power, decipherer?.system?.featEffects ?? {}));
+	return decipherDc(codeDcPower(power, decipherer?.system?.featEffects ?? {}));
 }
 
 /**

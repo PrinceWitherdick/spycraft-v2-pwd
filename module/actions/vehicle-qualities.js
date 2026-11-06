@@ -13,6 +13,7 @@ import {
 } from "../rules/vehicles.js";
 import { tokenCenter } from "./area.js";
 import { takeAction } from "./combat-actions.js";
+import { hazardQualities } from "./drivers.js";
 import { epochs } from "./feat-rules.js";
 import { vehicleHazardsAt } from "./map-reading.js";
 import { actorToken, actorsInPlay } from "./scene.js";
@@ -161,7 +162,7 @@ let hazardReadings = null;
 
 /**
  * What the terrain and weather where a vehicle stands do to it (Table 4.76, p294–295): the scene its token is on,
- * at the token, or the scene being viewed when it has no token.
+ * at the token, or the scene being viewed when it has no token. A driver's Rough Riding reads it as off-road (p46, p53).
  * @param {Actor} vehicle
  * @returns {import("../rules/vehicles.js").HazardReading}
  */
@@ -190,7 +191,7 @@ function readHazards(vehicle) {
 		// A token with no scene grid to measure by counts as the whole scene.
 	}
 	return vehicleHazards({
-		movement: movementOf(system.vehicleType), qualities: system.qualityList ?? [], size: system.sizeCategory || "M",
+		movement: movementOf(system.vehicleType), qualities: hazardQualities(vehicle, driverOf(vehicle)), size: system.sizeCategory || "M",
 		...vehicleHazardsAt(scene, point)
 	});
 }

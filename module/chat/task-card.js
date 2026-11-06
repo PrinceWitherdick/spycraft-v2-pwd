@@ -1,4 +1,4 @@
-import { activeAgents, playerAgents } from "../actions/action-dice.js";
+import { activeAgents, playerAgents, refundRollerDice, rollRollerDice, spendRollerDice } from "../actions/action-dice.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { checkGroups, formDialog, parseCheck, rollSkillCheck } from "../actions/check.js";
 import { attentionLimits } from "../rules/events.js";
@@ -9,9 +9,12 @@ import { cardOutcome } from "../rules/check-card.js";
 import { CHALLENGES, ERROR_RISES, LIMIT_UNITS, challengeDelta, checkSeconds, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
 import { taskChallengesWith } from "../rules/check-feats.js";
+import { examinedChallenges, persistentLeft, persistentOpen } from "../rules/sure-success.js";
+import { againstRules } from "../actions/feat-rules.js";
 import { taskChallengeShift } from "../actions/check-feats.js";
+import { askOrRun } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { appendControls, flagState, flaggedMessages, postCard, renderCard, toneLine } from "./cards.js";
+import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, toneLine } from "./cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "./check-card.js";
 import { actingActor, onClockTick } from "../actions/scene.js";
 import { durationLabel } from "../actions/conflict.js";
@@ -29,6 +32,9 @@ import { durationLabel } from "../actions/conflict.js";
 
 /** Flag holding the task card's state, and the part of a check card's state that names it. */
 const FLAG = "complexTask";
+
+/** GC query for Persistent's die, rolled by a player for their character's task (p32). */
+const PERSISTENT_QUERY = `${SYSTEM_ID}.persistentTask`;
 
 /** @param {ChatMessage|undefined} message @returns {object|null} */
 export const taskState = (message) => flagState(message, FLAG);
@@ -116,6 +122,9 @@ function resultOf(card) {
 		critical: outcome.critical && outcome.success !== false,
 		criticalFailure: outcome.criticalFailure,
 		errorDice: state.errorDice ?? 0,
+		// Behind Closed Doors' success completes 1 more Challenge (p79), and Persistent's take 10 counts against its die (p32).
+		...(state.challengeBonus ? { extra: state.challengeBonus } : {}),
+		...(state[FLAG].persistent ? { persistent: true } : {}),
 		card: card.id,
 		// When it was rolled and how long it takes, for a task with a time limit (p102).
 		...(Number.isFinite(state[FLAG].at) ? { at: state[FLAG].at } : {}),
@@ -193,6 +202,13 @@ function renderTaskCard(state, progress) {
 	if (progress.pending) line(t("spycraft.complex.pending", { count: progress.pending }));
 	if (state.dcStep) line(t("spycraft.complex.dcStep", { step: state.dcStep }));
 	if (state.anyCheck) line(t("spycraft.complex.anyCheckRule"));
+	// Persistent's Challenges taken as 10 without the time doubling (p32), and Traceless' 2 more Challenges (p198).
+	if (state.persistent) {
+		line(t("spycraft.sureSuccess.persistentLeft", {
+			name: state.persistent.name ?? "", left: persistentLeft(state.persistent, progress.persistentUsed), count: state.persistent.count
+		}));
+	}
+	if (state.subject?.more) line(t("spycraft.sureSuccess.tracelessMore", { name: state.subject.name, more: state.subject.more }));
 	return renderCard("task-card", {
 		title: state.name || t("spycraft.complex.title"),
 		who: state.team ? t("spycraft.complex.team") : fromUuidSync(state.actor)?.name ?? "—",
@@ -214,6 +230,20 @@ function renderTaskCard(state, progress) {
  * @returns {number|null}
  */
 const challengeDc = (state, progress) => (state.dc == null ? null : state.dc + (state.dcStep ?? 0) * (progress?.done ?? 0));
+
+/**
+ * The character whose actions a task examines, and the Challenges their rules add to it (Traceless' 2 on an Analysis
+ * task, p198).
+ * @param {string|null} uuid
+ * @param {{skill: string, check?: string|null, attribute: string}} task
+ * @returns {{uuid: string, name: string, more: number}|null}
+ */
+function subjectOf(uuid, { skill, check = null, attribute }) {
+	const subject = uuid ? fromUuidSync(uuid) : null;
+	if (!subject) return null;
+	const more = Number(againstRules(subject, { skill, check: check ?? "", attribute }).effects.aimedChallenges) || 0;
+	return { uuid: subject.uuid, name: subject.name, more };
+}
 
 /**
  * Post a task card. GM only.
@@ -239,13 +269,21 @@ const challengeDc = (state, progress) => (state.dc == null ? null : state.dc + (
  *   computers (module/actions/electronics.js), with what it keeps in `data`.
  * @param {object|null} [input.data] The kind's own state, kept on the card under the kind's name.
  * @param {number} [input.limit=0] Its time limit in seconds from now (p102); 0 for none.
+ * @param {string|null} [input.subject] The character whose actions it examines, by UUID (Traceless, p198).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function postTaskCard({
 	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null, dcStep = 0, team = false,
-	anyCheck = false, event = null, kind: named = null, data = null, limit = 0
+	anyCheck = false, event = null, kind: named = null, data = null, limit = 0, subject = null
 }) {
 	const kind = named ?? (bomb ? "bomb" : event ? "event" : null);
+	const examined = subjectOf(subject, { skill, check, attribute });
+	// Speed-frame takes a Challenge off and thriller adds one (p101, p410); the character's rules may take more off (p211),
+	// and the rules of the character whose actions it examines may add some, to 10 at most (Traceless, p198). The card
+	// says how many that added, which the cap may cut short.
+	const own = Math.min(CHALLENGES.most, taskChallengesWith(complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min)),
+		taskChallengeShift(fromUuidSync(actor), { skill, check, attribute })));
+	const need = Math.min(CHALLENGES.most, examinedChallenges(own, examined?.more ?? 0));
 	const state = {
 		...(kind ? { kind } : {}),
 		...(named && data ? { [named]: data } : {}),
@@ -254,9 +292,8 @@ export async function postTaskCard({
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
-		// Speed-frame takes a Challenge off and thriller adds one (p101, p410); the character's rules may take more off (p211).
-		need: Math.min(CHALLENGES.most, taskChallengesWith(complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min)),
-			taskChallengeShift(fromUuidSync(actor), { skill, check, attribute }))),
+		need,
+		...(examined ? { subject: { ...examined, more: need - own } } : {}),
 		stressed: [],
 		...(bomb ? { bomb } : {})
 	};
@@ -290,7 +327,9 @@ export async function startComplexTask(preset = {}) {
 		limit: preset.limit ?? "",
 		limitUnit: preset.limitUnit ?? "minute",
 		limitUnits: Object.keys(LIMIT_UNITS).map((value) => ({ value, label: t(`spycraft.complex.limitUnits.${value}`) })),
-		pressure: Boolean(preset.pressure)
+		pressure: Boolean(preset.pressure),
+		subject: preset.subject ?? "",
+		subjectOptions: [{ value: "", label: t("spycraft.complex.noSubject") }, ...candidates.map((actor) => ({ value: actor.uuid, label: actor.name }))]
 	}, t("spycraft.complex.start"), { label: t("spycraft.complex.post"), icon: "fa-solid fa-list-check", okIcon: "fa-solid fa-list-check" });
 	if (!form) return null;
 	const parsed = parseCheck(form.check);
@@ -300,7 +339,8 @@ export async function startComplexTask(preset = {}) {
 	const limit = Math.max(0, Math.trunc(Number(form.limit)) || 0) * (LIMIT_UNITS[form.limitUnit] ?? LIMIT_UNITS.minute);
 	return postTaskCard({
 		actor: form.actor, ...parsed, dc: Number.isFinite(dc) ? dc : null, challenges: Number(form.challenges),
-		pressure: Boolean(form.pressure), errorRise: Number(form.errorRise) || 0, name: String(form.name ?? "").trim(), limit
+		pressure: Boolean(form.pressure), errorRise: Number(form.errorRise) || 0, name: String(form.name ?? "").trim(), limit,
+		subject: form.subject || null
 	});
 }
 
@@ -445,8 +485,11 @@ async function rollNext(message) {
 	const extraError = [handlerOf(state), ...partsOf(state)].reduce((sum, handler) => sum + (handler.error?.(state) ?? 0), 0);
 	const investment = handlerOf(state).investment?.(state) ?? null;
 	const tags = handlerOf(state).tags?.(state) ?? [];
+	// Persistent's holder may take 10 on so many Challenges, without the time doubling (p32).
+	const persistent = state.persistent?.by === actor.uuid && persistentLeft(state.persistent, progress.persistentUsed) > 0;
 	const complexTask = {
-		message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}), ...(tags.length ? { tags } : {}), ...at
+		message: message.id, kind: "challenge", error: progress.errorIncrease + extraError, ...(investment ? { investment } : {}), ...(tags.length ? { tags } : {}), ...at,
+		...(persistent ? { persistent: true } : {})
 	};
 	if (state.anyCheck) {
 		const picked = await pickAnyCheck(state, results);
@@ -506,11 +549,59 @@ function activateTaskCard(message, html) {
 	if (Number.isFinite(state.deadline)) refreshCountdowns(html);
 	if (state.team ? !playerAgents().some((actor) => actor.isOwner) : !fromUuidSync(state.actor)?.isOwner) return;
 	const pressure = state.progress.next === "pressure";
-	appendControls(html, [{
+	const controls = [{
 		action: "roll",
 		icon: pressure ? "fa-solid fa-heart-pulse" : "fa-solid fa-dice-d20",
 		label: t(pressure ? "spycraft.complex.rollPressure" : "spycraft.complex.rollChallenge")
-	}], "taskAction", () => rollNext(message));
+	}];
+	// Persistent's die, before the first Challenge (p32).
+	const holder = state.team ? null : fromUuidSync(state.actor);
+	if (holder?.system?.featEffects?.persistentTask && persistentOpen(state, state.progress.challenges ?? 0)) {
+		controls.push({ action: "persistent", icon: "fa-solid fa-hourglass-half", label: t("spycraft.sureSuccess.persistentButton") });
+	}
+	appendControls(html, controls, "taskAction", (button) => (button.dataset.taskAction === "persistent" ? usePersistent(message) : rollNext(message)));
+}
+
+/**
+ * Persistent (p32): before a Complex Task's first Challenge, its holder spends and rolls 1 action die, and may take 10
+ * on that many of its Challenges without the time doubling. Once a task. The GC records the die on the task's card.
+ * @param {ChatMessage} message The task card.
+ * @returns {Promise<boolean>}
+ */
+async function usePersistent(message) {
+	const state = taskState(message);
+	const actor = fromUuidSync(state?.actor ?? "");
+	if (!state || !actor?.isOwner || !actor.system?.featEffects?.persistentTask) return false;
+	if (!persistentOpen(state, progressOf(message, state).progress.challenges)) {
+		warn("spycraft.sureSuccess.persistentClosed");
+		return false;
+	}
+	const spent = await spendRollerDice(actor, 1);
+	if (spent === false) return false;
+	const roll = await rollRollerDice(actor, 1);
+	const recorded = await askOrRun(PERSISTENT_QUERY, onPersistentQuery, { messageId: message.id, actor: actor.uuid, count: roll.total });
+	if (!recorded) {
+		await refundRollerDice(actor, spent);
+		warn("spycraft.sureSuccess.persistentClosed");
+		return false;
+	}
+	await postNote(actor, t("spycraft.sureSuccess.persistentRolled", { name: actor.name, count: roll.total, task: state.name || t("spycraft.complex.title") }), { rolls: [roll] });
+	return true;
+}
+
+/**
+ * The GC's side of Persistent: record the die on the task while it's still before the first Challenge. Active GC.
+ * @param {{messageId: string, actor: string, count: number}} data
+ * @returns {Promise<boolean>}
+ */
+async function onPersistentQuery({ messageId, actor, count }) {
+	const message = game.messages.get(messageId);
+	const state = taskState(message);
+	const holder = fromUuidSync(actor ?? "");
+	if (!state || !holder || state.actor !== holder.uuid || !holder.system?.featEffects?.persistentTask) return false;
+	if (!persistentOpen(state, progressOf(message, state).progress.challenges)) return false;
+	await amendTask(message, { persistent: { by: holder.uuid, name: holder.name, count: Math.max(0, Math.trunc(Number(count)) || 0) } });
+	return true;
 }
 
 /**
@@ -527,6 +618,7 @@ async function tickTimedTasks() {
 
 /** Called during init. */
 export function registerTaskCard() {
+	CONFIG.queries[PERSISTENT_QUERY] = onPersistentQuery;
 	Hooks.on("renderChatMessageHTML", activateTaskCard);
 	watchLinkedChecks(FLAG, syncTask);
 	onClockTick(tickTimedTasks);

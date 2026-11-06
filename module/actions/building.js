@@ -25,6 +25,7 @@ import { actorRef, patientOf, postResult, refuse, registerResult } from "./check
 import { applyDamage } from "./damage.js";
 import { actorToken } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { weaponFocusDc } from "./workshop.js";
 
 /**
  * Building items (module/rules/building.js): an Electronics or Mechanics Build check, or a Science (Fabrication),
@@ -42,9 +43,10 @@ const BUILD_PACKS = Object.freeze({
 	upgrades: ["upgrade", "ammunition", "weapon"]
 });
 
-/** What the catalog reads of each item. */
+/** What the catalog reads of each item; a vehicle weapon's type (`subCategory`) sets its Weapon Focus proficiency. */
 const FIELDS = Object.freeze([
-	"system.caliber", "system.category", "system.complexity", "system.target", "system.gearKind", "system.size", "system.sizeHands"
+	"system.caliber", "system.category", "system.subCategory", "system.complexity", "system.target", "system.gearKind", "system.size",
+	"system.sizeHands"
 ]);
 
 /** A gadget has at most 5 Mechanisms: each takes 2 Challenges or more, and a build has 10 at most (p157). */
@@ -92,9 +94,10 @@ function groupsOf(entries) {
  */
 function summaryLine(task) {
 	if (task.refused) return t(`spycraft.building.refused.${task.refused}`);
-	return t(task.cost ? "spycraft.building.summary" : "spycraft.building.summaryFree", {
+	const line = t(task.cost ? "spycraft.building.summary" : "spycraft.building.summaryFree", {
 		challenges: task.challenges, dc: task.dc, error: signed(task.error), time: investmentTimeText(task.time), cost: money(task.cost)
 	});
+	return task.focused ? `${line} ${t("spycraft.workshop.weaponFocus", { dc: task.dc })}` : line;
 }
 
 /**
@@ -146,7 +149,10 @@ async function planBuild(actor, key) {
 		}
 		const entry = byUuid.get(values.item);
 		if (!entry) return { refused: "noItem" };
-		return { picked: [entry], ...buildTask({ check: key, complexity: values.complexity, caliber: entry.system.caliber, size, threatLevel }) };
+		const task = buildTask({ check: key, complexity: values.complexity, caliber: entry.system.caliber, size, threatLevel });
+		// Weapon Focus makes each Challenge on a weapon it covers 10 easier, never under DC 5 (p178; M84).
+		const focus = task.refused ? null : weaponFocusDc(actor, entry, task.dc);
+		return { picked: [entry], ...task, ...(focus?.focused ? { dc: focus.dc, focused: true } : {}) };
 	};
 	const [skill, check] = key.split(".");
 	const form = await formDialog("build-item", {

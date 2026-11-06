@@ -422,8 +422,11 @@ export function friendlyStartSteps(entries, { npcSkills, holderSkills = {} }) {
 }
 
 /**
- * Where an NPC's disposition toward a character starts: Neutral, some grades better for friendlyStartSteps (p459).
+ * Where an NPC's disposition toward a character starts: Neutral, some grades better for friendlyStartSteps (p459), and
+ * some worse for `worse` (the Marks' 2 grades, module/rules/standing.js hostileStartSteps, p192).
  * @param {number} steps
+ * @param {number} [worse=0]
  * @returns {string}
  */
-export const startingDisposition = (steps) => undoShifts(DEFAULT_DISPOSITION, -Math.max(0, Math.trunc(steps) || 0));
+export const startingDisposition = (steps, worse = 0) => undoShifts(DEFAULT_DISPOSITION,
+	Math.max(0, Math.trunc(worse) || 0) - Math.max(0, Math.trunc(steps) || 0));

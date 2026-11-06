@@ -65,6 +65,9 @@ import { SHIFT_KINDS } from "./stance-moves.js";
 import { MOVE_ALSO } from "./conflicts.js";
 import { MANEUVER_KEYS, TRICK_WIN_KEYS } from "./maneuvers.js";
 import { validAftermath } from "./endurance.js";
+import { strikeProblems } from "./strikes.js";
+import { closeCombatProblems } from "./close-combat.js";
+import { HALVED_SENSES } from "./senses.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -88,8 +91,8 @@ export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy"
 /** The maneuvers a reaction may make for free (Thrust Kick's Bull Rush, Weather the Storm's Tire; p187). */
 export const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple"]);
 
-/** How long an action's status or mark lasts. */
-export const DURATIONS = Object.freeze(["round", "rounds", "scene", "combat", "session"]);
+/** How long an action's status or mark lasts. A mark for 1 full round lasts until the character's count comes round again (M74). */
+export const DURATIONS = Object.freeze(["round", "rounds", "scene", "combat", "session", "fullRound"]);
 
 /** The rolls a modifier may change. */
 export const MODIFIER_ROLLS = Object.freeze(["skill", "knowledge", "attack", "damage", "defense", "save", "initiative", "derived", "against"]);
@@ -139,8 +142,11 @@ export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pi
  */
 export const ORIGIN_RULE_FIELDS = Object.freeze(["rules", "rulesVersion"]);
 
-/** Where a rule's `uses` are counted: module/rules/feat-uses.js. */
-export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session", "mission", "conflict"]);
+/**
+ * Where a rule's `uses` are counted: module/rules/feat-uses.js. A Complex Task's are counted on its card (Long Con's
+ * uses a task, p70; module/actions/feat-rules.js epochs).
+ */
+export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session", "mission", "conflict", "task"]);
 
 /**
  * The keyed changes an `effect` may make, and how several add up: "sum",
@@ -270,8 +276,19 @@ export const EFFECTS = Object.freeze({
 	temporaryFeats: { scope: "actor", merge: "sum" },
 	// Boosts that roll 2 dice a die (p65): {attack}, {attributes} or {checks}, as doublesDice reads them.
 	doubledDice: { scope: "actor", merge: "set" },
-	// A failed check without an error succeeds if the DC is at most these class levels + 20 (All Over the World, p33).
+	// A failed check without an error succeeds if the DC is at most these class levels + 20 (All Over the World, p34), at
+	// the lowest grade of success; against an opposing result, it's that result (module/rules/sure-success.js).
 	autoSucceed: { scope: "check", merge: "sum" },
+	// The same against a check's DC only, never an opposing result ("Put Your Backs Into It!", p74).
+	autoSucceedDc: { scope: "check", merge: "sum" },
+	// M79: a Charisma-based check in a Complex Task or a Dramatic Conflict set to its DC + 1, or the opposing result + 1
+	// (Long Con, p70); a success that completes more Challenges, or wins more Advantages (Behind Closed Doors, p79); and
+	// Persistent's die before a Complex Task's first Challenge (p32). Read by module/rules/check-card.js cardOutcome,
+	// module/chat/task-card.js and module/rules/sure-success.js sureRound.
+	declareResult: { scope: "check", merge: "any" },
+	challengeBonus: { scope: "check", merge: "max" },
+	moreAdvantages: { scope: "check", merge: "max" },
+	persistentTask: { scope: "actor", merge: "any" },
 	// A Reflex save against damage: none on a success (1), half on a failure (2) (Evasion, p39).
 	evasion: { scope: "actor", merge: "max" },
 	// Crash damage cut by 1 a die on a failed Reflex save, to no less than 1 a die (Bail Out!, p193; module/rules/vehicles.js).
@@ -289,6 +306,24 @@ export const EFFECTS = Object.freeze({
 	bipodBrace: { scope: "item", merge: "any" },
 	tripodBrace: { scope: "item", merge: "any" },
 	assemblyActions: { scope: "item", merge: "max" },
+	// One-off weapon rules (module/rules/weapon-quirks.js weaponQuirks, M81): a spring wound after each reload (the
+	// Striker, p312), a way of working it switched to (the SPAS-12's pump action, p312), Single-Shot once every other
+	// round (the M2hB, p313), a suppressor only subsonic rounds spare (the Hecate II, p310), and a fire that lasts in
+	// its own way (thermite and white phosphorus, p307, p315).
+	springWind: { scope: "item", merge: "any" },
+	operationSwitch: { scope: "item", merge: "last" },
+	slowSingleShot: { scope: "item", merge: "any" },
+	subsonicSuppressor: { scope: "item", merge: "any" },
+	lastingFire: { scope: "item", merge: "last" },
+	// Recordings, taps and listening gear (module/rules/surveillance.js, M82): a recording device's grade and media
+	// (p288), a voice modulator (p280), a Media-safe Mechanism (p282), a tap on a line and its DC to hear it click,
+	// and a tap detector's cut to that DC (p280). A fiberscope's visual range increment, in feet, while it's ticked (p288).
+	records: { scope: "item", merge: "last" },
+	voiceMask: { scope: "item", merge: "any" },
+	mediaSafe: { scope: "item", merge: "last" },
+	tapLine: { scope: "item", merge: "last" },
+	tapDetector: { scope: "item", merge: "max" },
+	visualIncrement: { scope: "check", merge: "min" },
 	// Armor (p286–287): the 1 subdual DR leaves spared against "melee" attacks or damage types (a red man suit, a crash
 	// rescue suit), pounds the load counts lighter for Athletics/Swim and no checks to stay afloat (a flotation vest),
 	// and the Constitution modifier added to a tied opposed Maneuver check piloting an aircraft (a military flight suit).
@@ -500,6 +535,9 @@ export const EFFECTS = Object.freeze({
 	// ×3, p197). Read from the target's rules by module/actions/feat-rules.js againstRules, as `against` modifiers are.
 	aimedPassive: { scope: "against", merge: "any" },
 	aimedTime: { scope: "against", merge: "product" },
+	// An Analysis Complex Task examining the character needs this many more Challenges, to 10 at most (Traceless' 2,
+	// p198; module/chat/task-card.js).
+	aimedChallenges: { scope: "against", merge: "max" },
 	// Stealth in public gains synergy equal to the crowd's Size Rating (Mingling Basics, p197); a successful Stealth in a
 	// crowd of at least this many makes the character invisible (Mingling Mastery's 500, Supremacy's 50); a successful
 	// Stealth or Hide does so wherever the rule holds (Master of Camouflage, the Ghost feats' cover, p74, p197). Read by
@@ -660,8 +698,17 @@ export const EFFECTS = Object.freeze({
 	drivenFallingHalf: { scope: "actor", merge: "any" },
 	// Wounds at 0 or below don't knock the character out, and only −Con kills them (Death Ride, p194; module/rules/hits.js).
 	rideOn: { scope: "actor", merge: "any" },
-	// No penalty with attacks and Maneuver checks through a drone (Simulator Jockey, p195).
+	// No penalty with attacks and Maneuver checks through a drone, and Regroup while operating one (Simulator Jockey,
+	// p195; module/actions/combat-actions.js regroupCombatant).
 	droneControl: { scope: "actor", merge: "any" },
+	// M76 (drivers): module/rules/drivers.js and module/actions/drivers.js.
+	// Vehicle Familiarity's bonus (its numeral): a vehicle or mount the character picked as familiar this mission gains
+	// it to Defense and Damage saves (p53).
+	familiarBonus: { scope: "actor", merge: "max" },
+	// The vehicle categories Rough Riding counts as off-road under the character, on Table 4.76 (p46, p53).
+	roughRiding: { scope: "actor", merge: "set" },
+	// A mount the character rides takes their Defense when it's higher (Mount Up, p194).
+	mountRiderDefense: { scope: "actor", merge: "any" },
 	// Added to Constitution for how long the character holds their breath (Wave Runner, p195; module/actions/hazards.js).
 	breathCon: { scope: "actor", merge: "sum" },
 	// As a chase's Prey, winning the round by this much ends it in the Prey's favor (The Great Escape, p41).
@@ -837,7 +884,123 @@ export const EFFECTS = Object.freeze({
 	levelFlankGuard: { scope: "actor", merge: "any" },
 	// A 5-ft. move before each cleave attack, within the character's Speed for the round (Cleave Supremacy, p179): read
 	// by a reaction marked `cleave`.
-	cleaveStep: { scope: "actor", merge: "any" }
+	cleaveStep: { scope: "actor", merge: "any" },
+	// M74: final attacks and special strikes (module/rules/strikes.js, module/actions/strikes.js).
+	// A melee attack may reach this many feet beyond the attacker's Reach, and a miss then leaves them flat-footed
+	// (Dueling Basics' 5, once a round, p180).
+	reachStretch: { scope: "attack", merge: "max" },
+	// Surge of Speed's extra action also gives a teammate a free non-attack half action, and may be a final attack
+	// (Tempo from Levels 5 and 9, p83).
+	surgeTeammate: { scope: "actor", merge: "any" },
+	surgeFinal: { scope: "actor", merge: "any" },
+	// The penalty for a Hands-On check made with 1 hand, in place of −4 (Two-Weapon Basics' −2, p178;
+	// module/actions/check-tags.js).
+	handsOnPenalty: { scope: "actor", merge: "max" },
+	// M75: sight, hearing and the senses (module/rules/senses.js, module/actions/senses.js).
+	// Sense penalties that fall to half (module/rules/senses.js HALVED_SENSES): the light's visual range penalty at dawn,
+	// dusk and night (Night Training, p209), smoke's (Firefighter Training, p208), and the visual range penalty of a
+	// Notice check (Wind Rider, p195). Read by module/actions/map-reading.js senseModifier.
+	senseHalved: { scope: "actor", merge: "set" },
+	// The character is never blinded against a target this many feet away or nearer, unless deafened (Night Training's
+	// 10, p209). Read by module/actions/attack/defense.js.
+	closeSight: { scope: "actor", merge: "max" },
+	// Damage types whose stress the character takes at half (Firefighter Training's fire, p208). Read by
+	// module/actions/damage.js.
+	halfStressFrom: { scope: "actor", merge: "set" },
+	// Opponents in the character's line of sight move at half Speed (Containment Supremacy, p176) and raise their
+	// Initiative Counts by only half (Horde Supremacy, p176): with a 2-to-1 advantage, as the rule's `when` says. Read
+	// by module/actions/senses.js.
+	slowInSight: { scope: "actor", merge: "any" },
+	halfRiseInSight: { scope: "actor", merge: "any" },
+	// M77: dispositions, threats and favors (module/rules/standing.js, module/actions/standing.js).
+	// A character holding the feats an entry names starts this many grades worse toward the holder: entries of {tree,
+	// feats, steps} (the Marks' 2 grades for 2 or more feats of their tree, p192). Read by module/data-models/npc.js.
+	hostileStart: { scope: "actor", merge: "set" },
+	// A Threaten may humiliate an opponent the character hasn't hurt (Glint of Madness, p205). Read by
+	// module/actions/maneuvers.js.
+	threatenUnhurt: { scope: "actor", merge: "any" },
+	// Another skill's bonus stands in for the check's own, when ticked (Hostile Negotiator's Intimidate, p72). Read by
+	// module/actions/check.js.
+	skillBonusFrom: { scope: "check", merge: "set" },
+	// A Bribe's honorable target is bribed without the penalty (Favor for a Favor, p33, p36). Read by
+	// module/actions/check.js.
+	favorBribe: { scope: "check", merge: "any" },
+	// Winning a seduction Conflict deals the loser temporary Wisdom damage, never below 6 (Silver Tongue, p207). Read by
+	// module/actions/conflict/changes.js.
+	seductionToll: { scope: "actor", merge: "max" },
+	// A bonus the character gives a teammate's check (Follow My Lead, p36; Cleaning Crew, p69): the rule's `team`
+	// says which check, the bonus type and how near. Read from the rules by module/actions/check-assist.js.
+	teamCheck: { scope: "actor", merge: "max" },
+	// M78: hiding things and finding them (module/rules/hiding.js, module/actions/hiding.js).
+	// A Stash Item (Person) check's object, of 1 lb. or less, escapes a search that doesn't threaten (Stash It, p41), or
+	// is hidden on the character the check is aimed at, the same way (Wired for Sound, p50). Read by
+	// module/actions/stash.js.
+	stashUnfound: { scope: "check", merge: "any" },
+	stashOnOther: { scope: "check", merge: "any" },
+	// The armor types the wearer's rules make 4 harder to spot (Armor Basics' partial armor, Armor Supremacy's every
+	// type, p174). Read by module/actions/field-gear.js.
+	armorSpotDc: { scope: "actor", merge: "set" },
+	// Added to the Reflex save DC against the explosives the character places (Explosive Basics' 2, p176). Read by
+	// module/actions/explosives.js.
+	placedSaveDc: { scope: "actor", merge: "sum" },
+	// How much lower a code's Power Rating counts for skill check DCs alone, not its time (Master Key, p38). Read by
+	// module/actions/electronics.js.
+	codeDcCut: { scope: "actor", merge: "sum" },
+	// The character may follow a Traceless quarry and reads whether it was hurt and its conditions from a successful
+	// Tracking check (Tracking Basics, p209); the character's trail bars any other tracker once Traceless takes its DC to
+	// 20 (p198); and proof the character is alive turns up only on a threat or critical success (Zeroed, p198). Read
+	// by module/actions/hiding.js.
+	readsTrail: { scope: "actor", merge: "any" },
+	tracelessTrail: { scope: "actor", merge: "any" },
+	zeroed: { scope: "actor", merge: "any" },
+	// M80: guarding others, Defense and cover (module/rules/guarding.js, module/actions/guarding.js).
+	// The character's cargo within 15 ft. takes their Initiative Count and Reflex save when lower, and from Level 9
+	// their Defense (Protect the Package, p85). Read by module/actions/guarding.js.
+	cargoGuard: { scope: "actor", merge: "any" },
+	cargoDefense: { scope: "actor", merge: "any" },
+	// Take the Hit's stage (p85): 1 answers melee and unarmed hits on an adjacent character, 2 ranged ones too; and
+	// an attack on the cargo answered with a Stand Off that costs no action die (You Better Think Again, p85). Read
+	// by module/actions/guarding.js.
+	takeHit: { scope: "actor", merge: "max" },
+	thinkAgain: { scope: "actor", merge: "any" },
+	// DR against attacks with weapons of some proficiencies: {proficiencies, dr} (Foibles, p51). Read by
+	// module/chat/damage-card.js.
+	weaponDr: { scope: "actor", merge: "set" },
+	// No Coup de Grace on the character unless they're helpless, whatever a trick allows (Armor Mastery, p174). Read by
+	// module/actions/attack/roll.js.
+	coupNeedsHelpless: { scope: "actor", merge: "any" },
+	// Damage resistance against Charisma damage ("Not the Face!", p206). Read by module/actions/attribute-damage.js.
+	chaDamageDr: { scope: "actor", merge: "max" },
+	// M83: sneak attacks, stances and close-quarters reactions (module/rules/close-combat.js, module/actions/close-combat.js).
+	// A lethal attack converted to subdual keeps its sneak attack dice, as subdual (Bludgeon, p195), and sneak attack
+	// reaches this many range increments past CQB Range (Ranged Sneak Attack, p82). Read by module/actions/attack/damage.js
+	// and module/actions/attack/roll.js.
+	convertSneak: { scope: "attack", merge: "any" },
+	sneakIncrements: { scope: "attack", merge: "max" },
+	// An opponent in the character's square takes no bonus 5-ft. step (Closed Stance, p186), and Stand Up is a free
+	// action, not a move (Rolling Basics, p189). Read by module/actions/exertion.js.
+	pinStep: { scope: "actor", merge: "any" },
+	standUpFree: { scope: "actor", merge: "any" },
+	// A hit stops at 0 vitality for the character or an adjacent teammate, or at 0 wounds for the character, within the
+	// rule's uses (Lifeline, p35). Read by module/actions/close-combat.js.
+	lifeline: { scope: "actor", merge: "any" },
+	// Hidden is invisible on the check, unless the invisibility was broken in the last minute (Master of Camouflage,
+	// p75). Read by module/actions/detection.js.
+	camouflageInvisible: { scope: "check", merge: "any" },
+	// M84: fixing, building and taking things apart (module/rules/workshop.js, module/actions/workshop.js).
+	// A failed Mechanics, Electronics or Security check that may be retried succeeds after a whack when its DC is no
+	// higher than these class levels + 20 (Manual Adjustment, p52–53). Never a box in the roll's dialog: the roll reads
+	// the rules with a use left (module/rules/workshop.js whackLevels), and the card's button spends the use.
+	manualAdjustment: { scope: "actor", merge: "sum" },
+	// The weapon proficiencies whose Build, Modify and Repair checks are 10 easier, never under DC 5 (Weapon Focus,
+	// p178). Read by module/actions/workshop.js weaponFocusDc.
+	weaponWorkFocus: { scope: "actor", merge: "set" },
+	// What the Complexity a check's time is read at on Table 2.8 moves by (Breakdown's −10 on Disable, p78). Read by
+	// module/actions/check.js.
+	timeComplexity: { scope: "check", merge: "sum" },
+	// A failed unopposed check taking longer than 1 round may be stopped and begun again (False Start, p202). Read by
+	// module/actions/check.js and module/actions/workshop.js.
+	falseStart: { scope: "check", merge: "any" }
 });
 
 /** Every key an effect may use. */
@@ -1072,6 +1235,7 @@ export function readCell(text) {
  * @property {string[]} options The options chosen, if the source has any.
  * @property {string} [pick]    What a feat's choice names (a skill, proficiency, weapon…).
  * @property {Record<string, string[]>} [optionPicks] An ability's options' own picks, by option key (Hard-Wired's skills).
+ * @property {string[]} [abilityPicks] An ability's own picks beside its options (Weapon Specialist's proficiencies, M80).
  * @property {object} context   Its own part of the formula context: numeral, classLevel, cell.
  */
 
@@ -1088,8 +1252,8 @@ export function readCell(text) {
  * @param {Record<string, number>} held.optionCount
  * @returns {RuleSource}
  */
-export function abilitySource(ref, definition, { options = [], optionPicks = {}, ...context }) {
-	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, optionPicks, context };
+export function abilitySource(ref, definition, { options = [], optionPicks = {}, abilityPicks = null, ...context }) {
+	return { ref, name: definition.name, source: "ability", grants: definition.grants ?? [], rules: definition.rules ?? [], options, optionPicks, abilityPicks, context };
 }
 
 /**
@@ -1100,18 +1264,44 @@ export function abilitySource(ref, definition, { options = [], optionPicks = {},
  */
 export const optionPickKey = (ability, option) => `${ability}.${option}`;
 
+/** The option key an ability's own picks are kept under, beside its options' (Weapon Specialist's proficiencies, M80). */
+export const OWN_PICKS = "own";
+
 /**
- * An option's own picks in place of "@optionPicks" in a rule for that option, as a list (none until picked).
+ * How many picks of its own an ability asks for (Weapon Specialist, p51; M80): its `picks.count`, and 1 more each time
+ * the option `picks.more` was chosen ("Another proficiency").
+ * @param {{picks?: {count?: number, more?: string}}} ability
+ * @param {string[]} chosen The options chosen.
+ * @returns {number}
+ */
+export function ownPickCount(ability, chosen = []) {
+	const base = Math.max(0, Number(ability?.picks?.count) || 0);
+	if (!base) return 0;
+	const more = ability.picks.more ? chosen.filter((key) => key === ability.picks.more).length : 0;
+	return base + more;
+}
+
+/**
+ * An option's own picks in place of "@optionPicks" in a rule for that option, and the ability's own in place of
+ * "@abilityPicks" in any of its rules, each as a list (none until picked).
  * @param {object} entry
  * @param {Record<string, string[]>} [optionPicks] By option key; only ability sources carry them.
+ * @param {string[]} [abilityPicks] The ability's own picks (Weapon Specialist's proficiencies, M80).
  * @returns {object}
  */
-function withOptionPicks(entry, optionPicks) {
-	// Only an ability's option rules can name "@optionPicks", so skip the JSON round trip for everything else.
-	if (!optionPicks || !entry.option) return entry;
+function withOptionPicks(entry, optionPicks, abilityPicks) {
+	// Only an ability's rules can name "@optionPicks" (an option's) or "@abilityPicks" (its own, M80), so skip the JSON
+	// round trip for everything else.
+	const ofOption = Boolean(optionPicks) && Boolean(entry.option);
+	if (!ofOption && !abilityPicks) return entry;
 	const text = JSON.stringify(entry);
-	if (!text.includes("\"@optionPicks\"")) return entry;
-	return JSON.parse(text.replace(/"@optionPicks"/g, JSON.stringify(optionPicks?.[entry.option] ?? [])));
+	const option = ofOption && text.includes("\"@optionPicks\"");
+	const own = Boolean(abilityPicks) && text.includes("\"@abilityPicks\"");
+	if (!option && !own) return entry;
+	let out = text;
+	if (option) out = out.replace(/"@optionPicks"/g, JSON.stringify(optionPicks?.[entry.option] ?? []));
+	if (own) out = out.replace(/"@abilityPicks"/g, JSON.stringify(abilityPicks ?? []));
+	return JSON.parse(out);
 }
 
 /**
@@ -1143,8 +1333,11 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 			// An option's own picks, under its key (Hard-Wired's skills, p39).
 			const optionPicks = Object.fromEntries((definition.options ?? []).filter((option) => option.picks?.count > 0 && chosen.includes(option.key))
 				.map((option) => [option.key, optionsOf(optionPickKey(ability.key, option.key))]));
+			// Its own picks beside its options (Weapon Specialist's proficiencies, p51; M80), as many as it asks for.
+			// Only an ability that asks for them has any, so the rest skip the substitution.
+			const abilityPicks = definition.picks?.count > 0 ? optionsOf(optionPickKey(ability.key, OWN_PICKS)).slice(0, ownPickCount(definition, chosen)) : null;
 			held.push(abilitySource(`ability:${cls.id}:${ability.key}`, definition, {
-				options: chosen, optionPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts
+				options: chosen, optionPicks, abilityPicks, numeral: stage, classLevel: cls.level, gained: ability.levels.length, cell: readCell(ability.text), optionCount: counts
 			}));
 			// The Cross-Class Ability's picks: each another class's ability at the lowest class level that grants it, its
 			// stage and uses as the list gives them, gained as often as it was picked (p42). Its own options are picked
@@ -1319,7 +1512,7 @@ export function sourceRules(sources, context = {}) {
 		// synergy with each skill picked, p43, p86).
 		source.rules.flatMap((rule, index) => optionCopies(rule, source.options).map(([copy, option]) => [copy, index, option === null ? "" : `:${option}`])).forEach(([rule, index, suffix]) => {
 			if (!chosen(rule, source.options) || superseded(rule) || !reached(rule, own)) return;
-			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks), source.pick);
+			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks, source.abilityPicks), source.pick);
 			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
 			for (const [path, fallback] of Object.entries(COUNT_FIELDS)) {
@@ -1670,6 +1863,8 @@ function maneuverTrickProblems(rule) {
 	for (const key of Object.keys(rule.spare ?? {})) if (!["lose", "critLose"].includes(key) || !Array.isArray(rule.spare[key])) problems.push(`odd spare ${key}`);
 	if (rule.modifier != null && !Number.isInteger(rule.modifier)) problems.push("a trick's modifier is a whole number");
 	if (rule.oncePerOpponent != null && rule.oncePerOpponent !== "combat") problems.push(`odd once-per-opponent ${rule.oncePerOpponent}`);
+	// A Threaten trick that reaches an opponent the character hasn't hurt (One Warning, p189; M77 review).
+	if (rule.unhurt !== undefined && !(rule.unhurt === true && (rule.actions ?? []).includes("threaten"))) problems.push("only a Threaten's trick reaches the unhurt");
 	return problems;
 }
 
@@ -1739,6 +1934,13 @@ export function ruleProblems(rule, { options = [] } = {}) {
 	if (rule.when?.ask !== undefined && !rule.text) problems.push("an asked rule needs text");
 	if (rule.uses && (!USE_PERIODS.includes(rule.uses.per) || rule.uses.max == null)) problems.push("uses need a period and a max");
 	if (rule.uses && !rule.text) problems.push("a rule with uses needs text");
+	// A round's cap on uses counted over a longer period, shared by a roundPool (Contempt, Surge of Speed; M74).
+	if (rule.uses?.round !== undefined && !(Number.isInteger(rule.uses.round) && rule.uses.round > 0 && rule.uses.per !== "round")) {
+		problems.push("uses.round caps a longer period's uses, a whole number a round");
+	}
+	if (rule.uses?.roundPool !== undefined && !(typeof rule.uses.roundPool === "string" && rule.uses.round)) problems.push("a roundPool shares a uses.round");
+	problems.push(...strikeProblems(rule));
+	problems.push(...closeCombatProblems(rule));
 	switch (rule.kind) {
 		case "modifier":
 			if (!MODIFIER_ROLLS.includes(rule.roll)) problems.push(`unknown roll ${rule.roll}`);
@@ -1755,6 +1957,14 @@ export function ruleProblems(rule, { options = [] } = {}) {
 				problems.push("a reroll's value is {dice, failedOnly}");
 			}
 			if (rule.key === "reroll" && !rule.uses) problems.push("a reroll needs uses");
+			// The sense penalties a feat halves (M75).
+			if (rule.key === "senseHalved" && !(Array.isArray(rule.value) && rule.value.length && rule.value.every((key) => HALVED_SENSES.includes(key)))) {
+				problems.push(`senseHalved names some of ${HALVED_SENSES.join(", ")}`);
+			}
+			// The check and bonus type a teammate's bonus reaches (M77).
+			if (rule.key === "teamCheck" && !(rule.team?.type in MODIFIER_TYPES && (rule.team.skill || rule.team.check))) {
+				problems.push("a teamCheck's team names a skill or check and a modifier type");
+			}
 			break;
 		case "note":
 			if (!rule.text) problems.push("a note needs text");

@@ -15,8 +15,10 @@ import { aboardCoverOf } from "../vehicle-qualities.js";
 import { chaseRange } from "../conflict.js";
 import { distanceBetween } from "../scene.js";
 import { wallCover } from "../map-reading.js";
-import { flanksInCqb, sideCoverOf, sideNeverFlanked, sideOf } from "../team-rules.js";
+import { flanksInCqb, sideCoverParts, sideNeverFlanked, sideOf } from "../team-rules.js";
+import { inLineOfSight } from "../senses.js";
 import { flankBarredByLevel } from "../../rules/style-moves.js";
+import { ignoredCoverOf } from "../../rules/guarding.js";
 
 /** Where attacker and target stand (p329–330, p343–344): distance, melee, flanking, Reach and the target's situation. */
 
@@ -99,8 +101,9 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
 	const distance = near(attacker);
 	if (hidden && distance <= reach) return true;
 	if (melee ? distance > reach : distance > cqb) return false;
-	// A feat may count every opponent within the attacker's CQB Range as flanked (Tac-Squad Supremacy, p177).
-	if (distance <= cqb && (inCqb ?? flanksInCqb(attacker.actor))) return true;
+	// A feat may count every opponent within the attacker's CQB Range and line of sight as flanked (Tac-Squad
+	// Supremacy, p177).
+	if (distance <= cqb && (inCqb ?? flanksInCqb(attacker.actor)) && inLineOfSight(attacker, target)) return true;
 	const feats = attacker.actor?.system?.featEffects ?? {};
 	const own = footprint(target);
 	const adjacent = (token) => squaresApart(own, footprint(token)) === 0;
@@ -128,6 +131,8 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
  * @property {boolean} outOfMelee    The attacker is engaged in melee (p330).
  * @property {number} coverStep      The target's cover in quarters, from a hostage, walls, their side and the vehicle
  *   they ride (p344, p347, p295–296).
+ * @property {number} ignoredCover   The quarters of their side's cover that ignore the attacks hitting it (Horde Basics,
+ *   p176; M80), when it's the only cover there (ignoredCoverOf).
  * @property {number|null} edge      Feet from the attacker's nearest square to the target's (edgeDistance), or null,
  *   as in a chase, where the map doesn't measure it.
  * @property {{feet: number, lead: number, smash: number, per: number, room: string}|null} chase chaseRange() when the
@@ -161,6 +166,14 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 	// Thousand, p84).
 	// Whirling Stance: characters of a lower career level than the target's can't flank them (p181).
 	const unflankable = Boolean(target) && (neverFlanked(target.actor) || sideNeverFlanked(target.token, side, holders) || levelGuarded(target.actor, actor));
+	// The target's side may give it cover wherever it stands (Horde Basics, Portable Cover, p176, p51); Horde Basics'
+	// ignores the attacks that hit it (M80).
+	const sideCover = target ? sideCoverParts(target.token, side, holders) : { steps: 0, ignored: 0, other: 0 };
+	// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
+	const hostageCover = hostage ? (actor.system.featEffects?.halveShieldCover ? 1 : 2) : 0;
+	const walls = wallCover(from, target?.token) ?? 0;
+	// Aboard a vehicle: ½ firing from a firmpoint, else an open vehicle's cover (p295–296).
+	const aboard = target ? aboardCoverOf(target.actor) : 0;
 	return {
 		unflankable,
 		distance: chase ? chase.feet : distanceBetween(from, target?.token),
@@ -174,12 +187,9 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: Boolean(target && engagedInMelee(target.token)),
 		outOfMelee: engagedInMelee(from),
-		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
-		coverStep: Math.max(hostage ? (actor.system.featEffects?.halveShieldCover ? 1 : 2) : 0, wallCover(from, target?.token) ?? 0,
-			// The target's side may give it cover wherever it stands (Horde Basics, Portable Cover, p176, p51).
-			target ? sideCoverOf(target.token, side, holders) : 0,
-			// Aboard a vehicle: ½ firing from a firmpoint, else an open vehicle's cover (p295–296).
-			target ? aboardCoverOf(target.actor) : 0),
+		coverStep: Math.max(hostageCover, walls, sideCover.steps, aboard),
+		// Only when it's the only cover there; beside other cover the GC rolls which was hit (p347).
+		ignoredCover: ignoredCoverOf({ ignored: sideCover.ignored, personal: Math.max(hostageCover, sideCover.other), scenery: Math.max(walls, aboard) }),
 		flanksWith: ({ melee, reach }) => {
 			const key = `${melee}:${reach}`;
 			if (!flanks.has(key)) flanks.set(key, Boolean(target) && !unflankable && flanking(from, target.token, { melee, reach, hidden, inCqb }));

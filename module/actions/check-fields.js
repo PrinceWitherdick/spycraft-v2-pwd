@@ -134,7 +134,11 @@ function fieldNotes(state) {
 		const multiplier = INVESTMENT_SIZE_MULTIPLIERS[project.size] ?? 1;
 		const base = project.base ?? (state.dc == null ? null : Math.floor(state.dc / multiplier));
 		// A build's task sets its own time and money (module/actions/building.js); otherwise Table 2.8 does.
-		const cost = project.time ? { time: project.time, cost: project.cost ?? 0 } : projectInvestment({ dc: base, level: project.level, size: project.size });
+		const priced = project.time ? { time: project.time, cost: project.cost ?? 0 } : projectInvestment({ dc: base, level: project.level, size: project.size });
+		// A time read at a Complexity of its own: a Disable or Sabotage check's item, which sets no DC, and Breakdown's
+		// 10 lower (p78, p128–130, p141–143; M84). The money stays the DC's.
+		const timed = project.time || project.timeBase == null ? priced : projectInvestment({ dc: project.timeBase, level: project.level, size: project.size });
+		const cost = timed ? { time: timed.time, cost: priced?.cost ?? 0 } : null;
 		if (cost) {
 			const time = investmentTimeText(cost.time);
 			const free = project.free || !cost.cost;

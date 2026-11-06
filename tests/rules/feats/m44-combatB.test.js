@@ -195,8 +195,10 @@ describe("the class abilities", () => {
 
 	it("Fleeting Shadow adds the base Reflex save against a flat-footed attacker (p80)", () => {
 		const rules = abilityRules("raptor", "Fleeting Shadow", { context: { base: { reflex: 4 } } });
-		expect(total(rules, "defense", { attacker: { statuses: ["flatFooted"] } })).toBe(4);
-		expect(total(rules, "defense", { attacker: { statuses: [] } })).toBe(0);
+		// Flat-footed at any time this round, now or earlier (M80, module/actions/guarding.js flatFootedThisRoundOf).
+		expect(total(rules, "defense", { attacker: { statuses: ["flatFooted"], flatFootedRound: true } })).toBe(4);
+		expect(total(rules, "defense", { attacker: { statuses: [], flatFootedRound: true } })).toBe(4);
+		expect(total(rules, "defense", { attacker: { statuses: [], flatFootedRound: false } })).toBe(0);
 	});
 
 	it("Wuxia's jumps go 50% farther a stage, unlimited by height (p80)", () => {

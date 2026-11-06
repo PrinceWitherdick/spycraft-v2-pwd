@@ -8,6 +8,7 @@ import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict
 import { postConflictCard, save, sideName } from "./run.js";
 import { conflictBarred, endingChanges, endingEffects, hackEffects, hackEndingSettled } from "./changes.js";
 import { buildConflict } from "./setup.js";
+import { crashBailedOut } from "../drivers.js";
 
 // ---------- Endings ----------
 
@@ -58,6 +59,8 @@ export async function postEnding(conflict, { winner, reason }) {
 		lines.push({ text: t(`spycraft.conflict.endings.${conflict.type}.${role}`) });
 	}
 	await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines });
+	// A chase that ends this round still ends it for a Prey who chose Long Gone through Bail Out! (p193).
+	await crashBailedOut(conflict);
 	const winnerRole = SIDES.includes(winner) ? roleOf(conflict, winner) : null;
 	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375). Its winner holds the
 	// system, and an Access Point it went through keeps the hours left (p376, p379).

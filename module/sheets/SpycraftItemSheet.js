@@ -24,7 +24,7 @@ import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
 import { crossClassSlots } from "../rules/cross-class.js";
-import { optionPickKey } from "../rules/feat-rules.js";
+import { OWN_PICKS, optionPickKey, ownPickCount } from "../rules/feat-rules.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -520,11 +520,22 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					picks: Array.from({ length: option.picks.count }, (_, slot) => ({ slot, options: choices, selected: own[slot] ?? "" }))
 				};
 			});
+			// The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80): proficiencies the
+			// character holds, or any on a class sheet of its own. Only once the ability is gained, as its options are, since
+			// the form keeps picks only beside those.
+			const ownCount = gainedTimes > 0 ? ownPickCount(ability, chosen) : 0;
+			const held = this.item.parent?.system.proficiencies;
+			const ownChoices = ownCount && ability.picks.kind === "proficiency"
+				? (held?.size ? [...held] : PROFICIENCIES).map((value) => ({ value, label: t(`spycraft.proficiencies.${value}`) }))
+				: ownCount ? pickChoices(ability.picks.kind) : [];
+			const ownChosen = system.picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
+			const ownPicks = Array.from({ length: ownCount }, (_, slot) => ({ slot, options: ownChoices, selected: ownChosen[slot] ?? "" }));
 			return {
 				...ability,
 				index,
 				crossPicks,
 				optionPicks,
+				ownPicks,
 				ruleLines: [
 					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
 					...(ability.rules ?? []).map(describeRule)
@@ -565,10 +576,16 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					data.system.picks.push(...[...new Set(Object.values(slots).filter(Boolean))].map((skill) => ({ ability: optionPickKey(ability, option), option: skill })));
 				}
 			}
+			// The ability's own picks, under its key and OWN_PICKS (Weapon Specialist's proficiencies, p51; M80).
+			for (const [index, slots] of Object.entries(data.ownPicks ?? {})) {
+				const ability = abilityKey(stored[Number(index)]?.name ?? "");
+				data.system.picks.push(...[...new Set(Object.values(slots).filter(Boolean))].map((value) => ({ ability: optionPickKey(ability, OWN_PICKS), option: value })));
+			}
 			delete data.abilityPicks;
 		}
 		delete data.crossPicks;
 		delete data.optionPicks;
+		delete data.ownPicks;
 	}
 
 	/** The class's details and its table, padded out to the tier's number of levels. */

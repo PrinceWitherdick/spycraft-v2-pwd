@@ -66,6 +66,10 @@ export class ClassModel extends DescribedModel {
 				// How many options are picked: one each time it's gained (""), or as many as the table entry's
 				// parentheses say ("cell": Versatility (4 skills), p41).
 				slots: textField(),
+				// The ability's own picks beside its options: `count` of a `kind`, and 1 more each time the option `more`
+				// is chosen (Weapon Specialist's proficiencies, p51; M80). Its rules name them as "@abilityPicks". Left out
+				// of an ability that asks for none, so the other abilities' data stays as it was.
+				picks: new fields.SchemaField({ count: countField(), kind: textField(), more: textField() }, { required: false, nullable: true }),
 				// The Cross-Class Ability's picks, each another class's ability with its data (module/rules/cross-class.js, p42).
 				crossClass: new fields.ArrayField(new fields.ObjectField())
 			})),

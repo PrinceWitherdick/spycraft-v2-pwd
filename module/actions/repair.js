@@ -29,6 +29,7 @@ import { chooseItem, chooseOption, registerCheckSituation } from "./check.js";
 import { postResult, refuse, registerResult, sceneEpoch } from "./check-results.js";
 import { actorToken, actorsInPlay, distanceBetween, rederiveActors } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { weaponFocusDc } from "./workshop.js";
 
 /**
  * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
@@ -101,8 +102,34 @@ export function complexityParts(complexity) {
 }
 
 /**
+ * A situation's DC and reason on a weapon Weapon Focus covers: 10 easier, never under DC 5 (p178; M84). Table 2.8's
+ * time and money still go by the item's Complexity (p103–104), so the DC it had stays as `investmentDc`.
+ * @param {Actor} actor
+ * @param {Item} item
+ * @param {{dc?: number}} parts The situation's DC, if it sets one.
+ * @param {string} reason
+ * @returns {{dc?: number, investmentDc?: number, reason: string}}
+ */
+function focusedParts(actor, item, parts, reason) {
+	const focus = weaponFocusDc(actor, item, parts.dc ?? null);
+	if (!focus.focused) return { ...(parts.dc != null ? { dc: parts.dc } : {}), reason };
+	return { dc: focus.dc, investmentDc: parts.dc, reason: `${reason} ${t("spycraft.workshop.weaponFocus", { dc: focus.dc })}` };
+}
+
+/**
+ * The Complexity DC a check's time is read at (Table 2.8, p104) when the check sets no DC of its own: Disable and
+ * Sabotage (p128–130, p141–143; M84).
+ * @param {Item} item
+ * @returns {{timeDc?: number}}
+ */
+function timeParts(item) {
+	const { dc } = complexityParts(item.system.complexity);
+	return dc != null ? { timeDc: dc } : {};
+}
+
+/**
  * A Repair check (p129, p143): a broken item, or one whose sabotage was spotted,
- * at its Complexity's DC and error range.
+ * at its Complexity's DC and error range; a weapon Weapon Focus covers, 10 easier (p178).
  * @param {"electronics"|"mechanics"} skill
  */
 function repairSituation(skill) {
@@ -111,11 +138,14 @@ function repairSituation(skill) {
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => repairable({
 			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault
 		})),
-		situation: (item) => ({
-			...complexityParts(item.system.complexity),
-			reason: t("spycraft.repair.reason", { item: item.name, complexity: item.system.complexity || "—" }),
-			state: { apply: { kind: "repair", by: item.isOwner ? "owner" : "gm", item: item.uuid } }
-		})
+		situation: (item, actor) => {
+			const parts = complexityParts(item.system.complexity);
+			return {
+				...parts,
+				...focusedParts(actor, item, parts, t("spycraft.repair.reason", { item: item.name, complexity: item.system.complexity || "—" })),
+				state: { apply: { kind: "repair", by: item.isOwner ? "owner" : "gm", item: item.uuid } }
+			};
+		}
 	});
 }
 
@@ -131,6 +161,7 @@ function sabotageSituation(skill) {
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.sabotage),
 		situation: (item, actor) => ({
 			error: complexityParts(item.system.complexity).error,
+			...timeParts(item),
 			reason: t("spycraft.repair.sabotageReason", { item: item.name }),
 			state: { apply: { kind: "sabotage", by: "gm", noDc: true, item: item.uuid, saboteur: actor.uuid } }
 		})
@@ -324,6 +355,7 @@ function disableSituation(skill) {
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.disabled),
 		situation: (item) => ({
 			error: complexityParts(item.system.complexity).error,
+			...timeParts(item),
 			reason: t("spycraft.repair.disableReason", { item: item.name }),
 			state: { apply: { kind: "disable", by: "gm", noDc: true, item: item.uuid } }
 		})
@@ -417,12 +449,12 @@ function modifySituation(skill) {
 		const { upgrade, item } = pairs[Number(value)];
 		const level = currentThreatLevel();
 		const complexity = modifyComplexity(complexityOf(item.system.complexity, level), complexityOf(upgradeComplexity(upgrade, item), level));
+		// Weapon Focus makes a weapon's Modify check 10 easier, never under DC 5 (p178; M84).
 		return {
-			...(complexity.dc != null ? { dc: complexity.dc } : {}),
-			error: complexity.error,
-			reason: upgradeTime(upgrade, item)
+			...focusedParts(actor, item, complexity.dc != null ? { dc: complexity.dc } : {}, upgradeTime(upgrade, item)
 				? t("spycraft.repair.modifyReasonTime", { upgrade: upgrade.name, item: item.name, time: upgradeTime(upgrade, item) })
-				: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name }),
+				: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name })),
+			error: complexity.error,
 			state: { apply: { kind: "modify", by: "owner", item: item.uuid, upgrade: upgrade.uuid } }
 		};
 	};

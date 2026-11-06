@@ -14,8 +14,11 @@ import { hiddenFrom } from "./conditions.js";
 import { currentStance } from "./feat-rules.js";
 import { isGrappling } from "./grapple.js";
 import { moveSurfaces, readsMap, terrainAtPoint } from "./map-reading.js";
+import { speedInSight } from "./senses.js";
 import { forcedMove } from "./token-moves.js";
 import { bonusSteps, stanceMoveBlock } from "../rules/style-moves.js";
+import { bonusStepFeet, standUpMoves } from "../rules/close-combat.js";
+import { stepPinned } from "./close-combat.js";
 
 /**
  * What a combatant did this round that makes bleeding worse (p342): an
@@ -113,7 +116,9 @@ async function onMoveToken(token, movement, operation, user) {
 	}
 	// What the round's movement amounts to now (p327–328, p361): charge the half actions it adds, and a Run leaves
 	// the runner flat-footed unless a feat says otherwise (Mobile Defense, p177).
-	const moved = moveFor(token, combatant, combatant.system.travelled + feet, { speed: moveSpeed(token, walked) });
+	const moved = moveFor(token, combatant, combatant.system.travelled + feet, {
+		speed: moveSpeed(token, walked), from: combatant.system.moveFrom ?? tokenCenter(token, movement.origin ?? token)
+	});
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
 		update["system.spent"] = combatant.system.spent + moved.halves - combatant.system.movedHalves;
@@ -263,6 +268,8 @@ async function onStatusChange(effect, userId, change) {
 		await addStatus(effect.parent, "flatFooted");
 	}
 	if (!combatant || combatant.combat.combatant?.id !== combatant.id || combatantExerted(combatant)) return;
+	// Rolling Basics' Stand Up is a free action, not a move (p189).
+	if (change === "lost" && !standUpMoves(effect.statuses, Boolean(effect.parent.system.featEffects?.standUpFree))) return;
 	await combatant.update({ "system.moved": afterMovementAction(combatant.system.moved) });
 }
 
@@ -274,13 +281,15 @@ async function onStatusChange(effect, userId, change) {
  * @param {object} [known] What the caller has worked out already.
  * @param {object|null} [known.stance] The character's stance (currentStance).
  * @param {number} [known.speed] The token's Speed (moveSpeed).
+ * @param {{x: number, y: number}|null} [known.from] Where the round's movement began (the combatant's moveFrom).
  * @returns {ReturnType<typeof movementAction>}
  */
-function moveFor(token, combatant, feet, { stance = currentStance(token.actor), speed = moveSpeed(token) } = {}) {
+function moveFor(token, combatant, feet, { stance = currentStance(token.actor), speed = moveSpeed(token), from = combatant.system.moveFrom ?? null } = {}) {
 	const actor = token.actor;
 	return movementAction({
-		// Coiled Stance gives a second bonus 5-ft. step each round (p187).
-		feet, speed, step: (token.parent?.grid?.distance ?? 5) * bonusSteps(stance),
+		// Coiled Stance gives a second bonus 5-ft. step each round (p187); an opponent's Closed Stance in the square the
+		// round's movement began in gives none (p186).
+		feet, speed, step: bonusStepFeet({ grid: token.parent?.grid?.distance ?? 5, steps: bonusSteps(stance), pinned: stepPinned(token, from) }),
 		fullArmor: actor.system.combat?.armorType === "F", withdrawing: Boolean(combatant.system.withdrawing),
 		runScale: actor.system.featEffects?.runScale ?? 1,
 		// Combat Mobility's Standard Move under Total Defense reaches twice the Speed (p174).
@@ -292,7 +301,8 @@ function moveFor(token, combatant, feet, { stance = currentStance(token.actor), 
  * The Speed a token moves at: its character's, and Silent Rush's 10 ft. more in a terrain one of their Terrain feats
  * covers (p46), where the GC lets the map say the terrain. The bonus holds only while moving through such terrain, so
  * each square the move enters counts at the Speed there (blendedSpeed); off a square grid, the terrain where the
- * token stands.
+ * token stands. An opponent's Containment Supremacy halves it, rounded up to 5 ft., while they see the token with a
+ * 2-to-1 advantage (p176; module/actions/senses.js).
  * @param {TokenDocument} token
  * @param {{x: number, y: number}[]|null} [path] The squares the move walks through, its start first (movePath).
  * @returns {number}
@@ -301,13 +311,13 @@ function moveSpeed(token, path = null) {
 	const actor = token.actor;
 	const effects = actor?.system.featEffects ?? {};
 	const speed = actor?.system.speed ?? 0;
-	if (!effects.terrainSpeed || !token.parent || !readsMap("terrain")) return speed;
+	if (!effects.terrainSpeed || !token.parent || !readsMap("terrain")) return speedInSight(token, speed);
 	const size = token.parent.grid?.size;
 	const entered = path?.length > 1 ? path.slice(1) : path ?? [];
 	const points = entered.length && size
 		? entered.map((square) => ({ x: (square.x + (token.width ?? 1) / 2) * size, y: (square.y + (token.height ?? 1) / 2) * size }))
 		: [tokenCenter(token)];
-	return blendedSpeed(speed, points.map((point) => terrainSpeedBonus(effects, terrainAtPoint(token.parent, point))));
+	return speedInSight(token, blendedSpeed(speed, points.map((point) => terrainSpeedBonus(effects, terrainAtPoint(token.parent, point)))));
 }
 
 /**
@@ -344,6 +354,10 @@ function moveLimit(token, combatant, path, feet, speed) {
 	// A feat may let a Standard Move leave the opponents beside its start (Combat Mobility, p174).
 	const moveAway = Boolean(token.actor.system.featEffects?.moveAway)
 		&& ["step", "standardMove"].includes(action);
+	// An opponent in Closed Stance in the mover's square leaves them no bonus step, so beside it only a Withdraw (p186,
+	// p328), or Combat Mobility's Standard Move away. A boxer who can't stop the mover (flat-footed, stunned and so on)
+	// bars only the bonus step.
+	if (!combatant.system.withdrawing && !moveAway && stepPinned(token, null, opponents)) return "closedStance";
 	const { stop, pinned } = adjacencyStop({ path, opponents, withdrawing: Boolean(combatant.system.withdrawing), moveAway });
 	if (pinned) return "adjacent";
 	return stop === null ? null : "mustStop";

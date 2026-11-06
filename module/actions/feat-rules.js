@@ -1,6 +1,6 @@
-import { signed, t } from "../i18n.js";
+import { signed, t, warn } from "../i18n.js";
 import { EFFECTS, armedWith, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
-import { markInForce, marksInForce, spendUses, useKey, usesLeft } from "../rules/feat-uses.js";
+import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
@@ -19,7 +19,7 @@ import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 /** The packs whose entries carry rules, which owned copies take again when they change. */
 const RULE_PACKS = Object.freeze(["feats", "classes", "talents", "specialties", "weapons", "armor", "gear", "gadgets", "upgrades", "vehicles"]);
 import { mapContext, rulesReadMap } from "./map-reading.js";
-import { actorsInPlay, rederiveActors } from "./scene.js";
+import { actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
@@ -63,13 +63,14 @@ function conflictOf(actor) {
 /**
  * The current epoch of each period uses are counted in: the session's
  * number, the mission's and the scene's, the combat, its round, and the
- * conflict a roll belongs to.
+ * conflict or Complex Task a roll belongs to.
  * @param {object} [options]
  * @param {string} [options.conflict] The Dramatic Conflict's id.
+ * @param {string} [options.task] The Complex Task's card id (Long Con's uses a task, p70).
  * @param {Actor} [options.actor] Whose conflict it is, when no id is given: the running one they're in.
  * @returns {Record<string, string>}
  */
-export function epochs({ conflict = "", actor = null } = {}) {
+export function epochs({ conflict = "", task = "", actor = null } = {}) {
 	// Actors are prepared before the world's combats and settings may be ready, so neither may throw here.
 	let combat;
 	try {
@@ -83,7 +84,9 @@ export function epochs({ conflict = "", actor = null } = {}) {
 		scene: String(safeSetting(SETTINGS.sceneCount, 1)),
 		combat: combat?.id ?? "",
 		round: combat ? `${combat.id}:${combat.round}` : "",
-		conflict: conflict || conflictOf(actor)
+		conflict: conflict || conflictOf(actor),
+		// A Complex Task's card, while a check is rolled for it (module/chat/task-card.js); none otherwise.
+		task: task || ""
 	};
 }
 
@@ -104,12 +107,12 @@ export function runningCombats(ended = "") {
 /**
  * How many uses an actor has left of a rule this period.
  * @param {Actor} actor
- * @param {object} [options] As for epochs.
+ * @param {object} [options] As for epochs, and `period` for the period's uses alone (usesLeft).
  * @returns {(rule: object) => number}
  */
-export function usesLeftFor(actor, options) {
+export function usesLeftFor(actor, { period = false, ...options } = {}) {
 	const now = epochs({ actor, ...options });
-	return (rule) => usesLeft(rule, actor?.system?.featUses ?? [], now);
+	return (rule) => usesLeft(rule, actor?.system?.featUses ?? [], now, { period });
 }
 
 /**
@@ -118,8 +121,8 @@ export function usesLeftFor(actor, options) {
  * @param {{ref: string, name: string, text: string, value?: unknown, rule: object}[]} offered
  * @returns {object[]}
  */
-export function ruleToggles(actor, offered) {
-	const left = usesLeftFor(actor);
+export function ruleToggles(actor, offered, options = {}) {
+	const left = usesLeftFor(actor, options);
 	return offered.map((entry, index) => ({
 		index,
 		ref: entry.ref,
@@ -144,7 +147,7 @@ export function tickedRules(form, toggles) {
 }
 
 /**
- * Spend a use of each rule applied that has uses. Returns what was spent, for
+ * Spend a use of each rule applied that has uses. Returns what was spent, each limit's record (the round's too), for
  * the card to give back if it's deleted.
  * @param {Actor} actor
  * @param {object[]} applied
@@ -158,7 +161,7 @@ export async function spendRuleUses(actor, applied, options) {
 	let records = actor.system.featUses ?? [];
 	for (const rule of limited) records = spendUses(records, rule, now);
 	await actor.update({ "system.featUses": records });
-	return limited.map((rule) => ({ ref: useKey(rule), per: rule.uses.per, epoch: now[rule.uses.per] }));
+	return limited.flatMap((rule) => spentRecords(rule, now));
 }
 
 /**
@@ -196,7 +199,8 @@ export async function refundRuleUses(actor, spent) {
  * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object, offered: object[], applied: object[]}}
  */
 export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null } = {}) {
-	const options = { ticked, usesLeft: usesLeftFor(actor) };
+	// A Complex Task's check counts uses a task on its card (Long Con, p70).
+	const options = { ticked, usesLeft: usesLeftFor(actor, context?.taskId ? { task: context.taskId } : {}) };
 	const parts = Object.fromEntries(["bonus", "threat", "error", "cap"].map((field) => [field, rollModifiers(rules, roll, context, { ...options, field })]));
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
 	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };
@@ -460,6 +464,7 @@ export async function enterStance(actor, ref) {
  */
 export function ruleButtons(actor, rules) {
 	const left = usesLeftFor(actor);
+	const periodLeft = usesLeftFor(actor, { period: true });
 	const words = (rule) => ({ label: rule.label || rule.text, hint: rule.label ? rule.text : rule.name });
 	return [
 		...rules.filter((rule) => rule.kind === "stance").map((rule) => ({
@@ -468,7 +473,8 @@ export function ruleButtons(actor, rules) {
 		// One that ends a status shows only while it's held (calming a rage, ending a Mental Leap; M73).
 		...rules.filter((rule) => rule.kind === "action" && (!rule.ends || actor.statuses?.has(rule.ends))).map((rule) => ({
 			action: "featAction", ref: rule.ref, ...words(rule), icon: "fa-solid fa-bolt",
-			uses: rule.uses ? `${left(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
+			// The period's uses, while one spent this round alone holds it back (Contempt's once a round, p176; M74).
+			uses: rule.uses ? `${periodLeft(rule)}/${rule.uses.max}` : "", disabled: rule.uses ? left(rule) <= 0 : false
 		})),
 		// A trick that moves before its attack moves first, then opens the attack (Leap, Spear Charge, p181, p189; M69).
 		...rules.filter((rule) => rule.kind === "trick" && rule.moveFirst).map((rule) => ({
@@ -542,7 +548,10 @@ export async function useFeatAction(actor, ref) {
 	}
 	// Its circumstances, when they're known to fail: a 2-to-1 advantage the map doesn't show (Fire-Team Supremacy,
 	// p176), a handgun not in hand (Trigger-Happy, p85). What can't be told is the player's to judge.
-	if (rule.when && matchWhen(rule.when, rollerContext(actor)) === false) {
+	// The targeted character counts too: Contempt's final attack is on a standard character (p176; M74).
+	const aimed = targetedActor();
+	const actionContext = { ...rollerContext(actor), ...(aimed && aimed !== actor ? { target: targetContext(aimed) } : {}) };
+	if (rule.when && matchWhen(rule.when, actionContext) === false) {
 		ui.notifications.warn(t("spycraft.featRules.notNow", { name: rule.name, text: rule.text }));
 		return false;
 	}
@@ -589,14 +598,30 @@ export async function useFeatAction(actor, ref) {
 		paid.push(entry);
 	}
 	const spent = await spendRuleUses(actor, [rule]);
+	// A part may make the action a final attack in place of its extra half action (Tempo's Surge of Speed, p83; M74).
+	const asFinal = Boolean(rule.finalAttack) || parts.some(({ state }) => state?.finalAttack);
+	// Its mark goes on first, so a penalty it carries counts on its own final attack too (Darting Weapon's −2, p180; M74).
+	const marksBefore = actor.system.marks ?? [];
+	if (rule.mark) {
+		const now = epochs();
+		// 1 full round lasts the combat until the character's count comes round in a later round, which ends it (M74).
+		const fullRound = rule.duration === "fullRound";
+		const wanted = fullRound ? "combat" : rule.duration === "scene" || rule.duration === "combat" || rule.duration === "session" ? rule.duration : "round";
+		// Outside a fight, what lasts a combat or a round lasts the scene.
+		const per = now[wanted] ? wanted : "scene";
+		const round = fullRound && per === "combat" ? game.combat.round : null;
+		const marks = marksBefore.filter((mark) => mark.key !== rule.mark && markInForce(mark, now));
+		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value, round }] });
+	}
 	// A final attack the action gives (Fire-Team Supremacy, Mobile Offense, p176–177): the attack dialog opens for it
-	// before the action does anything else, and closing it gives back the use and what was paid.
-	if (rule.finalAttack) {
+	// before the action does anything else, and closing it gives back the use, what was paid and the mark.
+	if (asFinal) {
 		const weapon = await finalWeapon(actor, rule);
 		const message = weapon === false ? null : await featFinalAttack(actor, { weapon });
 		if (!message) {
 			await refundRuleUses(actor, spent);
 			await refundPaid();
+			if (rule.mark) await actor.update({ "system.marks": marksBefore });
 			return false;
 		}
 	}
@@ -604,8 +629,8 @@ export async function useFeatAction(actor, ref) {
 		const { takeAction } = await import("./combat-actions.js");
 		await takeAction(actor, rule.time);
 	}
-	// An extra half action this round, such as Surge of Speed's (p177).
-	if (rule.extraHalf) {
+	// An extra half action this round, such as Surge of Speed's (p177), unless it was spent on a final attack.
+	if (rule.extraHalf && !(asFinal && !rule.finalAttack)) {
 		const { combatantOf } = await import("./initiative.js");
 		const combatant = combatantOf(actor);
 		if (combatant?.combat?.started && combatant.isOwner) await combatant.update({ "system.spent": Math.max(0, combatant.system.spent - 1) });
@@ -614,17 +639,9 @@ export async function useFeatAction(actor, ref) {
 	if (rule.status) {
 		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null);
 	}
-	if (rule.mark) {
-		const now = epochs();
-		const wanted = rule.duration === "scene" || rule.duration === "combat" || rule.duration === "session" ? rule.duration : "round";
-		// Outside a fight, what lasts a combat or a round lasts the scene.
-		const per = now[wanted] ? wanted : "scene";
-		const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.mark && markInForce(mark, now));
-		await actor.update({ "system.marks": [...marks, { key: rule.mark, ref, per, until: now[per], value }] });
-	}
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
 	const posting = parts.filter(({ part }) => part.posts);
-	if (!posting.length && !rule.finalAttack) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	for (const { part, state } of [...posting, ...parts.filter(({ part }) => !part.posts)]) await part.run(actor, rule, state);
 	return true;
 }
@@ -651,10 +668,28 @@ export async function featFinalAttack(actor, { weapon = null, penalty = null } =
  * @returns {Promise<string|null|false>} The weapon's id, null unarmed, false when the player closed the choice.
  */
 export async function finalWeapon(actor, rule) {
-	const ready = armedOf(actor)
+	const { finalChoices, offHandWeapons } = await import("../rules/strikes.js");
+	let ready = armedOf(actor)
 		.filter((weapon) => !rule.when?.armed || matchWhen({ armed: rule.when.armed }, { armed: [weapon] }) === true);
+	let unarmed = !rule.when?.armed;
+	// The weapons the action names (Darting Weapon's melee or hurled, Two-Hit Combo's unarmed, p180, p190; M74).
+	if (rule.finalKinds) ({ weapons: ready, unarmed } = finalChoices(ready, rule.finalKinds));
+	// Two-Weapon Basics: whichever of two 1-handed weapons was attacked with less this round (p178).
+	if (rule.otherWeapon) {
+		const { combatantOf } = await import("./initiative.js");
+		ready = offHandWeapons(ready, combatantOf(actor)?.system.weaponAttacks ?? []);
+		unarmed = false;
+		if (!ready.length) {
+			warn("spycraft.strikes.twoWeapons", { name: actor.name });
+			return false;
+		}
+	}
 	const choices = [...ready.map((weapon) => ({ value: weapon.id, label: weapon.name })),
-		...(rule.when?.armed ? [] : [{ value: "", label: t("spycraft.attack.unarmed") }])];
+		...(unarmed ? [{ value: "", label: t("spycraft.attack.unarmed") }] : [])];
+	if (!choices.length && rule.finalKinds) {
+		warn("spycraft.strikes.noFinalWeapon", { name: actor.name, action: rule.text });
+		return false;
+	}
 	if (choices.length <= 1) return choices[0]?.value || null;
 	const { chooseOption } = await import("./check.js");
 	const picked = await chooseOption({ title: rule.text, label: t("spycraft.featRules.finalWeapon"), options: choices });
@@ -813,7 +848,11 @@ function reactionControls(message, state) {
 			if (!reactionTriggered(rule, outcome, state.dc, card)) continue;
 			if (rule.uses && left(rule) <= 0) continue;
 			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).
-			context ??= { ...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band };
+			// Whether the two stood within 5 ft., for a reaction to an adjacent attacker (Shatter Weapon, p189; M74).
+			context ??= {
+				...rollerContext(actor), weapon: state.attack.featWeapon, action: state.attack.action, trick: state.attack.trick, band: state.attack.band,
+				target: { adjacent: state.attack.target?.adjacent }
+			};
 			if (matchWhen(rule.when, context) === false) continue;
 			controls.push({
 				action: `reaction-${controls.length}`,
@@ -845,6 +884,11 @@ async function react(message, actor, rule) {
 	if (rule.shift || rule.maneuver || rule.turnDamage) {
 		const { reactWith } = await import("./stance-moves.js");
 		return reactWith(message, cardState(message), actor, rule, commit);
+	}
+	// A poison, healing or Smash in place of an attack (Black Palm, Vitalize, Shatter Weapon, p189–190; M74).
+	if (rule.poison || rule.heal || rule.smash) {
+		const { strikeReaction } = await import("./strikes.js");
+		return strikeReaction(message, cardState(message), actor, rule, commit);
 	}
 	// Cleave Supremacy: a 5-ft. move before each cleave attack, within the round's Speed (p179; M69). A square it can't
 	// reach spends nothing.

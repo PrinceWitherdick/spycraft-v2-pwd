@@ -71,6 +71,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			// Whether the round's last action so far was a move (p344), and the final attacks made this round (nauseated: 1, p344).
 			movedLast: new fields.BooleanField({ initial: false }),
 			finalAttacks: countField(),
+			// The weapon each of this round's attacks was made with, by id, for Two-Weapon Basics' final attack (p178; M74).
+			weaponAttacks: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
 			// Token moves this round that a special surface slowed, for Table 5.2's −2 each (p326–327).
 			slowedMoves: countField(),
 			// Whether a flier did anything but fly straight and level this round, which costs 1 subdual as it ends (p449).

@@ -227,15 +227,17 @@ const ITEM_EFFECTS = new Set(Object.keys(EFFECTS).filter((key) => EFFECTS[key].s
  * @param {object} [options]
  * @param {number} [options.caliber=0] The weapon's Caliber.
  * @param {object[]} [options.own=[]] The weapon's own rules.
+ * @param {object} [options.context={}] What the rules' circumstances read: whether the weapon is switched to its other
+ *   way of working (`switched`, module/rules/weapon-quirks.js, M81).
  * @returns {object}
  */
-export function upgradeEffects(upgrades, { caliber = 0, own = [] } = {}) {
+export function upgradeEffects(upgrades, { caliber = 0, own = [], context = {} } = {}) {
 	// Most weapons have no rules of their own and nothing installed; every actor's preparation asks.
 	if (!own?.length && !(upgrades ?? []).some((upgrade) => upgrade.rules?.length)) return {};
 	const sources = [{ name: "", rules: own }, ...(upgrades ?? [])].map((upgrade, index) => ({
 		ref: `upgrade:${index}`, name: upgrade.name, source: "gear", grants: [], rules: upgrade.rules ?? [], options: [], context: { caliber }
 	}));
-	return ruleEffects(sourceRules(sources), "item", {}).effects;
+	return ruleEffects(sourceRules(sources), "item", context).effects;
 }
 
 /** A quality as a weapon's column prints it. */

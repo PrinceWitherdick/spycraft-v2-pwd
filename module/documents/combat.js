@@ -6,6 +6,7 @@ import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
 import { offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
 import { NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
+import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
@@ -15,6 +16,7 @@ import { BLEED, bleedDamage } from "../rules/bleeding.js";
 import { ROUND_END_STATUSES, costsInitiative, roundConditionFluid } from "../rules/conditions.js";
 import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../rules/initiative.js";
 import { FLIGHT } from "../rules/movement.js";
+import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
@@ -172,8 +174,13 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			// (Hot-Blooded, p73).
 			const raised = countedBonuses(this, roundInitiativeBonuses(this));
 			if (raised.size) {
-				await this.updateEmbeddedDocuments("Combatant", [...raised].map(([id, bonus]) => ({ _id: id, initiative: this.combatants.get(id).initiative + bonus.value })));
-				await noteRoundInitiative(this, raised);
+				// Horde Supremacy halves the rise of an opponent it sees (p176), and the note says so.
+				const sights = new Map([...raised].map(([id, bonus]) => {
+					const combatant = this.combatants.get(id);
+					return [id, countInSight(combatant, combatant.initiative + bonus.value)];
+				}));
+				await this.updateEmbeddedDocuments("Combatant", [...sights].map(([id, sight]) => ({ _id: id, initiative: sight.count })));
+				await noteRoundInitiative(this, raised, sights);
 			}
 			await grantStartDice(this);
 			// With no surprise round set by hand, an ambush's favored act in one (p170).
@@ -307,8 +314,10 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			});
 			const cleared = Object.fromEntries(Object.keys(system.pending)
 				.map((key) => [`system.pending.${key}`, new foundry.data.operators.ForcedDeletion()]));
-			// The side's bonus is noted on its own below, but the lines give the count the tracker shows.
-			const to = result.count + (bonuses.get(combatant.id)?.value ?? 0);
+			// The side's bonus is noted on its own below, but the lines give the count the tracker shows. An opponent's Horde
+			// Supremacy halves a rise while they see the character with a 2-to-1 advantage (p176).
+			const sight = countInSight(combatant, result.count + (bonuses.get(combatant.id)?.value ?? 0));
+			const to = sight.count;
 			updates.push({
 				_id: combatant.id,
 				initiative: to,
@@ -323,7 +332,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				const notes = [
 					result.knockout ? t("spycraft.combat.roundShocked", { minutes: result.knockout })
 						: result.reeling ? t("spycraft.combat.roundReeling") : "",
-					result.mustPress ? t("spycraft.combat.roundMustPress") : ""
+					result.mustPress ? t("spycraft.combat.roundMustPress") : "",
+					sight.sources.length ? t("spycraft.senses.riseHalved", { names: sight.sources.join(", ") }) : ""
 				].filter(Boolean).join(" ");
 				const data = { name: combatant.name, from: combatant.initiative, to, change: signed(change), notes, round };
 				lines.push(t("spycraft.combat.roundLine", data));
@@ -401,7 +411,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 
 	/**
 	 * A combatant stops being flat-footed when they act, and their one-round
-	 * stances end as their count comes round again (p344, p348). A reeling
+	 * stances end as their count comes round again (p344, p348), as do feats' marks for 1 full round. A reeling
 	 * one doesn't act this turn, so stays flat-footed. Saves against smoke and
 	 * to act while burning come now (p339, p351). Turns Foundry passes over
 	 * when the order changes don't count.
@@ -415,6 +425,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const { fields, refresh } = turnStartReset(combatant.system, context.round);
 		if (!foundry.utils.isEmpty(fields)) await combatant.update(systemFields(fields));
 		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));
+		// A feat's mark for 1 full round, set in an earlier round, ends as the count comes round (Darting Weapon's −2, p180; M74).
+		const marksKept = fullRoundMarksKept(actor.system.marks, context.round);
+		if (marksKept && actor.isOwner) await actor.update({ "system.marks": marksKept });
 		await hazardsAtCount(combatant).catch((error) => console.error(error));
 		await expireSmashDefense(actor, context.round).catch((error) => console.error(error));
 	}

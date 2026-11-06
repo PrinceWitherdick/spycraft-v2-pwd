@@ -69,7 +69,13 @@ export function readRoll(conflict, side, prompt = null) {
 		hidden: !message.isContentVisible,
 		skill: state.skill,
 		check: state.check ?? null,
-		attribute: state.attribute
+		attribute: state.attribute,
+		// What the sure-success abilities do to the round (module/rules/sure-success.js sureRound): the most the roller
+		// succeeds against anyway (p34), Long Con's set result (p70), and Behind Closed Doors' more Advantages (p79).
+		error: Boolean(outcome.error),
+		...(state.autoSucceed ? { autoSucceed: state.autoSucceed } : {}),
+		...(state.declared && state.dc == null ? { declared: true } : {}),
+		...(state.moreAdvantages ? { moreAdvantages: state.moreAdvantages } : {})
 	};
 }
 

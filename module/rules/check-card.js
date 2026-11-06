@@ -10,6 +10,9 @@ import { resolveCheck } from "./checks.js";
 import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers, synergyRanges } from "./modifiers.js";
+import { honorablePenalized } from "./standing.js";
+import { declaredResult, rescuedOutcome, succeedsAnyway } from "./sure-success.js";
+import { whackDue, whackedOutcome } from "./workshop.js";
 
 /**
  * @typedef {object} CardState
@@ -39,6 +42,7 @@ import { stackModifiers, synergyRanges } from "./modifiers.js";
  * @property {number|null} [errorLimit] Most dice that may go into the error in all: 2 under comedy of errors (p408).
  * @property {boolean} [anyError]   An error may be activated though the result succeeds, failing it (All or Nothing, p191).
  * @property {number} [boostCap]     What each boost adds to the result cap, to 60 at most (Well-Rounded, p203).
+ * @property {number} [capMax]       The highest the result cap may go, boosts or not (a recording's result, p288).
  * @property {number} [strayCost]    Dice more for an attack's critical misses that hit someone else (Safe Attack, p71).
  * @property {{ref: string, name: string, dice: number, failedOnly: boolean}[]} [rerolls] The roller's re-rolls this
  *   check may take, once (Perfect Skill Mastery, Meticulous, p87, p202; module/actions/rerolls.js).
@@ -126,7 +130,7 @@ export const dcBoostTotal = (state) => (state.dcBoosts ?? []).reduce((sum, value
 export function typedDc(state) {
 	if (state.dcTyped !== undefined) return state.dcTyped;
 	if (state.dc == null) return null;
-	return state.dc - (state.imageDc ?? 0) - (state.honorable?.applied ? HONORABLE.dc : 0) - dcBoostTotal(state);
+	return state.dc - (state.imageDc ?? 0) - (honorablePenalized(state.honorable) ? HONORABLE.dc : 0) - dcBoostTotal(state);
 }
 
 /**
@@ -160,13 +164,14 @@ export const BOOST_CAP_MAX = 60;
 
 /**
  * A card's result cap, lifted by each boost when the roller's rules say so (Well-Rounded's 10 a boost, at most 60,
- * p203). A cap already past 60 stays.
+ * p203). A cap already past 60 stays, and none goes past the card's `capMax` (a recording's result, p288).
  * @param {CardState} state
  * @returns {number|null}
  */
 export function boostedCap(state) {
 	if (state.cap == null || !(state.boostCap > 0) || !state.boosts?.length) return state.cap;
-	return Math.max(state.cap, Math.min(BOOST_CAP_MAX, state.cap + state.boostCap * state.boosts.length));
+	const highest = Number.isFinite(state.capMax) ? Math.min(BOOST_CAP_MAX, state.capMax) : BOOST_CAP_MAX;
+	return Math.max(state.cap, Math.min(highest, state.cap + state.boostCap * state.boosts.length));
 }
 
 /**
@@ -176,14 +181,24 @@ export function boostedCap(state) {
 export function cardOutcome(state) {
 	const boost = state.boosts.reduce((sum, value) => sum + value, 0);
 	const { bonus } = cardModifiers(state);
-	const resolved = resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
-	// All or Nothing: a roll in the error range errs even when the result succeeds (p191).
-	const erred = state.anyError && !state.take && state.natural <= state.error ? { ...resolved, error: true } : resolved;
+	// Long Con sets the result to the DC + 1, with no error or threat (p70); against an opposing result, the conflict
+	// sets it (module/rules/sure-success.js sureRound).
+	// Its result can't be an error or a threat, even before the round sets it, and boosting it does nothing.
+	const longCon = Boolean(state.declared && !state.attack);
+	const declared = longCon ? declaredResult(state.dc) : null;
+	const resolved = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
+	// All or Nothing: a roll in the error range errs even when the result succeeds (p191), though not a set result.
+	const erred = !longCon && state.anyError && !state.take && state.natural <= state.error ? { ...resolved, error: true } : resolved;
 	// Saves and Initiative checks never threaten or err (p325, p349).
-	const plain = state.noCriticals ? { ...erred, threat: false, error: false, triumph: false } : erred;
-	// All Over the World and its kin: a failure without an error succeeds when the DC is low enough (p33).
-	const rescued = Boolean(state.autoSucceed) && plain.success === false && !plain.error && state.dc != null && state.dc <= state.autoSucceed;
-	const outcome = rescued ? { ...plain, success: true, rescued: true } : plain;
+	const plain = state.noCriticals || longCon ? { ...erred, threat: false, error: false, triumph: false } : erred;
+	// All Over the World and its kin: a failure without an error succeeds when the DC is low enough, at the lowest grade
+	// of success, its result counted as the DC (p34, p38); "Put Your Backs Into It!" against a DC only (p74).
+	const rescued = succeedsAnyway({
+		autoSucceed: Math.max(Number(state.autoSucceed) || 0, Number(state.autoSucceedDc) || 0), success: plain.success, error: plain.error, against: state.dc
+	});
+	// Manual Adjustment's whack reverses a failure, even an error not yet activated, at the lowest grade (p52–53; M84).
+	const whacked = Boolean(state.whacked) && plain.success === false && state.dc != null && Number(state.dc) <= Number(state.manualAdjustment);
+	const outcome = whacked ? whackedOutcome(plain, state.dc) : rescued ? rescuedOutcome(plain, state.dc) : plain;
 	// Bloodbath turns a player or special character's threat on a hit into a critical unless they pay (p408).
 	const bloodbath = Boolean(state.attack && state.autoCritical && outcome.threat && outcome.success === true && !state.noCritical);
 	const autoCritical = bloodbath && !state.criticalDeclined;
@@ -209,7 +224,7 @@ export function cardOutcome(state) {
 		canDecline: autoCritical && !outcome.triumph && state.threatDice === 0,
 		criticalFailure,
 		// Boosting stops once an error has been activated (p64), and a check taken as 10 or 20 is never boosted (p91).
-		canBoost: state.boostable && !state.take && !criticalFailure,
+		canBoost: state.boostable && !state.take && !longCon && !criticalFailure,
 		// The roller turns a threat into a critical with 1 die or more (p64, p98), and may add more after. A
 		// standard NPC's threats stay threats unless it's treacherous (p331).
 		canActivateThreat: (outcome.threat || freeDice > 0) && !criticalFailure && !state.noCritical,
@@ -259,14 +274,22 @@ export function coverHitOf(state, outcome = cardOutcome(state)) {
 }
 
 /**
+ * Whether an attack card's hit on the cover is ignored: the cover is Horde Basics' personal cover (p176; M80).
+ * @param {CardState} state
+ * @param {ReturnType<typeof cardOutcome>} [outcome]
+ * @returns {boolean}
+ */
+export const coverHitIgnoredOf = (state, outcome = cardOutcome(state)) => Boolean(state?.attack?.target?.coverIgnored) && coverHitOf(state, outcome);
+
+/**
  * Whether damage may be rolled from an attack card: a hit, or a hit on the
- * cover, which takes the damage first (p347).
+ * cover, which takes the damage first (p347), unless the cover ignores it (Horde Basics, p176).
  * @param {CardState} state
  * @param {ReturnType<typeof cardOutcome>} outcome
  * @returns {boolean}
  */
 const damageDue = (state, outcome) => Boolean(state?.attack) && !state.attack.lockOn && !state.attack.noDamage
-	&& (outcome.success === true || coverHitOf(state, outcome));
+	&& (outcome.success === true || (coverHitOf(state, outcome) && !state.attack.target?.coverIgnored));
 
 /** A 1-minute Medicine/First Aid check against this stops bleeding (p342). */
 export const FIRST_AID_BLEEDING_DC = 20;
@@ -314,7 +337,8 @@ export function applyDue(state, outcome) {
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
 export const PLAYER_CHANGES = Object.freeze([
-	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll"
+	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll",
+	"whack"
 ]);
 
 /**
@@ -386,6 +410,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
 	// A re-roll the roller's rules allow, once a card (Perfect Skill Mastery, Meticulous, p87, p202).
 	if (state && ownsRoller && rerollsLeft(state, outcome).length) actions.push("reroll");
+	// Manual Adjustment's whack on a failed Mechanics check (p52–53; M84): the button spends the use and the half action.
+	if (state && ownsRoller && whackDue(state, outcome)) actions.push("whack");
 	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
 	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
@@ -411,6 +437,8 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "triumphDispositions"}
  *   | {type: "honorable"}
  *   | {type: "reroll", ref: string, natural: number}
+ *   | {type: "takeHit", target: {uuid: string, name: string}}
+ *   | {type: "whack"}
  *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
  */
 
@@ -465,7 +493,7 @@ export function changeCard(state, change) {
 			return {
 				...state,
 				dc: change.dc === null ? null
-					: moveDc(change.dc + (state.imageDc ?? 0) + (state.addedDc ?? 0), state.dcShift) + (state.honorable?.applied ? HONORABLE.dc : 0)
+					: moveDc(change.dc + (state.imageDc ?? 0) + (state.addedDc ?? 0), state.dcShift) + (honorablePenalized(state.honorable) ? HONORABLE.dc : 0)
 						+ dcBoostTotal(state),
 				dcTyped: change.dc
 			};
@@ -524,6 +552,20 @@ export function changeCard(state, change) {
 			if (!state.attack || !change.ref || used.includes(change.ref)) return null;
 			return { ...state, attack: { ...state.attack, reactionsUsed: [...used, change.ref] } };
 		}
+		// Take the Hit: the attack hits the Transporter in place of its target, once, before its damage (p85; M80).
+		case "takeHit": {
+			const attack = state.attack;
+			const by = change.target;
+			if (!attack?.target || attack.tookHit || attack.damageMessage || !by?.uuid || by.uuid === attack.target.uuid) return null;
+			return {
+				...state,
+				attack: {
+					...attack,
+					target: { ...attack.target, uuid: by.uuid, name: String(by.name ?? ""), cover: 0 },
+					tookHit: { uuid: attack.target.uuid, name: attack.target.name }
+				}
+			};
+		}
 		// A new d20 in place of the roll: what was spent on the old one is gone, boosts and activations with it (M68).
 		case "reroll": {
 			const entry = rerollsLeft(state, outcome).find((option) => option.ref === change.ref);
@@ -534,6 +576,10 @@ export function changeCard(state, change) {
 				criticalDeclined: false, rerolled: { natural: state.natural, name: entry.name }
 			};
 		}
+		// Manual Adjustment: the failure is reversed at the lowest grade, once (p52–53; M84).
+		case "whack":
+			if (!whackDue(state, outcome)) return null;
+			return { ...state, whacked: true };
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;

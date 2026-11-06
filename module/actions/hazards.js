@@ -37,6 +37,7 @@ import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
+import { THERMITE, fadesByDie, lowersFire, thermiteFade } from "../rules/weapon-quirks.js";
 import { contagionKeptOut, onWornAir } from "./sealed.js";
 
 /**
@@ -205,18 +206,19 @@ export async function startGas({ scene, name, point, increment, smoke, contagion
  * @param {string} input.name
  * @param {{x: number, y: number}[]} input.squares
  * @param {number} input.damage
+ * @param {string} [input.lasting=""] A fire that lasts in its own way: thermite's or white phosphorus' (p307, p315; M81).
  * @returns {Promise<void>}
  */
-export async function startFire({ scene, name, squares, damage }) {
+export async function startFire({ scene, name, squares, damage, lasting = "" }) {
 	if (!squares?.length || damage <= 0) return;
-	if (await viaGm("fire", { scene, name, squares, damage })) return;
+	if (await viaGm("fire", { scene, name, squares, damage, lasting })) return;
 	const form = await formDialog("hazard-fire", { name, damage }, t("spycraft.area.fireTitle", { name }), {
 		label: t("spycraft.area.ignite"), icon: "fa-solid fa-fire", okIcon: "fa-solid fa-fire", width: 400
 	});
 	if (!form) return;
 	const hazard = {
 		kind: "fire", name, damage: Math.min(FIRE.max, Math.max(1, Math.trunc(num(form.damage)) || damage)),
-		saveBonus: Math.trunc(num(form.saveBonus)), squares, totals: {}
+		saveBonus: Math.trunc(num(form.saveBonus)), squares, totals: {}, ...(lasting ? { lasting } : {})
 	};
 	await scene.createEmbeddedDocuments("Region", [{ ...fireRegion(scene, name, squares), flags: { [SYSTEM_ID]: { [FLAG]: hazard } } }]);
 	await postHazardCard(name, [t("spycraft.area.fireStarted", { name, damage: hazard.damage })]);
@@ -296,7 +298,7 @@ export async function afterHit(actor, hit, landed) {
 	}
 	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
-		await catchFire(actor, fire, hit.reason ?? "");
+		await catchFire(actor, fire, hit.reason ?? "", hit.lasting ?? "");
 	}
 }
 
@@ -305,18 +307,19 @@ export async function afterHit(actor, hit, landed) {
  * @param {Actor} actor
  * @param {number} damage
  * @param {string} reason
+ * @param {string} [lasting=""] Thermite's or white phosphorus' fire (M81).
  * @returns {Promise<string>} A line for the report.
  */
-async function catchFire(actor, damage, reason) {
+async function catchFire(actor, damage, reason, lasting = "") {
 	if (onCard(actor)) {
 		await rollSave(actor, "reflex", {
-			dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", damage, reason }
+			dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", damage, reason, ...(lasting ? { lasting } : {}) }
 		});
 		return t("spycraft.area.catchRolled", { name: actor.name });
 	}
 	const save = await flatSave(actor, "reflex", damage);
 	if (save.success) return t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage });
-	await setBurning(actor, damage, reason);
+	await setBurning(actor, damage, reason, lasting);
 	return t("spycraft.area.catches", { name: actor.name, damage });
 }
 
@@ -327,7 +330,7 @@ async function catchFire(actor, damage, reason) {
  * @param {{lines: string[]}} context
  */
 export async function igniteSave(actor, consequence, { lines }) {
-	await setBurning(actor, consequence.damage, consequence.reason ?? "");
+	await setBurning(actor, consequence.damage, consequence.reason ?? "", consequence.lasting ?? "");
 	lines.push(t("spycraft.area.catches", { name: actor.name, damage: consequence.damage }));
 }
 
@@ -336,10 +339,11 @@ export async function igniteSave(actor, consequence, { lines }) {
  * @param {Actor} actor
  * @param {number} damage
  * @param {string} reason
+ * @param {string} [lasting=""] Thermite's or white phosphorus' fire, which lasts in its own way (M81).
  */
-async function setBurning(actor, damage, reason) {
+async function setBurning(actor, damage, reason, lasting = "") {
 	const hazards = hazardsOf(actor);
-	hazards.burning = { damage, total: hazards.burning?.total ?? 0, reason };
+	hazards.burning = { damage, total: hazards.burning?.total ?? 0, reason, ...(lasting ? { lasting } : {}) };
 	await saveHazards(actor, hazards);
 	await addStatus(actor, "burning");
 }
@@ -510,6 +514,15 @@ async function tickContagions({ inPlay }) {
 		if (changed) await saveHazards(actor, hazards);
 		await postHazardCard(t("spycraft.area.contagionTitle"), lines);
 	}
+}
+
+/**
+ * Roll the saves some characters' contagions call for now, without waiting for the clock: a poison whose onset is
+ * instant (Black Palm's, p190; M74, module/actions/strikes.js).
+ * @param {Actor[]} actors
+ */
+export async function settleContagions(actors) {
+	await tickContagions({ inPlay: () => actors.filter(Boolean) });
 }
 
 /**
@@ -797,6 +810,19 @@ async function fireRoundEnds(scene, rolls) {
 	const lines = [];
 	for (const region of regionsOf(scene, "fire")) {
 		const fire = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
+		// Thermite neither burns down nor spreads: 1d4, and on a 4 its damage drops by 1 (p307, p315; M81).
+		if (fadesByDie(fire.lasting)) {
+			const fade = await new Roll(THERMITE.die).evaluate();
+			rolls.push(fade);
+			const after = thermiteFade(fire.damage, fade.total);
+			if (after < fire.damage) lines.push(t("spycraft.quirks.thermiteFades", { name: fire.name, damage: after }));
+			fire.damage = after;
+			if (fire.damage <= 0) {
+				await region.delete();
+				lines.push(t("spycraft.area.fireOut", { name: fire.name }));
+			} else await region.setFlag(SYSTEM_ID, FLAG, fire);
+			continue;
+		}
 		const save = await new Roll(`1d20 + ${fire.saveBonus ?? 0}`).evaluate();
 		rolls.push(save);
 		const outcome = fireRoundEnd({ damage: fire.damage, result: save.total });
@@ -914,6 +940,8 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	const squares = tokenSquares(token).map(({ x, y }) => `${x},${y}`);
 	const underfoot = fires.filter((region) => squares.some((square) => fireSquares(region.getFlag(SYSTEM_ID, FLAG)).has(square)));
 	const square = Math.max(0, ...underfoot.map((region) => region.getFlag(SYSTEM_ID, FLAG).damage));
+	// The hottest fire underfoot's own way of lasting, which a character it sets alight burns with (M81).
+	const hottest = underfoot.find((region) => region.getFlag(SYSTEM_ID, FLAG).damage === square);
 	const own = hazards.burning?.damage ?? 0;
 	const damage = burningDamage(own, square);
 	if (damage > 0) {
@@ -929,8 +957,24 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 			else lines.push(...(await panicSave(actor, damage)));
 		}
 	}
+	// Thermite burning on a character doesn't go out as fire does: 1d4 each round, and on a 4 it drops by 1 (p307, p315; M81).
+	let burntOut = false;
+	if (fadesByDie(hazards.burning?.lasting)) {
+		changed = true;
+		const fade = await new Roll(THERMITE.die).evaluate();
+		const after = thermiteFade(hazards.burning.damage, fade.total);
+		if (after < hazards.burning.damage) lines.push(t("spycraft.quirks.thermiteFades", { name: actor.name, damage: after }));
+		if (after > 0) hazards.burning.damage = after;
+		else {
+			hazards.burning = null;
+			burntOut = true;
+		}
+	}
 	if (changed) await saveHazards(actor, hazards);
-	if (!hazards.burning && fireIgnites(square)) lines.push(await catchFire(actor, square, t("spycraft.damageTypes.fire")));
+	if (burntOut) await removeStatuses(actor, ["burning"]);
+	if (!hazards.burning && !burntOut && fireIgnites(square)) {
+		lines.push(await catchFire(actor, square, t("spycraft.damageTypes.fire"), hottest?.getFlag(SYSTEM_ID, FLAG).lasting ?? ""));
+	}
 	// Breath held: a failed save last round must be answered now, else the held breath runs on (p351).
 	const suffocating = await suffocationRound(actor);
 	lines.push(...(suffocating.length ? suffocating : await holdBreath(actor)));
@@ -1045,8 +1089,15 @@ async function tend(uuid) {
 	if (!document) return;
 	const fire = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG) : null;
 	const hazards = fire ? null : hazardsOf(document);
-	const methods = [...Object.keys(FIRE_DOUSING).filter(() => fire || hazards?.burning), ...(hazards?.burning ? ["roll"] : []), ...(hazards?.acid.length ? ["wash"] : [])];
-	if (!methods.length) return;
+	// Nothing lowers thermite's fire, and rolling doesn't lower white phosphorus' (p307, p315; M81).
+	const lasting = fire ? fire.lasting ?? "" : hazards?.burning?.lasting ?? "";
+	const methods = [...Object.keys(FIRE_DOUSING).filter(() => fire || hazards?.burning), ...(hazards?.burning ? ["roll"] : [])]
+		.filter((method) => lowersFire(lasting, method));
+	if (hazards?.acid.length) methods.push("wash");
+	if (!methods.length) {
+		if (lasting) warn("spycraft.quirks.cantPutOut", { name: fire?.name ?? document.name });
+		return;
+	}
 	const form = await formDialog("hazard-tend", {
 		methodOptions: methods.map((value) => ({ value, label: t(`spycraft.area.tend.${value}`) }))
 	}, t("spycraft.area.tendTitle", { name: fire?.name ?? document.name }), { label: t("spycraft.area.tendButton"), icon: "fa-solid fa-bucket", okIcon: "fa-solid fa-bucket", width: 380 });

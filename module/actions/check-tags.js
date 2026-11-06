@@ -208,6 +208,16 @@ export function lingeringBarred(actor, key, { target = null } = {}) {
 	return lingeringEffects(group, cards.map(tierOf)).barred;
 }
 /**
+ * What a Hands-On check made with 1 hand costs the character: −4, or less with Two-Weapon Basics' −2 (p103, p178; M74).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+function handsOnPenalty(actor) {
+	const cut = Number(actor?.system?.featEffects?.handsOnPenalty);
+	return Number.isFinite(cut) ? Math.max(HANDS_ON_PENALTY, Math.min(0, cut)) : HANDS_ON_PENALTY;
+}
+
+/**
  * The roll dialog's Hands-On and Language boxes, each shown for a check with the tag. One hand is ticked when the
  * character's drawn weapons leave fewer than two free (p349); no shared language when the target would need a
  * Communication check (module/actions/talk.js, p125).
@@ -235,7 +245,7 @@ const TAG_BOXES = {
 			refresh: () => {
 				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);
 			},
-			modifier: () => (tags().includes("HDO") && oneHand?.checked ? HANDS_ON_PENALTY : 0)
+			modifier: () => (tags().includes("HDO") && oneHand?.checked ? handsOnPenalty(actor) : 0)
 		};
 	}
 };
@@ -266,7 +276,7 @@ export function registerCheckTags() {
 	for (const key of taggedKeys("HDO")) {
 		// No penalty when the roller's rules take the tag's away (Spider Basics' Climb, p198).
 		registerCheckSituation(key, async (actor, { form, tags }) => (form?.oneHand && (!tags || tags.includes("HDO"))
-			? { modifier: HANDS_ON_PENALTY, reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(HANDS_ON_PENALTY) }) } : null), { everyRoll: true });
+			? { modifier: handsOnPenalty(actor), reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(handsOnPenalty(actor)) }) } : null), { everyRoll: true });
 	}
 	for (const key of taggedKeys("LNG")) {
 		registerCheckSituation(key, async (actor, { form, ruleEffects }) => {

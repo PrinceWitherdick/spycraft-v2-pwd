@@ -43,6 +43,7 @@ import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
+import { hurtPrior, noteHurt } from "./standing.js";
 import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
 
 /**
@@ -401,6 +402,7 @@ export function snapToZero(scene, point, increment) {
  * @property {boolean} splash     Shot: half to the rest of the target's square.
  * @property {boolean} incendiary Armor-piercing incendiary.
  * @property {string} burn        An illumination round's burn dice.
+ * @property {string} lasting     A fire that lasts in its own way: "thermite" or "phosphorus" (module/rules/weapon-quirks.js, M81).
  */
 
 /**
@@ -444,7 +446,9 @@ export function attackArea({ weapon, qualities, profile, types, formula = "", ef
 		contagion: found?.contagion ? (found.blinding ? "gas.blisterAgent" : found.contagion === "any" ? "any" : `basic.${found.contagion}`) : null,
 		splash,
 		incendiary,
-		burn: found?.kind === "light" ? formula : ""
+		burn: found?.kind === "light" ? formula : "",
+		// Thermite's fire, which nothing lowers, and white phosphorus', which rolling doesn't (p307, p315; M81).
+		lasting: found?.fire ? weapon?.system.quirks?.lastingFire ?? "" : ""
 	};
 }
 
@@ -683,11 +687,12 @@ export async function placeBlast({ name, point, formula, increment }) {
  * @param {{x: number, y: number}|null} [input.origin] Where a cone starts, when not at the attacker: a directional mine (p314).
  * @param {string[]} [input.noReflex] Actors who may not make the Reflex save, such as one carrying a susceptible explosive (p304).
  * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, for the trail to where it landed.
+ * @param {number} [input.saveDcBonus=0] Added to its Reflex save DC: an Explosive Basics holder's placed explosive (p176).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function placeArea({
 	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [], origin: from = null, noReflex = [],
-	aimed = null
+	aimed = null, saveDcBonus = 0
 }) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -767,11 +772,12 @@ export async function placeArea({
 		qualities: damage.qualities ?? [],
 		// A cluster's bomblets are fragmentation grenades with their own 10-ft. increment (p322, p254).
 		increment: area.kind === "cluster" ? CLUSTER.increment : increment,
-		// Bombard makes the Reflex save against its blasts 2 harder (p182).
-		dcBonus: options.dcBonus + (damage?.reduceDcBonus ?? 0),
+		// Bombard makes the Reflex save against its blasts 2 harder (p182), and Explosive Basics those its holder placed (p176).
+		dcBonus: options.dcBonus + (damage?.reduceDcBonus ?? 0) + (Math.trunc(Number(saveDcBonus)) || 0),
 		attackBonus,
 		deviation,
 		fire: area.fire,
+		...(area.lasting ? { lasting: area.lasting } : {}),
 		smoke: area.smoke,
 		// A character who smothered it has taken their share already (p345).
 		excluded,
@@ -886,11 +892,15 @@ async function applyArea(message) {
 		}
 		const hit = {
 			amounts: [entry.amount], types: state.types, ap: state.ap, against: "ranged", blast: true, half,
-			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`
+			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`,
+			...(state.lasting ? { lasting: state.lasting } : {})
 		};
 		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
 		entry.evaded = saved && evasion >= 1 && !entry.leapt;
+		const hurtFrom = hurtPrior(actor);
 		const landed = entry.evaded ? null : await applyDamage(actor, hit);
+		// An attack that costs 5 vitality or a wound opens its target to the attacker's Threaten (p363).
+		if (landed && state.attacker) await noteHurt(actor, state.attacker, hurtFrom);
 		if (entry.kind === "standard" && entry.fortitude && entry.fortitude.success === false) {
 			await addStatus(actor, "stunned", { rounds: blastStunRounds(entry.fortitude.margin) });
 		}
@@ -916,7 +926,7 @@ async function leaveBehind(state) {
 		const zero = groundZero(toSquares(scene, center), state.increment);
 		const squares = [];
 		for (let i = 0; i < zero.size; i++) for (let j = 0; j < zero.size; j++) squares.push({ x: zero.x + i, y: zero.y + j });
-		await startFire({ scene, name: state.name, squares, damage: state.amount });
+		await startFire({ scene, name: state.name, squares, damage: state.amount, lasting: state.lasting ?? "" });
 	}
 	if (center && state.smoke) await startGas({ scene, name: state.name, point: center, increment: state.increment, smoke: true, contagion: null });
 	if (region.isOwner || game.user.isGM) await region.delete();
