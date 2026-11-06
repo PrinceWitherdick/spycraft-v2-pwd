@@ -206,7 +206,8 @@ describe("M69 style moves", () => {
 		expect(cardOutcome(cardState(card)).success).toBe(false);
 		const before = game.messages.size;
 		await clickCardText(card, "Trip the attacker");
-		await waitFor(() => messagesSince(before).some((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "trip"), { message: "the Trip contest" });
+		// Open Stance draws the attacker in first (M83), and the free Trip takes some seconds on a busy page.
+		await waitFor(() => messagesSince(before).some((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "trip"), { timeout: 30_000, message: "the Trip contest" });
 	});
 
 	it("Striking Stance offers a final attack on an opponent who comes near, once (p181)", async () => {

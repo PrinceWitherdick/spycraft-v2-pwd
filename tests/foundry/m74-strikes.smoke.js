@@ -1,0 +1,274 @@
+/**
+ * M74: final attacks and special strikes. The count-start final attacks and their −2 for 1 full round (p178–190),
+ * Contempt's once a round (p176), Surge of Speed with Tempo (p83, p177), Hurricane Kick's split (p188), Vitalize, Black
+ * Palm and Shatter Weapon (p189–190), and Dueling Basics' reach (p180).
+ */
+import { rollAttack } from "../../module/actions/attack.js";
+import { addStatus } from "../../module/actions/conditions.js";
+import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { hazardsOf } from "../../module/actions/hazards.js";
+import { cardState } from "../../module/chat/check-card.js";
+import { cardOutcome } from "../../module/rules/check-card.js";
+import { dialogLog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
+import {
+	PISTOL, SLOW, clickCard, everyDie, fight, fillNext, giveFeats, newMessage, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+} from "./helpers.js";
+
+const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+const CLUB = "Club, light";
+
+const isAttack = (message) => cardState(message)?.attack;
+const linked = { prototypeToken: { actorLink: true } };
+
+/** The agent's action rule with this key, once their rules hold it. */
+const actionKeyed = (agent, key) => waitFor(() => agent.system.rules?.find((rule) => rule.kind === "action" && rule.key === key), { message: `the ${key} action` });
+
+/** An agent with feats and weapons from the packs, the weapons drawn. */
+async function armedAgent({ feats = [], weapons = [], data = {} } = {}) {
+	const agent = await makeActor("agent", foundry.utils.mergeObject({ ...linked, system: { actionDice: { value: 4 } } }, data));
+	if (feats.length) await giveFeats(agent, feats);
+	const items = weapons.length ? await giveItems(agent, "weapons", weapons) : [];
+	if (items.length) await agent.updateEmbeddedDocuments("Item", items.map((item) => ({ _id: item.id, "system.ready": "drawn" })));
+	return { agent, weapons: items.map((item) => agent.items.get(item.id)) };
+}
+
+/**
+ * The agent at 5,5 and the others where asked (hostile unless told), the first other targeted; in a started combat at
+ * descending counts, the agent first, if asked.
+ */
+async function face(agent, others, { combat = false } = {}) {
+	releaseTargets();
+	await viewScene([{ actor: agent, x: 5, y: 5, disposition: FRIENDLY }, ...others.map((entry) => ({ disposition: HOSTILE, ...entry }))]);
+	await tokensDrawn(agent, ...others.map((entry) => entry.actor));
+	if (others.length) tokenOf(others[0].actor).setTarget(true, { releaseOthers: true });
+	if (!combat) return null;
+	const tokens = [agent, ...others.map((entry) => entry.actor)].map(tokenOf);
+	const fightOn = await fight(tokens, tokens.map((_token, index) => 20 - index * 5));
+	await fightOn.startCombat();
+	await waitFor(() => fightOn.combatant?.actorId === agent.id, { message: "the agent's turn" });
+	return fightOn;
+}
+
+/** An NPC of a category. */
+const npcOf = (category = "special") => makeActor("npc", { system: { category } });
+
+/** Attack, answering the dialog, at a set natural roll; resolves with the attack card. */
+async function attack(actor, natural, values = {}, weapon = null) {
+	const count = game.messages.size;
+	fillNext(values);
+	await withDice(everyDie(natural), () => rollAttack(actor, { weapon }));
+	return newMessage(count, isAttack, "the attack card");
+}
+
+/** Take an action that opens a final attack, answering the dialog at a set natural roll; resolves with the action's result. */
+async function finalFrom(agent, ref, natural = 15, answers = []) {
+	for (const answer of answers) fillNext(answer);
+	fillNext({});
+	return withDice(everyDie(natural), () => useFeatAction(agent, ref));
+}
+
+/** Warnings shown while the body runs. */
+async function warningsDuring(body) {
+	const shown = [];
+	const original = ui.notifications.warn;
+	ui.notifications.warn = (message, options) => {
+		shown.push(String(message));
+		return original.call(ui.notifications, message, options);
+	};
+	try {
+		await body();
+		// A card button's handler runs after the click returns.
+		await pause(1500);
+	} finally {
+		ui.notifications.warn = original;
+	}
+	return shown;
+}
+
+describe("M74 final attacks and special strikes", () => {
+	it("Darting Weapon's button makes its final attack on the agent's count, its −2 lasting until the count comes round (p180)", async () => {
+		const { agent, weapons: [club] } = await armedAgent({ feats: ["Darting Weapon"], weapons: [CLUB] });
+		const darting = await actionKeyed(agent, "dartingWeapon");
+		const combat = await face(agent, [{ actor: await npcOf(), x: 6, y: 5 }], { combat: true });
+		const count = game.messages.size;
+		expect(await finalFrom(agent, darting.ref)).toBe(true);
+		const card = await newMessage(count, isAttack, "the final attack");
+		const made = cardState(card).attack;
+		expect([made.action, made.finalFrom, made.weapon.id]).toEqual(["finalAttack", "feat", club.id]);
+		expect(JSON.stringify(cardState(card).modifiers).includes("Darting Weapon"), "the −2 on the attack itself").toBe(true);
+		const mark = agent.system.marks.find((entry) => entry.key === "dartingWeapon");
+		expect([mark?.per, mark?.round]).toEqual(["combat", 1]);
+		// Not on the NPC's count.
+		await combat.nextTurn();
+		await waitFor(() => combat.combatant?.actorId !== agent.id, { message: "the NPC's turn" });
+		expect(await useFeatAction(agent, darting.ref)).toBe(false);
+		expect(agent.system.marks.some((mark) => mark.key === "dartingWeapon"), "still marked into the NPC's count").toBe(true);
+		// The counts may change order in round 2, so step on until the agent's comes round.
+		for (let step = 0; step < 4 && !(combat.round === 2 && combat.combatant?.actorId === agent.id); step++) {
+			const turn = `${combat.round}:${combat.turn}`;
+			await combat.nextTurn();
+			await waitFor(() => `${combat.round}:${combat.turn}` !== turn, { message: "the next turn" });
+		}
+		expect(combat.round === 2 && combat.combatant?.actorId === agent.id, "the agent's count in round 2").toBe(true);
+		await waitFor(() => !agent.system.marks.some((mark) => mark.key === "dartingWeapon"), { message: "the mark's end" });
+	}, SLOW);
+
+	it("Two-Weapon Basics attacks with the weapon used less this round, and needs two 1-handed weapons (p178)", async () => {
+		const { agent, weapons: [club, pistol] } = await armedAgent({ feats: ["Two-Weapon Basics"], weapons: [CLUB, PISTOL] });
+		const offHand = await actionKeyed(agent, "twoWeapon");
+		expect(agent.system.featEffects.handsOnPenalty).toBe(-2);
+		await face(agent, [{ actor: await npcOf(), x: 6, y: 5 }], { combat: true });
+		await attack(agent, 15, { action: "standardAttack" }, club.id);
+		const combatant = game.combat.combatants.find((entry) => entry.actorId === agent.id);
+		await waitFor(() => combatant.system.weaponAttacks.includes(club.id), { message: "the club's attack counted" });
+		const count = game.messages.size;
+		expect(await finalFrom(agent, offHand.ref)).toBe(true);
+		const card = await newMessage(count, isAttack, "the off-hand attack");
+		expect(cardState(card).attack.weapon.id).toBe(pistol.id);
+		// With one weapon stowed there's no pair.
+		await pistol.update({ "system.ready": "stowed" });
+		expect(await useFeatAction(agent, offHand.ref)).toBe(false);
+	}, SLOW);
+
+	it("Contempt's free final attack is only at a standard character, once a round (p176)", async () => {
+		const { agent } = await armedAgent({ feats: ["Contempt"] });
+		const contempt = await actionKeyed(agent, "contempt");
+		const special = await npcOf("special");
+		const standard = await npcOf("standard");
+		await face(agent, [{ actor: special, x: 6, y: 5 }, { actor: standard, x: 5, y: 6 }], { combat: true });
+		expect(await useFeatAction(agent, contempt.ref)).toBe(false);
+		tokenOf(standard).setTarget(true, { releaseOthers: true });
+		expect(await finalFrom(agent, contempt.ref)).toBe(true);
+		expect(await useFeatAction(agent, contempt.ref)).toBe(false);
+	}, SLOW);
+
+	it("Surge of Speed is once a round with Tempo's uses; Tempo gives a teammate a half action and may make it a final attack (p83, p177)", async () => {
+		const agent = await makeActor("agent", linked);
+		const [tactician] = await giveItems(agent, "classes", "Tactician");
+		await tactician.update({ "system.prerequisites": "" });
+		await agent.update({ "system.advancement": Array.from({ length: 9 }, (_, index) => ({ class: tactician.id, vitality: index ? 6 : 0, attribute: "" })) });
+		await giveFeats(agent, ["Surge of Speed"]);
+		await waitFor(() => agent.system.careerLevel === 9 && agent.system.featEffects?.surgeFinal, { message: "Tactician 9" });
+		const surge = await actionKeyed(agent, "surge");
+		const tempo = await actionKeyed(agent, "tempoSurge");
+		const teammate = await makeActor("agent", linked);
+		const combat = await face(agent, [{ actor: teammate, x: 6, y: 5, disposition: FRIENDLY }, { actor: await npcOf(), x: 8, y: 5 }], { combat: true });
+		const mine = combat.combatants.find((entry) => entry.actorId === agent.id);
+		const theirs = combat.combatants.find((entry) => entry.actorId === teammate.id);
+		await mine.update({ "system.spent": 1 });
+		await theirs.update({ "system.spent": 1 });
+		fillNext({ choice: "half" });
+		fillNext({ choice: theirs.id });
+		expect(await useFeatAction(agent, surge.ref)).toBe(true);
+		await waitFor(() => mine.system.spent === 0 && theirs.system.spent === 0, { message: "both half actions back" });
+		// Tempo's extra uses share the round's one.
+		expect(await useFeatAction(agent, tempo.ref)).toBe(false);
+		await combat.nextRound();
+		await waitFor(() => combat.round === 2 && combat.combatant?.actorId === agent.id, { message: "round 2" });
+		await mine.update({ "system.spent": 1 });
+		const count = game.messages.size;
+		fillNext({ choice: "final" });
+		fillNext({});
+		fillNext({ choice: "" });
+		expect(await withDice(everyDie(15), () => useFeatAction(agent, tempo.ref))).toBe(true);
+		const card = await newMessage(count, isAttack, "the surge's final attack");
+		expect(cardState(card).attack.finalFrom).toBe("feat");
+		await pause();
+		expect(mine.system.spent, "no extra half action for a final attack").toBe(1);
+	}, SLOW);
+
+	it("Hurricane Kick splits its kicks among the targeted adjacent opponents (p188)", async () => {
+		const { agent } = await armedAgent({ feats: ["Kicking Supremacy"] });
+		await waitFor(() => agent.system.rules.some((rule) => rule.key === "hurricaneKick"), { message: "the trick" });
+		const first = await npcOf();
+		const second = await npcOf();
+		await face(agent, [{ actor: first, x: 6, y: 5 }, { actor: second, x: 5, y: 6 }]);
+		tokenOf(second).setTarget(true, { releaseOthers: false });
+		const count = game.messages.size;
+		fillNext({ action: "kick", trick: "hurricaneKick" });
+		fillNext({ "kicks-0": 2 });
+		await withDice(everyDie(15), () => rollAttack(agent));
+		const cards = await waitFor(() => {
+			const posted = game.messages.contents.slice(count).filter(isAttack);
+			return posted.length === 5 && posted;
+		}, { message: "the 5 kicks" });
+		const at = (actor) => cards.filter((message) => cardState(message).attack.target.uuid === tokenOf(actor).actor.uuid).length;
+		expect(at(first)).toBe(3);
+		expect(at(second)).toBe(2);
+	}, SLOW);
+
+	it("Vitalize heals the teammate it hits in place of hurting, once a scene each (p189)", async () => {
+		const { agent } = await armedAgent({ feats: ["Spirit Moves"] });
+		const teammate = await makeActor("agent", linked);
+		await teammate.update({ ...teammate.system.healthUpdate("vitality", 1), ...teammate.system.healthUpdate("wounds", teammate.system.wounds.max - 3) });
+		await face(agent, [{ actor: teammate, x: 6, y: 5, disposition: FRIENDLY }]);
+		const wounds = teammate.system.wounds.value;
+		const card = await attack(agent, 19, { action: "standardAttack", trick: "vitalize" });
+		expect(cardOutcome(cardState(card)).success).toBe(true);
+		expect(cardState(card).attack.noDamage).toBe(true);
+		await clickCard(card, "[data-card-extra^=reaction]");
+		await waitFor(() => teammate.system.wounds.value === wounds + 1 && teammate.system.vitality.value > 1, { message: "the healing" });
+		const healed = teammate.system.vitality.value;
+		const again = await attack(agent, 19, { action: "standardAttack", trick: "vitalize" });
+		const shown = await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
+		await pause();
+		expect(shown.some((text) => text.includes(teammate.name)), "the once-a-scene warning").toBe(true);
+		expect(teammate.system.wounds.value).toBe(wounds + 1);
+		expect(teammate.system.vitality.value).toBe(healed);
+	}, SLOW);
+
+	it("Black Palm's hit spends an action die to poison the target, who is immune while it runs (p190)", async () => {
+		const { agent } = await armedAgent({ feats: ["Vital Points Supremacy"] });
+		const npc = await npcOf();
+		await face(agent, [{ actor: npc, x: 6, y: 5 }]);
+		const dice = agent.system.actionDice.value;
+		const card = await attack(agent, 19, { action: "standardAttack", trick: "blackPalm" });
+		expect(cardOutcome(cardState(card)).success).toBe(true);
+		const count = game.messages.size;
+		await clickCard(card, "[data-card-extra^=reaction]");
+		const target = tokenOf(npc).actor;
+		await waitFor(() => hazardsOf(target).contagions.some((entry) => entry.contagion === "exotic.blackPalm"), { message: "the poison" });
+		await waitFor(() => agent.system.actionDice.value === dice - 1, { message: "the action die spent" });
+		// A special character's primary save comes at once.
+		await newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
+		const again = await attack(agent, 19, { action: "standardAttack", trick: "blackPalm" });
+		await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
+		await pause();
+		expect(agent.system.actionDice.value, "no die for an immune target").toBe(dice - 1);
+		expect(hazardsOf(target).contagions.filter((entry) => entry.contagion === "exotic.blackPalm").length).toBe(1);
+	}, SLOW);
+
+	it("Shatter Weapon answers an adjacent attacker under Total Defense with a Smash at their weapon (p189)", async () => {
+		// Strong enough to Smash a pistol, whose Damage save is +10 (p118).
+		const { agent } = await armedAgent({ feats: ["Spirit Moves"], data: { system: { attributes: { str: { base: 16 } } } } });
+		await addStatus(agent, "totalDefense");
+		const { agent: attacker, weapons: [pistol] } = await armedAgent({ weapons: [PISTOL] });
+		await face(agent, [{ actor: attacker, x: 6, y: 5 }]);
+		tokenOf(agent).setTarget(true, { releaseOthers: true });
+		const card = await attack(attacker, 15, { action: "standardAttack" }, pistol.id);
+		const count = game.messages.size;
+		fillNext({});
+		fillNext({ choice: pistol.uuid });
+		await withDice(everyDie(15), () => clickCard(card, "[data-card-extra^=reaction]"));
+		const buttons = () => [...(document.querySelector(`#chat [data-message-id="${card.id}"]`)?.querySelectorAll("[data-card-extra]") ?? [])].map((button) => button.textContent.trim());
+		const smash = await newMessage(count, (message) => cardState(message)?.apply?.kind === "smash", "the Smash check").catch((error) => {
+			throw new Error(`${error.message}; dialogs ${JSON.stringify(dialogLog)}; buttons ${JSON.stringify(buttons())}; since ${JSON.stringify(game.messages.contents.slice(count).map((message) => message.content.slice(0, 120)))}`);
+		});
+		expect(cardState(smash).apply.item).toBe(pistol.uuid);
+	}, SLOW);
+
+	it("Dueling Basics reaches 5 ft. past Reach, a miss leaving the attacker flat-footed; further is out of reach (p180, p329)", async () => {
+		const { agent, weapons: [club] } = await armedAgent({ feats: ["Dueling Basics"], weapons: [CLUB] });
+		await waitFor(() => agent.system.rules.some((rule) => rule.key === "reachStretch"), { message: "the reach" });
+		const near = await npcOf();
+		const far = await npcOf();
+		await face(agent, [{ actor: near, x: 7, y: 5 }, { actor: far, x: 9, y: 5 }]);
+		const card = await attack(agent, 2, { action: "standardAttack", "featRules.0": true }, club.id);
+		expect(cardOutcome(cardState(card)).success).toBe(false);
+		expect(cardState(card).missFlatFooted).toBe(true);
+		await waitFor(() => agent.statuses.has("flatFooted"), { message: "flat-footed after the miss" });
+		tokenOf(far).setTarget(true, { releaseOthers: true });
+		const shown = await warningsDuring(() => attack(agent, 15, { action: "standardAttack" }, club.id));
+		expect(shown.some((text) => text.includes("Reach")), `the out-of-reach warning (${shown.join(" | ")})`).toBe(true);
+	}, SLOW);
+});

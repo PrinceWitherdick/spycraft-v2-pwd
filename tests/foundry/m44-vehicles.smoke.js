@@ -159,9 +159,10 @@ describe("m44 vehicles", () => {
 
 	it("It's All Relative halves the untrained penalty, and Soup Her Up improves the car while its Wheelman drives (p54, p83)", async () => {
 		const agent = await makeActor("agent");
-		const [feel, soup] = await chaseFeat(agent, [
+		const [feel, soup, pick] = await chaseFeat(agent, [
 			{ id: "feel", kind: "action", key: "smokeFeel", text: "Learn the controls", time: "full", familiarize: true },
-			{ id: "soup", kind: "action", key: "smokeSoup", text: "Soup her up", soupUp: true, value: 14 }
+			{ id: "soup", kind: "action", key: "smokeSoup", text: "Soup her up", soupUp: true, value: 14 },
+			{ id: "pick", kind: "action", key: "smokePick", text: "Pick familiar", familiarPick: true, value: 4 }
 		]);
 		const car = await sedan(agent);
 		const untrained = () => actorRules(agent).find((rule) => rule.ref === `vehicle:${car.id}/vehicle-untrained`)?.value;
@@ -170,6 +171,10 @@ describe("m44 vehicles", () => {
 		for (let index = 0; index < 3; index++) expect(await useFeatAction(agent, feel.ref)).toBe(true);
 		await waitFor(() => untrained() === -2, { message: "the penalty halved" });
 		stage("souping it up");
+		// Only a vehicle the Wheelman picked as familiar (p54, M76).
+		expect(await useFeatAction(agent, soup.ref), "not familiar yet").toBe(false);
+		fillNext({ choice: car.uuid });
+		expect(await useFeatAction(agent, pick.ref)).toBe(true);
 		fillNext({ acceleration: 1, turning: 1, top: 2 });
 		expect(await useFeatAction(agent, soup.ref)).toBe(true);
 		await waitFor(() => car.system.acceleration === 4 && car.system.turning === 4 && car.system.top === 120, { message: "the improvements" });

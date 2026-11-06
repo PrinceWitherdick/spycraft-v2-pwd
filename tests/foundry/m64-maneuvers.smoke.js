@@ -46,6 +46,9 @@ async function face({ combat = false, agent = null } = {}) {
 	return { agent: self, npc, foe: tokenOf(npc).actor, combat: fightOn, combatantFor };
 }
 
+/** Mark the agent's attacks as having hurt the foe this fight, as a Threaten needs (p363, M77). */
+const hurtByAgent = (foe, agent, combat) => foe.setFlag(SYSTEM_ID, "hurtBy", { combat: combat?.id ?? "", by: [agent.uuid] });
+
 /**
  * Start a maneuver (picking a trick, if given), roll both sides at set naturals and resolve it.
  * @returns {Promise<ChatMessage>} The contest card, resolved.
@@ -152,10 +155,11 @@ describe("M64 maneuvers", () => {
 		expect(roundDefense(agent, agent)).toBe(0);
 	});
 
-	it("One Warning works once per opponent a combat (p189)", async () => {
+	it("One Warning threatens an opponent the agent hasn't hurt, once per opponent a combat (p189)", async () => {
 		const agent = await makeActor("agent");
 		await giveFeats(agent, ["Spirit Moves"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "oneWarning" && rule.oncePerOpponent), { message: "the trick" });
+		// The NPC hasn't been hurt: the trick still reaches it (M77 review).
 		const { npc, combatantFor } = await face({ agent, combat: true });
 		await maneuver(agent, "threaten", { trick: "oneWarning" });
 		await waitFor(() => Object.keys(combatantFor(npc).system.maneuvered ?? {}).some((key) => key.startsWith("trick-oneWarning")), { message: "the use marked" });
@@ -170,7 +174,8 @@ describe("M64 maneuvers", () => {
 		await agent.items.find((item) => item.name === PISTOL).update({ "system.ready": "drawn" });
 		await giveFeats(agent, ["CQB Supremacy"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "threatenLostAttack"), { message: "the rider" });
-		const { foe } = await face({ agent, combat: true });
+		const { foe, combat } = await face({ agent, combat: true });
+		await hurtByAgent(foe, agent, combat);
 		const over = await maneuver(agent, "threaten", { actorRoll: 2, targetRoll: 20 });
 		const followUp = contestOf(over).followUps?.find((entry) => entry.kind === "finalAttack");
 		expect(followUp, JSON.stringify(contestOf(over))).toBeTruthy();

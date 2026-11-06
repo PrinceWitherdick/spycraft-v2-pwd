@@ -105,7 +105,8 @@ describe("M57 combat follow-ups", () => {
 			message: `the other in the square (${damageFlag(game.messages.get(damage.id)).applied.map((entry) => entry.name)})`
 		});
 		await waitFor(() => burned.system.vitality.value < vitality, { message: "the other burned" });
-		expect(Boolean(cardElement(game.messages.get(damage.id))?.querySelector("[data-damage-action=square]"))).toBe(false);
+		// The card re-renders after the state lands.
+		await waitFor(() => !cardElement(game.messages.get(damage.id))?.querySelector("[data-damage-action=square]"), { message: "the square button gone" });
 	});
 
 	it("Wolf Pack Mastery flanks an adjacent opponent a teammate is adjacent to; Equilibrium Supremacy one alone in its square (p178, p196)", async () => {
