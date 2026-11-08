@@ -693,7 +693,6 @@ function wireCheckDialog(actor, skill, parts) {
  * @property {number} error       Error range increase.
  * @property {number} modifier    A discretionary modifier (p94).
  * @property {string|null} mode   The mode forced on the roll, if any.
- * @property {string} reason
  * @property {() => boolean} [stillOpen] Whether the agent may still make it, asked once the dialog closes, since
  *   another roll for them may have come in meanwhile. It warns the user when not.
  */
@@ -709,14 +708,13 @@ export const requestClosed = (request) => Boolean(request?.stillOpen && !request
  * What a roll dialog shows of the GC's request: the DC, which the player
  * can't change, and the adjustments.
  * @param {RollRequest|null|undefined} request
- * @returns {{dc: string, adjustments: string, reason: string}|null}
+ * @returns {{dc: string, adjustments: string}|null}
  */
 export function requestNote(request) {
 	if (!request) return null;
 	return {
 		dc: request.hideDc ? t("spycraft.rollRequest.dcHidden") : String(request.dc ?? t("spycraft.check.dcUnknown")),
-		adjustments: requestAdjustments(request).join(" · "),
-		reason: request.reason ?? ""
+		adjustments: requestAdjustments(request).join(" · ")
 	};
 }
 
@@ -749,13 +747,11 @@ export const requestDc = (request, typed) => (!request ? parseDc(typed) : reques
 export const requestDiscretionary = (form, request) => num(form.discretionary) + (request?.modifier ?? 0);
 
 /**
- * What a roll the GC asked for puts on its card: the link to the request, and the reason.
+ * What a roll the GC asked for puts on its card: the link to the request.
  * @param {RollRequest|null|undefined} request
  * @returns {object}
  */
-export const requestLink = (request) => (request
-	? { rollRequest: { message: request.message }, ...(request.reason ? { reason: request.reason } : {}) }
-	: {});
+export const requestLink = (request) => (request ? { rollRequest: { message: request.message } } : {});
 
 /** @param {unknown} value @returns {number} A number typed into a dialog, or 0. */
 export const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);

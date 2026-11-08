@@ -41,7 +41,6 @@ const PENDING = new Set();
  * @property {number} error
  * @property {number} modifier
  * @property {string} mode          A mode forced on a skill check, or "".
- * @property {string} reason
  * @property {{actor: string, name: string}[]} participants
  * @property {string[]} [rolled]    Agents who have rolled, kept by the GC's client for players who can't see a blind roll.
  * @property {string[]} [dcApplied] Check cards that have had the hidden DC set.
@@ -79,7 +78,6 @@ const rollRequestFor = (message, state, actor) => ({
 	error: state.error,
 	modifier: state.modifier,
 	mode: requestMode(state.kind, state.mode),
-	reason: state.reason,
 	// Another client may have rolled for the agent while the dialog was open.
 	stillOpen: () => mayRollNow(message.id, actor)
 });
@@ -136,7 +134,6 @@ function renderRequestCard(state, cards) {
 		heading: t("spycraft.rollRequest.cardTitle"),
 		title: requestTitle(state),
 		tags,
-		reason: state.reason,
 		rows: requestRows(state.participants, outcomes).map((row) => ({
 			name: row.name,
 			status: row.status,
@@ -233,10 +230,9 @@ async function answerPopup({ messageId, actor: actorUuid }) {
 	if (!state || !actor?.isOwner) return false;
 	const escape = foundry.utils.escapeHTML;
 	const dc = state.hideDc || state.dc == null ? "" : ` ${t("spycraft.rollRequest.popupDc", { dc: state.dc })}`;
-	const reason = state.reason ? `<p class="hint">${escape(state.reason)}</p>` : "";
 	const accepted = await foundry.applications.api.DialogV2.confirm({
 		window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
-		content: `<p>${escape(t("spycraft.rollRequest.popup", { name: actor.name, roll: requestTitle(state) }) + dc)}</p>${reason}`,
+		content: `<p>${escape(t("spycraft.rollRequest.popup", { name: actor.name, roll: requestTitle(state) }) + dc)}</p>`,
 		yes: { label: t("spycraft.check.roll"), icon: "fa-solid fa-dice-d20" },
 		no: { label: t("spycraft.rollRequest.later"), icon: "fa-solid fa-clock" },
 		rejectClose: false

@@ -91,11 +91,11 @@ describe("roll-request", () => {
 		expect(app.element.querySelector(`[name="agents.${climber.id}.include"]`).checked, "the agent asked for").toBe(true);
 		expect(app.element.querySelector(`[name="agents.${other.id}.include"]`).checked, "an agent not asked").toBe(false);
 		const request = await send(app, {
-			roll: "athletics||str", dc: "15", threat: "1", error: "2", modifier: "2", reason: "Over the fence", popup: false
+			roll: "athletics||str", dc: "15", threat: "1", error: "2", modifier: "2", popup: false
 		});
 		const asked = {
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 15, hideDc: false, threat: 1, error: 2, modifier: 2,
-			reason: "Over the fence", participants: [{ actor: climber.uuid, name: climber.name }]
+			participants: [{ actor: climber.uuid, name: climber.name }]
 		};
 		expect(pick(requestOf(request), asked)).toEqual(asked);
 		expectClean(await rendered(request), "the request card");
@@ -110,14 +110,13 @@ describe("roll-request", () => {
 			};
 		});
 		const roll = await withDice([[10, 20]], () => rollFrom(request, climber));
-		expect(seen?.note, "the GC's note in the dialog").toContain("Over the fence");
+		expect(seen?.note, "the GC's note in the dialog").toContain(loc("spycraft.rollRequest.fromGc"));
 		expect(seen.note).toContain(loc("spycraft.rollRequest.threatPart", { value: "+1" }));
 		expect(seen.dcField, "a DC field in the dialog").toBe(false);
 		expect(seen.checks, "the check choices").toBe(1);
 
 		const state = checkOf(roll);
 		expect(state.rollRequest).toEqual({ message: request.id });
-		expect(state.reason).toBe("Over the fence");
 		expect(state.dc).toBe(15);
 		// Threat 20 widened by 1; error 1 widened by 2 (p98).
 		expect(state.threat).toBe(19);

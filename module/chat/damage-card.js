@@ -494,7 +494,7 @@ export async function dealDamage(form) {
 	for (let index = 0; index < hits; index++) rolls.push(await new Roll(formula).evaluate());
 	const types = [form.type, form.secondType].filter((type) => MANUAL_TYPES.includes(type));
 	return postDamageCard(null, {
-		weapon: String(form.label ?? "").trim(),
+		weapon: "",
 		formula,
 		hits: rolls.map((roll) => ({ total: Math.max(0, roll.total), boosted: true })),
 		types: [...new Set(types.length ? types : spec.types)],

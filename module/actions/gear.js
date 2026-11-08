@@ -398,14 +398,13 @@ export async function gearCheck(actor) {
 	const featBonus = Math.trunc(Number(after.effects.gearCheckBonus) || 0);
 	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}${featBonus ? ` + ${featBonus}` : ""}`).evaluate();
 	const success = Boolean(bought) || roll.total >= GEAR_CHECK_TARGET;
-	const item = String(form.item ?? "").trim();
 	const outcome = [t(success ? "spycraft.gearCheck.found" : free ? "spycraft.gearCheck.notFoundFree" : "spycraft.gearCheck.notFound", { total: roll.total })];
 	const named = (key) => appliedNames(after.applied, key);
 	if (featBonus) outcome.push(t("spycraft.gearCheck.featBonus", { names: named("gearCheckBonus"), bonus: signed(featBonus) }));
 	if (free) outcome.push(t("spycraft.gearCheck.free", { names: named("gearCheckFree") }));
 	if (bought) outcome.push(t("spycraft.gearCheck.bought", { dice: bought }));
 	const content = await renderCard("gear-card", {
-		title: item ? t("spycraft.gearCheck.card", { name: actor.name, item }) : t("spycraft.gearCheck.cardUnnamed", { name: actor.name }),
+		title: t("spycraft.gearCheck.cardUnnamed", { name: actor.name }),
 		result: "",
 		outcome: outcome.join(" "),
 		success

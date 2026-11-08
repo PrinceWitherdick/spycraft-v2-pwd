@@ -1,6 +1,6 @@
 {{#if request}}
 <div class="spycraft-request-note">
-	<p><i class="fa-solid fa-bullhorn" inert></i> {{#if request.reason}}{{localize "spycraft.rollRequest.fromGcFor" reason=request.reason}}{{else}}{{localize "spycraft.rollRequest.fromGc"}}{{/if}}</p>
+	<p><i class="fa-solid fa-bullhorn" inert></i> {{localize "spycraft.rollRequest.fromGc"}}</p>
 	{{#if request.adjustments}}<p class="hint">{{request.adjustments}}</p>{{/if}}
 </div>
 {{/if}}

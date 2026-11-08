@@ -2437,8 +2437,6 @@
       "error": "Error range",
       "adjustmentsHint": "A positive threat or error adjustment widens that range; a negative one narrows it. Saves have neither. The discretionary modifier stacks with any the player adds, up to ±4.",
       "playersMode": "Player's choice",
-      "reason": "Reason",
-      "reasonPlaceholder": "What the roll is for (optional)",
       "agents": "Agents",
       "audience": "Show the card to",
       "audienceEveryone": "Everyone",
@@ -2453,7 +2451,6 @@
       "dcHidden": "DC set by the GC",
       "modeForced": "The GC asked for a {mode} check.",
       "fromGc": "The GC asked for this roll.",
-      "fromGcFor": "The GC asked for this roll: {reason}",
       "cardNote": "Asked for by the GC",
       "cardTitle": "The GC asks for a roll",
       "waiting": "Waiting",
@@ -3454,10 +3451,8 @@
     },
     "gearCheck": {
       "title": "Gear Check",
-      "item": "What the agent is looking for",
       "roll": "Check",
       "noItems": "This agent has no Reserve Common Items left.",
-      "card": "{name} checks for {item}",
       "cardUnnamed": "{name} checks for a Common Item",
       "found": "{total}: they brought it after all.",
       "notFound": "{total}: they didn't bring it. The Reserve Item is spent.",
@@ -3465,7 +3460,7 @@
       "bought": "{dice} action die/dice bought the success.",
       "featBonus": "{names}: {bonus}.",
       "free": "{names}: no Reserve Common Item spent.",
-      "hint": "Leave blank to decide later. A success means the agent had the Common Item on them all along."
+      "hint": "A success means the agent had the Common Item on them all along."
     },
     "attack": {
       "title": "Attack: {weapon}",
@@ -4359,7 +4354,6 @@
       "deal": "Deal damage",
       "dealHint": "Roll damage that doesn't come from an attack, such as a fall, a fire or a blast, and apply it to selected tokens.",
       "label": "What it is",
-      "labelPlaceholder": "A 30-ft. fall",
       "type": "Type",
       "secondType": "Second type",
       "noSecondType": "No second type",

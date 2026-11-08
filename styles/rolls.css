@@ -674,11 +674,6 @@ the border instead. */
 	letter-spacing: 0.05em;
 }
 
-.spycraft-request-card .spycraft-request-card__reason {
-	margin: 0.25rem 0 0;
-	font-style: italic;
-}
-
 .spycraft-request-card tr[data-status="waiting"] .spycraft-group-card__result {
 	font-weight: normal;
 	opacity: 0.7;

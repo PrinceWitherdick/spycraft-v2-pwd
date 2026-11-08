@@ -117,7 +117,6 @@ export class RollRequestApp extends SingletonApp {
 			hideDc: Boolean(data.hideDc) && dc != null,
 			...clampRequest({ kind: roll.kind, threat: data.threat, error: data.error, modifier: data.modifier }),
 			mode: roll.kind === "skill" && REQUEST_MODES.includes(data.mode) ? data.mode : "",
-			reason: String(data.reason ?? "").trim(),
 			participants: actors.map((actor) => ({ actor: actor.uuid, name: actor.name }))
 		}, { whisper: data.audience === "players", popup: Boolean(data.popup) });
 		if (message) await this.close();

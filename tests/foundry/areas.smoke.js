@@ -591,7 +591,7 @@ describe("areas", () => {
 		const [thugToken, hitmanToken] = await battle([{ actor: thug, x: 6, y: 6, hostile: true }, { actor: hitman, x: 8, y: 6, hostile: true }]);
 		thugToken.control({ releaseOthers: true });
 		hitmanToken.control({ releaseOthers: false });
-		const damageCard = await dealDamage({ formula: "1", type: "contagion", hits: 1, label: "Smoke dart" });
+		const damageCard = await dealDamage({ formula: "1", type: "contagion", hits: 1 });
 		let count = game.messages.size;
 		fillNext({ contagion: "basic.blisterAgent" });
 		// The onset's 3d4 rounds all on 1s: 3 rounds, 18 seconds.
@@ -765,7 +765,7 @@ describe("areas", () => {
 		const [hitmanToken] = await battle([{ actor: hitman, x: 6, y: 6, hostile: true }]);
 		hitmanToken.control({ releaseOthers: true });
 		let count = game.messages.size;
-		const damageCard = await dealDamage({ formula: "12", type: "acid", hits: 1, label: "Smoke acid" });
+		const damageCard = await dealDamage({ formula: "12", type: "acid", hits: 1 });
 		expect(flagOf(damageCard, "damage").types).toEqual(["acid"]);
 		stage("the Reflex saves");
 		await withDice(everyDie(1), async () => {

@@ -207,7 +207,7 @@ describe("gear", () => {
 		const sheet = await sheetOn(actor, "gear");
 		await redraw(sheet, () => change(find(sheet, "input[name='system.gear.reserve.items']"), 1));
 		const count = game.messages.size;
-		fillNext({ item: "Rope" });
+		fillNext();
 		await withDice([[20, 20]], async () => {
 			find(sheet, "[data-action=gearCheck]").click();
 			await waitFor(() => game.messages.size > count, { message: "the Gear check card" });
@@ -217,7 +217,7 @@ describe("gear", () => {
 		expect(message.rolls[0].total, "20 + Career Level 1 + Wis +1").toBe(22);
 		const element = await rendered(message);
 		// textContent, since the card's title is set in capitals.
-		expect(element.textContent).toContain("Rope");
+		expect(element.textContent).toContain(game.i18n.format("spycraft.gearCheck.cardUnnamed", { name: actor.name }));
 		expectClean(element, "the Gear check card");
 		// None left: a warning and no dialog.
 		find(sheet, "[data-action=gearCheck]").click();

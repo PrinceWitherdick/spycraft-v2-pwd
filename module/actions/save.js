@@ -106,8 +106,7 @@ export async function rollSave(actor, key, {
 		// Shoot First doubles save boosts in a combat's first round (p71).
 		...(doublesDice(actor.system.doubledDice, { firstRound: firstRound() }) ? { perDie: 2 } : {}),
 		dc,
-		save: { key, reason: reason || request?.reason || "", against, consequence, applied: false },
-		// A save carries the request's reason in save.reason.
+		save: { key, reason: reason || "", against, consequence, applied: false },
 		...(request ? { rollRequest: { message: request.message } } : {}),
 		...(conflict ? { conflict } : {}),
 		...(cardExtra ?? {})

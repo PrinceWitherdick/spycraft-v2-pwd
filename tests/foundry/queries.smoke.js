@@ -874,7 +874,7 @@ describe("queries", () => {
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "skill", skill: "athletics", check: null, attribute: "str", dc: 10, hideDc: false, threat: 1, error: 0, modifier: 0,
-			mode: "", reason: "", participants: [{ actor: agent.uuid, name: agent.name }]
+			mode: "", participants: [{ actor: agent.uuid, name: agent.name }]
 		});
 		const roll = await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the player's roll");
 		expect(roll.author.id, "rolled on the player's page").toBe(PLAYER_ID);
@@ -892,7 +892,7 @@ describe("queries", () => {
 		const before = game.messages.size;
 		const request = await postRequestCard({
 			kind: "save", save: "will", dc: 12, hideDc: true, threat: 0, error: 0, modifier: 0,
-			mode: "", reason: "Keep your nerve",
+			mode: "",
 			participants: [{ actor: agent.uuid, name: agent.name }, { actor: gcAgent.uuid, name: gcAgent.name }]
 		});
 		await waitFor(async () => (await playerLog()).dialogs[0]?.answered, { message: "the pop-up on the player's page" });
@@ -902,7 +902,6 @@ describe("queries", () => {
 		await playerClick(card(request, `[data-request-action=roll][data-actor="${agent.uuid}"]`));
 		const save = await newMessage(before, (message) => cardState(message)?.rollRequest?.message === request.id, "the player's save");
 		expect(save.author.id).toBe(PLAYER_ID);
-		expect(cardState(save).save.reason).toBe("Keep your nerve");
 		// The hidden DC reaches the card through the GC's client.
 		await waitFor(() => cardState(game.messages.get(save.id)).dc === 12, { message: "the hidden DC on the save" });
 	});
