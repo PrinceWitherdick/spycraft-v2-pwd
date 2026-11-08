@@ -1,8 +1,9 @@
 import { packDocumentByName } from "../apps/pack-entries.js";
-import { postNote } from "../chat/cards.js";
+import { appendControls, flagState, flaggedMessages, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { arrivals } from "../rules/friends.js";
 import { DOWN_STATUSES } from "../rules/hit-triggers.js";
 import { MEDICAL_HOURS } from "../rules/resource-picks.js";
 import { calledInDispositions } from "../rules/standing.js";
@@ -28,10 +29,15 @@ import { registerActionPart } from "./feat-rules.js";
  *   Pit Crew, p44, p48, p53).
  *
  * A class ability's helpers (the action rule's `callIn`) come from its class item, as many as the rule's `max`, as
- * one NPC standing for them all.
+ * one NPC standing for them all. A city's helpers (Faculty, Friends on the Force, Pit Crew) have the action's
+ * `when: {terrain: "urban"}`, so they're refused where the map shows terrain that isn't urban (M87).
  *
- * The flag `companion` on the actor says where it came from: {kind, resource, owner, lasts, leavesHurt, scene, until}.
- * A player's request goes to the active GC, who makes the actor.
+ * The flag `companion` on the actor says where it came from: {kind, resource, owner, lasts, leavesHurt, scene, until,
+ * key}, `key` being the action rule's that called it in. A player's request goes to the active GC, who makes the actor.
+ *
+ * Someone on their way (M87: Backup's friend, a new security detail) waits in the owner's `companionsDue` flag
+ * ({id, at, user, request, label}[]) until the game clock reaches `at`, or the GC brings them in from the card that
+ * announced them (its `companionDue` flag: {owner, id}).
  */
 
 /** Flag on the actor. */
@@ -45,6 +51,10 @@ const SENDER_TYPES = Object.freeze(["gear", "vehicle"]);
 
 /** The world folder companions are kept in. */
 const FOLDER = "Sent by Gear";
+
+/** The owner's flag listing who is on their way, and the announcing card's flag. */
+const DUE_FLAG = "companionsDue";
+const DUE_CARD = "companionDue";
 
 /**
  * @typedef {object} CompanionRequest
@@ -60,6 +70,7 @@ const FOLDER = "Sent by Gear";
  * @property {string} [owner]  The UUID of the character it serves, beside whose token it's placed.
  * @property {boolean} [ownerControls=true] The owner's players may control it.
  * @property {string} [board]  The UUID of a vehicle on the map it gets into once made (a skeleton crew, p291).
+ * @property {string} [key]    The action rule's key that called it in (Security Detail's, p79).
  */
 
 /**
@@ -125,7 +136,7 @@ async function makeCompanion(request, user) {
 		[SYSTEM_ID]: {
 			[FLAG]: {
 				kind: request.kind, resource: request.resource, owner: owner?.uuid ?? "", lasts: request.lasts,
-				leavesHurt: Boolean(request.leavesHurt), scene: sceneEpoch(), until
+				leavesHurt: Boolean(request.leavesHurt), scene: sceneEpoch(), until, key: request.key ?? ""
 			}
 		}
 	});
@@ -186,9 +197,150 @@ export async function sendFor(request) {
  * @returns {Promise<string|null>} The new actor's id.
  */
 async function answerQuery(request, { user }) {
+	if (request?.op === "later") return scheduleArrival(request, user);
+	if (request?.op === "dismiss") return dismissFor(request, user);
 	const resource = request?.resource ? await fromUuid(request.resource) : null;
 	if (!resource?.testUserPermission?.(user, "OWNER")) return null;
 	return (await makeCompanion(request, user))?.id ?? null;
+}
+
+/* -------------------------------------------- */
+/*  On their way (M87)                           */
+/* -------------------------------------------- */
+
+/**
+ * Who is on their way to an actor.
+ * @param {Actor|null} owner
+ * @returns {{id: string, at: number, user: string, request: CompanionRequest, label: string}[]}
+ */
+export const comingTo = (owner) => [...(worldActor(owner)?.getFlag(SYSTEM_ID, DUE_FLAG) ?? [])];
+
+/**
+ * Send for a companion who arrives later: at a game time, or when the GC brings them in from the card announcing them.
+ * The caller posts that card with `dueCardFlag`.
+ * @param {CompanionRequest} request Its `owner` is who they come to.
+ * @param {{id: string, at: number, label?: string}} arrival The arrival's id, game time, and a name for it on the GC's button.
+ * @returns {Promise<boolean>} Whether they're on their way.
+ */
+export async function sendLater(request, { id, at, label = "" }) {
+	return Boolean(await askOrRun(QUERY, answerQuery, { op: "later", id, at, label, request }));
+}
+
+/**
+ * The system flags of the card announcing someone on their way, as postCard's `flags` takes them.
+ * @param {Actor} owner
+ * @param {string} id
+ * @returns {object}
+ */
+export const dueCardFlag = (owner, id) => ({ [DUE_CARD]: { owner: worldActor(owner)?.uuid ?? owner.uuid, id } });
+
+/**
+ * The GM's side of sendLater: only for an item the player owns. Kept on the owner, whose own sheet needn't change.
+ * @param {{id: string, at: number, label: string, request: CompanionRequest}} data
+ * @param {User} user
+ * @returns {Promise<boolean>}
+ */
+async function scheduleArrival({ id, at, label, request }, user) {
+	const resource = request?.resource ? await fromUuid(request.resource) : null;
+	if (!id || !Number.isFinite(Number(at)) || !resource?.testUserPermission?.(user, "OWNER")) return false;
+	const owner = worldActor(request.owner ? await fromUuid(request.owner) : resource.parent);
+	if (!owner) return false;
+	const coming = comingTo(owner);
+	const others = coming.filter((entry) => entry.id !== id);
+	const entry = { id, at: Number(at), user: user.id, request, label: String(label ?? "") };
+	if (entry.at > game.time.worldTime) {
+		await owner.setFlag(SYSTEM_ID, DUE_FLAG, [...others, entry]);
+		return true;
+	}
+	// Due already, as with a clock that's moved on meanwhile: brought in at once, never listed.
+	if (others.length !== coming.length) await owner.setFlag(SYSTEM_ID, DUE_FLAG, others);
+	await bringIn(owner, entry);
+	return true;
+}
+
+/**
+ * Bring someone on their way in now: taken off the owner's list first, so a second click or tick can't bring them twice.
+ * GM only.
+ * @param {Actor} owner
+ * @param {string} id
+ * @returns {Promise<Actor|null>}
+ */
+export async function arriveNow(owner, id) {
+	const world = worldActor(owner);
+	const due = comingTo(world);
+	const entry = due.find((item) => item.id === id);
+	if (!game.user.isGM || !entry) return null;
+	await world.setFlag(SYSTEM_ID, DUE_FLAG, due.filter((item) => item.id !== id));
+	return bringIn(world, entry);
+}
+
+/**
+ * Make someone who was on their way, once they're off the owner's list, and say so. GM only.
+ * @param {Actor} world The owner's world actor.
+ * @param {{id: string, user: string, request: CompanionRequest, label: string}} entry
+ * @returns {Promise<Actor|null>}
+ */
+async function bringIn(world, entry) {
+	const { id } = entry;
+	const made = await makeCompanion(entry.request, game.users.get(entry.user) ?? game.user);
+	await postNote(world, t(made ? "spycraft.friends.arrived" : "spycraft.friends.arrivalFailed", {
+		name: made?.name ?? entry.label ?? "", owner: world.name
+	}));
+	// The card announcing them loses its button.
+	for (const message of flaggedMessages(DUE_CARD)) {
+		if (flagState(message, DUE_CARD)?.id === id) ui.chat?.updateMessage?.(message);
+	}
+	return made;
+}
+
+/**
+ * Bring in everyone whose time has come. Active GM only, as the clock moves.
+ */
+async function arriveDue() {
+	const now = game.time.worldTime;
+	for (const owner of game.actors) {
+		const coming = comingTo(owner);
+		if (!coming.length) continue;
+		for (const entry of arrivals(coming, now).due) await arriveNow(owner, entry.id);
+	}
+}
+
+/**
+ * The announcing card's button, for the GC while they're still on their way.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDueCard(message, html) {
+	const state = flagState(message, DUE_CARD);
+	if (!state || !game.user.isGM) return;
+	const owner = fromUuidSync(state.owner);
+	if (!comingTo(owner).some((entry) => entry.id === state.id)) return;
+	appendControls(html, [{ action: "arrive", icon: "fa-solid fa-door-open", label: t("spycraft.friends.arriveNow") }],
+		"companionArrive", () => arriveNow(owner, state.id));
+}
+
+/**
+ * Send a class ability's helpers away, as their caller dismisses them (Security Detail, p79).
+ * @param {Actor} actor A companion.
+ * @returns {Promise<boolean>}
+ */
+export async function dismiss(actor) {
+	return Boolean(await askOrRun(QUERY, answerQuery, { op: "dismiss", actor: worldActor(actor)?.uuid ?? "" }));
+}
+
+/**
+ * The GM's side of dismiss: only for a companion sent by an item the user owns.
+ * @param {{actor: string}} data
+ * @param {User} user
+ * @returns {Promise<boolean>}
+ */
+async function dismissFor({ actor }, user) {
+	const companion = worldActor(actor ? await fromUuid(actor) : null);
+	const flag = companion?.getFlag(SYSTEM_ID, FLAG);
+	const resource = flag?.resource ? await fromUuid(flag.resource) : null;
+	if (!resource?.testUserPermission?.(user, "OWNER")) return false;
+	await withdraw(companion, "dismissed");
+	return true;
 }
 
 /**
@@ -250,7 +402,7 @@ async function shaken(actor, event) {
  * @param {{ref: string}} rule
  * @returns {Item|null}
  */
-function abilityClass(actor, rule) {
+export function abilityClass(actor, rule) {
 	const [source, id] = String(rule.ref ?? "").split("/")[0].split(":");
 	const item = source === "ability" ? actor.items.get(id) : null;
 	return item?.type === "class" ? item : null;
@@ -265,17 +417,38 @@ function abilityClass(actor, rule) {
  * @returns {Promise<Actor|null>}
  */
 async function callIn(actor, rule, cls) {
-	const { npc, tier = null, lasts = "nextScene", leavesHurt = false, dispositions = null } = rule.callIn;
-	const count = Math.max(1, Math.trunc(Number(rule.max)) || 1);
-	// The helpers' feelings toward the caller and their teammates (Security Detail's Supportive and Friendly, p79).
-	const team = dispositions ? playerAgents().map((agent) => agent.id) : [];
-	const system = dispositions ? { dispositions: calledInDispositions(actor.id, team, dispositions) } : null;
-	const made = await sendFor({ kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt, ...(system ? { system } : {}) });
-	await postNote(actor, t(made ? `spycraft.companions.calledIn.${lasts}` : "spycraft.companions.calledIn.failed", {
-		name: actor.name, count, npc: made?.name ?? npc, source: rule.name
+	const request = callInRequest(actor, rule, cls);
+	const made = await sendFor(request);
+	await postNote(actor, t(made ? `spycraft.companions.calledIn.${request.lasts}` : "spycraft.companions.calledIn.failed", {
+		name: actor.name, count: request.crowd, npc: made?.name ?? request.npc, source: rule.name
 	}));
 	return made;
 }
+
+/**
+ * What a class ability's `callIn` sends for: the sample at its Tier, standing for the rule's `max` people, with their
+ * feelings toward the caller and their teammates (Security Detail's Supportive and Friendly, p79).
+ * @param {Actor} actor
+ * @param {{key?: string, max?: number, callIn: object}} rule
+ * @param {Item} cls
+ * @returns {CompanionRequest}
+ */
+export function callInRequest(actor, rule, cls) {
+	const { npc, tier = null, lasts = "nextScene", leavesHurt = false, dispositions = null } = rule.callIn;
+	const count = Math.max(1, Math.trunc(Number(rule.max)) || 1);
+	const team = dispositions ? playerAgents().map((agent) => agent.id) : [];
+	const system = dispositions ? { dispositions: calledInDispositions(actor.id, team, dispositions) } : null;
+	return { kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt, key: rule.key ?? "", ...(system ? { system } : {}) };
+}
+
+/**
+ * Whether a class ability's helpers may be called in: only from its class. A city's helpers (p44, p48, p53) carry
+ * `when: {terrain: "urban"}`, which useFeatAction holds them to.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Item|false}
+ */
+const prepareCallIn = (actor, rule) => abilityClass(actor, rule) ?? false;
 
 /** Called during init. */
 export function registerCompanions() {
@@ -284,9 +457,12 @@ export function registerCompanions() {
 	registerActionPart({
 		field: "callIn",
 		posts: true,
-		prepare: (actor, rule) => abilityClass(actor, rule) ?? false,
+		prepare: prepareCallIn,
 		run: (actor, rule, cls) => callIn(actor, rule, cls)
 	});
+	// Someone on their way arrives as the clock reaches their time, or as the GC brings them in from their card (M87).
+	onClockTick(() => arriveDue());
+	Hooks.on("renderChatMessageHTML", activateDueCard);
 	// The scene's end sends the scene's companions away (p283–285); those who stay into the next scene leave as it ends.
 	// A mission's end sends away those a class ability brought for it (Security Detail, p79).
 	const sceneEnded = (setting) => {

@@ -4,12 +4,14 @@ import { SAVES } from "../config.js";
 import { saveTitle, t } from "../i18n.js";
 import { PLAIN_CHECK } from "../rules/check-card.js";
 import { COVER } from "../rules/combat.js";
+import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { hitSaves } from "../rules/feat-rules.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
 import { cargoReflexRaise } from "./guarding.js";
+import { COVER_SCOPE } from "./cover-feats.js";
 
 /**
  * Saving throws (p349): 1d20 + the save bonus against a DC, with no threat,
@@ -57,6 +59,8 @@ export async function rollHitSaves(target, onHit, damage) {
  * @param {""|"stress"|"explosive"} [options.against] Failing these costs more Initiative (Table 5.2).
  * @param {object|null} [options.consequence] What failing does, for the GM to apply.
  * @param {number} [options.cover=0]      Quarters of cover between the character and the effect (Reflex only, p347).
+ * @param {boolean} [options.raiseCover=false] Make that cover ¼ better by each rise the character's rules give, as they
+ *   apply or were ticked (Aquatic Training, Home Turf; M89). Blast saves pass cover already raised (ownCover).
  * @param {{discretionary?: number, unnamed?: number}} [options.modifiers]
  * @param {{id: string, round: number, side: string, prompt: string}} [options.conflict] The Dramatic Conflict
  *   check this save answers, such as a brainwashing Crisis (module/actions/conflict.js).
@@ -67,12 +71,12 @@ export async function rollHitSaves(target, onHit, damage) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSave(actor, key, {
-	dc = null, reason = "", against = "", consequence = null, cover = 0, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set(),
+	dc = null, reason = "", against = "", consequence = null, cover = 0, raiseCover = false, modifiers = {}, conflict = null, request = null, resists = [], ticked = new Set(),
 	cardExtra = null, take10 = false
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
 	// Feats' and abilities' rules: those a dialog asked about apply when ticked; otherwise only the certain ones.
-	const featRules = rollRules(actor, "save", saveContext(actor, key, { against, consequence, resists }), { ticked, scope: "save" });
+	const featRules = rollRules(actor, "save", saveContext(actor, key, { against, consequence, resists }), { ticked, scope: saveScope(key, raiseCover) });
 	// Evasion takes 10 on any Reflex save from Level 19 (p39), unless shaken bars taking 10 (p344).
 	const take = take10 && featRules.effects.saveTake10 ? 10 : 0;
 	if (shakenBarsTake(actor.system.conditionEffects?.noTake, take)) return null;
@@ -83,7 +87,8 @@ export async function rollSave(actor, key, {
 		{ label: "cargo", value: key === "reflex" ? cargoReflexRaise(actor, saveParts(actor, key).reduce((sum, part) => sum + (part.value ?? 0), 0)) : 0 },
 		// Underwater, Reflex saves take the Athletics-based penalty (p351).
 		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
-		{ label: "cover", value: key === "reflex" ? COVER[cover]?.reflex ?? 0 : 0 },
+		// Cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
+		{ label: "cover", value: key === "reflex" ? COVER[raisedCover(cover, featRules.effects.coverRise ?? 0)]?.reflex ?? 0 : 0 },
 		{ label: "repeat", value: repeatResistBonus(actor.statuses, resists) },
 		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },
 		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
@@ -138,7 +143,8 @@ export async function flatSave(actor, key, dc, bonus = 0) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function promptSave(actor, key, { request } = {}) {
-	const early = rollRules(actor, "save", saveContext(actor, key), { scope: "save" });
+	// A Reflex save's rules include those that make its cover better, asked with the others (M89).
+	const early = rollRules(actor, "save", saveContext(actor, key), { scope: saveScope(key, true) });
 	const featToggles = ruleToggles(actor, early.offered);
 	const form = await formDialog("save", {
 		featToggles,
@@ -157,6 +163,7 @@ export async function promptSave(actor, key, { request } = {}) {
 	return rollSave(actor, key, {
 		dc: requestDc(request, form.dc),
 		cover: num(form.cover),
+		raiseCover: true,
 		modifiers: { discretionary: requestDiscretionary(form, request), unnamed: num(form.unnamed) },
 		resists: form.resists ? [form.resists] : [],
 		request,
@@ -164,6 +171,14 @@ export async function promptSave(actor, key, { request } = {}) {
 		take10: Boolean(form.take10)
 	});
 }
+
+/**
+ * The effects' scopes a save reads: a Reflex save whose cover rises also reads the cover rules (M89).
+ * @param {string} key
+ * @param {boolean} raiseCover
+ * @returns {string|string[]}
+ */
+const saveScope = (key, raiseCover) => (key === "reflex" && raiseCover ? ["save", COVER_SCOPE] : "save");
 
 /**
  * What a save's rules may read: the save, and what it's against (a damage type, a condition, an action).

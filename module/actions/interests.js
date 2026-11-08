@@ -18,14 +18,16 @@ import { INTEREST_CHECK_LIMIT, applyInterests, interestsLeft, sharedClaim } from
  * @returns {{countOptions: object[], useOptions: object[]|null, hint: string}|null}
  */
 export function interestDialog(actor, { knowledge = false, shared = [] } = {}) {
-	if (actor.type !== "agent" || !actor.system.interests?.size) return null;
+	// An alternate identity's Interests count while the agent is in it (Flawless Identity, p211; M86).
+	const interests = actor.type === "agent" ? (actor.system.interestsInPlay ?? []) : [];
+	if (!interests.length) return null;
 	const left = interestsLeft(actor.system.interestUses, actor.system.interestLimit);
-	const most = Math.min(INTEREST_CHECK_LIMIT, actor.system.interests.size, left);
+	const most = Math.min(INTEREST_CHECK_LIMIT, interests.length, left);
 	return {
 		countOptions: Array.from({ length: most + 1 }, (_, count) => ({ value: count, label: String(count) })),
 		useOptions: knowledge ? null : ["boost", ...(shared.length ? ["shared"] : [])].map((use) => ({ value: use, label: t(`spycraft.interests.uses.${use}`) })),
 		hint: [
-			t("spycraft.interests.dialogHint", { interests: [...actor.system.interests].join(", "), left, limit: actor.system.interestLimit }),
+			t("spycraft.interests.dialogHint", { interests: interests.join(", "), left, limit: actor.system.interestLimit }),
 			...(!knowledge && shared.length ? [t("spycraft.interests.sharedHint", { interests: shared.join(", ") })] : [])
 		].join(" ")
 	};

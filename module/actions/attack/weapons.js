@@ -54,8 +54,11 @@ export function weaponSlots(actor) {
  * @param {boolean} [indirect=false] Fired at a square out of sight (p302).
  */
 export function basicsFor(actor, weapon, indirect = false) {
+	const proficiencies = [...(actor.system.proficiencies ?? [])];
+	// A shotgun clubbing as a heavy club is trained with Shotgun proficiency (This… is my Boom Stick!, p185; M90).
+	if (weapon?.clubbing && proficiencies.includes("shotgun")) proficiencies.push("blunt");
 	return attackBasics(weapon?.system.category ?? "unarmed", {
-		proficiencies: [...(actor.system.proficiencies ?? [])], qualities: weapon?.system.qualityList ?? [],
+		proficiencies, qualities: weapon?.system.qualityList ?? [],
 		subCategory: weapon?.system.subCategory ?? "", indirect
 	});
 }

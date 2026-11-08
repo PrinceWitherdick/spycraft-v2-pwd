@@ -114,6 +114,9 @@
 		</div>
 		<p class="hint">{{localize "spycraft.attack.coverHint"}}</p>
 	</div>
+	{{!-- The target's rules that may make cover of ¼ to ¾ a quarter better and can't be told from the map (Aquatic
+		Training, Home Turf, p208–209; M89). --}}
+	{{> "spycraft-feat-toggles" featToggles=coverToggles toggleField="coverRules" toggleLegend="spycraft.coverFeats.targetToggles"}}
 	{{/unless}}
 
 	<fieldset class="spycraft-attack-dialog__options">

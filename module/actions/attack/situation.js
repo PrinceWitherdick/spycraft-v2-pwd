@@ -9,16 +9,15 @@ import {
 import { qualityValue } from "../../rules/gear-codes.js";
 import { cqbRangeOf } from "../campaign.js";
 import { hasCondition, hiddenFrom } from "../conditions.js";
-import { grappleOf } from "../grapple.js";
 import { combatantOf } from "../initiative.js";
-import { aboardCoverOf } from "../vehicle-qualities.js";
 import { chaseRange } from "../conflict.js";
 import { distanceBetween } from "../scene.js";
 import { wallCover } from "../map-reading.js";
-import { flanksInCqb, sideCoverParts, sideNeverFlanked, sideOf } from "../team-rules.js";
+import { flanksInCqb, sideNeverFlanked, sideOf } from "../team-rules.js";
 import { inLineOfSight } from "../senses.js";
 import { flankBarredByLevel } from "../../rules/style-moves.js";
 import { ignoredCoverOf } from "../../rules/guarding.js";
+import { coverParts, coverRulesOf } from "../cover-feats.js";
 
 /** Where attacker and target stand (p329–330, p343–344): distance, melee, flanking, Reach and the target's situation. */
 
@@ -133,6 +132,8 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
  *   they ride (p344, p347, p295–296).
  * @property {number} ignoredCover   The quarters of their side's cover that ignore the attacks hitting it (Horde Basics,
  *   p176; M80), when it's the only cover there (ignoredCoverOf).
+ * @property {{rises: number, offered: object[]}} coverRules What makes the target's cover ¼ better (Aquatic Training,
+ *   Home Turf, p208–209; M89; coverRulesOf): the rises that apply or likely do, and those the attack dialog asks about.
  * @property {number|null} edge      Feet from the attacker's nearest square to the target's (edgeDistance), or null,
  *   as in a chase, where the map doesn't measure it.
  * @property {{feet: number, lead: number, smash: number, per: number, room: string}|null} chase chaseRange() when the
@@ -154,8 +155,6 @@ export function flanking(attacker, target, { melee, reach, hidden = false, inCqb
  * @returns {TargetSituation}
  */
 export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
-	// A pinned character is a hostage, ½ cover for whoever holds them (p344).
-	const hostage = target ? grappleOf(target.actor).holding.some((uuid) => hasCondition(fromUuidSync(uuid), "pinned")) : false;
 	const hidden = target ? hiddenFrom(actor, target.actor) : actor.statuses.has("hidden");
 	const flanks = new Map();
 	// In a chase, the distance is the Lead's, with the target pilot's Smash added (p367).
@@ -166,14 +165,12 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 	// Thousand, p84).
 	// Whirling Stance: characters of a lower career level than the target's can't flank them (p181).
 	const unflankable = Boolean(target) && (neverFlanked(target.actor) || sideNeverFlanked(target.token, side, holders) || levelGuarded(target.actor, actor));
-	// The target's side may give it cover wherever it stands (Horde Basics, Portable Cover, p176, p51); Horde Basics'
-	// ignores the attacks that hit it (M80).
-	const sideCover = target ? sideCoverParts(target.token, side, holders) : { steps: 0, ignored: 0, other: 0 };
-	// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
-	const hostageCover = hostage ? (actor.system.featEffects?.halveShieldCover ? 1 : 2) : 0;
-	const walls = wallCover(from, target?.token) ?? 0;
-	// Aboard a vehicle: ½ firing from a firmpoint, else an open vehicle's cover (p295–296).
-	const aboard = target ? aboardCoverOf(target.actor) : 0;
+	// A hostage, the target's side (Horde Basics' ignores the attacks that hit it, M80), the walls between the two as the
+	// map shows them and the vehicle they ride (p344, p347, p295–296), with personal and scenery cover added up (M89). The
+	// attacker may count a hostage as ¼ cover (halveShieldCover).
+	const cover = coverParts(target?.actor ?? null, target?.token ?? null, {
+		walls: wallCover(from, target?.token) ?? 0, side, holders, halveShield: Boolean(actor.system.featEffects?.halveShieldCover)
+	});
 	return {
 		unflankable,
 		distance: chase ? chase.feet : distanceBetween(from, target?.token),
@@ -187,9 +184,11 @@ export function targetSituation(actor, target, from, { inCqb, holders } = {}) {
 		// Firing into melee, or while in it (p330), as the tokens stand.
 		intoMelee: Boolean(target && engagedInMelee(target.token)),
 		outOfMelee: engagedInMelee(from),
-		coverStep: Math.max(hostageCover, walls, sideCover.steps, aboard),
+		coverStep: cover.steps,
 		// Only when it's the only cover there; beside other cover the GC rolls which was hit (p347).
-		ignoredCover: ignoredCoverOf({ ignored: sideCover.ignored, personal: Math.max(hostageCover, sideCover.other), scenery: Math.max(walls, aboard) }),
+		ignoredCover: ignoredCoverOf({ ignored: cover.side.ignored, personal: Math.max(cover.hostage, cover.side.other), scenery: cover.scenery }),
+		// The target's cover may be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
+		coverRules: target ? coverRulesOf(target.actor) : { rises: 0, offered: [] },
 		flanksWith: ({ melee, reach }) => {
 			const key = `${melee}:${reach}`;
 			if (!flanks.has(key)) flanks.set(key, Boolean(target) && !unflankable && flanking(from, target.token, { melee, reach, hidden, inCqb }));

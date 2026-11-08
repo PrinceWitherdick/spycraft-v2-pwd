@@ -695,3 +695,19 @@ drops its rules under the heads and under its last row. */
 	margin: 0;
 	font-weight: bold;
 }
+
+/* Dice held apart from the action dice pool (M85), under the pool on both agent sheets: a row of entries, each its
+   label and a button to drop one. */
+.spycraft-agent .spycraft-bonus-dice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	margin: 0.25rem 0 0;
+}
+
+.spycraft-agent .spycraft-bonus-dice__entry {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}

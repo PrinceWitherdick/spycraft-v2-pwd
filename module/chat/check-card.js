@@ -1,5 +1,6 @@
 import {
 	askDice,
+	choosePayment,
 	refundRollerDice,
 	rollActionDice,
 	rollBoost,
@@ -12,7 +13,7 @@ import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine } from "../actions/initiative.js";
 import { perceivesActor } from "../actions/senses.js";
-import { boostBonus, cardGoalUse, chooseGoalDice, refundGoalDice, spendGoalDice } from "../actions/membership.js";
+import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import { PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
@@ -88,10 +89,17 @@ export function registerCardNotes(provider) {
 }
 
 /**
- * Dice set aside for some checks only, such as a manhunt's Chase dice (p387), by name. Each offers its
- * own boost button wherever the roller may boost and `available` finds dice for the card.
- * @type {Map<string, {available: (state: object) => number, label: (state: object, count: number) => string,
- *   spend: (state: object, count: number) => Promise<boolean>, refund: (state: object, count: number) => Promise<unknown>}>}
+ * Dice set aside for some checks only, such as a manhunt's Chase dice (p387), or held apart from the roller's pool
+ * (M85, module/actions/bonus-dice.js), by name. `available` gives the dice the card may use: a count, or entries of
+ * their own (each with a `key` naming it, a `count`, and a `die` when it isn't the pool's size). Each entry offers its
+ * own boost button wherever the roller may boost, and `spend` and `refund` are given the entry. A reserve with
+ * `payLabel` may also pay for a critical success, offered beside the pool when the threat button asks.
+ * @typedef {{key: string, count: number, die?: number}} ReserveEntry
+ * @type {Map<string, {available: (state: object, actor: Actor) => number|ReserveEntry[],
+ *   label: (state: object, count: number, entry: ReserveEntry) => string,
+ *   payLabel?: (state: object, count: number, entry: ReserveEntry) => string,
+ *   spend: (state: object, count: number, entry: ReserveEntry) => Promise<boolean>,
+ *   refund: (state: object, count: number, entry: ReserveEntry) => Promise<unknown>}>}
  */
 const RESERVES = new Map();
 
@@ -103,6 +111,34 @@ const RESERVES = new Map();
 export function registerDiceReserve(name, reserve) {
 	RESERVES.set(name, reserve);
 }
+
+/**
+ * A card's dice in each reserve, by the action naming them: `reserve.<name>`, or `reserve.<name>.<key>` for an entry
+ * with a key.
+ * @param {object} state
+ * @param {Actor} actor The roller.
+ * @returns {{action: string, name: string, reserve: object, entry: ReserveEntry}[]}
+ */
+function reserveEntries(state, actor) {
+	return [...RESERVES].flatMap(([name, reserve]) => {
+		const found = reserve.available(state, actor);
+		const entries = typeof found === "number" ? [{ key: "", count: found }] : found ?? [];
+		return entries.filter((entry) => entry.count > 0)
+			.map((entry) => ({ action: entry.key ? `reserve.${name}.${entry.key}` : `reserve.${name}`, name, reserve, entry }));
+	});
+}
+
+/**
+ * How spendOn and boost pay from a reserve's entry: its die, and how it's paid and handed back.
+ * @param {object} state
+ * @param {{reserve: object, entry: ReserveEntry}} held
+ * @returns {{die: number|undefined, spend: (count: number) => Promise<boolean>, refund: (count: number) => Promise<unknown>}}
+ */
+const reservePayment = (state, { reserve, entry }) => ({
+	die: entry.die,
+	spend: (count) => reserve.spend(state, count, entry),
+	refund: (count) => reserve.refund(state, count, entry)
+});
 
 /**
  * @param {ChatMessage|undefined} message
@@ -507,7 +543,7 @@ async function onChangeQuery({ messageId, change }, { user }) {
 		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind && perceivesActor(actor, helper);
 	if (!actions.includes(change.type) && !helping) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
-	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc") } : change);
+	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc"), from: opponent?.uuid ?? "" } : change);
 }
 
 /**
@@ -556,8 +592,9 @@ async function spendOn(message, { payer, count, change, goal = null, reserve = n
  */
 export async function boost(message, actor, reserve = null) {
 	const state = cardState(message);
-	const goal = reserve ? null : await chooseGoalDice(actor, cardGoalUse(state, "boost"));
-	if (goal === undefined) return;
+	const pick = reserve ? null : await choosePayment(actor, goalPayments(actor, cardGoalUse(state, "boost")));
+	if (pick === undefined) return;
+	const goal = pick?.goal ?? null;
 	await spendOn(message, {
 		payer: actor,
 		count: 1,
@@ -566,7 +603,7 @@ export async function boost(message, actor, reserve = null) {
 		change: async () => {
 			// Related Interests add to each die boosting the check (p55); Calculating counts in rollBoost (p80).
 			const { roll, total } = await rollBoost(actor, 1, {
-				bonus: boostBonus(actor, state) + (state?.interestBoost ?? 0), perDie: state?.perDie ?? 1
+				bonus: boostBonus(actor, state) + (state?.interestBoost ?? 0), perDie: state?.perDie ?? 1, die: reserve?.die
 			});
 			await showDice(roll, message);
 			if (!goal && !reserve && !state?.attack && roll.dice[0]?.results[0]?.result === 1
@@ -624,9 +661,14 @@ async function onAction(message, button) {
 			const outcome = cardOutcome(state);
 			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: outcome.critical ? 1 : state.threatCost });
 			if (dice === null) return;
-			// Goal dice may pay for a critical success (p391).
-			const goal = await chooseGoalDice(actor, cardGoalUse(state, "threat"));
-			if (goal !== undefined) await spendOn(message, { payer: actor, count: dice, goal, change: { type: "threat", dice } });
+			// Goal dice may pay for a critical success (p391), and so may a reserve that says so, such as dice held apart
+			// from the pool (M85), when it holds them all.
+			const reserved = reserveEntries(state, actor).filter((held) => held.reserve.payLabel && held.entry.count >= dice).map((held) => ({
+				action: held.action, icon: "fa-solid fa-dice-d6", label: held.reserve.payLabel(state, held.entry.count, held.entry), reserve: reservePayment(state, held)
+			}));
+			const pick = await choosePayment(actor, [...goalPayments(actor, cardGoalUse(state, "threat")), ...reserved]);
+			if (pick === undefined) return;
+			await spendOn(message, { payer: actor, count: dice, goal: pick?.goal ?? null, reserve: pick?.reserve ?? null, change: { type: "threat", dice } });
 			return;
 		}
 		case "error": {
@@ -634,7 +676,7 @@ async function onAction(message, button) {
 			if (!game.user.isGM && !opponent) return warn("spycraft.check.noOpponent");
 			const outcome = cardOutcome(state);
 			const dice = await askDice({ title: t("spycraft.check.activateError"), min: outcome.criticalFailure ? 1 : state.errorCost ?? 1, max: errorDiceLeft(state) });
-			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc") } });
+			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc"), from: opponent?.uuid ?? "" } });
 			return;
 		}
 		case "dcBoost":
@@ -647,9 +689,9 @@ async function onAction(message, button) {
 			return;
 		}
 		default: {
-			// A boost paid from dice set aside for this card.
-			const reserve = action?.startsWith("reserve.") ? RESERVES.get(action.slice("reserve.".length)) : null;
-			if (reserve) return boost(message, actor, { spend: (count) => reserve.spend(state, count), refund: (count) => reserve.refund(state, count) });
+			// A boost paid from dice set aside for this card, or held apart from the pool, with their own size.
+			const held = action?.startsWith("reserve.") ? reserveEntries(state, actor).find((each) => each.action === action) : null;
+			if (held) return boost(message, actor, reservePayment(state, held));
 			return EXTRA_ACTIONS.get(action)?.run(message, state);
 		}
 	}
@@ -688,10 +730,9 @@ function controlsFor(state, actor, seesCard) {
 				: t("spycraft.dice.boostDc", { die: GC_DICE.dc }))
 		}
 	};
-	const reserved = actions.includes("boost") ? [...RESERVES].flatMap(([name, reserve]) => {
-		const count = reserve.available(state);
-		return count > 0 ? [{ action: `reserve.${name}`, icon: "fa-solid fa-dice-d6", label: reserve.label(state, count) }] : [];
-	}) : [];
+	const reserved = actions.includes("boost") ? reserveEntries(state, actor).map(({ action, reserve, entry }) => ({
+		action, icon: "fa-solid fa-dice-d6", label: reserve.label(state, entry.count, entry)
+	})) : [];
 	return [...actions.flatMap((action) => {
 		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
 		return control ? [{ action, icon: control.icon, label: control.label(state) }] : [];

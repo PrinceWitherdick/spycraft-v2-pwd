@@ -28,6 +28,8 @@ import {
 	takeHold,
 	withModifier
 } from "../rules/grapple.js";
+import { attackKind } from "../rules/combat.js";
+import { clobberPenalty, clobberWeaponHits } from "../rules/holds.js";
 import { nearSquare } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
@@ -35,14 +37,15 @@ import { standardDamage } from "./attack.js";
 import { chooseOption } from "./check.js";
 import { takeAction } from "./combat-actions.js";
 import { actorRules } from "./feat-rules.js";
-import { addStatuses, hasCondition, removeStatuses } from "./conditions.js";
+import { addStatuses, hasCondition, heldByAnother, removeStatuses } from "./conditions.js";
 import { contestsOf, postContest, registerContestKind } from "./contest.js";
 import { combatantOf } from "./initiative.js";
 import { readsMap } from "./map-reading.js";
 import { actorToken, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { manipulateGear, registerGrappleGear } from "./grapple-gear.js";
-import { spreadByTouch } from "./hazards.js";
+import { endNoose, spreadByTouch, startNoose } from "./hazards.js";
+import { barClobbered, shotHoldOf } from "./holds.js";
 import { pickSquare } from "./suppression.js";
 import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
 
@@ -160,13 +163,13 @@ const otherHolders = (held, except) => grappleOf(held).heldBy.filter((uuid) => u
  * @param {boolean} [input.convert=false] Converting Injure or Use Weapon damage (p347).
  * @param {number|null} [input.distance] Feet to the target.
  * @param {number} [input.reach=5]
+ * @param {boolean} [input.anyHands=false] The weapon may grapple however many hands it takes (a garrote, p305; M90).
  * @returns {Promise<ChatMessage|boolean|null>} The contest card, true when the character joined a hold, or null.
  */
-export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5 }) {
+export async function startGrapple(actor, { target, weapon, convert = false, distance = null, reach = 5, anyHands = false }) {
 	if (!target) return void warn("spycraft.grapple.noTarget");
-	if (weapon && weapon.system.hands !== 1) return void warn("spycraft.grapple.hands");
-	if (distance != null && distance > reach) return void warn("spycraft.grapple.notAdjacent", { name: target.token.name });
-	if (!canGrapple(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.grapple.tooBig", { name: target.token.name });
+	if (weapon && weapon.system.hands !== 1 && !anyHands) return void warn("spycraft.grapple.hands");
+	if (outOfGrapple(actor, target, { distance, reach })) return null;
 	const record = grappleOf(actor);
 	const ongoing = grapplingWith(record, target.actor.uuid);
 	// Someone else holds the target: join their hold, or grapple the target alone, in Initiative order (p359).
@@ -184,8 +187,55 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
 }
 
 /**
- * Post a grapple's contest card. In a grapple already, everyone holding the
- * one held is part of each check (p359), helping their side's roller.
+ * Warn when a target is out of a grapple's reach (p359): further than the character's Reach, or more than 1 Size
+ * category bigger.
+ * @param {Actor} actor
+ * @param {{token: Token, actor: Actor}} target
+ * @param {{distance: number|null, reach: number}} input Feet to the target, when known, and the character's Reach.
+ * @returns {boolean} True when it is.
+ */
+function outOfGrapple(actor, target, { distance, reach }) {
+	const problem = distance != null && distance > reach ? "notAdjacent" : canGrapple(actorSize(actor), actorSize(target.actor)) ? null : "tooBig";
+	if (problem) warn(`spycraft.grapple.${problem}`, { name: target.token.name });
+	return Boolean(problem);
+}
+
+/**
+ * The sides of a grapple check between a character and an opponent (p359). In a grapple already, everyone holding the
+ * one held is part of each check, helping their side's roller.
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @param {object} [options]
+ * @param {string} [options.name]   The target's name.
+ * @param {boolean} [options.convert=false]
+ * @param {{label: string, value: number}[]} [options.modifiers] More on the character's own check (Clobber's penalty).
+ * @returns {import("./contest.js").ContestSide[]}
+ */
+function checkSides(actor, target, { name = shownName(target), convert = false, modifiers = [] } = {}) {
+	const record = grappleOf(actor);
+	const self = memberOf(actor, target, { convert });
+	self.modifiers = [...self.modifiers, ...modifiers];
+	const other = memberOf(target, actor, { name });
+	const ours = [self];
+	const theirs = [other];
+	if (record.holding.includes(target.uuid)) ours.push(...otherHolders(target, actor).map((holder) => memberOf(holder, target)));
+	else if (record.heldBy.includes(target.uuid)) theirs.push(...otherHolders(actor, target).map((holder) => memberOf(holder, actor)));
+	return [
+		{ key: "a", name: self.name, members: ours, modifiers: self.modifiers },
+		{ key: "b", name: other.name, members: theirs, modifiers: other.modifiers }
+	];
+}
+
+/**
+ * The phase a grapple check between two characters is in (p359): starting one, or in a hold already.
+ * @param {Actor} actor
+ * @param {Actor} target
+ * @returns {"start"|"hold"}
+ */
+const checkPhase = (actor, target) => (grapplingWith(grappleOf(actor), target.uuid) ? "hold" : "start");
+
+/**
+ * Post a grapple's contest card.
  * @param {Actor} actor
  * @param {Actor} target
  * @param {object} [options]
@@ -195,23 +245,12 @@ export async function startGrapple(actor, { target, weapon, convert = false, dis
  * @returns {Promise<ChatMessage>}
  */
 function postGrapple(actor, target, { name = shownName(target), weapon = null, convert = false } = {}) {
-	const record = grappleOf(actor);
-	const ongoing = grapplingWith(record, target.uuid);
-	const self = memberOf(actor, target, { convert });
-	const other = memberOf(target, actor, { name });
-	const ours = [self];
-	const theirs = [other];
-	if (record.holding.includes(target.uuid)) ours.push(...otherHolders(target, actor).map((holder) => memberOf(holder, target)));
-	else if (record.heldBy.includes(target.uuid)) theirs.push(...otherHolders(actor, target).map((holder) => memberOf(holder, actor)));
 	return postContest({
 		kind: "grapple",
-		phase: ongoing ? "hold" : "start",
+		phase: checkPhase(actor, target),
 		weapon: weapon?.id ?? null,
 		convert: Boolean(convert),
-		sides: [
-			{ key: "a", name: self.name, members: ours, modifiers: self.modifiers },
-			{ key: "b", name: other.name, members: theirs, modifiers: other.modifiers }
-		]
+		sides: checkSides(actor, target, { name, convert })
 	});
 }
 
@@ -309,6 +348,12 @@ async function holdTogether(grapplers, target) {
 		await addStatuses(grappler, ["vulnerable"]);
 		const held = takeHold(grappleOf(grappler), grappleOf(target), { holder: grappler.uuid, held: target.uuid });
 		lines.push(...(await spreadByTouch(grappler, target)));
+		// Garrote Basics: whoever a readied garrote takes hold of is mute while held (p180; M90).
+		if (grappler.system.featEffects?.garroteMutes) {
+			held.holder = { ...held.holder, garroting: [...new Set([...held.holder.garroting, target.uuid])] };
+			await addStatuses(target, ["mute"]);
+			lines.push(t("spycraft.holds.garroted", { name: shownName(grappler), target: shownName(target) }));
+		}
 		await saveRecord(grappler, held.holder);
 		await saveRecord(target, held.held);
 	}
@@ -390,9 +435,14 @@ async function release(a, b) {
 	await saveRecord(a, freed.a);
 	await saveRecord(b, freed.b);
 	for (const [actor, was, record] of [[a, before.a, freed.a], [b, before.b, freed.b]]) {
+		const other = actor === a ? b : a;
 		if (was.holding.length && !record.holding.length) await dropVulnerable(actor);
-		if (was.heldBy.length && !record.heldBy.length) await removeStatuses(actor, ["held", "pinned"]);
-		if (was.muting && !record.muting) await removeStatuses(actor === a ? b : a, ["mute"]);
+		// A Trick Shot hold uses the same held status, which stays until it's broken (p185; M90).
+		if (was.heldBy.length && !record.heldBy.length) await removeStatuses(actor, shotHoldOf(actor) ? ["pinned"] : ["held", "pinned"]);
+		// A hand over the mouth or a garrote's hold ends with the hold (p360, p180).
+		if ((was.muting && !record.muting) || was.garroting.length > record.garroting.length) await removeStatuses(other, ["mute"]);
+		// So does Tighten the Noose's choking (p181; M90).
+		await endNoose(other, actor.uuid);
 	}
 }
 
@@ -428,9 +478,10 @@ async function askBenefit(options, { name, count, of }, tricks = []) {
  * @param {Item|null} input.weapon
  * @param {boolean} input.convert
  * @param {string} input.source The contest card's id.
+ * @param {boolean} [input.threat=false] The winner's check scored a threat (Tighten the Noose, p181; M90).
  * @returns {Promise<string[]>} Lines for the card.
  */
-async function takeBenefits({ winner, loser, winnerName, loserName, count, weapon, convert, source }) {
+async function takeBenefits({ winner, loser, winnerName, loserName, count, weapon, convert, source, threat = false }) {
 	const lines = [];
 	for (let index = 1; index <= count; index++) {
 		const record = grappleOf(winner);
@@ -443,7 +494,8 @@ async function takeBenefits({ winner, loser, winnerName, loserName, count, weapo
 			opponentPinned: loser.statuses.has("pinned"),
 			holding: record.holding.includes(loser.uuid),
 			allHeld: opponents.length > 0 && opponents.every((actor) => hasCondition(actor, "held")),
-			allPinned: opponents.length > 0 && opponents.every((actor) => actor.statuses.has("pinned"))
+			allPinned: opponents.length > 0 && opponents.every((actor) => actor.statuses.has("pinned")),
+			threat
 		};
 		const options = availableBenefits(standing);
 		const met = benefitNeedsMet(standing);
@@ -535,14 +587,17 @@ async function postBenefitDamage({ winner, loser, winnerName, loserName, source 
  * @param {string[]} [input.types] In place of the damage's own (Body Slam's subdual).
  * @param {{winner: string, loser: string}} [input.names] The names the card shows, when the caller has them.
  * @param {string} [input.source] Kept on the card, so the damage isn't dealt twice.
+ * @param {string[]} [input.qualities] Quality codes the damage gains (Clobber's takedown, p178; M90).
  * @returns {Promise<number>} The damage rolled, 0 when there's none.
  */
-export async function dealTrickDamage(winner, loser, { title, from = "unarmed", weapon = null, times = 1, types = null, names = null, source = foundry.utils.randomID() }) {
+export async function dealTrickDamage(winner, loser, {
+	title, from = "unarmed", weapon = null, times = 1, types = null, names = null, source = foundry.utils.randomID(), qualities = []
+}) {
 	const damage = benefitDamage({ damage: from }, winner, loser, weapon);
 	if (!damage) return 0;
 	const formula = times > 1 ? `(${damage.formula}) * ${times}` : damage.formula;
 	return postBenefitDamage({ winner, loser, winnerName: names?.winner ?? shownName(winner), loserName: names?.loser ?? shownName(loser), source }, {
-		...damage, formula, types: types?.length ? [...types] : damage.types
+		...damage, formula, types: types?.length ? [...types] : damage.types, qualities: [...new Set([...(damage.qualities ?? []), ...qualities])]
 	}, title);
 }
 
@@ -567,6 +622,8 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 		const { rollHitSaves } = await import("./save.js");
 		await rollHitSaves(loser, [rule], dealt);
 	}
+	// Tighten the Noose: the held opponent's breath runs short at once, until the hold ends (p181; M90).
+	if (rule.noose) lines.push(...(await startNoose(loser, winner.uuid, loserName)));
 	return lines;
 }
 
@@ -733,20 +790,22 @@ async function moveGrapple(winner, name, held, reach) {
 
 /**
  * Throw (p360): the thrown character lands in an empty square beside the grapple's, the GC's pick or the first free.
+ * A clobbered opponent lands the same way (p178; M90).
  * @param {Actor} loser
  * @param {string} name
+ * @param {{pick?: string, done?: string}} [keys] The prompt's and the card line's localization keys.
  * @returns {Promise<string[]>}
  */
-async function throwOpponent(loser, name) {
+async function throwOpponent(loser, name, { pick = "spycraft.grapple.pickThrow", done = "spycraft.grapple.thrownTo" } = {}) {
 	const token = actorToken(loser);
 	const scene = grappleScene(token);
 	if (!scene) return [];
 	const from = squareOf(token);
 	const free = freeNeighbours(from, blockedAround(scene, from, { except: [token] }));
 	if (!free.length) return [t("spycraft.grapple.noSquare", { name })];
-	const square = await pickDestination(scene, t("spycraft.grapple.pickThrow", { name }), (to) => free.some((entry) => squareKey(entry) === squareKey(to))) ?? free[0];
+	const square = await pickDestination(scene, t(pick, { name }), (to) => free.some((entry) => squareKey(entry) === squareKey(to))) ?? free[0];
 	await placeTokens(scene, [{ token, square }], "throw");
-	return [t("spycraft.grapple.thrownTo", { name })];
+	return [t(done, { name })];
 }
 
 /**
@@ -819,22 +878,123 @@ async function resolveGrapple(message, state, summary) {
 		benefits = outcome.benefits;
 	} else {
 		benefits = benefitCount(summary.critical);
-		// Winning a check ends the loser's hand over the winner's mouth (p360).
-		const loserRecord = grappleOf(loser);
-		if (loserRecord.muting === winner.uuid) {
-			await saveRecord(loser, { ...loserRecord, muting: null });
-			await removeStatuses(winner, ["mute"]);
-			lines.push(t("spycraft.grapple.unmuted", { name: winnerSide.name }));
-		}
+		lines.push(...(await unmuteWinner(winner, loser, winnerSide.name)));
 	}
+	// The winner's own check, for a trick that needs a threat (Tighten the Noose, p181; M90).
+	const won = summary.sides?.find((side) => side.key === summary.winner)?.outcome;
 	if (benefits > 0) {
 		const weapon = grapplerWon && state.weapon ? grappler.items.get(state.weapon) ?? null : null;
 		lines.push(...(await takeBenefits({
 			winner, loser, winnerName: winnerSide.name, loserName: loserSide.name, count: benefits, weapon,
-			convert: grapplerWon && state.convert, source: message.id
+			convert: grapplerWon && state.convert, source: message.id, threat: Boolean(won?.threat || won?.critical)
 		})));
 	}
 	return { over: true, lines: [...(state.lines ?? []), ...lines] };
+}
+
+/**
+ * Winning a check in a hold ends the loser's hand over the winner's mouth (p360).
+ * @param {Actor} winner
+ * @param {Actor} loser
+ * @param {string} name The winner's.
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+async function unmuteWinner(winner, loser, name) {
+	const record = grappleOf(loser);
+	if (record.muting !== winner.uuid) return [];
+	await saveRecord(loser, { ...record, muting: null });
+	await removeStatuses(winner, ["mute"]);
+	return [t("spycraft.grapple.unmuted", { name })];
+}
+
+/**
+ * Clobber an opponent (Battering Blows, p178; M90): the feat's trick, picked with the attack dialog's Grapple action.
+ * Its check is a grapple check at −2 (−4 with a 2-handed weapon), made holding a readied melee weapon of either hands.
+ * It starts a grapple or is made in one, but takes no hold, so it joins none and doesn't count toward the 2 a character
+ * may hold.
+ * @param {Actor} actor
+ * @param {object} input
+ * @param {{token: Token, actor: Actor}|null} input.target
+ * @param {Item|null} input.weapon
+ * @param {number|null} [input.distance] Feet to the target.
+ * @param {number} [input.reach=5]
+ * @returns {Promise<ChatMessage|null>} The contest card.
+ */
+export async function startClobber(actor, { target, weapon, distance = null, reach = 5 }) {
+	if (!target) return void warn("spycraft.grapple.noTarget");
+	if (!(weapon && weapon.system.ready === "drawn" && attackKind(weapon.system.category) === "melee")) return void warn("spycraft.holds.clobberWeapon");
+	if (outOfGrapple(actor, target, { distance, reach })) return null;
+	const penalty = clobberPenalty(weapon.system.hands);
+	return postContest({
+		kind: "clobber",
+		phase: checkPhase(actor, target.actor),
+		weapon: weapon.id,
+		penalty,
+		sides: checkSides(actor, target.actor, { name: target.token.name, modifiers: [{ label: "clobber", value: penalty }] })
+	});
+}
+
+/**
+ * Resolve a Clobber's check (p178), on the GM's client. Lost, it's a lost grapple check (p359–360); won, its damage
+ * and the throw take the place of the hold and every benefit. Either way the grapple ends.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {{winner: string, critical: boolean}} summary
+ * @returns {Promise<object>}
+ */
+async function resolveClobber(message, state, summary) {
+	const [first, second] = state.sides;
+	const grappler = fromUuidSync(first.members[0].uuid);
+	const target = fromUuidSync(second.members[0].uuid);
+	if (!grappler || !target) {
+		warn("spycraft.check.gone");
+		return null;
+	}
+	const grapplerWon = summary.winner === first.key;
+	const checked = grapplerWon ? {
+		over: true,
+		lines: [
+			...(state.lines ?? []), t("spycraft.contest.won", { name: first.name }),
+			...(state.phase === "hold" ? await unmuteWinner(grappler, target, first.name) : [])
+		]
+	} : await resolveGrapple(message, state, summary);
+	if (!checked) return null;
+	const names = { winner: first.name, loser: second.name };
+	return { ...checked, lines: [...checked.lines, ...(await finishClobber(message, state, { grappler, target, grapplerWon, names }))] };
+}
+
+/**
+ * Clobber's end (p178). Won, the character's standard unarmed damage, then the weapon's standard damage once, twice or
+ * three times (Darting Weapon, Flashing Weapon), each with takedown, and the opponent lands in an adjacent empty
+ * square. Won or lost, the grapple between them ends, and the character's attacks on that opponent are barred for the
+ * rest of the round.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {{grappler: Actor, target: Actor, grapplerWon: boolean, names: {winner: string, loser: string}}} input
+ * @returns {Promise<string[]>}
+ */
+async function finishClobber(message, state, { grappler, target, grapplerWon, names }) {
+	const lines = [];
+	const weapon = grappler.items.get(state.weapon) ?? null;
+	const title = t("spycraft.holds.clobber");
+	if (grapplerWon) {
+		await dealTrickDamage(grappler, target, { title, from: "unarmed", names, source: message.id });
+		const hits = weapon ? clobberWeaponHits(grappler.system.featEffects?.clobberHits) : 0;
+		for (let hit = 0; hit < hits; hit++) {
+			await dealTrickDamage(grappler, target, { title, from: "weapon", weapon, qualities: ["TKD"], names, source: message.id });
+		}
+		lines.push(t("spycraft.holds.clobbered", { name: names.winner, target: names.loser, weapon: weapon?.name ?? "", hits }));
+	}
+	if (grapplingWith(grappleOf(grappler), target.uuid)) {
+		await release(grappler, target);
+		lines.push(t("spycraft.holds.clobberEnds", { name: names.winner, target: names.loser }));
+	}
+	if (grapplerWon) {
+		lines.push(...(await throwOpponent(target, names.loser, { pick: "spycraft.holds.pickClobber", done: "spycraft.holds.clobberedTo" })));
+	}
+	await barClobbered(grappler, target);
+	lines.push(t("spycraft.holds.clobberBarred", { name: names.winner, target: names.loser }));
+	return lines;
 }
 
 /**
@@ -846,7 +1006,7 @@ async function onEffectDeleted(effect) {
 	if (game.user !== game.users.activeGM || resolving) return;
 	const actor = effect.parent;
 	if (!(actor instanceof Actor) || !(effect.statuses.has("held") || effect.statuses.has("pinned"))) return;
-	if (hasCondition(actor, "held")) return;
+	if (heldByAnother(actor, effect)) return;
 	const record = grappleOf(actor);
 	for (const uuid of record.heldBy) {
 		const holder = fromUuidSync(uuid);
@@ -899,32 +1059,49 @@ const ACTIONS = {
 	}
 };
 
+/**
+ * A grapple check's resolution, during which its holds end by the check rather than by the held status going.
+ * @param {(message: ChatMessage, state: object, summary: object) => Promise<object|null>} resolve
+ * @returns {(message: ChatMessage, state: object, summary: object) => Promise<object|null>}
+ */
+const whileResolving = (resolve) => async (...args) => {
+	resolving++;
+	try {
+		return await resolve(...args);
+	} finally {
+		resolving--;
+	}
+};
+
+/** What a grapple check's card is and rolls (p359), shared by the grapple and Clobber (p178) kinds. */
+const GRAPPLE_CHECK = {
+	title: (state) => t(`spycraft.grapple.title.${state.phase}`),
+	cooperative: true,
+	roller: (_state, side) => side.members[0]?.uuid ?? null,
+	check: (state, side) => ({
+		skill: GRAPPLE.skill,
+		attribute: GRAPPLE.attribute,
+		tags: [...GRAPPLE.tags],
+		// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
+		action: "grapple",
+		reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
+	})
+};
+
 /** Called during init. */
 export function registerGrapples() {
 	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
 	registerContestKind("grapple", {
-		title: (state) => t(`spycraft.grapple.title.${state.phase}`),
-		tags: (state) => [state.convert ? t("spycraft.attack.convert") : ""].filter(Boolean),
-		cooperative: true,
+		...GRAPPLE_CHECK,
+		tags: (state) => (state.convert ? [t("spycraft.attack.convert")] : []),
 		controls,
 		actions: ACTIONS,
-		roller: (_state, side) => side.members[0]?.uuid ?? null,
-		check: (state, side) => ({
-			skill: GRAPPLE.skill,
-			attribute: GRAPPLE.attribute,
-			tags: [...GRAPPLE.tags],
-			// Feats about "skill checks made as part of a Grapple action" read it (module/rules/feat-conditions.js).
-			action: "grapple",
-			reason: t("spycraft.grapple.reason", { name: state.sides.find((entry) => entry.key !== side.key)?.name ?? "" })
-		}),
-		resolve: async (...args) => {
-			resolving++;
-			try {
-				return await resolveGrapple(...args);
-			} finally {
-				resolving--;
-			}
-		}
+		resolve: whileResolving(resolveGrapple)
+	});
+	registerContestKind("clobber", {
+		...GRAPPLE_CHECK,
+		tags: () => [t("spycraft.holds.clobber")],
+		resolve: whileResolving(resolveClobber)
 	});
 	Hooks.on("deleteActiveEffect", onEffectDeleted);
 	registerGrappleGear();

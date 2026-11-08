@@ -71,25 +71,30 @@ export function squareDistance(dx, dy) {
 /**
  * A blast's damage (or numerical effect) in a ring: full at Ground Zero, then
  * halved, rounded down, for each increment out; below 1 it has none (p345).
+ * A blast may deal its full damage in more increments than Ground Zero, then
+ * drop off as usual past them (Cyclone II's first and second, p80; M88).
  * @param {number} amount
  * @param {number} ring 0 for Ground Zero.
+ * @param {number} [fullRings=1] How many increments, Ground Zero first, take the full amount.
  * @returns {number}
  */
-export function blastDamage(amount, ring) {
+export function blastDamage(amount, ring, fullRings = 1) {
 	if (!(ring >= 0)) return 0;
 	let value = Math.max(0, Math.trunc(amount));
-	for (let step = 0; step < ring && value > 0; step++) value = Math.floor(value / 2);
+	const halvings = ring - Math.max(1, Math.trunc(fullRings) || 1) + 1;
+	for (let step = 0; step < halvings && value > 0; step++) value = Math.floor(value / 2);
 	return value >= 1 ? value : 0;
 }
 
 /**
  * How many rings past Ground Zero a blast still does something in.
  * @param {number} amount
+ * @param {number} [fullRings=1] As for blastDamage.
  * @returns {number} −1 when even Ground Zero takes nothing.
  */
-export function blastRings(amount) {
+export function blastRings(amount, fullRings = 1) {
 	let ring = -1;
-	while (blastDamage(amount, ring + 1) > 0) ring++;
+	while (blastDamage(amount, ring + 1, fullRings) > 0) ring++;
 	return ring;
 }
 

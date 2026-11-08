@@ -102,35 +102,23 @@ export function goalDiceFor(actor, spend) {
 		.filter((entry) => entry.serves || game.user.isGM);
 }
 
-/** The payment choice for the ordinary pool, which no goal is called. */
-const POOL = "pool";
-
 /**
- * Ask whether to pay with goal dice rather than the ordinary pool, when the
- * roller has any that could pay (p391). Goal dice spent on what their goal
- * doesn't support are the GM's override.
+ * The goal dice a roller could pay with instead of the ordinary pool (p391), as choices for choosePayment
+ * (module/actions/action-dice.js). Goal dice spent on what their goal doesn't support are the GM's override.
  * @param {Actor} actor
  * @param {object} spend As for goalServes.
- * @returns {Promise<string|null|undefined>} The goal to pay from, null for the ordinary pool, undefined if cancelled.
+ * @returns {{action: string, label: string, icon: string, goal: string}[]}
  */
-export async function chooseGoalDice(actor, spend) {
-	const entries = goalDiceFor(actor, spend);
-	if (!entries.length) return null;
-	const label = (entry) => t(entry.serves ? "spycraft.organization.payGoal" : "spycraft.organization.payGoalOverride", {
-		goal: t(`spycraft.organization.goals.${entry.goal}`),
-		count: entry.count
-	});
-	const choice = await foundry.applications.api.DialogV2.wait({
-		window: { title: t("spycraft.organization.payTitle"), icon: "fa-solid fa-building-flag" },
-		content: `<p>${t("spycraft.organization.payHint")}</p>`,
-		buttons: [
-			{ action: POOL, label: t("spycraft.organization.payPool"), icon: "fa-solid fa-dice", default: true },
-			...entries.map((entry) => ({ action: entry.goal, label: label(entry), icon: "fa-solid fa-building-flag" }))
-		],
-		rejectClose: false
-	});
-	if (!choice) return undefined;
-	return choice === POOL ? null : choice;
+export function goalPayments(actor, spend) {
+	return goalDiceFor(actor, spend).map((entry) => ({
+		action: `goal.${entry.goal}`,
+		icon: "fa-solid fa-building-flag",
+		label: t(entry.serves ? "spycraft.organization.payGoal" : "spycraft.organization.payGoalOverride", {
+			goal: t(`spycraft.organization.goals.${entry.goal}`),
+			count: entry.count
+		}),
+		goal: entry.goal
+	}));
 }
 
 /**

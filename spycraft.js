@@ -25,6 +25,10 @@ import { registerPickItems } from "./module/actions/pick-items.js";
 import { registerGearFeats } from "./module/actions/gear-feats.js";
 import { registerGadgets } from "./module/actions/gadgets.js";
 import { registerCompanions } from "./module/actions/companions.js";
+import { registerFriends } from "./module/actions/friends.js";
+import { registerSweeps } from "./module/actions/sweeps.js";
+import { registerCoverFeats } from "./module/actions/cover-feats.js";
+import { registerHolds } from "./module/actions/holds.js";
 import { registerStanceMoves } from "./module/actions/stance-moves.js";
 import { registerHitTriggers } from "./module/actions/hit-triggers.js";
 import { registerStyleMoves } from "./module/actions/style-moves.js";
@@ -130,6 +134,8 @@ import { registerWeaponQuirks } from "./module/actions/weapon-quirks.js";
 import { registerSurveillance } from "./module/actions/surveillance.js";
 import { registerCloseCombat } from "./module/actions/close-combat.js";
 import { registerWorkshop } from "./module/actions/workshop.js";
+import { registerBonusDice } from "./module/actions/bonus-dice.js";
+import { registerIdentities } from "./module/actions/identities.js";
 import { registerManeuvers } from "./module/actions/maneuvers.js";
 import { loadClassAbilities } from "./module/actions/class-abilities.js";
 import { registerMapReading } from "./module/actions/map-reading.js";
@@ -311,6 +317,10 @@ Hooks.once("init", () => {
 	registerCloseCombat();
 	// Fixing, building and taking things apart: the whack, Weapon Focus, Breakdown and False Start (M84).
 	registerWorkshop();
+	registerBonusDice();
+	// Covers, identities and looking harmless: alternate identities, linked and cargo covers, Shadow Cabinet and
+	// Terminally Harmless (M86).
+	registerIdentities();
 	registerRequestCard();
 	registerDamageCard();
 	registerAttacks();
@@ -402,6 +412,13 @@ Hooks.once("init", () => {
 	registerGearFeats();
 	registerGadgets();
 	registerCompanions();
+	// M87: friends on call (Backup, a new security detail).
+	registerFriends();
+	// M88: one action against everyone around you (Quake Strike, Cyclone, the lecture).
+	registerSweeps();
+	// M89: cover that's better than it looks (Aquatic Training, Home Turf, Superior Cover).
+	registerCoverFeats();
+	registerHolds();
 	registerStanceMoves();
 	// M65: what hits, threats and drops give.
 	registerHitTriggers();

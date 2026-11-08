@@ -11,6 +11,8 @@ import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
 import { tallySpentDice } from "../rules/action-dice.js";
+import { diceIn, fitFleeting, spendFleeting } from "../rules/bonus-dice.js";
+import { IN_CHARACTER_FLAG, focusesInPlay, interestsInPlay, personaInForce } from "../rules/identities.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { spreadRanks } from "../rules/skills.js";
 import { contactAllowance, contactsOwed, originContactsHeld } from "../rules/contacts.js";
@@ -129,7 +131,21 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			actionDice: new fields.SchemaField({
 				value: countField(),
 				spent: countField(),
-				awarded: countField()
+				awarded: countField(),
+				// How many of the pool's dice go at a fight's or a scene's end, and dice of other sizes held apart
+				// (module/rules/bonus-dice.js; Hot-Blooded, Adrenaline Junkie, Bait and Switch, p70, p73, p83).
+				fleeting: new fields.ArrayField(new fields.SchemaField({
+					count: countField(),
+					lasts: new fields.StringField({ required: true, initial: "scene", choices: ["combat", "scene"] }),
+					source: textField()
+				})),
+				extra: new fields.ArrayField(new fields.SchemaField({
+					id: textField(),
+					die: countField({ initial: 4 }),
+					count: countField(),
+					lasts: new fields.StringField({ required: true, initial: "session", choices: ["combat", "scene", "session"] }),
+					source: textField()
+				}))
 			}),
 			// Vitality and wound maximums are derived, so the damage taken is stored and
 			// the current value follows the maximum as it changes. `healthUpdate` turns
@@ -314,6 +330,14 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			const { value, spent } = this._source.actionDice;
 			Object.assign(dice, tallySpentDice({ value, spent }, dice.spent));
 		}
+		// The pool's fleeting dice are spent first, and a lowered pool takes them with it (module/rules/bonus-dice.js).
+		if (dice && Number.isFinite(dice.value)) {
+			const source = this._source.actionDice;
+			const fleeting = dice.fleeting ?? source.fleeting;
+			const spent = dice.fleeting ? 0 : Math.max(0, source.value - dice.value);
+			const kept = fitFleeting(spendFleeting(fleeting, spent), dice.value);
+			if (dice.fleeting || spent || diceIn(kept) !== diceIn(fleeting)) dice.fleeting = kept;
+		}
 		return super._preUpdate(changes, options, user);
 	}
 
@@ -477,6 +501,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		// The gear's numbers as the agent uses it, with their feats' and abilities' effects (Electronic Warrior, Trap
 		// Master, Mother Hen, p199–200).
 		prepareOwnedGear(gearItems, this.featEffects);
+		// The alternate identity the agent is in: its Profession focus and Interests count while they are (Flawless
+		// Identity, p211; M86). The sheet still edits only the agent's own.
+		const worn = items.get(this.parent.flags?.[SYSTEM_ID]?.[IN_CHARACTER_FLAG] ?? "");
+		this.persona = personaInForce(worn ? { id: worn.id, name: worn.name, flags: worn.flags?.[SYSTEM_ID] } : null);
+		// What checks read: the Interests and each focus skill's focuses in play, the identity's with the agent's own.
+		this.interestsInPlay = interestsInPlay(this);
+		for (const [key, skill] of Object.entries(this.skills)) if (skill.focuses) skill.focusesInPlay = focusesInPlay(this, key);
 		this.#prepareDossier(ofType);
 	}
 

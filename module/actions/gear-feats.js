@@ -1,6 +1,7 @@
 import { money, t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { BOOST_FLAG, BOOST_PERIODS, missionFeatures, warChestCash } from "../rules/gear-feats.js";
+import { PERSONA_FLAG } from "../rules/identities.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseItem } from "./check.js";
@@ -106,7 +107,10 @@ async function shareCover(request, { user }) {
 		data.name = t("spycraft.gearFeats.linkedName", { name: item.name, owner: owner.name });
 		data.system.powerRating = String(power);
 		data.system.pick = { ...(data.system.pick ?? {}), source: "" };
-		data.flags = { [SYSTEM_ID]: { [LINK_FLAG]: item.uuid } };
+		// From Level 7 each teammate holds theirs as with Flawless Identity, its Profession focus and Interests theirs to
+		// define (p76, p211; M86).
+		const persona = owner.system.featEffects?.sharedFlawless ? { [PERSONA_FLAG]: { flawless: true, linked: true, focus: "", interests: [] } } : {};
+		data.flags = { [SYSTEM_ID]: { [LINK_FLAG]: item.uuid, ...persona } };
 		await teammate.createEmbeddedDocuments("Item", [data]);
 	}));
 	return teammates.map((teammate) => teammate.name);

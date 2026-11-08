@@ -28,6 +28,7 @@ import {
 import { cardOutcome } from "../rules/check-card.js";
 import { contagion, contagionIds, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
 import { shotAmount } from "../rules/hits.js";
+import { nooseRounds } from "../rules/holds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
@@ -71,7 +72,8 @@ export const keyOf = (uuid) => uuid.replaceAll(".", "_");
 /**
  * An actor's lasting harm.
  * @param {Actor} actor
- * @returns {{acid: object[], burning: object|null, contagions: object[], breath: {rounds: number, saves: number}}}
+ * @returns {{acid: object[], burning: object|null, contagions: object[], breath: {rounds: number, saves: number, noose?: string}}}
+ *   `breath.noose`: whose Tighten the Noose chokes the character (p181; M90).
  */
 export function hazardsOf(actor) {
 	const stored = actor?.getFlag(SYSTEM_ID, FLAG) ?? {};
@@ -82,6 +84,14 @@ export function hazardsOf(actor) {
 		breath: stored.breath ?? { rounds: 0, saves: 0 }
 	};
 }
+
+/**
+ * A held breath started again: no rounds or saves, and no suffocation or noose left over. The flag update merges, so
+ * the keys gone are deleted outright.
+ * @param {object} [kept] What stays, such as a noose still tight.
+ * @returns {object}
+ */
+const freshBreath = (kept = {}) => ({ rounds: 0, saves: 0, "-=suffocating": null, ...(kept.noose ? { noose: kept.noose } : { "-=noose": null }) });
 
 /**
  * Save an actor's lasting harm.
@@ -773,7 +783,7 @@ async function holdBreath(actor) {
 	const hazards = hazardsOf(actor);
 	if (!actor.statuses.has("holdingBreath")) {
 		if (hazards.breath.rounds) {
-			hazards.breath = { rounds: 0, saves: 0 };
+			hazards.breath = freshBreath();
 			await saveHazards(actor, hazards);
 		}
 		return [];
@@ -1246,8 +1256,8 @@ async function resolveBreath(actor, consequence, { lines }) {
  * @returns {boolean}
  */
 function canBreathe(actor) {
-	// A buried character whose air pocket has run out can't (p342).
-	if (buriedAirless(actor)) return false;
+	// A buried character whose air pocket has run out can't (p342), nor one a garrote chokes (p181; M90).
+	if (buriedAirless(actor) || hazardsOf(actor).breath?.noose) return false;
 	return !actor.statuses.has("underwater") || actor.statuses.has("airSupply") || onWornAir(actor) || Boolean(actor.system.traits?.includes("aquatic"));
 }
 
@@ -1278,7 +1288,8 @@ async function startSuffocating(actor) {
 async function suffocationRound(actor) {
 	const hazards = hazardsOf(actor);
 	if (!hazards.breath?.suffocating) return [];
-	hazards.breath = { rounds: 0, saves: 0 };
+	// A noose stays tight until the hold ends (p181; M90).
+	hazards.breath = freshBreath({ noose: hazards.breath.noose });
 	await saveHazards(actor, hazards);
 	if (canBreathe(actor)) {
 		await removeStatuses(actor, ["holdingBreath"]);
@@ -1288,6 +1299,42 @@ async function suffocationRound(actor) {
 	if (result.wounds !== undefined && actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", result.wounds));
 	if (result.status) await addStatus(actor, result.status);
 	return [t("spycraft.area.drowning", { name: actor.name })];
+}
+
+/**
+ * Tighten the Noose (Garrote Basics, p181; M90): the held opponent holds their breath as if they'd held it for twice
+ * their Con score in rounds already (p351), so the Fortitude saves start next round, and they can't breathe again
+ * until the hold ends. The breath runs on with the scene's rounds (advanceHazards).
+ * @param {Actor} actor The one choked.
+ * @param {string} holder The UUID of the one choking them.
+ * @param {string} [name] The name the card shows.
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+export async function startNoose(actor, holder, name = actor?.name ?? "") {
+	if (!actor || hasCondition(actor, "dead")) return [];
+	await addStatus(actor, "holdingBreath");
+	const hazards = hazardsOf(actor);
+	// Wave Runner's Con counts as the breath rules count it (holdBreath).
+	const con = (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0);
+	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(con)), saves: hazards.breath.saves ?? 0, noose: holder };
+	await saveHazards(actor, hazards);
+	return [t("spycraft.holds.noose", { name })];
+}
+
+/**
+ * The noose loosens (p181; M90): the hold that choked the character ended. They breathe again where they can; a
+ * failed save's suffocation ends with it.
+ * @param {Actor|null} actor
+ * @param {string} [holder] Only this holder's noose; any when left out.
+ */
+export async function endNoose(actor, holder) {
+	if (!actor) return;
+	const hazards = hazardsOf(actor);
+	const noose = hazards.breath?.noose;
+	if (!noose || (holder && noose !== holder)) return;
+	hazards.breath = freshBreath();
+	await saveHazards(actor, hazards);
+	if (canBreathe(actor) && actor.statuses.has("holdingBreath")) await removeStatuses(actor, ["holdingBreath"]);
 }
 
 /** Called during init. */

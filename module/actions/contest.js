@@ -1,4 +1,4 @@
-import { appendControls, flagState, flaggedMessages, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, cardData, flagState, flaggedMessages, renderCard } from "../chat/cards.js";
 import { cardState, checkCardUpdate } from "../chat/check-card.js";
 import { skillLabel, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -91,14 +91,17 @@ export const contestState = (message) => flagState(message, FLAG);
  * @param {number} round
  * @param {object} [options]
  * @param {boolean} [options.helpers=false] Helpers' cards, keyed "side|uuid", instead of the sides' own.
+ * @param {{id: string, side: string}|null} [options.sweep] The sweep the contest is part of (M88): that side's card is
+ *   the one rolled for the whole sweep, from whichever of its contests.
  * @returns {Map<string, ChatMessage>} By side key.
  */
-function linkedCards(contestId, round, { helpers = false } = {}) {
+function linkedCards(contestId, round, { helpers = false, sweep = null } = {}) {
 	const cards = new Map();
 	const messages = game.messages.contents;
 	for (let index = messages.length - 1; index >= 0 && messages[index].id !== contestId; index--) {
 		const link = cardState(messages[index])?.contest;
-		if (link?.message !== contestId || (link.round ?? 1) !== round || Boolean(link.helper) !== helpers) continue;
+		const swept = Boolean(sweep?.id) && link?.sweep === sweep.id && link.side === sweep.side;
+		if ((link?.message !== contestId && !swept) || (link.round ?? 1) !== round || Boolean(link.helper) !== helpers) continue;
 		const key = helpers ? `${link.side}|${link.helper}` : link.side;
 		if (!cards.has(key)) cards.set(key, messages[index]);
 	}
@@ -125,7 +128,7 @@ function helpersOf(kind, state, side) {
  * @returns {object[]}
  */
 function sidesOf(message, state) {
-	const cards = linkedCards(message.id, state.round ?? 1);
+	const cards = linkedCards(message.id, state.round ?? 1, { sweep: state.sweep ?? null });
 	return state.sides.map((side) => {
 		const card = cards.get(side.key);
 		const data = cardState(card);
@@ -210,9 +213,62 @@ async function renderContest(message, state) {
  * @returns {Promise<ChatMessage>}
  */
 export async function postContest(state) {
-	const full = { round: 1, rollOffs: {}, lines: [], over: false, ...state };
-	return postCard(null, await renderContest(null, full), { mode: "public", flags: { [FLAG]: full } });
+	return ChatMessage.implementation.create(await contestData(state));
 }
+
+/**
+ * A new contest card's message data, as postContest posts it.
+ * @param {object} state
+ * @returns {Promise<object>}
+ */
+async function contestData(state) {
+	const full = { round: 1, rollOffs: {}, lines: [], over: false, ...state };
+	return cardData(null, await renderContest(null, full), { mode: "public", flags: { [FLAG]: full } });
+}
+
+/**
+ * Post a sweep (M88): one contest card for each opponent, whose acting side rolls a single check for them all
+ * (Quake Strike, p68; Fan Service, p205). Each opponent resists on their own card, and each card resolves as its own
+ * contest. The acting side (a)'s roll, from any of the cards, links to the sweep, and every card reads it.
+ * @param {{uuid: string, name: string}} self The acting side's member.
+ * @param {{actor: Actor, token: TokenDocument}[]} opponents
+ * @param {object} options
+ * @param {object} options.state What every card's state keeps besides (its `kind`, a maneuver's key).
+ * @param {string} options.name What the sweep is, for the cards' titles (the rule's name).
+ * @param {number} options.combatRound
+ * @param {object|null} [options.swap] The acting side's check in place of its skill's (impressSwap).
+ * @param {(entry: {actor: Actor, token: TokenDocument}) => object[]} [options.modifiers] Each opponent's own.
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function postSweep(self, opponents, { state, name, combatRound, swap = null, modifiers = () => [] }) {
+	const sweep = { id: foundry.utils.randomID(), side: "a" };
+	const names = opponents.map((entry) => entry.token.name);
+	// One create for all the cards, in order.
+	const data = await Promise.all(opponents.map((entry) => contestData({
+		...state, round: 1, combatRound, sweep, sweepName: name, sweepNames: names,
+		lines: [t("spycraft.sweeps.oneRoll", { count: names.length })],
+		sides: [
+			{ key: "a", name: self.name, members: [self], modifiers: [], ...(swap ? { swap } : {}) },
+			{ key: "b", name: entry.token.name, members: [{ uuid: entry.actor.uuid, name: entry.token.name }], modifiers: modifiers(entry) }
+		]
+	})));
+	return ChatMessage.implementation.createDocuments(data);
+}
+
+/**
+ * A sweep card's title: the rule's name and the action's, when it's one (postSweep).
+ * @param {object} state
+ * @param {string} action The action's own title.
+ * @returns {string|null} Null for a card that isn't one of a sweep's.
+ */
+export const sweepTitle = (state, action) => (state.sweepName ? t("spycraft.sweeps.title", { name: state.sweepName, maneuver: action }) : null);
+
+/**
+ * The other open contest cards of a sweep.
+ * @param {string} id The sweep's.
+ * @returns {ChatMessage[]}
+ */
+const sweepContests = (id) => openContests().filter((message) => contestState(message).sweep?.id === id);
 
 /**
  * Save changes to a contest card and redraw it. GM (or author) only.
@@ -238,7 +294,8 @@ async function rollFor(message, sideKey) {
 	const side = state?.sides.find((entry) => entry.key === sideKey);
 	const actor = side && fromUuidSync(kind.roller(state, side));
 	if (!actor) return warn("spycraft.check.gone");
-	const contest = { message: message.id, side: sideKey, round: state.round ?? 1 };
+	// A sweep's single roll is linked to the whole sweep (M88).
+	const contest = { message: message.id, side: sideKey, round: state.round ?? 1, ...(state.sweep?.side === sideKey ? { sweep: state.sweep.id } : {}) };
 	// A kind that rolls something besides a skill check, such as a Disarm's attack checks (module/actions/disarm.js).
 	if (kind.roll) return kind.roll(state, side, actor, contest);
 	const check = kind.check(state, side);
@@ -456,7 +513,12 @@ export function contestsOf(uuid, kind) {
 export function registerContests() {
 	CONFIG.queries[CONTEST_QUERY] = onContestQuery;
 	Hooks.on("renderChatMessageHTML", activateContest);
-	const onCheck = (message) => scheduleSync(cardState(message)?.contest?.message);
+	const onCheck = (message) => {
+		const link = cardState(message)?.contest;
+		scheduleSync(link?.message);
+		// A sweep's single roll changes every card of it (M88).
+		if (link?.sweep && game.user === game.users.activeGM) for (const other of sweepContests(link.sweep)) scheduleSync(other.id);
+	};
 	Hooks.on("createChatMessage", onCheck);
 	Hooks.on("updateChatMessage", onCheck);
 	Hooks.on("deleteChatMessage", onCheck);

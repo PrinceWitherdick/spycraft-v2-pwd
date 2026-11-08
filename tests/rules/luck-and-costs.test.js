@@ -268,7 +268,8 @@ describe("M68's notes", () => {
 			"office-gossip", "well-funded", "photographic-memory"]) {
 			expect(notes(file), file).toEqual([]);
 		}
-		expect(notes("home-turf")).toEqual(["On your home turf, cover up to ¾ is ¼ better."]);
+		// M89 made Home Turf's better cover a rise (module/rules/cover-feats.js).
+		expect(notes("home-turf")).toEqual([]);
 		// M70 made Card Shark's synergy a modifier.
 		expect(notes("card-shark")).toEqual([]);
 	});

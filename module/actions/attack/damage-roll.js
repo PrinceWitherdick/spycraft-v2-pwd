@@ -7,6 +7,7 @@ import { doublesDice } from "../../rules/classes.js";
 import { animateHits } from "../animations.js";
 import { askText, chooseOption } from "../check.js";
 import { firstRound } from "../feat-rules.js";
+import { clubStandIn } from "../holds.js";
 
 /** Rolling a hit's damage from its attack card and posting the damage cards (p331, p363). */
 
@@ -240,7 +241,9 @@ export async function rollDamage(message, state) {
 		return;
 	}
 	const attacker = fromUuidSync(state.actor);
-	const weapon = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
+	const owned = attack.weapon.id ? attacker?.items.get(attack.weapon.id) : null;
+	// A shotgun that clubbed animates as the club it was (This… is my Boom Stick!, p185).
+	const weapon = owned && attack.weapon.clubbing ? clubStandIn(attacker, owned) : owned;
 	// A weapon deleted since the attack has nothing left to animate.
 	if (weapon !== undefined) animateHits(attacker, weapon, volleys.map((volley) => volley.target?.uuid).filter(Boolean), cards[0]);
 }

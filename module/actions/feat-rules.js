@@ -129,7 +129,9 @@ export function ruleToggles(actor, offered, options = {}) {
 		name: entry.name,
 		text: entry.text !== entry.name ? entry.text : "",
 		value: typeof entry.value === "number" && entry.value ? signed(entry.value) : (typeof entry.value === "string" ? entry.value : ""),
-		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : ""
+		left: entry.rule.uses ? t("spycraft.featRules.usesLeft", { left: left(entry.rule), max: entry.rule.uses.max, per: t(`spycraft.featRules.per.${entry.rule.uses.per}`) }) : "",
+		// Ticked to start with (likelyWhen, M89).
+		likely: Boolean(entry.likely)
 	}));
 }
 
@@ -137,12 +139,14 @@ export function ruleToggles(actor, offered, options = {}) {
  * The refs of the boxes ticked in a dialog.
  * @param {object} form The dialog's values.
  * @param {object[]} toggles As ruleToggles gave them.
+ * @param {string} [field="featRules"] The boxes' field: another character's rules have their own, such as an attack
+ *   target's cover rules (feat-toggles.hbs' toggleField).
  * @returns {Set<string>}
  */
-export function tickedRules(form, toggles) {
+export function tickedRules(form, toggles, field = "featRules") {
 	// A dialog's values come flat ("featRules.0") or expanded ({featRules: {0: …}}).
-	const nested = form?.featRules ?? {};
-	const isTicked = (index) => form?.[`featRules.${index}`] === true || nested[index] === true;
+	const nested = form?.[field] ?? {};
+	const isTicked = (index) => form?.[`${field}.${index}`] === true || nested[index] === true;
 	return new Set(toggles.filter((toggle) => isTicked(toggle.index)).map((toggle) => toggle.ref));
 }
 
@@ -567,13 +571,21 @@ export async function useFeatAction(actor, ref) {
 	let value = 0;
 	if (rule.input) {
 		const max = Math.max(0, Number(rule.input.max) || 0);
+		// A part may say where the amount starts, such as the cover Superior Cover reads (p177; M89); else the most.
+		const start = parts.map(({ state }) => state?.inputValue).find((entry) => Number.isFinite(entry));
 		const { askNumber } = await import("./check.js");
 		const picked = await askNumber({
-			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`, value: max, min: 0, max,
+			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`,
+			value: Math.max(0, Math.min(max, start ?? max)), min: 0, max,
 			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
 		});
 		if (picked === null) return false;
 		value = Math.max(0, Math.min(max, Math.trunc(picked)));
+		// An amount the action needs some of: Superior Cover needs cover to hunker behind (p177).
+		if (value < (Number(rule.input.min) || 0)) {
+			ui.notifications.warn(t("spycraft.featRules.notNow", { name: rule.name, text: rule.text }));
+			return false;
+		}
 	}
 	// Action dice the action costs (Trigger-Happy's 1, p85), then what its parts cost (War Chest's dice, p79), paid
 	// before its use is spent; a payment that fails gives back those made before it.
@@ -806,7 +818,7 @@ async function adrenalineDie(actor, hit, lost) {
 	if (!rule || (rule.uses && usesLeftFor(actor)(rule) <= 0)) return;
 	await spendRuleUses(actor, [rule]);
 	const { giveRollerDice } = await import("./action-dice.js");
-	await giveRollerDice(actor, 1);
+	await giveRollerDice(actor, 1, { lasts: "scene", source: rule.name });
 	await postNote(actor, t("spycraft.featRules.adrenalineDie", { name: actor.name, rule: rule.name }));
 }
 

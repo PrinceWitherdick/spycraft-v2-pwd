@@ -166,6 +166,8 @@ export const CONDITION_READERS = Object.freeze({
 	disposition: (expected, context) => oneOf(expected, context.disposition),
 	// A mark the character holds, such as a rage an action set (module/rules/feat-rules.js).
 	mark: (expected, context) => anyIn(expected, context.marks),
+	// A mark that settles a box: true while the character holds it, asked otherwise (Home Turf's, p209; M89).
+	settledBy: (expected, context) => (anyIn(expected, context.marks) ? true : undefined),
 	// A Dramatic Conflict's type and the character's role in it.
 	// A skill check outside any conflict has `conflict: null` (module/actions/vehicle-feats.js conflictRuleContext).
 	// `true` for any conflict and `false` for none (Behind Closed Doors' and Long Con's, p70, p79).
@@ -221,7 +223,11 @@ export const CONDITION_READERS = Object.freeze({
 	// The kind of gear a requested item is (module/rules/gear-kinds.js), as its arrival reads it (M71).
 	gearKind: (expected, context) => oneOf(expected, context.gearKind),
 	// Always asked: whatever the rule's text says.
-	ask: () => undefined
+	ask: () => undefined,
+	// Asked too, but likely while the rule's other circumstances hold (likelyWhen): its box starts ticked, and readouts
+	// that ask nobody count it. What the map suggests but can't tell, such as cover from being partly submerged
+	// (Aquatic Training, p208; M89).
+	likely: () => undefined
 });
 
 /** Every key a rule's `when` may use. */
@@ -244,4 +250,16 @@ export function matchWhen(when, context = {}) {
 		if (result === undefined) unknown = true;
 	}
 	return unknown ? undefined : true;
+}
+
+/**
+ * Whether an asked rule is likely to apply (its `likely` condition): every other circumstance it names holds.
+ * @param {object|null|undefined} when
+ * @param {object} context
+ * @returns {boolean}
+ */
+export function likelyWhen(when, context = {}) {
+	if (!when?.likely) return false;
+	const { likely: _likely, ...rest } = when;
+	return matchWhen(rest, context) === true;
 }

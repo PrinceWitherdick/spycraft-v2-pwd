@@ -776,11 +776,20 @@ async function rollD20(take, twice = false) {
 }
 
 /**
+ * A skill's focuses in play: an agent's derived ones, which add an alternate identity's Profession focus while they're
+ * in it (p211; M86), else the character's own.
+ * @param {Actor} actor
+ * @param {string} skill
+ * @returns {string[]}
+ */
+const focusesOf = (actor, skill) => [...(actor.system.skills?.[skill]?.focusesInPlay ?? actor.system.skills?.[skill]?.focuses ?? [])];
+
+/**
  * @param {Actor} actor
  * @returns {Record<string, string[]>} Focuses in every focus skill, for synergy limited to some.
  */
 const focusesBySkill = (actor) => Object.fromEntries(Object.entries(actor.system.skills)
-	.filter(([, skill]) => skill.focuses).map(([key, skill]) => [key, [...skill.focuses]]));
+	.filter(([, skill]) => skill.focuses).map(([key]) => [key, focusesOf(actor, key)]));
 
 /**
  * The best synergy a check gets without the player choosing (p94).
@@ -1099,7 +1108,8 @@ export function defaultCheck(actor, skill, row, attribute, {
 			// A target's rules may make it passive (100 Moves Ahead, p69); otherwise Two-Faced and Keen make every Bluff or
 			// Notice check active, passive ones too (p69, p72). rollSkillCheck's mode follows the same order.
 			mode: featRules.effects.aimedPassive ? "passive" : featRules.effects.activeMode ? "active" : checkMode(row),
-			hasFocus: (data.focuses?.size ?? 0) > 0,
+			// An alternate identity's Profession focus counts while the agent is in it (p211; M86).
+			hasFocus: focusesOf(actor, skill).length > 0,
 			synergy: autoSynergy(actor, row),
 			...gear,
 			...conditionChoices(actor, tagged, attribute, aimedAt, kept, {
@@ -1277,7 +1287,7 @@ export async function rollSkillCheck(actor, skill, {
 	const preselected = preselect === UNTYPED ? null : (checks.find((row) => row.key === preselect) ?? checks[0]);
 	// A conflict's Twist may name an attribute the skill doesn't list (p369).
 	const extraAttribute = preselect === UNTYPED && preselectAttribute && !config.attributes.includes(preselectAttribute) ? preselectAttribute : undefined;
-	const focuses = [...(data.focuses ?? [])];
+	const focuses = focusesOf(actor, skill);
 	// Each forte by its focus and the part of it studied (p100).
 	const fortes = [...(data.fortes ?? [])].map((forte, index) => ({
 		value: String(index + 1),
@@ -1292,7 +1302,7 @@ export async function rollSkillCheck(actor, skill, {
 	// Any character targeted: black and white, shifts a player character or villain took instead (p408, p460).
 	const aimedAt = targetedActor();
 	// Interests the agent shares with a targeted NPC may help win it over (p55).
-	const shared = npc && !npc.system.dispositionImmune ? sharedInterests(actor.system.interests, npc.system.interests) : [];
+	const shared = npc && !npc.system.dispositionImmune ? sharedInterests(actor.system.interestsInPlay ?? [], npc.system.interests) : [];
 	const personalLevel = takesPersonalShifts(aimedAt) && aimedAt !== actor ? personalShiftToward(aimedAt.system, actor.id) : 0;
 	const target = npc && !npc.system.dispositionImmune
 		? { name: npc.name, grade: t(`spycraft.disposition.grades.${npc.system.dispositionToward(actor.id)}`) }

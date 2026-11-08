@@ -22,7 +22,8 @@ import {
 	vitalityForLevel
 } from "./classes.js";
 import { crossClassKey, crossClassProblems } from "./cross-class.js";
-import { FRAGILE_VITALITY, NO_CAMPAIGN, cakewalkLimit, featFitsChoice, modularTrade, stepDie } from "./campaign-qualities.js";
+import { FRAGILE_VITALITY, NO_CAMPAIGN, cakewalkLimit, featFitsChoice, modularTrade } from "./campaign-qualities.js";
+import { poolDie } from "./bonus-dice.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import {
 	MAX_LEVEL,
@@ -858,8 +859,9 @@ function deriveOnce(input, lapsed) {
 		sneakAttack: fromRules("sneakAttack"),
 		actionDice: {
 			count: diceCount + fromRules("actionDice"),
-			// Fortune Favors the Bold steps the die up as a campaign quality does (p191).
-			die: stepDie(dice.die, campaign.dieSteps + fromRules("actionDieStep")),
+			// Fortune Favors the Bold steps the die up as a campaign quality does, and past a d12 each die gained is 2 d6
+			// instead (p191; module/rules/bonus-dice.js).
+			...poolDie(dice.die, campaign.dieSteps, fromRules("actionDieStep")),
 			insight: insight("actionDice"),
 			// Lady Luck's Smile: the two highest faces explode, unless the campaign stops dice exploding (p192, p408).
 			explode: campaign.explode === "max" && featEffects.explodeWide ? "wide" : campaign.explode

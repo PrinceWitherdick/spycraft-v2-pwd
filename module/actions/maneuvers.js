@@ -8,11 +8,12 @@ import {
 	MANEUVERS, bullRushSquares, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../rules/maneuvers.js";
+import { SWEEP_TIME, sweepSizeModifier, sweepSprawls } from "../rules/sweeps.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption, confirm } from "./check.js";
 import { addStatusFor, addStatusWithAdds } from "./conditions.js";
 import { undermineHold } from "../rules/hit-triggers.js";
-import { postContest, registerContestKind, runAction } from "./contest.js";
+import { postContest, postSweep, registerContestKind, runAction, sweepTitle } from "./contest.js";
 import { applyDamage } from "./damage.js";
 import { actorRules, rollerContext } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
@@ -90,8 +91,19 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	const maneuver = MANEUVERS[key];
 	const [target] = against ? [against] : currentTargets();
 	if (!maneuver || !actor) return null;
-	if (!target) return void warn("spycraft.maneuvers.noTarget");
 	const { animalMay } = await import("./combat-actions.js");
+	// Fan Service: a Feint against every adjacent opponent at once, as a full action, if the player likes (p205; M88).
+	if (!free && !against && !back && animalMay(actor, key)) {
+		const { offerSweep } = await import("./sweeps.js");
+		const swept = await offerSweep(actor, key);
+		if (swept) {
+			const { takeAction } = await import("./combat-actions.js");
+			await takeAction(actor, SWEEP_TIME);
+			const [first] = await startSweep(actor, key, swept.opponents, { name: swept.name });
+			return first ?? null;
+		}
+	}
+	if (!target) return void warn("spycraft.maneuvers.noTarget");
 	if (!animalMay(actor, key)) return void warn("spycraft.npc.animalCantAct", { name: actor.name, action: t(`spycraft.maneuvers.names.${key}`) });
 	if (maneuver.sized && !sizeAllows(actorSize(actor), actorSize(target.actor))) return void warn("spycraft.maneuvers.tooBig", { name: target.token.name });
 	// A Threaten humiliates only an opponent within CQB Range whom the character's attacks have hurt, unless Glint of
@@ -161,6 +173,37 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 				modifiers: sizes.target ? [{ label: "size", value: sizes.target }] : []
 			}
 		]
+	});
+}
+
+/**
+ * Start a sweep (M88): one maneuver against each of several opponents, the acting side's check rolled once for all of
+ * them and each opponent resisting on their own contest card (Quake Strike's Trip, p68; Fan Service's Feint, p205).
+ * The caller has charged its time. Opponents the maneuver's Size limit rules out are left out, and named.
+ * @param {Actor} actor
+ * @param {string} key A key of MANEUVERS.
+ * @param {{actor: Actor, token: TokenDocument}[]} opponents
+ * @param {object} [options]
+ * @param {string} options.name What the sweep is, for the cards' titles (the rule's name).
+ * @param {boolean} [options.sprawlOnCrit=false] The actor is sprawled by their critical failure or an opponent's
+ *   critical success (Quake Strike, p68).
+ * @returns {Promise<ChatMessage[]>}
+ */
+export async function startSweep(actor, key, opponents, { name, sprawlOnCrit = false }) {
+	const maneuver = MANEUVERS[key];
+	if (!maneuver || !actor) return [];
+	const size = actorSize(actor);
+	const reached = maneuver.sized ? opponents.filter((entry) => sizeAllows(size, actorSize(entry.actor))) : opponents;
+	for (const entry of opponents.filter((item) => !reached.includes(item))) warn("spycraft.maneuvers.tooBig", { name: entry.token.name });
+	if (!reached.length) return [];
+	const swap = await impressSwap(actor, key);
+	return postSweep({ uuid: actor.uuid, name: shownName(actor) }, reached, {
+		state: { kind: "maneuver", maneuver: key, ...(sprawlOnCrit ? { sprawlOnCrit: true } : {}) },
+		name, combatRound: combatRound(combatantOf(actor)), swap,
+		modifiers: (entry) => {
+			const modifier = maneuver.sized ? sweepSizeModifier(size, actorSize(entry.actor)) : 0;
+			return modifier ? [{ label: "size", value: modifier }] : [];
+		}
 	});
 }
 
@@ -429,6 +472,14 @@ async function resolveManeuver(message, state, summary) {
 		lines.push(t("spycraft.hitTriggers.undermined", { target: names.target, rounds: hold.rounds, penalty: -(hold.adds?.skill ?? 0), rule: riderName("tauntUndermine") }));
 	}
 	if (actorWon && trick?.win && actor && target) lines.push(...await trickWin(trick, { actor, target, names, source: message.id }));
+	// Quake Strike: the Brawler's critical failure, or any opponent's critical success, sprawls them (p68; M88).
+	if (state.sprawlOnCrit && actor) {
+		const outcomeOf = (side) => summary.sides?.find((entry) => entry.key === side.key)?.outcome ?? null;
+		if (sweepSprawls(outcomeOf(first), outcomeOf(second))) {
+			if (!actor.statuses?.has("sprawled")) await addStatusFor(actor, "sprawled");
+			lines.push(t("spycraft.sweeps.sprawled", { name: names.actor, rule: state.sweepName ?? "" }));
+		}
+	}
 	const theirs = combatantOf(target);
 	if (theirs?.isOwner) {
 		const marks = {
@@ -521,9 +572,11 @@ export const noteManeuver = (actor, text) => postNote(actor, text);
 /** Called during init. */
 export function registerManeuvers() {
 	registerContestKind("maneuver", {
-		title: (state) => (state.trick
-			? t("spycraft.maneuvers.withTrick", { maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`), trick: state.trick.text })
-			: t(`spycraft.maneuvers.names.${state.maneuver}`)),
+		title: (state) => {
+			const maneuver = t(`spycraft.maneuvers.names.${state.maneuver}`);
+			// A sweep's cards name it (M88): "Quake Strike: Trip".
+			return sweepTitle(state, maneuver) ?? (state.trick ? t("spycraft.maneuvers.withTrick", { maneuver, trick: state.trick.text }) : maneuver);
+		},
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => {
 			const maneuver = MANEUVERS[state.maneuver];
@@ -536,8 +589,10 @@ export function registerManeuvers() {
 				...(side.key === "a" ? side.swap : {}),
 				// The acting side's check is made for the maneuver, which feats may name (module/rules/feat-conditions.js).
 				...(side.key === "a" ? { action: state.maneuver } : { action: `${state.maneuver}Resist` }),
+				// A sweep's single roll is against them all (M88).
 				reason: t(side.key === "a" ? "spycraft.maneuvers.reason" : "spycraft.maneuvers.resist", {
-					maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`), name: other
+					maneuver: t(`spycraft.maneuvers.names.${state.maneuver}`),
+					name: side.key === "a" && state.sweepNames?.length ? state.sweepNames.join(", ") : other
 				})
 			};
 		},

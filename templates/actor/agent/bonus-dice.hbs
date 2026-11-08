@@ -1,0 +1,13 @@
+{{!-- Dice held apart from the pool, each of its own size (M85). Their owner may drop one spent on something no card
+offers, such as a damage roll. --}}
+{{#if actionDice.held.length}}
+<div class="spycraft-bonus-dice" data-tooltip="{{localize 'spycraft.bonusDice.heldHint'}}">
+	<span class="spycraft-muted">{{localize "spycraft.bonusDice.held"}}</span>
+	{{#each actionDice.held}}
+	<span class="spycraft-bonus-dice__entry">
+		<span>{{label}}</span>
+		{{#if @root.editable}}<button type="button" class="spycraft-icon-button" data-action="dropBonusDie" data-id="{{id}}" data-tooltip="{{localize 'spycraft.bonusDice.drop'}}" aria-label="{{localize 'spycraft.bonusDice.drop'}}"><i class="fa-solid fa-minus" inert></i></button>{{/if}}
+	</span>
+	{{/each}}
+</div>
+{{/if}}

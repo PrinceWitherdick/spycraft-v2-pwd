@@ -167,6 +167,7 @@ Mission Gear lines; an attack draws it anyway. --}}
 				<input class="spycraft-box" type="number" name="system.actionDice.spent" value="{{system.actionDice.spent}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.actionDice'}}: {{localize 'spycraft.agent.spent'}}">
 			</label>
 		</div>
+		{{> spycraft-bonus-dice}}
 	</div>
 
 	{{!-- The record sheet's next block (p501): saves over base attacks, beside the weapons over the armor. --}}

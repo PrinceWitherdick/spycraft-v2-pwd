@@ -22,6 +22,7 @@ import {
 	spendAction
 } from "../rules/initiative.js";
 import { stackModifiers } from "../rules/modifiers.js";
+import { SWEEP_TIME } from "../rules/sweeps.js";
 import { braceCost, needsMount } from "../rules/field-gear.js";
 import { timeOverrides } from "../rules/action-time.js";
 import { animalAllows } from "../rules/npc.js";
@@ -31,7 +32,7 @@ import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice
 import { activeCampaign } from "./campaign.js";
 import { chooseMany, confirm, rollQuickCheck } from "./check.js";
 import { addStatus, hasCondition, heldConditions, removeStatuses, stabilize } from "./conditions.js";
-import { postContest, registerContestKind } from "./contest.js";
+import { postContest, postSweep, registerContestKind, sweepTitle } from "./contest.js";
 import { chaseOperators } from "./conflict.js";
 import { applyDamage } from "./damage.js";
 import { initiativeCount, isOpponent } from "./dramatic.js";
@@ -203,7 +204,8 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  * worse (p342), and a weapon used untrained, which costs −4 once a round
  * (Table 5.2 *).
  * @param {Actor} actor
- * @param {"free"|"half"|"full"|"round"} time
+ * @param {"free"|"half"|"full"|"round"|null} time Null when the action taken has already charged it (a cyclone attack's,
+ *   module/actions/sweeps.js).
  * @param {object} [options]
  * @param {string|null} [options.untrained] The weapon's id, or "unarmed", when it was used untrained.
  * @param {string|null} [options.action] The attack's action, for the feats that make it cheaper (actionTimeFor).
@@ -701,6 +703,10 @@ export function anticipatedBy(target, attacker) {
  * @param {Combatant} combatant
  */
 export async function divert(combatant) {
+	// Fan Service: a Diversion against every opponent in mutual line of sight at once, as a full action (p205; M88).
+	const { offerSweep } = await import("./sweeps.js");
+	const swept = await offerSweep(combatant.actor, "diversion");
+	if (swept) return divertAll(combatant, swept);
 	const [target] = currentTargets();
 	if (!target) return warn("spycraft.combat.divertNoTarget");
 	const theirs = combatantOf(target.actor);
@@ -719,6 +725,20 @@ export async function divert(combatant) {
 			{ key: "b", name: target.token.name, members: [{ uuid: target.actor.uuid, name: target.token.name }] }
 		]
 	});
+}
+
+/**
+ * A Fan Service sweep of Diversions (p205; M88): a full action, one Bluff check against each opponent's own Sense
+ * Motive, each on its own contest card (module/actions/contest.js postSweep).
+ * @param {Combatant} combatant
+ * @param {{opponents: {actor: Actor, token: TokenDocument}[], name: string}} swept From offerSweep.
+ */
+async function divertAll(combatant, { opponents, name }) {
+	if (!(await beginAction(combatant, "diversion", { time: SWEEP_TIME }))) return;
+	const self = { uuid: combatant.actor.uuid, name: actorToken(combatant.actor)?.name ?? combatant.name };
+	const { impressSwap } = await import("./maneuvers.js");
+	const swap = await impressSwap(combatant.actor, "diversion");
+	await postSweep(self, opponents, { state: { kind: "diversion" }, name, combatRound: combatant.combat?.round ?? 0, swap });
 }
 
 /**
@@ -1085,10 +1105,14 @@ export function registerCombatActions() {
 	// A drunk character on their feet staggers 5 ft. somewhere as each round starts (p343).
 	onRoundStart(driftDrunks);
 	registerContestKind("diversion", {
-		title: () => t("spycraft.combat.diversionTitle"),
+		// A Fan Service sweep's cards name it, and its single roll is against them all (p205; M88).
+		title: (state) => sweepTitle(state, t("spycraft.combat.diversionTitle")) ?? t("spycraft.combat.diversionTitle"),
 		roller: (_state, side) => side.members[0]?.uuid ?? null,
 		check: (state, side) => (side.key === "a"
-			? { skill: "bluff", attribute: "dex", tags: ["VIS"], ...side.swap, reason: t("spycraft.combat.diversionReason", { name: state.sides[1].name }) }
+			? {
+				skill: "bluff", attribute: "dex", tags: ["VIS"], ...side.swap,
+				reason: t("spycraft.combat.diversionReason", { name: state.sweepNames?.length ? state.sweepNames.join(", ") : state.sides[1].name })
+			}
 			: { skill: "senseMotive", attribute: "wis", tags: ["VIS"], reason: t("spycraft.combat.diversionResist", { name: state.sides[0].name }) }),
 		resolve: resolveDiversion
 	});

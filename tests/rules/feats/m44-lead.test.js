@@ -39,15 +39,14 @@ describe("M44 follow-ups", () => {
 		expect(feats.sort()).toEqual([
 			// Companions the player and GC build, no temporary vitality or barred dice.
 			// Crippling Strike and Undermine became rules in M65, Tough Luck in M68, I Can Swim in M72, and Containment
-			// Supremacy in M75.
-			"Animal Partner", "Fire-Team Mastery", "Fortune's Fool", "Personal Lieutenant"
+			// Supremacy in M75, and Fortune's Fool in M85.
+			"Animal Partner", "Fire-Team Mastery", "Personal Lieutenant"
 		]);
 		expect(abilities.sort()).toEqual([
-			// Hostile Negotiator became a rule in M77, Persistent and Long Con in M79, and Take the Hit in M80.
-			"Con Artist: Bait and Switch",
-			"Illuminatus: Terminally Harmless", "Inventor: Edison",
-			"Raptor: Cyclone",
-			"Tactician: Blood of Heroes", "Virtuoso: Bamboozle", "Virtuoso: Brain Trust",
+			// Hostile Negotiator became a rule in M77, Persistent and Long Con in M79, Take the Hit in M80, Bait and
+			// Switch in M85, Terminally Harmless in M86, and Cyclone and Bamboozle in M88.
+			"Inventor: Edison",
+			"Tactician: Blood of Heroes", "Virtuoso: Brain Trust",
 			"Virtuoso: Professional Courtesy"
 		]);
 	});

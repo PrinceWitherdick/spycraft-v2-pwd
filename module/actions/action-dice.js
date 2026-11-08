@@ -2,8 +2,10 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
 import { calculatedGain } from "../rules/check-feats.js";
-import { teamStartingDice } from "../rules/gear-feats.js";
+import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
+import { actionDice as careerDice } from "../rules/core-tables.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { gainPoolDice } from "./bonus-dice.js";
 import { askNumber } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { addFluid, inCombat } from "./initiative.js";
@@ -24,17 +26,25 @@ export function agentDice(actor) {
 }
 
 /**
+ * Whether this user may change an agent's dice, warning if not.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export function ownsDice(actor) {
+	if (actor?.isOwner) return true;
+	warn("spycraft.dice.notOwner", { name: actor?.name ?? "" });
+	return false;
+}
+
+/**
  * Whether this user may spend dice from an agent's pool, warning if not.
  * @param {Actor} actor
  * @param {number} count
  * @returns {boolean}
  */
-function canSpendAgentDice(actor, count) {
+export function canSpendAgentDice(actor, count) {
 	if (count <= 0) return true;
-	if (!actor.isOwner) {
-		warn("spycraft.dice.notOwner", { name: actor.name });
-		return false;
-	}
+	if (!ownsDice(actor)) return false;
 	const { value } = agentDice(actor);
 	if (value < count) {
 		warn("spycraft.dice.notEnough", { name: actor.name, count, value });
@@ -51,9 +61,28 @@ function canSpendAgentDice(actor, count) {
  */
 export async function spendAgentDice(actor, count) {
 	if (!canSpendAgentDice(actor, count)) return false;
-	if (count > 0) await actor.update(payAgentDice(actor, count));
+	if (count > 0) {
+		const update = payAgentDice(actor, count);
+		lastSpends.set(actor.uuid, {
+			spent: count, taken: fleetingTaken(storedFleeting(actor), count), after: update["system.actionDice.value"]
+		});
+		await actor.update(update);
+	}
 	return true;
 }
+
+/**
+ * Each agent's latest spend on this client, by uuid: how many dice it took, which of them were fleeting
+ * (module/rules/bonus-dice.js), and the pool it left, so a refund hands a fight's or a scene's dice back as they were.
+ * @type {Map<string, {spent: number, taken: object[], after: number}>}
+ */
+const lastSpends = new Map();
+
+/**
+ * @param {Actor} actor An agent.
+ * @returns {object[]} Their pool's fleeting dice, as stored.
+ */
+const storedFleeting = (actor) => actor._source?.system?.actionDice?.fleeting ?? actor.system.actionDice.fleeting ?? [];
 
 /**
  * The update that takes dice from an agent's pool and adds them to the dice
@@ -99,11 +128,12 @@ export function rollerDice(actor) {
  * @param {object} [options]
  * @param {number} [options.bonus=0]  More to add to each die besides the roller's own bonus, such as an Interest's (p55).
  * @param {number} [options.perDie=1] 2 when an ability doubles the dice (p65).
+ * @param {number} [options.die]      A die held apart from the pool, of its own size (module/actions/bonus-dice.js).
  * @returns {Promise<Roll>}
  */
-export function rollRollerDice(actor, count, { bonus = 0, perDie = 1 } = {}) {
+export function rollRollerDice(actor, count, { bonus = 0, perDie = 1, die } = {}) {
 	const own = rollerDice(actor);
-	return rollActionDice({ count, die: own.die, bonus: own.bonus + bonus, perDie, dramatic: own.dramatic, explode: own.explode });
+	return rollActionDice({ count, die: die ?? own.die, bonus: own.bonus + bonus, perDie, dramatic: own.dramatic, explode: own.explode });
 }
 
 /**
@@ -166,12 +196,16 @@ export async function spendRollerDice(actor, count) {
 }
 
 /**
- * Add dice to a roller's pool: an agent's own, or the GC's for an NPC or no one.
+ * Add dice to a roller's pool: an agent's own, or the GC's for an NPC or no one. An agent's gain is 2 d6 for each die
+ * past a d12 (Fortune Favors the Bold, p191), and may go at a fight's or a scene's end (module/actions/bonus-dice.js).
  * @param {Actor|null} actor
  * @param {number} count
+ * @param {object} [options]
+ * @param {"combat"|"scene"|"session"} [options.lasts="session"] When an agent's gained dice go.
+ * @param {string} [options.source=""] The ability that gave them, which the agent's sheet names.
  */
-export async function giveRollerDice(actor, count) {
-	if (actor?.type === "agent") await adjustAgentDice(actor, count);
+export async function giveRollerDice(actor, count, { lasts = "session", source = "" } = {}) {
+	if (actor?.type === "agent") await gainPoolDice(actor, count, { lasts, source });
 	else await adjustGcDice(count);
 }
 
@@ -182,8 +216,13 @@ export async function giveRollerDice(actor, count) {
  */
 export async function refundRollerDice(actor, count) {
 	if (count <= 0) return;
-	if (actor?.type === "agent") await actor.update(payAgentDice(actor, -count));
-	else await adjustGcDice(count);
+	if (actor?.type !== "agent") return adjustGcDice(count);
+	const spend = lastSpends.get(actor.uuid);
+	lastSpends.delete(actor.uuid);
+	const update = payAgentDice(actor, -count);
+	// Only the latest spend, while the pool is as it left it, is known to be the one refunded.
+	if (spend?.taken.length && spend.after === actor.system.actionDice.value) update["system.actionDice.fleeting"] = refundFleeting(storedFleeting(actor), spend, count);
+	await actor.update(update);
 }
 
 /**
@@ -199,6 +238,33 @@ export async function refundRollerDice(actor, count) {
 export async function askDice({ title, min = 1, max = Infinity, hint, ok = { label: t("spycraft.check.spend"), icon: "fa-solid fa-dice" } }) {
 	const dice = await askNumber({ title, label: t("spycraft.check.diceToSpend"), hint, value: min, min, max, ok });
 	return Number.isInteger(dice) && dice >= min && dice <= max ? dice : null;
+}
+
+/** The payment choice for the roller's own pool. */
+const POOL = "pool";
+
+/**
+ * Ask what pays for a benefit when the roller has more than their pool to pay with: goal dice (p391;
+ * module/actions/membership.js goalPayments), or dice held apart for some checks (module/chat/check-card.js's reserves,
+ * such as M85's dice of another size). Every way to pay is offered at once.
+ * @template {{action: string, label: string, icon: string}} T
+ * @param {Actor} actor
+ * @param {T[]} options The ways to pay besides the pool, each with an action unlike "pool" and anything its caller needs.
+ * @returns {Promise<T|null|undefined>} The option chosen, null for the pool, undefined if cancelled.
+ */
+export async function choosePayment(actor, options) {
+	if (!options.length) return null;
+	const choice = await foundry.applications.api.DialogV2.wait({
+		window: { title: t("spycraft.dice.payTitle"), icon: "fa-solid fa-dice" },
+		content: `<p>${t("spycraft.dice.payHint")}</p>`,
+		buttons: [
+			{ action: POOL, label: t("spycraft.dice.payPool", { die: rollerDice(actor).die }), icon: "fa-solid fa-dice", default: true },
+			...options.map(({ action, label, icon }) => ({ action, label, icon }))
+		],
+		rejectClose: false
+	});
+	if (!choice) return undefined;
+	return choice === POOL ? null : options.find((option) => option.action === choice) ?? undefined;
 }
 
 /** @returns {number} The GC's dice left this session. */
@@ -275,15 +341,29 @@ export async function startSession(agents) {
 	if (!game.user.isGM) return;
 	const threatLevel = missionThreatLevel(agents).value;
 	const teamLevels = agents.map((actor) => actor.system.careerLevel);
-	// Each Pointman's Improved Fortune adds to every teammate's dice, 3 at most in all (p43).
-	const fortune = teamStartingDice(holdersOf(agents, "teamStartingDice").map(({ value }) => ({ teamStartingDice: value })));
-	await Actor.implementation.updateDocuments(agents.map((actor) => ({
-		_id: actor.id,
-		"system.actionDice.value": sessionDice({ count: actor.system.actionDice.count + fortune, threatLevel, teamLevels }),
-		"system.actionDice.spent": 0,
-		// Interest bonuses are counted per session (p55).
-		"system.interestUses": 0
+	// Each Pointman's Improved Fortune adds to every teammate's dice, of the die the Pointman's career level sets, 3 at
+	// most in all (p43). A die the teammate's pool is gains as one of it; another size is held apart for the session.
+	const fortune = fortuneDice(holdersOf(agents, "teamStartingDice").map(({ actor, value }) => ({
+		count: Number(value) || 0, die: careerDice(actor.system.careerLevel).die
 	})));
+	const fortuneSource = t("spycraft.bonusDice.fortuneSource");
+	await Actor.implementation.updateDocuments(agents.map((actor) => {
+		const own = actor.system.actionDice;
+		const gains = fortune.map((gain) => gainedDice({ ...gain, pool: own }));
+		const pooled = gains.filter((gain) => gain.pool).reduce((sum, gain) => sum + gain.count, 0);
+		return {
+			_id: actor.id,
+			// Past a d12, each starting die is 2 d6 (Fortune Favors the Bold, p191).
+			"system.actionDice.value": sessionDice({ count: own.count, threatLevel, teamLevels }) * own.perGain + pooled,
+			"system.actionDice.spent": 0,
+			// Last session's dice are gone, and with them any that would have gone sooner (module/actions/bonus-dice.js).
+			"system.actionDice.fleeting": [],
+			"system.actionDice.extra": gains.filter((gain) => !gain.pool)
+				.reduce((extra, gain) => addExtra(extra, { id: foundry.utils.randomID(), die: gain.die, count: gain.count, lasts: "session", source: fortuneSource }), []),
+			// Interest bonuses are counted per session (p55).
+			"system.interestUses": 0
+		};
+	}));
 	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: agents.length, caliber: getSetting(SETTINGS.missionCaliber) }));
 	// A new session: what's allowed once a session may happen again (p99, p408).
 	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
@@ -303,8 +383,9 @@ export async function startSession(agents) {
  */
 export async function awardDie(actor) {
 	if (!game.user.isGM) return;
-	const { value, awarded } = actor.system.actionDice;
-	await actor.update({ "system.actionDice.value": value + 1, "system.actionDice.awarded": awarded + 1 });
+	const { value, awarded, perGain } = actor.system.actionDice;
+	// Past a d12, the die is 2 d6 (Fortune Favors the Bold, p191); the award is still one die's XP.
+	await actor.update({ "system.actionDice.value": value + perGain,"system.actionDice.awarded": awarded + 1 });
 	await Promise.all([
 		adjustGcDice(GC_GAINS.award),
 		postNote(actor, t("spycraft.dice.awarded", { name: actor.name }), { mode: "public" })
@@ -319,7 +400,7 @@ export async function awardDie(actor) {
  */
 export async function grantExemplaryDie(actor) {
 	if (!game.user.isGM) return;
-	await actor.update({ "system.actionDice.value": actor.system.actionDice.value + 1 });
+	await gainPoolDice(actor, 1);
 	await postNote(actor, t("spycraft.dice.exemplaryGranted", { name: actor.name }), { mode: "public" });
 }
 

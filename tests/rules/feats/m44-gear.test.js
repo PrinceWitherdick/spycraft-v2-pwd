@@ -5,8 +5,9 @@ import { abilitySource, rollModifiers, ruleEffects, ruleProblems, sourceRules } 
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import {
 	activeBoost, boostedPower, cipherComputer, codePowerFor, deviceBoost, dossierCut, housingMax, missionFeatures, ownGear, pickFeatures,
-	ownedNumbers, possessionSave, requestFeatures, signalOf, teamStartingDice
+	ownedNumbers, possessionSave, requestFeatures, signalOf
 } from "../../../module/rules/gear-feats.js";
+import { fortuneDice } from "../../../module/rules/bonus-dice.js";
 import { deviceNumbers, trapDamage } from "../../../module/rules/security.js";
 import { decipherTime } from "../../../module/rules/codes.js";
 import { asked, effectsOf, rulesOf, total } from "./feat-data.js";
@@ -208,8 +209,10 @@ describe("Requests and gear picks (read by M41)", () => {
 		const at = (classLevel) => effectsOf(abilityRules("pointman", "Improved Fortune", { classLevel }), "actor", {});
 		expect(at(10).teamStartingDice).toBe(1);
 		expect(at(20).teamStartingDice).toBe(2);
-		expect(teamStartingDice([at(20), at(10), at(10)])).toBe(3);
-		expect(teamStartingDice([])).toBe(0);
+		// Counted as module/actions/action-dice.js startSession does, through fortuneDice.
+		const dice = (...levels) => fortuneDice(levels.map((level) => ({ count: at(level).teamStartingDice, die: 8 })));
+		expect(dice(20, 10, 10)).toEqual([{ die: 8, count: 3 }]);
+		expect(dice()).toEqual([]);
 	});
 });
 

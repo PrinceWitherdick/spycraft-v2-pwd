@@ -66,7 +66,9 @@ function renderDamageCard(state) {
 		calledShot: state.calledShot,
 		drDoubled: (state.drMultiplier ?? 1) > 1,
 		cover: state.cover ? t(state.cover.total ? "spycraft.damage.coverTotal" : "spycraft.damage.coverMissed") : "",
-		applied: state.applied.map((entry) => entry.name).join(", ")
+		applied: state.applied.map((entry) => entry.name).join(", "),
+		// Trick Shot's hold took the damage's place (p185; M90).
+		heldInstead: state.heldInstead ? t("spycraft.holds.heldInstead", { name: state.targetName }) : ""
 	});
 }
 
@@ -101,6 +103,18 @@ export async function postDamageCard(actor, state, rolls = []) {
 async function saveState(message, state) {
 	if (!message.isOwner) return;
 	await message.update({ content: await renderDamageCard(state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+}
+
+/**
+ * A hold takes the place of the card's damage (Trick Shot, p185; M90): nothing on it is applied any more.
+ * @param {ChatMessage} message
+ * @returns {Promise<number|null>} The damage held in its place, or null when it was applied already.
+ */
+export async function holdInsteadOfDamage(message) {
+	const state = message ? damageState(message) : null;
+	if (!state || state.applied.length || state.heldInstead || !message.isOwner) return null;
+	await saveState(message, { ...state, heldInstead: true });
+	return state.hits.reduce((sum, hit) => sum + hit.total, 0);
 }
 
 /**
@@ -418,6 +432,8 @@ async function onAction(message, button) {
  * @returns {{action: string, label: string, icon: string, data?: object}[]}
  */
 function controlsFor(state, message) {
+	// A hold took the damage's place (Trick Shot, p185; M90).
+	if (state.heldInstead) return [];
 	const controls = [];
 	const attacker = state.attacker ? fromUuidSync(state.attacker) : null;
 	const target = state.target ? fromUuidSync(state.target) : null;

@@ -178,7 +178,8 @@ describe("numerical advantage and the side (module/rules/map-reading.js, module/
 		expect(effectsOf(horde, "actor", { odds: 3 }).sideCover).toEqual([{ steps: 1, ignores: true }, { steps: 2, ignores: true }]);
 		expect(effectsOf(horde, "actor", { odds: 1 }).sideCover).toBeUndefined();
 		const soldier = (level, statuses) => effectsOf(abilityRules("Soldier", level), "actor", { statuses }).sideCover;
-		expect(soldier(10, [])).toEqual([{ steps: 1, within: 10 }]);
+		// Portable Cover's is scenery cover, which adds to personal cover (p347; M89).
+		expect(soldier(10, [])).toEqual([{ steps: 1, within: 10, scenery: true }]);
 		expect(soldier(20, [])).toHaveLength(2);
 		expect(soldier(10, ["flatFooted"])).toBeUndefined();
 	});

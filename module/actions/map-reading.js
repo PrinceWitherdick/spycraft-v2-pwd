@@ -357,6 +357,16 @@ const MAP_CONDITIONS = Object.freeze(["terrain", "notTerrain", "light", "odds"])
 export const rulesReadMap = (rules) => rules.some((rule) => MAP_CONDITIONS.some((key) => key in (rule.when ?? {})));
 
 /**
+ * The terrain a character stands in, if the GC lets the system read it; "" otherwise.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+export function mapTerrain(actor) {
+	const token = tokenFor(actor);
+	return token && readsMap("terrain") ? terrainAtPoint(canvas.scene, tokenCenter(token)) : "";
+}
+
+/**
  * What the map says about a roller for their rules (module/actions/feat-rules.js rollerContext): the terrain they
  * stand in, the light there and their side's numerical advantage. Only what the GC lets the system read.
  * @param {Actor} actor
@@ -367,10 +377,8 @@ export function mapContext(actor) {
 	if (!token) return {};
 	const context = {};
 	const center = tokenCenter(token);
-	if (readsMap("terrain")) {
-		const terrain = terrainAtPoint(canvas.scene, center);
-		if (terrain) context.terrain = terrain;
-	}
+	const terrain = mapTerrain(actor);
+	if (terrain) context.terrain = terrain;
 	if (readsMap("light")) context.light = lightAtPoint(center);
 	if (readsMap("odds")) context.odds = oddsFor(token);
 	return context;

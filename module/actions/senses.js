@@ -1,10 +1,8 @@
-import { opposedSides } from "../rules/combat.js";
 import { closeSight, halvedRise, perceives, slowedSpeed } from "../rules/senses.js";
-import { inFight } from "../rules/team.js";
 import { hasCondition, hiddenFrom } from "./conditions.js";
 import { inHearing, inSight, rangeIncrements, readsMap } from "./map-reading.js";
 import { actorToken, distanceBetween } from "./scene.js";
-import { holdersOf } from "./team-rules.js";
+import { holdersOf, opponentsOf } from "./team-rules.js";
 
 /**
  * M75: sight, hearing and the senses, on the map. The pure parts are module/rules/senses.js.
@@ -92,9 +90,7 @@ export function inLineOfSight(holder, token) {
  */
 export function opponentsInSightWith(token, key) {
 	const doc = docOf(token);
-	if (!doc || !canvas.ready || doc.parent !== canvas.scene) return [];
-	const opposed = canvas.tokens.placeables.filter((other) => other.actor && other.document !== doc
-		&& opposedSides(other.document.disposition, doc.disposition) && inFight(other.actor.statuses));
+	const opposed = opponentsOf(doc);
 	if (!opposed.length) return [];
 	return holdersOf(opposed, key).filter(({ member }) => inLineOfSight(member, doc));
 }

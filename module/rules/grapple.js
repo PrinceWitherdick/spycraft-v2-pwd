@@ -278,6 +278,7 @@ export function unbuckledDr(dr) {
  * @property {boolean} opponentPinned
  * @property {boolean} holding        The winner holds the loser.
  * @property {boolean} [allHeld]      Every opponent in the grapple is held or pinned; the loser's standing when not given.
+ * @property {boolean} [threat]       The winner's check scored a threat (Tighten the Noose, p181; M90).
  */
 
 /**
@@ -304,7 +305,9 @@ export function benefitNeedsMet(standing) {
 		opponentPinned: standing.opponentPinned,
 		holdingHeld: standing.holding && !standing.opponentPinned,
 		holding: standing.holding,
-		allHeld: standing.allHeld ?? (standing.opponentHeld || standing.opponentPinned)
+		allHeld: standing.allHeld ?? (standing.opponentHeld || standing.opponentPinned),
+		// Tighten the Noose (p181; M90): the winner's check scored a threat, against an opponent they hold.
+		threatHolding: Boolean(standing.holding && standing.threat)
 	};
 }
 
@@ -382,10 +385,11 @@ export function withModifier(dice, modifier) {
  * @property {string[]} holding  Those this character holds.
  * @property {string[]} heldBy   Those holding this character.
  * @property {string|null} muting Whom this character is muting.
+ * @property {string[]} garroting Those this character's readied garrote keeps mute while held (Garrote Basics, p180; M90).
  */
 
 /** A character in no grapple. */
-export const NO_GRAPPLE = Object.freeze({ holding: [], heldBy: [], muting: null });
+export const NO_GRAPPLE = Object.freeze({ holding: [], heldBy: [], muting: null, garroting: [] });
 
 /**
  * Normalize a stored grapple record.
@@ -396,7 +400,8 @@ export function grappleRecord(record) {
 	return {
 		holding: [...new Set(record?.holding ?? [])],
 		heldBy: [...new Set(record?.heldBy ?? [])],
-		muting: record?.muting ?? null
+		muting: record?.muting ?? null,
+		garroting: [...new Set(record?.garroting ?? [])]
 	};
 }
 
@@ -416,7 +421,7 @@ export function takeHold(holder, held, ids) {
 
 /**
  * The records after a hold between two characters ends, whichever way round
- * it was. Muting ends with it.
+ * it was. Muting ends with it, and a garrote's.
  * @param {GrappleRecord} a
  * @param {GrappleRecord} b
  * @param {{a: string, b: string}} ids
@@ -426,7 +431,8 @@ export function releaseHold(a, b, ids) {
 	const free = (record, other) => ({
 		holding: record.holding.filter((id) => id !== other),
 		heldBy: record.heldBy.filter((id) => id !== other),
-		muting: record.muting === other ? null : record.muting
+		muting: record.muting === other ? null : record.muting,
+		garroting: (record.garroting ?? []).filter((id) => id !== other)
 	});
 	return { a: free(a, ids.b), b: free(b, ids.a) };
 }

@@ -139,10 +139,11 @@ describe("Terrain Training (p208–209)", () => {
 	});
 
 	it("the notes keep only what the system can't tell", () => {
-		for (const file of ["arctic-training", "jungle-training", "mountain-training", "swamp-training", "urban-training"]) {
+		for (const file of ["aquatic-training", "arctic-training", "jungle-training", "mountain-training", "swamp-training", "urban-training"]) {
 			expect(notes(rulesOf([file])), file).toEqual([]);
 		}
-		for (const file of ["aquatic-training", "desert-training", "forest-training"]) expect(notes(rulesOf([file])), file).toHaveLength(1);
+		// M89 made Aquatic Training's better cover a rise (module/rules/cover-feats.js).
+		for (const file of ["desert-training", "forest-training"]) expect(notes(rulesOf([file])), file).toHaveLength(1);
 	});
 });
 

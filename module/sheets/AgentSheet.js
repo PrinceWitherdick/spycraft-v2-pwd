@@ -20,6 +20,8 @@ import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
+import { postNote } from "../chat/cards.js";
+import { extraDice, extraLabel, spendExtraDice } from "../actions/bonus-dice.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { abilityLayout } from "../rules/book-text.js";
 import { abilityTitle, canGainLevel } from "../rules/classes.js";
@@ -143,6 +145,7 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 		form: { submitOnChange: true },
 		actions: {
 			gainLevel: AgentSheet.#onGainLevel,
+			dropBonusDie: AgentSheet.#onDropBonusDie,
 			buyFeat: AgentSheet.#onBuyFeat,
 			loseLevel: AgentSheet.#onLoseLevel,
 			rollVitality: AgentSheet.#onRollVitality,
@@ -438,15 +441,22 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 				}
 			)) },
 			actionDice: {
-				start: system.actionDice.count,
+				// Past a d12, each starting die is 2 d6 (Fortune Favors the Bold, p191), as startSession fills the pool.
+				start: system.actionDice.count * (system.actionDice.perGain || 1),
 				die: `d${system.actionDice.die}`,
 				insight: system.actionDice.insight ? signed(system.actionDice.insight) : "",
 				// The Spent box's tooltip keeps the pool in sight; the Modern sheet's header edits it.
 				left: t("spycraft.agent.actionDiceLeft", { count: system.actionDice.value }),
 				hint: [
-					t("spycraft.agent.actionDiceHint", { start: system.actionDice.count }),
-					system.actionDice.awarded ? t("spycraft.agent.actionDiceAwarded", { count: system.actionDice.awarded }) : ""
-				].filter(Boolean).join(" ")
+					t("spycraft.agent.actionDiceHint", { start: system.actionDice.count * (system.actionDice.perGain || 1) }),
+					system.actionDice.awarded ? t("spycraft.agent.actionDiceAwarded", { count: system.actionDice.awarded }) : "",
+					// Dice that go at a fight's or a scene's end (M85).
+					...(system.actionDice.fleeting ?? []).filter((entry) => entry.count > 0).map((entry) => t("spycraft.bonusDice.fleeting", {
+						count: entry.count, lasts: t(`spycraft.bonusDice.lasts.${entry.lasts}`)
+					}))
+				].filter(Boolean).join(" "),
+				// Dice held apart from the pool, each of its own size (M85).
+				held: extraDice(actor).map((entry) => ({ id: entry.id, label: extraLabel(entry) }))
 			},
 			speed: t("spycraft.agent.feet", { value: system.speed }),
 			surprise: system.surprise ? signed(system.surprise) : "",
@@ -1232,6 +1242,18 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 	}
 
 	/** Take a level in a class, rolling its vitality unless it's Career Level 1. */
+	/**
+	 * Spend one die held apart from the pool on something its card doesn't offer (M85).
+	 * @this {AgentSheet}
+	 * @param {PointerEvent} _event
+	 * @param {HTMLElement} target
+	 */
+	static async #onDropBonusDie(_event, target) {
+		const entry = extraDice(this.actor).find((held) => held.id === target.dataset.id);
+		if (!entry || !(await spendExtraDice(this.actor, entry.id, 1))) return;
+		await postNote(this.actor, t("spycraft.bonusDice.dropped", { name: this.actor.name, die: entry.die, source: entry.source || t("spycraft.bonusDice.noSource") }));
+	}
+
 	static async #onGainLevel(_event, target) {
 		const item = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
 		if (!item) return;

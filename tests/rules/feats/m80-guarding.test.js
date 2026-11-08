@@ -111,8 +111,8 @@ describe("M80 Fleeting Shadow: an attacker flat-footed at any time this round (p
 describe("M80 the Transporter's cargo (p85)", () => {
 	const transporter = (level) => abilityRules("Transporter", level);
 
-	it("keeps only the cover identity as a note", () => {
-		expect(notes(transporter(10))).toEqual(["Your cover identities come with matching ones for it."]);
+	it("keeps no note: the cargo's matching cover identity became a rule in M86", () => {
+		expect(notes(transporter(10))).toEqual([]);
 		expect(problems(transporter(10))).toEqual([]);
 	});
 

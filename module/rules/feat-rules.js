@@ -53,7 +53,7 @@
  * (resolveValue). Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { CONDITION_KEYS, matchWhen } from "./feat-conditions.js";
+import { CONDITION_KEYS, likelyWhen, matchWhen } from "./feat-conditions.js";
 import { MODIFIER_TYPES } from "./modifiers.js";
 import { abilityKey, countPicks, readAbility } from "./classes.js";
 import { attackKind } from "./combat.js";
@@ -64,6 +64,7 @@ import { FEAT_TREES } from "../config.js";
 import { SHIFT_KINDS } from "./stance-moves.js";
 import { MOVE_ALSO } from "./conflicts.js";
 import { MANEUVER_KEYS, TRICK_WIN_KEYS } from "./maneuvers.js";
+import { SWEEP_TIME } from "./sweeps.js";
 import { validAftermath } from "./endurance.js";
 import { strikeProblems } from "./strikes.js";
 import { closeCombatProblems } from "./close-combat.js";
@@ -80,7 +81,9 @@ export const RULE_KINDS = Object.freeze(["modifier", "effect", "note", "stance",
  * benefits do (module/rules/grapple.js): pinned or held, the loser held or
  * pinned, holding them.
  */
-export const GRAPPLE_NEEDS = Object.freeze(["selfPinned", "selfHeld", "opponentHeld", "opponentPinned", "holdingHeld", "holding", "allHeld"]);
+export const GRAPPLE_NEEDS = Object.freeze(["selfPinned", "selfHeld", "opponentHeld", "opponentPinned", "holdingHeld", "holding", "allHeld",
+	// The winner's check scored a threat against an opponent they hold (Tighten the Noose, p181; M90).
+	"threatHolding"]);
 
 /** Which weapons a trick goes with: unarmed attacks, melee weapons, ranged weapons, or grapple benefits. */
 export const TRICK_GROUPS = Object.freeze(["unarmed", "melee", "ranged", "grapple"]);
@@ -429,8 +432,13 @@ export const EFFECTS = Object.freeze({
 	sideNeverOutnumbered: { scope: "actor", merge: "any" },
 	sideNeverFlanked: { scope: "actor", merge: "any" },
 	// Cover the character and their side always have: {steps (quarters), within (ft.)} (Horde Basics, Portable Cover,
-	// p176, p51). Read by module/actions/attack.js targetSituation.
+	// p176, p51), with `scenery` when it's scenery cover, which adds to personal cover (p347; M89). Read by
+	// module/actions/attack.js targetSituation.
 	sideCover: { scope: "actor", merge: "set" },
+	// Rises that take the character's cover of ¼ to ¾ a quarter better each (Aquatic Training, Home Turf, p208–209;
+	// module/rules/cover-feats.js raisedCover). Read wherever their cover is (module/actions/cover-feats.js coverRulesOf,
+	// and a Reflex save's own rules); M89.
+	coverRise: { scope: "cover", merge: "sum" },
 	// Sight and hearing (p352): a range increment of Wis × this many feet in place of Wis × 10 or × 5 (a parabolic
 	// microphone's hearing 30, p279), and feet added to both (Keen Senses' 20, p45). Read by module/rules/agent.js senses.
 	senseVisionPerWis: { scope: "actor", merge: "max" },
@@ -480,6 +488,18 @@ export const EFFECTS = Object.freeze({
 	// (Fan Service, p205). Read by module/actions/maneuvers.js and the Diversion (module/actions/combat-actions.js).
 	threatenStress: { scope: "actor", merge: "sum" },
 	impressFor: { scope: "actor", merge: "set" },
+	// The maneuvers the character may make against every opponent in range at once, as a full action (Fan Service, p205;
+	// M88). Read by module/actions/sweeps.js.
+	sweepFor: { scope: "actor", merge: "set" },
+	// M90 (module/actions/holds.js): Clobber deals its weapon's damage this many more times (Darting Weapon, Flashing
+	// Weapon, p178); those the character takes hold of are mute while a readied garrote is in hand (Garrote Basics, p180);
+	// a weapon made for grapples whatever its hands (a garrote, p305); a hold that takes the place of the hit's damage
+	// (Trick Shot, p185); and a readied shotgun that may club as a heavy club (This… is my Boom Stick!, p185).
+	clobberHits: { scope: "actor", merge: "sum" },
+	garroteMutes: { scope: "actor", merge: "any" },
+	grappleWith: { scope: "attack", merge: "any" },
+	shotHold: { scope: "attack", merge: "any" },
+	shotgunClub: { scope: "actor", merge: "any" },
 	// M64: what a maneuver's outcome does, read with the weapons held ready as it's resolved (module/actions/maneuvers.js).
 	// An opponent who beats the character's Threaten gains this much less with their next attack (CQB Mastery, p183), and
 	// a failed Threaten gives the character 1 final attack on its target (CQB Supremacy, p184).
@@ -796,7 +816,8 @@ export const EFFECTS = Object.freeze({
 	coverImmunity: { scope: "actor", merge: "any" },
 	exposureHalf: { scope: "actor", merge: "any" },
 	// Every teammate starts each mission with this many more action dice, 3 at most from every Pointman together
-	// (Improved Fortune, p43), added as each session starts (module/actions/action-dice.js startSession).
+	// (Improved Fortune, p43), added as each session starts, of the die the Pointman's career level sets; another size
+	// than the teammate's pool is held apart (module/actions/action-dice.js startSession, module/rules/bonus-dice.js).
 	teamStartingDice: { scope: "actor", merge: "sum" },
 	// M44 (wiring): spend this many action dice to succeed outright with a Request check or a Gear check (Technophile, p77;
 	// module/actions/gear.js requestCheck and gearCheck). Both read the "fieldGear" scope, a Request with its category in
@@ -1000,7 +1021,32 @@ export const EFFECTS = Object.freeze({
 	timeComplexity: { scope: "check", merge: "sum" },
 	// A failed unopposed check taking longer than 1 round may be stopped and begun again (False Start, p202). Read by
 	// module/actions/check.js and module/actions/workshop.js.
-	falseStart: { scope: "check", merge: "any" }
+	falseStart: { scope: "check", merge: "any" },
+	// M85: action dice that come and go (module/rules/bonus-dice.js, module/actions/bonus-dice.js).
+	// As a fight starts, one of the dice it gives may go to a teammate in it (Hot-Blooded, p73).
+	passStartDie: { scope: "actor", merge: "any" },
+	// An opponent's successful Investigation or Sense Motive check aimed at the character gives a d4 for the scene
+	// (Bait and Switch, p70). The card's button claims it.
+	baitAndSwitch: { scope: "actor", merge: "any" },
+	// An error an opponent activated with dice lets the roller trade 1 of their dice for 1 of the opponent's (Fortune's
+	// Fool, p191). The card's button makes the trade.
+	fortunesFool: { scope: "actor", merge: "any" },
+	// M86: covers, identities and looking harmless (module/rules/identities.js, module/actions/identities.js).
+	// How many alternate identities Flawless Identity gives: the starting action dice (p211).
+	personaLimit: { scope: "actor", merge: "max" },
+	// Usual Suspects' linked identities are held as with Flawless Identity, from Level 7 (p76).
+	sharedFlawless: { scope: "actor", merge: "any" },
+	// A character cargo gets a cover identity matching each of the Transporter's (Protect the Package, Level 5, p85).
+	cargoCover: { scope: "actor", merge: "any" },
+	// As a fight starts, a Blend/Stealth check keeps fooled opponents from attacking for the class level's rounds
+	// (Terminally Harmless, p76).
+	harmlessStart: { scope: "actor", merge: "max" },
+	// Once a session, a teammate's exposure penalty drops by 1 Reputation or $50,000 (Shadow Cabinet, p77). It has uses,
+	// so it's read from the rules, never from the effects.
+	exposureShield: { scope: "actor", merge: "any" },
+	// M87: friends on call (module/rules/friends.js, module/actions/friends.js).
+	// Backup's friends arrive in 1d4 hours and start Helpful toward the caller (Old Debts, p36).
+	oldDebts: { scope: "actor", merge: "any" }
 });
 
 /** Every key an effect may use. */
@@ -1490,7 +1536,9 @@ export const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind
  * - `curse`: how many opponents a Black Cat targets, one a Chance feat (p191).
  */
 const COUNT_FIELDS = Object.freeze({
-	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined, curse: undefined
+	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined, curse: undefined,
+	// Backup's stage, its numeral (p37; M87), and the cyclone attack's (p80; M88).
+	"backup.stage": undefined, "cyclone.stage": undefined
 });
 
 /**
@@ -1554,6 +1602,7 @@ export function raiseTreeInsight(rules, names, by = 0) {
  * @property {string} name   The feat's or ability's.
  * @property {string} text   What the player is asked about.
  * @property {object} rule
+ * @property {boolean} [likely] Its box starts ticked (likelyWhen).
  */
 
 /**
@@ -1581,7 +1630,10 @@ export function splitRules(rules, fits, context, { ticked = new Set(), usesLeft 
 		else {
 			// Rules of one source with the same `box` are asked as one: Short Con's wider error range and shorter time.
 			const ref = boxRef(rule);
-			if (!offered.some((entry) => entry.ref === ref)) offered.push({ ref, name: rule.name, text: rule.text || rule.name, rule });
+			// A likely rule's box starts ticked (Aquatic Training's cover, p208; M89).
+			if (!offered.some((entry) => entry.ref === ref)) {
+				offered.push({ ref, name: rule.name, text: rule.text || rule.name, rule, ...(likelyWhen(rule.when, context) ? { likely: true } : {}) });
+			}
 			if (ticked.has(ref)) applied.push(rule);
 		}
 	}
@@ -1891,6 +1943,10 @@ function styleTrickProblems(rule) {
 	if (rule.coupSprawled !== undefined && (rule.coupSprawled !== true || !trickActionsOf(rule).includes("coupDeGrace"))) {
 		problems.push("coupSprawled goes on a Coup de Grace trick");
 	}
+	// Clobber is a melee weapon's trick made with the Grapple action (Battering Blows, p178; M90).
+	if (rule.clobber !== undefined && (rule.clobber !== true || rule.group !== "melee" || !trickActionsOf(rule).includes("grapple"))) {
+		problems.push("clobber goes on a melee weapon's Grapple trick");
+	}
 	return problems;
 }
 
@@ -1931,7 +1987,7 @@ export function ruleProblems(rule, { options = [] } = {}) {
 	if (!RULE_KINDS.includes(rule?.kind)) return [`unknown kind ${rule?.kind}`];
 	if (rule.option && !options.includes(rule.option)) problems.push(`unknown option ${rule.option}`);
 	for (const key of Object.keys(rule.when ?? {})) if (!CONDITION_KEYS.includes(key)) problems.push(`unknown condition ${key}`);
-	if (rule.when?.ask !== undefined && !rule.text) problems.push("an asked rule needs text");
+	if (["ask", "settledBy", "likely"].some((key) => rule.when?.[key] !== undefined) && !rule.text) problems.push("an asked rule needs text");
 	if (rule.uses && (!USE_PERIODS.includes(rule.uses.per) || rule.uses.max == null)) problems.push("uses need a period and a max");
 	if (rule.uses && !rule.text) problems.push("a rule with uses needs text");
 	// A round's cap on uses counted over a longer period, shared by a roundPool (Contempt, Surge of Speed; M74).
@@ -2015,6 +2071,14 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.callIn && (!rule.callIn.npc || !CALL_IN_LASTS.includes(rule.callIn.lasts ?? "nextScene"))) {
 				problems.push("helpers called in need an NPC and how long they stay");
 			}
+			// M87: Backup's friend (p37) and a new security detail (p79).
+			if (rule.kind === "action" && rule.backup !== undefined && rule.backup?.stage == null) problems.push("backup needs a stage");
+			if (rule.kind === "action" && rule.replaceDetail !== undefined && !rule.replaceDetail?.of) problems.push("a new detail names the action that brought the first");
+			// M88: Quake Strike's sweep of maneuvers (p68), the cyclone attack's stage (p80) and the lecture (p87).
+			if (rule.kind === "action" && rule.sweep !== undefined && !MANEUVER_KEYS.includes(rule.sweep?.maneuver)) problems.push("a sweep names its maneuver");
+			if (rule.kind === "action" && rule.cyclone !== undefined && rule.cyclone?.stage == null) problems.push("a cyclone needs a stage");
+			if (rule.kind === "action" && rule.lecture !== undefined && rule.lecture !== true) problems.push("lecture is true or left out");
+			if ((rule.sweep || rule.cyclone || rule.lecture) && rule.time !== SWEEP_TIME) problems.push("a sweep, a cyclone or a lecture is a full action");
 			if (rule.kind === "action" && rule.conflict && !(MOVE_ALSO[rule.conflictMove]?.includes(rule.conflict))) {
 				problems.push(`no move is made in ${rule.conflict}`);
 			}

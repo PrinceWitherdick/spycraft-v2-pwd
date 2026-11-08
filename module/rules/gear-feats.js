@@ -248,14 +248,6 @@ export const missionFeatures = (effects = {}) => ({
 });
 
 /**
- * The starting action dice Improved Fortune adds to each teammate (p43): every Pointman's, 3 at most.
- * @param {object[]} teamEffects Each teammate's "actor" effects, the character's own among them.
- * @returns {number}
- */
-export const teamStartingDice = (teamEffects) => Math.min(TEAM_DICE_MAX,
-	(teamEffects ?? []).reduce((sum, effects) => sum + (Number(effects?.teamStartingDice) || 0), 0));
-
-/**
  * @typedef {object} PowerBoost A boost an ability put on an item's Power Rating for a while.
  * @property {number} boost
  * @property {"scene"|"mission"} per

@@ -2,6 +2,7 @@ import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
 import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, POISON_FLAG, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
 import { dossierCut } from "../rules/gear-feats.js";
+import { BLOWN_FLAG } from "../rules/identities.js";
 import { ALTERNATE_IDENTITY } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -12,6 +13,7 @@ import { sendFor, sentBy } from "./companions.js";
 import { contagionName, exposeTo, runningContagions, treatContagion } from "./hazards.js";
 import { actorToken, targetedActor } from "./scene.js";
 import { deviceState, moveDevice, pickDeviceSpot, placeDevice } from "./security.js";
+import { unmaskRefused } from "./identities.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { tokenCenter } from "./area.js";
 
@@ -27,11 +29,10 @@ import { tokenCenter } from "./area.js";
 
 /**
  * Flags: the device a Security Device pick set up (its card's id) and which device it
- * is; a cover identity blown.
+ * is. A cover identity blown is BLOWN_FLAG (module/rules/identities.js).
  */
 const DEVICE_FLAG = "placedDevice";
 const DEVICE_KEY_FLAG = "placedDeviceKey";
-const BLOWN_FLAG = "blown";
 
 /** The GM's side of a player's poison, antidote or device. */
 const QUERY = `${SYSTEM_ID}.covertGear`;
@@ -157,6 +158,8 @@ async function antidote(item) {
  */
 async function lookInto(item) {
 	if (!game.user.isGM) return null;
+	// While its owner is in it as an alternate identity, only brainwashing uncovers them (Flawless Identity, p211; M86).
+	if (unmaskRefused(item)) return null;
 	const owner = item.parent;
 	const people = game.actors.filter((actor) => ["agent", "npc"].includes(actor.type) && actor !== owner);
 	if (!people.length) return warn("spycraft.complex.noActors");

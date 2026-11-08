@@ -140,7 +140,7 @@ function paint(entry, rings, size) {
 	// The damage in each square, once it's rolled.
 	if (!Number.isFinite(rings.amount)) return;
 	for (const square of squares) {
-		const value = blastDamage(rings.amount, square.ring);
+		const value = blastDamage(rings.amount, square.ring, rings.fullRings ?? 1);
 		if (!value) continue;
 		const sprite = container.addChild(new PIXI.Sprite(labelTexture(entry, value, size)));
 		sprite.anchor.set(0.5);

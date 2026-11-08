@@ -45,6 +45,8 @@ import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
 import { hurtPrior, noteHurt } from "./standing.js";
 import { blastCover, blastMoves, shieldedFrom } from "./map-reading.js";
+import { ownCover } from "./cover-feats.js";
+import { cachedHolders } from "./team-rules.js";
 
 /**
  * Area attacks on the map (p322–323, p345–348): a blast placed as a Region,
@@ -226,10 +228,11 @@ export function blastShape(scene, center, increment, rings) {
  * @param {number|null} [input.amount] The damage at Ground Zero, printed in each square; null before it's rolled.
  * @param {object} [input.flags]
  * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, in pixels, for its trail.
+ * @param {number} [input.fullRings=1] Increments that take the full amount (Cyclone II, p80; M88).
  * @returns {object}
  */
-export function blastRegionData({ scene, name, kind = "blast", center, increment, rings, amount = null, flags = {}, aimed = null }) {
-	const ringsFlag = { increment, rings: Math.max(0, rings), amount };
+export function blastRegionData({ scene, name, kind = "blast", center, increment, rings, amount = null, flags = {}, aimed = null, fullRings = 1 }) {
+	const ringsFlag = { increment, rings: Math.max(0, rings), amount, ...(fullRings > 1 ? { fullRings } : {}) };
 	const data = regionData({ scene, name, kind, center, radius: 0.5, flags: { ...flags, [RINGS_FLAG]: ringsFlag }, aimed });
 	// The shades show how far each ring reaches; measurements along every step of the outline would only clutter it.
 	return { ...data, shapes: [blastShape(scene, center, increment, rings)], displayMeasurements: false };
@@ -575,7 +578,7 @@ function areaTargets(region, state) {
 		// A cluster's bomblets fall anywhere in its radius; each one's damage is rolled by clusterAttacks.
 		if (cluster && !inCircle(token, region)) return [];
 		const ring = tokenRing(token, shape);
-		const amount = ring === null ? 0 : cluster ? 1 : blastDamage(state.amount, ring);
+		const amount = ring === null ? 0 : cluster ? 1 : blastDamage(state.amount, ring, state.fullRings ?? 1);
 		if (!amount) return [];
 		return [{
 			actor: token.actor.uuid, token: token.uuid, name: token.name, kind: targetKind(token.actor),
@@ -688,11 +691,15 @@ export async function placeBlast({ name, point, formula, increment }) {
  * @param {string[]} [input.noReflex] Actors who may not make the Reflex save, such as one carrying a susceptible explosive (p304).
  * @param {{x: number, y: number}|null} [input.aimed] Where a deviated shot was aimed, for the trail to where it landed.
  * @param {number} [input.saveDcBonus=0] Added to its Reflex save DC: an Explosive Basics holder's placed explosive (p176).
+ * @param {string[]} [input.spare] Tokens it leaves untouched, by uuid: a cyclone attack's Raptor and teammates (p80; M88).
+ * @param {number} [input.fullRings=1] Increments, Ground Zero first, that take the full damage (Cyclone II's 2, p80).
+ * @param {boolean} [input.ask=true] Whether to ask how a blast goes off (contained, underwater, a harder save); a
+ *   cyclone attack's spin isn't an explosion.
  * @returns {Promise<ChatMessage|null>}
  */
 export async function placeArea({
 	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [], origin: from = null, noReflex = [],
-	aimed = null, saveDcBonus = 0
+	aimed = null, saveDcBonus = 0, spare = [], fullRings = 1, ask = true
 }) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -708,12 +715,13 @@ export async function placeArea({
 	}
 
 	// A character may smother a blast with their body, if its dice are known (p345).
-	const smotherer = area.kind === "blast" && damage?.formula ? selectedSmotherer() : null;
-	const options = area.kind === "blast" || area.kind === "cluster" ? await askBlast(name, smotherer, Boolean(actor?.statuses?.has("underwater"))) : { contained: 0, underwater: false, dcBonus: 0 };
+	const smotherer = ask && area.kind === "blast" && damage?.formula ? selectedSmotherer() : null;
+	const options = ask && (area.kind === "blast" || area.kind === "cluster") ? await askBlast(name, smotherer, Boolean(actor?.statuses?.has("underwater"))) : { contained: 0, underwater: false, dcBonus: 0 };
 	if (!options) return null;
 	const increment = options.underwater ? area.increment * 2 : area.increment;
 	let full = Math.max(0, Math.trunc(amount));
-	const excluded = [];
+	const excluded = [...spare];
+	const wholeRings = Math.max(1, Math.trunc(fullRings) || 1);
 	if (options.smother && smotherer) {
 		const maximum = (await new Roll(damage.formula).evaluate({ maximize: true })).total;
 		const smothering = smothered({ maximum, rolled: full, con: smotherer.actor.system.attributes?.con?.value ?? 10 });
@@ -748,11 +756,12 @@ export async function placeArea({
 		regionUuid = await createRegion(scene, regionData({ scene, name, kind: area.kind, center: at, radius, flags: { [AREA_FLAG]: true }, aimed }));
 	} else {
 		// The squares a blast reaches, ring by ring, as the diagrams draw them (p346).
-		const rings = blastRings(full);
+		const rings = blastRings(full, wholeRings);
 		const at = fixed ? point : await pickBlast(name, increment, rings, { amount: full });
 		if (!at) return null;
 		regionUuid = await createRegion(scene, blastRegionData({
-			scene, name, kind: area.kind, center: snapToZero(scene, at, increment), increment, rings, amount: full, flags: { [AREA_FLAG]: true }, aimed
+			scene, name, kind: area.kind, center: snapToZero(scene, at, increment), increment, rings, amount: full, flags: { [AREA_FLAG]: true }, aimed,
+			fullRings: wholeRings
 		}));
 	}
 	const region = regionUuid ? fromUuidSync(regionUuid) : null;
@@ -779,8 +788,9 @@ export async function placeArea({
 		fire: area.fire,
 		...(area.lasting ? { lasting: area.lasting } : {}),
 		smoke: area.smoke,
-		// A character who smothered it has taken their share already (p345).
+		// A character who smothered it has taken their share already (p345); a cyclone spares its Raptor's side (p80).
 		excluded,
+		...(wholeRings > 1 ? { fullRings: wholeRings } : {}),
 		noReflex,
 		applied: false,
 		targets: []
@@ -803,13 +813,17 @@ export async function placeArea({
 async function askSaveOptions(targets, state) {
 	// A cluster's bomblets fall anywhere in its radius, so its centre says nothing of the walls or the way moved.
 	const origin = state.kind === "cluster" ? null : blastOrigin(state.region ? fromUuidSync(state.region) : null);
+	const holders = cachedHolders();
 	return formDialog("area-saves", {
 		targets: targets.map((entry, index) => {
 			const token = entry.token ? fromUuidSync(entry.token) : null;
 			const moves = token ? blastMoves(origin, token) : null;
+			const walls = (token ? blastCover(origin, token) : null) ?? 0;
+			const actor = entry.actor ? fromUuidSync(entry.actor) : null;
 			return {
 				index, name: entry.name,
-				cover: (token ? blastCover(origin, token) : null) ?? 0,
+				// The walls between them and the blast, with their own and their side's cover and its likely rises (p347; M89).
+				cover: actor ? ownCover(actor, token?.object ?? null, walls, holders) : walls,
 				moved: moves?.moved ?? "none",
 				toward: moves?.toward ?? false
 			};

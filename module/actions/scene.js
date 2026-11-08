@@ -233,6 +233,9 @@ export async function endScene() {
 	if (worldUpdates.length) tokenUpdates.push(Actor.implementation.updateDocuments(worldUpdates));
 	await Promise.all(tokenUpdates);
 	await Promise.all(bleeding.map((actor) => removeStatuses(actor, ["bleeding"])));
+	// Bonus dice that last the scene, or a fight in it, are gone (Adrenaline Junkie, Bait and Switch, p70, p83).
+	const { expireBonusDice } = await import("./bonus-dice.js");
+	await expireBonusDice(actorsInPlay({ allScenes: true, type: "agent" }), "scene");
 	// Contacts out of reach for the scene come back, and people summoned but not directed withdraw (p146, p461).
 	await endSceneContacts();
 	// A Debt's collectors harass the agent at each scene's end (p57), and the Intel Phase is over once a scene is (p219).

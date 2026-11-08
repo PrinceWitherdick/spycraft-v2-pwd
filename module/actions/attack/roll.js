@@ -55,11 +55,15 @@ import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
-import { actorSize, isGrappling, startGrapple } from "../grapple.js";
+import { actorSize, isGrappling, startClobber, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
+import { attackBarred } from "../attack-bars.js";
+import { clubStandIn, fireOrClub } from "../holds.js";
 import { guardStandOff } from "../guarding.js";
 import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
+import { raisedCover } from "../../rules/cover-feats.js";
+import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
 import { animalMay, anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
@@ -196,6 +200,21 @@ function toggleAttackFields(root) {
 }
 
 /**
+ * Where the user's target stands for a club attack (This… is my Boom Stick!, p185; M90): whether anyone is targeted,
+ * and whether they're in the attacker's melee reach.
+ * @param {Actor} actor
+ * @param {{token: Token, actor: Actor}|null} target
+ * @param {(target: {token: Token, actor: Actor}) => import("./situation.js").TargetSituation} situationOf The attack's.
+ * @returns {{targeted: boolean, inReach: boolean}}
+ */
+function clubReach(actor, target, situationOf) {
+	if (!target) return { targeted: false, inReach: false };
+	const situation = situationOf(target);
+	const { reach } = weaponSituation(situation, { qualityList: [], trained: true, kind: "melee", size: actorSize(actor) }, null);
+	return { targeted: true, inReach: inReach(situation.distance ?? 0, situation, { reach, melee: true }) };
+}
+
+/**
  * Ask for, roll and post an attack.
  * @param {Actor} actor
  * @param {object} [options]
@@ -225,7 +244,20 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const cornered = isCornered(actor);
 	const ruledOut = attackBlock(actor.system.conditionEffects, null, { cornered });
 	if (ruledOut) return warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
-	const weapon = weaponId ? actor.items.get(weaponId) : null;
+	const owned = weaponId ? actor.items.get(weaponId) : null;
+	const from = actorToken(actor)?.object;
+	// What the map and the round say of a target, worked out once for it, for the club question and the dialog both.
+	const situations = new Map();
+	const situationOf = (target) => {
+		const key = target?.token.id ?? "";
+		if (!situations.has(key)) situations.set(key, targetSituation(actor, target, from));
+		return situations.get(key);
+	};
+	// This… is my Boom Stick!: a readied shotgun may club an opponent in reach, as a heavy club (p185; M90).
+	const way = owned && !preset && !opposed && !charge && !command
+		? await fireOrClub(actor, owned, () => clubReach(actor, currentTargets()[0] ?? null, situationOf)) : "fire";
+	if (!way) return null;
+	const weapon = way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
 	const kind = attackKind(category);
@@ -293,6 +325,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		warn("spycraft.standOff.noInterrupt", { name: target.token.name });
 		if (!game.user.isGM) return null;
 	}
+	// A target this attacker may not attack for a while: Terminally Harmless fooled them (p76; M86), or they Clobbered it
+	// this round (p178; M90). The GC may still allow it.
+	if (attackBarred(actor, target)) return null;
 	// A self-guided weapon must lock on first and can't take on anything smaller than Large (p302).
 	const guidance = weapon ? selfGuidance(qualityList) : null;
 	if (tooSmallToGuide(guidance, target?.actor)) {
@@ -305,13 +340,12 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (!game.user.isGM) return null;
 	}
 	const lock = guidance && target ? findLock(actor, weapon, target.actor) : null;
-	const from = actorToken(actor)?.object;
 	// An area attack with no one targeted is thrown or fired at a spot on the map, aimed before the check;
 	// that gives its distance, and where a hit goes off or a miss deviates from (p331, p345, p348).
 	const areaDamage = !target && !untargeted && weapon ? standardDamage(actor, weapon) : null;
 	const aimSpot = areaDamage?.area?.kind ? await aimArea(weapon.name, areaDamage.area, areaDamage.formula) : null;
 	// What the map and the round already say, for the dialog to start from; the player may change any of it.
-	const situation = targetSituation(actor, target, from);
+	const situation = situationOf(target);
 	const aimFeet = aimSpot ? distanceBetween(from, aimSpot) : null;
 	const distance = situation.distance ?? aimFeet;
 	const { aimed, chase } = situation;
@@ -325,6 +359,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const asAnimal = (action) => animalMay(actor, action, { firearm });
 	// Tricks that let a Coup de Grace be made on a sprawled target (Curb Stomp, p187).
 	const coupTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: "coupDeGrace" }).filter((rule) => rule.coupSprawled);
+	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178), and only those
+	// the target suits (One Finger's flat-footed opponent, p190).
+	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null }).filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
+	// A weapon made for grapples, whatever its hands (a garrote, p305; M90).
+	const grappleWith = Boolean(earlyEffects("grapple").grappleWith);
+	// A weapon that grapples only by a trick made with the Grapple action, any melee weapon's Clobber (p178; M90), starts
+	// that action with the trick picked.
+	const trickToGrapple = weapon && system.hands !== 1 && !grappleWith ? featTricks.find((rule) => trickActionsOf(rule).includes("grapple")) ?? null : null;
 	const actions = fixedAction ? [fixedAction] : ATTACK_ACTIONS.filter((action) => {
 		if (!asAnimal(action)) return false;
 		if (action === "autofire") return modes.includes("F") && volleyLimit > 0;
@@ -339,8 +381,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
 		// Curb Stomp makes one unarmed on a target who's only sprawled (p187).
 		if (action === "coupDeGrace") return !target || coupDeGraceAllowed(target.actor) || coupTricks.some((trick) => coupOnSprawled(trick, target.actor));
-		// Unarmed, or holding a 1-handed weapon (p359).
-		if (action === "grapple") return !weapon || system.hands === 1;
+		// Unarmed, or holding a 1-handed weapon (p359); a garrote, or any melee weapon to Clobber with (p305, p178).
+		if (action === "grapple") return !weapon || system.hands === 1 || grappleWith || Boolean(trickToGrapple);
 		return true;
 	});
 	const standardEffects = earlyEffects("standardAttack");
@@ -351,10 +393,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (trick === "bounce") return kind === "hurled" || Boolean(standardEffects.bounceMode);
 		return true;
 	});
-	// Feats' and class abilities' tricks for this weapon's group, with the actions each goes with (p178), and only those
-	// the target suits (One Finger's flat-footed opponent, p190).
-	const featTricks = fixedAction ? [] : availableTricks(dialogRules, { kind, action: null }).filter((rule) => trickFitsTarget(rule, target?.actor ?? null));
-	const trickActions = [...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
+	const trickActions =[...new Set(["standardAttack", ...featTricks.flatMap(trickActionsOf)])].join(" ");
 	const strength = actor.system.attributes.str.value;
 	// Strafe's chain of squares, nearest target first; empty squares between count too (p362–363).
 	const chain = targets.map((entry) => ({ ...entry, distance: distanceBetween(from, entry.token) ?? 0 }))
@@ -373,6 +412,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		...rollRules(actor, "damage", attackContext, { rules: dialogRules }).offered
 	].map((entry) => [entry.ref, entry]));
 	const featToggles = ruleToggles(actor, [...offeredRules.values()]);
+	// The target's rules that may make their cover ¼ better and can't be told, asked too: ticked to start with when likely
+	// (Aquatic Training, Home Turf, p208–209; M89).
+	const coverToggles = target ? ruleToggles(target.actor, situation.coverRules.offered) : [];
 	// Tradeoffs the player may take on this attack: a penalty for damage (All-Out Attack, Bullseye).
 	// No Quarter gives up sneak attack dice, as many as the character has (p197).
 	const sneakHeld = (actor.system.sneakAttack ?? 0) + (standardEffects.sneakDice ?? 0);
@@ -481,6 +523,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		outOfMelee: situation.outOfMelee,
 		// A hostage gives ½ cover (p344); walls between the two give what the map shows (p347).
 		coverSelected: situation.coverStep,
+		coverToggles,
 		featToggles,
 		tradeoffs,
 		// A Disarm's opposed check and a charge's setting check ask nothing of a target, its range or its cover.
@@ -504,11 +547,18 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		render: (event, dialog) => {
 			const root = dialog.element.querySelector(".spycraft-attack-dialog");
 			if (!root) return;
+			// The Grapple action starts with the trick a weapon grapples by picked (Clobber, p178; M90).
+			const pickTrickToGrapple = () => {
+				const select = root.querySelector("[name=trick]");
+				if (trickToGrapple && select && root.querySelector("[name=action]")?.value === "grapple") select.value = trickToGrapple.key;
+			};
+			pickTrickToGrapple();
 			toggleAttackFields(root);
 			showCost(root);
 			root.addEventListener("change", (change) => {
 				if (["twoHands", "indirect"].includes(change.target.name)) showCost(root);
 				if (!["action", "trick", "thrown"].includes(change.target.name)) return;
+				if (change.target.name === "action") pickTrickToGrapple();
 				toggleAttackFields(root);
 				showCost(root);
 				dialog.setPosition({ height: "auto" });
@@ -558,7 +608,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// Hurricane Kick: its kicks may go to other opponents the user targets within reach (p188; M74).
 	let kickTargets = null;
 	if (featTrick?.split && target) {
-		const others = targets.slice(1).filter((entry) => inReach(distanceBetween(from, entry.token) ?? 0, targetSituation(actor, entry, from), { reach, melee }));
+		const others = targets.slice(1).filter((entry) => inReach(distanceBetween(from, entry.token) ?? 0, situationOf(entry), { reach, melee }));
 		const { splitKicks } = await import("../strikes.js");
 		kickTargets = await splitKicks(featTrick, target, others);
 		if (kickTargets === false) return null;
@@ -579,9 +629,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (action === "coverFire" || action === "suppressiveFire") {
 		return layDownFire(actor, weapon, action, { target, feet, category, strMod: actor.system.attributes.str.mod, effects, ammo, from, load: profile.load });
 	}
-	// A grapple is an opposed Athletics contest (p359).
+	// A grapple is an opposed Athletics contest (p359), and so is a Clobber, its trick (p178; M90).
 	if (action === "grapple") {
-		const posted = await startGrapple(actor, { target, weapon, convert: Boolean(form.convert), distance: feet > 0 ? feet : distance, reach });
+		const grappling = { target, weapon, distance: feet > 0 ? feet : distance, reach };
+		const posted = featTrick?.clobber ? await startClobber(actor, grappling)
+			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith });
 		if (posted) await takeAction(actor, ACTIONS.grapple.time);
 		return posted;
 	}
@@ -824,7 +876,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const damage = damageAt(feet);
 	// An indirect fire attack meets its square's Defense, whatever cover stands in it (p302, p331).
 	// A feat may make up to ¾ cover count a step less (Sharpshooter Basics, CQB Supremacy, p182, p184).
-	const cover = coverDefense(num(form.cover), { coverStep: effects.coverStep ?? 0, indirect });
+	// The target's cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
+	const coverRises = target ? coverRulesOf(target.actor, { ticked: tickedRules(form, coverToggles, "coverRules") }).rises : 0;
+	const coverSteps = raisedCover(num(form.cover), coverRises);
+	const cover = coverDefense(coverSteps, { coverStep: effects.coverStep ?? 0, indirect });
 	const ignoreDodge = damage.types.includes("laser") || (action === "autofire" && has("GAT")) || Boolean(effects.noDodge);
 	// Each target's feats and abilities that certainly apply against this attack, for its Defense and the threat it cuts.
 	const targetRules = new Map();
@@ -953,7 +1008,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the GC's handlers need of the weapon, kept here for a last grenade gone once it's thrown (afterThrown).
 			weapon: {
 				id: weapon?.id ?? null, name: weapon?.name ?? t("spycraft.attack.unarmed"), category,
-				...(weapon ? { proficiency: system?.proficiency ?? "", hands: system?.hands ?? 1 } : {})
+				...(weapon ? { proficiency: system?.proficiency ?? "", hands: system?.hands ?? 1 } : {}),
+				// A shotgun clubbing keeps the shotgun's id; its damage is the club's (p185; M90).
+				...(weapon?.clubbing ? { clubbing: true } : {})
 			},
 			// An attack, a Disarm's opposed check or a charge's setting check.
 			purpose,
@@ -1008,6 +1065,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			reminders: profile.reminders,
 			// A net's hold, a bola's trip and an erring non-lethal round's lethal turn (module/actions/weapon-handling.js).
 			...(effects.hitStatus?.length ? { hitStatus: [...effects.hitStatus] } : {}),
+			// Trick Shot's hold takes the place of the damage (p185; M90).
+			...(effects.shotHold ? { shotHold: true } : {}),
 			...(effects.hitTrip ? { hitTrip: true } : {}),
 			...(effects.lethalOnError ? { lethalOnError: effects.lethalOnError } : {}),
 			// A subdual hit that leaves a flat-footed target so (Whack, p198; module/actions/combat-actions.js syncAttack).

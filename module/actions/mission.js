@@ -455,7 +455,9 @@ export async function chargeExposure(actor, group, key, preventing = false) {
 	});
 	if (!penalty) return;
 	const field = standingKey(actor.system.allegiance);
-	const loss = penalty[field];
+	// A teammate's Shadow Cabinet may take 1 Reputation or $50,000 off, once a session (p77; M86).
+	const { shadowCabinet } = await import("./identities.js");
+	const loss = penalty[field] - await shadowCabinet(actor, field, penalty[field], t(`spycraft.mission.infractions.${group}.${key}`));
 	// An agent this burns or targets gets the GC's note from the update (standingAfterUpdate).
 	await actor.update({ [`system.${field}`]: actor.system[field] - loss });
 	await changeMission((ledger) => {

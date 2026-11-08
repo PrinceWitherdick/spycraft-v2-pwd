@@ -3,7 +3,7 @@ import {
 	BOOSTED_POWER_MAX, BOOST_FLAG, BOOST_PERIODS, REQUEST_POWERS, REQUEST_POWER_CATEGORIES, TEAM_DICE_MAX, WAR_CHEST_CASH,
 	activeBoost, autoSuccessPrice, boostedPower, cipherComputer, codePowerFor, codeRequestCaliber, deviceBoost, dossierCut,
 	housingMax, missionFeatures, ownGear, ownedNumbers, pickFeatures, possessionSave, requestFeatures, signalOf,
-	teamStartingDice, warChestCash
+	warChestCash
 } from "../../module/rules/gear-feats.js";
 import { MISSION_SOURCES } from "../../module/rules/gear.js";
 
@@ -328,25 +328,6 @@ describe("missionFeatures (p77, p79, p210)", () => {
 		expect(missionFeatures({ warChest: 4, warChestTeam: true }).warChest).toEqual({ dice: 4, team: true });
 		expect(missionFeatures({ warChest: -1 }).warChest).toEqual({ dice: 0, team: false });
 		expect(missionFeatures({ warChest: 0 }).warChest).toEqual({ dice: 0, team: false });
-	});
-});
-
-describe("teamStartingDice (Improved Fortune, p43)", () => {
-	it("adds every Pointman's dice together", () => {
-		expect(teamStartingDice([{ teamStartingDice: 1 }, {}, { teamStartingDice: 1 }])).toBe(2);
-		expect(teamStartingDice([{ teamStartingDice: 2 }])).toBe(2);
-	});
-
-	it("adds 3 at most, however many Pointmen", () => {
-		expect(teamStartingDice([{ teamStartingDice: 2 }, { teamStartingDice: 1 }])).toBe(3);
-		expect(teamStartingDice([{ teamStartingDice: 2 }, { teamStartingDice: 2 }, { teamStartingDice: 2 }])).toBe(TEAM_DICE_MAX);
-	});
-
-	it("is 0 for no team, no Pointmen or missing effects", () => {
-		expect(teamStartingDice([])).toBe(0);
-		expect(teamStartingDice(null)).toBe(0);
-		expect(teamStartingDice(undefined)).toBe(0);
-		expect(teamStartingDice([null, undefined, {}])).toBe(0);
 	});
 });
 

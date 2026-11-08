@@ -146,8 +146,9 @@ describe("the feats", () => {
 
 	it("Trick Shot holds with a thrown, non-grenade weapon (p185)", () => {
 		const rules = rulesOf(["trick-shot"]);
-		expect(effectsOf(rules, "attack", { weapon: { kind: "hurled", sub: "TW" } }).hitStatus).toEqual(["held"]);
-		expect(effectsOf(rules, "attack", { weapon: { kind: "hurled", sub: "HG" } }).hitStatus).toBeUndefined();
+		// The hold takes the damage's place (module/actions/holds.js, M90).
+		expect(effectsOf(rules, "attack", { weapon: { kind: "hurled", sub: "TW" } }).shotHold).toBe(true);
+		expect(effectsOf(rules, "attack", { weapon: { kind: "hurled", sub: "HG" } }).shotHold).toBeUndefined();
 	});
 
 	it("Quick Healer doubles the healing rate (p177)", () => {

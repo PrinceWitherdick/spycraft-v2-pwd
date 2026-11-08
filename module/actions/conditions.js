@@ -44,6 +44,16 @@ export function statusEffectsOf(actor, id) {
 export const hasCondition = (actor, id) => heldConditions(actor).has(id);
 
 /**
+ * Whether another of an actor's effects than this one still makes them held or pinned. An unlinked token's actor may
+ * not have its statuses worked out again yet as an effect goes, so its effects are read.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect
+ * @returns {boolean}
+ */
+export const heldByAnother = (actor, effect) => actor.effects.some((other) => other.id !== effect.id
+	&& (other.statuses.has("held") || other.statuses.has("pinned")));
+
+/**
  * Every condition an actor is under, implied ones included. Dying doesn't make one with Must Complete the Mission
  * unconscious (p69).
  * @param {Actor|null|undefined} actor

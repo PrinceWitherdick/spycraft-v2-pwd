@@ -28,7 +28,7 @@ import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
 import { pickItemFlag } from "./pick-items.js";
 import { refundTeammates, teammatesPay } from "./request-dice.js";
-import { formDialog } from "./check.js";
+import { confirm, formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
 import { startMissionIntel } from "./intel.js";
@@ -345,6 +345,29 @@ export async function requestCheck(actor) {
 	// A granted pick's item is added from its card (module/actions/pick-items.js).
 	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request" }) : undefined;
 	return postCard(actor, content, { rolls: [...rolls, ...(delivery ? [delivery.roll] : [])], flags });
+}
+
+/**
+ * A Request check made outside the Request dialog, with no Caliber or gear category (Security Detail's new detail, p79):
+ * d20 + the Request bonus + the feats' and abilities' bonus that counts with no category (requestCheck's, for money).
+ * Office Gossip may take 10 in place of the d20 (p211), and the player is asked. A bought success (Technophile, p77) is
+ * for Electronic and Gadget gear only, so it never applies here.
+ * @param {Actor} actor An agent.
+ * @returns {Promise<{roll: Roll, lines: string[]}>} The roll, and the card's lines naming what changed it.
+ */
+export async function plainRequestRoll(actor) {
+	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const after = ruleEffects(actorRules(actor), REQUEST_SCOPES, { gearCategory: "" }, { usesLeft: usesLeftFor(actor) });
+	const features = requestFeatures(after.effects);
+	const named = (key) => appliedNames(after.applied, key);
+	const took10 = features.take10 && (await confirm(t("spycraft.request.take10"), t("spycraft.request.take10Ask", { names: named("requestTake10") })));
+	await spendRuleUses(actor, after.applied);
+	const featBonus = features.bonus ? ` + ${features.bonus}` : "";
+	const roll = await new Roll(`${took10 ? "10" : "1d20"} + ${Number(actor.system.request) || 0}${featBonus}`).evaluate();
+	const lines = [];
+	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
+	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
+	return { roll, lines };
 }
 
 /**

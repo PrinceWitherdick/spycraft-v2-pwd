@@ -64,6 +64,8 @@ const PARTIALS = Object.freeze({
 	"spycraft-conditions": "actor/conditions.hbs",
 	// Vitality and wounds, in the Modern agent sheet's header and a special NPC's.
 	"spycraft-health-stats": "actor/health-stats.hbs",
+	// Dice held apart from the action dice pool, under it on both agent sheets (M85).
+	"spycraft-bonus-dice": "actor/agent/bonus-dice.hbs",
 	"spycraft-injuries": "actor/injuries.hbs",
 	"spycraft-membership": "actor/membership.hbs",
 	"spycraft-notes": "actor/notes-editor.hbs",

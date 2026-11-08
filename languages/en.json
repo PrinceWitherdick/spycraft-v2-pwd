@@ -26,6 +26,38 @@
     }
   },
   "spycraft": {
+    "bonusDice": {
+      "boost": "Boost: d{die} ({source})",
+      "noSource": "bonus die",
+      "entry": "{count} d{die} ({source}, {lasts})",
+      "lasts": {
+        "combat": "this fight",
+        "scene": "this scene",
+        "session": "this session"
+      },
+      "notEnough": "{name} doesn't hold {count} of those dice.",
+      "lost": {
+        "combat": "The fight is over, and its bonus action dice are gone: {names}.",
+        "scene": "The scene is over, and its bonus action dice are gone: {names}."
+      },
+      "lostOne": "{name} ({count})",
+      "passTitle": "Pass a die ({source})",
+      "passHint": "One of the dice the fight gave you may go to a teammate in it, now or never. Each teammate takes one from a Grunt at most.",
+      "keep": "Keep them",
+      "passed": "{name} passes a die to {taker} ({source}). It's lost if it isn't spent by the end of the fight.",
+      "bait": "Bait and Switch: take a d{die}",
+      "baitSource": "Bait and Switch",
+      "baitNote": "{name} takes {count} d{die} (Bait and Switch). It's lost if it isn't spent by the end of the scene.",
+      "fool": "Fortune's Fool: trade a die for a d{die}",
+      "foolSource": "Fortune's Fool",
+      "foolNote": "{name} gives up a d{given} for a d{die}, the size of the die spent on the error (Fortune's Fool).",
+      "fortuneSource": "Improved Fortune",
+      "fleeting": "{count} of them go at the end of {lasts}.",
+      "held": "Bonus dice",
+      "heldHint": "Dice held apart from the pool. Boost a check with one from its card, or pay for a critical success with them. Spent elsewhere, drop one here.",
+      "drop": "Drop one",
+      "dropped": "{name} spends a d{die} ({source})."
+    },
     "attributes": {
       "str": "Strength",
       "dex": "Dexterity",
@@ -1372,7 +1404,8 @@
         "guidance": "Guidance",
         "repeat": "Already suffering it",
         "underwater": "Underwater",
-        "cargo": "Protect the Package"
+        "cargo": "Protect the Package",
+        "clobber": "Clobber"
       },
       "dc": "DC",
       "dcUnknown": "Unknown",
@@ -1647,6 +1680,9 @@
       "notEnough": "{name} needs {count} action dice but has {value}.",
       "gcNotEnough": "The GC needs {count} action dice but has {value}.",
       "notOwner": "You don't control {name}.",
+      "payTitle": "Pay with which dice?",
+      "payHint": "Goal dice and dice held apart from the pool may pay for this. Dice held apart roll at their own size.",
+      "payPool": "The pool (d{die})",
       "heal": "Heal",
       "healVitality": "Heal vitality",
       "healHint": "Outside combat, each die spent heals vitality equal to its roll. An NPC's come from the GC's dice, and a standard NPC's damage this scene drops instead.",
@@ -1818,6 +1854,8 @@
         "terrain": "terrain",
         "light": "light",
         "ask": "when",
+        "likely": "likely",
+        "settledBy": "asked, or settled by the mark",
         "topic": "about",
         "mark": "while",
         "withoutFeat": "without",
@@ -2131,6 +2169,7 @@
         "sideNeverOutnumbered": "Your side can't be outnumbered",
         "sideNeverFlanked": "Your side can't be flanked",
         "sideCover": "Cover for you and your side",
+        "coverRise": "Your cover of 1/4 to 3/4 is 1/4 better",
         "flankInCqb": "Opponents within your CQB Range count as flanked",
         "ambushRounds": "An ambush's edge lasts {value} more rounds",
         "jointActionEase": "Joint Actions you take part in are {value} easier",
@@ -2243,7 +2282,22 @@
         "manualAdjustment": "a whack turns a failed check up to DC {value} + 20 into a success",
         "weaponWorkFocus": "Build, Modify and Repair checks on {value} weapons are 10 easier",
         "timeComplexity": "Complexity {value} for the time it takes",
-        "falseStart": "a failed check may be stopped and begun again"
+        "falseStart": "a failed check may be stopped and begun again",
+        "passStartDie": "as a fight starts, pass one of its dice to a teammate",
+        "baitAndSwitch": "a d4 for the scene when an opponent's Investigation or Sense Motive succeeds against you",
+        "fortunesFool": "trade a die for one an opponent spent activating your error",
+        "personaLimit": "alternate identities",
+        "sharedFlawless": "linked identities held as with Flawless Identity",
+        "cargoCover": "your cargo gets cover identities matching yours",
+        "harmlessStart": "as a fight starts, a Blend/Stealth check keeps fooled opponents from attacking you (rounds)",
+        "exposureShield": "once a session, lower a teammate's exposure penalty",
+        "oldDebts": "Backup's friends turn up in 1d4 hours and start Helpful",
+        "sweepFor": "May make {value} against every opponent in range at once, as a full action",
+        "clobberHits": "Clobber deals the weapon's damage {value} more time(s)",
+        "garroteMutes": "Those you take hold of are mute while your garrote is ready",
+        "grappleWith": "Made for grapples, whatever its hands",
+        "shotHold": "A hit may hold the target instead of dealing its damage",
+        "shotgunClub": "A readied shotgun may club as a heavy club"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -3447,6 +3501,7 @@
       "featBonus": "{names}: {bonus}.",
       "diceRolled": "{names}: the dice spent added {total}.",
       "take10": "Take 10",
+      "take10Ask": "{names}: take 10 on this Request check in place of the d20?",
       "took10": "{names}: taken as 10."
     },
     "gearCheck": {
@@ -5146,7 +5201,8 @@
         "fatal": "−9 wounds",
         "featCondition": "the condition",
         "strain": "the strain",
-        "converted": "the conversion"
+        "converted": "the conversion",
+        "lecture": "fixated on the lecturer"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -7520,10 +7576,7 @@
       "defenseNpc": "{name} spends {count} {goal} goal dice: +{total} Defense against the attack that hit it.",
       "released": "The GC moves {count} of {name}'s {goal} goal dice into their own pool.",
       "releasedGc": "The GC moves {count} of {name}'s {goal} goal dice into the GC's pool.",
-      "payTitle": "Pay With Goal Dice?",
-      "payHint": "Goal dice may pay for this. Choose which dice to spend.",
-      "payPool": "Ordinary pool",
-      "payGoal": "{goal} goal dice ({count} left)",
+      "payGoal":"{goal} goal dice ({count} left)",
       "payGoalOverride": "{goal} goal dice ({count} left, GC override)",
       "expand": "Economy check",
       "expandHint": "Found the organization or grow it with a Science (Economy) check (Table 2.39, p152).",
@@ -8689,7 +8742,8 @@
         "injured": "{name} takes a critical injury and leaves.",
         "morale": "{name} fails a Morale check and leaves.",
         "down": "{name} goes down and leaves.",
-        "mission": "{name} leaves as the mission ends."
+        "mission": "{name} leaves as the mission ends.",
+        "dismissed": "{name} is dismissed and leaves."
       },
       "calledIn": {
         "nextScene": "{name} calls in {npc}, {count} of them, who help until the next scene ends ({source}). They leave together if one is hurt as the ability says.",
@@ -8697,6 +8751,34 @@
         "scene": "{name} calls in {npc}, {count} of them, until the scene ends ({source}).",
         "failed": "{name} couldn't call in {npc} ({source}). Is a GC connected?"
       }
+    },
+    "friends": {
+      "arrived": "{name} arrives to help {owner}.",
+      "arrivalFailed": "{name} couldn't reach {owner}: the compendium has no sample to make them from.",
+      "arriveNow": "They're here",
+      "noSamples": "The NPCs compendium has no standard NPCs to call.",
+      "notSent": "{name} couldn't be sent for. Is a GC connected?",
+      "backupTitle": "{name}: call a friend",
+      "backupHint": "A Tier {tier} standard NPC with a Grade VIII skill and 1 Caliber {caliber} gear pick. They're Supportive toward you, turn up in {hours} hours, and leave with their item as the scene they arrive in ends.",
+      "backupHintOldDebts": "A Tier {tier} standard NPC with a Grade VIII skill and 1 Caliber {caliber} gear pick. Old Debts: they're Helpful toward you and turn up in {hours} hours. They leave with their item as the scene they arrive in ends.",
+      "type": "Type of NPC",
+      "skill": "Grade VIII skill",
+      "gear": "Their Caliber {caliber} gear pick (optional)",
+      "name": "Their name (optional)",
+      "call": "Call",
+      "backupCalled": "{name} calls {friend}, a Tier {tier} {type} with Grade VIII {skill}, who turns up in {hours} hours to help with 1 task.",
+      "backupGear": "They bring 1 Caliber {caliber} gear pick.",
+      "backupGearNamed": "They bring {gear} (a Caliber {caliber} gear pick).",
+      "backupSupportive": "They're Supportive toward {name} and leave as the scene they arrive in ends.",
+      "backupHelpful": "Old Debts: they're Helpful toward {name}. They leave as the scene they arrive in ends.",
+      "detailFirst": "Take your first detail with {name} before asking for a new one.",
+      "detailComing": "A new security detail is already on its way.",
+      "replaceTitle": "{name}: a new security detail",
+      "dismissFirst": "Your bodyguards ({names}) are still with you. Dismiss them and ask for a new detail?",
+      "replaceCard": "{name} asks for a new security detail ({source})",
+      "replaceDenied": "No new detail comes.",
+      "replaceGranted": "An identical detail of {count} arrives in {hours} hours.",
+      "detailLabel": "{name}'s new security detail"
     },
     "support": {
       "noAnimals": "No sample animal is worth {xp} XP or less.",
@@ -8840,6 +8922,70 @@
         "reason": "{name}",
         "gained": "{name} rolls {total}: {amount} in cash.",
         "team": "{names} each gain {amount} too."
+      }
+    },
+    "identities": {
+      "name": "Identity's name",
+      "focus": "Profession focus",
+      "interest": "Interest {number}",
+      "persona": "Alternate identity",
+      "defineHint": "An alternate identity has 1 Profession focus and 2 Interests, usable only while you're in it. Once defined, it can be replaced only in a mission's Intel Phase.",
+      "newTitle": "New alternate identity",
+      "defineTitle": "Define {name}",
+      "replaceTitle": "Replace an alternate identity",
+      "replace": "Identity to replace",
+      "incomplete": "An alternate identity needs a Profession focus and {count} Interests.",
+      "noName": "Give the alternate identity a name.",
+      "full": "You already hold your {limit} alternate identities. They can be replaced only in a mission's Intel Phase.",
+      "intelOnly": "A defined alternate identity can be replaced only in a mission's Intel Phase.",
+      "itemName": "Cover identity: {name}",
+      "itemDescription": "An alternate identity from Flawless Identity, documented as a cover identity of Power Rating {power}. Its Profession focus and Interests count only while you're in it, and while you are, only a successful brainwashing uncovers you.",
+      "made": "{name} creates the alternate identity {persona}: Profession ({focus}), Interests {interests}.",
+      "replaced": "{name} replaces {old} with {persona}: Profession ({focus}), Interests {interests}.",
+      "defined": "{persona}: Profession ({focus}), Interests {interests}.",
+      "noneReady": "{name} has no alternate identity to get into.",
+      "defineFirst": "Define {name}'s Profession focus and Interests first.",
+      "assumeTitle": "Get into an alternate identity",
+      "assumed": "{name} gets into character as {persona} ({minutes} minute). Its Profession ({focus}) and Interests ({interests}) count until {name} drops it.",
+      "notInCharacter": "{name} isn't in an alternate identity.",
+      "dropTitle": "Drop an alternate identity",
+      "dropped": "{name} drops {persona} and is their own self again.",
+      "personaLine": "Alternate identity: Profession ({focus}), Interests {interests}.",
+      "undefinedLine": "Alternate identity, not yet defined: its owner picks its Profession focus and 2 Interests.",
+      "wearingLine": "{name} is in this identity now. Only a successful brainwashing uncovers them.",
+      "notWearingLine": "{name} isn't in this identity now.",
+      "assume": "Get into character (1 action die)",
+      "drop": "Drop the identity",
+      "define": "Define it",
+      "onlyBrainwashing": "{name} is in this alternate identity: only a successful brainwashing uncovers them.",
+      "cargoName": "{name} (matching {owner}'s)",
+      "cargoLine": "Matches a cover identity of {name}, who named this character their cargo. It goes when theirs is blown or they name a new cargo.",
+      "cargoGiven": "{name} gets cover identities matching {items}.",
+      "cabinetTitle": "Shadow Cabinet: {name}",
+      "cabinetWaiting": "Asking {name}'s player about Shadow Cabinet…",
+      "cabinetAsk": {
+        "reputation": "{target} is charged for: {infraction}. Use this session's Shadow Cabinet to lower the penalty by {cut} Reputation?",
+        "netWorth": "{target} is charged for: {infraction}. Use this session's Shadow Cabinet to lower the penalty by ${cut} of Net Worth?"
+      },
+      "cabinetUsed": {
+        "reputation": "{name}'s Shadow Cabinet lowers {target}'s exposure penalty by {cut} Reputation.",
+        "netWorth": "{name}'s Shadow Cabinet lowers {target}'s exposure penalty by ${cut} of Net Worth."
+      },
+      "harmlessTitle": "Terminally Harmless: {name}",
+      "harmlessAsk": "The fight is starting. Make a Blend/Stealth check against {count} opponents? Each who fails their Sense Motive can't choose you as an attack's target for {rounds} rounds, or until you ready a weapon, attack or make an Intimidate check.",
+      "harmlessReason": "Terminally Harmless, against {count} opponents",
+      "harmlessRoll": "Roll the {count} opponents' Sense Motive",
+      "harmlessApply": "Compare with the opponents",
+      "harmlessOpposing": "Sense Motive (Vision) against {name}'s Terminally Harmless",
+      "harmlessNoCombat": "That fight is over.",
+      "harmlessResult": "Terminally Harmless: {name}",
+      "harmlessFooled": "{names} can't choose {name} as an attack's target until round {round} ends, or until {name} readies a weapon, attacks or makes an Intimidate check.",
+      "harmlessSpotted": "{names} see through {name}.",
+      "harmlessBarred": "{name} looks harmless to this attacker (Terminally Harmless): they can't choose them as an attack's target yet.",
+      "harmlessEnds": {
+        "draw": "{name} readies a weapon, and stops looking harmless.",
+        "attack": "{name} attacks, and stops looking harmless.",
+        "intimidate": "{name} makes an Intimidate check, and stops looking harmless."
       }
     },
     "covert": {
@@ -12823,6 +12969,54 @@
         "spent": "{name} fails to enhance the recording: nothing more can be learned from it."
       },
       "unmasked": "{name}'s voice is unmasked."
+    },
+    "sweeps": {
+      "title": "{name}: {maneuver}",
+      "oneRoll": "One roll against {count} opponents; each resists on their own card.",
+      "ask": "{rule}: make the {maneuver} against all {count} opponents in range at once ({names}), as a full action? Choose No to make it against your target only.",
+      "sprawled": "{name} is sprawled ({rule}).",
+      "noToken": "{name} needs a token on the map being viewed for this.",
+      "noneAdjacent": "{name} has no opponent adjacent.",
+      "cycloneBarred": "{name} can't spin into a cyclone attack while {status}.",
+      "cycloneNoWeapon": "{name} needs their secret weapon, a melee or hurled weapon, readied for a cyclone attack.",
+      "cycloneWeapon": "Secret weapon",
+      "cycloneNoDamage": "{weapon} has no damage to deal.",
+      "cycloneName": "{rule} ({weapon})",
+      "lectureNoListeners": "Target the willing listeners first.",
+      "lectureNoInt": "{name} has no Intelligence bonus, so the lecture fixates no one.",
+      "lectureTitle": "{rule}: {name} lectures",
+      "lectureLine": "{name} lectures {names}: each makes a Will save (DC {dc}) or is fixated for {rounds} rounds.",
+      "lectureRoll": "Roll the listeners' Will saves ({count})",
+      "lectureReason": "{rule}: {name}'s lecture",
+      "lectureFixated": "{name} is fixated on {by} for {rounds} rounds."
+    },
+    "coverFeats": {
+      "targetToggles": "The target's cover",
+      "hunkerEnds": "{name} has no cover left, so Superior Cover's DR ends."
+    },
+    "holds": {
+      "clobber": "Clobber",
+      "clobberWeapon": "Clobber needs a readied melee weapon in hand.",
+      "clobbered": "{name} clobbers {target}: unarmed damage, then {weapon}'s damage ×{hits}, each with takedown.",
+      "clobberEnds": "The grapple between {name} and {target} ends.",
+      "pickClobber": "Pick the empty square beside {name} where they land.",
+      "clobberedTo": "{name} lands in an adjacent square.",
+      "clobberBarred": "{name} can't make attack actions against {target} again this round.",
+      "clobberBarredAttack": "{name} was clobbered this round: no more attack actions against them until the next round.",
+      "garroted": "{name}'s garrote keeps {target} mute while held.",
+      "noose": "{name} is choking: their breath counts as held for twice their Con score in rounds, until the hold ends.",
+      "heldInstead": "Held instead: {name} takes none of this damage.",
+      "shotHold": "Hold instead of damage",
+      "shotApplied": "The damage was applied already, so it can't become a hold.",
+      "shotHeld": "{name} is held. Breaking free takes a half-action Athletics (Str) check, DC {dc}.",
+      "breakFree": "{name}: break free (Athletics DC {dc})",
+      "breakApply": "Break free",
+      "shotFreed": "{name} breaks free.",
+      "shotStillHeld": "{name} is still held.",
+      "clubName": "{weapon} (as a club)",
+      "fireOrClub": "Fire {weapon}, or club with it?",
+      "fire": "Fire it",
+      "club": "Club with it (heavy club)"
     }
   }
 }

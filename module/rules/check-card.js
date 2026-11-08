@@ -30,6 +30,7 @@ import { whackDue, whackedOutcome } from "./workshop.js";
  * @property {number} threatDice     Dice spent activating the threat; 0 if not.
  * @property {number} errorDice      Dice spent activating the error; 0 if not.
  * @property {string} [errorBy]      Who activated the error.
+ * @property {string} [errorFrom]    The UUID of the agent who activated it; empty for the GC (Fortune's Fool, p191).
  * @property {object[]} [modifiers]  The stacked modifiers behind `bonus`.
  * @property {number} [perDie=1]     Dice rolled per die spent on a boost: 2 when an ability doubles them.
  * @property {{synergy: number, unnamed: number, ruined: boolean}} [cooperative] What helpers add (p93).
@@ -483,7 +484,7 @@ export function changeCard(state, change) {
 			if (!outcome.canActivateError || !Number.isInteger(change.dice) || change.dice > errorDiceLeft(state)) return null;
 			if (outcome.criticalFailure) return change.dice > 0 ? { ...state, errorDice: state.errorDice + change.dice } : null;
 			if (change.dice < (state.errorCost ?? 1) || change.dice < 0) return null;
-			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "" };
+			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "", errorFrom: change.from ?? "" };
 		}
 		case "dc":
 			if (change.dc !== null && !Number.isInteger(change.dc)) return null;
@@ -570,7 +571,7 @@ export function changeCard(state, change) {
 		case "reroll": {
 			const entry = rerollsLeft(state, outcome).find((option) => option.ref === change.ref);
 			if (!entry || !Number.isInteger(change.natural) || change.natural < 1 || change.natural > 20) return null;
-			const { errorBy: _errorBy, rolledTwice: _rolledTwice, ...rest } = state;
+			const { errorBy: _errorBy, errorFrom: _errorFrom, rolledTwice: _rolledTwice, ...rest } = state;
 			return {
 				...rest, natural: change.natural, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false,
 				criticalDeclined: false, rerolled: { natural: state.natural, name: entry.name }

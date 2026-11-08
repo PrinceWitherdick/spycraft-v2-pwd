@@ -31,6 +31,7 @@ import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { isCornered, sightsOf } from "./map-reading.js";
 import { interruptsStandOff } from "./stand-off.js";
 import { cachedHolders, flanksInCqb } from "./team-rules.js";
+import { raisedCover } from "../rules/cover-feats.js";
 
 /**
  * What a plain Standard Attack would come to with each of an attacker's
@@ -155,7 +156,8 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		// A self-guided weapon meets a vehicle's signature Defense (Table 4.75, p302).
 		defense: (guidance ? guidedSignature(guidance, target.actor, situation.chase?.room) : null)
 			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules, weapon, chaseEdge: situation.chase?.edge ?? null, sights }),
-		cover: coverDefense(situation.coverStep, { coverStep: effects.coverStep ?? 0 }),
+		// With the rises the target's feats likely give (Aquatic Training, Home Turf, p208–209; M89).
+		cover: coverDefense(raisedCover(situation.coverStep, situation.coverRules.rises), { coverStep: effects.coverStep ?? 0 }),
 		range: ranged && increment ? range : null,
 		flags
 	};

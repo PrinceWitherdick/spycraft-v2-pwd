@@ -1,11 +1,13 @@
 import { postNote } from "../chat/cards.js";
 import { t } from "../i18n.js";
-import { dispositionSide } from "../rules/combat.js";
+import { dispositionSide, opposedSides } from "../rules/combat.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.js";
 import { ignoringCoverSteps } from "../rules/guarding.js";
+import { sideCoverKinds } from "../rules/cover-feats.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { giveRollerDice } from "./action-dice.js";
+import { offerStartDicePass } from "./bonus-dice.js";
 import { mapContext, rulesReadMap } from "./map-reading.js";
 import { perceivesToken } from "./senses.js";
 
@@ -43,6 +45,18 @@ export function sideOf(subject, { able = true } = {}) {
 	if (!side || !canvas.ready) return [subject];
 	return canvas.tokens.placeables.filter((other) => other.actor && dispositionSide(other.document.disposition) === side
 		&& (other.document === doc || keeps(other.actor)));
+}
+
+/**
+ * The tokens on the canvas opposing a token's side, still in the fight (inFight, p174).
+ * @param {Token|TokenDocument|null|undefined} token
+ * @returns {Token[]}
+ */
+export function opponentsOf(token) {
+	const doc = token?.document ?? token;
+	if (!doc || !canvas.ready || doc.parent !== canvas.scene) return [];
+	return canvas.tokens.placeables.filter((other) => other.actor && other.document !== doc
+		&& opposedSides(other.document.disposition, doc.disposition) && inFight(other.actor.statuses));
 }
 
 /**
@@ -159,16 +173,22 @@ export function sideCoverOf(token, side, holders = holdersOf) {
  * @param {Token|null|undefined} token
  * @param {Token[]} [side] sideOf(token), when already read.
  * @param {typeof holdersOf} [holders] How the holders are read: cachedHolders() for many targets.
- * @returns {{steps: number, ignored: number, other: number}} All in quarters; `other` is the best of the side's cover
- *   that doesn't ignore attacks (Portable Cover).
+ * @returns {{steps: number, ignored: number, other: number, personal: number, scenery: number}} All in quarters;
+ *   `other` is the best of the side's personal cover that doesn't ignore attacks, and `personal` and `scenery` the best
+ *   of each kind (Portable Cover's is scenery cover, p51; M89).
  */
 export function sideCoverParts(token, side, holders = holdersOf) {
-	if (!token) return { steps: 0, ignored: 0, other: 0 };
+	if (!token) return { steps: 0, ignored: 0, other: 0, personal: 0, scenery: 0 };
 	const entries = holders(side ?? sideOf(token), "sideCover").flatMap(({ member, value }) => {
 		const feet = member === token ? 0 : canvas.grid.measurePath([member.center, token.center]).distance;
 		return (value ?? []).map((entry) => ({ ...entry, feet }));
 	});
-	return { steps: sideCoverSteps(entries), ignored: ignoringCoverSteps(entries), other: sideCoverSteps(entries.filter((entry) => !entry.ignores)) };
+	return {
+		steps: sideCoverSteps(entries),
+		ignored: ignoringCoverSteps(entries),
+		other: sideCoverSteps(entries.filter((entry) => !entry.ignores && !entry.scenery)),
+		...sideCoverKinds(entries)
+	};
 }
 
 /**
@@ -230,7 +250,8 @@ export async function grantStartDice(combat) {
 	// Agents' pools are their own; every NPC's dice go to the GC's one pool, given at once.
 	const gc = grants.filter((grant) => grant.actor.type !== "agent").reduce((total, grant) => total + grant.count, 0);
 	await Promise.all([
-		...grants.filter((grant) => grant.actor.type === "agent").map((grant) => giveRollerDice(grant.actor, grant.count)),
+		// An agent's go at the fight's end (p73; module/actions/bonus-dice.js).
+		...grants.filter((grant) => grant.actor.type === "agent").map((grant) => giveRollerDice(grant.actor, grant.count, { lasts: "combat", source: grant.source })),
 		...(gc ? [giveRollerDice(null, gc)] : [])
 	]);
 	const groups = Map.groupBy(grants, (grant) => `${grant.count}\u0000${grant.source}`);
@@ -240,4 +261,6 @@ export async function grantStartDice(combat) {
 			? postNote(actor, t("spycraft.featRules.combatStartDice", { name: actor.name, count, source }))
 			: postNote(null, t("spycraft.featRules.combatStartDiceMany", { names: group.map((grant) => grant.actor.name).join(", "), count, source }));
 	}));
+	// Hot-Blooded may pass one of them to a teammate (p73). The fight goes on while the player chooses.
+	offerStartDicePass(combat, grants).catch((error) => console.error(error));
 }

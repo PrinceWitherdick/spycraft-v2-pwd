@@ -9,7 +9,7 @@ import { packId } from "../system-id.js";
 const packCache = new Map();
 
 /**
- * A compendium's entries of some item types, sorted by name.
+ * A compendium's entries of some item or actor types, sorted by name.
  * @param {string} name The compendium's name, as packId takes it.
  * @param {string[]} fields Index fields beyond the image.
  * @param {string[]} types
@@ -90,11 +90,13 @@ export async function pickCatalog({ world = false } = {}) {
 	}));
 }
 
-/** Called during init: forget a compendium's entries when one of its items changes. */
+/** Called during init: forget a compendium's entries when one of its items or actors (the npcs compendium) changes. */
 export function registerPackEntries() {
-	for (const hook of ["createItem", "updateItem", "deleteItem"]) {
-		Hooks.on(hook, (item) => {
-			if (item.pack) for (const [key, { name }] of packCache) if (item.pack === packId(name)) packCache.delete(key);
-		});
+	for (const document of ["Item", "Actor"]) {
+		for (const hook of [`create${document}`, `update${document}`, `delete${document}`]) {
+			Hooks.on(hook, (entry) => {
+				if (entry.pack) for (const [key, { name }] of packCache) if (entry.pack === packId(name)) packCache.delete(key);
+			});
+		}
 	}
 }
