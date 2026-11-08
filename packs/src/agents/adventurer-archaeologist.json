@@ -49,7 +49,9 @@
 		"actionDice": {
 			"value": 0,
 			"spent": 0,
-			"awarded": 0
+			"awarded": 0,
+			"fleeting": [],
+			"extra": []
 		},
 		"vitality": {
 			"damage": 0

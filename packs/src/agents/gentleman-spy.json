@@ -49,7 +49,9 @@
 		"actionDice": {
 			"value": 0,
 			"spent": 0,
-			"awarded": 0
+			"awarded": 0,
+			"fleeting": [],
+			"extra": []
 		},
 		"vitality": {
 			"damage": 0
@@ -1022,8 +1024,9 @@
 							},
 							{
 								"id": "oldDebts",
-								"kind": "note",
-								"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+								"kind": "effect",
+								"key": "oldDebts",
+								"value": true,
 								"option": "oldDebts"
 							},
 							{
@@ -1157,18 +1160,16 @@
 								"id": "backup",
 								"kind": "action",
 								"key": "backup",
-								"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+								"text": "Call a friend for help (1d6 hours away, Supportive, one task): a standard NPC of the stage's Tier with a Grade VIII skill and a gear pick",
 								"label": "Call a friend",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@numeral"
+								},
+								"backup": {
+									"stage": "@numeral"
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "A standard NPC of Tier and gear Caliber equal to the stage, with a Grade VIII skill you pick."
 							}
 						],
 						"grants": [],
@@ -1252,7 +1253,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 8,
+				"rulesVersion": 9,
 				"picks": []
 			},
 			"effects": [],
@@ -1352,15 +1353,36 @@
 						"key": "flawlessIdentity",
 						"text": "Get into an alternate identity (1 minute, 1 action die)",
 						"label": "Assume identity",
-						"time": "free"
+						"time": "free",
+						"dice": 1,
+						"persona": true
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Alternate identities equal to your starting action dice, each documented as a Power Rating 6 cover with a Profession focus and 2 Interests; only brainwashing uncovers you while in character."
+						"id": "drop",
+						"kind": "action",
+						"key": "flawlessDrop",
+						"text": "Drop back to your own identity",
+						"label": "Drop identity",
+						"time": "free",
+						"dropPersona": true
+					},
+					{
+						"id": "define",
+						"kind": "action",
+						"key": "flawlessDefine",
+						"text": "Make an alternate identity (Power Rating 6, a Profession focus and 2 Interests); a defined one is replaced only in the Intel Phase",
+						"label": "New identity",
+						"time": "free",
+						"newPersona": true
+					},
+					{
+						"id": "personas",
+						"kind": "effect",
+						"key": "personaLimit",
+						"value": "@startingDice"
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
