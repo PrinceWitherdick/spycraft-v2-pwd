@@ -152,11 +152,6 @@
 							"max": "@startingDice"
 						},
 						"text": "1 action die for losing wounds to an attack, a fall or an explosion"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "A die from this ability is lost if it isn't spent by the end of the scene."
 					}
 				]
 			},
@@ -349,7 +344,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

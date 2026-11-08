@@ -300,8 +300,15 @@
 					},
 					{
 						"id": "quakeStrike",
-						"kind": "note",
-						"text": "Quake Strike: a full action Trips every adjacent opponent with one roll; any critical success or your critical failure sprawls you.",
+						"kind": "action",
+						"key": "quakeStrike",
+						"label": "Quake Strike",
+						"time": "full",
+						"text": "Quake Strike: Trip every adjacent opponent with one roll (a critical failure, or any opponent's critical success, sprawls you)",
+						"sweep": {
+							"maneuver": "trip",
+							"sprawlOnCrit": true
+						},
 						"option": "quakeStrike"
 					},
 					{

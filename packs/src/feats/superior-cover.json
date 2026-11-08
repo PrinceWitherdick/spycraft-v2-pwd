@@ -19,9 +19,11 @@
 				"label": "Hunker down",
 				"time": "free",
 				"mark": "superiorCover",
-				"duration": "round",
+				"duration": "fullRound",
+				"hunker": true,
 				"input": {
 					"max": 4,
+					"min": 1,
 					"text": "Your cover's Reflex bonus"
 				}
 			},
@@ -62,14 +64,9 @@
 				"when": {
 					"mark": "superiorCover"
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "The DR ends early if you lose the cover."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

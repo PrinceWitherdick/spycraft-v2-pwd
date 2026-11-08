@@ -44,9 +44,18 @@
 					"ask": true
 				},
 				"text": "Using the garrote in the Grapple"
+			},
+			{
+				"id": "grappleWith",
+				"kind": "effect",
+				"key": "grappleWith",
+				"value": true,
+				"when": {
+					"item": true
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "90dde5705de3677b",

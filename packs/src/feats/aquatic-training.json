@@ -50,9 +50,16 @@
 				"text": "An ambush you plan in aquatic terrain"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Partial submersion's cover, up to ¾, is ¼ better."
+				"id": "cover",
+				"kind": "effect",
+				"key": "coverRise",
+				"value": 1,
+				"when": {
+					"terrain": "aquatic",
+					"notStatus": "underwater",
+					"likely": true
+				},
+				"text": "Your cover comes from being partly submerged: cover of ¼ to ¾ is ¼ better"
 			},
 			{
 				"id": "covers",
@@ -81,7 +88,7 @@
 				"text": "Navigating or finding your way in aquatic terrain or underwater"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

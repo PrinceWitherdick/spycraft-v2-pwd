@@ -21,9 +21,13 @@
 				]
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "As a full action, a Diversion or Feint may target every opponent in its range (never only some), each resisting with its own check: the GC runs one contest per opponent."
+				"id": "sweep",
+				"kind": "effect",
+				"key": "sweepFor",
+				"value": [
+					"diversion",
+					"feint"
+				]
 			}
 		],
 		"rulesVersion": 3

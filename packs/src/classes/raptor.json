@@ -247,9 +247,15 @@
 				"description": "<p>From Level 4, provided you aren't bound or held and are wielding one of your signature weapons, a full action lets you spin into a cyclone attack. The attack is centered on your own square, deals the weapon's normal damage and has a blast increment of 1 square; neither you nor your teammates are affected. You're flat-footed afterward. From Level 8, the attack gains the takedown quality and deals maximum damage in its first and second blast increments, with damage dropping off as normal farther out.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A full action with your secret weapon: its damage in a 1-square blast around you (sparing teammates), then you're flat-footed; at the second stage, takedown and maximum damage in the first 2 increments."
+						"id": "cyclone",
+						"kind": "action",
+						"key": "cyclone",
+						"label": "Cyclone",
+						"time": "full",
+						"text": "Cyclone attack: your secret weapon's damage in a 1-square blast around you, sparing your side; then you're flat-footed",
+						"cyclone": {
+							"stage": "@numeral"
+						}
 					}
 				]
 			},

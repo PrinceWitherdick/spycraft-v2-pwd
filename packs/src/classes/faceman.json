@@ -395,8 +395,9 @@
 					},
 					{
 						"id": "oldDebts",
-						"kind": "note",
-						"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+						"kind": "effect",
+						"key": "oldDebts",
+						"value": true,
 						"option": "oldDebts"
 					},
 					{
@@ -496,18 +497,16 @@
 						"id": "backup",
 						"kind": "action",
 						"key": "backup",
-						"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+						"text": "Call a friend for help (1d6 hours away, Supportive, one task): a standard NPC of the stage's Tier with a Grade VIII skill and a gear pick",
 						"label": "Call a friend",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": "@numeral"
+						},
+						"backup": {
+							"stage": "@numeral"
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "A standard NPC of Tier and gear Caliber equal to the stage, with a Grade VIII skill you pick."
 					}
 				]
 			},
@@ -575,7 +574,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

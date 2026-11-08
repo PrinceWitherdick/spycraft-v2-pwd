@@ -363,8 +363,9 @@
 				"rules": [
 					{
 						"id": "die",
-						"kind": "note",
-						"text": "An opponent's successful Investigation or Sense Motive against you gives you a d4 action die for the scene."
+						"kind": "effect",
+						"key": "baitAndSwitch",
+						"value": true
 					},
 					{
 						"id": "penalty",
@@ -471,7 +472,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

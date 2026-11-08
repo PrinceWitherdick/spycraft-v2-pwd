@@ -38,9 +38,15 @@
 				"when": {
 					"mark": "flashingWeapon"
 				}
+			},
+			{
+				"id": "clobberHits",
+				"kind": "effect",
+				"key": "clobberHits",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

@@ -517,7 +517,7 @@
 						"id": "pitCrew",
 						"kind": "action",
 						"key": "pitCrew",
-						"text": "Call in mechanics (Tier II, as many as your starting action dice) to help until the next scene ends",
+						"text": "In a city, call in mechanics (Tier II, as many as your starting action dice) to help until the next scene ends",
 						"label": "Pit Crew",
 						"time": "free",
 						"uses": {
@@ -525,18 +525,15 @@
 							"max": 1
 						},
 						"max": "@startingDice",
+						"when": {
+							"terrain": "urban"
+						},
 						"callIn": {
 							"npc": "Tool-Pusher",
 							"tier": 2,
 							"lasts": "nextScene",
 							"leavesHurt": true
 						},
-						"option": "pitCrew"
-					},
-					{
-						"id": "pitCrewNote",
-						"kind": "note",
-						"text": "Pit Crew works only in a city. Each mechanic has a suitable grade I kit when a check needs one.",
 						"option": "pitCrew"
 					},
 					{
@@ -674,7 +671,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -12,12 +12,10 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "hold",
+				"id": "shotHold",
 				"kind": "effect",
-				"key": "hitStatus",
-				"value": [
-					"held"
-				],
+				"key": "shotHold",
+				"value": true,
 				"when": {
 					"weapon": {
 						"kind": "hurled",
@@ -27,21 +25,6 @@
 						]
 					}
 				}
-			},
-			{
-				"id": "held",
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"weapon": {
-						"kind": "hurled",
-						"sub": [
-							"TW",
-							"BW"
-						]
-					}
-				},
-				"text": "Only with lethal damage. Holding the target replaces the damage: roll it anyway, as the DC of the half-action Athletics (Str) check that frees them. Several such hits in a round are one check against their total."
 			},
 			{
 				"id": "strafe",
@@ -91,7 +74,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

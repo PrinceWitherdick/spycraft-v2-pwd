@@ -666,7 +666,7 @@
 						"id": "faculty",
 						"kind": "action",
 						"key": "faculty",
-						"text": "Call in academic assistants (Tier II, as many as your starting action dice) to help until the next scene ends",
+						"text": "In a city, call in academic assistants (Tier II, as many as your starting action dice) to help until the next scene ends",
 						"label": "Faculty",
 						"time": "free",
 						"uses": {
@@ -674,18 +674,15 @@
 							"max": 1
 						},
 						"max": "@startingDice",
+						"when": {
+							"terrain": "urban"
+						},
 						"callIn": {
 							"npc": "Academic",
 							"tier": 2,
 							"lasts": "nextScene",
 							"leavesHurt": true
 						},
-						"option": "faculty"
-					},
-					{
-						"id": "facultyNote",
-						"kind": "note",
-						"text": "Faculty works only in a city. Each assistant has a suitable grade I kit when a check needs one.",
 						"option": "faculty"
 					},
 					{
@@ -868,7 +865,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

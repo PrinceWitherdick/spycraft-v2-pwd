@@ -181,9 +181,10 @@
 						}
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "As the fight starts you may pass 1 of these dice to a teammate in it (each takes 1 from a Grunt at most). Those left at the fight's end are lost."
+						"id": "pass",
+						"kind": "effect",
+						"key": "passStartDie",
+						"value": true
 					}
 				]
 			},
@@ -350,7 +351,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

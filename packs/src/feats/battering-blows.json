@@ -16,15 +16,15 @@
 				"kind": "trick",
 				"key": "clobber",
 				"text": "Clobber",
-				"group": "grapple"
-			},
-			{
-				"id": "clobberNote",
-				"kind": "note",
-				"text": "Clobber: holding a readied melee weapon, an Athletics (Str) check at −2 (1-handed) or −4 (2-handed) deals your unarmed damage, then the weapon's (again with Darting Weapon, and again with Flashing Weapon), each with takedown. Move the target to an adjacent square; the grapple ends and you make no more attacks on them this round."
+				"group": "melee",
+				"actions": [
+					"grapple"
+				],
+				"clobber": true,
+				"summary": "Clobber: a grapple check at −2 (−4 with a 2-handed weapon). Won, your unarmed damage, then the weapon's (again with Darting Weapon and Flashing Weapon), each with takedown, and the opponent lands in an adjacent square. Won or lost, the grapple ends, and you make no more attacks on them this round."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

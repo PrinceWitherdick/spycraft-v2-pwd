@@ -166,8 +166,9 @@
 					},
 					{
 						"id": "cover",
-						"kind": "note",
-						"text": "Your cover identities come with matching ones for it.",
+						"kind": "effect",
+						"key": "cargoCover",
+						"value": true,
 						"minLevel": 5
 					},
 					{
@@ -299,7 +300,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

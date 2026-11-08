@@ -34,9 +34,10 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A readied shotgun works as a heavy club in melee."
+				"id": "club",
+				"kind": "effect",
+				"key": "shotgunClub",
+				"value": true
 			},
 			{
 				"id": "push",
@@ -50,7 +51,7 @@
 				"text": "This… is my Boom Stick!: the hit pushes the opponent 5 ft. away (1d4 subdual if blocked)"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

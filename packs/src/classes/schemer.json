@@ -1767,8 +1767,9 @@
 							},
 							{
 								"id": "oldDebts",
-								"kind": "note",
-								"text": "Old Debts: Backup's friends arrive in 1d4 hours and start Helpful.",
+								"kind": "effect",
+								"key": "oldDebts",
+								"value": true,
 								"option": "oldDebts"
 							},
 							{
@@ -3225,7 +3226,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

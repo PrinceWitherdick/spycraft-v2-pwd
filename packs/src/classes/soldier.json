@@ -579,7 +579,8 @@
 						"key": "sideCover",
 						"value": {
 							"steps": 1,
-							"within": 10
+							"within": 10,
+							"scenery": true
 						},
 						"when": {
 							"notStatus": "flatFooted"
@@ -591,17 +592,13 @@
 						"key": "sideCover",
 						"value": {
 							"steps": 2,
-							"within": 15
+							"within": 15,
+							"scenery": true
 						},
 						"when": {
 							"notStatus": "flatFooted"
 						},
 						"minLevel": 20
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Scenery cover for you and teammates near you. Once you're flat-footed it's gone until your next action starts."
 					}
 				]
 			},
@@ -659,7 +656,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -191,19 +191,28 @@
 						}
 					},
 					{
+						"id": "mute",
+						"kind": "effect",
+						"key": "garroteMutes",
+						"value": true,
+						"when": {
+							"armed": {
+								"name": "garrote"
+							}
+						}
+					},
+					{
 						"id": "noose",
 						"kind": "trick",
 						"key": "tightenTheNoose",
 						"text": "Tighten the Noose",
-						"group": "grapple"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "With a garrote, an opponent you hold is mute. Tighten the Noose: a threat or critical against an opponent you hold starts them on Fortitude saves as if they'd held their breath for twice their Con score in rounds, until released, free or dead."
+						"group": "grapple",
+						"needs": "threatHolding",
+						"noose": true,
+						"summary": "Tighten the Noose: the opponent holds their breath as if for twice their Con score in rounds already, until you release them, they get free or they die."
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 300,

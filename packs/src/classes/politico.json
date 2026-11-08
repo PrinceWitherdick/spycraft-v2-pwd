@@ -353,9 +353,21 @@
 						}
 					},
 					{
+						"id": "replace",
+						"kind": "action",
+						"key": "replaceDetail",
+						"label": "New detail",
+						"time": "free",
+						"text": "Request a new security detail (DC 15, +10 for each new one this mission); it arrives 2d6 hours later",
+						"replaceDetail": {
+							"of": "securityDetail",
+							"hours": "2d6"
+						}
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "The bodyguards keep within 30 ft. If you dismiss them, or all are killed or captured, a Request check (DC 15, +10 for each replacement this mission) brings an identical group 2d6 hours later."
+						"text": "The bodyguards keep within 30 ft."
 					}
 				]
 			},
@@ -418,7 +430,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

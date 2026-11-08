@@ -26,7 +26,7 @@
 						"streetwise",
 						"survival"
 					],
-					"ask": true
+					"settledBy": "homeTurf"
 				},
 				"text": "You're on your home turf",
 				"box": "turf"
@@ -45,18 +45,33 @@
 						"streetwise",
 						"survival"
 					],
-					"ask": true
+					"settledBy": "homeTurf"
 				},
 				"box": "turf",
 				"text": "You're on your home turf"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "On your home turf, cover up to ¾ is ¼ better."
+				"id": "turf",
+				"kind": "action",
+				"key": "homeTurf",
+				"text": "You're on your home turf this scene",
+				"label": "On home turf",
+				"time": "free",
+				"mark": "homeTurf",
+				"duration": "scene"
+			},
+			{
+				"id": "cover",
+				"kind": "effect",
+				"key": "coverRise",
+				"value": 1,
+				"when": {
+					"settledBy": "homeTurf"
+				},
+				"text": "You're on your home turf: cover of ¼ to ¾ is ¼ better"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

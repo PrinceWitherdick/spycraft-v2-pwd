@@ -12,12 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "When an opponent spends a die to activate your error, you may swap 1 of your action dice for the one they spent."
+				"id": "trade",
+				"kind": "effect",
+				"key": "fortunesFool",
+				"value": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

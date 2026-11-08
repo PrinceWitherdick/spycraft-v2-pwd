@@ -337,12 +337,15 @@
 						"id": "backup",
 						"kind": "action",
 						"key": "backup",
-						"text": "Call a friend for help (1d6 hours away, Supportive, one task)",
+						"text": "Call a friend for help (1d6 hours away, Supportive, one task): a standard NPC of the stage's Tier with a Grade VIII skill and a gear pick",
 						"label": "Call a friend",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": "@numeral"
+						},
+						"backup": {
+							"stage": "@numeral"
 						}
 					}
 				]
@@ -415,7 +418,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

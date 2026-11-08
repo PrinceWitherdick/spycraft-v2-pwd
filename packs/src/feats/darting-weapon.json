@@ -44,9 +44,15 @@
 				"when": {
 					"mark": "dartingWeapon"
 				}
+			},
+			{
+				"id": "clobberHits",
+				"kind": "effect",
+				"key": "clobberHits",
+				"value": 1
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

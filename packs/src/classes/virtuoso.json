@@ -207,6 +207,20 @@
 						],
 						"eachOption": true,
 						"minLevel": 8
+					},
+					{
+						"id": "bamboozle",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "floor(@ranks.@option / 2)",
+						"eachOption": true,
+						"minLevel": 8,
+						"when": {
+							"skill": "bluff",
+							"ask": true
+						},
+						"text": "Bamboozle: talking about your field of expertise"
 					}
 				],
 				"options": [
@@ -998,9 +1012,13 @@
 				"description": "<p>From Level 8, when you spend 1 or more free actions, or any number of other actions, talking about a subject related to your field of expertise, you gain a synergy bonus on Bluff checks of half your key skill rank (rounded down). As a full action, you may also lecture at length on your field: willing listeners who fail a Will save (DC equal to your Profession skill bonus) are fixated for as many rounds as your Intelligence bonus.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Talking about your field gives Bluff synergy equal to half your key skill's ranks; a full-action lecture fixates listeners who fail a Will save."
+						"id": "lecture",
+						"kind": "action",
+						"key": "lecture",
+						"label": "Lecture",
+						"time": "full",
+						"text": "Lecture on your field: each targeted willing listener makes a Will save (DC your Profession bonus) or is fixated on you for rounds equal to your Int modifier",
+						"lecture": true
 					}
 				]
 			},

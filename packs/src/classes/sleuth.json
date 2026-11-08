@@ -377,7 +377,7 @@
 						"id": "friendsOnTheForce",
 						"kind": "action",
 						"key": "friendsOnTheForce",
-						"text": "Call in police officers (Tier II, as many as your starting action dice) to help until the next scene ends",
+						"text": "In a city, call in police officers (Tier II, as many as your starting action dice) to help until the next scene ends",
 						"label": "Friends on the Force",
 						"time": "free",
 						"uses": {
@@ -385,6 +385,9 @@
 							"max": 1
 						},
 						"max": "@startingDice",
+						"when": {
+							"terrain": "urban"
+						},
 						"callIn": {
 							"npc": "Police Officer",
 							"tier": 2,
@@ -396,7 +399,7 @@
 					{
 						"id": "friendsOnTheForceNote",
 						"kind": "note",
-						"text": "Friends on the Force works only in a city. The officers also leave once one loses a wound or more than half their vitality.",
+						"text": "The officers also leave once one loses a wound or more than half their vitality.",
 						"option": "friendsOnTheForce"
 					},
 					{
@@ -577,7 +580,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",
