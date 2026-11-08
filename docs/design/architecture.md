@@ -2712,6 +2712,186 @@ the Foundry side:
   workshop.js's card line shows `falseStartPoint` (Table 3.1) while `falseStartDue`: failed, against a DC, not opposed
   nor in a contest, conflict or Complex Task, with a known time longer than 1 round.
 
+**Action dice that come and go (M85).** `module/rules/bonus-dice.js` holds the pure parts,
+`module/actions/bonus-dice.js` the Foundry side:
+- The agent's `actionDice` stores two lists beside `value`. `fleeting` ({count, lasts: "combat"|"scene", source}) counts
+  how many of the pool's dice go at a span's end; the model's `_preUpdate` spends them first (`spendFleeting`, a
+  fight's before a scene's) whenever `value` drops, unless the same update sets `fleeting`, and fits them to the pool
+  (`fitFleeting`). `extra` ({id, die, count, lasts, source}) holds dice of another size.
+- Derived `actionDice` comes from `poolDie`: the die, `perGain` (2 when Fortune Favors the Bold steps past a d12,
+  `steppedDie`), and the `steps` and `bold` steps a later gain of another size takes (`gainedDice`; a die handed over
+  from someone else's dice takes only `bold`).
+- `giveRollerDice(actor, count, {lasts, source})` gains through `gainPoolDice` (× `perGain`); `gainDice` puts a die of
+  its own size in the pool or `extra`. `startSession` multiplies the session's dice by `perGain`, clears both lists, and
+  gives Improved Fortune's `fortuneDice` (the Pointman's `core-tables` die, largest first, `FORTUNE_MAX`); `awardDie`
+  adds `perGain` dice for one award.
+- `expireBonusDice(actors, ending)` (GM) runs from scene.js `endScene` ("scene") and the active GM's `deleteCombat`
+  ("combat"), with `expireFleeting` and `expireExtra`, and posts one note.
+- team-rules.js `grantStartDice` gives `combatStartDice` as "combat" dice, then `offerStartDicePass` asks a holder of
+  `passStartDie` (Hot-Blooded) through the `bonusDice` query (`askAnswerer`); the GM moves the die, and the combat flag
+  `startDieTaken` keeps who has taken one (`mayPassStartDie`).
+- `extra` is a check-card dice reserve (`registerDiceReserve("held", …)`). A reserve's `available(state, actor)` may
+  return entries ({key, count, die}) as well as a count; each entry is a `reserve.<name>.<key>` boost button, whose
+  `die` goes to `rollBoost` (`rollRollerDice` takes it), and a reserve with `payLabel` also pays for a critical
+  success. action-dice.js `choosePayment` asks once what pays (the pool, membership.js `goalPayments`, those
+  reserves); Fortune's Fool's trade asks it too. An error change records `errorFrom`, the activating agent's UUID.
+- A card control provider adds Bait and Switch's claim (`baitAndSwitch` effect, `baitEarned`: the card's
+  `target.uuid ?? against`) and Fortune's Fool's trade (`fortunesFool` effect, `foolMayTrade`, `opponentDie`: the
+  `errorFrom` agent's die, or the gcDie of the NPC at `attack.target.uuid ?? target.uuid ?? against`, else null and no
+  button). The die given up is gone; nothing goes to the opponent. The actor flag `bonusDiceClaims` ({bait, fool}:
+  message ids) keeps each card to one claim; it's written in the same update as the dice the claim changes (`withGain`,
+  `diceUpdate`), and the card is drawn again (`ui.chat.updateMessage`) to drop its button.
+- The sheets show `fleeting` in the pool's tooltip and `extra` in the `spycraft-bonus-dice` partial, whose
+  `dropBonusDie` action spends one by hand.
+
+**Covers, identities and looking harmless (M86).** `module/rules/identities.js` holds the pure parts,
+`module/actions/identities.js` the Foundry side:
+- An alternate identity is a gear item whose name starts "Cover identity" (so `pickKind` is `coverIdentity`) with the
+  item flag `persona` ({flawless, focus, interests, linked?}). The agent's actor flag `inCharacter` names the item they're
+  in; `prepareDerivedData` puts `personaInForce` on `system.persona` ({id, name, focus, interests}, or null once blown
+  or gone), then derives `system.interestsInPlay` (`interestsInPlay`) and each focus skill's `focusesInPlay`
+  (`focusesInPlay`). Readers read those: check.js's `focusesOf` (focus list, `hasFocus`, `focusesBySkill`; an NPC falls
+  back to its `focuses`), the shared-Interest match, and interests.js `interestDialog`. `system.interests` and the
+  skill's `focuses` stay the agent's own, since the sheet's inputs edit them. An NPC's `friendlyStartSteps` still
+  reads the holder's own focuses.
+- Three action parts: `newPersona` (makes one up to the `personaLimit` effect, `@startingDice`, or in the Intel Phase
+  replaces one), `persona` (picks one; the rule's `dice: 1` pays) and `dropPersona`. The gear sheet's "identities" play
+  section offers Get into character (`spendRollerDice` 1), Drop and Define (`personaEditable`).
+- covert-gear.js `lookInto` asks `unmaskRefused(item)` first. The blown flag's name is the rules file's `BLOWN_FLAG`.
+- gear-feats.js `shareCover` adds the `persona` flag ({flawless, linked}) to each linked copy when the owner has the
+  `sharedFlawless` effect.
+- `syncCargoCovers(guard)` (GM) gives a character cargo a copy of each of the Transporter's own cover identities not
+  blown (item flag `cargoCover`: {from, guard}), deletes copies held elsewhere or of identities gone or blown, and
+  keeps the copies' uuids in the Transporter's `cargoCopies` flag. The active GM queues it (50 ms, per Transporter) on
+  createItem, deleteItem, a `blown` flag's change, the `cargo` flag's change, and at ready.
+- mission.js `chargeExposure` takes `shadowCabinet(actor, field, loss, infraction)` off the loss. It asks, in turn,
+  each other agent whose `exposureShield` rule has its session use left (read from the rules, as Lifeline's is),
+  through the `identities` query (`askAnswerer`). A yes spends the use on the player's client.
+- Terminally Harmless: the active GM's `combatStart` asks each combatant with `harmlessStart` (its class level) through
+  the same query, all at once. The combat flag is written only by the GM's Apply and `endHarmless`, queued one after
+  another (`writeHarmless`). A yes rolls `rollQuickCheck` blend.stealth with `apply: {kind: "harmless", by: "gm", combat, level,
+  opponents}`, so the full dialog's detection table isn't asked. A card control rolls each opponent's untyped Sense
+  Motive (Wis, VIS) linked by `harmless.message`. Apply (`registerResult("harmless")`) keeps the combat flag `harmless`
+  (HarmlessEntry[]: {actor, from, until}), registered as the attack bar "harmless" (attack-bars.js, M90), which
+  attack/roll.js asks after the Stand Off check. The active GM's createChatMessage (an attack card, `contestAttacker`, an intimidate check) and updateItem
+  (`ready: "drawn"`) hooks drop the actor's entries (`harmlessEnded`).
+
+**Friends on call (M87).** `module/rules/friends.js` holds the pure parts, `module/actions/friends.js` the two action
+parts, and `module/actions/companions.js` the arrivals:
+- companions.js `sendLater(request, {id, at, label})` asks the GM (the `companion` query's `op: "later"`) to keep the
+  request in the owner's actor flag `companionsDue` ({id, at, user, request, label}[]). `arriveNow(owner, id)` (GM)
+  takes the entry off first, makes the companion with `makeCompanion` for the user who asked, posts a note and redraws
+  the announcing card (message flag `companionDue`: {owner, id}, from `dueCardFlag`). An `onClockTick` listener brings
+  in those whose `at` has passed (`arrivals`); the card's GC button (`data-companion-arrive`) brings one in early.
+- The companion flag now keeps `key`, the calling rule's key. `op: "dismiss"` withdraws a companion sent by an item the
+  asking user owns (`dismiss(actor)`, leaves reason `dismissed`).
+- `callInRequest(actor, rule, cls)` builds a `callIn` request. A city's helpers (Faculty, Friends on the Force, Pit
+  Crew) carry `when: {terrain: "urban"}`, so `useFeatAction` refuses them (`notNow`) where mapContext reads another
+  terrain; with no terrain known (no token, none set, or the GC's terrain reading off) they're allowed.
+- `sendLater` with an `at` already past brings them in at once (`bringIn`) without listing them first.
+- The `backup` action part (rule field `backup: {stage}`, resolved through COUNT_FIELDS' `backup.stage`) asks the type
+  (the npcs pack's `system.category === "standard"` entries), skill, gear and name with `askFields`, then sends a
+  `lasts: "scene"` companion later: Tier from `backupFriend`, `withSkill` at Grade VIII, `withGearPick`, and
+  `calledInDispositions` toward the caller only. The `oldDebts` actor effect (Masks) sets 1d4 hours and Helpful.
+- The `replaceDetail` action part (`replaceDetail: {of, hours}`) finds the class's action whose key is `of`, refuses
+  while it has uses left or one is `comingTo` the caller, confirms dismissing companions with that `key` still
+  standing (not `DOWN_STATUSES`), then dismisses all of them and rolls `1d20 + system.request` against
+  `replacementDc(summonedIn(flag, mission))`. The actor flag `detailsSummoned` ({mission, count}) counts successes. A
+  success sends `callInRequest` for the original rule later.
+
+**One action against everyone around you (M88).** `module/rules/sweeps.js` holds the pure parts and
+`module/actions/sweeps.js` the three action parts, Fan Service's offer and the lecture card:
+- Sweeps: contest.js `postSweep(states, side = "a")` posts one contest per state with a shared
+  `sweep: {id, side, count}`. Rolling that side from any of them links the check card with `contest.sweep`, and
+  `linkedCards` takes such a card for that side of every contest of the sweep. A check card carrying `contest.sweep`
+  schedules a redraw of every open contest of it. Each contest resolves by itself.
+- maneuvers.js `startSweep(actor, key, opponents, {name, sprawlOnCrit})` builds the maneuver states: `sweepName` (the
+  title, "Quake Strike: Trip") and `sweepNames` (the acting check's reason), with Trip's Size difference from
+  `sweepSizeModifier` on the opponent's side. `resolveManeuver` sprawls the actor when `state.sprawlOnCrit` and
+  `sweepSprawls` reads a critical failure on side a or a critical success on side b.
+- The `sweep` action part (rule field `sweep: {maneuver, sprawlOnCrit}`, Quake Strike) takes `adjacentOpponents`. The
+  `sweepFor` actor effect (Fan Service) makes `startManeuver` (Feint) and `divert` (Diversion) call `offerSweep` first.
+  It confirms when `sweepTargets` finds more than one, and a yes charges a full action and posts the sweep
+  (`divertAll` for Diversions).
+- The `cyclone` action part (`cyclone: {stage}`, COUNT_FIELDS' `cyclone.stage` from `@numeral`) picks a readied melee
+  or hurled weapon, limited to `unbreakable` names when one is set. It rolls `standardDamage`, maximized from stage 2,
+  and calls `placeArea` with `fixed`, `ask: false`, `spare` (the tokens `cycloneSpares` keeps out, added to
+  `excluded`) and `fullRings` (kept on the area state and the rings flag, and read by `blastDamage`/`blastRings`).
+  Then `recordAttack(actor, null, {weapon})` marks the combatant `attacked` and the weapon in `weaponAttacks`
+  (charging no time again: the action's full action was charged as it was taken), and it adds flatFooted.
+- The `lecture` action part (`lecture: true`) posts a card with the message flag `lecture`
+  ({by, byName, rule, dc, rounds, listeners, rolled}). Its GM button (`data-lecture-action=saves`) rolls each
+  listener's Will save with the `lecture` save consequence, whose Apply gives fixated with `flags.source` set to the
+  Virtuoso.
+
+**Cover that's better than it looks (M89).** `module/rules/cover-feats.js` holds the pure parts and
+`module/actions/cover-feats.js` the Foundry side:
+- A `sideCover` entry with `scenery: true` is scenery cover (Portable Cover). team-rules.js `sideCoverParts` adds
+  `personal` and `scenery` (`sideCoverKinds`). `other`, which `ignoredCoverOf` reads, is now only the side's personal
+  cover that doesn't ignore attacks.
+- cover-feats.js `coverParts(actor, token, {walls, side, holders, halveShield})` reads a hostage held, the side's cover
+  and the vehicle ridden, and stacks them with the walls (`stackedCover`: best personal + best scenery, at most 4).
+  attack/situation.js `targetSituation` sets `coverStep` from it, with the attacker's `halveShieldCover`, and `ownCover`
+  (blast saves, Superior Cover) reads the same.
+- The effect `coverRise` (scope `cover`, merge "sum") is a rise of the character's cover with a `when` like any rule's:
+  Aquatic Training's `{terrain: "aquatic", notStatus: "underwater", likely: true}`, Home Turf's
+  `{settledBy: "homeTurf"}`. The condition `likely` is asked like `ask`, but `splitRules` marks the offered entry
+  `likely` while the rule's other circumstances hold (`likelyWhen`), so `ruleToggles` and feat-toggles.hbs start its box
+  ticked.
+- `coverRulesOf(actor, {ticked})` reads the `cover` scope with `rollerContext`: `{rises, offered}`. Without `ticked`
+  the likely ones count, as the targeting readout (`targetSituation`'s `coverRules`), blast saves and Superior Cover
+  take them. The attack dialog draws the target's offered rules with the feat-toggles partial (`coverToggles`,
+  `toggleField="coverRules"`), and `tickedRules(form, coverToggles, "coverRules")` feeds `coverRulesOf` after it. A
+  Reflex save from promptSave reads the `cover` scope with the save's (`raiseCover`), so the rises are asked among its
+  feat toggles. `raisedCover(steps, rises)` applies them before `coverDefense` and before a save's cover Reflex bonus.
+- The condition `settledBy: <mark>` is true while the character holds the mark and unknown (asked) otherwise, so a
+  box rule is settled by a mark without a second copy of the rule. Home Turf's action sets `homeTurf` for the scene.
+- `useFeatAction` starts an action's `input` prompt from a part's `state.inputValue`, and refuses a value under
+  `input.min`. The `hunker` part (Superior Cover) reads `coverNow` (the best `wallCover` from any opponent in the
+  fight, through `ownCover`) and keeps `{read, x, y}` in the actor flag
+  `hunker`. On the GC's client, `moveToken` and the creation or deletion of flat-footed, pinned and down statuses run
+  `recheckHunker` for every hunkered token, which drops the `superiorCover` mark when `hunkerHolds` says the cover is
+  gone.
+
+**Holds, chokes and clubbing (M90).** `module/rules/holds.js` holds the pure parts and `module/actions/holds.js` the
+Foundry side, with the grapple parts in grapple.js and the breath in hazards.js:
+- Clobber (Battering Blows) is a melee trick with `actions: ["grapple"]` and `clobber: true`, so the attack dialog's
+  feat-trick list offers it with the Grapple action. A weapon that grapples only by such a trick (not 1-handed, no
+  `grappleWith`) still gets the Grapple action, which picks the trick (`trickToGrapple`). With `featTrick.clobber`,
+  rollAttack calls `startClobber` in place of `startGrapple`: no hands rule, a readied melee weapon, and a contest of
+  its own kind `"clobber"`, `{phase, weapon, penalty}` with a `clobber` modifier on side a. It shares the grapple
+  kind's card, roller and check (`GRAPPLE_CHECK`, so the check still counts as made with the Grapple action) and
+  `checkSides`, without the Join control. `resolveClobber` resolves a loss as `resolveGrapple` does; a win takes no
+  hold or benefit. Either way `finishClobber` deals `dealTrickDamage` from "unarmed" and then from "weapon"
+  `clobberWeaponHits(featEffects.clobberHits)` times with `qualities: ["TKD"]` on a win, releases the hold, lands the
+  opponent with `throwOpponent` and calls `barClobbered`. The combat flag `clobbered` holds `{attacker, target,
+  round}` bars, registered as the attack bar "clobber".
+- `module/actions/attack-bars.js` keeps the per-round bars on one character attacking another: each registers
+  `registerAttackBar(key, {flag, bars, warning})` with its combat flag and its pure check (`clobberBars`,
+  `harmlessBars`). rollAttack calls `attackBarred(actor, target)` once before the dialog: it warns, and stops all but
+  the GC. `attackBarOn(attacker, target, key?)` answers for one kind (`clobberBarred`, `harmlessFooled`).
+- The attack effect `grappleWith` (the garrote's own rule, `when: {item: true}`) lets a weapon grapple whatever its
+  hands. The actor effect `garroteMutes` (Garrote Basics, `when: {armed: {name: "garrote"}}`) makes `holdTogether`
+  add the taken opponent to the holder's record `garroting` list and give mute. `releaseHold` drops them from it, and
+  `release` takes the mute off and calls `endNoose`.
+- The grapple need `threatHolding` (`benefitNeedsMet`: holding, with `standing.threat` from the winner's side outcome)
+  offers a trick with `noose: true`. `useGrappleTrick` then calls hazards.js `startNoose`, which adds holdingBreath and
+  sets the hazards flag's `breath` to `{rounds: nooseRounds(con), saves, noose: holderUuid}`. `canBreathe` is false
+  while `breath.noose` is set, and `endNoose(actor, holder)` resets the breath. `freshBreath` writes a reset breath with
+  `-=suffocating` and `-=noose`, since a flag update merges.
+- The attack effect `shotHold` (Trick Shot, which gives no `hitStatus`, so a net's own hold stays weapon-handling.js's)
+  puts `shotHold: true` on the attack card. holds.js's own card controls offer a `shotHold` button for lethal damage:
+  `damageForHold` rolls the damage if needed and damage-card.js `holdInsteadOfDamage` sets `heldInstead` (no
+  controls). The query `shotHold` (`askOrRun`) gives held and writes the actor flag `shotHold` (`addShotHold`: `{dc,
+  round, combat}`), and the message flag `shotHeld` marks the card. The `shotBreak` button rolls `breakShotHold`, an
+  untyped Athletics (Str) check with the `shotHold` result, whose Apply frees on a success. Deleting held clears the
+  flag.
+- The actor effect `shotgunClub` (This… is my Boom Stick!) makes `rollAttack` call `fireOrClub` before anything else.
+  On "club", `clubStandIn` builds an unsaved weapon item with the shotgun's id and `clubbedShotgun` data, marked
+  `clubbing`, which attack/weapons.js `basicsFor` counts as Blunt-trained with Shotgun proficiency.
+- grapple.js's held-status handler reads the actor's other effects rather than its statuses, which an unlinked
+  token's actor may not have worked out again when the hook runs.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

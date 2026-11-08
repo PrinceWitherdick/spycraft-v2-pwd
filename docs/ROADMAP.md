@@ -2324,5 +2324,204 @@ Foundry side is `module/actions/workshop.js`.
     assembly, Field Test's pick under test, and Disease Basics' and Poison Basics' safety while making a contagion,
     since the system doesn't expose the maker on a Genetics or Pharmacology error.
 
+### M85: Action dice that come and go (built; smoke-tested in Foundry)
+Picked after M84 from the notes still left: the bonus action dice that go at a fight's or a scene's end, pass from one
+agent to another, are traded with an opponent, or come in another size than the pool's. Feats went from 49 notes to
+47, and class abilities from 55 to 52. No premade agent holds these abilities. Pure rules are in
+`module/rules/bonus-dice.js`, and the Foundry side is `module/actions/bonus-dice.js`.
+- Dice that don't last: the pool notes how many of its dice go at a fight's or a scene's end, and the sheet's tooltip
+  says so. They're spent first, and only what's left of them goes.
+  - Hot-Blooded's dice (Grunt, p73) go at the fight's end, and Adrenaline Junkie's (Stuntman, p83) at the scene's.
+  - As the fight starts, the Grunt's player is asked whether to pass one of Hot-Blooded's dice to a teammate in it.
+    Nobody takes more than 1 from a Grunt in a fight.
+- Dice held apart: a die of another size than the pool's is kept beside it, with how long it lasts. A check card
+  offers each one as a boost of its own size, and it may pay for a critical success. The sheet lists them, and their
+  owner may drop one spent on something else.
+  - Bait and Switch (Con Artist, p70): an opponent's Investigation or Sense Motive check aimed at the Con Artist, once
+    it succeeds against a DC, offers the Con Artist's player a d4 for the scene, once a card. A check rolled against
+    someone without targeting them (an opposing Detect Lie) counts as aimed at them.
+  - Fortune's Fool (p191): a check whose error an opponent activated with dice offers its roller a trade, once a card.
+    They give up 1 of their dice, from the pool or held apart, and take a die of the spent die's size for the session.
+    The die given up is gone, and the opponent gets nothing back. An opposing agent's die is their pool's. The GC's dice
+    have no size until they're rolled (p399), so the GC's is the size of the NPC the check or attack was aimed at, by its
+    type (p454). With no NPC named there's no trade.
+  - Improved Fortune (Pointman, p43): each teammate's dice are of the size the Pointman's career level sets. One that
+    isn't the teammate's pool size is held apart for the session. With several Pointmen, the largest dice count first,
+    3 at most in all.
+- Fortune Favors the Bold (p191): a die that would step past a d12 is 2 d6 instead. Every die gained gives 2 then: the
+  session's, an award (still one award's XP), and any ability's. A die of another size gained later takes the steps
+  too, so a d4 from Bait and Switch is a d6.
+- Left to the GC:
+  - Bait and Switch's Level 9 penalty, and a Sense Motive check settled in a contest or a Dramatic Conflict round,
+    which isn't against a DC on its card;
+  - dice held apart spent on a damage roll, Defense, healing or anything else no check card offers, which the sheet
+    drops by hand;
+  - Fortune's Fool against the GC when the check names no NPC, and a die handed back by a refused change, which the
+    pool takes as a lasting die;
+  - Improved Fortune's extra dice for abilities that count a teammate's starting action dice.
+
+### M86: Covers, identities and looking harmless (built; smoke-tested in Foundry)
+Picked after M85 from the notes still left: the feat and class abilities that give a character identities to hide
+in, hand matching ones to others, soften what the team's exposure costs, or make an agent look too harmless to attack.
+Feats went from 47 notes to 46, and class abilities from 52 to 48. The Deep Cover Agent's and Gentleman Spy's Flawless
+Identity was given the new rules, so premade agents went from 44 notes to 42. Pure rules are in
+`module/rules/identities.js`, and the Foundry side is `module/actions/identities.js`.
+- Flawless Identity (p211):
+  - The feat's New identity button makes an alternate identity: a cover identity of Power Rating 6, with a name, a
+    Profession focus and 2 Interests. Up to the starting action dice may be made at any time; past that, one is
+    replaced only in a mission's Intel Phase, as is a defined one's focus and Interests.
+  - Assume identity costs 1 action die, and Drop identity is free. While the agent is in an identity, its Profession
+    focus is offered in the check dialog and counts for synergy, and its Interests can be claimed on rolls. The sheet
+    still edits only the agent's own.
+  - While the agent is in it, the GC's Look into it on the identity is refused: only a successful brainwashing
+    uncovers them.
+- Usual Suspects (Illuminatus, p76): from Level 7, each linked identity it hands out is an alternate identity for the
+  teammate. The teammate defines its focus and Interests from its sheet, then gets into it for 1 action die.
+- Protect the Package (Transporter, p85): from Level 5, a character cargo holds a cover identity matching each of the
+  Transporter's that isn't blown. A match goes when the Transporter's is blown or lost, or a new cargo is named, who
+  gets matches of their own.
+- Shadow Cabinet (Illuminatus, p77): as the GC charges an agent with exposure, an Illuminatus teammate's player is
+  asked, once a session, whether to lower it by 1 Reputation or $50,000. It never leaves less than that.
+- Terminally Harmless (Illuminatus, p76): as a fight starts, the player is asked whether to make the Blend/Stealth
+  check, with Dex or Cha, whichever is better. The card's GC button rolls each opponent's Sense Motive (Wis) with the
+  Vision tag, and Apply compares them. A fooled opponent's attack with the Illuminatus targeted is refused for the class
+  level's rounds, counting the first. The GC is warned and may go on. It ends early once the Illuminatus readies a
+  weapon, takes an attack action or makes an Intimidate check.
+- Left to the GC:
+  - an alternate identity's suppressed feats and ranks, its 1 minute to get into character, and what a brainwashing
+    that uncovers the agent proves;
+  - Protect the Package's false shipping papers for an item cargo;
+  - Shadow Cabinet on exposure charged some other way, such as a failed Undesired Attention task;
+  - Terminally Harmless against an area attack or a Strafe, which choose no target, and a tie the bonuses don't break,
+    which fools no one until the GC rolls it off;
+  - Cryptographer's codes written and Permanent Record's Advantages, which the system doesn't model.
+
+### M87: Friends on call (built; smoke-tested in Foundry)
+Picked after M86 from the notes still left: the class abilities that call people in, who come some hours later, only in
+a city, or as a new detail once the first is gone. Class abilities went from 48 notes to 44, and premade agents from 42
+to 35: the Gentleman Spy, Deep Cover Agent, Field Gadgeteer, Wheelman Courier, Spymaster and Team Leader were rebuilt.
+Pure rules are in `module/rules/friends.js`, and the Foundry side is `module/actions/friends.js` with
+`module/actions/companions.js`.
+- People on their way: someone called in for later waits on their caller until the game clock reaches their time, or
+  the GC brings them in with the button on the card that announced them.
+- Backup (Faceman p37, Guide p75): Call a friend asks for a standard NPC from the compendium, a skill at Grade VIII,
+  and, if the player likes, the friend's name and gear pick. The friend is of the stage's Tier, with 1 more gear pick of
+  the stage's Caliber, Supportive toward the caller, and turns up 1d6 hours later. They leave as the scene they arrive
+  in ends.
+- Old Debts (Faceman's, Pointman's and Schemer's Masks, p36): the friend turns up in 1d4 hours, Helpful.
+- Faculty, Friends on the Force and Pit Crew (p44, p48, p53) are refused where the scene's or Region's terrain is set
+  and isn't urban. Their helpers' grade I kits were already counted: an NPC's check takes it to have the gear it needs.
+- Security Detail (p79): once the mission's first detail has come, New detail rolls a Request check (d20 + the Request
+  bonus) against DC 15, +10 for each new detail summoned this mission. Bodyguards still standing are dismissed first, if
+  the player agrees. A success sends for an identical detail, 2d6 hours away, for the rest of the mission.
+- Left to the GC:
+  - Backup's 1 task, and the bodyguards keeping within 30 ft.;
+  - Friends on the Force leaving after a wound or half their vitality, which a standard NPC doesn't track;
+  - a city's options in a scene with no terrain set, and Cover-Up's and Connected's own city and crowd conditions;
+  - captured bodyguards, which the GC removes;
+  - Spare Keys and Trade-In (Wheelman, p53), which are about vehicle picks, not people.
+
+### M88: One action against everyone around you (built; smoke-tested in Foundry)
+Picked after M87 from the notes still left: the feat and class abilities that take on every opponent around the
+character with a single action, one roll for them all or one area. Feats went from 46 notes to 45, and class abilities
+from 44 to 41. No premade agent holds these abilities. Pure rules are in `module/rules/sweeps.js`, and the Foundry side
+is `module/actions/sweeps.js`.
+- Sweeps: a maneuver against several opponents at once posts one contest card for each. The acting side rolls a single
+  check from any of them, and every card reads it. Each opponent resists on their own card, and the GC resolves each
+  card as an ordinary contest, with its usual outcome.
+- Quake Strike (Brawler's Ploy, p68): a full action that Trips every adjacent opponent. The Brawler is sprawled by their
+  own critical failure or any opponent's critical success. Since the Brawler rolls once, a Size difference goes on each
+  opponent's side of their card.
+- Fan Service (p205): a Feint or Diversion asks whether to target every opponent in range at once, as a full action,
+  when more than one is. That's the adjacent opponents for a Feint, and for a Diversion those the character and they
+  see each other. No answers it as usual, against the target alone. The Impress swap is asked once for the sweep.
+- Cyclone (Raptor, p80): a full action that deals the readied secret weapon's standard damage in a blast centered on the
+  Raptor's square, with a 1-square increment. The Raptor and their side are spared, and the Raptor is flat-footed after.
+  It's refused while bound or held. From Cyclone II, the damage is the weapon's maximum, with takedown, and takes the
+  first and second increments in full before dropping off. Blasts take a number of full rings (`blastDamage`).
+- Bamboozle (Virtuoso, p87):
+  - The Lecture button targets the user's targets as the willing listeners. Its card's GC button rolls each listener's
+    Will save against the Virtuoso's Profession bonus. A failed save's Apply fixates the listener on the Virtuoso for
+    rounds equal to the Intelligence modifier.
+  - From Level 8, Bluff checks offer a synergy bonus of half the key skill's ranks for talking about the field.
+- Left to the GC:
+  - a sweep made with a trick, a Quake Strike's or Fan Service's opponents that the GC adds or removes by hand, and
+    critical results the Size shift would change on a tie;
+  - which melee or hurled weapon is the Raptor's secret weapon before a Signature Gear pick names it, and a cyclone
+    made with a grenade, which the GC throws as usual;
+  - whether a listener is willing, and the time spent talking about the field before a Bluff check.
+
+### M89: Cover that's better than it looks (built; smoke-tested in Foundry)
+Picked after M88 from the notes still left: the feats and class ability that make a character's cover better, count it
+as scenery cover, or end what it gives once it's gone. Feats went from 45 notes to 42, and class abilities from 41 to
+40. The Amnesiac Operative's and Retired Hitman's Portable Cover was given the new data, so premade agents went from 35
+notes to 33. Pure rules are in `module/rules/cover-feats.js`, and the Foundry side is `module/actions/cover-feats.js`.
+- Stacking cover (p347): the best personal cover in the character's square (a hostage, Horde Basics' cover) and the
+  best scenery cover between them and the attacker (walls, the vehicle they ride, Portable Cover) add up, to total
+  cover at most. Before, the attack took only the best of them. Blast saves start from the same reading.
+- Portable Cover (Soldier, p51): its ¼, and from Level 20 ½, is scenery cover, so it adds to a hostage but not to a
+  wall.
+- Aquatic Training (p208) and Home Turf (p209): cover of ¼ to ¾ is ¼ better, so ¾ cover counts as total. Each rise
+  is a feat rule with its circumstances, asked where they can't be told: among the Reflex save dialog's feat boxes,
+  and in the attack dialog's box for the target's cover. The targeting readout and blast saves count those that apply
+  or likely do.
+  - Aquatic Training's is likely in aquatic terrain (the scene's or Region's), so its box starts ticked there. There's
+    no box underwater or in other terrain the map reads.
+  - Home Turf's new On home turf button marks the character as on their home turf for the scene. While marked, the
+    cover rise, the feat's raised caps and its cheaper criticals apply without being asked.
+- Feat rules: the condition `likely` asks a rule, ticked to start with while its other circumstances hold, and the
+  feat boxes may be another character's (a target's cover rules in the attack dialog).
+- Superior Cover (p177):
+  - Rules fix: the DR and −2 last 1 full round (until the character's next count), not to the round's end.
+  - Hunker down starts from the cover's Reflex bonus as the map and the character's side show it, and is refused
+    with no cover.
+  - The DR ends once no cover is left, which the GC's client reads again as tokens move and statuses change (a
+    Soldier going flat-footed takes Portable Cover away). Cover set by hand with none on the map lasts until the
+    character moves.
+- Left to the GC:
+  - whether cover really comes from being partly submerged, and where an agent's home turf is;
+  - a Strafe's targets, which keep their own cover box, and the cover a Horde Basics hit lands on once a rise makes it
+    better;
+  - Superior Cover only in the character's own Initiative Count, and against which attacker the cover counts when
+    the map shows it from some opponents and not others;
+  - Ghost Mastery's and Ghost Supremacy's cover against only some observers.
+
+### M90: Holds, chokes and clubbing (built; smoke-tested in Foundry)
+Picked after M89 from the notes still left: the feats that hold an opponent some other way than a grapple's, choke
+them, or swing a weapon in a grapple or a shotgun as a club. Feats went from 42 notes to 38. No premade agent holds
+these feats. The Assassin NPC's Garrote Basics was given the new rules, so NPCs went from 21 notes to 20. Pure rules
+are in `module/rules/holds.js`, and the Foundry side is `module/actions/holds.js`.
+- Garrotes in a grapple (p305, p359): a garrote is 2-handed, but it's made for grapples, so the attack dialog's Grapple
+  action is offered with one in hand. Before, only unarmed or 1-handed weapons could grapple.
+- Clobber (Battering Blows, p178): the attack dialog's Grapple action offers Clobber as a trick, holding a readied melee
+  weapon. The grapple check takes −2, or −4 with a 2-handed weapon, which may grapple for it (Clobber is picked at once).
+  - Won, it deals the character's standard unarmed damage, then the weapon's standard damage, each a card of its own.
+    The weapon's damage is dealt again with Darting Weapon, and again with Flashing Weapon, each time with takedown. The
+    target is moved into an adjacent empty square the GC picks, and no grapple benefit is taken.
+  - Won or lost, the grapple ends, and the character's attacks on that opponent are refused for the rest of the round.
+    The GC is warned and may go on.
+- Garrote Basics (p180–181):
+  - Each opponent the character takes hold of while holding a readied garrote is mute until the hold ends. It costs
+    the character none of the hand-over-the-mouth benefit's −2.
+  - Tighten the Noose is offered in place of a benefit once the winner's grapple check scored a threat against an
+    opponent they hold. That opponent holds their breath as if for twice their Con score in rounds already (p351), and
+    can't breathe again until the hold ends, they get free, or they die.
+- Trick Shot (p185): a hit with a non-grenade hurled weapon whose damage is lethal offers its hold in place of the
+  damage. The damage is rolled anyway, and its card then applies nothing. The target breaks free with a half-action
+  Athletics (Str) check whose DC is the damage. Each further hold in the same round adds its damage to that DC, for
+  one check against them all.
+- This… is my Boom Stick! (p185): attacking with a readied shotgun at an opponent in reach, or with no one targeted,
+  asks whether to fire it or club with it. A club attack is made with the heavy club's damage, threat and error ranges
+  (p252) as a Blunt melee weapon, and counts as trained with Shotgun proficiency.
+- Fixed on the way: a held breath started again kept an earlier failed save's suffocation, since the flag update
+  merged it back in (p351).
+- Left to the GC:
+  - which square a clobbered opponent lands in when none beside them is empty, and a Clobber made with an off-hand weapon;
+  - an improvised garrote not named one, and who else may hear a garroted opponent;
+  - how long a noosed opponent who's dying lasts;
+  - Boom Stick's +4 save DCs and push on a club attack, which only its shots get, and the shotgun's upgrades, whose
+    modifiers count on a club attack as on a shot;
+  - a Trick Shot hold on an opponent already held some other way.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

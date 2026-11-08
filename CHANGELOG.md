@@ -259,6 +259,53 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Weapon Focus makes Build, Modify and Repair checks on its weapons 10 easier, never under DC 5.
   - Disable and Sabotage cards show their time from the item's Complexity; Breakdown reads a Disable's 10 lower.
   - False Start's card line says where a failed check longer than 1 round may begin again.
+- Action dice that come and go (M85):
+  - Hot-Blooded's dice go at the fight's end, and one may pass to a teammate as it starts. Adrenaline Junkie's go at
+    the scene's end. Dice that are about to go are spent first.
+  - Dice of another size than the pool's are held apart and listed on the sheet: Bait and Switch's d4 from an
+    opponent's successful Sense Motive or Investigation, Fortune's Fool's trade for the die an opponent spent on an
+    error, and Improved Fortune's die of the Pointman's size. A check card boosts with them, or pays for a critical.
+  - Fortune Favors the Bold past a d12 gives 2 d6 for each die gained.
+- Covers, identities and looking harmless (M86):
+  - Flawless Identity's alternate identities are cover identities of Power Rating 6 with a Profession focus and 2
+    Interests that count while the agent is in one. Getting into one costs 1 action die, and the GC can't look into it
+    meanwhile.
+  - Usual Suspects' linked identities work the same way from Level 7. Protect the Package gives a character cargo a
+    cover identity matching each of the Transporter's from Level 5.
+  - Shadow Cabinet asks, once a session, to lower a teammate's exposure penalty by 1 Reputation or $50,000.
+  - Terminally Harmless asks for its Blend/Stealth check as a fight starts. Opponents it fools can't target the
+    Illuminatus for the class level's rounds, or until the Illuminatus readies a weapon, attacks or makes an Intimidate
+    check.
+- Friends on call (M87):
+  - Backup calls a friend: a standard NPC of the stage's Tier with a Grade VIII skill and a gear pick, Supportive, who
+    turns up 1d6 hours later by the game clock or when the GC brings them in from the card. Old Debts makes it 1d4
+    hours, and Helpful.
+  - Faculty, Friends on the Force and Pit Crew are refused in a scene whose terrain isn't urban.
+  - Security Detail's New detail rolls the Request check (DC 15, +10 for each new one this mission) and brings an
+    identical detail 2d6 hours later.
+- One action against everyone around you (M88):
+  - Quake Strike Trips every adjacent opponent with one roll. Each opponent resists on their own card, and the Brawler
+    is sprawled by their own critical failure or any opponent's critical success.
+  - Fan Service offers to Feint every adjacent opponent, or Divert every opponent in sight, at once as a full action.
+  - Cyclone deals the Raptor's secret weapon damage in a blast around them that spares their side, then leaves them
+    flat-footed. Cyclone II deals its maximum damage, with takedown, and the ring around the Raptor takes it in full.
+  - Bamboozle's Lecture rolls each targeted listener's Will save against the Profession bonus, and fixates those who
+    fail. Talking about the field offers Bluff synergy of half the key skill's ranks.
+- Cover that's better than it looks (M89):
+  - Personal cover (a hostage, Horde Basics) and scenery cover (walls, a vehicle, Portable Cover) now add up, as the
+    book says, in attacks and blast saves.
+  - Aquatic Training and Home Turf make cover of ¼ to ¾ a quarter better, asked in the attack and Reflex save dialogs
+    where the map can't tell. Home Turf's On home turf button settles its boxes for the scene.
+  - Superior Cover's DR lasts 1 full round, starts from the cover the map shows, and ends once no cover is left.
+- Holds, chokes and clubbing (M90):
+  - A garrote may grapple, though it's 2-handed. With Garrote Basics, whoever it holds is mute, and Tighten the Noose
+    after a threat starts their held breath at twice their Con score in rounds until the hold ends.
+  - Clobber is a trick of the attack dialog's Grapple action: a won check deals unarmed and then weapon damage with
+    takedown (more with Darting and Flashing Weapon), lands the opponent beside, and ends the grapple either way.
+  - Trick Shot's hold takes the place of the damage, whose roll is the Athletics DC that breaks it; a round's holds
+    add up to one DC.
+  - This… is my Boom Stick! asks whether to fire or club an opponent in reach, and clubs as a heavy club.
+  - A held breath started again no longer keeps an old failed save's suffocation.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

@@ -115,8 +115,9 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   does, so they don't change skill points already spent.
 - Every Berserker feat's rages come from one count per session (the starting action dice).
 - Grapple tricks are picked in place of a grapple benefit (p178). Those the system can't carry out post their
-  text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker);
-  Clobber and Tighten the Noose stay reminders.
+  text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker).
+  Clobber is the exception: it's picked as the Grapple action's trick in the attack dialog, before the check, since
+  its penalty is on the check (M90).
 - Tricks on Trip, Bull Rush, Threaten and Feint are picked as the maneuver starts, and do what they say when it's
   resolved (M64): Body Slam, Hip Toss, Double Hurl, Sweep, Torpedo, Fake Out and One Warning. Body Slam's "may become
   sprawled" is chosen by picking the trick, before the roll. One Warning's "uninjured target" is the player's to
@@ -475,3 +476,111 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - False Start's "requires longer than 1 round" (M84) needs a time the card knows: a Table 2.8 time rolled from dice and
   a Complex Task's Challenges are left to the GC. "Unopposed" leaves out a check marked opposed and a contest's or a
   Dramatic Conflict's.
+- Fortune Favors the Bold's "Each time you gain action dice from any source" (M85) steps every die gained, the pool's
+  and any of another size held apart, by the feat's steps; past a d12 each is 2 d6. A die handed over from someone
+  else's dice (Hot-Blooded's pass, Fortune's Fool's trade) is already sized, so only the feat steps it, not the
+  campaign's quality again.
+- Fortune's Fool's "trade 1 of your action dice of any type for 1 of the action dice your opponent just spent" (M85)
+  is a trade with the spent die: the holder's die is given up and the opponent gets nothing back. The book doesn't say
+  where the die goes, and handing it to the opponent would give the GC the activation back for free, which works
+  against the feat's holder (Alex's ruling, 2026-11-06). The GC's dice have no size until they're rolled, and then their
+  use sets it (p399), so the die taken is the size of the NPC the check or attack was aimed at, by its type (p454), as
+  a die boosting that NPC would be. With no NPC named the spent die has no size, and the system offers no trade.
+- Flawless Identity's "alternate identities equal to your starting action dice" (M86) are cover identity items at Power
+  Rating 6 that aren't gear picks, so they cost no pick and come with no Lifestyle of their own. "You define the
+  identities when you take this feat" lets one be made whenever fewer than the limit are held, and "replace them only
+  during a mission's Intel Phase" covers swapping one and redefining a defined one's focus and Interests. "Which you
+  can use only while you're in that identity" means the check dialog's focus list, synergy and Interest claims read
+  the identity's only while the agent is in it; the sheet's own fields never take them. "Only a successful
+  brainwashing attempt can uncover your true personality" refuses the GC's Look into it on the identity while the agent
+  is in it. Out of character it's an ordinary cover identity. The 1 minute in character isn't timed.
+- Usual Suspects' "enjoy the benefit of the Flawless Identity feat with the identity this ability gives them" (M86)
+  makes each linked identity an alternate identity of the teammate's from Level 7, with no Profession focus or
+  Interests until the teammate picks them, which they may do at any time until then. Getting into it costs the feat's
+  1 action die. "Adds this persona to their usual choices" means it doesn't count against a teammate's own Flawless
+  Identity limit.
+- Protect the Package's "any cover identity you receive comes with a matching one for your cargo" (M86) gives a
+  character cargo a copy of each cover identity the Transporter holds, other than an alternate identity or a match
+  itself, including one held before the cargo was named. A cargo named once a session would otherwise rarely see one.
+  The match has the same Power Rating and goes when the Transporter's is blown or lost, or a new cargo is named.
+- Shadow Cabinet's "lower 1 teammate's exposure penalty" (M86) is offered as the GC charges another agent with an
+  infraction (a flagged one or one picked on the mission panel), before it lands. "Can't drop below 1 Reputation or
+  $50,000" means the cut is the most that leaves that much: a penalty of 1 Reputation can't be cut, and one of $75,000
+  drops to $50,000. A failed Undesired Attention task's exposure isn't charged that way.
+- Terminally Harmless' "at the start of each combat and before Initiative is rolled" (M86) is as the GC starts the
+  fight; the opponents are its combatants on the other side. "Blend/Stealth" is rolled with Dex or Cha, whichever is
+  better. An opposed check's tie goes to the higher bonus (p93); one the bonuses don't break fools no one, and the GC
+  may roll it off. "Until a number of rounds equal to your class level pass" counts the round it's applied in. "Can't
+  choose you as the target" refuses a player's attack with the Illuminatus targeted; an area attack or a Strafe square
+  chooses no target. "Ready a weapon" is drawing one, "an attack action" any attack card or attack contest, and any
+  Intimidate check counts.
+- Backup's "a Tier I standard NPC of any type, chosen when you summon him" (M87) is one of the npcs compendium's
+  standard samples, made at the stage's Tier. "A Grade VIII skill of your choice" raises the sample's own entry for
+  that skill to Grade VIII, or adds one, and "1 Caliber I gear pick of your choice" is 1 more gear pick of the stage's
+  Caliber in the stat block, named on the card if the player names it. "Shows up 1d6 hours after he's summoned" counts
+  on the game clock; the card's GC button brings him in sooner. "Helps with 1 task that may be completed by the end of
+  the current scene" is left to the table: he leaves, with his item, as the scene he arrives in ends.
+- Faculty's, Friends on the Force's and Pit Crew's "(city)" (M87) refuses the call in a scene, or a Region at the
+  caller's token, whose terrain is set and isn't urban. With no terrain set, the call goes ahead and the GC judges.
+  "Assumed to have 1 suitable grade I kit" needs nothing more: an NPC's check takes it to have the gear it needs.
+- Security Detail's "should you dismiss your bodyguards, or should they all be killed or captured" (M87) asks the
+  player, when bodyguards still stand, whether to dismiss them; the answer comes before the Request check, and they go
+  whether it succeeds or not. Downed bodyguards go with them. Captured ones are the GC's to remove. "A Request check"
+  is d20 + the Request bonus, with no Reserve pick or action dice spent, since it brings people, not gear. "+10 per
+  time you've summoned a new squad during the current mission" counts the checks that succeeded, and the first
+  detail of the mission must have come before a new one is asked for.
+- Quake Strike's "you roll once for this action, while each opponent rolls to resist separately" (M88) is one contest
+  card per adjacent opponent, all reading the Brawler's single check, each resolved with Trip's usual outcome against
+  its opponent. "Adjacent opponents" are the tokens beside the Brawler's on the other side, shown and still in the
+  fight. "If you suffer a critical failure or any opponent scores a critical success" is checked on each card, so any
+  card can sprawl the Brawler. Trip is sized, but a single roll can't carry a Size bonus that changes with each
+  opponent, so the difference goes on the opponent's side of their card as a bonus or penalty. Only the difference
+  decides who wins.
+- Fan Service's "target all opponents within the action's listed range" (M88): a Feint's range is the adjacent
+  opponents (p359). A Diversion lists none, but needs line of sight both ways (p358), so it's those the character and
+  they see each other. Those already beaten by a Feint, or diverted, this round are left out. "You must target all or
+  only 1" is asked only when more than one is in range: No makes the ordinary half action against the target.
+- Cyclone's "armed with one of your signature weapons" (M88) is a readied melee or hurled weapon, the kinds Secret
+  Weapon may choose (p80). Once Signature Gear or Trademark Gear names one, only that one counts. "Inflicts your
+  standard damage with the weapon" is the weapon's damage as a Standard Attack deals it, with no attack check, since the
+  blast is centered on the Raptor's own square. "Neither you nor any of your teammates" spares every token on the
+  Raptor's side, while neutral bystanders are caught. With no explosive damage there's no Reflex save for half
+  (p338). Cyclone II's "maximum possible damage within the first and second blast increments" counts Ground Zero (the
+  Raptor's square) as the first increment, so the ring around the Raptor takes the maximum. "Damage decreases as
+  standard outside this area" halves it for each increment farther out.
+- Bamboozle's "each willing listener" (M88) is the user's targets, so the GC and player agree on who listens. "DC
+  equal to your Profession skill bonus" is the best of its bonuses. "Your Intelligence bonus" is the modifier, and
+  with none the lecture fixates no one. The Bluff synergy is a box on the Bluff check, since the system can't tell
+  what the agent has been talking about.
+- Aquatic Training's and Home Turf's "if you benefit from up to 3/4 cover … your cover increases by 1/4" (M89) takes
+  ¼, ½ or ¾ cover up a quarter, so ¾ becomes total cover, and no cover stays none. "From being partially submerged"
+  can't be read from the map, so the box is asked, ticked to start with in aquatic terrain; underwater (wholly
+  submerged) or in other terrain the map reads, there's no box. "In your home turf" is the character's word for the
+  scene, given with the On home turf button, which settles the box; without it the box is asked.
+  Both feats on one cover raise it twice, since each applies while the cover is still ¾ or less.
+- Superior Cover's "for 1 full round or until you no longer benefit from cover" (M89) lasts until the character's
+  next count. "No longer benefit" is no cover against any opponent on the map, nor from a hostage or their side.
+  Cover the player sets by hand, with none on the map, counts until the character moves.
+- Portable Cover's "1/4 scenery cover" (M89) adds to personal cover and not to walls, by Stacking Cover (p347).
+- Clobber's "make an Athletics (Str) check" (M90) is the grapple check itself, made with the Grapple action, since
+  it's a grapple trick. It may start a grapple or be made in one. "With success" is winning the check, and then the
+  trick takes the place of the hold and every benefit. "Moved into any adjacent unoccupied square" is a square beside
+  the opponent's own, the GC's pick. "May not target the same opponent with attack actions" covers every attack
+  action, a grapple included, until the round ends; outside a fight there's no round to bar. A 2-handed weapon may
+  grapple to Clobber, since the feat names its penalty.
+- Garrote Basics' "each opponent you successfully hold automatically becomes mute" (M90) is each opponent the
+  character takes hold of while a readied garrote is in hand, by its name, until that hold ends. It isn't the Mute
+  benefit, so it costs none of the −2 a hand over the mouth does, and winning a check doesn't end it.
+- Tighten the Noose's "if you score a threat or critical hit against one of your held opponents" (M90) is a grapple
+  check against an opponent the character holds that rolls within its threat range. It's offered in place of a
+  benefit, as other grapple tricks are. "As if he'd already held his breath for a number of rounds equal to twice his
+  Constitution score" starts the opponent's held breath at that count, so the first save comes with the next round.
+  While it lasts the opponent can't breathe again, even after a failed save.
+- Trick Shot's "cause an opponent to become held instead of inflicting damage" (M90) rolls the damage anyway, as the DC,
+  and the damage card then applies nothing. "During the same round" is a fight's round; outside a fight every hold
+  adds to the one DC until it's broken. The escape is a check of its own, not a grapple's Escape Hold.
+- This… is my Boom Stick!'s "make a melee attack with it using the heavy club statistics" (M90) uses the heavy club's
+  row of Table 4.9: damage, error and threat ranges, qualities and Blunt proficiency. The shotgun's hands, weight,
+  readiness and upgrades stay its own. The character is trained with it through Shotgun proficiency, the feat's
+  prerequisite. "Your shotgun attacks" and "each time you hit with a shotgun" are its shots, so a club attack has
+  neither the +4 save DCs nor the push.
