@@ -9,7 +9,7 @@ import { BOOST_MANEUVER_ERROR } from "../rules/vehicle-upgrades.js";
 import { FAMILIAR_FLAG, familiarWith, halvedPenalty } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
-	GUIDANCE_SIGNATURE, hazardSpeeds, maneuverCheck, maneuverRules, movementOf, signatureDefense, vehicleHazards
+	GUIDANCE_SIGNATURE, VEHICLE_MANEUVER_CHECKS, hazardSpeeds, maneuverCheck, maneuverRules, movementOf, signatureDefense, vehicleHazards
 } from "../rules/vehicles.js";
 import { tokenCenter } from "./area.js";
 import { takeAction } from "./combat-actions.js";
@@ -258,9 +258,26 @@ export function untrainedWith(actor, vehicle) {
  * @returns {{penalty: number, allowed: boolean}}
  */
 function familiarUntrained(actor, vehicle, untrained) {
-	const records = actor.flags?.[SYSTEM_ID]?.[FAMILIAR_FLAG];
-	return familiarWith(records, vehicle.uuid, epochs().mission) ? { ...untrained, penalty: halvedPenalty(untrained.penalty) } : untrained;
+	return hasFeelOf(actor, vehicle) ? { ...untrained, penalty: halvedPenalty(untrained.penalty) } : untrained;
 }
+
+/**
+ * Whether a character got the feel of a vehicle this mission (It's All Relative, p83; module/actions/vehicle-feats.js).
+ * @param {Actor} actor
+ * @param {Actor} vehicle
+ * @returns {boolean}
+ */
+const hasFeelOf = (actor, vehicle) => familiarWith(actor.flags?.[SYSTEM_ID]?.[FAMILIAR_FLAG], vehicle.uuid, epochs().mission);
+
+/**
+ * It's All Relative's other costs of lacking the vehicle's focus, halved for its driver once they have the feel of it:
+ * the ranks lost and the error range added (p83; M99, module/rules/checks.js focusRanks).
+ * @param {Actor} actor
+ * @param {Actor} vehicle
+ * @returns {object[]}
+ */
+const focusEaseRules = (actor, vehicle) => (hasFeelOf(actor, vehicle)
+	? [{ id: "vehicle-focusEase", kind: "effect", key: "focusEase", value: true, when: { check: [...VEHICLE_MANEUVER_CHECKS] } }] : []);
 
 /**
  * The roll rules of the upgrades dropped on a vehicle (a custom appearance's Impress or Intimidate, p298), for those
@@ -300,7 +317,8 @@ export function aboardVehicleRules(actor) {
 			boostError: system.hasBoost && system.boost > 0 ? BOOST_MANEUVER_ERROR : 0,
 			untrained: untrainedWith(actor, vehicle) ? familiarUntrained(actor, vehicle, untrainedManeuver(system.vehicleType, qualities)) : null,
 			errorCost: maneuverErrorCost(qualities)
-		}) : [])
+		}) : []),
+		...(driver ? focusEaseRules(actor, vehicle) : [])
 	];
 	if (!rules.length) return [];
 	return sourceRules([{ ref: `vehicle:${vehicle.id}`, name: vehicle.name, source: "gear", grants: [], rules, options: [], context: {} }]);

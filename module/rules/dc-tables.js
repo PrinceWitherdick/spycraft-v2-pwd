@@ -467,7 +467,11 @@ export const DC_TABLES = named({
 				pick: "one",
 				rows: [
 					{ key: "minor", dcMod: 5 },
-					{ key: "moderate", dcMod: 10, error: 1, note: true },
+					{ key: "moderate", dcMod: 10, error: 1 },
+					// A jump is a moderate stunt, read by its run-up: a whole round in a straight line, or not (p127; M99,
+					// module/rules/wheels.js vehicleJumpFeet).
+					{ key: "jumpStraight", dcMod: 10, error: 1, note: true },
+					{ key: "jumpTurning", dcMod: 10, error: 1, note: true },
 					{ key: "major", dcMod: 15, error: 2 },
 					{ key: "deathDefying", dcMod: 20, error: 3 }
 				]
@@ -934,7 +938,8 @@ for (const [name, table] of Object.entries(DC_TABLES)) {
  * @property {boolean} kit            Only possible with a kit.
  * @property {"success"|"failure"|null} auto
  * @property {string|null} useCheck   A check to make in its place.
- * @property {number|null} cost       Dollars, after the factors.
+ * @property {number|null} cost       Dollars, after the factors and the roller's cut (`costCut`).
+ * @property {number|null} fullCost   Dollars before the roller's cut; the same as `cost` without one.
  * @property {string[]} times         Rows whose time it takes, added up.
  * @property {number} timeFactor      What the time is multiplied by.
  * @property {number|null} caliber    The highest Caliber allowed.
@@ -1012,9 +1017,10 @@ const withFloor = (dc, floored) => (floored ? Math.max(dc + floored.mod, Math.mi
  * @param {object} [options]
  * @param {string[]} [options.circumstances] Those that hold, for rows that read otherwise under one (`instead`).
  * @param {RowChange[]} [options.changes] Changes to the rows; only those naming this table's key count.
+ * @param {CostCut|null} [options.costCut] What the roller's rules cut the money to (Friends in Low Places, p74).
  * @returns {TableReading}
  */
-export function readTable(table, picks, { circumstances = [], changes = [] } = {}) {
+export function readTable(table, picks, { circumstances = [], changes = [], costCut = null } = {}) {
 	const mine = (changes ?? []).filter((change) => change?.table && change.table === table.key);
 	const names = (change, group, row) => change.group === group && (!change.row || change.row === row);
 	// A row's values under a circumstance that holds take the place of its own.
@@ -1023,7 +1029,7 @@ export function readTable(table, picks, { circumstances = [], changes = [] } = {
 	const readAs = (pick) => mine.find((change) => change.as && names(change, pick.group, pick.row))?.as ?? pick.row;
 	const reading = {
 		dc: null, dcMod: 0, floored: null, error: 0, modifier: 0, observer: { modifier: 0, error: 0 }, opposed: Boolean(table.opposed),
-		impossible: false, kit: false, auto: null, useCheck: null, cost: null, times: [], timeFactor: 1, caliber: null,
+		impossible: false, kit: false, auto: null, useCheck: null, cost: null, fullCost: null, times: [], timeFactor: 1, caliber: null,
 		missing: [], picks: [], notes: [], dcShift: 0
 	};
 	let costFactor = 1;
@@ -1070,8 +1076,40 @@ export function readTable(table, picks, { circumstances = [], changes = [] } = {
 	if (reading.dc !== null) reading.dc = withFloor(reading.dc + reading.dcMod, reading.floored);
 	// Each extra spend is the base cost as the risk leaves it, rounded down (p138).
 	if (reading.cost !== null) reading.cost = Math.floor(reading.cost * costFactor) * (1 + extraCosts);
+	reading.fullCost = reading.cost;
+	if (costCut) reading.cost = cutCost(reading.cost, costCut.scale, costCut.min);
 	return reading;
 }
+
+/**
+ * @typedef {object} CostCut What a roller's rules cut a check's money to (the `costScale` and `costMin` effects).
+ * @property {number} scale What the money is multiplied by, under 1.
+ * @property {number} [min] The fewest dollars it may become.
+ */
+
+/**
+ * What's left of a check's money after a cut (Friends in Low Places' 1/2, 1/4 or 1/10 of a Canvass Area's, p74–75):
+ * rounded down, never under the minimum, nor more than it was.
+ * @param {number|null} cost Dollars.
+ * @param {number} scale What it's multiplied by; 1 or more cuts nothing.
+ * @param {number} [min=0]
+ * @returns {number|null}
+ */
+export function cutCost(cost, scale, min = 0) {
+	if (cost == null || !(Number(scale) < 1)) return cost;
+	// Float noise trimmed, so that 1/10 of $30 is $3, not $2.
+	const cut = Math.floor(Math.round(cost * Number(scale) * 1e6) / 1e6);
+	return Math.max(cut, Math.min(Number(min) || 0, cost));
+}
+
+/**
+ * The cut a check's rule effects make to its money, if any.
+ * @param {{costScale?: number, costMin?: number}|null|undefined} effects
+ * @returns {CostCut|null}
+ */
+export const costCutOf = (effects) => (Number(effects?.costScale) < 1
+	? { scale: Number(effects.costScale), ...(Number.isFinite(Number(effects.costMin)) && effects.costMin != null ? { min: Number(effects.costMin) } : {}) }
+	: null);
 
 /**
  * The DC a reading gives a check: its own, or the one typed plus its modifiers when it sets none. An opposed
@@ -1088,10 +1126,10 @@ export function tableDc(reading, typed) {
 
 /**
  * The reading of a settled card's table, when its roll dialog's picks came from that one, with the roller's feats'
- * changes to the rows the roll was made with.
- * @param {{dcTable?: {name: string, picks?: TablePick[], changes?: RowChange[]}}|null|undefined} state
+ * changes to the rows the roll was made with, and their cut to its money.
+ * @param {{dcTable?: {name: string, picks?: TablePick[], changes?: RowChange[], costCut?: CostCut}}|null|undefined} state
  * @param {string} name
  * @returns {TableReading|null}
  */
 export const cardReading = (state, name) => (state?.dcTable?.name === name && DC_TABLES[name]
-	? readTable(DC_TABLES[name], state.dcTable.picks ?? [], { changes: state.dcTable.changes ?? [] }) : null);
+	? readTable(DC_TABLES[name], state.dcTable.picks ?? [], { changes: state.dcTable.changes ?? [], costCut: state.dcTable.costCut ?? null }) : null);

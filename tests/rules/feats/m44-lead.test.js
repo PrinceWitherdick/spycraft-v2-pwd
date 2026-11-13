@@ -45,8 +45,7 @@ describe("M44 follow-ups", () => {
 		expect(abilities.sort()).toEqual([
 			// Hostile Negotiator became a rule in M77, Persistent and Long Con in M79, Take the Hit in M80, Bait and
 			// Switch in M85, Terminally Harmless in M86, Cyclone and Bamboozle in M88, Edison in M93, and Blood of Heroes
-			// in M94.
-			"Virtuoso: Brain Trust", "Virtuoso: Professional Courtesy"
+			// in M94, and Brain Trust and Professional Courtesy in M98.
 		]);
 	});
 

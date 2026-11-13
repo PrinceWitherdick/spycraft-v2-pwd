@@ -35,6 +35,9 @@ import { registerWorkbench } from "./module/actions/workbench.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
 import { registerSickBay } from "./module/actions/sick-bay.js";
 import { registerPartners } from "./module/actions/partners.js";
+import { registerWheels } from "./module/actions/wheels.js";
+import { registerSizingUp } from "./module/actions/sizing-up.js";
+import { registerClassOptions } from "./module/actions/class-options.js";
 import { registerStanceMoves } from "./module/actions/stance-moves.js";
 import { registerHitTriggers } from "./module/actions/hit-triggers.js";
 import { registerStyleMoves } from "./module/actions/style-moves.js";
@@ -432,6 +435,10 @@ Hooks.once("init", () => {
 	registerTeamwork();
 	registerSickBay();
 	registerPartners();
+	registerWheels();
+	// M101: Mark, Gunslinger's Eye, Digital Fingerprints and Current Dossier read the character targeted.
+	registerSizingUp();
+	registerClassOptions();
 	registerStanceMoves();
 	// M65: what hits, threats and drops give.
 	registerHitTriggers();

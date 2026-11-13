@@ -4,6 +4,7 @@ import { moveKind } from "../rules/areas.js";
 import { MOVEMENT_STATUSES, afterMovementAction, exerted, squaresMoved } from "../rules/bleeding.js";
 import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
+import { balanceChecks, runPath, runProblem, runTurnsAllowed } from "../rules/running.js";
 import {
 	SURFACES, adjacencyStop, blendedSpeed, flightManeuver, flightTurns, movementAction, standardReachFor, stopsAdjacent, terrainPenalties, terrainSpeedBonus,
 	walkedSquares
@@ -43,20 +44,31 @@ const IGNORED_METHODS = Object.freeze(["undo", "paste", "config"]);
 export const characterMoved = (movement, operation) => !IGNORED_METHODS.includes(movement?.method) && !forcedMove(operation);
 
 /**
- * The squares a token's move walks through, its starting one first: the waypoints it has passed and, before it's
- * made, those still pending. Square grids only.
+ * The squares a token's move's waypoints stand in, its starting one first: the waypoints it has passed and, before
+ * it's made, those still pending. walkedSquares fills in the squares between them, the path the move walks through;
+ * the legs between them are what a Run's straight line is read from (module/rules/running.js). Square grids only.
  * @param {TokenDocument} token
  * @param {object} movement The TokenMovementOperation.
  * @param {object} [options]
  * @param {boolean} [options.pending=false] Take in the waypoints still to come.
  * @returns {{x: number, y: number}[]|null}
  */
-function movePath(token, movement, { pending = false } = {}) {
+function moveSquares(token, movement, { pending = false } = {}) {
 	const grid = token.parent?.grid;
 	if (!grid || grid.type !== CONST.GRID_TYPES.SQUARE) return null;
 	const waypoints = [movement.origin ?? token, ...(movement.passed?.waypoints ?? []), ...(pending ? movement.pending?.waypoints ?? [] : [])];
-	return walkedSquares(waypoints.filter(Boolean).map((point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) })));
+	return waypoints.filter(Boolean).map((point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) }));
 }
+
+/**
+ * The round's path once a move's legs are added (module/rules/running.js runPath), from what the combatant holds.
+ * @param {Combatant} combatant
+ * @param {{x: number, y: number}[]} squares The move's waypoints as squares (moveSquares).
+ * @returns {ReturnType<typeof runPath>}
+ */
+const roundRunPath = (combatant, squares) => runPath(squares, {
+	heading: combatant.system.runHeading, turns: combatant.system.runTurns, sharp: combatant.system.runSharp
+});
 
 /**
  * An actor's combatant in a started combat that this user may update.
@@ -101,11 +113,20 @@ async function onMoveToken(token, movement, operation, user) {
 	const combatant = ownCombatant(token.actor);
 	if (!combatant) return;
 	// Special surfaces use more Speed than the distance walked (Table 5.3, p327).
-	const walked = movePath(token, movement);
+	const squares = moveSquares(token, movement);
+	const walked = squares && walkedSquares(squares);
 	const surfaces = moveSurfaces(token, walked);
 	const feet = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
 	// A move is the round's latest action until another is taken, for an invisible character (p344).
 	const update = feet ? { "system.travelled": combatant.system.travelled + feet, ...(combatant.system.movedLast ? {} : { "system.movedLast": true }) } : {};
+	// The round's path, which a Run must keep straight (p361) or turn only as Combat Mobility allows (p174).
+	if (squares) {
+		const run = roundRunPath(combatant, squares);
+		const heading = combatant.system.runHeading;
+		if (run.heading && !(heading && heading.x === run.heading.x && heading.y === run.heading.y)) update["system.runHeading"] = run.heading;
+		if (run.turns !== combatant.system.runTurns) update["system.runTurns"] = run.turns;
+		if (run.sharp !== combatant.system.runSharp) update["system.runSharp"] = run.sharp;
+	}
 	// Flight (p449): anything but straight, level flight costs 1 subdual as the round ends, and a turn sharper than 45°
 	// per 15 ft. is warned of.
 	const flight = flightPath(token, movement);
@@ -116,8 +137,9 @@ async function onMoveToken(token, movement, operation, user) {
 	}
 	// What the round's movement amounts to now (p327–328, p361): charge the half actions it adds, and a Run leaves
 	// the runner flat-footed unless a feat says otherwise (Mobile Defense, p177).
-	const moved = moveFor(token, combatant, combatant.system.travelled + feet, {
-		speed: moveSpeed(token, walked), from: combatant.system.moveFrom ?? tokenCenter(token, movement.origin ?? token)
+	const [travelled, speed] = [combatant.system.travelled + feet, moveSpeed(token, walked)];
+	const moved = moveFor(token, combatant, travelled, {
+		speed, from: combatant.system.moveFrom ?? tokenCenter(token, movement.origin ?? token)
 	});
 	if (moved.halves > combatant.system.movedHalves) {
 		update["system.movedHalves"] = moved.halves;
@@ -138,7 +160,9 @@ async function onMoveToken(token, movement, operation, user) {
 		const penalty = { event: "terrain", value: FLUID_EVENTS.terrain.value, label: t("spycraft.mapReading.slowedLabel") };
 		Object.assign(update, fluidUpdate(combatant, "surfaces", Array.from({ length: terrainPenalties(slowedMoves, moved.action) }, () => penalty)) ?? {});
 	}
-	if (surfaces?.effects.length) await noteSurfaces(token, surfaces.effects);
+	if (surfaces?.effects.length) {
+		await noteSurfaces(token, surfaces.effects, { feet: travelled, speed });
+	}
 	if (moved.action === "run" && !runnerKeepsFooting(token.actor)) {
 		const { addStatus } = await import("./conditions.js");
 		await addStatus(token.actor, "flatFooted");
@@ -185,13 +209,21 @@ async function noteFlightTurn(token) {
  * Tell the mover and the GC what the special surfaces a move crossed call for (Table 5.3, p327): razor wire's Reflex
  * save, an Acrobatics/Balance or Athletics/Climb check, a small window's Acrobatics/Tumble check, or a ladder or stairs
  * climbed as diagonal movement. They're the GC's to call for.
+ * A precarious surface crossed faster than half the Speed takes two Balance checks, or one with Equilibrium Basics
+ * (p108, p196).
  * @param {TokenDocument} token
  * @param {string[]} surfaces SURFACES keys with an effect.
+ * @param {{feet: number, speed: number}} pace The round's movement in feet, and the Speed it went at.
  */
-async function noteSurfaces(token, surfaces) {
-	const text = surfaces.map((key) => t(`spycraft.mapReading.surfaceEffects.${SURFACES[key].effect}`, {
-		name: token.name, surface: t(`spycraft.mapReading.surfaces.${key}`)
-	})).join(" ");
+async function noteSurfaces(token, surfaces, { feet, speed }) {
+	const once = Boolean(token.actor?.system.featEffects?.balanceOnce);
+	// Over half the Speed (balanceChecks' two), the note says how many checks the pace takes.
+	const balance = balanceChecks({ feet, speed }) === 2 ? `spycraft.running.${once ? "balanceOnce" : "balanceTwice"}` : null;
+	const text = surfaces.map((key) => {
+		const effect = SURFACES[key].effect;
+		const path = effect === "balance" && balance ? balance : `spycraft.mapReading.surfaceEffects.${effect}`;
+		return t(path, { name: token.name, surface: t(`spycraft.mapReading.surfaces.${key}`) });
+	}).join(" ");
 	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)])];
 	await postNote(token.actor, text, { whisper });
 }
@@ -222,13 +254,14 @@ function onPreMoveToken(token, movement, operation) {
 		if (!game.user.isGM) return false;
 	}
 	if (game.user.isGM) return;
-	const path = movePath(token, movement, { pending: true });
+	const squares = moveSquares(token, movement, { pending: true });
+	const path = squares && walkedSquares(squares);
 	const feet = (movement.passed?.distance ?? 0) + (movement.pending?.distance ?? 0) + (moveSurfaces(token, path)?.extra ?? 0);
 	const speed = moveSpeed(token, path);
 	const reason = movementBlock(token.actor.system.conditionEffects, {
 		feet, movedFeet: combatant.system.travelled, speed, step: token.parent?.grid?.distance ?? 5,
 		grappling: isGrappling(token.actor)
-	}) ?? moveLimit(token, combatant, path, feet, speed);
+	}) ?? moveLimit(token, combatant, { path, squares }, feet, speed);
 	if (!reason) return;
 	ui.notifications.warn(t(`spycraft.combat.cantMove.${reason}`, { name: token.name }));
 	return false;
@@ -304,7 +337,7 @@ function moveFor(token, combatant, feet, { stance = currentStance(token.actor), 
  * token stands. An opponent's Containment Supremacy halves it, rounded up to 5 ft., while they see the token with a
  * 2-to-1 advantage (p176; module/actions/senses.js).
  * @param {TokenDocument} token
- * @param {{x: number, y: number}[]|null} [path] The squares the move walks through, its start first (movePath).
+ * @param {{x: number, y: number}[]|null} [path] The squares the move walks through, its start first (walkedSquares of moveSquares).
  * @returns {number}
  */
 function moveSpeed(token, path = null) {
@@ -328,17 +361,20 @@ function moveSpeed(token, path = null) {
 const runnerKeepsFooting = (actor) => Boolean(actor.system.featEffects?.runFooting);
 
 /**
- * Why a player's move goes too far: past a Run's reach (p361), or on past an opponent able to act, beside whom a
- * character must stop and may then only take the bonus step or Withdraw (p328). Anyone may move through the squares
- * around a grapple (p359), so those in one stop no one. Square grids only.
+ * Why a player's move goes too far: past a Run's reach (p361), off a Run's straight line (p361) or past the turns
+ * Combat Mobility allows it (p174), or on past an opponent able to act, beside whom a character must stop and may then
+ * only take the bonus step or Withdraw (p328). Anyone may move through the squares around a grapple (p359), so those in
+ * one stop no one. The straight line and opponents are read on square grids only.
  * @param {TokenDocument} token
  * @param {Combatant} combatant
- * @param {{x: number, y: number}[]|null} path The squares the move walks through (movePath), null off a square grid.
+ * @param {object} move
+ * @param {{x: number, y: number}[]|null} move.path The squares the move walks through (walkedSquares of moveSquares), null off a square grid.
+ * @param {{x: number, y: number}[]|null} move.squares The squares its waypoints stand in (moveSquares).
  * @param {number} feet
  * @param {number} speed The token's Speed (moveSpeed).
  * @returns {string|null} A key under spycraft.combat.cantMove, or null.
  */
-function moveLimit(token, combatant, path, feet, speed) {
+function moveLimit(token, combatant, { path, squares }, feet, speed) {
 	const total = combatant.system.travelled + feet;
 	const stance = currentStance(token.actor);
 	const { action } = moveFor(token, combatant, total, { stance, speed });
@@ -348,6 +384,11 @@ function moveLimit(token, combatant, path, feet, speed) {
 	const stanceBlock = stanceMoveBlock(stance, { feet: total, action });
 	if (stanceBlock) return stanceBlock;
 	if (!path) return null;
+	// Once the round's movement is a Run, all of it keeps one straight line, or turns as Combat Mobility allows.
+	if (action === "run") {
+		const turned = runProblem(roundRunPath(combatant, squares), runTurnsAllowed(token.actor.system.featEffects));
+		if (turned) return turned;
+	}
 	// Equilibrium Supremacy passes beside and through opponents (p196).
 	if (token.actor.system.featEffects?.passOpponents) return null;
 	const opponents = stoppingSquares(token);

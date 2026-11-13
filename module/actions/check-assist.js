@@ -1,7 +1,10 @@
 import { t } from "../i18n.js";
 import { assistanceRules } from "../rules/check-time.js";
 import { playerAgents } from "./action-dice.js";
+import { ORDERS_FLAG, ordersReaching } from "../rules/class-options.js";
 import { teamCheckModifiers } from "../rules/standing.js";
+import { SETTINGS, safeSetting } from "../settings.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { actorToken, distanceBetween } from "./scene.js";
 import { perceivesActor } from "./senses.js";
 import { holdersOf, sideOf } from "./team-rules.js";
@@ -12,6 +15,8 @@ import { holdersOf, sideOf } from "./team-rules.js";
  * anyone on the roller's side on the scene (module/actions/team-rules.js sideOf); an agent with no token on it counts
  * every agent a player owns. Never a Dramatic Conflict's check. That the Pointman helps one teammate at a time, and
  * takes no other non-free action meanwhile, is the GC's to watch.
+ *
+ * A Pointman's orders in force (Orders, p42–43; M104) offer a synergy box too, in any check (orderRules).
  */
 
 /**
@@ -33,15 +38,44 @@ function teammatesOf(actor) {
  * @returns {object[]}
  */
 export function assistRules(actor, context) {
-	if (context?.conflict) return [];
+	const orders = orderRules(actor);
+	if (context?.conflict) return orders;
 	const holders = holdersOf(teammatesOf(actor), "assistance").filter((entry) => Number(entry.value) > 0);
-	if (!holders.length) return [];
+	if (!holders.length) return orders;
 	const best = holders.reduce((top, entry) => (Number(entry.value) > Number(top.value) ? entry : top));
-	return assistanceRules(Number(best.value), {
+	return [...assistanceRules(Number(best.value), {
 		id: best.actor.id,
 		name: t("spycraft.check.assistance.name", { name: best.actor.name }),
 		text: (entry) => t("spycraft.check.assistance.box", { error: entry.error, fraction: t(`spycraft.check.assistance.fractions.${entry.stage}`) })
-	});
+	}), ...orders];
+}
+
+
+/**
+ * The boxes a Pointman's orders offer a check (Orders, p42–43; M104): the Pointman's own, and those of a teammate the
+ * roller can see or hear (or either has no token on the scene), each a synergy bonus of the order's stage, which the
+ * player ticks when the check supports it. Any check, a Dramatic Conflict's too.
+ * @param {Actor} actor The roller.
+ * @returns {object[]} Resolved rules, as module/rules/feat-rules.js sourceRules gives them.
+ */
+export function orderRules(actor) {
+	const rules = [];
+	const session = String(safeSetting(SETTINGS.session, 1));
+	for (const member of [actor, ...teammatesOf(actor)]) {
+		const mate = member?.documentName === "Actor" ? member : member?.actor;
+		const kept = mate?.getFlag?.(SYSTEM_ID, ORDERS_FLAG);
+		if (!kept?.length) continue;
+		const own = mate === actor;
+		for (const order of ordersReaching(kept, { own, perceives: own || perceivesActor(actor, mate), session })) {
+			const box = `order-${order.id}`;
+			rules.push({
+				kind: "modifier", roll: "skill", type: "synergy", value: Number(order.bonus), when: { ask: true }, box, source: "orders",
+				id: box, ref: `orders:${mate.id}/${order.id}`, name: t("spycraft.classOptions.orders.name", { name: mate.name }),
+				text: t("spycraft.classOptions.orders.box", { order: order.text, bonus: Number(order.bonus) })
+			});
+		}
+	}
+	return rules;
 }
 
 /**

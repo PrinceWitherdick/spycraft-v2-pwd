@@ -4,6 +4,8 @@
  * joins a fight, and how long it takes to talk it round. Pure functions with
  * no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
+import { SKILLS } from "../config.js";
+import { fieldParts } from "./expertise.js";
 
 /**
  * Table 7.14: Disposition Effects (p459), best to worst. `intimacy` and
@@ -384,7 +386,9 @@ export function snitchKnowledge({ margin, competence, villain = false }) {
  * @typedef {object} FriendlyStart
  * A class ability that makes NPCs in the holder's field start out friendlier (Professional Recognition p33, p44;
  * Hacker Culture p39; Professional Courtesy p87): the `friendlyStart` effect's entries.
- * @property {string} skill        The skill the NPC needs ranks in.
+ * @property {string} [skill]      The skill the NPC needs ranks in.
+ * @property {boolean} [keySkill]  In place of `skill`: the holder's Field of Expertise key skill, with its focus for a
+ *   focus skill (Professional Courtesy, p87; M98), once for each field they have.
  * @property {number} ranks        How many it needs at least.
  * @property {boolean} [matchFocus] The NPC needs a focus in that skill that the holder has too.
  * @property {{skill: string, focus: string}} [focus] A focus the NPC needs as well (Science (Mathematics)).
@@ -406,12 +410,13 @@ const sameFocus = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ??
  * @param {object} input
  * @param {Record<string, {ranks: number, focuses?: Iterable<string>}>} input.npcSkills
  * @param {Record<string, {focuses?: Iterable<string>}>} [input.holderSkills]
+ * @param {object[]} [input.fields] The holder's `expertField` entries, for a `keySkill` entry (M98).
  * @returns {number}
  */
-export function friendlyStartSteps(entries, { npcSkills, holderSkills = {} }) {
+export function friendlyStartSteps(entries, { npcSkills, holderSkills = {}, fields = [] }) {
 	const focusesOf = (skills, key) => [...(skills?.[key]?.focuses ?? [])];
 	let steps = 0;
-	for (const entry of entries ?? []) {
+	for (const entry of (entries ?? []).flatMap((each) => keySkillEntries(each, fields))) {
 		if (!entry?.skill || (npcSkills?.[entry.skill]?.ranks ?? 0) < (Number(entry.ranks) || 0)) continue;
 		const theirs = focusesOf(npcSkills, entry.skill);
 		if (entry.matchFocus && !theirs.some((focus) => focusesOf(holderSkills, entry.skill).some((mine) => sameFocus(mine, focus)))) continue;
@@ -419,6 +424,20 @@ export function friendlyStartSteps(entries, { npcSkills, holderSkills = {} }) {
 		steps += Math.max(0, Math.trunc(Number(entry.steps ?? 1)) || 0);
 	}
 	return steps;
+}
+
+/**
+ * A `keySkill` entry as one entry for each of the holder's fields (p87; M98): its key skill, and for a focus skill the
+ * key focus as the focus the NPC needs too. A focus key skill without its focus picked reaches nobody. Any other entry
+ * as it is.
+ * @param {FriendlyStart} entry
+ * @param {object[]} fields
+ * @returns {FriendlyStart[]}
+ */
+function keySkillEntries(entry, fields) {
+	if (!entry?.keySkill) return [entry];
+	return (fields ?? []).map(fieldParts).filter((field) => SKILLS[field.skill] && (!SKILLS[field.skill].focus || field.keyFocus))
+		.map(({ skill, keyFocus }) => ({ ...entry, skill, ...(SKILLS[skill].focus ? { focus: { skill, focus: keyFocus } } : {}) }));
 }
 
 /**

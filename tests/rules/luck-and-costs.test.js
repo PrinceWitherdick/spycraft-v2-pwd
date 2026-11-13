@@ -213,13 +213,17 @@ describe("re-rolls (Perfect Skill Mastery, p202; Meticulous, p87)", () => {
 		for (const rule of psm()) expect(ruleProblems(rule, { options: ["observer"] })).toEqual([]);
 	});
 
-	it("offers Meticulous' for 1 die once its key skill box is ticked", () => {
+	it("offers Meticulous' for 1 die with the key skill alone (M98)", () => {
 		const rules = meticulous();
-		expect(rerollOffers(rules, { skill: "science" })).toEqual([]);
-		const ref = boxRef(rules.find((rule) => rule.key === "reroll"));
-		expect(ref).toBe(boxRef(rules.find((rule) => rule.field === "error")));
-		expect(rerollOffers(rules, { skill: "science" }, { ticked: new Set([ref]) }))
+		const fields = [{ skill: "science", focuses: ["Engineering", "Architect"] }];
+		expect(rerollOffers(rules, { skill: "science", focus: "Chemistry", fields })).toEqual([]);
+		expect(rerollOffers(rules, { skill: "profession", focus: "Architect", fields })).toEqual([]);
+		expect(rerollOffers(rules, { skill: "science", focus: "Engineering", fields }))
 			.toEqual([{ ref: expect.any(String), name: "Meticulous", dice: 1, failedOnly: false }]);
+		// Asked, and offered once ticked, while the focus isn't known.
+		const ref = boxRef(rules.find((rule) => rule.key === "reroll"));
+		expect(rerollOffers(rules, { skill: "science", fields })).toEqual([]);
+		expect(rerollOffers(rules, { skill: "science", fields }, { ticked: new Set([ref]) })).toHaveLength(1);
 	});
 
 	it("re-rolls a failure once, clearing what was spent on the first roll", () => {

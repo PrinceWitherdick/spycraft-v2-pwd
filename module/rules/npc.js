@@ -40,6 +40,7 @@ import { drainedGrade, drainedLevels } from "./drain.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
 import { partnerVitalityGrade } from "./partners.js";
+import { scentRange, scentSenses } from "./senses.js";
 
 /** NPC types (p443). */
 export const NPC_CATEGORIES = Object.freeze(["standard", "special", "animal"]);
@@ -614,7 +615,10 @@ export function deriveNpc(input) {
 		// Improved senses' ranges, in feet, and how long a diver holds its breath, in minutes (p449–450).
 		senses: {
 			hearing: keys.has("improvedHearing") ? wis * SENSE_RANGE.hearing : 0,
-			scent: keys.has("improvedScent") ? wis * SENSE_RANGE.scent : 0,
+			// Everyone's scent range, Wis × 1 ft.; improved scent's, or a feat's, makes smell serve as eyes and ears (p352; M100).
+			...scentSenses(scentRange({
+				wis, perWis: Math.max(keys.has("improvedScent") ? SENSE_RANGE.scent : 0, featEffects.scentPerWis ?? 0), extra: featEffects.senseFeet
+			})),
 			vision: keys.has("improvedVision") ? wis * SENSE_RANGE.vision : 0,
 			breath: keys.has("diving") ? attributes.con.value * DIVING_MINUTES : 0
 		},

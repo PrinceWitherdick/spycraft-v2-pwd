@@ -11,6 +11,9 @@
  *   smoke's (Firefighter Training, p208) at half; Notice's visual range penalty at half (Wind Rider, p195); never
  *   blinded against a target within 10 ft. unless deafened (Night Training); fire's stress at half (Firefighter
  *   Training).
+ * - M100: the sense of smell (p352). Everyone's scent range is Wis × 1 ft.; an option that raises it (Night Training's
+ *   3 × Wis, p209; Keen Senses' 20 ft. more, p45, p48; an NPC's improved scent, Wis × 10, p450) lets the character use
+ *   it as their eyes and ears, to detect someone by smell alone.
  */
 
 import { SENSE_INCREMENTS, halvedPenalty } from "./map-reading.js";
@@ -46,12 +49,53 @@ export function senseReaches(feet, increment) {
  * @param {number|null} [input.feet=null]    How far apart they are.
  * @param {number|null} [input.visual=null]  The viewer's visual range increment in feet; null when not measured.
  * @param {number|null} [input.hearing=null] Their hearing range increment.
+ * @param {number} [input.scent=0]           Their keen scent range in feet, 0 for none (smells; M100).
  * @returns {boolean}
  */
-export function perceives({ blind = false, deaf = false, unseen = false, sightWalled = false, soundWalled = false, feet = null, visual = null, hearing = null } = {}) {
+export function perceives({ blind = false, deaf = false, unseen = false, sightWalled = false, soundWalled = false, feet = null, visual = null, hearing = null, scent = 0 } = {}) {
 	const sees = !blind && !unseen && !sightWalled && senseReaches(feet, visual);
 	const hears = !deaf && !soundWalled && senseReaches(feet, hearing);
-	return sees || hears;
+	return sees || hears || smells({ scent, walled: soundWalled, feet });
+}
+
+/** Everyone's scent range is their Wisdom score × this many feet (p352). */
+export const SCENT_PER_WIS = 1;
+
+/**
+ * A character's scent range (p352): Wis × 1 ft., or × the most an option gives (Night Training's 3, p209; improved
+ * scent's 10, p450), plus feet added to every sense (Keen Senses' 20, p45, p48). Unlike sight and hearing it's a plain
+ * reach, with no range increments. `keen` once an option has raised it past everyone's: only then may the character use
+ * smell as their eyes and ears.
+ * @param {object} input
+ * @param {number} input.wis The Wisdom score.
+ * @param {number} [input.perWis=0] Feet per point of Wisdom an option gives; below 1 counts as 1.
+ * @param {number} [input.extra=0] Feet added.
+ * @returns {{feet: number, keen: boolean}}
+ */
+export function scentRange({ wis, perWis = 0, extra = 0 }) {
+	const score = Math.max(0, Number(wis) || 0);
+	const feet = score * Math.max(SCENT_PER_WIS, Number(perWis) || 0) + Math.max(0, Number(extra) || 0);
+	return { feet, keen: feet > score * SCENT_PER_WIS };
+}
+
+/**
+ * A scent range as a character's derived senses hold it: `scent` in feet, and `keenScent`.
+ * @param {{feet: number, keen: boolean}} range scentRange's.
+ * @returns {{scent: number, keenScent: boolean}}
+ */
+export const scentSenses = ({ feet, keen }) => ({ scent: feet, keenScent: keen });
+
+/**
+ * Whether a keen nose detects someone by smell alone (p352, p45): within its scent range, and no wall that stops sound
+ * (a closed door, say) between them. Light, invisibility and hiding don't stop it. An unknown distance never reaches.
+ * @param {object} input
+ * @param {number} [input.scent=0] The keen scent range in feet; 0 when the character's nose isn't keen.
+ * @param {boolean} [input.walled=false]
+ * @param {number|null} [input.feet=null]
+ * @returns {boolean}
+ */
+export function smells({ scent = 0, walled = false, feet = null } = {}) {
+	return scent > 0 && !walled && feet !== null && feet !== undefined && feet <= scent;
 }
 
 /**

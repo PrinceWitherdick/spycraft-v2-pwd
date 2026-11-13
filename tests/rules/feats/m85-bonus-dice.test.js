@@ -162,12 +162,12 @@ describe("M85 Bait and Switch: a d4 for the scene from an opponent's success (p7
 		expect(baitEarned(state({ target: undefined, against: "con" }), { success: true }, "con")).toBe(true);
 	});
 
-	it("is a rule from Level 5, leaving only Level 9's penalty as a note", () => {
+	it("is a rule from Level 5, and Level 9's penalty is a rule too (M104)", () => {
 		expect(named(abilityRules("Con Artist", 4), "Bait and Switch")).toEqual([]);
 		const rules = named(abilityRules("Con Artist", 5), "Bait and Switch");
 		expect(ruleEffects(rules, "actor", {}).effects.baitAndSwitch).toBe(true);
 		expect(notes(rules)).toEqual([]);
-		expect(notes(named(abilityRules("Con Artist", 9), "Bait and Switch"))).toHaveLength(1);
+		expect(notes(named(abilityRules("Con Artist", 9), "Bait and Switch"))).toEqual([]);
 	});
 });
 

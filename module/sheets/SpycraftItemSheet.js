@@ -24,6 +24,7 @@ import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
 import { crossClassSlots } from "../rules/cross-class.js";
+import { FIELD_SLOTS } from "../rules/expertise.js";
 import { OWN_PICKS, optionPickKey, ownPickCount } from "../rules/feat-rules.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -537,7 +538,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				? (held?.size ? [...held] : PROFICIENCIES).map((value) => ({ value, label: t(`spycraft.proficiencies.${value}`) }))
 				: ownCount ? pickChoices(ability.picks.kind) : [];
 			const ownChosen = system.picks.filter((pick) => pick.ability === optionPickKey(key, OWN_PICKS)).map((pick) => pick.option);
-			const ownPicks = Array.from({ length: ownCount }, (_, slot) => ({ slot, options: ownChoices, selected: ownChosen[slot] ?? "" }));
+			// Focuses are typed, each slot with a label of its own (Field of Expertise's key skill focus and Profession
+			// focus, p86; M98).
+			const typed = ability.picks?.kind === "focus";
+			const ownPicks = Array.from({ length: ownCount }, (_, slot) => ({
+				slot, options: ownChoices, selected: ownChosen[slot] ?? "",
+				...(typed ? { typed: true, label: t(`spycraft.expertise.picks.${FIELD_SLOTS[slot] ?? "keyFocus"}`) } : {})
+			}));
 			return {
 				...ability,
 				index,
@@ -586,8 +593,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			}
 			// The ability's own picks, under its key and OWN_PICKS (Weapon Specialist's proficiencies, p51; M80).
 			for (const [index, slots] of Object.entries(data.ownPicks ?? {})) {
-				const ability = abilityKey(stored[Number(index)]?.name ?? "");
-				data.system.picks.push(...[...new Set(Object.values(slots).filter(Boolean))].map((value) => ({ ability: optionPickKey(ability, OWN_PICKS), option: value })));
+				const definition = stored[Number(index)];
+				const ability = abilityKey(definition?.name ?? "");
+				// Typed focuses keep their slots, an empty one too, since each slot means its own thing (p86; M98).
+				const values = definition?.picks?.kind === "focus"
+					? Object.entries(slots).sort(([a], [b]) => Number(a) - Number(b)).map(([, value]) => String(value ?? "").trim())
+					: [...new Set(Object.values(slots).filter(Boolean))];
+				data.system.picks.push(...values.map((value) => ({ ability: optionPickKey(ability, OWN_PICKS), option: value })));
 			}
 			delete data.abilityPicks;
 		}

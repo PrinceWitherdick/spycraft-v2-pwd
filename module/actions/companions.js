@@ -3,10 +3,13 @@ import { appendControls, flagState, flaggedMessages, postNote } from "../chat/ca
 import { cardState } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { FAMILIAR_PICKS_FLAG, familiarLimit } from "../rules/drivers.js";
 import { arrivals } from "../rules/friends.js";
 import { DOWN_STATUSES } from "../rules/hit-triggers.js";
 import { MEDICAL_HOURS } from "../rules/resource-picks.js";
+import { woundedOut } from "../rules/class-options.js";
 import { calledInDispositions } from "../rules/standing.js";
+import { replacementData, swapFamiliar } from "../rules/wheels.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SETTINGS } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -14,7 +17,7 @@ import { playerAgents } from "./action-dice.js";
 import { sceneEpoch } from "./check-results.js";
 import { askOrRun } from "../queries.js";
 import { actorToken, onClockTick } from "./scene.js";
-import { registerActionPart } from "./feat-rules.js";
+import { epochs, registerActionPart } from "./feat-rules.js";
 
 /**
  * The NPCs that come with gear and resource picks (module/rules/resource-picks.js, p283–285, p291): made from the
@@ -64,15 +67,21 @@ const DUE_CARD = "companionDue";
  * @property {string} [name]   A name of its own.
  * @property {number|null} [tier]
  * @property {number} [crowd]  How many people it stands for.
- * @property {"scene"|"nextScene"|"day"|"mission"|"partner"} lasts "partner" never leaves on its own: an animal partner
- *   (p203; module/actions/partners.js).
+ * @property {"scene"|"nextScene"|"day"|"mission"|"partner"|"kept"} lasts "partner" never leaves on its own: an animal
+ *   partner (p203; module/actions/partners.js). Nor does "kept": a vehicle Spare Keys replaced (p54).
  * @property {boolean} [leavesHurt]
+ * @property {boolean} [leavesWounded] It also leaves once it loses a wound point or more than half its vitality (Friends
+ *   on the Force, p48; M104).
  * @property {object} [system] More for its data: skills, qualities, attributes, a trainer.
  * @property {string[]} [items] Compendium UUIDs of items it gains, such as an animal partner's Wolf Pack Mastery (p203).
  * @property {string} [owner]  The UUID of the character it serves, beside whose token it's placed.
  * @property {boolean} [ownerControls=true] The owner's players may control it.
  * @property {string} [board]  The UUID of a vehicle on the map it gets into once made (a skeleton crew, p291).
  * @property {string} [key]    The action rule's key that called it in (Security Detail's, p79).
+ * @property {string} [copy]   The UUID of an actor it's an identical replacement of, in place of a sample: a vehicle
+ *   Spare Keys replaces (p54; M99, module/rules/wheels.js replacementData).
+ * @property {{replaces: string, stage: number}} [familiar] The owner is familiar with it in place of the vehicle it
+ *   replaces, at their Vehicle Familiarity stage (p53–54).
  */
 
 /**
@@ -110,15 +119,17 @@ export async function npcFolderId(name, flag) {
  * Make a companion and place it beside its owner. GM only.
  * @param {CompanionRequest} request
  * @param {User} user Whose request it is.
+ * @param {object|null} [copied] The replacement's data, as the GC read it when it was sent for (scheduleArrival).
  * @returns {Promise<Actor|null>}
  */
-async function makeCompanion(request, user) {
+async function makeCompanion(request, user, copied = null) {
 	const [resource, data, named] = await Promise.all([
-		fromUuid(request.resource), sampleData(request.npc), request.owner ? fromUuid(request.owner) : null
+		fromUuid(request.resource),
+		request.copy ? (copied ? structuredClone(copied) : copyData(request.copy)) : sampleData(request.npc), request.owner ? fromUuid(request.owner) : null
 	]);
 	if (!resource) return null;
 	if (!data) {
-		ui.notifications.warn(t("spycraft.companions.noSample", { name: request.npc }));
+		ui.notifications.warn(t(request.copy ? "spycraft.wheels.spareKeys.gone" : "spycraft.companions.noSample", { name: request.copy ? request.name : request.npc }));
 		return null;
 	}
 	const owner = request.owner ? named : resource.parent;
@@ -126,7 +137,7 @@ async function makeCompanion(request, user) {
 	const players = request.ownerControls === false ? [] : game.users.filter((other) => !other.isGM
 		&& (other.id === user.id || owner?.testUserPermission?.(other, "OWNER")));
 	data.name = request.name || data.name;
-	data.folder = await npcFolderId(FOLDER, "companions");
+	data.folder = request.copy ? data.folder ?? null : await npcFolderId(FOLDER, "companions");
 	data.system = foundry.utils.mergeObject(data.system ?? {}, {
 		...(request.tier ? { tier: request.tier } : {}),
 		...(request.crowd ? { crowd: request.crowd } : {}),
@@ -143,14 +154,16 @@ async function makeCompanion(request, user) {
 		[SYSTEM_ID]: {
 			[FLAG]: {
 				kind: request.kind, resource: request.resource, owner: owner?.uuid ?? "", lasts: request.lasts,
-				leavesHurt: Boolean(request.leavesHurt), scene: sceneEpoch(), until, key: request.key ?? ""
+				leavesHurt: Boolean(request.leavesHurt), leavesWounded: Boolean(request.leavesWounded), scene: sceneEpoch(), until,
+				key: request.key ?? ""
 			}
 		}
 	});
-	data._stats = { compendiumSource: request.npc.startsWith?.("Compendium.") ? request.npc : null };
+	data._stats = { compendiumSource: request.npc?.startsWith?.("Compendium.") ? request.npc : null };
 	const actor = await Actor.implementation.create(data);
 	if (!actor) return null;
 	await placeBeside(actor, owner);
+	if (request.familiar && owner) await takeOverFamiliar(owner, request.familiar, actor);
 	// A skeleton crew takes its place in the vehicle: its driver if it has none (p291).
 	const vehicle = request.board ? await fromUuid(request.board) : null;
 	if (vehicle?.type === "vehicle" && mayBoard(vehicle, { user, owner, resource })) {
@@ -158,6 +171,31 @@ async function makeCompanion(request, user) {
 		await boardVehicle(vehicle, actor);
 	}
 	return actor;
+}
+
+/**
+ * An actor's data as its identical replacement, kept in the lost one's folder (Spare Keys, p54).
+ * @param {string} uuid
+ * @returns {Promise<object|null>}
+ */
+async function copyData(uuid) {
+	const lost = await fromUuid(uuid).catch(() => null);
+	if (lost?.documentName !== "Actor") return null;
+	return { ...replacementData(lost.toObject(), SYSTEM_ID), folder: worldActor(lost)?.folder?.id ?? null };
+}
+
+/**
+ * The owner is familiar with a replacement in place of the vehicle it replaced (Spare Keys, p54). GM only.
+ * @param {Actor} owner
+ * @param {{replaces: string, stage: number}} familiar
+ * @param {Actor} made
+ */
+async function takeOverFamiliar(owner, { replaces, stage }, made) {
+	const holder = worldActor(owner);
+	const picks = swapFamiliar(holder.getFlag(SYSTEM_ID, FAMILIAR_PICKS_FLAG), {
+		mission: epochs().mission, replaces, made: made.uuid, limit: familiarLimit(Number(stage) || 1)
+	});
+	await holder.setFlag(SYSTEM_ID, FAMILIAR_PICKS_FLAG, picks);
 }
 
 /**
@@ -255,6 +293,13 @@ async function scheduleArrival({ id, at, label, request }, user) {
 	const coming = comingTo(owner);
 	const others = coming.filter((entry) => entry.id !== id);
 	const entry = { id, at: Number(at), user: user.id, request, label: String(label ?? "") };
+	// A replacement is read as the vehicle is now, so it still comes should the lost one be deleted meanwhile (p54). The
+	// GC reads it, never the asking client, so a request can't bring in data of its own.
+	if (request.copy) {
+		const copied = await copyData(request.copy);
+		if (!copied) return false;
+		entry.copied = copied;
+	}
 	if (entry.at > game.time.worldTime) {
 		await owner.setFlag(SYSTEM_ID, DUE_FLAG, [...others, entry]);
 		return true;
@@ -284,13 +329,16 @@ export async function arriveNow(owner, id) {
 /**
  * Make someone who was on their way, once they're off the owner's list, and say so. GM only.
  * @param {Actor} world The owner's world actor.
- * @param {{id: string, user: string, request: CompanionRequest, label: string}} entry
+ * @param {{id: string, user: string, request: CompanionRequest, label: string, copied?: object}} entry
  * @returns {Promise<Actor|null>}
  */
 async function bringIn(world, entry) {
 	const { id } = entry;
-	const made = await makeCompanion(entry.request, game.users.get(entry.user) ?? game.user);
-	await postNote(world, t(made ? "spycraft.friends.arrived" : "spycraft.friends.arrivalFailed", {
+	const made = await makeCompanion(entry.request, game.users.get(entry.user) ?? game.user, entry.copied ?? null);
+	// A replacement vehicle has its own words (Spare Keys, p54).
+	const [arrived, failed] = entry.request?.copy ? ["spycraft.wheels.spareKeys.arrived", "spycraft.wheels.spareKeys.arrivalFailed"]
+		: ["spycraft.friends.arrived", "spycraft.friends.arrivalFailed"];
+	await postNote(world, t(made ? arrived : failed, {
 		name: made?.name ?? entry.label ?? "", owner: world.name
 	}));
 	// The card announcing them loses its button.
@@ -452,11 +500,14 @@ async function callIn(actor, rule, cls) {
  * @returns {CompanionRequest}
  */
 export function callInRequest(actor, rule, cls) {
-	const { npc, tier = null, lasts = "nextScene", leavesHurt = false, dispositions = null } = rule.callIn;
+	const { npc, tier = null, lasts = "nextScene", leavesHurt = false, leavesWounded = false, dispositions = null } = rule.callIn;
 	const count = Math.max(1, Math.trunc(Number(rule.max)) || 1);
 	const team = dispositions ? playerAgents().map((agent) => agent.id) : [];
 	const system = dispositions ? { dispositions: calledInDispositions(actor.id, team, dispositions) } : null;
-	return { kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt, key: rule.key ?? "", ...(system ? { system } : {}) };
+	return {
+		kind: "ability", resource: cls.uuid, owner: actor.uuid, npc, tier, crowd: count, lasts, leavesHurt, ...(leavesWounded ? { leavesWounded } : {}),
+		key: rule.key ?? "", ...(system ? { system } : {})
+	};
 }
 
 /**
@@ -524,11 +575,28 @@ export function registerCompanions() {
 	// A critical injury is added on the GC's client, as damage is applied there; how many there were is read first.
 	Hooks.on("preUpdateActor", (actor, change, options) => {
 		if (change.system?.injuries && actor.getFlag(SYSTEM_ID, FLAG)) options[`${SYSTEM_ID}Injuries`] = actor.system.injuries?.length ?? 0;
+		// Friends on the Force's officers leave once one loses a wound point (p48; M104): how many were lost is read first.
+		if ((change.system?.wounds || change.system?.vitality) && actor.getFlag(SYSTEM_ID, FLAG)?.leavesWounded) {
+			options[`${SYSTEM_ID}Wounds`] = Number(actor.system.wounds?.damage) || 0;
+		}
 	});
 	Hooks.on("updateActor", (actor, change, options) => {
 		const before = options[`${SYSTEM_ID}Injuries`];
 		if (!game.user.isGM || !Number.isFinite(before)) return;
 		if ((actor.system.injuries?.length ?? 0) > before) shaken(actor, { injured: true }).catch((error) => console.error(error));
+	});
+	// ... or more than half their vitality (p48; M104).
+	// The count read first is the updating client's; should it not reach the GC, the officers arrived unhurt and leave at
+	// their first lost wound point, so none lost before is the same reading.
+	Hooks.on("updateActor", (actor, change, options) => {
+		if (!game.users.activeGM?.isSelf) return;
+		if (!(change.system?.wounds || change.system?.vitality) || !actor.getFlag(SYSTEM_ID, FLAG)?.leavesWounded) return;
+		const kept = options[`${SYSTEM_ID}Wounds`];
+		const before = Number.isFinite(kept) ? kept : 0;
+		const { wounds, vitality } = actor.system;
+		if (woundedOut({ woundsBefore: before, wounds: wounds?.damage, vitality: vitality?.damage, vitalityMax: vitality?.max })) {
+			withdraw(worldActor(actor), "wounded").catch((error) => console.error(error));
+		}
 	});
 	Hooks.on("createChatMessage", (message) => {
 		if (!game.users.activeGM?.isSelf) return;

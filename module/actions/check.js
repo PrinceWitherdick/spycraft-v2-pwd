@@ -1006,6 +1006,20 @@ function rerollField(actor, rules, context, ticked) {
 }
 
 /**
+ * A character's own bonus with a skill and attribute, from the sheet's bonuses (the best one without that attribute's).
+ * @param {Actor} actor
+ * @param {string} skill
+ * @param {string} [attribute]
+ * @returns {number|null} Null without any bonus with the skill.
+ */
+export function skillBonusWith(actor, skill, attribute) {
+	const bonuses = actor.system.skills?.[skill]?.bonuses ?? [];
+	const entry = bonuses.find((each) => each.attribute === attribute);
+	const value = entry ? Number(entry.total) : Math.max(...bonuses.map((each) => Number(each.total)).filter(Number.isFinite), -Infinity);
+	return Number.isFinite(value) ? value : null;
+}
+
+/**
  * The modifier for using the Profession bonus in place of a check's own (p148), when the dialog's box is ticked.
  * @param {Actor} actor
  * @param {string} skill
@@ -1016,10 +1030,9 @@ function rerollField(actor, rules, context, ticked) {
  */
 function professionPoseModifiers(actor, skill, check, attribute, ticked) {
 	if (!ticked || !check) return [];
-	const best = (bonuses) => Math.max(...(bonuses ?? []).map((entry) => entry.total), -Infinity);
-	const own = (actor.system.skills[skill]?.bonuses ?? []).find((entry) => entry.attribute === attribute)?.total ?? best(actor.system.skills[skill]?.bonuses);
 	const value = professionPoseModifier(skill, check, {
-		professionRanks: actor.system.skills.profession?.ranks ?? 0, professionBonus: best(actor.system.skills.profession?.bonuses), ownBonus: own
+		professionRanks: actor.system.skills.profession?.ranks ?? 0, professionBonus: skillBonusWith(actor, "profession") ?? -Infinity,
+		ownBonus: skillBonusWith(actor, skill, attribute) ?? -Infinity
 	});
 	return value ? [{ label: "profession", value }] : [];
 }
@@ -1267,11 +1280,12 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  * @param {boolean} [options.fresh=false] A new check the rules call for, never a retry of the last failure.
  * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
  *   (module/actions/check-item.js).
+ * @param {string[]|null} [options.tags] The tags an untyped check carries, when an ability gives it some (Status Quo, p69).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null, tags: presetTags = null
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -1325,6 +1339,8 @@ export async function rollSkillCheck(actor, skill, {
 	const ruleContext = {
 		...rollerContext(actor), skill, item: null, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
 		ranks: actor.system.skills?.[skill]?.ranks,
+		// A focus skill's focus, the dialog's first choice until it says (Field of Expertise, p86; M98).
+		focus: config.focus ? (focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS)) : undefined,
 		// The conflict's type, the roller's role and what the check answers, or null outside one (Lane Dancer, p194).
 		...conflictRuleContext(conflict),
 		// A tutor's directed check, the member making a team check (Instructor, p25).
@@ -1437,8 +1453,10 @@ export async function rollSkillCheck(actor, skill, {
 	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
 	const stance = currentStance(actor);
 	if (stanceBarsCheck(stance, skill, row?.key ?? "")) return warn("spycraft.styleMoves.stanceBarsCheck", { name: actor.name, stance: stance.text, check: checkTitle(skill, row?.key ?? null) });
-	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389).
-	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : complexTask?.tags?.length ? { tags: complexTask.tags } : null);
+	// An untyped check a Dramatic Conflict calls for carries the conflict's tags (p370–389), and one an ability calls
+	// for its own (Status Quo's, p69; M104).
+	const tagged = row ?? (conflict?.tags ? { tags: conflict.tags } : complexTask?.tags?.length ? { tags: complexTask.tags }
+		: presetTags?.length ? { tags: presetTags } : null);
 	// A Bribe check to the same end as a Bribe-tagged check, with Bureaucracy or Streetwise (p103).
 	if (form.bribeInstead && BRIBE_SKILLS.includes(form.bribeInstead)) {
 		if (!row?.tags.includes("BRB")) {
@@ -1467,7 +1485,8 @@ export async function rollSkillCheck(actor, skill, {
 	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207). Only one option ticked cuts the time (p31).
 	// The item it's made with, as the dialog's Made with picks it.
 	const madeWith = madeWithChoices.find((item) => item.id === form.madeWith) ?? null;
-	const itemContext = { item: checkItemContext(madeWith) };
+	// The focus the dialog picked, for the field of expertise's rules (p86; M98).
+	const itemContext = { item: checkItemContext(madeWith), ...(config.focus ? { focus: form.focus || NO_FOCUS } : {}) };
 	const featRules = rollRules(actor, "skill", { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
 		{ ticked: oneTimeCut(tickedRules(form, featToggles), rules, boxRef), scope: "check", target: aimedAt, rules });
 	// The check's tags as the roller's rules leave them (Spider Basics, Mingling, p197–198).
@@ -1563,6 +1582,8 @@ export async function rollSkillCheck(actor, skill, {
 		mode,
 		// An empty choice may come back as "" or null.
 		hasFocus: Boolean(form.focus),
+		// It's All Relative halves a missing focus's costs with a vehicle the roller has the feel of (p83; M99).
+		focusEase: Boolean(featRules.effects.focusEase),
 		forte: Boolean(form.forte),
 		synergy,
 		// The GC's discretionary modifier joins any the player adds, within the type's range (p94).
@@ -1782,9 +1803,11 @@ export async function rollSkillCheck(actor, skill, {
  * @param {Actor} actor
  * @param {object} [options]
  * @param {RollRequest} [options.request] A Knowledge check the GC asked for, with its DC, ranges and modifier.
+ * @param {{dc: number, hint: string, extra?: object}} [options.fixed] A DC an ability sets, which the dialog doesn't show
+ *   (Digital Fingerprints', p39; M101): the hint stands in its place, and `extra` goes on the card.
  * @returns {Promise<ChatMessage|null>}
  */
-export async function rollKnowledgeCheck(actor, { request } = {}) {
+export async function rollKnowledgeCheck(actor, { request, fixed = null } = {}) {
 	// Feats' and abilities' rules: a Knowledge check "with" a skill is one that skill gives synergy to.
 	const ruleContext = { ...rollerContext(actor), knowledge: true };
 	const early = rollRules(actor, "knowledge", ruleContext, { scope: "knowledge" });
@@ -1794,6 +1817,7 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 		// Photographic Memory takes 10 in 1 round or 20 in 1 minute (p202).
 		takeOptions: early.effects.knowledgeTake ? { 0: "spycraft.check.rollDie", 10: "spycraft.knowledge.take.10", 20: "spycraft.knowledge.take.20" } : null,
 		request: requestNote(request),
+		fixedDc: fixed ? fixed.hint : null,
 		synergyOptions: [{ value: "", label: t("spycraft.check.synergyNone") }, ...synergyOptions(actor, null, [])],
 		// A question, a route or another task: what a critical result brings (p101).
 		kindOptions: KNOWLEDGE_KINDS.map((value) => ({ value, label: t(`spycraft.knowledge.kinds.${value}`) })),
@@ -1855,7 +1879,8 @@ export async function rollKnowledgeCheck(actor, { request } = {}) {
 		...(take ? { boostable: false } : {}),
 		// How long Photographic Memory's take 10 or 20 took (p202).
 		...(chosen && take === chosen ? { reason: t(`spycraft.knowledge.takeTime.${take}`) } : {}),
-		dc: requestDc(request, form.dc),
-		...requestLink(request)
+		dc: fixed ? fixed.dc : requestDc(request, form.dc),
+		...requestLink(request),
+		...(fixed?.extra ?? {})
 	}, roll);
 }

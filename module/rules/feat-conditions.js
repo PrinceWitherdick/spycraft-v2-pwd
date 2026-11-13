@@ -7,6 +7,7 @@
  * rule's own text. Map-reading circumstances (odds, terrain, light) are asked
  * this way when the GC turns off reading that part of the map, or there's no token.
  */
+import { inField } from "./expertise.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 
 /** @param {unknown} value @returns {unknown[]} */
@@ -162,6 +163,10 @@ export const CONDITION_READERS = Object.freeze({
 	},
 	band: (expected, context) => oneOf(expected, context.band),
 	indirect: (expected, context) => flag(expected, context.indirect),
+	// The check is in the character's field of expertise (Field of Expertise, p86; M98; module/rules/expertise.js inField):
+	// its key skill, with the focus picked for a focus skill, or the related Profession focus; "key" for the key skill
+	// alone (Meticulous, p87). Read from the context's `fields` and the check's `focus`, asked while either is unknown.
+	field: (expected, context) => inField(context.fields, context, { keyOnly: expected === "key" }),
 	// The ranks the character holds in the check's skill (Well-Rounded's 0, p203).
 	ranks: (expected, context) => (context.ranks === undefined ? undefined : Number(context.ranks) === Number(expected)),
 	// The roller's part in a group check (module/rules/group-checks.js GROUP_ROLES), "" outside one: a directed
@@ -216,6 +221,10 @@ export const CONDITION_READERS = Object.freeze({
 	attackerStatus: (expected, context) => anyIn(expected, context.attacker?.statuses),
 	// The attacker has been flat-footed at any time this round (Fleeting Shadow, p80; module/rules/guarding.js).
 	attackerFlatFooted: (expected, context) => flag(expected, context.attacker?.flatFootedRound),
+	// M104: the attacker, or the roller of a check against the holder, was baited by the holder this scene (Bait and
+	// Switch, p70; module/rules/class-options.js).
+	attackerBaited: (expected, context) => flag(expected, context.attacker?.baited),
+	baited: (expected, context) => flag(expected, context.baited),
 	flanked: (expected, context) => flag(expected, context.target?.flanked),
 	adjacent: (expected, context) => flag(expected, context.target?.adjacent),
 	// The target stands past a melee attacker's Reach by no more than this many feet (Dueling Basics' 5, p180; M74):

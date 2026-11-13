@@ -33,6 +33,7 @@ import { missionLedger } from "../rules/cash.js";
 import { caliberRecord } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
+import { fieldWarnings } from "../rules/expertise.js";
 
 const fields = foundry.data.fields;
 
@@ -559,6 +560,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			+ this.subplots.filter((row) => row.completed).length;
 		// Trouble Magnet: always at least 1 Subplot in play (p193).
 		if (this.featEffects?.subplotRequired && this.careerLevel >= 1 && !this.subplotsOpen) this.warnings.push({ key: "spycraft.warnings.subplotRequired", data: {} });
+		// Field of Expertise's key skill: 6 ranks, its focus for a focus skill, and a related Profession focus (p86; M98).
+		this.warnings.push(...fieldWarnings(this.featEffects?.expertField ?? [], this.skills));
 		const contacts = ofType("contact");
 		const contactSources = contacts.map(({ system }) => ({ source: system.gainedFrom, base: system.base, improvements: system.improvements }));
 		this.contactAllowance = contactAllowance({

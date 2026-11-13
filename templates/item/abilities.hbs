@@ -47,9 +47,16 @@
 		{{/each}}
 		{{!-- The ability's own picks beside its options (Weapon Specialist's proficiencies, p51; M80). --}}
 		{{#each ownPicks}}
+		{{#if typed}}
+		{{!-- A typed focus (Field of Expertise's, p86; M98). --}}
+		<label class="spycraft-ability__pick">{{label}}
+			<input type="text" name="ownPicks.{{../index}}.{{slot}}" value="{{selected}}" autocomplete="off">
+		</label>
+		{{else}}
 		<label class="spycraft-ability__pick">{{localize "spycraft.guarding.ownPick"}}
 			<select name="ownPicks.{{../index}}.{{slot}}">{{selectOptions options selected=selected blank="—" valueAttr="value" labelAttr="label"}}</select>
 		</label>
+		{{/if}}
 		{{/each}}
 	</details>
 	{{else}}

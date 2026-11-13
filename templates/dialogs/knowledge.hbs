@@ -55,6 +55,9 @@
 		{{#if request}}
 		<label>{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields"><span class="spycraft-request-note__dc">{{request.dc}}</span></div>
+		{{else if fixedDc}}
+		<label>{{localize "spycraft.check.dc"}}</label>
+		<div class="form-fields"><span class="spycraft-request-note__dc">{{fixedDc}}</span></div>
 		{{else}}
 		<label for="spycraft-knowledge-dc">{{localize "spycraft.check.dc"}}</label>
 		<div class="form-fields">

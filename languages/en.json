@@ -1890,7 +1890,8 @@
         "within": "within (ft.)",
         "increments": "within (range increments)",
         "groupRole": "in a group check as",
-        "retry": "retrying"
+        "retry": "retrying",
+        "field": "in your field of expertise"
       },
       "effects": {
         "rangeScale": "Range increment ×{value}",
@@ -1921,7 +1922,8 @@
         "neverFlatFooted": "never flat-footed, and no Coup de Grace unless held, paralyzed or unconscious",
         "senseVisionPerWis": "a visual range increment of Wis × {value} ft.",
         "senseHearingPerWis": "a hearing range increment of Wis × {value} ft.",
-        "senseFeet": "+{value} ft. to visual and hearing range increments",
+        "senseFeet": "+{value} ft. to visual and hearing range increments and the scent range",
+        "scentPerWis": "a scent range of Wis × {value} ft., used as eyes and ears",
         "lowLightVision": "low light's vision penalties ignored, except with no light at all",
         "codeDcBonus": "codes you make are {value} harder to decipher",
         "appearanceBonus": "+{value} to the Lifestyle appearance modifier",
@@ -1942,6 +1944,8 @@
         "damagePerDie": "Damage {value} per die rolled (at least 1 a die)",
         "runScale": "Runs ×{value} as far",
         "runFooting": "Running doesn't leave you flat-footed",
+        "runTurns": "Turns a Run may make: {value}, none sharper than 90°",
+        "balanceOnce": "1 Acrobatics/Balance check crosses a precarious surface at any pace",
         "standUpFooting": "Standing up doesn't leave you flat-footed",
         "addQualities": "The weapon gains {value}",
         "halveDodge": "Halves the target's dodge bonus",
@@ -2214,6 +2218,9 @@
         "timeScale": "Takes ×{value} the time",
         "timeMin": "A cut time takes at least {value} seconds",
         "timeRoundUp": "A cut time rounds up",
+        "costScale": "Costs ×{value} the money",
+        "costMin": "A cut cost is at least ${value}",
+        "remotePenalty": "Remote checks from afar at {value}, not −6",
         "assistance": "Assistance {value} on teammates' checks",
         "taskChallenges": "{value} Challenges in a Complex Task",
         "freeBoost": "A bonus d{value} action die boosts the check",
@@ -2307,6 +2314,7 @@
         "falseStart": "a failed check may be stopped and begun again",
         "passStartDie": "as a fight starts, pass one of its dice to a teammate",
         "baitAndSwitch": "a d4 for the scene when an opponent's Investigation or Sense Motive succeeds against you",
+        "baitPenalty": "that opponent takes −2 on attacks and skill checks against you for the scene",
         "fortunesFool": "trade a die for one an opponent spent activating your error",
         "personaLimit": "alternate identities",
         "sharedFlawless": "linked identities held as with Flawless Identity",
@@ -2314,6 +2322,8 @@
         "harmlessStart": "as a fight starts, a Blend/Stealth check keeps fooled opponents from attacking you (rounds)",
         "exposureShield": "once a session, lower a teammate's exposure penalty",
         "oldDebts": "Backup's friends turn up in 1d4 hours and start Helpful",
+        "focusEase": "a missing focus costs half the ranks and error range",
+        "vehicleJumpBonus": "a vehicle you jump clears {value}% farther",
         "sweepFor": "May make {value} against every opponent in range at once, as a full action",
         "clobberHits": "Clobber deals the weapon's damage {value} more time(s)",
         "garroteMutes": "Those you take hold of are mute while your garrote is ready",
@@ -2328,7 +2338,9 @@
         "softwareRequestCut": "software counts {value} lower in Power Rating for its Request DC",
         "codeWriteCut": "codes you write count {value} lower in Power Rating, so a critical success reaches {value} Challenges past your computer",
         "mechanismSizeCut": "each Mechanism of your gadgets counts {value} Size smaller",
-        "assemblyHalfTime": "Assembly takes half the time"
+        "assemblyHalfTime": "Assembly takes half the time",
+        "expertField": "Your field of expertise: the key skill, its focus and a related Profession focus",
+        "brainTrust": "Your bonus with your field lends itself to directed checks and stands in for team checks"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -4151,7 +4163,10 @@
         "adjacent": "{name} is beside an opponent who can act: only the bonus 5-ft. step or a Withdraw.",
         "closedStance": "{name} shares a square with an opponent in Closed Stance: no bonus 5-ft. step, so only a Withdraw.",
         "stance": "{name}'s stance doesn't let them move that far this round.",
-        "stanceRun": "{name}'s stance doesn't let them Run."
+        "stanceRun": "{name}'s stance doesn't let them Run.",
+        "runStraight": "{name} can only Run in a straight line: this round's movement would turn.",
+        "runTurns": "{name}'s Run can't turn that many times: Combat Mobility allows as many turns as their Dexterity modifier (at least 1).",
+        "runSharp": "{name}'s Run can't turn more than 90 degrees, even with Combat Mobility."
       },
       "roundShocked": "Knocked out for {minutes} minutes by electricity.",
       "unrolledTitle": "Initiative not rolled",
@@ -8780,7 +8795,8 @@
         "morale": "{name} fails a Morale check and leaves.",
         "down": "{name} goes down and leaves.",
         "mission": "{name} leaves as the mission ends.",
-        "dismissed": "{name} is dismissed and leaves."
+        "dismissed": "{name} is dismissed and leaves.",
+        "wounded": "{name} loses wounds or more than half their vitality, and leaves."
       },
       "calledIn": {
         "nextScene": "{name} calls in {npc}, {count} of them, who help until the next scene ends ({source}). They leave together if one is hurt as the ability says.",
@@ -10981,7 +10997,9 @@
             "label": "Stunt",
             "rows": {
               "minor": "Minor stunt (e.g. down a flight of stairs)",
-              "moderate": "Moderate stunt (e.g. wheelie, barrel roll, jump)",
+              "moderate": "Moderate stunt (e.g. wheelie, barrel roll)",
+              "jumpStraight": "Moderate stunt: a jump, after a round in a straight line",
+              "jumpTurning": "Moderate stunt: a jump, after a round that wasn't straight",
               "major": "Major stunt (e.g. driving on half the wheels)",
               "deathDefying": "Death-defying stunt"
             }
@@ -11013,7 +11031,8 @@
           }
         },
         "notes": {
-          "moderate": "A jump needs a 30 ft. straight run-up to a ramp. A full round in a straight line clears 1/5 Speed plus 1/10 Speed per 3 over the DC; otherwise 1/10 Speed plus 1/10 Speed per 5 over the DC (all rounded up).",
+          "jumpStraight": "A jump needs a 30 ft. straight run-up to a ramp. After a whole round in a straight line it clears 1/5 Speed plus 1/10 Speed per 3 over the DC (each rounded up); the card says how far.",
+          "jumpTurning": "A jump needs a 30 ft. straight run-up to a ramp. Without a whole round in a straight line it clears 1/10 Speed plus 1/10 Speed per 5 over the DC (each rounded up); the card says how far.",
           "light": "Vehicles use cargo volume; animals and people use encumbrance. If the load is raised above usual, use the raised grade.",
           "medium": "Vehicles use cargo volume; animals and people use encumbrance.",
           "heavy": "Vehicles use cargo volume; animals and people use encumbrance.",
@@ -13179,6 +13198,92 @@
       "syncNobody": "No teammate in the fight can see or hear {name}.",
       "syncAllBacked": "Every teammate who can see or hear {name} is already backed up by a Synchronized this round."
     },
+    "wheels": {
+      "jump": {
+        "standing": "{vehicle} is standing still, so the jump clears no distance.",
+        "clears": "{vehicle} clears {feet} ft. at {mph} MPH.",
+        "clearsFarther": "{vehicle} clears {feet} ft. at {mph} MPH, {bonus}% farther for Get Radical!"
+      },
+      "spareKeys": {
+        "none": "{name} isn't familiar with any vehicle or mount this mission, so there's nothing to replace.",
+        "pick": "Lost, killed or destroyed",
+        "destroyed": "{name} (destroyed)",
+        "coming": "{name} has an identical {vehicle}, fetched in {hours} hours, and is familiar with it too.",
+        "notSent": "{name} couldn't send for a replacement {vehicle}.",
+        "arrived": "An identical {name} is ready for {owner}, who is familiar with it.",
+        "arrivalFailed": "{name} couldn't be replaced for {owner}: the vehicle it copies is gone.",
+        "gone": "The vehicle {name} copies is gone, so its replacement can't be made."
+      }
+    },
+    "sizingUp": {
+      "noTarget": "Target the character to size up first ({action}).",
+      "mark": {
+        "hint": "Name {count} different skills: you learn {name}'s total bonus with each (p205).",
+        "skill": "Skill {number}",
+        "ok": "Size them up",
+        "notInSight": "{name} isn't in your line of sight (p205).",
+        "count": "Name {count} skills (p205).",
+        "same": "Name {count} different skills (p205).",
+        "unknown": "That isn't a skill.",
+        "line": "{skill} {bonuses}",
+        "withAttribute": "{bonus} ({attribute})",
+        "none": "{skill}: can't use it",
+        "read": "{name} sizes up {target}: {lines}."
+      },
+      "shooter": {
+        "again": "You've sized up {name} already this mission (p184).",
+        "waiting": "Asking whether {name} hides anything from Gunslinger's Eye…",
+        "hideTitle": "{name} is being sized up",
+        "hideHint": "{sizer} sizes up {name} with Gunslinger's Eye. Each detail you tick stays hidden for 1 action die ({dice} to spend).",
+        "hideOk": "Keep these hidden",
+        "details": {
+          "ranged": "Ranged attack bonus",
+          "initiative": "Initiative bonus",
+          "rangedFeats": "Ranged Combat feats"
+        },
+        "line": "{detail} {value}",
+        "hidden": "hidden",
+        "read": "{name} sizes up {target}: {lines}."
+      },
+      "fingerprints": {
+        "dc": "10 + their total Computers bonus",
+        "learned": "Digital Fingerprints: {name}'s total Computers bonus is {bonus}, and every effect of theirs met so far can be picked out."
+      },
+      "gear": {
+        "notSpecial": "{name} isn't a special character, so Current Dossier lists no gear (p49).",
+        "read": "{name}'s dossier lists {target}'s mission gear: {list}.",
+        "none": "{name}'s dossier lists no mission gear for {target}."
+      }
+    },
+    "classOptions": {
+      "bait": {
+        "baited": "Bait and Switch: {opponent} took the bait, and takes −{penalty} on attacks and skill checks against {name} until the scene ends.",
+        "someone": "their opponent"
+      },
+      "statusQuo": {
+        "npcsOnly": "{name} works only on NPCs: target them alone.",
+        "none": "Target the witnesses first: 1 special NPC, or standard NPCs.",
+        "special": "A special NPC must be the only target.",
+        "many": "Only {count} standard NPCs at a time (a crowd counts each person in it).",
+        "days": "Status Quo: {names} take the event as normal and do nothing about it for {days} days.",
+        "overlooked": "Status Quo: {names} overlook the event entirely, whatever the evidence."
+      },
+      "orders": {
+        "ask": "The order (something specific to do)",
+        "give": "Give the order",
+        "tooMany": "Orders reaches at most {count} allies: target fewer.",
+        "given": "{name} gives an order to {allies}: “{order}”. Until it's carried out, {name} and every teammate who can see or hear them gain +{bonus} synergy with checks that support it.",
+        "givenSelf": "{name} gives themself an order: “{order}”. Until it's carried out, {name} gains +{bonus} synergy with checks that support it.",
+        "markDone": "Carried out",
+        "done": "{name}'s order has been carried out.",
+        "name": "{name}'s order",
+        "box": "Supports the order “{order}” (+{bonus} synergy)"
+      }
+    },
+    "running": {
+      "balanceTwice": "{name} crossed {surface} faster than half their Speed: two Acrobatics/Balance checks are needed.",
+      "balanceOnce": "{name} crossed {surface} faster than half their Speed: Equilibrium Basics needs only one Acrobatics/Balance check."
+    },
     "partners": {
       "animal": "Animal",
       "animalTitle": "{name}: Animal Partner",
@@ -13216,6 +13321,25 @@
         "living": "{name} already has as many partners as the feat gives.",
         "thisMission": "{name} lost a partner this mission: its replacement comes as the next mission starts (p203, p206)."
       }
+    },
+    "checkTimes": {
+      "remote": "Not talking to them directly",
+      "remoteHint": "Remote: this check may reach its targets through media or go-betweens, but it's made at −6 when you can't talk to them directly (Media Personality makes it −4).",
+      "remoteLine": "From afar (Remote): {penalty}",
+      "costCut": "Cost: {cost} (cut from {full})."
+    },
+    "expertise": {
+      "picks": {
+        "keyFocus": "Key skill's focus (a focus skill only)",
+        "profession": "Related Profession focus"
+      },
+      "warnings": {
+        "ranks": "Field of Expertise: the key skill needs at least {ranks} ranks.",
+        "noFocus": "Field of Expertise: pick the key skill's focus on the class's Field of Expertise.",
+        "focusMissing": "Field of Expertise: the agent has no {focus} focus in the key skill.",
+        "noProfession": "Field of Expertise: pick a related Profession focus on the class's Field of Expertise."
+      },
+      "brainTrustLent": "Brain Trust: {name}'s {bonus} in place of yours ({value})"
     }
   }
 }

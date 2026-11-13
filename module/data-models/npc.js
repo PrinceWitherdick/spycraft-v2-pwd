@@ -269,7 +269,7 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		const entries = holder.system.featEffects?.friendlyStart ?? [];
 		const hostile = holder.system.featEffects?.hostileStart ?? [];
 		if (!entries.length && !hostile.length) return DEFAULT_DISPOSITION;
-		const better = entries.length ? friendlyStartSteps(entries, { npcSkills: this.skills, holderSkills: holder.system.skills }) : 0;
+		const better = entries.length ? friendlyStartSteps(entries, { npcSkills: this.skills, holderSkills: holder.system.skills, fields: holder.system.featEffects?.expertField ?? [] }) : 0;
 		const feats = (this.parent?.items ?? []).filter((item) => item.type === "feat").map((item) => ({ tree: item.system.tree }));
 		return startingDisposition(better, hostile.length ? hostileStartSteps(hostile, featCountByTree(feats)) : 0);
 	}

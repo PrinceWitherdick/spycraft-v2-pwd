@@ -135,7 +135,7 @@ describe("M75 senses the feats sharpen (p195, p208–209, p353)", () => {
 		const effects = effectsOf(rules, "actor", {});
 		expect(effects.senseHalved).toEqual(["nightLight"]);
 		expect(effects.closeSight).toBe(10);
-		expect(notes(rules)).toEqual(["Your smell range is 3 ft. × your Wisdom score; the system doesn't use smell."]);
+		expect(notes(rules)).toEqual([]);
 	});
 
 	it("Night Training is never blinded against a target within 10 ft. unless deafened (p209)", () => {

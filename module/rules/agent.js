@@ -91,6 +91,7 @@ import {
 } from "./wealth.js";
 import { abilityStartingDice } from "./teamwork.js";
 import { CALIBER_SHIFTS, characterProfile, lieutenantBuildWarnings } from "./partners.js";
+import { scentRange, scentSenses } from "./senses.js";
 
 /** A Medium character's base Speed, in feet (p327). */
 export const BASE_SPEED = 30;
@@ -908,7 +909,9 @@ function deriveOnce(input, lapsed) {
 		senses: {
 			vision: featEffects.senseVisionPerWis ? attributes.wis.value * featEffects.senseVisionPerWis : 0,
 			hearing: featEffects.senseHearingPerWis ? attributes.wis.value * featEffects.senseHearingPerWis : 0,
-			extra: featEffects.senseFeet ?? 0
+			extra: featEffects.senseFeet ?? 0,
+			// The scent range, and whether an option raised it so smell serves as eyes and ears (p352; M100).
+			...scentSenses(scentRange({ wis: attributes.wis.value, perWis: featEffects.scentPerWis, extra: featEffects.senseFeet }))
 		},
 		gearPicks: formatGearPicks(totals.gear),
 		wealth: {

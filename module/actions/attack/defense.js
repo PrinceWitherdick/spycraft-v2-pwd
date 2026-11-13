@@ -5,7 +5,7 @@ import { conditionModifiers } from "../../rules/conditions.js";
 import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
 import { roundDefenses } from "../stance-moves.js";
-import { rollRules, rollerContext } from "../feat-rules.js";
+import { baitedBy, rollRules, rollerContext } from "../feat-rules.js";
 import { driverOf } from "../vehicle-qualities.js";
 import { movementOf } from "../../rules/vehicles.js";
 import { chaseRange } from "../conflict.js";
@@ -31,8 +31,10 @@ import { cargoDefenseRaise, flatFootedThisRoundOf } from "../guarding.js";
  * @returns {{modifiers: object[], threat: number}}
  */
 export function defenseRulesFor(target, { weapon, band, action, trick, attacker = null }) {
+	// Whether the target has baited the attacker this scene (Bait and Switch, p70; M104).
 	const from = attacker ? {
-		statuses: attacker.system?.conditionEffects?.active ?? [...(attacker.statuses ?? [])], flatFootedRound: flatFootedThisRoundOf(attacker)
+		statuses: attacker.system?.conditionEffects?.active ?? [...(attacker.statuses ?? [])], flatFootedRound: flatFootedThisRoundOf(attacker),
+		baited: baitedBy(target, attacker.uuid)
 	} : undefined;
 	return rollRules(target, "defense", { ...rollerContext(target), weapon, band, action, trick, attacker: from });
 }

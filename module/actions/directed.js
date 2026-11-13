@@ -1,8 +1,9 @@
 import { postNote } from "../chat/cards.js";
-import { t } from "../i18n.js";
+import { signed, t } from "../i18n.js";
+import { directedBenefit } from "../rules/expertise.js";
 import { directedHolds, directedLasts } from "../rules/group-checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, registerCheckSituation } from "./check.js";
+import { ANY_CHECK, registerCheckSituation, skillBonusWith } from "./check.js";
 import { sceneEpoch } from "./check-results.js";
 import { keyOf } from "./hazards.js";
 
@@ -12,8 +13,11 @@ import { keyOf } from "./hazards.js";
  * next scene's end or twice that. Its error lets the GC spend action dice for −1 a die with every identical check
  * this scene, by the tutor and those who watched.
  *
- * Flags: an actor's `directed` (by "skill.check": {bonus, scene, until}) and `directedPenalty` (by "skill.check":
- * {value, scene}).
+ * Brain Trust (p87; M98): a tutor whose check was in their field of expertise lends their bonus, which each watcher's
+ * next identical check may use in place of the synergy. It takes whichever is better.
+ *
+ * Flags: an actor's `directed` (by "skill.check": {bonus, scene, until, tutorBonus?, tutor?}) and `directedPenalty`
+ * (by "skill.check": {value, scene}).
  */
 
 const FLAG = "directed";
@@ -30,11 +34,13 @@ const sceneNow = () => Number(sceneEpoch());
  * @param {number} input.ranks The tutor's ranks.
  * @param {boolean} input.critical
  * @param {{id: string, bonus: number}[]} input.watchers Those who benefit, with their bonus.
+ * @param {{name: string, bonus: number|null}} [input.tutor] The tutor, and the bonus Brain Trust lends (null for none).
  */
-export async function teachWatchers({ skill, check, ranks, critical, watchers }) {
+export async function teachWatchers({ skill, check, ranks, critical, watchers, tutor = null }) {
 	const lasts = directedLasts({ ranks, critical, scene: sceneNow(), now: game.time.worldTime });
+	const lent = Number.isFinite(tutor?.bonus) ? { tutorBonus: tutor.bonus, tutor: tutor.name ?? "" } : {};
 	const taught = watchers.map((watcher) => ({ actor: fromUuidSync(watcher.id), bonus: watcher.bonus })).filter(({ actor }) => actor);
-	await Promise.all(taught.map(({ actor, bonus }) => actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.${keyOf(`${skill}.${check}`)}`]: { bonus, ...lasts } })));
+	await Promise.all(taught.map(({ actor, bonus }) => actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.${keyOf(`${skill}.${check}`)}`]: { bonus, ...lasts, ...lent } })));
 	for (const { actor, bonus } of taught) {
 		await postNote(actor, t("spycraft.group.directedTaught", { name: actor.name, bonus, check: t(`spycraft.checks.${check}`) }));
 	}
@@ -64,18 +70,25 @@ export async function punishError({ skill, check, ids }, dice) {
  * @param {string} key "skill.check".
  * @returns {Promise<object|null>}
  */
-async function directedSituation(actor, _context, key) {
+async function directedSituation(actor, context, key) {
 	const at = { scene: sceneNow(), now: game.time.worldTime };
 	const kept = actor.getFlag(SYSTEM_ID, FLAG)?.[keyOf(key)];
 	const penalty = actor.getFlag(SYSTEM_ID, PENALTY_FLAG)?.[keyOf(key)];
 	const bonus = directedHolds(kept, at) ? kept.bonus : 0;
 	const punished = penalty?.scene === at.scene ? penalty.value : 0;
 	if (!bonus && !punished) return null;
+	// Brain Trust's tutor's bonus in place of the synergy, when it's better than the watcher's own with the check (p87).
+	const benefit = bonus ? directedBenefit({ synergy: bonus, tutorBonus: kept.tutorBonus, own: skillBonusWith(actor, key.split(".")[0], context?.attribute) }) : {};
+	const lentBonus = benefit.modifier ?? 0;
+	const modifier = lentBonus + punished;
 	return {
-		...(bonus ? { synergy: bonus } : {}),
-		...(punished ? { modifier: punished } : {}),
-		reason: [bonus ? t("spycraft.group.directedSynergy", { bonus }) : "", punished ? t("spycraft.group.directedPenalty", { value: punished }) : ""]
-			.filter(Boolean).join(" · "),
+		...(benefit.synergy ? { synergy: benefit.synergy } : {}),
+		...(modifier ? { modifier } : {}),
+		reason: [
+			benefit.synergy ? t("spycraft.group.directedSynergy", { bonus: benefit.synergy }) : "",
+			lentBonus ? t("spycraft.expertise.brainTrustLent", { name: kept.tutor ?? "", bonus: signed(kept.tutorBonus), value: signed(lentBonus) }) : "",
+			punished ? t("spycraft.group.directedPenalty", { value: punished }) : ""
+		].filter(Boolean).join(" · "),
 		// The synergy is for the next identical check alone.
 		...(bonus ? { commit: async () => {
 			await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.-=${keyOf(key)}`]: null });

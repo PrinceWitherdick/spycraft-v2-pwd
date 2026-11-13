@@ -7,6 +7,7 @@ import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { beingPlayed } from "../rules/conflict-play.js";
 import { matchWhen } from "../rules/feat-conditions.js";
+import { isBaited } from "../rules/class-options.js";
 import { addStatus, addStatusFor, gainConditionOn } from "./conditions.js";
 import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
@@ -256,7 +257,7 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };
 	const offered = new Map();
 	for (const entry of [...Object.values(parts).flatMap((part) => part.offered), ...effects.offered]) offered.set(entry.ref, entry);
-	const aimed = target && target !== actor ? againstRules(target, context) : null;
+	const aimed = target && target !== actor ? againstRules(target, { ...context, roller: actor?.uuid ?? "" }) : null;
 	return {
 		modifiers: aimed ? [...parts.bonus.modifiers, ...aimed.modifiers] : parts.bonus.modifiers,
 		threat: sum("threat") + (aimed?.threat ?? 0),
@@ -290,20 +291,36 @@ export function targetContext(actor) {
  * certainly applies counts, as with a target's Defense, since nobody is asked. A check takes these through rollRules'
  * `target`.
  * @param {Actor|null} target
- * @param {{skill?: string, check?: string, attribute?: string, tags?: string[], knowledge?: boolean}} check
+ * @param {{skill?: string, check?: string, attribute?: string, tags?: string[], knowledge?: boolean, roller?: string}} check
+ *   `roller` is the UUID of whoever makes the check, whom the target may have baited (Bait and Switch, p70; M104).
  * @param {object} [options]
  * @param {object[]} [options.rules] The target's rules, when already read (actorRules).
  * @returns {{modifiers: object[], threat: number, error: number, cap: number, effects: object}}
  */
-export function againstRules(target, { skill = "", check = "", attribute = "", tags = [], knowledge = false }, { rules = null } = {}) {
+export function againstRules(target, { skill = "", check = "", attribute = "", tags = [], knowledge = false, roller = "" }, { rules = null } = {}) {
 	const none = { modifiers: [], threat: 0, error: 0, cap: 0, effects: {} };
 	if (!target) return none;
 	// The target's rules are read once, for the test, their context and the roll.
 	const held = rules ?? actorRules(target);
 	if (!held.some((rule) => rule.roll === "against" || EFFECTS[rule.key]?.scope === "against")) return none;
-	const context = { ...rollerContext(target, { rules: held }), skill, check, attribute, tags, knowledge };
+	const context = { ...rollerContext(target, { rules: held }), skill, check, attribute, tags, knowledge, baited: baitedBy(target, roller) };
 	const { modifiers, threat, error, cap, effects } = rollRules(target, "against", context, { scope: "against", rules: held });
 	return { modifiers, threat, error, cap, effects };
+}
+
+/** The flag on a Con Artist keeping whom Bait and Switch has baited, and in which scene (p70; M104). */
+export const BAITED_FLAG = "baited";
+
+/**
+ * Whether a Con Artist has baited a character this scene (Bait and Switch, p70; module/actions/class-options.js): that
+ * character's attacks and checks against them take −2. Only a holder of the penalty keeps anyone.
+ * @param {Actor|null|undefined} holder
+ * @param {string|null|undefined} uuid The other character's.
+ * @returns {boolean}
+ */
+export function baitedBy(holder, uuid) {
+	if (!uuid || !holder?.system?.featEffects?.baitPenalty) return false;
+	return isBaited(holder.getFlag?.(SYSTEM_ID, BAITED_FLAG), epochs().scene, uuid);
 }
 
 /**
@@ -351,7 +368,10 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
 		...(rulesReadMap(rules) ? mapContext(actor) : {}),
 		combat: Boolean(game.combat?.started),
-		dramatic: Boolean(getSetting(SETTINGS.dramaticScene))
+		dramatic: Boolean(getSetting(SETTINGS.dramaticScene)),
+		// The character's fields of expertise, which a rule's `field` condition reads with the check's skill and focus
+		// (Field of Expertise, p86; M98). None for a character without one.
+		fields: [...(actor?.system?.featEffects?.expertField ?? [])]
 	};
 }
 

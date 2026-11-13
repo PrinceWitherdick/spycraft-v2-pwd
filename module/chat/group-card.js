@@ -5,6 +5,7 @@ import { keyOf } from "../actions/hazards.js";
 import { inSight, readsMap } from "../actions/map-reading.js";
 import { actorToken, sceneCharacters } from "../actions/scene.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
+import { inField } from "../rules/expertise.js";
 import { checkLabel, signed, t, warn } from "../i18n.js";
 import { innuendoReadings, keptInnuendo, keptOutcome } from "../rules/talk.js";
 import {
@@ -84,8 +85,11 @@ function participantsOf(message, state = groupState(message)) {
 			attribute: entry.attribute,
 			bonus: entry.bonus,
 			ranks: entry.ranks,
-			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83).
-			standIn: (fromUuidSync(entry.actor ?? "")?.system?.featEffects?.teamStandIn ?? []).includes(entry.skill),
+			// Their own bonus may stand in for the team's with this skill (Interpreter, Trust Me…, p75, p83), or with their
+			// field's (Brain Trust, p87; M98).
+			standIn: standsIn(fromUuidSync(entry.actor ?? ""), entry.skill),
+			// The focus their card was rolled with, for a focus skill (Brain Trust's directed check, p87; M98).
+			focus: cardData?.focus ?? "",
 			rollOff: state.rollOffs?.[entry.actor],
 			...result,
 			tier: result.outcome ? resultTier(result.outcome) : null
@@ -93,6 +97,32 @@ function participantsOf(message, state = groupState(message)) {
 	});
 	if (state.gcSide) participants.push(gcParticipant(state));
 	return { participants, cards };
+}
+
+/**
+ * Whether a participant's own bonus may stand in for a team check's (p93): a skill their rules name (Interpreter, Trust
+ * Me…, p75, p83), or one of their field of expertise under Brain Trust (p87; M98). A team check names no focus, so a
+ * focus key skill or the Profession focus doesn't count: that's the GC's call.
+ * @param {Actor|null} actor
+ * @param {string} skill
+ * @returns {boolean}
+ */
+function standsIn(actor, skill) {
+	const effects = actor?.system?.featEffects ?? {};
+	if ((effects.teamStandIn ?? []).includes(skill)) return true;
+	return Boolean(effects.brainTrust) && inField(effects.expertField ?? [], { skill, focus: undefined }) === true;
+}
+
+/**
+ * Brain Trust's tutor's bonus, which those they direct may use in place of the synergy (p87; M98): the bonus their card
+ * rolled with, when the check was in their field. Null otherwise.
+ * @param {object} tutor A participant.
+ * @returns {number|null}
+ */
+function brainTrustBonus(tutor) {
+	const effects = fromUuidSync(tutor?.id ?? "")?.system?.featEffects ?? {};
+	if (!effects.brainTrust || !Number.isFinite(tutor?.outcome?.bonus)) return null;
+	return inField(effects.expertField ?? [], { skill: tutor.skill, focus: tutor.focus ?? "" }) === true ? tutor.outcome.bonus : null;
 }
 
 /**
@@ -364,6 +394,7 @@ async function settleDirected(state, participants, summary) {
 		const { teachWatchers } = await import("../actions/directed.js");
 		await teachWatchers({
 			skill: tutor.skill, check: tutor.check, ranks: tutor.ranks ?? 0, critical: tier === "criticalSuccess",
+			tutor: { name: tutor.name, bonus: brainTrustBonus(tutor) },
 			watchers: (summary?.watchers ?? []).filter((w) => w.benefits).map((w) => ({ id: w.id, bonus: w.bonus }))
 		});
 	}

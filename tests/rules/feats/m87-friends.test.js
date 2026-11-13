@@ -122,8 +122,8 @@ describe("M87 a city's helpers (p44, p48, p53)", () => {
 			expect(notes(rules).some((text) => /city|kit/.test(text)), option).toBe(false);
 			expect(problems(rules), option).toEqual([]);
 		}
-		expect(notes(abilityRules("sleuth", "It's Elementary", { options: ["friendsOnTheForce"] })))
-			.toEqual(["The officers also leave once one loses a wound or more than half their vitality."]);
+		// Their leaving when wounded is the call-in's leavesWounded since M104.
+		expect(notes(abilityRules("sleuth", "It's Elementary", { options: ["friendsOnTheForce"] }))).toEqual([]);
 	});
 });
 

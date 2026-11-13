@@ -221,6 +221,10 @@ export const EFFECTS = Object.freeze({
 	// flat-footed (Mobile Defense, p177); standing up that doesn't (Rolling Basics, p189).
 	runScale: { scope: "actor", merge: "product" },
 	runFooting: { scope: "actor", merge: "any" },
+	// The turns a Run may make, none sharper than 90° (Combat Mobility's Dex modifier, at least 1, p174), and a precarious
+	// surface crossed at any pace taking 1 Acrobatics/Balance check (Equilibrium Basics, p196). M102: module/rules/running.js.
+	runTurns: { scope: "actor", merge: "max" },
+	balanceOnce: { scope: "actor", merge: "any" },
 	standUpFooting: { scope: "actor", merge: "any" },
 	// Checks (module/actions/check.js): gear a check no longer needs (Bandage's First Aid Kit).
 	dropGear: { scope: "check", merge: "set" },
@@ -442,10 +446,14 @@ export const EFFECTS = Object.freeze({
 	// and a Reflex save's own rules); M89.
 	coverRise: { scope: "cover", merge: "sum" },
 	// Sight and hearing (p352): a range increment of Wis × this many feet in place of Wis × 10 or × 5 (a parabolic
-	// microphone's hearing 30, p279), and feet added to both (Keen Senses' 20, p45). Read by module/rules/agent.js senses.
+	// microphone's hearing 30, p279), and feet added to both and to the scent range (Keen Senses' 20, p45). Read by
+	// module/rules/agent.js senses.
 	senseVisionPerWis: { scope: "actor", merge: "max" },
 	senseHearingPerWis: { scope: "actor", merge: "max" },
 	senseFeet: { scope: "actor", merge: "sum" },
+	// M100: a scent range of Wis × this many feet in place of Wis × 1 (Night Training's 3, p209; module/rules/senses.js
+	// scentRange). Read by module/rules/agent.js and npc.js senses.
+	scentPerWis: { scope: "actor", merge: "max" },
 	// Low light's vision penalties are ignored except in no light at all (Low-Light Vision, p45, p82), as an NPC's trait.
 	lowLightVision: { scope: "actor", merge: "any" },
 	// The Decipher DC of codes the character makes rises by this much (Complex Substitution, p38; module/actions/codes.js).
@@ -539,6 +547,14 @@ export const EFFECTS = Object.freeze({
 	// and a cut that rounds up (Assistance, p42). Read by module/rules/checks.js checkTime (module/rules/check-time.js).
 	timeMin: { scope: "check", merge: "max" },
 	timeRoundUp: { scope: "check", merge: "any" },
+	// M103: what a check's money from its table is multiplied by, and the fewest dollars a cut leaves (Friends in Low
+	// Places' 1/2, 1/4 or 1/10 of a Canvass Area's, at least $10, p74–75). Read by module/actions/dc-tables.js
+	// (module/rules/dc-tables.js cutCost).
+	costScale: { scope: "check", merge: "bestSource" },
+	costMin: { scope: "check", merge: "max" },
+	// M103: the penalty for a Remote-tagged check made without talking to its targets directly, in place of −6 (Media
+	// Personality's −4, p33). Read by module/actions/check-tags.js (module/rules/check-tags.js remotePenalty).
+	remotePenalty: { scope: "check", merge: "max" },
 	// The stage of the Pointman's Assistance, which a teammate's check offers (p42; module/actions/check-assist.js).
 	assistance: { scope: "actor", merge: "max" },
 	// Added to the Challenges a Complex Task with the check needs, never below 1 (Forensic Genius' −2, p211). Read by
@@ -556,6 +572,13 @@ export const EFFECTS = Object.freeze({
 	// The skills whose team checks the character's own bonus may stand in for (Interpreter, Trust Me…, p75, p83). Read
 	// by module/chat/group-card.js.
 	teamStandIn: { scope: "actor", merge: "set" },
+	// M98 (expertise): the character's fields of expertise, each {skill, focuses: [keyFocus, professionFocus]}, which a
+	// rule's `field` condition reads (Field of Expertise, p86; module/rules/expertise.js). Read into a roll's context by
+	// module/actions/feat-rules.js rollerContext.
+	expertField: { scope: "actor", merge: "set" },
+	// The character's bonus with a skill of their field stands in for a team check's, and their directed checks with one
+	// lend it to those they direct (Brain Trust, p87; module/chat/group-card.js, module/actions/directed.js).
+	brainTrust: { scope: "actor", merge: "any" },
 	// A Knowledge check taken as 10 (Overland Shortcut's navigation, p75). Read by rollKnowledgeCheck.
 	knowledgeTake10: { scope: "knowledge", merge: "any" },
 	// M44 (against): checks aimed at the character, hiding, and dispositions toward them.
@@ -1054,6 +1077,10 @@ export const EFFECTS = Object.freeze({
 	// An opponent's successful Investigation or Sense Motive check aimed at the character gives a d4 for the scene
 	// (Bait and Switch, p70). The card's button claims it.
 	baitAndSwitch: { scope: "actor", merge: "any" },
+	// M104: such a check also baits that opponent for the scene, whose attacks and checks against the character then take
+	// −2 (Bait and Switch from Level 9, p70). The GC's client keeps who (module/actions/class-options.js), and the
+	// ability's `baited` and `attackerBaited` rules apply the −2.
+	baitPenalty: { scope: "actor", merge: "any" },
 	// An error an opponent activated with dice lets the roller trade 1 of their dice for 1 of the opponent's (Fortune's
 	// Fool, p191). The card's button makes the trade.
 	fortunesFool: { scope: "actor", merge: "any" },
@@ -1072,7 +1099,14 @@ export const EFFECTS = Object.freeze({
 	exposureShield: { scope: "actor", merge: "any" },
 	// M87: friends on call (module/rules/friends.js, module/actions/friends.js).
 	// Backup's friends arrive in 1d4 hours and start Helpful toward the caller (Old Debts, p36).
-	oldDebts: { scope: "actor", merge: "any" }
+	oldDebts: { scope: "actor", merge: "any" },
+	// M99: spare keys and long jumps (module/rules/wheels.js, module/actions/wheels.js).
+	// A missing focus costs half the ranks and error range on the check (It's All Relative, p83, with a vehicle the
+	// character has the feel of; module/actions/vehicle-qualities.js aboardVehicleRules). Read by module/rules/checks.js.
+	focusEase: { scope: "check", merge: "any" },
+	// The percentage a vehicle the character jumps clears farther (Get Radical!'s 50, p194). Read by
+	// module/actions/wheels.js.
+	vehicleJumpBonus: { scope: "actor", merge: "max" }
 });
 
 /** Every key an effect may use. */
@@ -1589,7 +1623,9 @@ const COUNT_FIELDS = Object.freeze({
 	// Sources' stage and the class level it adds in place of the career level (p47; M91).
 	"sources.stage": undefined, "sources.level": undefined,
 	// Synchronized's stage: 1 teammate, or any number from the second (p38–39; M94).
-	"synchronized.stage": undefined
+	"synchronized.stage": undefined,
+	// M104: Orders' synergy, its stage (p42), and how many standard NPCs Status Quo may target, the career level (p69).
+	"orders.bonus": undefined, "statusQuo.standard": undefined
 });
 
 /** COUNT_FIELDS split once, as each rule of each actor reads them. */
@@ -2135,6 +2171,9 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			// M87: Backup's friend (p37) and a new security detail (p79).
 			if (rule.kind === "action" && rule.backup !== undefined && rule.backup?.stage == null) problems.push("backup needs a stage");
 			if (rule.kind === "action" && rule.replaceDetail !== undefined && !rule.replaceDetail?.of) problems.push("a new detail names the action that brought the first");
+			// M104: Orders' synergy (p42) and Status Quo's standard NPCs (p69), both counts.
+			if (rule.kind === "action" && rule.orders !== undefined && rule.orders?.bonus == null) problems.push("orders need a bonus");
+			if (rule.kind === "action" && rule.statusQuo !== undefined && rule.statusQuo?.standard == null) problems.push("status quo needs its standard NPCs' count");
 			// M88: Quake Strike's sweep of maneuvers (p68), the cyclone attack's stage (p80) and the lecture (p87).
 			if (rule.kind === "action" && rule.sweep !== undefined && !MANEUVER_KEYS.includes(rule.sweep?.maneuver)) problems.push("a sweep names its maneuver");
 			if (rule.kind === "action" && rule.cyclone !== undefined && rule.cyclone?.stage == null) problems.push("a cyclone needs a stage");

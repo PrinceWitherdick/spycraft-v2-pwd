@@ -53,6 +53,12 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			moved: countField(),
 			// Feet moved this round, against the Run a condition may forbid (p342–343).
 			travelled: countField(),
+			// The round's path so far, which a Run must keep straight (p361), or turn only as Combat Mobility allows (p174;
+			// module/rules/running.js): the direction it last went in on a square grid, its turns, and whether one was
+			// sharper than 90°.
+			runHeading: pointField(),
+			runTurns: countField(),
+			runSharp: new fields.BooleanField({ initial: false }),
 			// Whether its Initiative Count came round this round; one passed over saves against smoke as the round ends (p351).
 			counted: new fields.BooleanField({ initial: false }),
 			// Half actions spent this round, and actions taken, against actionBudget (p325).

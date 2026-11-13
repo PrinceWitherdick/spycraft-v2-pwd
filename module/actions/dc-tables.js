@@ -1,7 +1,7 @@
 import { registerCardNotes } from "../chat/check-card.js";
 import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { DC_TABLES, readTable, tableDc, tablesFor } from "../rules/dc-tables.js";
+import { DC_TABLES, costCutOf, readTable, tableDc, tablesFor } from "../rules/dc-tables.js";
 import { chanceOfSuccess } from "../rules/core-tables.js";
 import { swimLoad } from "../rules/field-gear.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
@@ -76,9 +76,10 @@ export function readingLine(reading) {
  * @param {string} name
  * @param {import("./table-picker.js").Pick[]} picks
  * @param {import("../rules/dc-tables.js").RowChange[]} [changes] The roller's feats' changes to the rows (`tableRows`).
+ * @param {import("../rules/dc-tables.js").CostCut|null} [costCut] The roller's cut to the money (Friends in Low Places).
  * @returns {import("../rules/dc-tables.js").TableReading & {name: string}}
  */
-export const readPicks = (name, picks, changes) => ({ ...readTable(DC_TABLES[name], picks, { changes }), name });
+export const readPicks = (name, picks, changes, costCut = null) => ({ ...readTable(DC_TABLES[name], picks, { changes, costCut }), name });
 
 /**
  * Ask which of a table's rows apply.
@@ -163,6 +164,8 @@ function tableSituation(name) {
 		if (saved?.name !== name || tableFor(skill, check) !== name) return null;
 		// The roller's feats may read some rows otherwise (Get Radical!, Lane Dancer, p194).
 		const reading = readPicks(name, saved.picks, ruleEffects?.tableRows);
+		// The roller's rules may cut the money (Friends in Low Places' Canvass Area, p74; M103).
+		const costCut = reading.cost !== null ? costCutOf(ruleEffects) : null;
 		if (reading.impossible) return refuse("spycraft.tables.impossibleWarn", { check: checkTitle(skill, check) });
 		if (reading.useCheck) {
 			const [useSkill, useCheck] = reading.useCheck.split(".");
@@ -175,7 +178,9 @@ function tableSituation(name) {
 			modifier: reading.modifier,
 			error: reading.error,
 			// The feats' changes go with the picks, so the card reads the table as the roll did.
-			state: { dcTable: { name, picks: reading.picks, ...(ruleEffects?.tableRows?.length ? { changes: ruleEffects.tableRows } : {}) } }
+			state: { dcTable: {
+				name, picks: reading.picks, ...(ruleEffects?.tableRows?.length ? { changes: ruleEffects.tableRows } : {}), ...(costCut ? { costCut } : {})
+			} }
 		};
 	};
 }
@@ -274,7 +279,7 @@ const TABLE_BUTTON = {
 function tableNotes(state) {
 	const used = state.dcTable;
 	if (!used || !DC_TABLES[used.name]) return [];
-	const reading = readPicks(used.name, used.picks ?? [], used.changes ?? []);
+	const reading = readPicks(used.name, used.picks ?? [], used.changes ?? [], used.costCut ?? null);
 	const picks = reading.picks.map((pick) => `${rowLabel(used.name, pick.group, pick.row)}${pick.count ? ` ×${pick.count}` : ""}`);
 	const lines = [t("spycraft.tables.cardLine", { table: label(used.name, "title"), picks: picks.join("; ") || t("spycraft.tables.nothing") })];
 	if (reading.observer.modifier || reading.observer.error) {
@@ -286,7 +291,9 @@ function tableNotes(state) {
 			? t("spycraft.tables.timeTimes", { time, factor: reading.timeFactor })
 			: t("spycraft.tables.time", { time }));
 	}
-	if (reading.cost !== null) lines.push(t("spycraft.tables.cost", { cost: money(reading.cost) }));
+	if (reading.cost !== null && reading.cost !== reading.fullCost) {
+		lines.push(t("spycraft.checkTimes.costCut", { cost: money(reading.cost), full: money(reading.fullCost) }));
+	} else if (reading.cost !== null) lines.push(t("spycraft.tables.cost", { cost: money(reading.cost) }));
 	if (reading.caliber !== null) lines.push(t("spycraft.tables.caliber", { caliber: caliberNumeral(reading.caliber) }));
 	if (reading.kit) lines.push(t("spycraft.tables.kit"));
 	lines.push(...reading.notes.map((row) => label(used.name, "notes", row)));

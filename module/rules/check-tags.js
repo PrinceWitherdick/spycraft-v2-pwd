@@ -2,7 +2,7 @@ import { succeeded } from "./check-card.js";
 import { cardReading } from "./dc-tables.js";
 
 /**
- * What the Hands-On and Language skill tags do in play (p103), and the
+ * What the Hands-On, Language and Remote skill tags do in play (p103), and the
  * threats and errors that carry on to a character's later checks of the same
  * kind (p108–170), Stealth's and Hide's among them. The Flat-Footed tag is the card's (flatFootedDue in
  * module/rules/check-card.js). Pure: module/actions/check-tags.js reads the
@@ -14,6 +14,20 @@ export const HANDS_ON_PENALTY = -4;
 
 /** Language: no language shared with the target or spoken in the area (p103). */
 export const LANGUAGE_CAP = -20;
+
+/** Remote: a check made on its targets without talking to them directly, through media or go-betweens (p103). */
+export const REMOTE_PENALTY = -6;
+
+/**
+ * What a Remote check made from afar costs the character: −6, or a rule's smaller penalty in its place (Media
+ * Personality's −4, p33; M103). A rule never makes it worse, nor a bonus.
+ * @param {number|undefined} softer The `remotePenalty` effect, if any.
+ * @returns {number}
+ */
+export function remotePenalty(softer) {
+	const value = Number(softer);
+	return softer == null || !Number.isFinite(value) ? REMOTE_PENALTY : Math.max(REMOTE_PENALTY, Math.min(0, value));
+}
 
 /**
  * @typedef {object} LingeringEffect What one tier of a check leaves on the next ones.

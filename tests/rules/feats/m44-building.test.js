@@ -184,12 +184,12 @@ describe("feats a class ability names for an option (CSI, Mark of a Professional
 });
 
 describe("Field of Expertise's key skill (p86)", () => {
-	it("makes the skill picked a class skill, with +2 insight, a wider threat range and a point a level", () => {
+	it("makes the skill picked a class skill and a point a level; its insight and threat range are rules by the field (M98)", () => {
 		const sources = abilitySources("Virtuoso", 3, [{ ability: "field of expertise", option: "medicine" }]);
 		const totals = totalGrants(sourceGrants(sources), 3);
 		expect(totals.classSkills.has("medicine")).toBe(true);
-		expect(totals.insight.medicine).toBe(2);
-		expect(totals.threat.medicine).toBe(1);
+		expect(totals.insight.medicine).toBeUndefined();
+		expect(ruleEffects(sourceRules(sources), "actor", {}).effects.expertField).toEqual([{ skill: "medicine", focuses: [] }]);
 		// The point a level must buy the key skill's ranks (M72).
 		expect(earmarkedSkillPoints(sourceRules(sources))).toEqual([{ skill: "medicine", points: 3 }]);
 		expect(ruleEffects(sourceRules(sources), "actor", {}).effects.bonusSkillPoints).toBeUndefined();

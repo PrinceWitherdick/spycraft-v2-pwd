@@ -1,4 +1,4 @@
-import { closeSight, halvedRise, perceives, slowedSpeed } from "../rules/senses.js";
+import { closeSight, halvedRise, perceives, slowedSpeed, smells } from "../rules/senses.js";
 import { hasCondition, hiddenFrom } from "./conditions.js";
 import { inHearing, inSight, rangeIncrements, readsMap } from "./map-reading.js";
 import { actorToken, distanceBetween } from "./scene.js";
@@ -12,6 +12,8 @@ import { holdersOf, opponentsOf } from "./team-rules.js";
  * - What a holder's line of sight does to their opponents (Containment Supremacy's half Speed, Horde Supremacy's
  *   halved Initiative rises, p176): a token in it, the holder not blinded, and no wall that blocks sight between them.
  * - Night Training's sight within 10 ft. (p209).
+ * - M100: a keen nose (p352) detects someone within its scent range by smell alone, so they count as perceived, and a
+ *   hidden character isn't hidden from it (module/actions/conditions.js hiddenFrom).
  */
 
 /** @param {Token|TokenDocument|null|undefined} token @returns {TokenDocument|null} */
@@ -44,14 +46,45 @@ export function perceivesToken(viewer, subject) {
 	return perceives({
 		blind: hasCondition(looker, "blinded"),
 		deaf: hasCondition(looker, "deafened"),
-		unseen: hasCondition(seen, "invisible") || hiddenFrom(seen, looker),
+		unseen: hasCondition(seen, "invisible") || hiddenFrom(seen, looker, { smell: false }),
 		sightWalled: !inSight(from, to),
 		soundWalled: !inHearing(from, to),
 		feet: increments ? distanceBetween(placed(from), placed(to)) : null,
 		// Pitch black leaves no visual increment: nobody some way off is seen.
 		visual: increments ? increments.visual ?? 0 : null,
 		hearing: increments ? increments.hearing : null
+	// Smell is asked here of these tokens, so hiddenFrom needn't ask it again.
+	}) || smellsToken(from, to);
+}
+
+/**
+ * Whether a character's keen nose detects another by smell alone (p352; Keen Senses, p45, p48; M100): their scent
+ * range raised by an option, both tokens on the scene the canvas shows, within that range, and, with the map's sight
+ * reading on, no wall that stops sound between them. Light, invisibility and hiding don't stop it.
+ * @param {Token|TokenDocument|null|undefined} viewer
+ * @param {Token|TokenDocument|null|undefined} subject
+ * @returns {boolean}
+ */
+export function smellsToken(viewer, subject) {
+	const [from, to] = [docOf(viewer), docOf(subject)];
+	const senses = from?.actor?.system?.senses;
+	if (!senses?.keenScent || !to || from === to || !bothShown(from, to)) return false;
+	return smells({
+		scent: senses.scent,
+		walled: readsMap("sight") && !inHearing(from, to),
+		feet: distanceBetween(placed(from), placed(to))
 	});
+}
+
+/**
+ * Whether one actor's keen nose detects another's token (smellsToken); false when either has none on the canvas.
+ * @param {Actor|null|undefined} viewer
+ * @param {Actor|null|undefined} subject
+ * @returns {boolean}
+ */
+export function smellsActor(viewer, subject) {
+	if (!viewer?.system?.senses?.keenScent || !subject || viewer === subject) return false;
+	return smellsToken(actorToken(viewer), actorToken(subject));
 }
 
 /**

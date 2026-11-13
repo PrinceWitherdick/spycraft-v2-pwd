@@ -40,6 +40,8 @@ export const MAX_HELPER_SYNERGY = 5;
  * @property {number} [errorIncrease=0]  How far other rules widen the error range. Negative narrows it.
  * @property {boolean} [untrained=false] 0 ranks, or a focus skill without the focus (p94, p100).
  * @property {boolean} [hailMary=false]  An action die spent to cancel the untrained penalty (p65).
+ * @property {number} [untrainedError]   What being untrained adds, if not 2: 1 for a missing focus It's All Relative
+ *   eases (p83; M99).
  * @property {boolean} [multitasking=false]
  * @property {number} [baseError]        The check's own base error range, if not 1 (Table 2.9).
  */
@@ -51,9 +53,11 @@ export const MAX_HELPER_SYNERGY = 5;
  *   roll that threatens; above 20 there's no threat at all (p98). `error` is
  *   the highest natural roll that errs, never below 0 (p98).
  */
-export function checkRanges({ threatIncrease = 0, errorIncrease = 0, untrained = false, hailMary = false, multitasking = false, baseError = BASE_ERROR } = {}) {
+export function checkRanges({
+	threatIncrease = 0, errorIncrease = 0, untrained = false, hailMary = false, untrainedError = UNTRAINED_ERROR, multitasking = false, baseError = BASE_ERROR
+} = {}) {
 	const error = baseError + errorIncrease
-		+ (untrained && !hailMary ? UNTRAINED_ERROR : 0)
+		+ (untrained && !hailMary ? untrainedError : 0)
 		+ (multitasking ? MULTITASKING_ERROR : 0);
 	return { threat: BASE_THREAT - threatIncrease, error: Math.max(0, error) };
 }
@@ -92,13 +96,20 @@ export function multitaskingPenalty(resolveRanks) {
  * The ranks that count toward a focus skill's bonus: all of them with the
  * right focus, half (rounded down) without, which also counts as untrained.
  * The result cap still uses full ranks (p100).
+ *
+ * Eased (It's All Relative, p83, with a vehicle the character has the feel of; M99), the ranks lost are halved,
+ * rounded down, and so is the error range the missing focus adds: `eased` says so.
  * @param {number} ranks
  * @param {boolean} hasFocus
- * @returns {{ranks: number, untrained: boolean}}
+ * @param {object} [options]
+ * @param {boolean} [options.eased=false]
+ * @returns {{ranks: number, untrained: boolean, eased?: boolean}}
  */
-export function focusRanks(ranks, hasFocus) {
+export function focusRanks(ranks, hasFocus, { eased = false } = {}) {
 	if (hasFocus) return { ranks, untrained: ranks === 0 };
-	return { ranks: Math.floor(ranks / 2), untrained: true };
+	const lost = ranks - Math.floor(ranks / 2);
+	if (!eased || ranks <= 0) return { ranks: ranks - lost, untrained: true };
+	return { ranks: ranks - Math.floor(lost / 2), untrained: true, eased: true };
 }
 
 /**
@@ -257,6 +268,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @typedef {object} CheckChoices  What the roll dialog asks.
  * @property {"active"|"secret"|"passive"} [mode="active"]
  * @property {boolean} [hasFocus=true]     A focus skill's check with the right focus.
+ * @property {boolean} [focusEase=false]   A missing focus costs half as much (It's All Relative, p83; M99).
  * @property {boolean} [forte=false]
  * @property {string|null} [synergy]       The skill lending synergy; its bonus comes from ranksBySkill.
  * @property {number} [discretionary=0]
@@ -311,7 +323,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 	// Four dice make a passive or secret check active (p65); an active check has nothing to buy.
 	const buyActive = Boolean(hailMary.active) && chosenMode !== "active";
 	const mode = buyActive ? "active" : chosenMode;
-	const focus = skill.focusSkill ? focusRanks(skill.ranks, choices.hasFocus ?? true) : { ranks: skill.ranks, untrained: skill.ranks === 0 };
+	const focus = skill.focusSkill ? focusRanks(skill.ranks, choices.hasFocus ?? true, { eased: Boolean(choices.focusEase) })
+		: { ranks: skill.ranks, untrained: skill.ranks === 0 };
 	// The one-die Hail Mary only does something on an untrained check.
 	const buyUntrained = Boolean(hailMary.untrained) && focus.untrained;
 
@@ -364,6 +377,7 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		errorIncrease: choices.errorIncrease ?? 0,
 		untrained: focus.untrained,
 		hailMary: buyUntrained,
+		...(focus.eased ? { untrainedError: Math.floor(UNTRAINED_ERROR / 2) } : {}),
 		multitasking: Boolean(choices.multitasking),
 		baseError: check.error ?? BASE_ERROR
 	});

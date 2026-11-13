@@ -3,6 +3,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, swappedCondition, unfocused } from "../rules/conditions.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
+import { smellsActor } from "./senses.js";
 
 /**
  * Conditions as status effects (p342–344). Each condition in
@@ -382,15 +383,19 @@ export const BURIED_FLAG = "buried";
 export const buriedAirless = (actor) => Boolean(actor?.statuses?.has("buried") && actor.getFlag(SYSTEM_ID, BURIED_FLAG)?.out);
 
 /**
- * Whether a hidden character is hidden from someone (p344): from everyone unless the status names whom.
+ * Whether a hidden character is hidden from someone (p344): from everyone unless the status names whom. Their location
+ * isn't unknown to a keen nose that smells them out (p352, p45; M100, module/actions/senses.js smellsActor).
  * @param {Actor} hidden
  * @param {Actor} viewer
+ * @param {object} [options]
+ * @param {boolean} [options.smell=true] Whether to ask the nose; false for a caller that asks it of the tokens itself.
  * @returns {boolean}
  */
-export function hiddenFrom(hidden, viewer) {
+export function hiddenFrom(hidden, viewer, { smell = true } = {}) {
 	if (!hidden?.statuses?.has("hidden")) return false;
 	const from = statusFocus(hidden, "hidden", "from");
-	return !Array.isArray(from) || !from.length || from.includes(viewer?.uuid);
+	const named = !Array.isArray(from) || !from.length || from.includes(viewer?.uuid);
+	return named && !(smell && smellsActor(viewer, hidden));
 }
 
 /** Statuses that name whom they're about: a fixated character's focus (p343), and those a hidden one hides from (p344). */

@@ -152,11 +152,14 @@ describe("NPCs who start friendlier, as data (p33, p39, p44, p87)", () => {
 			.toEqual([{ skill: "computers", ranks: 8, focus: { skill: "science", focus: "Mathematics" } }]);
 	});
 
-	it("reads Professional Courtesy from the Field of Expertise key skill, from Level 4 and again from Level 8", () => {
-		expect(friendly(abilityRules("virtuoso", "Field of Expertise", { options: ["tactics"], classLevel: 3 }))).toEqual([]);
-		expect(friendly(abilityRules("virtuoso", "Field of Expertise", { options: ["tactics"], classLevel: 4 }))).toEqual([{ skill: "tactics", ranks: 8 }]);
-		expect(friendly(abilityRules("virtuoso", "Field of Expertise", { options: ["tactics"], classLevel: 8 })))
-			.toEqual([{ skill: "tactics", ranks: 8 }, { skill: "tactics", ranks: 10 }]);
+	it("reads Professional Courtesy by the Field of Expertise key skill, from Level 4 and again from Level 8 (M98)", () => {
+		expect(friendly(abilityRules("virtuoso", "Professional Courtesy", { classLevel: 3 }))).toEqual([]);
+		expect(friendly(abilityRules("virtuoso", "Professional Courtesy", { classLevel: 4 }))).toEqual([{ keySkill: true, ranks: 8 }]);
+		expect(friendly(abilityRules("virtuoso", "Professional Courtesy", { classLevel: 8 })))
+			.toEqual([{ keySkill: true, ranks: 8 }, { keySkill: true, ranks: 10 }]);
+		const fields = [{ skill: "tactics", focuses: ["", "Soldier"] }];
+		const steps = (ranks) => friendlyStartSteps([{ keySkill: true, ranks: 8 }, { keySkill: true, ranks: 10 }], { npcSkills: { tactics: { ranks } }, fields });
+		expect([steps(7), steps(8), steps(10)]).toEqual([0, 1, 2]);
 	});
 });
 

@@ -394,7 +394,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 		if (squad) lines.push(t("spycraft.npc.play.squad", { count: squad }));
 		const { senses } = system;
 		if (senses?.hearing) lines.push(t("spycraft.npc.play.hearing", { feet: senses.hearing }));
-		if (senses?.scent) lines.push(t("spycraft.npc.play.scent", { feet: senses.scent }));
+		if (senses?.keenScent) lines.push(t("spycraft.npc.play.scent", { feet: senses.scent }));
 		if (senses?.vision) lines.push(t("spycraft.npc.play.vision", { feet: senses.vision }));
 		if (senses?.breath) lines.push(t("spycraft.npc.play.breath", { minutes: senses.breath }));
 		if (system.foil) lines.push(t("spycraft.npc.play.foil", { modifier: signed(system.foil) }));

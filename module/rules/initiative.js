@@ -245,7 +245,7 @@ export function endRound({ count, modifiers = [], bonus = 0, electrical = false,
  */
 export function roundEndReset({ jointRound, readyAt, moveKind = "none", moveFrom = null, moveTo = null, movedLast = false }, round, { counted = true } = {}) {
 	return {
-		attacked: false, moved: 0, travelled: 0, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
+		attacked: false, moved: 0, travelled: 0, runHeading: null, runTurns: 0, runSharp: false, counted: false, spent: 0, actions: 0, movedHalves: 0, withdrawing: false, incidental: false,
 		// The round's movement is kept a round longer, for an explosion before the character's next count (p338).
 		moveKind: "none", moveFrom: null, moveTo: null, lastMove: { kind: moveKind, from: moveFrom, to: moveTo, last: Boolean(movedLast) }, slowedMoves: 0, flightManeuver: false,
 		movedLast: false, finalAttacks: 0, weaponAttacks: [], roundRise: 0,

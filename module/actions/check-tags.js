@@ -8,7 +8,8 @@ import {
 	lingeringEffects,
 	lingeringGroupOf,
 	placeKey,
-	placeName
+	placeName,
+	remotePenalty
 } from "../rules/check-tags.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { handsFree } from "../rules/readiness.js";
@@ -25,8 +26,8 @@ import { needsCommunication } from "./talk.js";
 /**
  * Skill tags and lingering results in play (module/rules/check-tags.js):
  * a Flat-Footed check failed in a fight leaves a Flat-footed button on its
- * card; the roll dialog has boxes for Hands-On's one hand and Language's
- * missing tongue; and the threats and errors that last "until you fail" or
+ * card; the roll dialog has boxes for Hands-On's one hand, Language's
+ * missing tongue and Remote's distance (M103); and the threats and errors that last "until you fail" or
  * "until you succeed" carry on to the character's next checks of the kind,
  * read back from this scene's or mission's cards. A check rolled without a
  * dialog (rollQuickCheck) takes those whose scope the system can tell alone.
@@ -218,16 +219,18 @@ function handsOnPenalty(actor) {
 }
 
 /**
- * The roll dialog's Hands-On and Language boxes, each shown for a check with the tag. One hand is ticked when the
- * character's drawn weapons leave fewer than two free (p349); no shared language when the target would need a
- * Communication check (module/actions/talk.js, p125).
+ * The roll dialog's Hands-On, Language and Remote boxes, each shown for a check with the tag. One hand is ticked when
+ * the character's drawn weapons leave fewer than two free (p349); no shared language when the target would need a
+ * Communication check (module/actions/talk.js, p125). Remote's is the player's to tick: the system can't tell whether
+ * they talk to their targets directly (p103).
  */
 const TAG_BOXES = {
-	applies: ({ checks }) => checks.some((row) => row.tags.includes("HDO") || row.tags.includes("LNG")),
+	applies: ({ checks }) => checks.some((row) => ["HDO", "LNG", "RMT"].some((tag) => row.tags.includes(tag))),
 	template: "dialogs/check-tags.hbs",
-	render(root, { actor, skill, field, chosen }) {
+	render(root, { actor, skill, field, chosen, effects }) {
 		const boxes = [...root.querySelectorAll("[data-check-tag]")];
 		const oneHand = field("oneHand");
+		const remote = field("remote");
 		const noLanguage = field("noLanguage");
 		if (oneHand && !oneHand.dataset.ready) {
 			oneHand.dataset.ready = "1";
@@ -246,6 +249,7 @@ const TAG_BOXES = {
 				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);
 			},
 			modifier: () => (tags().includes("HDO") && oneHand?.checked ? handsOnPenalty(actor) : 0)
+				+ (tags().includes("RMT") && remote?.checked ? remotePenalty(effects?.().remotePenalty) : 0)
 		};
 	}
 };
@@ -277,6 +281,14 @@ export function registerCheckTags() {
 		// No penalty when the roller's rules take the tag's away (Spider Basics' Climb, p198).
 		registerCheckSituation(key, async (actor, { form, tags }) => (form?.oneHand && (!tags || tags.includes("HDO"))
 			? { modifier: handsOnPenalty(actor), reason: t("spycraft.checkTags.oneHandLine", { penalty: signed(handsOnPenalty(actor)) }) } : null), { everyRoll: true });
+	}
+	for (const key of taggedKeys("RMT")) {
+		// Made from afar, through media or go-betweens: −6, or a rule's smaller penalty (Media Personality's −4, p33, p103).
+		registerCheckSituation(key, async (actor, { form, tags, ruleEffects }) => {
+			if (!form?.remote || (tags && !tags.includes("RMT"))) return null;
+			const penalty = remotePenalty(ruleEffects?.remotePenalty);
+			return { modifier: penalty, reason: t("spycraft.checkTimes.remoteLine", { penalty: signed(penalty) }) };
+		}, { everyRoll: true });
 	}
 	for (const key of taggedKeys("LNG")) {
 		registerCheckSituation(key, async (actor, { form, ruleEffects }) => {
