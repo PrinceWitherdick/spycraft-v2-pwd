@@ -123,7 +123,76 @@
 				"source": "Spycraft 2.0 Rulebook p185",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "rage",
+						"kind": "action",
+						"key": "rage",
+						"text": "Fly into a berserker rage",
+						"label": "Berserker rage",
+						"time": "full",
+						"status": "enraged",
+						"rounds": "2d4+2",
+						"mark": "berserk",
+						"duration": "combat",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice",
+							"pool": "berserkerRage"
+						},
+						"when": {
+							"withoutFeat": [
+								"Berserker Mastery",
+								"Berserker Supremacy"
+							]
+						},
+						"after": {
+							"status": "exhausted",
+							"per": 10
+						}
+					},
+					{
+						"id": "str",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "str",
+						"value": 3,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk",
+							"withoutFeat": "Berserker Mastery"
+						}
+					},
+					{
+						"id": "con",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "con",
+						"value": 3,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk",
+							"withoutFeat": "Berserker Mastery"
+						}
+					},
+					{
+						"id": "calm",
+						"kind": "action",
+						"key": "calm",
+						"text": "Calm down: end the berserker rage",
+						"label": "End the rage",
+						"time": "half",
+						"ends": "enraged",
+						"when": {
+							"mark": "berserk",
+							"withoutFeat": [
+								"Berserker Supremacy"
+							]
+						}
+					}
+				],
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 100,
@@ -147,7 +216,68 @@
 				"source": "Spycraft 2.0 Rulebook p185",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +6, Berserker Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "rage",
+						"kind": "action",
+						"key": "rage",
+						"text": "Fly into a berserker rage",
+						"label": "Berserker rage",
+						"time": "free",
+						"status": "enraged",
+						"rounds": "3d4+3",
+						"mark": "berserk",
+						"duration": "combat",
+						"uses": {
+							"per": "session",
+							"max": "@startingDice",
+							"pool": "berserkerRage"
+						},
+						"when": {
+							"withoutFeat": [
+								"Berserker Supremacy"
+							]
+						},
+						"after": {
+							"status": "exhausted",
+							"per": 10
+						}
+					},
+					{
+						"id": "str",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "str",
+						"value": 5,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk"
+						}
+					},
+					{
+						"id": "con",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "con",
+						"value": 5,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk"
+						}
+					},
+					{
+						"id": "armed",
+						"kind": "effect",
+						"key": "armedIntimidate",
+						"value": true,
+						"when": {
+							"status": "enraged",
+							"mark": "berserk"
+						}
+					}
+				],
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 200,

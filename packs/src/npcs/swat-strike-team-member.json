@@ -114,7 +114,62 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "attack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": 1,
+						"when": {
+							"band": [
+								"melee",
+								"cqb"
+							],
+							"weapon": {
+								"ranged": true
+							}
+						}
+					},
+					{
+						"id": "damage",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": 1,
+						"when": {
+							"band": [
+								"melee",
+								"cqb"
+							],
+							"weapon": {
+								"ranged": true
+							}
+						}
+					},
+					{
+						"id": "threaten",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 2,
+						"when": {
+							"action": "threaten",
+							"armed": "ranged"
+						}
+					},
+					{
+						"id": "outOfMelee",
+						"kind": "effect",
+						"key": "noOutOfMeleePenalty",
+						"value": true,
+						"when": {
+							"weapon": {
+								"ranged": true
+							}
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -138,7 +193,55 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +6, CQB Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"band": [
+								"melee",
+								"cqb"
+							],
+							"weapon": {
+								"ranged": true
+							}
+						}
+					},
+					{
+						"id": "intoMelee",
+						"kind": "effect",
+						"key": "noIntoMeleePenalty",
+						"value": true,
+						"when": {
+							"weapon": {
+								"ranged": true
+							}
+						}
+					},
+					{
+						"id": "threaten",
+						"kind": "effect",
+						"key": "threatenLossCut",
+						"value": 1,
+						"when": {
+							"armed": "ranged"
+						}
+					},
+					{
+						"id": "uninjured",
+						"kind": "effect",
+						"key": "threatenUnhurt",
+						"value": true,
+						"when": {
+							"armed": "ranged"
+						}
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -162,7 +265,26 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "reflex",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "reflex",
+						"value": 3,
+						"when": {
+							"status": "braced"
+						}
+					},
+					{
+						"id": "brace",
+						"kind": "effect",
+						"key": "aimBraces",
+						"value": true
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 300,
@@ -186,7 +308,34 @@
 				"source": "Spycraft 2.0 Rulebook p177",
 				"tree": "basicCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "threaten",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"threaten"
+							],
+							"time": "free"
+						},
+						"when": {
+							"odds": 2
+						},
+						"uses": {
+							"per": "round",
+							"max": 1
+						},
+						"text": "A Threaten as a free action, while your side outnumbers the opposition 2 to 1"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "In place of the free Threaten, a round's use may make an Intimidate/Coercion check a half action; the GC counts it."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 400,

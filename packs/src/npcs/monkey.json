@@ -133,12 +133,46 @@
 				"waived": false,
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Climbing, opponents get no bonus to attack you, and you ignore the Hands-On and Vision tags and the no-kit penalty. If combat starts while you climb, add your Covert feats to Initiative."
+						"id": "kit",
+						"kind": "effect",
+						"key": "dropGear",
+						"value": [
+							"Climbing Kit"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "tags",
+						"kind": "effect",
+						"key": "dropTags",
+						"value": [
+							"HDO",
+							"VIS"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "unhindered",
+						"kind": "effect",
+						"key": "climbUnhindered",
+						"value": true
+					},
+					{
+						"id": "initiative",
+						"kind": "modifier",
+						"roll": "initiative",
+						"value": "@featCount.covert",
+						"when": {
+							"status": "climbing"
+						},
+						"text": "Climbing as the combat starts"
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -165,12 +199,31 @@
 				"waived": false,
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "You climb up at half Speed and down at full Speed, may catch yourself falling along a surface of DC 40 or less, and each die of falling damage deals 1 less (at least 1)."
+						"id": "fall",
+						"kind": "effect",
+						"key": "fallingCut",
+						"value": 1
+					},
+					{
+						"id": "up",
+						"kind": "effect",
+						"key": "climbUp",
+						"value": 0.5
+					},
+					{
+						"id": "down",
+						"kind": "effect",
+						"key": "climbDown",
+						"value": 1
+					},
+					{
+						"id": "catch",
+						"kind": "effect",
+						"key": "catchFallUpTo",
+						"value": 40
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,
@@ -197,12 +250,55 @@
 				"waived": false,
 				"rules": [
 					{
+						"id": "kitError",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": -1,
+						"when": {
+							"check": "athletics.climb",
+							"ask": true
+						},
+						"text": "You carry a climbing kit",
+						"box": "kit"
+					},
+					{
 						"id": "note",
 						"kind": "note",
-						"text": "You climb up at full Speed and down at twice it; damage doesn't force another Climb check; a climbing kit gives DC −5 and error −1. If combat starts while you climb, opponents' surprise checks take your Covert feats as a morale penalty."
+						"text": "If combat starts while you climb, opponents' checks to determine the surprise round take your Covert feats as a morale penalty."
+					},
+					{
+						"id": "kitDc",
+						"kind": "effect",
+						"key": "checkDc",
+						"value": -5,
+						"box": "kit",
+						"when": {
+							"check": "athletics.climb",
+							"ask": true
+						},
+						"text": "You carry a climbing kit"
+					},
+					{
+						"id": "up",
+						"kind": "effect",
+						"key": "climbUp",
+						"value": 1
+					},
+					{
+						"id": "down",
+						"kind": "effect",
+						"key": "climbDown",
+						"value": 2
+					},
+					{
+						"id": "steady",
+						"kind": "effect",
+						"key": "climbSteady",
+						"value": true
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 300,

@@ -111,7 +111,8 @@
 						"kind": "stance",
 						"key": "coiledStance",
 						"text": "Coiled Stance",
-						"attacks": "unarmed"
+						"attacks": "unarmed",
+						"steps": 2
 					},
 					{
 						"id": "coiledAttack",
@@ -126,14 +127,6 @@
 							"ask": true
 						},
 						"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
-					},
-					{
-						"id": "coiledStep",
-						"kind": "note",
-						"when": {
-							"stance": "coiledStance"
-						},
-						"text": "Coiled Stance: you may take a second bonus 5-ft. step each round."
 					},
 					{
 						"id": "headButt",
@@ -152,7 +145,7 @@
 						"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -176,7 +169,68 @@
 				"source": "Spycraft 2.0 Rulebook p187",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "bodySlam",
+						"kind": "trick",
+						"key": "bodySlam",
+						"text": "Body Slam",
+						"group": "unarmed",
+						"actions": [
+							"trip"
+						],
+						"win": {
+							"self": {
+								"add": [
+									"sprawled"
+								]
+							},
+							"damage": {
+								"from": "unarmed",
+								"times": 2,
+								"types": [
+									"subdual"
+								]
+							}
+						}
+					},
+					{
+						"id": "fakeOut",
+						"kind": "trick",
+						"key": "fakeOut",
+						"text": "Fake Out",
+						"group": "unarmed",
+						"actions": [
+							"feint"
+						],
+						"win": {
+							"defense": 2
+						}
+					},
+					{
+						"id": "haymaker",
+						"kind": "trick",
+						"key": "haymaker",
+						"text": "Haymaker",
+						"group": "unarmed"
+					},
+					{
+						"id": "haymakerSave",
+						"kind": "onHit",
+						"when": {
+							"trick": "haymaker"
+						},
+						"save": {
+							"key": "fortitude",
+							"dc": "10 + @damage",
+							"condition": "nauseated",
+							"rounds": "1"
+						},
+						"text": "Haymaker: a Fortitude save (DC 10 + the damage) or nauseated for 1 round"
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -273,7 +327,80 @@
 				"source": "Spycraft 2.0 Rulebook p187",
 				"tree": "unarmedCombat",
 				"prerequisites": "BAB +3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "eyeGouge",
+						"kind": "trick",
+						"key": "eyeGouge",
+						"text": "Eye Gouge",
+						"group": "unarmed"
+					},
+					{
+						"id": "eyeGougeSave",
+						"kind": "onHit",
+						"when": {
+							"trick": "eyeGouge"
+						},
+						"save": {
+							"key": "reflex",
+							"dc": "10 + @damage",
+							"condition": "blinded",
+							"rounds": "1d4"
+						},
+						"text": "Eye Gouge: Reflex save or blinded for 1d4 rounds"
+					},
+					{
+						"id": "mudInYourEye",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": 4,
+						"when": {
+							"action": "feint",
+							"ask": true
+						},
+						"limit": true,
+						"text": "Mud in Your Eye (once per opponent a combat)"
+					},
+					{
+						"id": "rabbitPunch",
+						"kind": "trick",
+						"key": "rabbitPunch",
+						"text": "Rabbit Punch",
+						"group": "unarmed"
+					},
+					{
+						"id": "rabbitPunchAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": -4,
+						"when": {
+							"trick": "rabbitPunch"
+						}
+					},
+					{
+						"id": "rabbitPunchThreat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"trick": "rabbitPunch"
+						}
+					},
+					{
+						"id": "rabbitPunchNausea",
+						"kind": "onHit",
+						"on": "threat",
+						"when": {
+							"trick": "rabbitPunch"
+						},
+						"status": "nauseated",
+						"rounds": "1",
+						"text": "Rabbit Punch: nauseated for 1 round"
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 400,
@@ -297,7 +424,22 @@
 				"source": "Spycraft 2.0 Rulebook p181",
 				"tree": "meleeCombat",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "improvised",
+						"kind": "effect",
+						"key": "noImprovisedPenalty",
+						"value": true
+					},
+					{
+						"id": "find",
+						"kind": "effect",
+						"key": "improvisedBonus",
+						"value": 3
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 500,
@@ -401,7 +543,6 @@
 						"text": ""
 					}
 				],
-				"rules": [],
 				"rulesVersion": 1
 			},
 			"effects": [],
@@ -429,7 +570,7 @@
 		}
 	},
 	"folder": "65eaf269eaebd01c",
-	"sort": 4800,
+	"sort": 4500,
 	"ownership": {
 		"default": 0
 	},

@@ -129,7 +129,33 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "twoShot",
+						"kind": "trick",
+						"key": "twoShotBurst",
+						"text": "Two-Shot Burst",
+						"group": "ranged"
+					},
+					{
+						"id": "coverFire",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"coverFire"
+							],
+							"time": "half"
+						},
+						"uses": {
+							"per": "round",
+							"max": 1
+						},
+						"text": "Cover Fire as a half action"
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -153,7 +179,30 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +3, Autofire Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "burst",
+						"kind": "effect",
+						"key": "freeTricks",
+						"value": [
+							"burst",
+							"twoShotBurst"
+						]
+					},
+					{
+						"id": "teammates",
+						"kind": "effect",
+						"key": "teamMark",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"ranged": true
+							}
+						}
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 200,
@@ -177,7 +226,26 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "reflex",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "reflex",
+						"value": 3,
+						"when": {
+							"status": "braced"
+						}
+					},
+					{
+						"id": "brace",
+						"kind": "effect",
+						"key": "aimBraces",
+						"value": true
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 300,
@@ -201,7 +269,40 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +3, Marksmanship Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "aim",
+						"kind": "effect",
+						"key": "aimBonus",
+						"value": 1
+					},
+					{
+						"id": "firearm",
+						"kind": "effect",
+						"key": "rangeScale",
+						"value": 1.5,
+						"when": {
+							"weapon": {
+								"kind": "firearm"
+							},
+							"withoutFeat": "Marksmanship Supremacy"
+						}
+					},
+					{
+						"id": "hurled",
+						"kind": "effect",
+						"key": "rangeScale",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"kind": "hurled"
+							},
+							"withoutFeat": "Marksmanship Supremacy"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 400,
@@ -298,7 +399,7 @@
 		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
-	"sort": 1800,
+	"sort": 1400,
 	"ownership": {
 		"default": 0
 	},

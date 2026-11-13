@@ -109,7 +109,33 @@
 				"source": "Spycraft 2.0 Rulebook p176",
 				"tree": "basicCombat",
 				"prerequisites": "Proficiency (Explosives)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "error",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"weapon": {
+								"kind": "explosive"
+							}
+						}
+					},
+					{
+						"id": "saveDc",
+						"kind": "effect",
+						"key": "placedSaveDc",
+						"value": 2
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Mines and explosives you place are 4 harder to locate; the system doesn't search for them."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 100,
@@ -133,7 +159,59 @@
 				"source": "Spycraft 2.0 Rulebook p183",
 				"tree": "rangedCombat",
 				"prerequisites": "Proficiency (Hurled)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "range",
+						"kind": "effect",
+						"key": "rangeAdd",
+						"value": 5,
+						"when": {
+							"weapon": {
+								"kind": "hurled",
+								"sub": [
+									"HG",
+									"MG"
+								]
+							}
+						}
+					},
+					{
+						"id": "error",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": -2,
+						"when": {
+							"weapon": {
+								"kind": "hurled",
+								"sub": [
+									"HG",
+									"MG"
+								]
+							}
+						}
+					},
+					{
+						"id": "bounce",
+						"kind": "effect",
+						"key": "bouncePenalty",
+						"value": 2
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "requestExtra",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"category": "hurled",
+								"sub": "HG"
+							}
+						}
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 200,

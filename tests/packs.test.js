@@ -18,7 +18,7 @@ import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classe
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
-import { EFFECTS, EFFECT_KEYS, ruleProblems } from "../module/rules/feat-rules.js";
+import { EFFECTS, EFFECT_KEYS, FEAT_RULE_FIELDS, ruleProblems } from "../module/rules/feat-rules.js";
 import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";
@@ -330,6 +330,19 @@ describe("origins (p19–28)", () => {
 				const source = origins.get(`${item.type}:${item.name}`);
 				expect(item.system.rulesVersion ?? 0, `${npc.name}: ${item.name}`).toBe(source.system.rulesVersion ?? 0);
 				expect(item.system.rules ?? [], `${npc.name}: ${item.name}`).toEqual(source.system.rules ?? []);
+			}
+		}
+	});
+
+	it("keep the sample NPCs' feats up to date with the feats pack (M97)", () => {
+		// npm run parse -- --only npcs copies them in again; syncRules brings a world's copies up only once imported.
+		const feats = new Map(items("feats").map((doc) => [doc._id, doc]));
+		for (const npc of documents.npcs) {
+			for (const item of (npc.items ?? []).filter((entry) => entry.type === "feat")) {
+				const id = item._stats?.compendiumSource?.split(".").pop();
+				const source = feats.get(id);
+				expect(source, `${npc.name}: ${item.name}`).toBeDefined();
+				for (const key of FEAT_RULE_FIELDS) expect(item.system[key], `${npc.name}: ${item.name} ${key}`).toEqual(source.system[key]);
 			}
 		}
 	});

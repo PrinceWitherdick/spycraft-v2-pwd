@@ -92,7 +92,34 @@
 				"source": "Spycraft 2.0 Rulebook p210",
 				"tree": "tradecraft",
 				"prerequisites": "Career Level 6",
-				"waived": false
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "fortitude",
+						"value": 1
+					},
+					{
+						"type": "insight",
+						"key": "reflex",
+						"value": 1
+					},
+					{
+						"type": "insight",
+						"key": "will",
+						"value": 1
+					}
+				],
+				"rules": [
+					{
+						"id": "reward",
+						"kind": "effect",
+						"key": "missionReward",
+						"limit": true,
+						"value": 1
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -116,7 +143,25 @@
 				"source": "Spycraft 2.0 Rulebook p204",
 				"tree": "style",
 				"prerequisites": "Cha 13",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "time",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.1,
+						"when": {
+							"check": "impress.influence",
+							"disposition": [
+								"neutral",
+								"intrigued",
+								"friendly"
+							]
+						},
+						"text": "Influence on a Neutral, Intrigued or Friendly NPC: 1/10 the time"
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -140,7 +185,39 @@
 				"source": "Spycraft 2.0 Rulebook p211",
 				"tree": "tradecraft",
 				"prerequisites": "Networking 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "bluff",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "gear",
+						"value": 1,
+						"when": {
+							"skill": "bluff",
+							"ask": true
+						},
+						"text": "Posing under a cover identity"
+					},
+					{
+						"id": "possession",
+						"kind": "effect",
+						"key": "kindPossession",
+						"value": {
+							"kind": "coverIdentity"
+						}
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "requestPower",
+						"value": 1,
+						"when": {
+							"gearKind": "coverIdentity"
+						}
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 300,
@@ -269,7 +346,7 @@
 		}
 	},
 	"folder": "65eaf269eaebd01c",
-	"sort": 4700,
+	"sort": 4300,
 	"ownership": {
 		"default": 0
 	},

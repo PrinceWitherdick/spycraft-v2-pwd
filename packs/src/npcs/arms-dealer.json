@@ -103,7 +103,46 @@
 				"source": "Spycraft 2.0 Rulebook p200",
 				"tree": "basicSkill",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "acrobatics",
+						"value": 2
+					},
+					{
+						"type": "insight",
+						"key": "sneak",
+						"value": 2
+					},
+					{
+						"type": "threat",
+						"key": "acrobatics",
+						"value": 1
+					},
+					{
+						"type": "threat",
+						"key": "sneak",
+						"value": 1
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"acrobatics",
+								"sneak"
+							]
+						},
+						"text": "A Knowledge check about Acrobatics or Sneak"
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -127,7 +166,23 @@
 				"source": "Spycraft 2.0 Rulebook p204",
 				"tree": "style",
 				"prerequisites": "Networking 3, Burglar",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "contact",
+						"kind": "action",
+						"key": "contact",
+						"label": "Add the contact",
+						"text": "Add this feat's associate-grade contact (criminal theme), favored by it: half the time and 2 less error range calling on it",
+						"contact": {
+							"grade": "associate",
+							"favored": true,
+							"theme": "Criminal theme, from Criminal Contacts.",
+							"later": "criminal"
+						}
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,

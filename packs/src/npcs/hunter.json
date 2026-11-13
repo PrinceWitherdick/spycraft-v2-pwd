@@ -147,7 +147,8 @@
 							"role": "predator"
 						}
 					}
-				]
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 100,
@@ -212,11 +213,39 @@
 						"text": "An ambush you plan in urban terrain"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Streetwise gives synergy to Survival checks to track someone in a city of 10,000 or more."
+						"id": "tracking",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.streetwise / 5))",
+						"when": {
+							"check": "survival.tracking",
+							"ask": true
+						},
+						"text": "Tracking in a city of 10,000 or more"
+					},
+					{
+						"id": "covers",
+						"kind": "effect",
+						"key": "terrainCovers",
+						"value": [
+							"urban"
+						]
+					},
+					{
+						"id": "navigate",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"terrain": "urban",
+							"ask": true
+						},
+						"text": "Navigating or finding your way in urban terrain"
 					}
-				]
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,

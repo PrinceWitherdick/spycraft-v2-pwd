@@ -109,7 +109,50 @@
 				"source": "Spycraft 2.0 Rulebook p180",
 				"tree": "meleeCombat",
 				"prerequisites": "BAB +3, 1 Melee Combat feat",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "dartingWeapon",
+						"kind": "action",
+						"key": "dartingWeapon",
+						"text": "A melee or hurled final attack as your count begins",
+						"label": "Darting attack",
+						"time": "free",
+						"mark": "dartingWeapon",
+						"duration": "fullRound",
+						"finalAttack": true,
+						"finalKinds": [
+							"melee",
+							"hurled"
+						],
+						"ownCount": true
+					},
+					{
+						"id": "dartingWeaponAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": -2,
+						"when": {
+							"mark": "dartingWeapon"
+						}
+					},
+					{
+						"id": "dartingWeaponSkill",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": -2,
+						"when": {
+							"mark": "dartingWeapon"
+						}
+					},
+					{
+						"id": "clobberHits",
+						"kind": "effect",
+						"key": "clobberHits",
+						"value": 1
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -133,7 +176,37 @@
 				"source": "Spycraft 2.0 Rulebook p197",
 				"tree": "covert",
 				"prerequisites": "Blend 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "synergy",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.sneak / 5))",
+						"when": {
+							"skill": "blend"
+						}
+					},
+					{
+						"id": "research",
+						"kind": "effect",
+						"key": "aimedTime",
+						"value": 3,
+						"when": {
+							"check": [
+								"investigation.research",
+								"investigation.canvassArea"
+							]
+						}
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "Class abilities, Request checks and other ways to dig into your past or find you also take three times as long."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -374,7 +447,48 @@
 				"source": "Spycraft 2.0 Rulebook p198",
 				"tree": "covert",
 				"prerequisites": "Blend 6, Faceless",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "synergy",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.blend / 5))",
+						"when": {
+							"skill": "falsify"
+						}
+					},
+					{
+						"id": "harder",
+						"kind": "modifier",
+						"roll": "against",
+						"value": "0 - @featCount.covert",
+						"when": {
+							"check": [
+								"notice.awareness",
+								"search.perception",
+								"survival.tracking"
+							]
+						}
+					},
+					{
+						"id": "trail",
+						"kind": "effect",
+						"key": "tracelessTrail",
+						"value": true
+					},
+					{
+						"id": "examined",
+						"kind": "effect",
+						"key": "aimedChallenges",
+						"value": 2,
+						"when": {
+							"skill": "analysis"
+						}
+					}
+				],
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 500,

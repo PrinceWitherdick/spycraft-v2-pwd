@@ -114,7 +114,25 @@
 				"source": "Spycraft 2.0 Rulebook p204",
 				"tree": "style",
 				"prerequisites": "Cha 13",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "time",
+						"kind": "effect",
+						"key": "timeScale",
+						"value": 0.1,
+						"when": {
+							"check": "impress.influence",
+							"disposition": [
+								"neutral",
+								"intrigued",
+								"friendly"
+							]
+						},
+						"text": "Influence on a Neutral, Intrigued or Friendly NPC: 1/10 the time"
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 100,
@@ -251,7 +269,7 @@
 		}
 	},
 	"folder": "65eaf269eaebd01c",
-	"sort": 3900,
+	"sort": 4000,
 	"ownership": {
 		"default": 0
 	},

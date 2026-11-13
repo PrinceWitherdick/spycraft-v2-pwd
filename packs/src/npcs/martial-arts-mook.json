@@ -120,6 +120,12 @@
 				"tree": "unarmedCombat",
 				"prerequisites": "",
 				"waived": false,
+				"grants": [
+					{
+						"type": "wounds",
+						"value": 2
+					}
+				],
 				"rules": [
 					{
 						"id": "closed",
@@ -133,6 +139,15 @@
 						"kind": "effect",
 						"key": "shareOpponentSquare",
 						"value": true,
+						"when": {
+							"stance": "closedStance"
+						}
+					},
+					{
+						"id": "closedDr",
+						"kind": "effect",
+						"key": "sharedSquareDr",
+						"value": 2,
 						"when": {
 							"stance": "closedStance"
 						}
@@ -152,12 +167,13 @@
 						"text": "Closed Stance: the target shares your square"
 					},
 					{
-						"id": "closedNote",
-						"kind": "note",
+						"id": "closedPin",
+						"kind": "effect",
+						"key": "pinStep",
+						"value": true,
 						"when": {
 							"stance": "closedStance"
-						},
-						"text": "Closed Stance: you may end your move in an opponent's square. Sharing it, you count as adjacent, have DR 2/— against their attacks, and they can't take a bonus 5-ft. step."
+						}
 					},
 					{
 						"id": "doubleJab",
@@ -184,18 +200,9 @@
 						"when": {
 							"trick": "doubleJab"
 						}
-					},
-					{
-						"id": "doubleJabNote",
-						"kind": "note",
-						"scope": "attack",
-						"when": {
-							"trick": "doubleJab"
-						},
-						"text": "Double Jab takes a half action for both attacks."
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -268,15 +275,18 @@
 						"group": "unarmed",
 						"actions": [
 							"trip"
-						]
-					},
-					{
-						"id": "sweepNote",
-						"kind": "note",
-						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+						],
+						"spare": {
+							"lose": [
+								"flatFooted"
+							],
+							"critLose": [
+								"tripBack"
+							]
+						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,
@@ -303,7 +313,7 @@
 		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
-	"sort": 1300,
+	"sort": 600,
 	"ownership": {
 		"default": 0
 	},

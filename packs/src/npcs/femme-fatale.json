@@ -167,7 +167,8 @@
 							]
 						}
 					}
-				]
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -271,7 +272,8 @@
 							"withoutFeat": "Simply Irresistible"
 						}
 					}
-				]
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,

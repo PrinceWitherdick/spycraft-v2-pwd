@@ -124,7 +124,14 @@
 				"source": "Spycraft 2.0 Rulebook p199",
 				"tree": "gear",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"grants": [
+					{
+						"type": "spendingCash",
+						"value": 2
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,

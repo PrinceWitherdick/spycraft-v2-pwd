@@ -92,7 +92,58 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "Proficiency (Rifle) or Proficiency (Tactical)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "shots",
+						"kind": "effect",
+						"key": "shotScale",
+						"value": 0.6666666666666666,
+						"when": {
+							"action": [
+								"autofire",
+								"strafe"
+							]
+						}
+					},
+					{
+						"id": "rifle",
+						"kind": "effect",
+						"key": "oneHandPenalty",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"proficiency": "rifle"
+							}
+						}
+					},
+					{
+						"id": "machineGun",
+						"kind": "effect",
+						"key": "oneHandPenalty",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"category": [
+									"gpmg",
+									"hmg"
+								]
+							}
+						}
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "requestShotScale",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"autofire": true
+							}
+						}
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -116,7 +167,56 @@
 				"source": "Spycraft 2.0 Rulebook p185",
 				"tree": "rangedCombat",
 				"prerequisites": "Proficiency (Handgun)",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "damage",
+						"kind": "effect",
+						"key": "baseDamage",
+						"value": "1d10+2",
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							},
+							"ask": true
+						},
+						"text": "Deal 1d10+2 in place of the pistol's damage"
+					},
+					{
+						"id": "cheapShot",
+						"kind": "effect",
+						"key": "cheapShotPenalty",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					},
+					{
+						"id": "cheapShotSafe",
+						"kind": "effect",
+						"key": "cheapShotSafe",
+						"value": true,
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					},
+					{
+						"id": "request",
+						"kind": "effect",
+						"key": "requestShotScale",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"proficiency": "handgun"
+							}
+						}
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,
@@ -143,7 +243,7 @@
 		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
-	"sort": 1200,
+	"sort": 500,
 	"ownership": {
 		"default": 0
 	},

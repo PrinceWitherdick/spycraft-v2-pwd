@@ -98,7 +98,25 @@
 				"source": "Spycraft 2.0 Rulebook p182",
 				"tree": "rangedCombat",
 				"prerequisites": "Dex 13",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "aimed",
+						"kind": "tradeoff",
+						"text": "Bullseye: penalty for damage",
+						"max": "@mod.dex + 2",
+						"damage": 1,
+						"missFlatFooted": true,
+						"when": {
+							"weapon": {
+								"ranged": true
+							},
+							"action": "standardAttack",
+							"trick": "none"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,
@@ -122,7 +140,26 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "reflex",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "reflex",
+						"value": 3,
+						"when": {
+							"status": "braced"
+						}
+					},
+					{
+						"id": "brace",
+						"kind": "effect",
+						"key": "aimBraces",
+						"value": true
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 200,
@@ -146,7 +183,40 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +3, Marksmanship Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "aim",
+						"kind": "effect",
+						"key": "aimBonus",
+						"value": 1
+					},
+					{
+						"id": "firearm",
+						"kind": "effect",
+						"key": "rangeScale",
+						"value": 1.5,
+						"when": {
+							"weapon": {
+								"kind": "firearm"
+							},
+							"withoutFeat": "Marksmanship Supremacy"
+						}
+					},
+					{
+						"id": "hurled",
+						"kind": "effect",
+						"key": "rangeScale",
+						"value": 2,
+						"when": {
+							"weapon": {
+								"kind": "hurled"
+							},
+							"withoutFeat": "Marksmanship Supremacy"
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 300,
@@ -170,7 +240,32 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "cover",
+						"kind": "effect",
+						"key": "coverStep",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"ranged": true
+							}
+						}
+					},
+					{
+						"id": "size",
+						"kind": "effect",
+						"key": "halveSizeDefense",
+						"value": true,
+						"when": {
+							"weapon": {
+								"ranged": true
+							}
+						}
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 400,
@@ -194,7 +289,29 @@
 				"source": "Spycraft 2.0 Rulebook p184",
 				"tree": "rangedCombat",
 				"prerequisites": "BAB +9, Sharpshooter Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"ranged": true
+							},
+							"braced": true
+						}
+					},
+					{
+						"id": "calledShot",
+						"kind": "effect",
+						"key": "calledShotPenalty",
+						"value": 3
+					}
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 500,

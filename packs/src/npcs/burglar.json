@@ -118,7 +118,46 @@
 				"source": "Spycraft 2.0 Rulebook p200",
 				"tree": "basicSkill",
 				"prerequisites": "",
-				"waived": false
+				"waived": false,
+				"grants": [
+					{
+						"type": "insight",
+						"key": "acrobatics",
+						"value": 2
+					},
+					{
+						"type": "insight",
+						"key": "sneak",
+						"value": 2
+					},
+					{
+						"type": "threat",
+						"key": "acrobatics",
+						"value": 1
+					},
+					{
+						"type": "threat",
+						"key": "sneak",
+						"value": 1
+					}
+				],
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"acrobatics",
+								"sneak"
+							]
+						},
+						"text": "A Knowledge check about Acrobatics or Sneak"
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -142,7 +181,32 @@
 				"source": "Spycraft 2.0 Rulebook p196",
 				"tree": "covert",
 				"prerequisites": "Acrobatics 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "defense",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@featCount.covert",
+						"when": {
+							"status": "totalDefense"
+						}
+					},
+					{
+						"id": "balanceOnce",
+						"kind": "effect",
+						"key": "balanceOnce",
+						"value": true
+					},
+					{
+						"id": "fall",
+						"kind": "effect",
+						"key": "fallShorter",
+						"value": 20
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,
@@ -166,7 +230,55 @@
 				"source": "Spycraft 2.0 Rulebook p197",
 				"tree": "covert",
 				"prerequisites": "Sneak 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "fullSpeed",
+						"kind": "effect",
+						"key": "tableRows",
+						"value": [
+							{
+								"table": "characterDetection",
+								"group": "movement",
+								"row": "fullSpeed",
+								"scale": 0
+							}
+						],
+						"when": {
+							"check": "sneak.hide"
+						}
+					},
+					{
+						"id": "sensors",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.acrobatics / 5))",
+						"when": {
+							"check": "sneak.hide",
+							"ask": true
+						},
+						"text": "Evading a security sensor"
+					},
+					{
+						"id": "living",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.senseMotive / 5))",
+						"when": {
+							"check": "sneak.hide",
+							"ask": true
+						},
+						"text": "Hiding from a living opponent"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A Hide check may carry you up to twice your Speed."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 300,
@@ -190,7 +302,49 @@
 				"source": "Spycraft 2.0 Rulebook p198",
 				"tree": "covert",
 				"prerequisites": "Athletics 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "kit",
+						"kind": "effect",
+						"key": "dropGear",
+						"value": [
+							"Climbing Kit"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "tags",
+						"kind": "effect",
+						"key": "dropTags",
+						"value": [
+							"HDO",
+							"VIS"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "unhindered",
+						"kind": "effect",
+						"key": "climbUnhindered",
+						"value": true
+					},
+					{
+						"id": "initiative",
+						"kind": "modifier",
+						"roll": "initiative",
+						"value": "@featCount.covert",
+						"when": {
+							"status": "climbing"
+						},
+						"text": "Climbing as the combat starts"
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 400,
@@ -214,7 +368,34 @@
 				"source": "Spycraft 2.0 Rulebook p198",
 				"tree": "covert",
 				"prerequisites": "Athletics 6, Spider Basics",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "fall",
+						"kind": "effect",
+						"key": "fallingCut",
+						"value": 1
+					},
+					{
+						"id": "up",
+						"kind": "effect",
+						"key": "climbUp",
+						"value": 0.5
+					},
+					{
+						"id": "down",
+						"kind": "effect",
+						"key": "climbDown",
+						"value": 1
+					},
+					{
+						"id": "catch",
+						"kind": "effect",
+						"key": "catchFallUpTo",
+						"value": 40
+					}
+				],
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 500,

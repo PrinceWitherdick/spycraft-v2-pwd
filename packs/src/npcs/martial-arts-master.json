@@ -104,6 +104,12 @@
 				"tree": "unarmedCombat",
 				"prerequisites": "",
 				"waived": false,
+				"grants": [
+					{
+						"type": "wounds",
+						"value": 2
+					}
+				],
 				"rules": [
 					{
 						"id": "closed",
@@ -117,6 +123,15 @@
 						"kind": "effect",
 						"key": "shareOpponentSquare",
 						"value": true,
+						"when": {
+							"stance": "closedStance"
+						}
+					},
+					{
+						"id": "closedDr",
+						"kind": "effect",
+						"key": "sharedSquareDr",
+						"value": 2,
 						"when": {
 							"stance": "closedStance"
 						}
@@ -136,12 +151,13 @@
 						"text": "Closed Stance: the target shares your square"
 					},
 					{
-						"id": "closedNote",
-						"kind": "note",
+						"id": "closedPin",
+						"kind": "effect",
+						"key": "pinStep",
+						"value": true,
 						"when": {
 							"stance": "closedStance"
-						},
-						"text": "Closed Stance: you may end your move in an opponent's square. Sharing it, you count as adjacent, have DR 2/— against their attacks, and they can't take a bonus 5-ft. step."
+						}
 					},
 					{
 						"id": "doubleJab",
@@ -168,18 +184,9 @@
 						"when": {
 							"trick": "doubleJab"
 						}
-					},
-					{
-						"id": "doubleJabNote",
-						"kind": "note",
-						"scope": "attack",
-						"when": {
-							"trick": "doubleJab"
-						},
-						"text": "Double Jab takes a half action for both attacks."
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -332,15 +339,18 @@
 						"group": "unarmed",
 						"actions": [
 							"trip"
-						]
-					},
-					{
-						"id": "sweepNote",
-						"kind": "note",
-						"text": "Sweep: a missed Trip doesn't leave you flat-footed; a critical failure still does, but the opponent gets no free Trip back."
+						],
+						"spare": {
+							"lose": [
+								"flatFooted"
+							],
+							"critLose": [
+								"tripBack"
+							]
+						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 300,
@@ -498,7 +508,219 @@
 				"source": "Spycraft 2.0 Rulebook p188",
 				"tree": "unarmedCombat",
 				"prerequisites": "Career Level 6, Proficiency (Unarmed), 1 Unarmed Combat feat",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "damage",
+						"kind": "effect",
+						"key": "unarmedDamage",
+						"value": "1d6",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "strDefense",
+						"option": "str",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "defense",
+						"value": "@mod.str - @mod.dex",
+						"when": {
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "strInitiative",
+						"option": "str",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "initiative",
+						"value": "@mod.str - @mod.dex",
+						"when": {
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "dexAttack",
+						"option": "dex",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@mod.dex - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "dexDamage",
+						"option": "dex",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@mod.dex - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "conAttack",
+						"option": "con",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@mod.con - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "conDamage",
+						"option": "con",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@mod.con - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "intAttack",
+						"option": "int",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@mod.int - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "intDamage",
+						"option": "int",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@mod.int - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "wisAttack",
+						"option": "wis",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@mod.wis - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "wisDamage",
+						"option": "wis",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@mod.wis - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "chaAttack",
+						"option": "cha",
+						"kind": "modifier",
+						"roll": "attack",
+						"value": "@mod.cha - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "chaDamage",
+						"option": "cha",
+						"kind": "modifier",
+						"roll": "damage",
+						"value": "@mod.cha - @mod.str",
+						"when": {
+							"weapon": {
+								"kind": "unarmed"
+							},
+							"withoutFeat": "Master's Art"
+						}
+					},
+					{
+						"id": "armed",
+						"kind": "effect",
+						"key": "armedIntimidate",
+						"value": true
+					}
+				],
+				"options": [
+					{
+						"key": "str",
+						"label": "Strength"
+					},
+					{
+						"key": "dex",
+						"label": "Dexterity"
+					},
+					{
+						"key": "con",
+						"label": "Constitution"
+					},
+					{
+						"key": "int",
+						"label": "Intelligence"
+					},
+					{
+						"key": "wis",
+						"label": "Wisdom"
+					},
+					{
+						"key": "cha",
+						"label": "Charisma"
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 500,
@@ -631,7 +853,7 @@
 		}
 	},
 	"folder": "65eaf269eaebd01c",
-	"sort": 4200,
+	"sort": 4600,
 	"ownership": {
 		"default": 0
 	},

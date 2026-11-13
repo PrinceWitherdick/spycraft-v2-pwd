@@ -128,12 +128,46 @@
 				"waived": false,
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Climbing, opponents get no bonus to attack you, and you ignore the Hands-On and Vision tags and the no-kit penalty. If combat starts while you climb, add your Covert feats to Initiative."
+						"id": "kit",
+						"kind": "effect",
+						"key": "dropGear",
+						"value": [
+							"Climbing Kit"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "tags",
+						"kind": "effect",
+						"key": "dropTags",
+						"value": [
+							"HDO",
+							"VIS"
+						],
+						"when": {
+							"check": "athletics.climb"
+						}
+					},
+					{
+						"id": "unhindered",
+						"kind": "effect",
+						"key": "climbUnhindered",
+						"value": true
+					},
+					{
+						"id": "initiative",
+						"kind": "modifier",
+						"roll": "initiative",
+						"value": "@featCount.covert",
+						"when": {
+							"status": "climbing"
+						},
+						"text": "Climbing as the combat starts"
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -160,12 +194,31 @@
 				"waived": false,
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "You climb up at half Speed and down at full Speed, may catch yourself falling along a surface of DC 40 or less, and each die of falling damage deals 1 less (at least 1)."
+						"id": "fall",
+						"kind": "effect",
+						"key": "fallingCut",
+						"value": 1
+					},
+					{
+						"id": "up",
+						"kind": "effect",
+						"key": "climbUp",
+						"value": 0.5
+					},
+					{
+						"id": "down",
+						"kind": "effect",
+						"key": "climbDown",
+						"value": 1
+					},
+					{
+						"id": "catch",
+						"kind": "effect",
+						"key": "catchFallUpTo",
+						"value": 40
 					}
 				],
-				"rulesVersion": 2
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 200,

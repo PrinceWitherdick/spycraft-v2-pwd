@@ -146,7 +146,8 @@
 							"tactics.ambush"
 						]
 					}
-				]
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 100,
@@ -170,7 +171,55 @@
 				"source": "Spycraft 2.0 Rulebook p197",
 				"tree": "covert",
 				"prerequisites": "Sneak 3",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "fullSpeed",
+						"kind": "effect",
+						"key": "tableRows",
+						"value": [
+							{
+								"table": "characterDetection",
+								"group": "movement",
+								"row": "fullSpeed",
+								"scale": 0
+							}
+						],
+						"when": {
+							"check": "sneak.hide"
+						}
+					},
+					{
+						"id": "sensors",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.acrobatics / 5))",
+						"when": {
+							"check": "sneak.hide",
+							"ask": true
+						},
+						"text": "Evading a security sensor"
+					},
+					{
+						"id": "living",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "synergy",
+						"value": "min(5, floor(@ranks.senseMotive / 5))",
+						"when": {
+							"check": "sneak.hide",
+							"ask": true
+						},
+						"text": "Hiding from a living opponent"
+					},
+					{
+						"id": "note",
+						"kind": "note",
+						"text": "A Hide check may carry you up to twice your Speed."
+					}
+				],
+				"rulesVersion": 3
 			},
 			"effects": [],
 			"sort": 200,
@@ -194,7 +243,16 @@
 				"source": "Spycraft 2.0 Rulebook p178",
 				"tree": "basicCombat",
 				"prerequisites": "Career Level 1",
-				"waived": false
+				"waived": false,
+				"rules": [
+					{
+						"id": "flank",
+						"kind": "effect",
+						"key": "flankBonus",
+						"value": 2
+					}
+				],
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 300,
@@ -221,7 +279,7 @@
 		}
 	},
 	"folder": "ea578b7c2a9d4ab7",
-	"sort": 1500,
+	"sort": 800,
 	"ownership": {
 		"default": 0
 	},
