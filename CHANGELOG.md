@@ -359,6 +359,40 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, Interests or Caliber shifts. It's
     one of the team; its sheet warns of anything the feat doesn't allow.
   - Either one's death costs the holder Reputation or Net Worth, and the replacement waits for the next mission.
+- Sample NPCs catch up (M97): the sample NPCs' feats, Specialties and Talents match the compendium again, so the
+  martial artists' stances and tricks, the climbers' and sneaks' feats, the shooters' and the terrain feats work on
+  them as they do on agents.
+- The field of expertise (M98):
+  - The Virtuoso's Field of Expertise picks the key skill's focus and a related Profession focus on the class sheet.
+    Its insight and threat range, and the masteries it gains at Levels 3, 5, 7 and 9, count on checks in that field.
+    The sheet warns while the key skill has fewer than 6 ranks or a focus is missing.
+  - Meticulous counts with the key skill without asking.
+  - Brain Trust's bonus stands in for a team check's, and a directed check in the field lends it to those who watched.
+  - Professional Courtesy goes by the key skill's focus.
+- Spare keys and long jumps (M99):
+  - Table 2.28 has jump rows, and a successful jump's card says how far the vehicle clears; Get Radical! adds half
+    again.
+  - It's All Relative also halves the ranks and error range a missing focus costs with a vehicle the Stuntman has
+    the feel of.
+  - The Wheelman's Spare Keys sends for an identical replacement of a lost familiar vehicle, which turns up 1d4 hours
+    later, familiar in the lost one's place.
+- The nose knows (M100): every character has a scent range of Wis × 1 ft. Night Training raises it to 3 × Wis, Keen
+  Senses adds 20 ft. and improved scent makes it Wis × 10. A raised one detects anyone within it by smell alone, as
+  though seen or heard, and a hidden character isn't hidden from it. A wall that blocks sound stops it.
+- Sizing people up (M101): Mark and Gunslinger's Eye now tell what they read of the targeted character, whispered to
+  the player and the GC. Gunslinger's Eye works once a mission on each character, and its target may pay 1 action
+  die per detail to keep it hidden. Digital Fingerprints rolls its Knowledge check at DC 10 + the target's Computers
+  bonus, and its card names that bonus on a success. Current Dossier lists a special character's mission gear.
+- Running straight (M102): a Run must now keep to a straight line across the round's moves, and a player's move that
+  would turn one is refused. Combat Mobility lets its holder turn a Run as many times as their Dex modifier (at least
+  once), 90° at most. Crossing ice or knee-deep water faster than half the Speed now says it takes two
+  Acrobatics/Balance checks, or one with Equilibrium Basics.
+- What checks cost (M103): a Remote-tagged check made without talking to its targets directly is −6, from a new box in
+  the roll dialog, and −4 with Media Personality. Friends in Low Places now cuts a Canvass Area's money as well as its
+  time, $10 at least, and the card gives the cut cost. Simply Irresistible's stale note is gone.
+- Class options (M104): Bait and Switch's Level 9 −2 on a baited opponent's checks and attacks, Status Quo's
+  Manipulate (Int) check against the witnesses' best Wisdom, Friends on the Force's officers leaving once wounded,
+  Nimble's free Acrobatics check and Orders' synergy until the order is carried out.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

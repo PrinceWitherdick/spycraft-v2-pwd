@@ -192,8 +192,11 @@ describe("m68-luck", () => {
 	it("Meticulous re-rolls a key skill check for 1 action die, once a scene (p87)", async () => {
 		const agent = await classAgent("Virtuoso", 1);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "reroll"), { message: "Meticulous' re-roll" });
+		// Search as the key skill: Meticulous counts with it unasked (M98).
+		await agent.items.find((item) => item.type === "class").update({ "system.picks": [{ ability: "field of expertise", option: "search" }] });
+		await waitFor(() => agent.system.featEffects?.expertField?.[0]?.skill === "search", { message: "the key skill" });
 		await agent.update({ "system.actionDice.value": 3 });
-		const card = await searchTicking(agent, 1, ["Meticulous"], { dc: 30 });
+		const card = await searchTicking(agent, 1, [], { dc: 30 });
 		const offer = stateOf(card).rerolls?.[0];
 		expect([offer?.dice, offer?.failedOnly]).toEqual([1, false]);
 		await withDice(everyDie(12), async () => {

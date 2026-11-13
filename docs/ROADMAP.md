@@ -1970,7 +1970,7 @@ only what's left to the GC. Pure rules are in `module/rules/senses.js`, and the 
   - A smoke cloud shrinks the visual range increment as Table 5.14's fog row does (−10, −20, −40 ft.), the thicker of
     smoke and fog once. Firefighter Training halves that, and fire's stress, rounded down (p208, p339, p353).
 - Left to the GC:
-  - Night Training's smell range, and the Scout's and Sleuth's Keen Senses scent, since the system doesn't use smell;
+  - Night Training's smell range, and the Scout's and Sleuth's Keen Senses scent, since the system didn't use smell (M100 does);
   - Wind Rider's gliding distance and Firefighter Training's extreme heat, which the system doesn't time;
   - Ten Against Ten Thousand's "never outnumbered" for teammates out of touch, since the numerical advantage is a
     side's;
@@ -2696,6 +2696,246 @@ notes to 24. The Gentleman Spy holds Personal Lieutenant, so its premade agent w
   - a custom animal built with the NPC rules, with the GC's approval: the button offers only the samples;
   - a lieutenant's Helpful disposition, since agents keep none toward each other;
   - a lieutenant's level as the Agent Builder starts it, which the sheet's warning checks afterwards.
+### M97: Sample NPCs catch up (built; smoke-tested in Foundry)
+Picked after M96 from the notes still left: the sample NPCs' notes. 17 of their 20 were stale copies of feats whose
+compendium entries had been written as rules since the npcs pack was parsed. Every sample NPC's feat now matches its
+entry in the feats pack, so NPCs went from 20 notes to 10, each of them a note the feat itself still has. Feats, class
+abilities and premade agents are unchanged (24, 31 and 23 notes).
+- `npm run parse -- --only npcs` copied the feats, Specialties and Talents into the 30 NPCs that lagged, keeping
+  their folders' order. Among them:
+  - the Martial Arts Master's and Mook's Boxing Basics and Kicking Basics stances and tricks, and the Street Brawler's
+    and Street Fighter's Coiled Stance;
+  - the Burglar's, Gorilla's and Monkey's Spider, Ghost and Equilibrium feats, and the Cheetah's Dash;
+  - the marksmanship, autofire, CQB and cleave feats of the Hitman, Police Officer, Special Forces Trooper,
+    SWAT/Strike Team Member, Mercenary and Swordsman, and the Terrorist's grenade and explosive feats;
+  - the terrain Training feats of the Alligator/Crocodile, Great Cat, Tiger and Hunter;
+  - the Street Brawler's Rowdy Talent, and grants such as the Crime Lord's Silver Spoon and Spy's Career Agent.
+- Copies that carried rules with no `rulesVersion` now carry their entry's, so `syncRules` matches them in a world.
+- A packs test (`tests/packs.test.js`) holds every sample NPC's feat to its feats-pack entry, field by field
+  (`FEAT_RULE_FIELDS`), as the origins already were. A milestone that changes a feat an NPC holds runs the npcs parse.
+- Left to the GC:
+  - the Special Forces Trooper's Heave, which the stat block names and no feat in the book matches;
+  - sample NPCs a world imported earlier, which `syncRules` brings up as the world readies, as before.
+
+### M98: The field of expertise (built; smoke-tested in Foundry)
+Picked after M97 from the notes still left: the Virtuoso's key skill, which its class abilities only described. Class
+abilities went from 31 notes to 27: Field of Expertise's two, Brain Trust's and Professional Courtesy's. Feats are
+unchanged at 24, and no premade agent or sample NPC is a Virtuoso. Pure rules are in `module/rules/expertise.js`.
+- Field of Expertise (p86) picks its key skill as before, and on the class sheet 2 typed focuses beside it: the key
+  skill's focus, for a focus skill, and a related Profession focus.
+  - Its +2 insight and 19–20 threat range now count on checks in the field: the key skill (with its focus only, for a
+    focus skill) and the Profession focus. Before, they counted on every check with the key skill, and the
+    Profession focus took none.
+  - Its masteries, which were a note, are rules for the same checks: Advanced Skill Mastery at Level 3 (+3 insight,
+    18–20, a re-roll of a failed check a session), Grand at 5 (+4, 17–20, a threat 1 die cheaper), False Start at 7
+    (taking 20 in 15 times as long, and its restart) and Perfect at 9 (+5, 16–20, 3 more re-rolls a session).
+  - The agent sheet warns while the key skill has fewer than 6 ranks, a focus key skill has no focus or one the agent
+    doesn't have, or no Profession focus is picked.
+- A rule's `field` condition reads the check's skill and focus against the character's fields: `true` for the
+  field, `"key"` for the key skill alone. A skill check's dialog passes the focus it picks.
+- Meticulous (p87) counts with the key skill and its focus without asking. Before, it was a box on every check.
+- Brain Trust (p87):
+  - In a team check with a key skill that isn't a focus skill, the Virtuoso's bonus may stand in for the team's, as
+    Interpreter's does.
+  - A directed check in the field that succeeds lends the tutor's bonus to each watcher who benefits. Their next
+    identical check takes it in place of the synergy when that's better.
+- Professional Courtesy (p87) holds its own rules, by the key skill: an NPC needs the key skill's focus too, for a
+  focus skill.
+- Left to the GC:
+  - a team check with a focus key skill or the Profession focus, which names no focus before anyone rolls;
+  - a check the system rolls without the dialog (a quick check), which doesn't know its focus: a focus key skill's
+    rules are asked there.
+
+### M99: Spare keys and long jumps (built; smoke-tested in Foundry)
+Picked after M98 from the notes still left: the vehicle rules M76 left to the GC that the system can now read. Feats
+went from 24 notes to 23, and class abilities from 27 to 25. The Wheelman Courier holds Spare Keys among Drivers
+Only's options, so premade agents went from 23 notes to 22; the premades were rebuilt, which also gave every agent
+M96's `lieutenant` field and the Gentleman Spy's Personal Lieutenant its `takenAt` flag. No sample NPC holds these
+rules. Pure rules are in `module/rules/wheels.js`, and the Foundry side is `module/actions/wheels.js`.
+- Jumping a vehicle (p127): Table 2.28's stunt group has two jump rows, both moderate stunts (DC +10, error range +1):
+  after a whole round in a straight line, or not. A Maneuver check made at the controls of a vehicle or mount with one
+  picked says on its card, when it succeeds, how far the vehicle clears at its current MPH:
+  - after a straight round, 1/5 of its Speed, plus 1/10 for every 3 the check beat the DC by;
+  - otherwise 1/10 of its Speed, plus 1/10 for every 5;
+  - each part rounded up. A vehicle standing still clears nothing, and the card says so.
+- Get Radical! (p194): a jump clears 50% farther, rounded up. Its −5 DC and −1 error range already counted on the jump
+  rows, as on any stunt.
+- It's All Relative (Stuntman, p83): once the Stuntman has the feel of a vehicle, a Maneuver check with it that lacks
+  the focus loses half the ranks it would (1 of 4 rather than 2), and adds 1 to the error range rather than 2. With 0
+  ranks the check is untrained anyway, and keeps the full +2. The untrained penalty was already halved (M44).
+- Spare Keys (Wheelman, p54): the Spare Keys button, once a mission, picks a familiar vehicle or mount that was lost,
+  killed or destroyed (a destroyed one says so). An identical replacement is fetched in 1d4 hours:
+  - it comes the way Backup's friends do (M87): the GC's client makes it beside the Wheelman when the clock reaches
+    the hour, or when the GC brings it in from the card;
+  - it's the vehicle as made: no one aboard, no harm, failed saves or fuel burned, its upgrades intact and none of the
+    system's flags (another Wheelman's improvements stay with the lost one);
+  - it takes the lost one's place among the Wheelman's familiar vehicles, or with that one no longer picked, joins
+    them as a new pick would. It never leaves on its own.
+- Left to the GC:
+  - Trade-In, since a vehicle on the map isn't linked to the gear pick that bought it;
+  - whether a vehicle Spare Keys replaces was really lost, since only a destroyed one can be read;
+  - Mount Up's Reflex saves for a mount, since the system rolls none for a vehicle;
+  - the 30 ft. run-up to a ramp a jump needs, and where the vehicle lands.
+
+### M100: The nose knows (built; smoke-tested in Foundry)
+Picked after M99 from the notes still left: the sense of smell, which M75 left to the GC since the system didn't use
+it. Feats went from 23 notes to 22 (Night Training), and class abilities from 25 to 23 (Keen Senses in the Scout's
+Huntsman and the Sleuth's It's Elementary). The Jungle Commando holds the Scout's and the Spymaster the Sleuth's, so
+premade agents went from 22 notes to 20; their class copies were brought up by hand, as the premades rebuild would.
+No sample NPC holds these rules. Pure rules are in `module/rules/senses.js`, and the Foundry side is
+`module/actions/senses.js`.
+- The scent range (p352): Wis × 1 ft. for everyone, a plain reach with no range increments. Agents and NPCs derive it
+  as `senses.scent`:
+  - Night Training makes it 3 ft. × Wis (p209), with a new `scentPerWis` effect;
+  - Keen Senses' 20 ft. (p45, p48), which already counted on the visual and hearing increments, now counts on it too;
+  - an NPC's improved scent keeps its Wis × 10 ft. (p450). The NPC sheet's "Smells out to" line shows only for a
+    keen nose.
+- Smell as eyes and ears (p352): once an option raises the scent range (`senses.keenScent`), the character detects
+  anyone within it by smell alone. Both tokens must be on the scene the canvas shows, with no wall that blocks sound
+  between them (with the map's sight reading on). Light, blindness, deafness, invisibility and hiding don't stop it.
+  - Someone smelled counts as seen or heard wherever a rule asks (Stratagem, Ten Against Ten Thousand, Generous,
+    Tempo, Synchronized and the rest).
+  - A hidden character isn't hidden from a keen nose that smells them (p344: hidden means their location is unknown).
+    So an attack on them isn't warned off, and they don't flank the one who smells them in melee as a hidden attacker
+    would.
+- Left to the GC:
+  - wind, perfume and the other things that carry or mask a smell, which the system doesn't model;
+  - blindness when attacking someone only smelled: as with hearing, the attack still takes the +8. The book says
+    only that smell serves "as eyes and ears", and Night Training's 10 ft. sight stays its own;
+  - Seek on Command and improved scent's +6 Tracking, which already read the scent range and the quality.
+
+### M101: Sizing people up (built; smoke-tested in Foundry)
+Picked after M100 from the notes still left: the options that learn another character's numbers. Before, Mark and
+Gunslinger's Eye only said they had been used. Feats went from 22 notes to 21 (Gunslinger's Eye), and class abilities
+from 23 to 21 (Digital Fingerprints in the Hacker's Mad Skillz, Current Dossier in the Snoop's Spookshow). The Digital
+Ghost and the Surveillance Expert hold those options, so premade agents went from 20 notes to 18. Their class copies,
+and the Gentleman Spy's Mark, were brought up by hand. The Police Officer's Gunslinger's Eye came with
+`npm run parse -- --only npcs`, so sample NPCs went from 10 notes to 9. Pure rules are in `module/rules/sizing-up.js`,
+and the Foundry side is `module/actions/sizing-up.js`.
+- Each reads the character the user targets, and whispers what it learns to the player and the GC.
+- Mark (p205): the targeted character must be in line of sight when both are on the map. The player names 3 different
+  skills, and learns the character's total bonus with each. A skill with two attributes shows a bonus for each when
+  they differ.
+- Gunslinger's Eye (p184):
+  - tells the character's ranged attack bonus, Initiative bonus and number of Ranged Combat feats;
+  - whoever answers for them (the player, or the GC for an NPC) is asked first, and may spend 1 action die per detail
+    to keep it hidden. The GC's pool pays for an NPC;
+  - it refuses a character the holder has sized up already this mission, and spends nothing.
+- Digital Fingerprints (Mad Skillz, p39): a new action rolls the Hacker's Knowledge check at DC 10 + the targeted
+  character's total Computers bonus. The dialog doesn't show the number. The card is blind to the GC, as every
+  Knowledge check is, and on a success it gives that bonus and says their other work can be picked out.
+- Current Dossier (Spookshow, p49): a new action lists the targeted character's current mission gear. That is an
+  agent's mission picks (not their Possessions), or all an NPC carries. Only a special character qualifies: an agent,
+  a special NPC or one promoted for the mission.
+- Left to the GC:
+  - Digital Fingerprints' subject: a player can target only a character they know of. The GC may take the action from
+    the Hacker's sheet with the user targeted, keeping the name from the player;
+  - whether Current Dossier's Snoop really built or requested a dossier on the character, since a dossier pick
+    doesn't name its subject;
+  - which effects they've met were the same user's work.
+
+### M102: Running straight (built; smoke-tested in Foundry)
+Picked after M101 from the notes still left: the movement notes the system can read from the map. Built alongside
+M103 and M104. Feats went from 21 notes to 19 (Combat Mobility, Equilibrium Basics). The Impossible Operative holds
+Equilibrium Basics, so premade agents went from 18 notes to 17, and the Burglar holds it too, so sample NPCs went from 9
+to 8 (`npm run parse -- --only npcs`). No class ability changed. Pure rules are in `module/rules/running.js`, and the
+Foundry side is in `module/actions/exertion.js`.
+- Running straight (p361): once a round's movement comes to a Run, all of it must keep one straight line, across
+  however many drags it took.
+  - The legs between a move's waypoints give its directions, so a slanting line counts as straight.
+  - A move that would make the round a Run with a turn in it is refused, and the player is told why. A turning move
+    short of a Run goes as before.
+  - The GC is never stopped, and off a square grid nothing is checked, as with stopping beside an opponent.
+- Combat Mobility (p174): its holder's Run may turn as many times as their Dex modifier, at least once, with a new
+  `runTurns` effect. A turn of 45° or 90° counts as one. A sharper one (135°, or turning back) is refused even when
+  turns are left.
+- Equilibrium Basics (p196): a precarious surface the map marks (ice, knee-deep water) took one Acrobatics/Balance
+  check whatever the pace. Now the note a move across one posts says two checks are needed when the round's movement
+  is faster than half the Speed, rounded down (p108; Table 2.10 counts anything past half the Speed as faster).
+  Equilibrium Basics' holder needs only one, with a new `balanceOnce` effect.
+- Left to the GC:
+  - Ghost Basics' move of up to twice the Speed with a Hide/Sneak check, since the system doesn't tie a move to a Hide
+    check: the check's own move of up to the Speed (p163) isn't read either, and a move is charged as its own action;
+  - Rolling Basics' Forward Stance jumps, since the system doesn't move a token for an Acrobatics/Jump check;
+  - Wind Rider's gliding, since the system doesn't model gliding;
+  - the Raptor's Wuxia weight of 1 lb., since the system doesn't read whether a surface or object holds a character.
+
+### M103: What checks cost (built; smoke-tested in Foundry)
+Picked after M101 from the notes still left: how long checks take, what they cost, and research into a character.
+Built alongside M102 and M104. Feats went from 19 notes to 18 (Simply Irresistible), and class abilities from 21 to 19
+(Media Personality in the Advocate's Small Steps, and the Guide's Friends in Low Places). The Crusading Analyst holds
+the Advocate's class, so premade agents went from 17 notes to 16; no premade holds the Guide, and no sample NPC holds
+these rules. The pure parts are in `module/rules/check-tags.js` (the Remote tag) and `module/rules/dc-tables.js` (a cut
+to a table's money), and the Foundry side is in `module/actions/check-tags.js` and `module/actions/dc-tables.js`.
+- Simply Irresistible (p207): its `timeScale` ½ already halved Impress and Networking checks, rounded down to 1 round at
+  least, so the note saying so was dropped.
+- The Remote tag (p103): a check with the tag is made at −6 when the character can't talk to their targets directly.
+  Before, the penalty wasn't modelled at all. The roll dialog has a "Not talking to them directly" box for a check
+  with the tag, which the player ticks, since the system can't tell.
+  - Media Personality (Advocate's Small Steps, p33) makes it −4, with a new `remotePenalty` effect.
+- Friends in Low Places (Guide, p74–75) cuts a Canvass Area's money to 1/2, 1/4 or 1/10 by stage, rounded down and $10
+  at least, with new `costScale` and `costMin` effects. The cut counts the extra money spent to lower the DC too. The
+  card gives the cost and what it was cut from. A cost already under $10 stays as it is.
+- Left to the GC:
+  - Faceless' longer time for class abilities, Request checks and other options (p197). Request checks are for gear and
+    never aimed at a character, and the class abilities that research one (Digital Fingerprints' Knowledge check,
+    Current Dossier) take no time the system keeps. Its ×3 on Research and Canvass Area checks aimed at the holder stays.
+  - Plausible Deniability's other ways of researching the holder (p76). Its error range already counts on every
+    Analysis, Investigation and Knowledge check aimed at them, Digital Fingerprints' among them.
+  - Cover-Up (Advocate's Small Steps, p33), since a check doesn't say which event it's about.
+  - Connected's $100 an hour (Explorer, p72), since the system doesn't count a consultant's hours.
+  - Fire-Team Mastery's free Stabilize (p176): the system doesn't charge skill checks an action, so the note stays as
+    it is. Its teammates leaving a combat with the holder also stays the GC's.
+
+### M104: Class options the system can read (built; smoke-tested in Foundry)
+Picked after M101 from the class ability options still left as notes. Built alongside M102 and M103. Class abilities
+went from 19 notes to 14: Bait and Switch's Level 9 penalty, Status Quo, Friends on the Force's wounded officers,
+Nimble's free Acrobatics check and Orders. The Spymaster (Friends on the Force) and the Team Leader (Orders) hold
+changed abilities, so premade agents went from 16 notes to 14. Pure rules are in `module/rules/class-options.js`, and
+the Foundry side is `module/actions/class-options.js`, with the officers in `module/actions/companions.js` and the
+orders' boxes in `module/actions/check-assist.js`.
+- Bait and Switch (p70): from Level 9, a check card on which an opponent's Investigation or Sense Motive check against
+  the Con Artist succeeds also baits that opponent for the scene. The GC's client keeps them on the Con Artist, and
+  posts a note. Their skill checks against the Con Artist then take −2, and their attacks meet a Defense 2 higher. The
+  book calls it an insight penalty, but insight runs +1 to +6 (p98), so the −2 is unnamed.
+- Status Quo (p69): the Cleaner targets 1 special NPC, or standard NPCs up to their career level (a crowd counts as the
+  people in it). The action rolls Manipulate (Int) with the Bribe, Crowd, Disposition and Language tags, against the
+  highest Wisdom score among them. On a success the card says how many days they keep quiet (the result less the DC);
+  on a critical success, that they overlook it for good. Closing the check's dialog gives back the use.
+- Friends on the Force (p48): the officers also leave once one loses a wound point, or more than half their vitality
+  (rounded down). A sample police officer is a standard NPC, so this only matters once the GC makes them special.
+- Nimble (p80): a new action makes a half-action Acrobatics check free for 1 action die. It shares one use a round with
+  the free Feint.
+- Orders (p42–43): the Pointman targets the allies who get the order (no more than the Charisma modifier + 1, at least
+  1) and types it in. It stays in force until the Pointman's player or the GC marks it carried out on its card.
+  Meanwhile the Pointman's checks, and those of teammates who can see or hear them, offer a box of synergy equal to the
+  stage, in a Dramatic Conflict too. An order given to no one else helps only the Pointman.
+- Left to the GC:
+  - Nimble's check: skill checks don't spend combat actions in the system, so the action spends the die and the use,
+    and the player rolls the check.
+  - Secret Weapon: the three granted gear feats each carry their own pick, and a pick is a free name, so the system
+    can't tell a melee or hurled weapon type, or hold the three to the same one.
+  - Cutting Edge at Caliber V: only Security, Vehicle and Weapon gear take upgrades (p214), and there's no table of
+    Gadget upgrades to spend them on.
+  - Long Con's lower Lead or fewer Challenges against a seduced target: the system doesn't record who has been
+    seduced.
+  - 100 Moves Ahead: what a failed check reveals is the player's to say.
+  - Red Herrings: the system has no record of which checks examine a spoiled square.
+  - True Believer: the swayed crowd grows round by round, and its timed disposition shifts and synergy have nowhere to
+    live.
+  - Assistance's one teammate at a time: checks don't take up game time in the system, so it can't tell when the
+    Pointman is still helping.
+  - Security Detail's 30 ft.: the GC moves the bodyguards.
+  - Ten Against Ten Thousand: the numerical advantage is read side against side, without the target, so the system
+    can't leave out teammates who can't see or hear the Tactician.
+  - Trade-In: a familiar vehicle is a vehicle actor that doesn't know which gear picks bought it, and its replacement is
+    a new request in the gear window.
+  - The targeting readout (`attack-estimate.js`) doesn't show Bait and Switch's +2 Defense; the attack roll applies it.
+
+After M104, the notes left are feats 18, class abilities 14, premade agents 14 and sample NPCs 8. What remains is what
+the system has no way to know, so further milestones would need new things modelled (gliding, surface weights,
+seduction, the time checks take) rather than notes turned into rules.
+
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

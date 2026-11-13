@@ -3062,6 +3062,118 @@ side, whose action part is an action rule's `partner` ("animal" or "lieutenant")
   mission}[], this mission's only). `partnerRefusal` counts copies of the feat against those alive and lost this
   mission. Partners and lieutenants are `reset()` as the world readies and whenever their holder changes.
 
+**Sample NPCs' feats (M97).** The npcs pack's feats, Specialties and Talents are copies made by the parse
+(`scripts/parse/npcs.js`), linked to their entries by `_stats.compendiumSource`. They don't follow the entries by
+themselves, so a feat written as rules after the parse left its NPC copies with the old note. `npm run parse -- --only
+npcs` copies them in again, and `tests/packs.test.js` fails while any NPC's feat differs from its entry in
+`FEAT_RULE_FIELDS`. In a world, `syncRules` still brings imported NPCs up by `rulesVersion`.
+
+**The field of expertise (M98).** `module/rules/expertise.js` holds the pure parts.
+- Field of Expertise's own picks are `{count: 2, kind: "focus"}`: the class sheet types them in text fields, each
+  slot kept in order (an empty one too), labelled from `FIELD_SLOTS`. Its `expertField` effect,
+  `{skill: "@option", focuses: "@abilityPicks"}`, gives `system.featEffects.expertField`.
+- `rollerContext` puts the fields in every roll's context as `fields`, and rollSkillCheck adds the check's `focus`:
+  the preselected one for the dialog's boxes, then the one the dialog picked. The `field` condition is `inField`,
+  undefined (so asked) while a focus key skill's focus isn't known.
+- group-card.js `standsIn` adds Brain Trust (`brainTrust`) to `teamStandIn` for a key skill without focuses.
+  `settleDirected` passes `teachWatchers` the tutor's card bonus when their check was in the field, which the
+  watcher's `directed` flag keeps as `tutorBonus`. The directed situation takes `directedBenefit`: a modifier
+  that puts the tutor's bonus in place of the watcher's, or the synergy.
+- A `friendlyStart` entry's `keySkill: true` names the holder's key skill, with its focus for a focus skill
+  (disposition.js `keySkillEntries`). NpcModel passes the holder's fields.
+- AgentModel adds `fieldWarnings`.
+
+**Spare keys and long jumps (M99).** `module/rules/wheels.js` holds the pure parts.
+- Table 2.28's stunt group has `jumpStraight` and `jumpTurning` (`JUMP_ROWS`). wheels.js registers a situation on the
+  vehicle Maneuver checks (not `athletics.maneuverFoot`) that, with a jump row among the dialog's table picks and the
+  roller driving, puts `vehicleJump` ({vehicle, speed: currentMph, bonus}) in the card's state. Its card notes read
+  the picks back with `cardReading` and give `vehicleJumpFeet` on a success. `vehicleJumpBonus` (actor effect, a
+  percentage) is Get Radical!'s 50.
+- `focusEase` (check effect) comes from `aboardVehicleRules` for a driver with the feel of the vehicle
+  (`familiarWith`), on the vehicle Maneuver checks. check.js passes it to `assembleCheck` as the `focusEase` choice;
+  `focusRanks(ranks, false, {eased})` loses half as many ranks and marks `eased`, which `checkRanges` reads as
+  `untrainedError` 1.
+- Spare Keys is an action rule's `spareKeys`. It sends a companion request with `copy` (the lost vehicle's UUID),
+  `lasts: "kept"` and `familiar: {replaces, stage}` through `sendLater`. `makeCompanion` builds a `copy` from
+  `replacementData` (FRESH_VEHICLE's fields, items' `condition` intact, no system flags) in the lost one's folder,
+  and `takeOverFamiliar` writes `swapFamiliar`'s picks to the holder. `bringIn` words a copy's arrival as a vehicle's.
+
+**The nose knows (M100).** `module/rules/senses.js` holds the pure parts.
+- `scentRange({wis, perWis, extra})` gives `{feet, keen}`: Wis × the larger of 1 and `perWis`, plus `extra`, and keen
+  once that's past Wis × 1. AgentModel and NpcModel derive `senses.scent` and `senses.keenScent` from it
+  (`scentSenses`). The agent's `perWis` is the `scentPerWis` actor effect (Night Training's 3). The NPC's is that or
+  improved scent's `SENSE_RANGE.scent` (10). `extra` is `senseFeet`, Keen Senses' 20, which already fed both
+  increments.
+- `smells({scent, walled, feet})` is the pure test. `perceives` takes `scent` (0 for none) and passes it alongside
+  sight and hearing, with `soundWalled` as the wall.
+- On the map, `smellsToken` (and `smellsActor`) needs a keen viewer and both tokens on the canvas's scene. It
+  measures with `distanceBetween`, and with the "sight" reading on, `inHearing` stands for the wall. `perceivesToken`
+  ORs it in.
+- `hiddenFrom` (conditions.js) returns false when the viewer `smellsActor` the hidden one, so every reader of it
+  (attack warnings, targetSituation's hidden flanking, the observers' lists) treats a smelled character as found.
+  `smellsActor` bails before touching the canvas for anyone whose nose isn't keen.
+
+**Sizing people up (M101).** `module/rules/sizing-up.js` holds the pure parts, and `module/actions/sizing-up.js` the
+Foundry side.
+- An action rule's `sizeUp` names what it reads of the character the user targets (not the actor): `"skills"` (Mark),
+  `"shooter"` (Gunslinger's Eye), `"fingerprints"` (Digital Fingerprints) or `"gear"` (Current Dossier). One action
+  part does all four, and posts the reading whispered to the user and the GMs.
+- Mark asks for `MARK_SKILLS` skills with `askFields` and checks them with `markSkills`. With both tokens on the
+  canvas, the target must be `inLineOfSight`. `skillBonusOf` gives `defaultCheck`'s bonus with each of the skill's
+  attributes, folded by `skillReading` into one number when they agree.
+- Gunslinger's Eye keeps `[{uuid, mission}]` in the holder's `sizedUp` flag (`withSizedUp`, `maySizeUp` against
+  `missionNow()`), so `prepare` refuses a second use on a character. `run` asks `answererFor(target)` through the
+  `sizeUpHide` query: `chooseMany` over `SHOOTER_DETAILS`, cut by `hideable` to the dice they hold, paid with
+  `spendRollerDice` (the GC's pool for an NPC). A timeout or no answer hides nothing. `shooterNumbers` reads
+  `attack.ranged` or an NPC's `attackBonus.ranged`, `initiative.total` and the feat items in the `rangedCombat` tree.
+- Digital Fingerprints calls `rollKnowledgeCheck` with `fixed: {dc, hint, extra}`. The dialog shows the hint in place of
+  the DC field, the card takes `dc` and `extra.fingerprints` (`{name, bonus}`), and a card-notes provider adds the
+  Computers bonus on a success. The DC is `fingerprintsDc(bestSkillBonus(target, "computers"))`.
+- Current Dossier needs `specialCharacter` (an agent, a special NPC or a promoted one). `dossierGear` lists an agent's
+  gear items whose pick source is one of `MISSION_SOURCES`, and all of an NPC's.
+
+**Running straight (M102).** `module/rules/running.js` holds the pure parts, and `module/actions/exertion.js` the
+Foundry side.
+- The combatant keeps the round's path: `runHeading` (the direction it last went in, as the smallest whole-square
+  step, `legDirection`), `runTurns` and `runSharp` (a turn sharper than 90°, a dot product below 0). `roundEndReset`
+  clears them with `travelled`.
+- `moveSquares` gives the squares a move's waypoints stand in, and `walkedSquares` fills in the path between them as
+  before. `onMoveToken` carries the round's path on with `runPath`. `moveLimit` works out the path with the pending
+  waypoints too, and once `moveFor` says "run", `runProblem` against `runTurnsAllowed(featEffects)` gives
+  `runStraight`, `runSharp` or `runTurns` under `spycraft.combat.cantMove`. Square grids only.
+- Combat Mobility's `runTurns` effect is `max(1, @mod.dex)` (merge "max"). Equilibrium Basics' `balanceOnce` (merge
+  "any") changes only the note `noteSurfaces` posts: past half the Speed (`balanceChecks`), a balance surface's note is
+  `spycraft.running.balanceTwice`, or `balanceOnce` for the holder.
+
+**What checks cost (M103).** The Remote tag and the cut to a check's money live beside the other tags and tables.
+- `module/rules/check-tags.js` has `REMOTE_PENALTY` (−6) and `remotePenalty(softer)`, which takes a `remotePenalty`
+  effect (scope `check`, merge `max`) and keeps it between −6 and 0. `TAG_BOXES` in `module/actions/check-tags.js`
+  shows a `remote` box for any check with `RMT`, counts it in the dialog's odds through `effects()`, and a check
+  situation for each RMT key adds the penalty and a card line when `form.remote` is ticked (unless `dropTags` took the
+  tag away).
+- `module/rules/dc-tables.js` `cutCost(cost, scale, min)` rounds down, never under `min` nor above the cost.
+  `readTable` takes `costCut: {scale, min}` and applies it last, after the factors and the extra spends. It keeps the
+  uncut figure in `fullCost`. `costCutOf(effects)` turns the `costScale` (merge `bestSource`, so a source's stages
+  multiply) and `costMin` (merge `max`) effects into a cut.
+- `tableSituation` (module/actions/dc-tables.js) stores the cut in `state.dcTable.costCut` when the table has a cost.
+  `cardReading` and `tableNotes` read it back, so the card tells the cost as rolled, and "cut from" the table's own.
+
+**Class options (M104).** `module/rules/class-options.js` holds the pure parts, and `module/actions/class-options.js`
+the Foundry side.
+- Bait and Switch's penalty is the `baitPenalty` effect. The active GC watches check cards as they're made and
+  updated, and keeps whom a Con Artist has baited in the actor's `baited` flag, by scene. `againstRules` takes the
+  roller's UUID, and `defenseRulesFor` gives its `attacker` context a `baited` field. The ability's `against` and
+  `defense` modifiers read these through the `baited` and `attackerBaited` conditions (`baitedBy`).
+- Status Quo and Orders are action parts (`statusQuo`, `orders`), and both have counts in `COUNT_FIELDS`. Status Quo
+  rolls through `rollSkillCheck`'s new `tags` option, which gives an untyped check an ability's tags, and its card line
+  is a card note.
+- An order is kept in the Pointman's `orders` flag until the button on its card (`orderCard` flag) removes it.
+  `assistRules` adds a synergy box for each order reaching the roller (`orderRules`), even in a Dramatic Conflict,
+  where Assistance's boxes don't apply.
+- A class ability's `callIn` may set `leavesWounded` (Friends on the Force). The companion's flag carries it, and an
+  `updateActor` hook withdraws the companion once it loses a wound point or more than half its vitality.
+- Nimble's Feint and Acrobatics action share the `nimble` uses pool.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

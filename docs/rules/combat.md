@@ -241,6 +241,14 @@ Points that are easy to miss:
     sight (or sound) between their tokens, eyes (or ears) that work, the one seen not invisible or hidden from them,
     and within 10 increments of that sense. "Line of sight" is the walls alone, for a character who isn't blinded.
     With the map's sight reading off, everyone counts as in touch and in sight.
+- **Sense of smell** (p352): a character's scent range is Wis × 1 ft. An option that raises it lets them use smell as
+  eyes and ears: Night Training makes it 3 ft. × Wis (p209), the Scout's and Sleuth's Keen Senses add 20 ft. to it and
+  to the visual and hearing increments (p45, p48), and an NPC's improved scent makes it Wis × 10 ft. (p450). Unlike
+  sight and hearing it's a plain reach, with no range increments.
+  - How the system reads it (M100): a keen nose detects anyone within its scent range by smell alone, with no wall
+    that blocks sound between their tokens. Light, invisibility and hiding don't stop it. Someone it detects counts
+    as seen or heard, and isn't hidden from it (p344: a hidden character's location is unknown). It doesn't make up
+    for blindness when attacking: as with hearing, an attack on someone the attacker can't see still takes the +8.
 
 ## Other rules
 

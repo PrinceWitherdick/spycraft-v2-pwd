@@ -473,6 +473,9 @@ How the system reads these:
 - **"Untrained"** means no ranks in the Maneuver skill, or for Drive (and a personal vehicle's Acrobatics) no Drive
   focus for the vehicle's category. An NPC is judged by its ranks alone, since stat blocks rarely name the focus.
   Table 4.71's penalty adds to the usual untrained one.
+- **Jumps** (p127): Table 2.28's two jump rows are moderate stunts, read by the run-up. After a whole round in a
+  straight line the vehicle clears 1/5 of its current MPH in feet, plus 1/10 for every 3 the check beat the DC by;
+  otherwise 1/10, plus 1/10 for every 5. Each part rounds up (M99).
 - **Jamming gear's** half actions are charged as a full action at most in the round it's switched; the card names
   the rest.
 - **Race tires** take a traction result at the start of each round after one moving through a terrain type or
