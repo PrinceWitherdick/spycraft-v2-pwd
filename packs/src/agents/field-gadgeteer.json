@@ -50,11 +50,13 @@
 			"value": 0,
 			"spent": 0,
 			"awarded": 0,
+			"fortune": 0,
 			"fleeting": [],
 			"extra": []
 		},
 		"vitality": {
-			"damage": 0
+			"damage": 0,
+			"temp": 0
 		},
 		"wounds": {
 			"damage": 0
@@ -1962,10 +1964,11 @@
 						"key": "errorCost",
 						"value": 1,
 						"when": {
-							"ask": true
-						},
-						"text": "Made with one of your Possessions: its error costs 1 more die",
-						"box": "possession"
+							"madeWith": {
+								"possession": true,
+								"polished": true
+							}
+						}
 					},
 					{
 						"id": "missCost",
@@ -1973,18 +1976,29 @@
 						"key": "missCost",
 						"value": 1,
 						"when": {
-							"ask": true
-						},
-						"box": "possession",
-						"text": "Made with one of your Possessions: its error costs 1 more die"
+							"weapon": {
+								"possession": true,
+								"polished": true
+							}
+						}
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "A Possession away from you over 24 hours loses this until you spend 1 hour cleaning it."
+						"id": "away",
+						"kind": "effect",
+						"key": "polishedPossessions",
+						"value": true
+					},
+					{
+						"id": "clean",
+						"kind": "action",
+						"key": "cleanPossession",
+						"label": "Clean a Possession",
+						"time": "free",
+						"polish": true,
+						"text": "Spend 1 hour cleaning and readjusting a Possession that was away from you for more than 24 hours, so this feat counts for it again"
 					}
 				],
-				"rulesVersion": 4,
+				"rulesVersion": 6,
 				"held": "permanent",
 				"choiceTree": "gear",
 				"grants": [],
@@ -2175,6 +2189,7 @@
 				"size": "Medium",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": 0,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2223,6 +2238,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": 0,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2271,6 +2287,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": 0,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2319,6 +2336,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": 0,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2374,6 +2392,7 @@
 				"qualities": "DEP, OPN (1/2 cover), ORD",
 				"perTeam": false,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2422,6 +2441,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2470,6 +2490,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,

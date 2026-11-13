@@ -50,11 +50,13 @@
 			"value": 0,
 			"spent": 0,
 			"awarded": 0,
+			"fortune": 0,
 			"fleeting": [],
 			"extra": []
 		},
 		"vitality": {
-			"damage": 0
+			"damage": 0,
+			"temp": 0
 		},
 		"wounds": {
 			"damage": 0
@@ -1421,6 +1423,7 @@
 				"time": "",
 				"installedIn": "",
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1496,6 +1499,7 @@
 				"time": "",
 				"installedIn": "",
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1562,6 +1566,7 @@
 				"size": "Medium",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1619,6 +1624,7 @@
 				"qualities": "OPN (no cover), ORD",
 				"perTeam": false,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1736,6 +1742,7 @@
 				"qualities": "",
 				"installedIn": "",
 				"includedWith": "cc30c01367741d99",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,

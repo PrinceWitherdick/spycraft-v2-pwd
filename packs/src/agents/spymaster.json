@@ -50,11 +50,13 @@
 			"value": 0,
 			"spent": 0,
 			"awarded": 0,
+			"fortune": 0,
 			"fleeting": [],
 			"extra": []
 		},
 		"vitality": {
-			"damage": 0
+			"damage": 0,
+			"temp": 0
 		},
 		"wounds": {
 			"damage": 0
@@ -911,25 +913,17 @@
 								"id": "sources",
 								"kind": "action",
 								"key": "sources",
-								"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
-								"label": "Dossier Request",
+								"text": "A Request check through informants (1 hour): a dossier, skill training from Sources II (even outside the Intel Phase), legal immunity from Sources III. No action dice, the class level in place of the career level, and no Faction restrictions",
+								"label": "Ask your sources",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@startingDice"
+								},
+								"sources": {
+									"stage": "@numeral",
+									"level": "@classLevel"
 								}
-							},
-							{
-								"id": "skills",
-								"kind": "note",
-								"text": "Skill training requests too, even outside the Intel Phase.",
-								"minStage": 2
-							},
-							{
-								"id": "immunity",
-								"kind": "note",
-								"text": "Legal immunity requests too.",
-								"minStage": 3
 							}
 						],
 						"grants": [],
@@ -1259,7 +1253,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],
@@ -1612,6 +1606,7 @@
 				"size": "Medium",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1676,6 +1671,7 @@
 				],
 				"rulesVersion": 2,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1755,6 +1751,7 @@
 				],
 				"rulesVersion": 2,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1825,6 +1822,7 @@
 				"qualities": "",
 				"perTeam": false,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1940,6 +1938,7 @@
 				],
 				"rulesVersion": 1,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2003,6 +2002,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,

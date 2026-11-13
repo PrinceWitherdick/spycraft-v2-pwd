@@ -50,11 +50,13 @@
 			"value": 0,
 			"spent": 0,
 			"awarded": 0,
+			"fortune": 0,
 			"fleeting": [],
 			"extra": []
 		},
 		"vitality": {
-			"damage": 0
+			"damage": 0,
+			"temp": 0
 		},
 		"wounds": {
 			"damage": 0
@@ -881,7 +883,7 @@
 								"id": "load",
 								"kind": "action",
 								"key": "customWare",
-								"text": "Load a computer with your software: its Power Rating rises by your starting action dice this mission (10 at most)",
+								"text": "In the Intel Phase: load a computer with your software. This mission its Power Rating rises by your starting action dice (10 at most), and it runs security software of its Power Rating",
 								"label": "Custom 'ware",
 								"time": "free",
 								"value": "@startingDice",
@@ -892,12 +894,8 @@
 								"boostItem": {
 									"kind": "computer",
 									"per": "mission"
-								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "Load it in the Intel Phase. It also runs security software of its Power Rating, outside the software limit."
+								},
+								"intelPhase": true
 							}
 						],
 						"grants": [],
@@ -969,6 +967,12 @@
 								"id": "request",
 								"kind": "effect",
 								"key": "codeRequestCut",
+								"value": "@numeral"
+							},
+							{
+								"id": "software",
+								"kind": "effect",
+								"key": "softwareRequestCut",
 								"value": "@numeral"
 							}
 						],
@@ -1220,14 +1224,12 @@
 								"id": "synchronized",
 								"kind": "action",
 								"key": "synchronized",
-								"text": "Back up a teammate this round: +2 threat with skill checks, +5 Initiative Count",
+								"text": "At the round's start, back up a teammate who can see or hear you: +2 threat range with skill checks and +5 Initiative Count until the round ends, and you take no non-free actions this round",
 								"label": "Back up a teammate",
-								"time": "free"
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "You take no non-free actions that round; one Synchronized at a time. All teammates at its second stage."
+								"time": "free",
+								"synchronized": {
+									"stage": "@gained"
+								}
 							}
 						],
 						"grants": [],
@@ -1255,7 +1257,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 12,
+				"rulesVersion": 14,
 				"picks": []
 			},
 			"effects": [],
@@ -1424,12 +1426,13 @@
 						"value": 2
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Codes you write count their Power Rating 2 lower."
+						"id": "write",
+						"kind": "effect",
+						"key": "codeWriteCut",
+						"value": 2
 					}
 				],
-				"rulesVersion": 4,
+				"rulesVersion": 5,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
@@ -1481,6 +1484,7 @@
 				"damageSave": "+3",
 				"reputation": "",
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1546,6 +1550,7 @@
 				"size": "Small",
 				"portable": true,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1685,6 +1690,7 @@
 				],
 				"rulesVersion": 1,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1752,6 +1758,7 @@
 				"damageSave": "+4",
 				"reputation": "",
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1826,6 +1833,7 @@
 				"qualities": "HOT, OPN (no cover)",
 				"perTeam": false,
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -1943,6 +1951,7 @@
 				"qualities": "",
 				"installedIn": "",
 				"includedWith": "0dc31d99817b5f31",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
@@ -2001,6 +2010,7 @@
 				"damageSave": "+2",
 				"reputation": "",
 				"includedWith": "",
+				"awaySince": null,
 				"failedSaves": 0,
 				"shoddy": 0,
 				"sabotage": null,
