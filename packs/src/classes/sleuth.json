@@ -384,14 +384,9 @@
 							"npc": "Police Officer",
 							"tier": 2,
 							"lasts": "nextScene",
-							"leavesHurt": true
+							"leavesHurt": true,
+							"leavesWounded": true
 						},
-						"option": "friendsOnTheForce"
-					},
-					{
-						"id": "friendsOnTheForceNote",
-						"kind": "note",
-						"text": "The officers also leave once one loses a wound or more than half their vitality.",
 						"option": "friendsOnTheForce"
 					},
 					{
@@ -426,12 +421,6 @@
 						"kind": "effect",
 						"key": "senseFeet",
 						"value": 20,
-						"option": "keenSenses"
-					},
-					{
-						"id": "keenScent",
-						"kind": "note",
-						"text": "Keen Senses: you can find opponents by scent alone, with a scent range of 20 ft. more.",
 						"option": "keenSenses"
 					},
 					{
@@ -572,7 +561,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

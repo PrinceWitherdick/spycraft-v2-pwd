@@ -369,8 +369,29 @@
 					},
 					{
 						"id": "penalty",
-						"kind": "note",
-						"text": "That opponent also takes −2 insight on attacks and checks against you for the scene.",
+						"kind": "effect",
+						"key": "baitPenalty",
+						"value": true,
+						"minLevel": 9
+					},
+					{
+						"id": "checks",
+						"kind": "modifier",
+						"roll": "against",
+						"value": -2,
+						"when": {
+							"baited": true
+						},
+						"minLevel": 9
+					},
+					{
+						"id": "attacks",
+						"kind": "modifier",
+						"roll": "defense",
+						"value": 2,
+						"when": {
+							"attackerBaited": true
+						},
 						"minLevel": 9
 					}
 				]
@@ -472,7 +493,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

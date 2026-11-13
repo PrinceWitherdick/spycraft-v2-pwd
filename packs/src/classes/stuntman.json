@@ -277,15 +277,10 @@
 						"id": "feel",
 						"kind": "action",
 						"key": "itsAllRelative",
-						"text": "A full action with the controls of the vehicle you drive: after 3, its untrained Maneuver penalty is halved this mission",
+						"text": "A full action with the controls of the vehicle you drive: after 3, its untrained Maneuver penalty is halved this mission, and so are the ranks and error range a missing focus costs",
 						"label": "Learn the controls",
 						"time": "full",
 						"familiarize": true
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Once you have the feel of it, also halve that vehicle's other costs of lacking its focus (lost ranks, error range)."
 					}
 				]
 			},
@@ -344,7 +339,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

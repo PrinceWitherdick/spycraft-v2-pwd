@@ -18,9 +18,10 @@
 				"value": true
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A Run may turn up to your Dex modifier times (at least once), 90° at most."
+				"id": "runTurns",
+				"kind": "effect",
+				"key": "runTurns",
+				"value": "max(1, @mod.dex)"
 			},
 			{
 				"id": "totalDefense",
@@ -29,7 +30,7 @@
 				"value": 2
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

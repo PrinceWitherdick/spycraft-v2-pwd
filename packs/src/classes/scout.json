@@ -364,12 +364,6 @@
 						"option": "keenSenses"
 					},
 					{
-						"id": "keenScent",
-						"kind": "note",
-						"text": "Keen Senses: you can find opponents by scent alone, with a scent range of 20 ft. more.",
-						"option": "keenSenses"
-					},
-					{
 						"id": "lowLightVision",
 						"kind": "effect",
 						"key": "lowLightVision",
@@ -524,7 +518,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -5,7 +5,7 @@
 	"type": "class",
 	"img": "systems/spycraft-v2-pwd/assets/icons/classes/virtuoso.svg",
 	"system": {
-		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Requirement the system can't check:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). The sheet doesn't verify this, so confirm it yourself before taking the class.</p>",
+		"description": "<p>A top expert in one chosen skill, whose deep knowledge makes that skill faster, more precise and more innovative, and who shares much of that expertise with teammates.</p><p><strong>Key skill:</strong> besides Intelligence 15+ and any 1 Advanced Skill feat, you need 6 or more ranks in the skill you will choose as your key skill (see Field of Expertise). The class's prerequisites can't check this before the key skill is picked; once it is, the agent sheet warns while the key skill has fewer than 6 ranks.</p>",
 		"source": "Spycraft 2.0 Rulebook p86",
 		"tier": "expert",
 		"abbreviation": "Vrtu",
@@ -149,21 +149,21 @@
 						"type": "classSkill",
 						"key": "@option",
 						"eachOption": true
-					},
-					{
-						"type": "insight",
-						"key": "@option",
-						"value": 2,
-						"eachOption": true
-					},
-					{
-						"type": "threat",
-						"key": "@option",
-						"value": 1,
-						"eachOption": true
 					}
 				],
 				"rules": [
+					{
+						"id": "field",
+						"kind": "effect",
+						"key": "expertField",
+						"value": [
+							{
+								"skill": "@option",
+								"focuses": "@abilityPicks"
+							}
+						],
+						"eachOption": true
+					},
 					{
 						"id": "points",
 						"kind": "effect",
@@ -173,40 +173,164 @@
 						"eachOption": true
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Pick the key skill (6+ ranks) once; for a focus skill, its focus. Add +2 insight with one related Profession focus by hand."
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"field": true
+						},
+						"text": "Field of Expertise"
 					},
 					{
-						"id": "masteries",
-						"kind": "note",
-						"text": "Advanced Skill Mastery at Level 3, Grand at 5, False Start at 7 and Perfect at 9, all for Field of Expertise."
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"field": true
+						},
+						"text": "Field of Expertise: threat range 19–20"
 					},
 					{
-						"id": "courtesy",
+						"id": "advancedInsight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 3,
+						"when": {
+							"field": true
+						},
+						"text": "Advanced Skill Mastery (Field of Expertise)",
+						"minLevel": 3
+					},
+					{
+						"id": "advancedThreat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"field": true
+						},
+						"text": "Advanced Skill Mastery (Field of Expertise): threat range 18–20",
+						"minLevel": 3
+					},
+					{
+						"id": "advancedReroll",
 						"kind": "effect",
-						"key": "friendlyStart",
-						"value": [
-							{
-								"skill": "@option",
-								"ranks": 8
-							}
-						],
-						"eachOption": true,
-						"minLevel": 4
+						"key": "reroll",
+						"value": {
+							"dice": 0,
+							"failedOnly": true
+						},
+						"when": {
+							"field": true
+						},
+						"minLevel": 3,
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"text": "Advanced Skill Mastery (Field of Expertise): re-roll a failed check (not an error)"
 					},
 					{
-						"id": "courtesy2",
+						"id": "grandInsight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 4,
+						"when": {
+							"field": true
+						},
+						"text": "Grand Skill Mastery (Field of Expertise)",
+						"minLevel": 5
+					},
+					{
+						"id": "grandThreat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"field": true
+						},
+						"text": "Grand Skill Mastery (Field of Expertise): threat range 17–20",
+						"minLevel": 5
+					},
+					{
+						"id": "grandThreatCost",
 						"kind": "effect",
-						"key": "friendlyStart",
-						"value": [
-							{
-								"skill": "@option",
-								"ranks": 10
-							}
-						],
-						"eachOption": true,
-						"minLevel": 8
+						"key": "threatCostCut",
+						"value": 1,
+						"when": {
+							"field": true
+						},
+						"minLevel": 5
+					},
+					{
+						"id": "falseStartTake20",
+						"kind": "effect",
+						"key": "take20Time",
+						"value": 15,
+						"when": {
+							"field": true
+						},
+						"minLevel": 7
+					},
+					{
+						"id": "falseStartRestart",
+						"kind": "effect",
+						"key": "falseStart",
+						"value": true,
+						"when": {
+							"field": true
+						},
+						"minLevel": 7
+					},
+					{
+						"id": "perfectInsight",
+						"kind": "modifier",
+						"roll": "skill",
+						"type": "insight",
+						"value": 5,
+						"when": {
+							"field": true
+						},
+						"text": "Perfect Skill Mastery (Field of Expertise)",
+						"minLevel": 9
+					},
+					{
+						"id": "perfectThreat",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "threat",
+						"value": 1,
+						"when": {
+							"field": true
+						},
+						"text": "Perfect Skill Mastery (Field of Expertise): threat range 16–20",
+						"minLevel": 9
+					},
+					{
+						"id": "perfectReroll",
+						"kind": "effect",
+						"key": "reroll",
+						"value": {
+							"dice": 0,
+							"failedOnly": true
+						},
+						"when": {
+							"field": true
+						},
+						"minLevel": 9,
+						"uses": {
+							"per": "session",
+							"max": 3
+						},
+						"text": "Perfect Skill Mastery (Field of Expertise): re-roll a failed check (not an error)"
 					},
 					{
 						"id": "bamboozle",
@@ -345,7 +469,11 @@
 						"label": "Tactics"
 					}
 				],
-				"slots": "once"
+				"slots": "once",
+				"picks": {
+					"count": 2,
+					"kind": "focus"
+				}
 			},
 			{
 				"name": "Meticulous",
@@ -358,10 +486,9 @@
 						"field": "error",
 						"value": -2,
 						"when": {
-							"ask": true
+							"field": "key"
 						},
-						"text": "A check with your key skill: 2 less error range",
-						"box": "key"
+						"text": "Meticulous: 2 less error range with your key skill"
 					},
 					{
 						"id": "reroll",
@@ -372,14 +499,13 @@
 							"failedOnly": false
 						},
 						"when": {
-							"ask": true
+							"field": "key"
 						},
-						"box": "key",
 						"uses": {
 							"per": "scene",
 							"max": 1
 						},
-						"text": "A check with your key skill: 2 less error range"
+						"text": "Meticulous: re-roll a check with your key skill, an error too"
 					}
 				]
 			},
@@ -668,9 +794,10 @@
 				"description": "<p>At Level 4, when you succeed at a directed check with a skill covered by your Field of Expertise feat, the characters you direct may use your bonus on their next check instead of gaining the usual +2 synergy bonus. Also, when you take part in a team check with a skill covered by your Field of Expertise feat, you may use your own skill bonus in place of the bonus the situation would normally call for. If more than 1 character has this ability, the one with the highest applicable bonus uses it.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Characters you direct with your key skill may use your bonus; in team checks with it, your bonus may stand in."
+						"id": "brainTrust",
+						"kind": "effect",
+						"key": "brainTrust",
+						"value": true
 					}
 				]
 			},
@@ -679,9 +806,28 @@
 				"description": "<p>From Level 4, NPCs who have 8 or more ranks in your key skill automatically start 1 disposition grade better toward you. From Level 8, those with 10 or more ranks in it shift 1 grade further in your favor (2 grades in total).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "NPCs with 8+ ranks in your Field of Expertise key skill start a grade friendlier (2 with 10+ ranks from Level 8); the system counts it from that ability."
+						"id": "courtesy",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"keySkill": true,
+								"ranks": 8
+							}
+						],
+						"minLevel": 4
+					},
+					{
+						"id": "courtesy2",
+						"kind": "effect",
+						"key": "friendlyStart",
+						"value": [
+							{
+								"keySkill": true,
+								"ranks": 10
+							}
+						],
+						"minLevel": 8
 					}
 				]
 			},
@@ -1041,7 +1187,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

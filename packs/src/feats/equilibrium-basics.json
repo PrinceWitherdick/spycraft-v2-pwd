@@ -22,9 +22,10 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Crossing a precarious surface at full Speed or faster takes only 1 Acrobatics/Balance check."
+				"id": "balanceOnce",
+				"kind": "effect",
+				"key": "balanceOnce",
+				"value": true
 			},
 			{
 				"id": "fall",
@@ -33,7 +34,7 @@
 				"value": 20
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e3bfb02f4e3a6a6d",

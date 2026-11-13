@@ -234,18 +234,16 @@
 						"id": "statusQuo",
 						"kind": "action",
 						"key": "statusQuo",
-						"text": "Talk witnesses into dismissing what they saw (Manipulate (Int) against their best Wis)",
+						"text": "Talk witnesses into dismissing what they saw: target 1 special NPC or up to your career level in standard NPCs, and roll Manipulate (Int) against their best Wis",
 						"label": "Talk down witnesses",
 						"time": "free",
 						"uses": {
 							"per": "mission",
 							"max": "@cell.uses"
+						},
+						"statusQuo": {
+							"standard": "@careerLevel"
 						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Success: they shrug it off for days equal to your margin; a critical: they ignore it entirely."
 					}
 				]
 			},
@@ -386,7 +384,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

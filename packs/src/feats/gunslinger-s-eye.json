@@ -21,15 +21,11 @@
 				"uses": {
 					"per": "session",
 					"max": "@featCount.rangedCombat"
-				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Not on the same character twice a mission. They may spend 1 action die per detail to keep it from you."
+				},
+				"sizeUp": "shooter"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

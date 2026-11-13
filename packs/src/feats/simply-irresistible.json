@@ -92,14 +92,9 @@
 						"networking"
 					]
 				}
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Impress and Networking checks take half the time (at least 1 round)."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

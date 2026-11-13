@@ -158,14 +158,24 @@
 						},
 						"uses": {
 							"per": "round",
-							"max": 1
+							"max": 1,
+							"pool": "nimble"
 						},
 						"text": "A Feint as a free action for 1 action die"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In place of the Feint, a round's use may make a half-action Acrobatics check a free action for 1 action die; spend the die and the GC counts it."
+						"id": "acrobatics",
+						"kind": "action",
+						"key": "nimbleAcrobatics",
+						"label": "Nimble Acrobatics",
+						"text": "A half-action Acrobatics check as a free action for 1 action die (in place of the round's free Feint)",
+						"time": "free",
+						"dice": 1,
+						"uses": {
+							"per": "round",
+							"max": 1,
+							"pool": "nimble"
+						}
 					}
 				]
 			},
@@ -338,7 +348,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

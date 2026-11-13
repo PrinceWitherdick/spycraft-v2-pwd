@@ -37,12 +37,13 @@
 				"value": 10
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Your smell range is 3 ft. × your Wisdom score; the system doesn't use smell."
+				"id": "smell",
+				"kind": "effect",
+				"key": "scentPerWis",
+				"value": 3
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

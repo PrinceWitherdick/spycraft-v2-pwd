@@ -1320,8 +1320,9 @@
 					},
 					{
 						"id": "mediaPersonality",
-						"kind": "note",
-						"text": "Media Personality: Remote-tagged skill checks cost you only −4.",
+						"kind": "effect",
+						"key": "remotePenalty",
+						"value": -4,
 						"option": "mediaPersonality"
 					},
 					{
@@ -1411,7 +1412,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "b369929351176e88",
