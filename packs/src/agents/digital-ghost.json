@@ -356,6 +356,7 @@
 			"primaryWeapon": "",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "68baacf2fe832cc8",
@@ -1058,8 +1059,12 @@
 							},
 							{
 								"id": "digitalFingerprints",
-								"kind": "note",
-								"text": "Digital Fingerprints: a Knowledge check (DC 10 + their Computers bonus) on someone's work reveals their bonus and their other work.",
+								"kind": "action",
+								"key": "digitalFingerprints",
+								"sizeUp": "fingerprints",
+								"time": "free",
+								"label": "Read fingerprints",
+								"text": "Knowledge check on a targeted character's Computers work, at DC 10 + their Computers bonus (Digital Fingerprints)",
 								"option": "digitalFingerprints"
 							},
 							{
@@ -1257,7 +1262,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 14,
+				"rulesVersion": 15,
 				"picks": []
 			},
 			"effects": [],

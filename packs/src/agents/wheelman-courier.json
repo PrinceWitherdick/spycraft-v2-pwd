@@ -345,6 +345,7 @@
 			"primaryWeapon": "",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "1a73ea429acdf51b",
@@ -1229,8 +1230,16 @@
 							},
 							{
 								"id": "spareKeys",
-								"kind": "note",
-								"text": "Spare Keys: once a mission, a lost familiar vehicle or mount has an identical replacement 1d4 hours away.",
+								"kind": "action",
+								"key": "spareKeys",
+								"text": "A vehicle or mount you're familiar with was lost, killed or destroyed: an identical replacement is fetched in 1d4 hours, and you're familiar with it",
+								"label": "Spare Keys",
+								"time": "free",
+								"uses": {
+									"per": "mission",
+									"max": 1
+								},
+								"spareKeys": true,
 								"option": "spareKeys"
 							},
 							{
@@ -1371,7 +1380,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 12,
+				"rulesVersion": 13,
 				"picks": []
 			},
 			"effects": [],

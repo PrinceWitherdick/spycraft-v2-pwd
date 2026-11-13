@@ -337,6 +337,7 @@
 			"primaryWeapon": "abfea9114bdffe96",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "ffc85eadee060758",
@@ -1329,7 +1330,11 @@
 				"pick": ""
 			},
 			"effects": [],
-			"flags": {},
+			"flags": {
+				"spycraft-v2-pwd": {
+					"takenAt": 1
+				}
+			},
 			"_id": "8335a5ed83dfead4",
 			"folder": null,
 			"sort": 0,
@@ -1431,10 +1436,11 @@
 						"uses": {
 							"per": "session",
 							"max": "@featCount.style"
-						}
+						},
+						"sizeUp": "skills"
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

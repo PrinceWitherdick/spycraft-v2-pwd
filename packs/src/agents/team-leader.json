@@ -350,6 +350,7 @@
 			"primaryWeapon": "43b12b3f00763c5f",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "62634f6fc7745d8a",
@@ -1579,18 +1580,17 @@
 								"id": "orders",
 								"kind": "action",
 								"key": "orders",
-								"text": "Give orders: allies furthering them gain synergy equal to the stage",
+								"text": "Give an order to as many allies as your Cha modifier + 1 (target them): checks that support it gain synergy equal to the stage",
 								"label": "Give orders",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@numeral"
+								},
+								"max": "max(1, @mod.cha + 1)",
+								"orders": {
+									"bonus": "@numeral"
 								}
-							},
-							{
-								"id": "note",
-								"kind": "note",
-								"text": "As many allies as your Cha modifier + 1 (at least 1); the GC decides which checks further them."
 							}
 						],
 						"grants": [],
@@ -4719,7 +4719,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 17,
+				"rulesVersion": 18,
 				"picks": [
 					{
 						"ability": "versatility",

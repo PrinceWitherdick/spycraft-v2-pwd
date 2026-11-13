@@ -346,6 +346,7 @@
 			"primaryWeapon": "d7ce83ebc4ed7fdb",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "ce61bc5fc02c5895",
@@ -2331,8 +2332,9 @@
 							},
 							{
 								"id": "mediaPersonality",
-								"kind": "note",
-								"text": "Media Personality: Remote-tagged skill checks cost you only −4.",
+								"kind": "effect",
+								"key": "remotePenalty",
+								"value": -4,
 								"option": "mediaPersonality"
 							},
 							{
@@ -2460,7 +2462,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 6,
+				"rulesVersion": 7,
 				"picks": []
 			},
 			"effects": [],

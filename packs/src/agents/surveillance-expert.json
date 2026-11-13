@@ -349,6 +349,7 @@
 			"primaryWeapon": "",
 			"secondaryWeapon": ""
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "33311428cb9750dc",
@@ -977,8 +978,12 @@
 							},
 							{
 								"id": "currentDossier",
-								"kind": "note",
-								"text": "Current Dossier: a dossier on a special character also lists their current mission gear.",
+								"kind": "action",
+								"key": "currentDossier",
+								"sizeUp": "gear",
+								"time": "free",
+								"label": "Their mission gear",
+								"text": "List the mission gear of a targeted special character you've built or requested a dossier on (Current Dossier)",
 								"option": "currentDossier"
 							},
 							{
@@ -1277,7 +1282,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 11,
+				"rulesVersion": 12,
 				"picks": []
 			},
 			"effects": [],

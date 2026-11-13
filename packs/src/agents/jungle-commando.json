@@ -333,6 +333,7 @@
 			"primaryWeapon": "a379b366797b880f",
 			"secondaryWeapon": "d74c0f332f22df0f"
 		},
+		"lieutenant": "",
 		"notes": ""
 	},
 	"_id": "39ae751ae70d2afa",
@@ -989,12 +990,6 @@
 								"option": "keenSenses"
 							},
 							{
-								"id": "keenScent",
-								"kind": "note",
-								"text": "Keen Senses: you can find opponents by scent alone, with a scent range of 20 ft. more.",
-								"option": "keenSenses"
-							},
-							{
 								"id": "lowLightVision",
 								"kind": "effect",
 								"key": "lowLightVision",
@@ -1191,7 +1186,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 11,
+				"rulesVersion": 12,
 				"picks": []
 			},
 			"effects": [],
