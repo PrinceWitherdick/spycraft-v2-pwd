@@ -262,7 +262,7 @@
 						"id": "load",
 						"kind": "action",
 						"key": "customWare",
-						"text": "Load a computer with your software: its Power Rating rises by your starting action dice this mission (10 at most)",
+						"text": "In the Intel Phase: load a computer with your software. This mission its Power Rating rises by your starting action dice (10 at most), and it runs security software of its Power Rating",
 						"label": "Custom 'ware",
 						"time": "free",
 						"value": "@startingDice",
@@ -273,12 +273,8 @@
 						"boostItem": {
 							"kind": "computer",
 							"per": "mission"
-						}
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "Load it in the Intel Phase. It also runs security software of its Power Rating, outside the software limit."
+						},
+						"intelPhase": true
 					}
 				]
 			},
@@ -326,6 +322,12 @@
 						"id": "request",
 						"kind": "effect",
 						"key": "codeRequestCut",
+						"value": "@numeral"
+					},
+					{
+						"id": "software",
+						"kind": "effect",
+						"key": "softwareRequestCut",
 						"value": "@numeral"
 					}
 				]
@@ -532,14 +534,12 @@
 						"id": "synchronized",
 						"kind": "action",
 						"key": "synchronized",
-						"text": "Back up a teammate this round: +2 threat with skill checks, +5 Initiative Count",
+						"text": "At the round's start, back up a teammate who can see or hear you: +2 threat range with skill checks and +5 Initiative Count until the round ends, and you take no non-free actions this round",
 						"label": "Back up a teammate",
-						"time": "free"
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "You take no non-free actions that round; one Synchronized at a time. All teammates at its second stage."
+						"time": "free",
+						"synchronized": {
+							"stage": "@gained"
+						}
 					}
 				]
 			},
@@ -559,7 +559,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

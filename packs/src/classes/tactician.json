@@ -245,9 +245,10 @@
 				"description": "<p>From Level 4, when each combat begins, you and every teammate who can see or hear you receive temporary vitality points equal to your class level.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "As each combat starts, you and teammates who see or hear you gain temporary vitality equal to your class level. The system doesn't track temporary vitality, so the GC adds it."
+						"id": "temp",
+						"kind": "effect",
+						"key": "combatTempVitality",
+						"value": "@classLevel"
 					}
 				]
 			},
@@ -327,7 +328,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

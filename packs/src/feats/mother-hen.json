@@ -18,12 +18,13 @@
 				"value": 4
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "When a Possession you touch takes damage, a Reflex save (DC the damage) moves half of it, rounded up, to you; your DR applies unless it's armor you wear."
+				"id": "shield",
+				"kind": "effect",
+				"key": "shieldPossessions",
+				"value": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

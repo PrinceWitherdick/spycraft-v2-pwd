@@ -12,9 +12,13 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "In the Intel Phase, one teammate may raise the mission Caliber by 1, discarding 2 action dice each session of the mission."
+				"id": "rise",
+				"kind": "action",
+				"key": "totalControl",
+				"text": "In the Intel Phase, once a mission: one member of the team discards 2 action dice to raise the mission's Caliber by 1, and discards 2 more at the start of every later session of the mission",
+				"label": "Raise the Caliber",
+				"time": "free",
+				"caliberRise": true
 			},
 			{
 				"id": "caliber",
@@ -29,7 +33,7 @@
 				"value": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

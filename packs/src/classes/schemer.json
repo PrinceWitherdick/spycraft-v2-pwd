@@ -1920,6 +1920,12 @@
 								"kind": "effect",
 								"key": "codeRequestCut",
 								"value": "@numeral"
+							},
+							{
+								"id": "software",
+								"kind": "effect",
+								"key": "softwareRequestCut",
+								"value": "@numeral"
 							}
 						],
 						"options": [],
@@ -2637,25 +2643,17 @@
 								"id": "sources",
 								"kind": "action",
 								"key": "sources",
-								"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
-								"label": "Dossier Request",
+								"text": "A Request check through informants (1 hour): a dossier, skill training from Sources II (even outside the Intel Phase), legal immunity from Sources III. No action dice, the class level in place of the career level, and no Faction restrictions",
+								"label": "Ask your sources",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@startingDice"
+								},
+								"sources": {
+									"stage": "@numeral",
+									"level": "@classLevel"
 								}
-							},
-							{
-								"id": "skills",
-								"kind": "note",
-								"text": "Skill training requests too, even outside the Intel Phase.",
-								"minStage": 2
-							},
-							{
-								"id": "immunity",
-								"kind": "note",
-								"text": "Legal immunity requests too.",
-								"minStage": 3
 							}
 						],
 						"options": [],
@@ -3226,7 +3224,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

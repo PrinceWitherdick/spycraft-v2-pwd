@@ -188,55 +188,19 @@
 				"description": "<p>From Level 2, during the Intel Phase you may mark 1 requested pick as an experimental device under test; attack and skill checks made with it have their error range reduced by 1 (minimum 0).</p><p>From Level 7, you decide during the Intel Phase between putting 2 picks under test or reducing the error range with 1 pick by 2 (minimum 0).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "In the Intel Phase, mark a requested pick under test (from Level 7, 2 picks, or 1 pick at −2)."
-					},
-					{
-						"id": "attack",
-						"kind": "modifier",
-						"roll": "attack",
-						"field": "error",
-						"value": -1,
-						"when": {
-							"ask": true
+						"id": "test",
+						"kind": "action",
+						"key": "fieldTest",
+						"label": "Field test",
+						"time": "free",
+						"value": "@classLevel",
+						"text": "In the Intel Phase: put requested picks under test, and attacks and skill checks made with them have less error range this mission",
+						"uses": {
+							"per": "mission",
+							"max": 1
 						},
-						"text": "With your pick under test"
-					},
-					{
-						"id": "skill",
-						"kind": "modifier",
-						"roll": "skill",
-						"field": "error",
-						"value": -1,
-						"when": {
-							"ask": true
-						},
-						"text": "With your pick under test"
-					},
-					{
-						"id": "attack2",
-						"kind": "modifier",
-						"roll": "attack",
-						"field": "error",
-						"value": -1,
-						"minLevel": 7,
-						"when": {
-							"ask": true
-						},
-						"text": "1 pick under test at −2 (with the box above)"
-					},
-					{
-						"id": "skill2",
-						"kind": "modifier",
-						"roll": "skill",
-						"field": "error",
-						"value": -1,
-						"minLevel": 7,
-						"when": {
-							"ask": true
-						},
-						"text": "1 pick under test at −2 (with the box above)"
+						"intelPhase": true,
+						"fieldTest": true
 					}
 				]
 			},
@@ -248,13 +212,15 @@
 						"id": "assembly",
 						"kind": "action",
 						"key": "assembly",
-						"text": "Build a Medium pick from a chosen gear table out of Reserve Common Items",
+						"text": "Build a Medium or smaller pick from one of your gear tables out of Reserve Common Items",
 						"label": "Build from Reserve",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"value": "@classLevel",
+						"assemble": true
 					}
 				]
 			},
@@ -335,9 +301,22 @@
 						"roll": "attack",
 						"value": "max(0, @careerLevel - @bab)",
 						"when": {
-							"ask": true
+							"weapon": {
+								"any": [
+									{
+										"assembled": true
+									},
+									{
+										"underTest": true
+									}
+								],
+								"maxSize": "M",
+								"not": {
+									"proficiency": "tactical"
+								}
+							}
 						},
-						"text": "A Medium or smaller non-tactical weapon you assembled, modified or have under test"
+						"text": "A Medium or smaller non-tactical weapon you assembled or have under test"
 					}
 				]
 			},
@@ -346,14 +325,15 @@
 				"description": "<p>At Level 10, building a device with your Assembly ability takes 1/2 the standard time (rounded down, minimum 1 minute).</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Assembly takes half the time (at least 1 minute)."
+						"id": "half",
+						"kind": "effect",
+						"key": "assemblyHalfTime",
+						"value": true
 					}
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

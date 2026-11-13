@@ -38,12 +38,13 @@
 				"value": true
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Use a first aid kit for your First Aid and Stabilize to add your Career Level to the vitality regained. In combat, your Medicine error range rises by half as much (+1, or +3 for Surgery)."
+				"id": "combatError",
+				"kind": "effect",
+				"key": "medicineCombatHalf",
+				"value": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

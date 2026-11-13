@@ -22,12 +22,31 @@
 				"text": "Resisting a disease"
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "A disease sample Possession (by career level), and you can't infect yourself making or preparing one."
+				"id": "lab",
+				"kind": "effect",
+				"key": "labSafe",
+				"value": [
+					"disease"
+				]
+			},
+			{
+				"id": "possession",
+				"kind": "effect",
+				"key": "kindPossession",
+				"value": {
+					"kind": "diseaseSample"
+				}
+			},
+			{
+				"id": "sample",
+				"kind": "action",
+				"key": "diseaseSample",
+				"label": "Take a disease sample",
+				"text": "A disease sample Possession, chosen from the diseases Table 3.2 allows at your career level",
+				"diseaseSample": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

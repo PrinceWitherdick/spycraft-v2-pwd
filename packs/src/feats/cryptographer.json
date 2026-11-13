@@ -24,12 +24,13 @@
 				"value": 2
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Codes you write count their Power Rating 2 lower."
+				"id": "write",
+				"kind": "effect",
+				"key": "codeWriteCut",
+				"value": 2
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

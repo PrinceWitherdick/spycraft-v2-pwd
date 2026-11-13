@@ -12,20 +12,16 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"limit": true,
-				"text": "Each session, a favored item above the mission Caliber costs the difference in dice (or the item); below it, it gives that many dice usable only with it."
-			},
-			{
 				"id": "favored",
 				"kind": "effect",
 				"key": "favoredGear",
-				"value": 1
+				"value": 1,
+				"limit": true
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 4
+		"rulesVersion": 6,
+		"pickKind": "possession"
 	},
 	"effects": [],
 	"folder": "351438c732036254",

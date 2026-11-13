@@ -12,9 +12,12 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "An animal partner: XP reward up to 35 + 5 per Style and Terrain feat, a special character at Threat Level = your career level − 2 with 2 trained qualities and its vitality grade a step higher; Wolf Pack Mastery if Medium or larger, evasion I if Small or smaller. It uses your action dice. Losing it costs Reputation or Net Worth; it's replaced next mission."
+				"id": "partner",
+				"kind": "action",
+				"key": "animalPartner",
+				"label": "Take an animal partner",
+				"text": "A sample animal of an XP reward up to 35 + 5 per Style and Terrain feat, with 2 trained qualities: a special character at your career level − 2, its vitality grade a step higher, spending your action dice",
+				"partner": "animal"
 			}
 		],
 		"repeatable": true,

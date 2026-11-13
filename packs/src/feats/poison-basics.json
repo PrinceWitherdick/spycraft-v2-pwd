@@ -39,12 +39,15 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "You can't poison yourself making or preparing a poison."
+				"id": "lab",
+				"kind": "effect",
+				"key": "labSafe",
+				"value": [
+					"poison"
+				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

@@ -210,11 +210,6 @@
 				"description": "<p>At Level 2, whenever one of your Advantages or other options lowers a cover identity's Power Rating, it drops by an additional amount equal to your Wisdom modifier (minimum 1). At Level 7, each dossier you request or otherwise obtain gains +1 Power Rating.</p>",
 				"rules": [
 					{
-						"id": "cover",
-						"kind": "note",
-						"text": "Your Advantages and other options that lower a cover identity's Power Rating lower it by your Wis modifier more (at least 1)."
-					},
-					{
 						"id": "coverCut",
 						"kind": "effect",
 						"key": "coverCut",
@@ -353,7 +348,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

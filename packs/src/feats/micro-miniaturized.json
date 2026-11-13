@@ -18,12 +18,13 @@
 				"value": 1
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Each Mechanism of a gadget you build or request counts 1 Size smaller."
+				"id": "size",
+				"kind": "effect",
+				"key": "mechanismSizeCut",
+				"value": 1
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

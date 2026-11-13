@@ -2268,6 +2268,12 @@
 								"kind": "effect",
 								"key": "codeRequestCut",
 								"value": "@numeral"
+							},
+							{
+								"id": "software",
+								"kind": "effect",
+								"key": "softwareRequestCut",
+								"value": "@numeral"
 							}
 						],
 						"options": [],
@@ -2985,25 +2991,17 @@
 								"id": "sources",
 								"kind": "action",
 								"key": "sources",
-								"text": "A dossier Request check with no action dice (1 hour with informants), adding your class level",
-								"label": "Dossier Request",
+								"text": "A Request check through informants (1 hour): a dossier, skill training from Sources II (even outside the Intel Phase), legal immunity from Sources III. No action dice, the class level in place of the career level, and no Faction restrictions",
+								"label": "Ask your sources",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@startingDice"
+								},
+								"sources": {
+									"stage": "@numeral",
+									"level": "@classLevel"
 								}
-							},
-							{
-								"id": "skills",
-								"kind": "note",
-								"text": "Skill training requests too, even outside the Intel Phase.",
-								"minStage": 2
-							},
-							{
-								"id": "immunity",
-								"kind": "note",
-								"text": "Legal immunity requests too.",
-								"minStage": 3
 							}
 						],
 						"options": [],
@@ -3521,11 +3519,6 @@
 				"description": "<p>From Level 10, the whole team, including you, begins each mission with 1 more action die than usual, of the type set by your career level. This also improves any class ability that depends on a character's starting action dice. No character's starting action dice can rise by more than 3 through this ability, however many Pointmen are on the team. At Level 20, the increase becomes 2 dice.</p>",
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Abilities that count a teammate's starting action dice count these extra dice too."
-					},
-					{
 						"id": "team",
 						"kind": "effect",
 						"key": "teamStartingDice",
@@ -3559,7 +3552,7 @@
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 17
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

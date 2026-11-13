@@ -18,9 +18,10 @@
 				"type": "morale",
 				"value": 1,
 				"when": {
-					"ask": true
-				},
-				"text": "Using your Signature Gear item"
+					"madeWith": {
+						"name": "@pick"
+					}
+				}
 			},
 			{
 				"id": "attack",
@@ -43,9 +44,9 @@
 				}
 			}
 		],
-		"pickKind": "text",
+		"pickKind": "possession",
 		"repeatable": true,
-		"rulesVersion": 3
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "351438c732036254",

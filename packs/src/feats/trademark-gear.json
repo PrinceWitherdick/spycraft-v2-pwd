@@ -18,9 +18,21 @@
 				"type": "morale",
 				"value": 2,
 				"when": {
-					"ask": true
-				},
-				"text": "Using your Trademark Gear item"
+					"madeWith": {
+						"name": "@pick"
+					}
+				}
+			},
+			{
+				"id": "doubled",
+				"kind": "effect",
+				"key": "doubleBoost",
+				"value": true,
+				"when": {
+					"madeWith": {
+						"name": "@pick"
+					}
+				}
 			},
 			{
 				"id": "attack",
@@ -35,13 +47,19 @@
 				}
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Name one of your Signature Gear items: morale bonuses don't add up, so this +2 stands in for its +1. Each action die boosting its rolls rolls twice (tick the doubled dice box)."
+				"id": "doubledDamage",
+				"kind": "effect",
+				"key": "damageDoubleBoost",
+				"value": true,
+				"when": {
+					"weapon": {
+						"name": "@pick"
+					}
+				}
 			}
 		],
-		"pickKind": "text",
-		"rulesVersion": 2
+		"pickKind": "possession",
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

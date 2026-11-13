@@ -28,7 +28,8 @@
 					"per": "round",
 					"max": 1
 				},
-				"text": "A Pummel as a half action, while your side outnumbers the opposition 2 to 1"
+				"text": "A Pummel as a half action, while your side outnumbers the opposition 2 to 1",
+				"team": true
 			},
 			{
 				"id": "grapple",
@@ -40,15 +41,11 @@
 					"action": "grapple",
 					"odds": 2
 				},
-				"text": "Your side outnumbers the opposition 2 to 1"
-			},
-			{
-				"id": "note",
-				"kind": "note",
-				"text": "Your teammates gain both benefits too; the GC gives them theirs."
+				"text": "Your side outnumbers the opposition 2 to 1",
+				"team": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",
