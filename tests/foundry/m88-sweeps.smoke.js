@@ -156,7 +156,8 @@ describe("m88-sweeps", () => {
 		expect(cyclone.cyclone).toEqual({ stage: 1 });
 
 		const count = game.messages.size;
-		expect(await useFeatAction(agent, cyclone.ref)).toBe(true);
+		// High dice: a low roll halves to nothing a ring out, and the area leaves the foe out.
+		expect(await withDice(everyDie(6, 6), () => useFeatAction(agent, cyclone.ref))).toBe(true);
 		const card = await waitFor(() => messagesSince(count).find((message) => flagOf(message, "area")), { message: "the area card" });
 		const state = flagOf(card, "area");
 		const caught = (actor) => state.targets.find((entry) => entry.actor === tokenOf(actor).actor.uuid);

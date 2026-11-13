@@ -12,6 +12,16 @@
 export const waits = { abandoned: () => false, Failure: Error };
 
 /**
+ * Tokens slide to where they move at 6 squares a second, and while they do, their document reads
+ * part-way. Tests read positions as soon as a move resolves, so they only passed when the page
+ * was too slow to notice (the canvas drawn on the CPU). Make the slide all but instant: run.js
+ * calls this on the GM's page, scripts/smoke.js on the player's.
+ */
+export function quickMoves() {
+	CONFIG.Token.movement.defaultSpeed = 600;
+}
+
+/**
  * Wait until the predicate (which may be async) is truthy and return its value, or throw after the timeout.
  * @param {() => any} predicate
  * @param {{ timeout?: number, message?: string }} [options]

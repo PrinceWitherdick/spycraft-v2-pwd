@@ -181,6 +181,30 @@ export function expectPairsLevel(root) {
 	}
 }
 
+/** A worksheet tab's banners, in order: the top box's beside the portrait, then the boxes under it. */
+export const WORKSHEET_BANNERS = ":scope > .spycraft-worksheet__top > .spycraft-panel > .spycraft-heading, :scope > .spycraft-panel > .spycraft-heading";
+
+/**
+ * A worksheet's portrait has its own column at the tab's top left, as on the Classic agent sheet: a square level with
+ * the top of the box beside it, which takes the rest of the row.
+ * @param {HTMLElement} tab
+ */
+export function expectPortraitTopLeft(tab) {
+	const top = tab.firstElementChild;
+	expect(top?.classList.contains("spycraft-worksheet__top"), "the portrait row leads the tab").toBe(true);
+	const img = top.firstElementChild;
+	expect(img?.matches("img.spycraft-header__img"), "the portrait first in its row").toBe(true);
+	const portrait = img.getBoundingClientRect();
+	const box = top.querySelector(":scope > .spycraft-panel").getBoundingClientRect();
+	const row = top.getBoundingClientRect();
+	expect(Math.abs(portrait.width - portrait.height), "a square portrait").toBeLessThan(0.5);
+	expect(portrait.width, "a portrait drawn").toBeGreaterThan(64);
+	expect(Math.abs(portrait.left - row.left), "the portrait at the left").toBeLessThan(0.5);
+	expect(Math.abs(portrait.top - box.top), "the portrait level with the box").toBeLessThan(0.5);
+	expect(box.left, "the box right of the portrait").toBeGreaterThan(portrait.right);
+	expect(Math.abs(box.right - row.right), "the box to the row's end").toBeLessThan(0.5);
+}
+
 /**
  * An actor opens its type's Classic sheet, Configure Sheet offers that and the Modern one, the sheet has these primary
  * tabs, and, when `blank` names the kind of actor, a new, empty one opens with its fields showing.

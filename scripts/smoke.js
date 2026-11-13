@@ -15,6 +15,9 @@
  *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
  *   npm run smoke -- --modules a,b     run with these of your Foundry's modules, linked in and enabled
  *   npm run smoke -- --bundle --batch boot   boot the release bundle (npm run build first)
+ *   npm run smoke -- --out .smoke/x   write results.json, foundry.log and final.png there (default .smoke)
+ *
+ * npm run smoke:all runs every batch in groups at once (scripts/smoke-all.js).
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
  * Config/license.json) and SMOKE_ROOT (where sandboxes go).
@@ -33,7 +36,8 @@ const { values: args } = parseArgs({
 		headed: { type: "boolean", default: false },
 		keep: { type: "boolean", default: false },
 		modules: { type: "string" },
-		bundle: { type: "boolean", default: false }
+		bundle: { type: "boolean", default: false },
+		out: { type: "string", default: ".smoke" }
 	}
 });
 
@@ -70,7 +74,8 @@ async function joinPlayer(browser, gmPage, port, pageErrors) {
 	// Dialogs on the player's page are answered with their default button, as the GM's are by the
 	// harness, unless the function the test runs there answers them itself first.
 	await page.evaluate(async (id) => {
-		const { pressDefault } = await import(`/systems/${id}/tests/foundry/dom.js`);
+		const { pressDefault, quickMoves } = await import(`/systems/${id}/tests/foundry/dom.js`);
+		quickMoves();
 		// As on the GM's page: with the sidebar collapsed each card pops up as a notification, and one
 		// that changes during the pop-up's animation makes Foundry throw.
 		ui.sidebar?.expand?.();
@@ -112,10 +117,11 @@ async function main() {
 			return run({ batches, grep });
 		}, { id: SYSTEM_ID, batches, grep: args.grep ?? null });
 		errors.length = 0;
-		mkdirSync(join(ROOT, ".smoke"), { recursive: true });
-		writeFileSync(join(ROOT, ".smoke/results.json"), JSON.stringify({ ...outcome, pageErrors }, null, 2));
-		writeFileSync(join(ROOT, ".smoke/foundry.log"), log.join(""));
-		await page.screenshot({ path: join(ROOT, ".smoke/final.png") });
+		const out = join(ROOT, args.out);
+		mkdirSync(out, { recursive: true });
+		writeFileSync(join(out, "results.json"), JSON.stringify({ ...outcome, pageErrors }, null, 2));
+		writeFileSync(join(out, "foundry.log"), log.join(""));
+		await page.screenshot({ path: join(out, "final.png") });
 		// Pack or world data that fails validation, which Foundry repairs on load and only logs.
 		// eslint-disable-next-line no-control-regex
 		const serverWarnings = log.join("").split("\n").filter((line) => line.includes("validation errors")).map((line) => line.replace(/\x1b\[\d+m/g, "").trim());

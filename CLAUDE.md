@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M90 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
+Milestones M1–M53 and M55–M96 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
 tooling is in place, but the rename the Spycraft name needs waits on the IP owners, and Alex handles that.
 
 ## Legal rules (read before touching data)
@@ -38,6 +38,7 @@ Full details are in `docs/LEGAL.md`.
 ```sh
 npm test          # vitest: rules tables, templates/localization, leak guard
 npm run smoke     # the in-Foundry suite (tests/foundry) in a throwaway sandbox; see docs/testing.md
+npm run smoke:all # every batch, in groups side by side, failures re-run alone (flaky vs failing)
 npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run release   # dist/release laid out for a zip, after build and pack (--version x.y.z)
@@ -86,6 +87,6 @@ These match `../mythic-bastionland-pwd`.
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
-- `docs/ROADMAP.md`: milestones M0–M90.
+- `docs/ROADMAP.md`: milestones M0–M96.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

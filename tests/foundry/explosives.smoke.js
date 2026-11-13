@@ -193,4 +193,14 @@ describe("explosives", () => {
 		expect(chargeState(card).status).toBe("triggered");
 		expect(chargeState(card).carrier).toBe(agent.uuid);
 	});
+
+	it("a hit that's its carrier's Mother Hen half for a blasting cap doesn't expose that cap again (p199)", async () => {
+		const agent = await agentWithGear([]);
+		const [cap] = await giveItems(agent, "upgrades", ["Detonator, blasting cap (electric) (×3)"]);
+		const count = game.messages.size;
+		await withDice(everyDie(1), () => applyDamage(agent, { amounts: [20], types: ["electric"], spare: cap.uuid, reason: "test" }));
+		await pause(200);
+		expect(messagesSince(count).filter((message) => chargeState(message)).length, "no charge card").toBe(0);
+		expect(agent.items.has(cap.id), "the cap's still carried").toBe(true);
+	});
 });

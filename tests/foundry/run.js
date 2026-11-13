@@ -3,10 +3,12 @@
  * game is ready, with the batches it found in tests/foundry/*.smoke.js; each registers its tests
  * on import.
  */
+import { quickMoves } from "./dom.js";
 import { runTests } from "./harness.js";
 
 /** @param {{ batches: string[], grep?: string|null }} options */
 export async function run({ batches, grep = null }) {
+	quickMoves();
 	const broken = [];
 	for (const name of batches) {
 		try {

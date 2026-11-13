@@ -11,7 +11,7 @@ import { memberPicks, RATINGS } from "../../module/rules/organizations.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, dialogLog, expect, importFromPack, it, makeActor, messagesSince, renderSheet, waitFor } from "./harness.js";
 import {
-	cardWith, change, click, clickCard, editToggle, expectClassicDefault, expectPairsLevel, expectScrollsUnsquashed, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
+	cardWith, change, click, clickCard, editToggle, expectClassicDefault, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
 	setEditMode, setSetting, sheetOn, SLOW
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -241,7 +241,8 @@ describe("org", () => {
 		const sheet = await expectClassicDefault(organization, ["worksheet", "members", "notes"]);
 		// The worksheet's boxes in its order (p496), each under an ink banner with its column heads in the same ink.
 		const worksheet = sheet.element.querySelector(".tab[data-tab=worksheet]");
-		const banners = [...worksheet.querySelectorAll(":scope > .spycraft-panel > .spycraft-heading")];
+		expectPortraitTopLeft(worksheet);
+		const banners = [...worksheet.querySelectorAll(WORKSHEET_BANNERS)];
 		expect(banners.map((banner) => banner.firstElementChild?.textContent.trim() || banner.textContent.trim()), "the boxes").toEqual([
 			loc("spycraft.organization.worksheet.title"), loc("spycraft.organization.goalsHeading"), loc("spycraft.organization.historyHeading"),
 			loc("spycraft.organization.imageHeading"), loc("spycraft.organization.sitesHeading"), loc("spycraft.organization.toolsHeading"),

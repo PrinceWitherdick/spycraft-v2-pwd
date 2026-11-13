@@ -10,7 +10,7 @@ import { countedGrades } from "../../module/rules/npc.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
 import {
-	change, click, clickCard, editToggle, everyDie, expectClassicDefault, expectNamesOnce, expectPairsLevel, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
+	change, click, clickCard, editToggle, everyDie, expectClassicDefault, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
 	rendered, setEditMode, setSetting, setting, sheetOn, SLOW, tokenOf, tokensDrawn, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
@@ -361,7 +361,8 @@ describe("npc", () => {
 		const sheet = await expectClassicDefault(npc, ["record", "combat", "build", "disposition", "notes"], { blank: "NPC" });
 		// The record sheet's boxes in its order (p495), each under an ink banner.
 		const record = sheet.element.querySelector(".tab[data-tab=record]");
-		const banners = [...record.querySelectorAll(":scope > .spycraft-panel > .spycraft-heading")];
+		expectPortraitTopLeft(record);
+		const banners = [...record.querySelectorAll(WORKSHEET_BANNERS)];
 		expect(banners.map(bannerText), "the boxes").toEqual([
 			loc("spycraft.npc.record.title"), loc("spycraft.npc.record.statistics"), loc("spycraft.npc.record.skills"),
 			loc("spycraft.npc.record.wealth"), loc("spycraft.npc.record.gear")
@@ -475,15 +476,72 @@ describe("npc", () => {
 				if (on) await setEditMode(sheet, true);
 				const record = sheet.element.querySelector(".tab[data-tab=record]");
 				expectPairsLevel(record);
+				// Only the grades its category has show, a special NPC's Vitality/Wound Points in place of a Damage save; but
+				// Damage Save Bonus always shows, as on the form, blank where the NPC has none.
+				const lines = [...record.querySelectorAll(".spycraft-npc-record__stats > .spycraft-npc-record__line")];
+				const keyOf = (line) => [...line.classList].find((cls) => cls.startsWith("spycraft-npc-record__stat--")).split("--")[1];
+				const has = countedGrades(actor.system.category).filter((key) => key !== "wealth");
+				const shown = lines.map(keyOf).filter((key) => !["sceneDamage", "tough"].includes(key));
+				expect(shown.sort(), `${name}: the grades shown`).toEqual([...new Set([...has, "damageSave"])].sort());
+				// Locked, a grade shows only what it gives; editing adds its grade picker. One it hasn't got is blank.
+				for (const line of lines) {
+					const graded = has.includes(keyOf(line));
+					expect(line.querySelectorAll("select").length, `${name}: ${keyOf(line)}'s grade picker`).toBe(graded && on ? 1 : 0);
+					if (keyOf(line) === "damageSave" && !graded) expect(line.textContent.trim(), `${name}: a blank Damage Save Bonus`).toBe("");
+				}
+				// As on the form, labels and lines, no chips or boxes; each figure sits on its label's baseline.
+				expect(record.querySelectorAll(":is(.spycraft-npc-record__stats, .spycraft-npc-record__wealth) :is(.spycraft-chip, .spycraft-box)"), `${name}: no chips`).toHaveLength(0);
+				for (const label of record.querySelectorAll(".spycraft-npc-record__lines > .spycraft-npc-record__label")) {
+					const line = label.nextElementSibling;
+					const figure = line.querySelector("input, select, span");
+					const bottom = (element) => element.getBoundingClientRect().bottom;
+					expect(Math.abs(bottom(label) - bottom(line)), `${name}: ${label.textContent.trim()} on its line`).toBeLessThan(6);
+					expect(figure, `${name}: ${label.textContent.trim()} has a figure`).toBeTruthy();
+				}
 				// Each tick box sits on its label's capitals.
 				for (const tick of record.querySelectorAll(".spycraft-tick-label")) {
 					const box = tick.querySelector(".spycraft-tick, input").getBoundingClientRect();
 					const text = tick.querySelector(":scope > span:last-child").getBoundingClientRect();
 					expect(Math.abs((box.top + box.bottom) / 2 - (text.top + text.bottom) / 2), `${name}: ${tick.textContent.trim()} centred`).toBeLessThan(1);
 				}
+				// Buttons on a dropdown's row are as tall as the dropdown.
+				for (const row of record.querySelectorAll(".spycraft-button-row:has(> select)")) {
+					const select = row.querySelector(":scope > select").getBoundingClientRect();
+					for (const button of row.querySelectorAll(":scope > button")) {
+						const rect = button.getBoundingClientRect();
+						expect(Math.abs(rect.height - select.height), `${name}: ${button.textContent.trim()} as tall as the dropdown`).toBeLessThan(1);
+					}
+				}
 			}
 			await sheet.close({ animate: false });
 		}
+	}, SLOW);
+
+	it("a narrow Classic NPC sheet puts the name under its head and Statistics on more lines, never scrolling sideways", async () => {
+		const hitman = await importFromPack("npcs", "Hitman");
+		const sheet = await sheetOn(hitman, "record");
+		const record = () => sheet.element.querySelector(".tab[data-tab=record]");
+		const rowsOf = (selector) => new Set([...record().querySelectorAll(`${selector} > .spycraft-npc-record__label`)].map((label) => Math.round(label.getBoundingClientRect().top))).size;
+		const nameBelowHead = () => {
+			const head = record().querySelector(".spycraft-npc-record__name-row > th").getBoundingClientRect();
+			return record().querySelector(".spycraft-npc-record__name").getBoundingClientRect().top >= head.bottom - 1;
+		};
+		for (const [width, statRows, below] of [[760, 2, false], [600, 4, true], [420, 7, true]]) {
+			for (const on of [false, true]) {
+				await setEditMode(sheet, on);
+				sheet.setPosition({ width });
+				await pause(300);
+				for (const part of [".spycraft-worksheet__identity", ".spycraft-npc-record__stats", ".spycraft-npc-record__wealth", ".spycraft-worksheet__top"]) {
+					const element = record().querySelector(part);
+					expect(element.scrollWidth - element.clientWidth, `${width}px${on ? ", editing" : ""}: ${part} fits`).toBeLessThan(2);
+				}
+				expect(record().scrollWidth - record().clientWidth, `${width}px: no sideways scroll`).toBeLessThan(2);
+				expect(rowsOf(".spycraft-npc-record__stats"), `${width}px: Statistics' lines`).toBe(statRows);
+				expect(nameBelowHead(), `${width}px: the name under its head`).toBe(below);
+			}
+		}
+		await setEditMode(sheet, false);
+		await sheet.close({ animate: false });
 	}, SLOW);
 
 	it("a short Classic NPC sheet scrolls its Record rather than squashing its boxes", async () => {

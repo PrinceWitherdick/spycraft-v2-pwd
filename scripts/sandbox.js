@@ -9,7 +9,7 @@
  * afterwards it stops Foundry and deletes the sandbox.
  *
  * Environment: FOUNDRY_APP (Foundry's resources/app folder), FOUNDRY_DATA (the dataPath holding
- * Config/license.json) and SMOKE_ROOT (where sandboxes go).
+ * Config/license.json), SMOKE_ROOT (where sandboxes go) and SMOKE_GPU (0 to draw the canvas on the CPU).
  */
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
@@ -25,6 +25,9 @@ const APP = process.env.FOUNDRY_APP ?? "Z:/Foundry/Foundry Virtual Tabletop/reso
 const FOUNDRY_DATA = process.env.FOUNDRY_DATA ?? "Z:/Foundry/FoundryVTT";
 export const SMOKE_ROOT = process.env.SMOKE_ROOT ?? "Z:/tmp/spycraft-smoke";
 const WORLD = "spycraft-smoke";
+// Headless Chromium draws WebGL on the CPU (SwiftShader) unless told to use the GPU, and Foundry's
+// canvas then keeps the CPU busy: tests run slower, and runs side by side starve each other.
+const GPU_ARGS = process.env.SMOKE_GPU === "0" ? [] : process.platform === "win32" ? ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--enable-gpu", "--ignore-gpu-blocklist"];
 // What system.json loads, plus the suite itself and the GM's test macros, which the world reads
 // when it loads (module/test-macros.js). Packs are compiled rather than copied, since the built
 // ones may be locked by an open world.
@@ -241,7 +244,7 @@ export async function withSandbox({ headless = true, viewport = { width: 1600, h
 		await buildSandbox(dataPath, port, { modules, bundle });
 		console.log(`Starting Foundry on port ${port}`);
 		({ server, log } = await startFoundry(dataPath, port));
-		browser = await chromium.launch({ headless });
+		browser = await chromium.launch({ headless, args: GPU_ARGS });
 		const page = await browser.newPage({ viewport });
 		const errors = [];
 		page.on("pageerror", (error) => errors.push(`page: ${error.stack ?? error.message}`));

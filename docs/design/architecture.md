@@ -2892,6 +2892,176 @@ Foundry side, with the grapple parts in grapple.js and the breath in hazards.js:
 - grapple.js's held-status handler reads the actor's other effects rather than its statuses, which an unlinked
   token's actor may not have worked out again when the hook runs.
 
+**Back channels (M91).** `module/rules/back-channels.js` holds the pure parts and `module/actions/back-channels.js` the
+Foundry side, as two action parts:
+- `sources: {stage: "@numeral", level: "@classLevel"}` (both COUNT_FIELDS) asks with `askFields` for the kind
+  (`sourcesKinds(stage)`, those with a Reserve pick in `SOURCES_CATEGORIES`), the Caliber (`requestCalibers`, with the
+  Request effects' `requestCaliberUp` and Caliber V) and the delivery location. `pay` spends the category's Reserve pick
+  or a bonus pick, `refund` gives it back, and `run` rolls d20 + `sourcesBonus` + `categoryRequestBonus` against
+  `requestDc` and posts a gear card whose `pickItemFlag` carries `kinds: [kind]` and `anyTime: true`.
+- pick-items.js `choicesFor` reads the flag's `kinds` with `sourcesKindOf` (a dossier by its name, skill training and
+  legal immunity by their gear kind), and drops skill training outside the Intel Phase unless `anyTime`
+  (resources.js `pickAllowedNow` on the entry's resource kind, p284). `pickCatalog` entries now carry `gearKind`.
+- `caliberRise: true` (Total Control) refuses by `totalControlRefusal` (Intel Phase, a pledge held by any agent this
+  mission, the Caliber's top). It picks the paying member, and `pay` asks their answerer (query
+  `totalControlPledge`), which discards 2 dice with `adjustAgentDice` and sets the flag `totalControl: {mission}`.
+  `run` asks the GC (query `totalControlRaise`) to call field-picks.js `moveCaliber` and `grantCaliberRise`; with no
+  GC the pledge is undone. Its session-start part (action-dice.js `registerSessionStart`) takes `afterDiscard` off a
+  pledged agent's starting dice while `pledgeHolds` (epochs.js `markedIn`) for the mission.
+
+**Gear you call your own (M92).** `module/rules/own-gear.js` holds the pure parts and `module/actions/own-gear.js` the
+Foundry side.
+- pickKind `possession`: the feat sheet lists the agent's Possessions by name (SpycraftItemSheet `#pickOptions`).
+  Favored, Signature and Trademark Gear use it, and rules/agent.js adds `ownGearWarnings`.
+- feat-rules.js `withPick` also puts the pick into a text that names "@pick", so a box can say which item it asks
+  about.
+- A skill check knows the item it's made with (check-item.js): `checkItemChoices` lists an agent's favored items,
+  polished Possessions (with `polishedPossessions`) and items under test or assembled, never one `setAside`; the
+  check dialog's Made with picks one, and check.js puts `checkItemContext` (`weaponDescriptor`) in the rule context as
+  `item` (null until the dialog picks, so nothing is asked about it), adds its `addedError` unless it's the kit, and
+  writes its name to the card as `madeWith`. The `madeWith` condition reads `context.item` as `weapon` reads the
+  weapon: Signature and Trademark Gear's check rules are `madeWith: {name: "@pick"}`, Clean and Polished's `errorCost`
+  is `madeWith: {possession, polished}`. attack/roll.js writes the owned weapon's name as `madeWith`.
+- Dice held apart (`system.actionDice.extra`) take an `item`; `addExtra` keeps it apart. bonus-dice.js's held reserve
+  offers `cardDice`: an item's dice only on a card whose `madeWith` names it, `threatOnly` on an attack card.
+  check-card.js's boost buttons skip `threatOnly` entries, and Fortune's Fool doesn't trade item dice.
+- action-dice.js `registerSessionStart` takes a rule's part in `startSession`: `prepare(agents)` once, then per agent
+  `starting(actor, dice)` and `extra(actor)` (dice held apart, in the same update as the session's own), and
+  `after()` once the session has started. Total Control's part discards 2 dice for `pledgedAgents` (back-channels.js).
+  Favored Gear's (own-gear.js) reads `favoredAtSessionStart` for each agent: a favored item below the Caliber gains
+  `favoredSessionDice`'s dice; `favoredSessionStart` then notes them, and for an item above asks the answerer (query
+  `favoredOver`) to discard the dice or set the item's `favoredAside: {mission}` flag (rules/own-gear.js `ASIDE_FLAG`). GearItemModel's `setAside` getter
+  reads it against `epochs().mission`: `idle` includes it (so gear-rules.js `gearInUse` drops its rules), agent.js's
+  inventory entry counts it neither carried nor worn and no kit (no weight, no armor DR), gear-play.js shows a line and
+  no buttons, check-item.js doesn't offer it, and attack/roll.js `rollAttack` refuses it.
+- Trademark Gear: `doubleBoost` shares the check modifier's `box: "item"`; `damageDoubleBoost` (attack scope) puts
+  `doubleBoost` on attack/damage.js's damage, which damage-roll.js `postHits` makes `perDie: 2`.
+- Clean and Polished: gear.js schema `awaySince` alone. GearItemModel `_preUpdate` runs `awayRecord` when a
+  Possession's `carried` changes and its owner has `polishedPossessions`: set down, it's away from then; picked up
+  within 24 hours it's cleared, later it's kept. The `unpolished` getter is `polishLapsed` (kept while carried, or away
+  past 24 hours). `weaponDescriptor` reads `possession` and `polished` from the item's pick and `unpolished`, which
+  the feat's `missCost` asks for. The `polish` action part clears `awaySince`.
+- Mother Hen: `shieldPossessions`. own-gear.js `shieldPossession(item, damage)` asks the owner's answerer (query
+  `motherHen`), rolls save.js `flatSave` for Reflex (so Protect the Package counts), applies `motherHenSplit`'s share
+  with `applyDamage` (`ignoreDr` for worn armor, and `spare: item.uuid`, so explosives.js `exposeCarried` doesn't
+  expose the item to its owner's half on whichever client applies it) and returns the item's share. Every item-damage
+  path goes through item-damage.js `damageCarriedItem(item, damage, {types, bonus, critical, autoFail})`: the shield,
+  then the Damage save's DC, roll and failures, leaving the failure's outcome to the caller. body-outcomes.js
+  `applySmash`, damage-card.js `acidOnArmor` and `itemSaves`, and explosives.js `exposeCarried` call it.
+
+**The workbench (M93).** `module/rules/workbench.js` holds the pure parts and `module/actions/workbench.js` the Foundry
+side.
+- Action rules may carry `intelPhase: true`; feat-rules.js `useFeatAction` refuses them outside the Intel Phase
+  (campaign.js `inIntelPhase`). Custom 'Ware and Field Test use it.
+- Field Test: the `fieldTest` action part (value `@classLevel`) offers `fieldTestOptions` and puts the item flag
+  `fieldTest: {mission, cut}` on mission picks of `LIMITED_SOURCES` (what's requested in the Intel Phase). GearItemModel's `underTest` getter reads it with
+  `testCut` against `epochs().mission`.
+- Assembly: the `assemble` action part (value `@classLevel`) reads pack-entries.js `assemblyCatalog` (each entry's top
+  compendium folder as its `table`), keeps claimed tables in the actor flag `assemblyTables`, filters by
+  `assemblyRefusal`, pays Reserve Common Items (gear.js `spendReserveItems`: own first, then the Caliber rises', as the
+  Gear check and cashing in do), and creates the item with pick
+  source `assembly`. That source is in `MISSION_SOURCES` but not `LIMITED_SOURCES`. GearItemModel's `assembled` getter
+  reads it. The gear-play section `workbench` shows both marks and Strip for parts (`stripParts`). Edison is
+  `assemblyHalfTime`.
+- GearItemModel `addedError` adds `ASSEMBLED_ERROR` and takes `underTest` off, so attack/roll.js and check.js's kit
+  read both, as does any skill check made with the item (the check dialog's Made with, module/actions/check-item.js).
+- `weaponDescriptor` takes the item's system (its `underTest`, `assembled` and `sizeCategory`), with the attack's
+  `category` and ammunition-merged `qualityList` as overrides, and gives `assembled`, `underTest` (true when it cuts)
+  and `size`. feat-conditions.js `weaponMatches` reads `not` (a weapon condition that mustn't match), `any` (a list,
+  one of which must) and `maxSize` (a Size letter; an unknown Size counts), and `weaponConditionProblems` checks a
+  condition's keys for `ruleProblems`. Smartgun's modifier is
+  `when.weapon: {any: [{assembled: true}, {underTest: true}], maxSize: "M", not: {proficiency: "tactical"}}`.
+- Cryptographer: `codeWriteCut`. codes.js `writeLimit` passes `codeWriteLimit(computer, cut)` as `codeProgress`'s
+  power. Master Key adds `softwareRequestCut`; gear-feats.js `requestFeatures` gives `softwareCut`, and `powerCutFor`
+  picks the cut for the Request dialog's code kind.
+- Micro-Miniaturized: `mechanismSizeCut`. gadgets.js `miniatureRecoil` (on workbench.js `miniatureOversize`) is the
+  one Size test for Recoil. `miniatureChanges` reads it uncut, as the item prepares before its owner's effects, and
+  returns the `housingSize` and `itemSize` it read; data-models/gear.js `prepareOwnedGear` reads it again with the
+  owner's cut. gadgets.js `mechanismLines` warns when `miniatureFits` fails.
+- Custom 'Ware: actions/gear-feats.js `customWarePower(item)` is the loaded computer's Power Rating while its
+  `powerBoosts.customWare` holds. conflict/setup.js `preySecurity` takes `securityRating` of the GC's and that, and
+  the starting Lead and reading.js `sideFacts` use it. electronics.js `electronicsPlay` shows the line.
+- Permanent Record: `shredCovers` and `shredIdentities` take an `extra`. conflict/actions-advantages.js passes the
+  winner's `conflictEffects(...).coverCut` as `applyAdvantages`'s `coverCut`, and changes.js `advantageChanges` as
+  `coverChanges`'s `shredExtra`.
+
+**Shoulder to shoulder (M94).** `module/rules/teamwork.js` holds the pure parts and `module/actions/teamwork.js` the
+Foundry side.
+- Temporary vitality: `system.vitality.temp` on agents and NPCs (only agents and special NPCs take it). damage.js
+  `hitTarget` passes it as `tempVitality`; hits.js `planSpecialHit` runs `absorbTemporary` before `applyToHealth` (not
+  for damage that goes to wounds), adds a `spycraft.teamwork.temporaryLine` line, and `finishSpecial` puts
+  `update.tempVitality`, which `applyPlan` writes to `system.vitality.temp`. Healing (`healthUpdate`) never touches it.
+  The Modern header (health-stats.hbs), the Classic record's Vitality chip ("Vitality +4", its tooltip saying what the
+  4 is, since the chip is one line wide) and the Classic NPC record show it.
+- Blood of Heroes: the `combatTempVitality` effect (max, value `@classLevel`). combat.js `startCombat` calls
+  teamwork.js `grantTemporaryVitality` after `grantStartDice`: `temporaryGrants` over the combatants, reaching a member
+  who `perceivesToken` the holder, and `grantTemporary` (the better of held and granted). A `deleteCombat` hook on the
+  active GM's client clears it.
+- Team rules: a rule with `team: true` reaches its holder's side. teamwork.js `teamworkRules`, a situational source in
+  feat-rules.js `actorRules`, reads the actor's token on the viewed scene, its `sideOf` (still in the fight), and
+  `teamCopies` (once a feat, none of a feat the member holds); `teamCopy` gives each the ref `team:<token id>/<ref>`,
+  so a once-a-round use is the member's own, and names it "Feat (holder)". Horde Mastery's two rules and Horde
+  Supremacy's damage carry it. Whose tokens hold team rules, and whether any combat backs anyone, is read once for the
+  code running now (feat-rules.js `perRun`); `actorRules` itself keeps each actor's result until the code yields
+  (queueMicrotask) or the actor is worked out again, so callers read it as often as they like.
+- Synchronized: the `synchronized` action part ({stage: `@gained`}, a COUNT_FIELDS entry). `prepareSync` refuses by
+  `synchronizedRefusal` (a started fight, nothing spent or taken this round, not backing already), offers the side's
+  combatants who perceive the Hacker less those `backedThisRound` already (one by `chooseOption`, or all by
+  `chooseMany` at stage 2). `runSync` asks the GC's client (query `synchronize`, `answerSync`) to set the combat flag
+  `synchronized: {round, backed: {[combatant id]: {by, name}}}` and raise each count by 5, kept as the combatant's
+  `system.roundRise`, then charges the Hacker a `round` action. `teamworkRules` gives a backed combatant's actor
+  `synchronizedRule` (+2 skill threat). combat.js `#endRound` starts every count less its `roundRise`, which
+  `roundEndReset` clears: any rise that lasts only the round can use it.
+- Improved Fortune: action-dice.js `startSession` writes `system.actionDice.fortune` (the Pointmen's dice from
+  `fortuneDice`, before Fortune Favors the Bold steps them). agent.js passes it as `fortuneDice`, and rules/agent.js
+  takes `abilityStartingDice` for `startingDice`.
+
+**Patch-ups and pathogens (M95).** `module/rules/sick-bay.js` holds the pure parts and `module/actions/sick-bay.js`
+the Foundry side.
+- Bandage: actions/medicine.js `combatErrorFor` is `medicineCombatError` with the healer's `medicineCombatHalf` effect,
+  for First Aid, Stabilize and Surgery. `firstAidSituation` puts `kit: hasFirstAidKit(loadout.kits)` (always true for
+  an NPC) in the card's `apply`, and `applyFirstAid` takes `firstAidCareerLevel` with it and `firstAidLevel`.
+- Task cards: a TaskKind's `onError(state, actor, result)` runs on the active GC's client for each Challenge card whose
+  outcome erred (`resultOf` now carries `error`), once each, kept in the task's `erred` card ids beside `stressed`.
+- A contagion's maker: inventions.js `INVENTION_TASK.onError` calls sick-bay.js `exposeMaker`. `makerExposure` reads
+  the invention's `type` ("known" or "contagion") and `kind` against the maker's `labSafe` effect (a "set" of kinds,
+  Disease Basics' and Poison Basics'). Exposed, `lowestEffect` takes the secondary phase's effect (Table 4.70's for a
+  known one, `inventedContagion(design)`'s otherwise), and hazards.js `contagionEffect`, now exported, applies it.
+- Disease Basics' sample: the `diseaseSample` action part. `prepareSample` refuses while the agent holds an item of the
+  `diseaseSample` gear kind (a COVERT_KINDS entry, read from a name starting "Disease sample"), and asks from
+  `diseaseSampleOptions(careerLevel)`. `runSample` makes a Tradecraft Possession with `gearKind: "diseaseSample"` and the
+  `contagion` flag. `diseaseSample` is a POSSESSION_KINDS entry, so the feat's `kindPossession` pick takes it.
+
+**Partners (M96).** `module/rules/partners.js` holds the pure parts and `module/actions/partners.js` the Foundry
+side, whose action part is an action rule's `partner` ("animal" or "lieutenant").
+- Animal Partner: `prepareAnimal` offers the npcs compendium's animals whose `xp.total` is within
+  `partnerXpLimit(featCountByTree)`, and two of `trainedChoices(NPC_QUALITIES, held)`. `runAnimal` sends for it as a
+  companion (`kind: "partner"`, `lasts: "partner"`, which nothing withdraws) with `system.partner` (the holder's id),
+  the trained qualities, `group: false`, the holder as `trainer`, Helpful toward them, and `partnerGift`'s Wolf Pack
+  Mastery (a CompanionRequest's new `items`, compendium UUIDs) or a class ability quality "evasion I".
+- An NPC whose `partner` names an agent: data-models/npc.js reads its Threat Level as `partnerThreatLevel` of the
+  holder's career level with the default Tier, and passes `partner` to `deriveNpc`, which makes an animal special,
+  never a group, with its vitality read at `partnerVitalityGrade`. action-dice.js `diceHolder` sends its
+  rollerDice, spendRollerDice, giveRollerDice and refundRollerDice to the holder's pool; attack-bars.js
+  `attackBarred` refuses its attacks on the holder.
+- Personal Lieutenant: `runLieutenant` asks the active GC (query `spycraft-v2-pwd.partners`) to make an agent with
+  `system.lieutenant` set, owned by the holder's players. A `preCreateItem` hook writes the holder's career level
+  into the feat's `takenAt` flag. AgentModel `lieutenantAllowed()` is `lieutenantLevel` of the holder's level and
+  `takenAt` (NaN while the holder isn't loaded), and `deriveAgent` takes `lieutenant: {level}`, which partners.js
+  `characterProfile` turns into one profile read once at the top of the derivation (`AGENT_PROFILE` for anyone else):
+  32 points, no core abilities, Wealth 0, Interests 0, 1 action die and starting dice, the loadout's `noMissionGear`,
+  rule sources `withoutCaliberShifts` (CALIBER_SHIFTS), and `lieutenantBuildWarnings` for level and for feats whose
+  rules make a partner (`partnerKind`); the model adds `lieutenantTiesWarnings` for contacts and Subplots and grants no
+  origin contacts. The profile's dice are also the pool's ceiling, `system.actionDice.max` (null otherwise):
+  AgentModel `_preUpdate` holds `value`, then `extra`, to it (bonus-dice.js `capDice`), so no gain or correction gives a
+  lieutenant more than 1 die. action-dice.js `countsAsPlayerCharacter` leaves lieutenants out of missionThreatLevel's
+  default, the session's team and the GC's dice; a pool with a ceiling starts each session at its fixed count without
+  fortune or session parts, and earns no awards.
+- Losses: a `createActiveEffect` hook on the active GC sees the dead status on a partner or lieutenant and charges
+  `partnerLoss` once (the dead one's `partnerLossCharged` flag), keeping the holder's `partnersLost` ({kind,
+  mission}[], this mission's only). `partnerRefusal` counts copies of the feat against those alive and lost this
+  mission. Partners and lieutenants are `reset()` as the world readies and whenever their holder changes.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

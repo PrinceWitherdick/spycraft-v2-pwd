@@ -147,7 +147,7 @@ The agent's record sets its own sizes from the book: chips at 1.1rem, captions a
 
 A chip that rolls is a `<button class="spycraft-chip">`. It shows a pointer, and fades to 0.85 on hover.
 
-`.spycraft-chip--compact` is for a long label in a narrow column, like the NPC's statistics: 0.6rem capitals that wrap.
+`.spycraft-chip--compact` is for a long label in a narrow column: 0.6rem capitals that wrap.
 
 **`.spycraft-box`** is a boxed number:
 - a 1.5px ink border, the 4px radius, the box fill;
@@ -205,11 +205,30 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
   - The panel's border stands for the outer rules.
   - Blank rows (`.spycraft-worksheet__blank`) fill a box out to its Rating.
 - **Label tables.** `.spycraft-worksheet__labels` puts an ink label cell beside an underlined line: name, concept, headquarters.
-- **Fields.** A field on a rule, or in a box, has no box, fill or shadow of its own. It takes the tint on hover and focus, and number fields drop their spin buttons.
+- **Labelled lines.** Where the form prints a label in plain capitals with a line after it, the sheet does too, with no chip or box. The NPC record's Statistics and Wealth (`.spycraft-npc-record__lines`, p495) lay label and line columns in a grid, so a column's lines start level.
+- **Fields.** A field on a rule, or in a box, has no box, fill or shadow of its own. It takes the tint on hover and focus, and number fields drop their spin buttons. The labelled lines' fields share this piece; a sheet's own stylesheet sets only their size.
 
 ### Warnings
 
 `.spycraft-warnings` is a list with a red rule down its left and the faint fill, each line led by a warning icon.
+
+### Portrait
+
+```html
+<header class="spycraft-header spycraft-worksheet__top">
+	<img class="spycraft-header__img" src="…" data-action="editImage" data-edit="img">
+	<section class="spycraft-panel spycraft-worksheet__identity">…</section>
+</header>
+```
+
+`.spycraft-header__img` is the actor's portrait, in its own column at the page's top left, with the top box beside it.
+- A square of `--spycraft-portrait`, in a 1.5px ink border at the 4px radius, its top level with the box's.
+- Each sheet sets `--spycraft-portrait` to its top box's height:
+  - the agent's three top lines;
+  - the NPC's identity box;
+  - the organization's banner, name, concept and totals;
+  - the vehicle's whole Vehicle box.
+- On the worksheets, `.spycraft-worksheet__top` holds the row, and the box takes the rest of the width.
 
 ## Layout
 

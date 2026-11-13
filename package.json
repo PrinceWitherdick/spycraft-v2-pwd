@@ -19,7 +19,8 @@
     "cross-class": "node scripts/cross-class.js",
     "wiki": "node scripts/wiki.js",
     "wiki:shots": "node scripts/wiki-shots.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "smoke:all": "node scripts/smoke-all.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

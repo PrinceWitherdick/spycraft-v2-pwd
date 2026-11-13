@@ -149,6 +149,15 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   ones'; the Charisma increases are attribute rises, not "modifiers", and add up.
 - Trademark Gear's "another +1 morale (+2 in total)" is a +2 morale bonus with the named item, since morale
   bonuses don't add up; its damage applies by the weapon's name, its skill checks are asked about.
+- Favored Gear's "at the start of each session" (M92) is when the GC starts the session. "Lose access to the item"
+  sets it aside for the rest of the mission, as if not carried (no attacks, checks, rules or armor DR with it), and later sessions of that mission don't ask again. The dice
+  for an item below the Caliber are held apart for the session. "Boost skill checks … using that specific piece of
+  favored gear" is a check whose dialog's Made with picks it; an attack isn't a skill check, so an attack with the item only
+  spends them on a threat.
+- Clean and Polished's "leaves your person" (M92) is the item no longer marked carried. Its clock is the game clock,
+  and the hour of cleaning isn't charged to it.
+- Mother Hen's "while you're in contact with it" (M92) is a Possession marked carried. "The damage inflicted" is the
+  damage before the item's save, which is the save's DC; the item then saves against what's left.
 - The Dice are Hot's "no result cap" raises the Gambling cap by 100.
 - Fortune Favors the Bold steps the agent's action die up (a d12 stays a d12; the 2 d6 are left to the table).
 - Contacts feats leave the contact to the Dossier: the contact item records it was gained from a feat and is
@@ -584,3 +593,78 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   readiness and upgrades stay its own. The character is trained with it through Shotgun proficiency, the feat's
   prerequisite. "Your shotgun attacks" and "each time you hit with a shotgun" are its shots, so a club attack has
   neither the +4 save DCs nor the push.
+- Total Control's "one member of your team may choose to discard 2 action dice at the start of every session until
+  the end of the mission" (M91) is once a mission for the whole team, chosen in the Intel Phase. That member discards
+  2 dice at once, for the session under way, and 2 at each later session's start. The rise is a Caliber increase, so
+  each agent gains its Reserve pick and Common Items (p223), but not the GC's dice, which p400 gives for the GC's own
+  rises.
+- Sources' "make a Request check for a dossier without spending action dice" (Sleuth, M91) still spends a Reserve
+  pick, as every Request check does (p221): a Tradecraft one for a dossier or legal immunity, a Resources one for
+  skill training. "Outside Faction channels" drops the Tools Rating and the organization's Sites; the mission's
+  Caliber still caps it, since that limit isn't a Faction's. A cross-class Sources is Sources I, at Level 2.
+- Cryptographer's "write any code as if its Power Rating were 2 lower" (M93): writing a code meets its Power Rating only
+  where a critical success's second Challenge is held to the computer's Power Rating (p156). Counted 2 lower, the code
+  may reach 2 Challenges past the computer, 10 at most. Its "request any code" counts only codes, not software, which
+  only Master Key counts lower.
+- Micro-Miniaturized's "each Mechanism is 1 Size category smaller" (M93) is read where a Mechanism's Size matters: a
+  miniature gear pick, which may be at most 1 Size bigger than its Housing (p281), may be 2 bigger, and its Recoil +5
+  for a smaller Housing applies only while it's still bigger once counted 1 smaller. A miniature Common Item has no
+  Size, and a hidden compartment is measured against the Housing, so neither changes.
+- Custom 'Ware's "security software with a Power Rating equal to the computer's" (Hacker, M93) is the hacking Prey's
+  Security Power Rating when the Prey defends with that computer, or the GC's if the GC's is higher. It runs outside
+  the software limit, so it isn't a program on the computer. Loading it is refused outside the Intel Phase.
+- Permanent Record's "each time one of your Advantages ... decreases a cover identity's Power Rating" (Illuminatus, M93)
+  is a Shred the Illuminatus's side wins: it takes the Wisdom modifier (at least 1) more, from the lowest identity
+  first, as the Shred's own points do. A dossier's reduction already counted it (M44).
+- Field Test's "a single pick" (Inventor, M93) is one requested in the Intel Phase: a mission, team, Request,
+  Reputation or bundle pick. Its error range cut counts on every attack with it and on checks made with it as their kit
+  by itself; other skill checks take it when the dialog's Made with picks the item, as an assembled pick's +2 does.
+- Assembly's "choose 1 gear table" (Inventor, M93) is a gear compendium's top folder, which holds one table (the
+  armor compendium is one table by itself). A table is chosen as it's first built from, and stays the Inventor's. The
+  pick comes as mission gear of its own source, lost at the mission's end, outside the Caliber and Tools limits, which
+  Assembly sets itself. The time is posted, not taken off the clock. Edison's half is rounded down to 1 minute at least.
+- Smartgun's "built or modified using your assembly ability" (Inventor, M93) is an assembled pick; a weapon the
+  Inventor modified otherwise isn't marked, so it doesn't count. "Non-tactical" is any weapon outside Tactical
+  proficiency.
+- Blood of Heroes' "temporary vitality points" (Tactician, M94) are the book's only temporary vitality, and it says
+  nothing more of them, so the system reads them as d20 games do: a hit's vitality damage takes them first (never a
+  critical's wounds), healing doesn't bring them back, and a second grant doesn't add to the first (the better counts).
+  "At the beginning of each combat" gives them as the fight starts, and they go when it ends. Only characters with
+  vitality take them, agents and special NPCs.
+- Horde Mastery's and Horde Supremacy's "you and each of your teammates" (M94) reaches every member of the holder's
+  side still in the fight, as Horde Basics' cover does, while the side has its 2-to-1 advantage. A teammate's
+  half-action Pummel is once a round on their own count. Horde Supremacy's halved rises stay the holder's, since they
+  hang on the holder's line of sight.
+- Synchronized's "at the start of any round" (Hacker, M94) is before the Hacker has spent or taken an action that
+  round. "You may not perform any non-free actions" charges the Hacker the whole round, so the tracker shows none left
+  and any further one warns. "Until the end of the current round" takes the +5 back off the count as the round ends,
+  before the round's own changes. A character backed by one Synchronized can't be backed by another that round.
+- Improved Fortune's "improves any of a target character's class abilities that are affected by starting action dice"
+  (Pointman, M94) counts the dice it gave each agent this session, whatever their size, toward the agent's starting
+  action dice wherever a rule counts them, 3 at most.
+- Bandage's "if you do possess a first aid kit when you succeed" (M95) is read as the check is made, from the healer's
+  owned kits; an NPC's gear isn't items, so an NPC healer has one. Of First Aid and Stabilize, only First Aid gives
+  back vitality, so only it adds the career level. "1/2 the standard amount" is +1 for First Aid and Stabilize and +3
+  for Surgery, as the feat itself says.
+- Disease Basics' and Poison Basics' "you cannot accidentally expose yourself" (M95) is the Genetics and Pharmacology
+  error's exposure (p154, p157), for the feat's own kind only. "Its lowest secondary damage effect" is the attribute or
+  lethal damage with the lowest average, the first listed on a tie; a secondary phase that only brings conditions brings
+  its lowest-grade one, since a slip with a knockout poison should still knock its maker out.
+- Disease Basics' disease sample (M95) is one at a time: the button refuses while the agent holds one, and a new one
+  may be taken once it's used or gone. Table 3.2's rows are open from their career level on, so a Level 7 agent may
+  still take a cold.
+- Animal Partner's "considered a special character" (M96) makes it one animal, not a group, taking damage as a
+  special NPC, with its vitality and wounds read from the NPC table at its raised vitality grade. "Threat Level equal to
+  your career level minus 2" is held to the table's lowest, 1, for a holder below Level 3, and its Tier is ignored.
+  "You may spend your action dice on its behalf" makes the holder's pool its pool everywhere, so dice it gains go there
+  too. Its 2 'trained' qualities are any of the qualities that can be taught to an animal, but not skilled, whose
+  grades are a stat block's own, and not one it already has.
+- Personal Lieutenant's career level (M96) is half the holder's when they took the feat, and 1 more for each 2 levels
+  they gain after, so a feat taken at an odd level gives a lieutenant a level less than half the holder's current one
+  until the next 2. "Gains no Wealth" is a Wealth score of 0 to spend, whatever its classes or origin would give.
+  "Always starts with 1 action die and may never gain additional action dice" is 1 at each session's start, and no
+  award, Improved Fortune or other gain. "Never shift mission Caliber" removes its options' Caliber effects (a raised
+  pick, a Request's higher Caliber, the team's rise). It's one of the team for every rule that reads teammates, but it
+  isn't one of the player characters the Threat Level's default and the GC's session dice count.
+- The deaths' cost (M96) is charged as the dead condition is first set; "replaced at the start of the following
+  mission" lets a new one be made from the next mission on, not in the one it died in.

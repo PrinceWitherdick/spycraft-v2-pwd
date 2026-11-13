@@ -17,7 +17,25 @@ npm run smoke -- --headed            # watch it in a browser window
 npm run smoke -- --keep              # leave the server running afterwards
 npm run smoke -- --modules a,b       # run with these of your Foundry's modules enabled
 npm run smoke -- --bundle --batch boot   # boot the release bundle (npm run build first)
+npm run smoke -- --out .smoke/x      # write the results, log and screenshot there
 ```
+
+### The whole suite
+
+A single run of every batch crashes Chromium, so run the whole suite with `smoke:all`:
+
+```sh
+npm run smoke:all                    # every batch but animations, in groups, 2 at a time
+npm run smoke:all -- --jobs 3        # more groups at once
+npm run smoke:all -- --group 12      # at most 12 batches a group (default 18)
+npm run smoke:all -- --no-retry      # skip running the failures again
+```
+
+It splits the batches into groups of about equal size. `smoke.js` runs each group in its own
+sandbox and server. Every test that fails in a group then runs again by itself. One that passes
+alone is reported as flaky, and only one that fails alone too fails the run. Each group's output
+and results go in `.smoke/all/`. The runner holds the lock folder `Z:\tmp\spycraft-smoke-lock`
+while it runs, and waits for it if another session's run holds it.
 
 `--bundle` loads `dist/spycraft.js` in place of the unbundled entry, as a release does. The tests
 still import the unbundled modules, so module state the bundle keeps isn't the tests'. Use it to
@@ -48,6 +66,9 @@ The defaults can be overridden with these environment variables:
 - `FOUNDRY_APP`: Foundry's `resources/app` folder.
 - `FOUNDRY_DATA`: the dataPath that holds `Config/license.json`.
 - `SMOKE_ROOT`: where sandboxes go.
+- `SMOKE_GPU`: `0` to draw the canvas on the CPU. By default Chromium is told to use the GPU,
+  since headless Chromium otherwise draws WebGL in software (SwiftShader). Canvas tests then run
+  about 5 times slower, and runs side by side starve each other of CPU.
 
 ### Writing tests
 

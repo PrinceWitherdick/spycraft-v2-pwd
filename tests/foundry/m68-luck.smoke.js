@@ -210,11 +210,18 @@ describe("m68-luck", () => {
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "strayCost"), { message: "Safe Attack" });
 		await npcsFacing([agent], 1);
 		const rifle = agent.items.find((item) => item.name === RIFLE);
-		const count = game.messages.size;
-		tickNext(["Clean and Polished"], { action: "standardAttack" });
-		await withDice(everyDie(1), () => rollAttack(agent, { weapon: rifle.id }));
-		const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
-		expect([cardState(card).errorCost, cardState(card).strayCost]).toEqual([2, 2]);
+		// Clean and Polished counts for a Possession without asking, and not for mission gear (M92).
+		const attack = async () => {
+			const count = game.messages.size;
+			fillNext({ action: "standardAttack" });
+			await withDice(everyDie(1), () => rollAttack(agent, { weapon: rifle.id }));
+			const card = await newMessage(count, (message) => cardState(message)?.attack, "the attack card");
+			return [cardState(card).errorCost, cardState(card).strayCost];
+		};
+		await rifle.update({ "system.pick.source": "mission" });
+		expect(await attack(), "mission gear").toEqual([1, 2]);
+		await rifle.update({ "system.pick.source": "possession" });
+		expect(await attack(), "a Possession").toEqual([2, 2]);
 		releaseTargets();
 	}, SLOW);
 });

@@ -306,6 +306,59 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     add up to one DC.
   - This… is my Boom Stick! asks whether to fire or club an opponent in reach, and clubs as a heavy club.
   - A held breath started again no longer keeps an old failed save's suffocation.
+- Back channels (M91):
+  - The Sleuth's Sources makes Request checks through informants: a dossier, then skill training, then legal immunity.
+    It spends a Reserve pick but no action dice, adds the class level in place of the career level, and ignores the
+    Faction's Tools and Sites.
+  - Skill training can only be gained in the Intel Phase, except through Sources.
+  - Total Control's Raise the Caliber button lets one member of the team raise the mission's Caliber in the Intel
+    Phase. That member discards 2 action dice now and at the start of every later session of the mission.
+- Gear you call your own (M92):
+  - Favored, Signature and Trademark Gear pick one of the agent's Possessions, and the sheet warns when the picks
+    don't line up.
+  - Favored Gear settles each session's start: an item below the mission's Caliber gives dice for its own checks
+    and threats, and one above costs the difference in dice or the item for the mission.
+  - Trademark Gear's boosts roll 2 dice a die on its checks and its weapon's damage.
+  - Clean and Polished counts on attacks with a Possession by itself, and lapses on one away more than 24 hours
+    until the Clean a Possession button spends an hour on it.
+  - Mother Hen lets the owner take half the damage to a carried Possession on a Reflex save, against a Smash or a
+    damage card's fire and acid.
+  - A skill check's dialog has Made with, offering the agent's items that change the check: a favored item's dice,
+    Signature and Trademark Gear's bonus, Clean and Polished's dearer error, and an item under test or assembled.
+    A favored item set aside for the mission counts as not carried.
+- The workbench (M93):
+  - The Inventor's Field Test puts requested picks under test in the Intel Phase, for less error range with them all
+    mission. Assembly builds a pick from the Inventor's gear tables out of Reserve Common Items, with +2 error range,
+    and the gear sheet strips it for parts. Edison halves the time, and Smartgun applies itself with these weapons.
+  - Cryptographer's codes reach 2 Challenges past the computer, and only Master Key counts software lower for a Request.
+  - Micro-Miniaturized lets a miniature gear pick be 2 Sizes bigger than its Housing, and drops its Recoil penalty
+    when it's only 1 bigger. The gadget sheet warns about a pick that doesn't fit.
+  - Custom 'Ware loads only in the Intel Phase, and its computer defends hacks with security software of its own
+    Power Rating.
+  - Permanent Record's Shred takes the Illuminatus's Wisdom modifier more off a cover identity.
+- Shoulder to shoulder (M94):
+  - Temporary vitality: the Tactician's Blood of Heroes gives it to the Tactician and teammates in touch as a fight
+    starts. A hit's vitality damage takes it first, healing doesn't restore it, and the fight's end clears it. The
+    sheets show it.
+  - Horde Mastery's and Horde Supremacy's benefits reach the holder's teammates while the side outnumbers the
+    opposition 2 to 1.
+  - The Hacker's Synchronized button backs up a teammate who can see or hear them, at the round's start: +2 threat
+    range with skill checks and +5 Initiative Count until the round ends, for the Hacker's whole round.
+  - Improved Fortune's dice count toward a teammate's abilities that count starting action dice.
+- Patch-ups and pathogens (M95):
+  - Bandage adds the healer's career level to First Aid's vitality only with a first aid kit, and halves how much
+    Medicine's error range rises in combat.
+  - A Genetics or Pharmacology Challenge that errs while making a disease or poison exposes the maker to its mildest
+    secondary effect, with no save. Disease Basics and Poison Basics keep their holders safe from their own kind.
+  - Disease Basics' Take a disease sample button adds a disease from Table 3.2 as a Possession.
+- Partners (M96):
+  - Animal Partner's button makes the agent's animal from the samples the feat allows, with 2 trained qualities: a
+    special character at their career level − 2, its vitality a grade higher, Helpful, spending their action dice and
+    never attacking them. It gains Wolf Pack Mastery or evasion I by Size.
+  - Personal Lieutenant's button makes an agent at half the holder's level, gaining a level for every 2 they gain, with
+    32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, Interests or Caliber shifts. It's
+    one of the team; its sheet warns of anything the feat doesn't allow.
+  - Either one's death costs the holder Reputation or Net Worth, and the replacement waits for the next mission.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

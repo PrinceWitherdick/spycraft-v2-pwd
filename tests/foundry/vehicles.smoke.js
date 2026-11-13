@@ -14,7 +14,7 @@ import { breakingPoint } from "../../module/rules/damage.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import {
-	change, clickCard, editToggle, expectClassicDefault, expectNamesOnce, expectPairsLevel, flagOf, inked, loc, newMessage, onModern, openTab, setEditMode, SLOW, tokenOf, viewScene, withDice
+	change, clickCard, editToggle, expectClassicDefault, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, flagOf, inked, loc, newMessage, onModern, openTab, setEditMode, SLOW, tokenOf, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
@@ -199,7 +199,8 @@ describe("the Classic vehicle sheet (p502's Vehicle box)", () => {
 		expect(heads[0].textContent.trim(), "the Vehicle head").toBe(loc("spycraft.agent.record.vehicle"));
 		expect(heads.map((head) => head.textContent.trim()), "the heads").toContain(loc("spycraft.agent.record.defenseSave"));
 		for (const head of heads) expect(inked(head), `${head.textContent.trim()} in ink`).toBe(true);
-		const banners = [...record.querySelectorAll(":scope > .spycraft-panel > .spycraft-heading")];
+		expectPortraitTopLeft(record);
+		const banners = [...record.querySelectorAll(WORKSHEET_BANNERS)];
 		expect(banners.map((banner) => banner.textContent.trim()), "the boxes").toEqual([
 			loc("spycraft.vehicle.driving"), loc("spycraft.vehicle.harm"), loc("spycraft.vehicleUpgrades.title")
 		]);

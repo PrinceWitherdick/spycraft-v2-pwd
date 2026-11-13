@@ -2523,5 +2523,179 @@ are in `module/rules/holds.js`, and the Foundry side is `module/actions/holds.js
     modifiers count on a club attack as on a shot;
   - a Trick Shot hold on an opponent already held some other way.
 
+### M91: Back channels (built; smoke-tested in Foundry)
+Picked after M90 from the notes still left: the feat and class ability that get gear around the usual Request: through
+informants outside Faction channels, or by raising the mission's Caliber in the Intel Phase. Feats went from 38 notes to
+37, and class abilities from 44 to 38 (Sources' two stage notes in the Sleuth and in the Pointman's and Schemer's
+cross-class copies). The Spymaster and Team Leader hold the cross-class Sources and were rebuilt, so premade agents
+went from 33 notes to 29. Pure rules are in
+`module/rules/back-channels.js`, and the Foundry side is `module/actions/back-channels.js`.
+- Sources (Sleuth, p47): the Ask your sources button makes a Request check through informants, as many times a session
+  as the starting action dice.
+  - Sources I asks for a dossier, Sources II for skill training too, and Sources III for legal immunity too. The
+    Pointman's and Schemer's cross-class pick is Sources I.
+  - It spends a Reserve pick of the item's category (Tradecraft for a dossier or legal immunity, Resources for skill
+    training), or one a Caliber rise gave, and no action dice. It rolls d20 + the Request bonus with the class level in
+    place of the career level. The feats' and abilities' Request bonus for that category counts, and the Faction's Tools
+    and Sites don't. The mission's Caliber still caps it, as Procure and Total Control change it.
+  - A granted card adds only an item of the kind asked for, and the card says it took 1 hour with informants.
+- Skill training may be gained only in the Intel Phase (p284): outside it, a Request's, a Reputation pick's or a gear
+  swap's card no longer offers it. Sources II's card does.
+- Total Control (p211): the Raise the Caliber button works in the Intel Phase, once a mission for the whole team. The
+  player picks the member who pays, whose player is asked. That member discards 2 action dice now, and starts every
+  later session of the mission with 2 fewer. The GC's client raises the Caliber by 1, and each agent gains its Reserve
+  pick and 3 Reserve Common Items (p223). The GC gains no dice, which come only with the GC's own rises (p400). The
+  pledge goes with the mission's end.
+- Left to the GC:
+  - Sources' hour with informants on the game clock, and the request's ways around Faction channels that the system
+    doesn't model, past the Tools and Sites;
+  - feat boxes a Request asks about (Local Hero's home turf), which a Sources request doesn't offer;
+  - a Total Control member with fewer than 2 dice left at a session's start, who discards what they have.
+
+### M92: Gear you call your own (built; smoke-tested in Foundry)
+Picked after M91 from the notes still left: the gear feats about the items a character makes their own, their favored
+gear, the gear they keep clean, and the gear they shield. Feats went from 37 notes to 33. The Field Gadgeteer holds
+Clean and Polished and was rebuilt, so premade agents went from 29 notes to 28. Pure rules are in
+`module/rules/own-gear.js`, and the Foundry side is `module/actions/own-gear.js`.
+- Favored, Signature and Trademark Gear (p199) pick one of the agent's Possessions from a list. The agent sheet warns
+  when a favored item isn't a Possession or is above ⅓ the career level's Caliber, when two copies name the same item,
+  and when Signature Gear names no favored item or Trademark Gear no Signature Gear item.
+- Favored Gear's session start: as the GC starts a session, each favored item is set against the mission's Caliber.
+  - Below it, the agent gains the difference in dice held apart for the item. A skill check's dialog picks the item
+    it's made with (Made with), and its card then offers those dice as boosts. An attack with it offers them only to
+    activate a threat. No other card offers them, and they can't be traded.
+  - Above it, the agent's player discards the difference in dice, or sets the item aside for the rest of the
+    mission: it counts as neither carried nor worn, its rules and gear-sheet buttons stop, attacks with it are refused,
+    and checks can't be made with it. Without the dice, it's set aside. With no player there, the GC chooses.
+- Trademark Gear: the boosts of its checks (made with its item, which also takes its bonus) and of its weapon's damage roll 2 dice
+  a die.
+- Clean and Polished: attacks with a Possession weapon cost an opponent the extra die to activate their error without
+  asking. A Possession set down keeps the game time it went. Picked up after more than 24 hours, the feat no longer
+  counts for it, until the Clean a Possession button spends 1 hour on it. Skill checks made with it read it from the
+  dialog's Made with.
+- Mother Hen: before a carried Possession saves against a Smash, acid on the armor its owner wears, fire or acid on
+  a damage card's item saves, or a hit that may set off a carried explosive, its owner's player may roll a Reflex save against the damage. On a success they take half, rounded up, past
+  their DR unless it's armor they wear, and the item saves against the rest.
+- Left to the GC:
+  - favored dice on checks the dialog doesn't ask about (a save, a check rolled without the dialog), and which item a
+    skill check is made with, which the player picks;
+  - re-choosing a favored item at a new level, which the feat's sheet allows at any time;
+  - whether a Possession not marked carried is really away from its owner, and Clean and Polished on skill checks;
+  - Mother Hen against other harm to a Possession (a Repair check's error, an Optimize, a vehicle crash).
+
+### M93: The workbench (built; smoke-tested in Foundry)
+Picked after M92 from the notes still left: the feats and class abilities about gadgets, codes, computers and the gear
+an Inventor builds or tests. Feats went from 33 notes to 31, and class abilities from 38 to 34. The Digital Ghost holds
+Custom 'Ware and Cryptographer and was rebuilt, so premade agents went from 28 notes to 26 (the Team Leader was rebuilt
+too, for Master Key's software cut in the Pointman's cross-class copy). Pure rules are in `module/rules/workbench.js`,
+and the Foundry side is `module/actions/workbench.js`.
+- Field Test (Inventor, p77): the Field test button works in the Intel Phase, once a mission. It puts a requested pick
+  under test for the mission, or from Level 7 2 picks at −1 or 1 at −2. Attacks with it, and checks made with it as
+  their kit, take the cut by themselves. Other skill checks take it when the dialog's Made with picks the item.
+- Assembly (Inventor, p77–78): the Build from Reserve button, once a session, picks one of the Inventor's gear tables
+  (the gear compendiums' top folders), claiming a new one while the class level allows (1 at Level 3, 1 more at 5, 7
+  and 9), then a pick on it of Medium or smaller Size and Caliber ½ the class level at most. It spends as many Reserve
+  Common Items as the Caliber, and the item comes as assembled mission gear with +2 error range. Its card gives the
+  time, the Request DC in minutes. The gear sheet's Strip for parts gives back ½ the Caliber in Common Items.
+  - Edison (p78) halves the time, rounded down, 1 minute at least.
+  - Smartgun (p78) counts the career level as the base attack bonus with a Medium or smaller non-tactical weapon
+    assembled or under test, without asking.
+- Cryptographer (p210): a code written counts its Power Rating 2 lower, so a critical success's second Challenge
+  reaches 2 past the computer's Power Rating. Rules fix: its Request cut counts only codes; Master Key's counts codes
+  and software (p38).
+- Micro-Miniaturized (p199): a miniature gear pick may be 2 Sizes bigger than its Housing, and its Recoil +5 applies
+  only while it's still bigger once counted 1 smaller. The gadget sheet warns about a miniature too big for its
+  Housing, which it didn't before (p281).
+- Custom 'Ware (Hacker, p37–38): loading a computer is refused outside the Intel Phase. While it's loaded, the computer
+  shows its security software, and a hacking Prey defending with it has that Security Power Rating, or the GC's if
+  higher.
+- Permanent Record (Illuminatus, p76): a Shred the Illuminatus's side wins takes the Wisdom modifier (at least 1) more
+  off the losing side's cover identities.
+- Action rules: `intelPhase: true` refuses an action outside the Intel Phase.
+- Left to the GC:
+  - Assembly's minutes on the game clock, and a weapon "modified" with Assembly, which the system doesn't mark;
+  - a skill check made with an item under test or assembled, which the player ticks;
+  - a hacker's Custom 'Ware computer lost or destroyed, after which only the next Intel Phase loads another (the use
+    is once a mission already).
+
+### M94: Shoulder to shoulder (built; smoke-tested in Foundry)
+Picked after M93 from the notes still left: the feats and class abilities whose benefits reach the holder's teammates.
+Feats went from 31 notes to 29, and class abilities from 34 to 31. The Digital Ghost holds Synchronized and the Team
+Leader Improved Fortune, so premade agents went from 26 notes to 24; every premade was rebuilt for the new fields. Pure
+rules are in `module/rules/teamwork.js`, and the Foundry side is `module/actions/teamwork.js`.
+- Temporary vitality, new to the system (Blood of Heroes, p84; the book says nothing more of it):
+  - a hit's vitality damage takes it first, though never damage that goes to wounds, and the damage card says how much;
+  - healing doesn't restore it, and a second grant leaves the better of the two;
+  - the fight's end clears it;
+  - the Modern header, the Classic record's Vitality chip and the Classic NPC record show it.
+- Blood of Heroes (Tactician, p84): as a fight starts, the Tactician and each teammate in it who can see or hear them
+  gain temporary vitality equal to the class level, and a note says who. Only agents and special NPCs take it.
+- Horde Mastery and Horde Supremacy (p176): teammates gain the half-action Pummel once a round, the +1 morale bonus on
+  grapple checks and the +2 morale damage in CQB Range while the side outnumbers the opposition 2 to 1. Rules may be
+  marked `team: true` to reach the holder's side this way. A teammate holding the feat keeps their own.
+- Synchronized (Hacker, p38–39): the Back up a teammate button works in a fight, before the Hacker acts that round.
+  - The teammate it backs must be in the fight and able to see or hear the Hacker. Any number may be backed from
+    Level 20.
+  - Until the round ends, the teammate has +2 threat range with skill checks and +5 Initiative Count. The round's end
+    takes the 5 back.
+  - The Hacker's whole round is spent. Nobody is backed by 2 Synchronized at once.
+- Improved Fortune (Pointman, p43): the dice it gives a teammate as the session starts count toward that teammate's
+  starting action dice wherever a rule counts them (Sources' uses, Custom 'Ware's boost), 3 at most.
+- Left to the GC:
+  - temporary vitality from any other source the GC allows;
+  - a Synchronized declared late in a round, which the system refuses once the Hacker has acted;
+  - Horde teammates' benefits on a scene the canvas isn't showing, where the side can't be read.
+
+### M95: Patch-ups and pathogens (built; smoke-tested in Foundry)
+Picked after M94 from the notes still left: the feats about patching a teammate up in the field and about making
+diseases and poisons safely. Feats went from 29 notes to 26. No premade agent or sample NPC holds these feats. Pure
+rules are in `module/rules/sick-bay.js`, and the Foundry side is `module/actions/sick-bay.js`.
+- Bandage (p174):
+  - The healer's career level counts with the patient's for First Aid's vitality only while the healer has a first aid
+    kit as the check is made. Before, it counted without one. An NPC healer is taken to have one.
+  - Medicine's error range in combat rises by only half as much: +1 for First Aid and Stabilize, +3 for Surgery.
+- A contagion's maker (Genetics, p154; Pharmacology, p157): a Challenge that errs while culturing, brewing or inventing
+  a disease or poison exposes the maker to its lowest secondary effect, with no save. That's the attribute or lethal
+  damage with the lowest average, the first listed on a tie, or the lowest-grade condition when the phase deals no
+  damage. Task cards gained an `onError` hook for this, called once for each Challenge that errs.
+- Disease Basics and Poison Basics (p210–211) keep their holder from exposing themselves making a contagion of their
+  kind; the error's card says so.
+- Disease Basics' sample (p210, Table 3.2): the Take a disease sample button adds one of the diseases the career level
+  allows as a Tradecraft Possession, which fills the feat's own Possession pick. It's refused while the agent holds one.
+- Left to the GC:
+  - a first aid kit the healer doesn't own as an item, or one left behind after the check is made;
+  - an error on a vaccine's Challenge, which exposes the maker to the disease it's against (p157), and a contagion made
+    without the invention task card;
+  - what a disease sample is for once taken, as with any Tradecraft contagion.
+
+### M96: Partners (built; smoke-tested in Foundry)
+Picked after M95 from the notes still left: the feats that give an agent a companion of their own. Feats went from 26
+notes to 24. The Gentleman Spy holds Personal Lieutenant, so its premade agent was given the new rule. Pure rules are in
+`module/rules/partners.js`, and the Foundry side is `module/actions/partners.js`.
+- Animal Partner (p203): the Take an animal partner button picks a sample animal whose XP reward is 35 + 5 per Style and
+  Terrain feat or less, its 2 trained qualities and a name. The GC's client makes it beside the agent, and it never
+  leaves on its own.
+  - It's a special character, one animal rather than a group, at a Threat Level of the holder's career level − 2 (at
+    least 1), its vitality grade a step higher. Its numbers follow the holder's level as it changes.
+  - Medium or larger, it gains Wolf Pack Mastery; Small or smaller, evasion I.
+  - It's Helpful toward the holder, who is its trainer. Its attacks on the holder are refused, though the GC may go on.
+  - It spends the holder's action dice wherever it would spend the GC's, and dice it gains go to the holder.
+  - One partner for each copy of the feat.
+- Personal Lieutenant (p206): the Make your lieutenant button has the GC's client make an agent the holder's players
+  own, and opens it to be built.
+  - Its level follows the holder's: half their career level when they took the feat (the feat records it), and 1 more
+    for each 2 they gain after. The sheet warns past it.
+  - Its scores are bought with 32 points. It has 1 action die at every session's start and gains none: no awards,
+    Improved Fortune or other gains.
+  - It has no Wealth, mission gear picks, core abilities or Interests. Its sheet warns of contacts, Subplots, mission
+    gear, Animal Partner or Personal Lieutenant held. None of its options shifts the mission's Caliber.
+  - It's one of the team, but not counted in the Threat Level's default or the GC's dice for each player character.
+- Losing one (p203, p206): a partner's or lieutenant's death costs the holder Reputation equal to their career level, or
+  that × $50,000 of Net Worth, once. A replacement may be made only from the next mission.
+- Left to the GC:
+  - a custom animal built with the NPC rules, with the GC's approval: the button offers only the samples;
+  - a lieutenant's Helpful disposition, since agents keep none toward each other;
+  - a lieutenant's level as the Agent Builder starts it, which the sheet's warning checks afterwards.
+
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
