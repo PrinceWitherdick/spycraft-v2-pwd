@@ -1,7 +1,11 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { pickCatalog } from "../apps/pack-entries.js";
+import { sourcesKindOf } from "../rules/back-channels.js";
+import { gearKindOf } from "../rules/gear-kinds.js";
+import { pickAllowedNow } from "../rules/resources.js";
 import { caliberNumeral } from "../rules/wealth.js";
+import { inIntelPhase } from "./campaign.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { chooseOption } from "./check.js";
@@ -20,23 +24,48 @@ export const PICK_ITEM_FLAG = "pickItem";
 /**
  * The flag a delivery card carries for its item.
  * @param {Actor} actor
- * @param {{category: string, caliber: number, source: string}} pick The category letter ("" for any), the Caliber, and
- *   the pick source the item comes from.
+ * @param {{category: string, caliber: number, source: string, kinds?: string[], anyTime?: boolean}} pick The category
+ *   letter ("" for any), the Caliber, and the pick source the item comes from; the kinds it may be (Sources' dossier,
+ *   skill training or legal immunity, p47; none for any), and whether skill training may come outside the Intel Phase.
  * @returns {object} For postCard's `flags`.
  */
-export function pickItemFlag(actor, { category, caliber, source }) {
-	return { [PICK_ITEM_FLAG]: { actor: actor.uuid, category: category ?? "", caliber, source, item: "" } };
+export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false }) {
+	return { [PICK_ITEM_FLAG]: { actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime } };
 }
 
 /**
- * What a pick may bring: gear of its category (a kit from any) at its Caliber or lower, the highest Calibers first.
- * @param {{category: string, caliber: number}} pick
+ * What a pick may bring: gear of its category (a kit from any) at its Caliber or lower, the highest Calibers first. A
+ * pick that names kinds brings only those (Sources, p47; module/rules/back-channels.js). Skill training may be gained only
+ * in the Intel Phase (p284; module/rules/resources.js), save where the pick says otherwise (Sources II).
+ * @param {{category: string, caliber: number, kinds?: string[], anyTime?: boolean}} pick
  * @returns {Promise<{uuid: string, name: string, caliber: number}[]>}
  */
-async function choicesFor({ category, caliber }) {
+async function choicesFor({ category, caliber, kinds = [], anyTime = false }) {
 	const catalog = await pickCatalog({ world: true });
-	return catalog.filter((entry) => entry.caliber <= caliber && (!category || entry.category === category || entry.type === "kit"))
+	const intelPhase = inIntelPhase();
+	// Without kinds, in the Intel Phase or any time, no entry's kind can keep it out.
+	const kindMatters = Boolean(kinds?.length) || !(intelPhase || anyTime);
+	return catalog.filter((entry) => entry.caliber <= caliber && (!category || entry.category === category || (entry.type === "kit" && !kinds?.length)))
+		.filter((entry) => {
+			if (!kindMatters) return true;
+			if (kinds?.length && !kinds.includes(sourcesKindOf(entry))) return false;
+			return pickAllowedNow(entry.gearKind === "none" ? null : gearKindOf(entry.gearKind ?? "", entry.name).resourceKind, { intelPhase, anyTime });
+		})
 		.sort((a, b) => b.caliber - a.caliber || a.name.localeCompare(b.name, game.i18n.lang));
+}
+
+/**
+ * A compendium or world item's data as an agent's own copy from a pick source, linked to where it came from.
+ * @param {Item} document
+ * @param {{source: string, category?: string}} pick The category it counts against, "" for its own.
+ * @returns {object} For createEmbeddedDocuments.
+ */
+export function ownedCopy(document, { source, category = "" }) {
+	const data = document.toObject();
+	delete data._id;
+	data.system.pick = { ...(data.system.pick ?? {}), source, category, mode: "" };
+	data._stats = { compendiumSource: document.pack ? document.uuid : null };
+	return data;
 }
 
 /**
@@ -68,11 +97,8 @@ export async function addPickItem(message) {
 	if (flagState(game.messages.get(message.id), PICK_ITEM_FLAG)?.item) return null;
 	const document = await fromUuid(uuid);
 	if (!document) return null;
-	const data = document.toObject();
-	delete data._id;
-	data.system.pick = { ...(data.system.pick ?? {}), source: state.source, category: state.category && state.category !== document.system.pickCategory ? state.category : "", mode: "" };
-	data._stats = { compendiumSource: document.pack ? document.uuid : null };
-	const [item] = await actor.createEmbeddedDocuments("Item", [data]);
+	const category = state.category && state.category !== document.system.pickCategory ? state.category : "";
+	const [item] = await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source: state.source, category })]);
 	if (!item) return null;
 	await message.setFlag(SYSTEM_ID, PICK_ITEM_FLAG, { ...state, item: item.id });
 	await postNote(actor, t("spycraft.pickItem.added", { name: actor.name, item: item.name }));

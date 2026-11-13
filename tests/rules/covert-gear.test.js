@@ -17,7 +17,9 @@ describe("covert gear by name (p285–290)", () => {
 		expect(covertKind("Bug, audio (×4)")).toBe("bug");
 		expect(covertKind("Bug, tracer (×4)")).toBe("bug");
 		expect(covertKind("Bug sweeper, commercial")).toBeNull();
-		expect(COVERT_KINDS).toHaveLength(5);
+		// Disease Basics' sample (p210, M95).
+		expect(covertKind("Disease sample, influenza")).toBe("diseaseSample");
+		expect(COVERT_KINDS).toHaveLength(6);
 	});
 
 	it("names them as gear kinds too", () => {

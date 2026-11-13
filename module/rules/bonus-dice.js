@@ -156,6 +156,26 @@ export function fitFleeting(fleeting, pool) {
 }
 
 /**
+ * An agent's dice held to the most they may ever hold, the pool's first and then those held apart in order: a personal
+ * lieutenant's 1 die (p206; M96). Past the ceiling, gains are lost.
+ * @param {{value: number, extra?: {count: number}[]}} dice
+ * @param {number|null|undefined} max The ceiling; none when it isn't a finite number.
+ * @returns {{value: number, extra: object[]|undefined}} `extra` as given when it's undefined.
+ */
+export function capDice({ value, extra }, max) {
+	if (!Number.isFinite(max)) return { value, extra };
+	const pool = Math.min(Math.max(0, Number(value) || 0), Math.max(0, max));
+	if (!extra) return { value: pool, extra };
+	let room = Math.max(0, max) - pool;
+	const kept = extra.map((entry) => {
+		const count = Math.min(Math.max(0, Number(entry.count) || 0), room);
+		room -= count;
+		return { ...entry, count };
+	}).filter((entry) => entry.count > 0);
+	return { value: pool, extra: kept };
+}
+
+/**
  * What a span's end takes from the pool: a fight's end its own dice, a scene's end the fight's and the scene's
  * (a fight never outlasts its scene).
  * @param {{count: number, lasts: string, source: string}[]} fleeting
@@ -172,16 +192,18 @@ export function expireFleeting(fleeting, pool, ending) {
 
 /**
  * Dice held apart with more added: an entry for the same die, span and source grows.
- * @param {{id: string, die: number, count: number, lasts: string, source: string}[]} extra
- * @param {{id: string, die: number, count: number, lasts: string, source: string}} gain `id` names a new entry.
- * @returns {{id: string, die: number, count: number, lasts: string, source: string}[]}
+ * @param {{id: string, die: number, count: number, lasts: string, source: string, item?: string}[]} extra
+ * @param {{id: string, die: number, count: number, lasts: string, source: string, item?: string}} gain `id` names a new
+ *   entry; `item` ties the dice to the rolls made with one favored item (Favored Gear, p199; M92).
+ * @returns {{id: string, die: number, count: number, lasts: string, source: string, item?: string}[]}
  */
 export function addExtra(extra, gain) {
 	const list = (extra ?? []).map((entry) => ({ ...entry }));
 	if (!(gain?.count > 0)) return list;
-	const same = list.find((entry) => entry.die === gain.die && entry.lasts === gain.lasts && entry.source === gain.source);
+	const item = gain.item ?? "";
+	const same = list.find((entry) => entry.die === gain.die && entry.lasts === gain.lasts && entry.source === gain.source && (entry.item ?? "") === item);
 	if (same) same.count += gain.count;
-	else list.push({ id: gain.id, die: gain.die, count: gain.count, lasts: gain.lasts ?? "session", source: gain.source ?? "" });
+	else list.push({ id: gain.id, die: gain.die, count: gain.count, lasts: gain.lasts ?? "session", source: gain.source ?? "", ...(item ? { item } : {}) });
 	return list;
 }
 

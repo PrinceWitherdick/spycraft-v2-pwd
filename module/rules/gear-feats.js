@@ -152,17 +152,27 @@ export const TEAM_DICE_MAX = 3;
  * Key, p38; Cryptographer, p210), and, from the "fieldGear" effects it shares with Gear checks, the action dice that
  * buy an outright success (Technophile, p77; 0 for none).
  * @param {object} [effects] The "request" and "fieldGear" effects of ruleEffects(rules, scope, {gearCategory}), together.
- * @returns {{bonus: number, rollDice: boolean, caliberV: boolean, codeCut: number, autoSuccess: number}}
+ * Cryptographer counts only codes lower, Master Key codes and software alike (`softwareRequestCut`).
+ * @returns {{bonus: number, rollDice: boolean, caliberV: boolean, codeCut: number, softwareCut: number, autoSuccess: number}}
  */
 export const requestFeatures = (effects = {}) => ({
 	bonus: Number(effects.categoryRequestBonus) || 0,
 	rollDice: Boolean(effects.requestDiceRolled),
 	caliberV: Boolean(effects.caliberVRequests),
 	codeCut: Number(effects.codeRequestCut) || 0,
+	softwareCut: Number(effects.softwareRequestCut) || 0,
 	autoSuccess: autoSuccessPrice(effects),
 	// Office Gossip may take 10 (p211).
 	take10: Boolean(effects.requestTake10)
 });
+
+/**
+ * How much lower a code's or software's Power Rating counts for a Request's DC (p38, p210).
+ * @param {ReturnType<typeof requestFeatures>} features
+ * @param {"code"|"software"|string} kind
+ * @returns {number}
+ */
+export const powerCutFor = (features, kind) => (kind === "software" ? features.softwareCut : kind === "code" ? features.codeCut : 0) || 0;
 
 /**
  * The action dice that buy a Request's or Gear check's success outright (Technophile, p77): 0 for none.

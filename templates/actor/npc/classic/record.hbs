@@ -2,112 +2,103 @@
       as text on its rule; the edit switch shows the fields. What changes in play (vitality and wounds, or the damage
       this scene) stays live. Skills and Gear are ruled out to the paper form's lines, and each skill rolls. --}}
 <section class="tab spycraft-tab spycraft-classic-page {{tabs.record.cssClass}}" data-tab="record" data-group="primary">
-	<section class="spycraft-panel spycraft-worksheet__identity">
-		<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.npc.record.title"}}</h2>
-		<table class="spycraft-table spycraft-worksheet__labels">
-			<tbody>
-				<tr>
-					<th scope="row">{{localize "spycraft.npc.record.name"}}</th>
-					<td>
-						{{#if editMode}}
-						<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.npc.record.name'}}" autocomplete="off">
-						{{else}}
-						<span class="spycraft-worksheet__name">{{actor.name}}</span>
-						{{/if}}
-					</td>
-					<th scope="row" class="spycraft-npc-record__xp-label">{{localize "spycraft.npc.record.xpReward"}}</th>
-					<td class="spycraft-npc-record__xp" data-tooltip="{{header.xpHint}}">{{system.xp.total}}</td>
-					<td class="spycraft-worksheet__portrait" rowspan="4">
-						<img src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
-					</td>
-				</tr>
-				<tr>
-					<td colspan="4">
-						<div class="spycraft-npc-record__ticks">
-							{{#each categoryTicks}}
-							{{#if @root.editMode}}
-							<label class="spycraft-tick-label"><input type="radio" name="system.category" value="{{key}}" {{checked on}}> <span>{{label}}</span></label>
+	{{!-- The portrait in its own column at the top left, as on the Classic agent sheet, with the identity box beside it. --}}
+	<header class="spycraft-header spycraft-worksheet__top">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<section class="spycraft-panel spycraft-worksheet__identity">
+			<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.npc.record.title"}}</h2>
+			<table class="spycraft-table spycraft-worksheet__labels">
+				<tbody>
+					{{!-- A narrow box puts the name on its own line under these heads (styles/classic-worksheet.css). --}}
+					<tr class="spycraft-npc-record__name-row">
+						<th scope="row">{{nameLabel}}</th>
+						<td class="spycraft-npc-record__name">
+							{{#if editMode}}
+							<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.npc.record.name'}}" autocomplete="off">
 							{{else}}
-							<span class="spycraft-tick-label"><span class="spycraft-tick{{#if on}} spycraft-tick--on{{/if}}" role="img" aria-label="{{#if on}}{{localize 'spycraft.npc.record.ticked'}}{{else}}{{localize 'spycraft.npc.record.unticked'}}{{/if}}"></span> <span>{{label}}</span></span>
+							<span class="spycraft-worksheet__name">{{actor.name}}</span>
 							{{/if}}
-							{{/each}}
-							<span class="spycraft-npc-record__type spycraft-muted">{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span></span>
-						</div>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{{localize "spycraft.npc.record.motivation"}}</th>
-					<td colspan="3">
-						{{#if editMode}}
-						<input type="text" name="system.motivation" value="{{system.motivation}}" aria-label="{{localize 'spycraft.npc.record.motivation'}}" autocomplete="off">
-						{{else}}
-						{{system.motivation}}
-						{{/if}}
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{{localize "spycraft.npc.record.appearance"}}</th>
-					<td colspan="3">
-						{{#if editMode}}
-						<input type="text" name="system.appearance" value="{{system.appearance}}" aria-label="{{localize 'spycraft.npc.record.appearance'}}" autocomplete="off">
-						{{else}}
-						{{system.appearance}}
-						{{/if}}
-					</td>
-				</tr>
-			</tbody>
-		</table>
-		{{> spycraft-warnings label="spycraft.npc.warnings.title"}}
-	</section>
+						</td>
+						<th scope="row" class="spycraft-npc-record__xp-label">{{localize "spycraft.npc.record.xpReward"}}</th>
+						<td class="spycraft-npc-record__xp" data-tooltip="{{header.xpHint}}">{{system.xp.total}}</td>
+					</tr>
+					<tr>
+						<td colspan="4">
+							<div class="spycraft-npc-record__ticks">
+								{{#each categoryTicks}}
+								{{#if @root.editMode}}
+								<label class="spycraft-tick-label"><input type="radio" name="system.category" value="{{key}}" {{checked on}}> <span>{{label}}</span></label>
+								{{else}}
+								<span class="spycraft-tick-label"><span class="spycraft-tick{{#if on}} spycraft-tick--on{{/if}}" role="img" aria-label="{{#if on}}{{localize 'spycraft.npc.record.ticked'}}{{else}}{{localize 'spycraft.npc.record.unticked'}}{{/if}}"></span> <span>{{label}}</span></span>
+								{{/if}}
+								{{/each}}
+								<span class="spycraft-npc-record__type spycraft-muted">{{header.typeLine}} · <span data-tooltip="{{header.levelHint}}">{{header.levelLine}}</span></span>
+							</div>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{{localize "spycraft.npc.record.motivation"}}</th>
+						<td colspan="3">
+							{{#if editMode}}
+							<input type="text" name="system.motivation" value="{{system.motivation}}" aria-label="{{localize 'spycraft.npc.record.motivation'}}" autocomplete="off">
+							{{else}}
+							{{system.motivation}}
+							{{/if}}
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{{localize "spycraft.npc.record.appearance"}}</th>
+						<td colspan="3">
+							{{#if editMode}}
+							<input type="text" name="system.appearance" value="{{system.appearance}}" aria-label="{{localize 'spycraft.npc.record.appearance'}}" autocomplete="off">
+							{{else}}
+							{{system.appearance}}
+							{{/if}}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			{{> spycraft-warnings label="spycraft.npc.warnings.title"}}
+		</section>
+	</header>
 
 	{{!-- Statistics (p445): each grade's numeral and what it gives at the NPC's Threat Level. --}}
 	<section class="spycraft-panel spycraft-worksheet__box-panel">
 		<h2 class="spycraft-heading">{{localize "spycraft.npc.record.statistics"}}</h2>
-		{{#each statistics}}
-		<div class="spycraft-pairs spycraft-npc-record__stats">
-			{{#each this}}
-			{{#if grade}}
-			<span class="spycraft-pair" data-tooltip="{{grade.label}}">
-				<span class="spycraft-chip spycraft-chip--compact">{{label}}</span>
+		{{!-- As on the form: each label in words, then what it gives on a line, the lines level down the grid. --}}
+		<div class="spycraft-npc-record__lines spycraft-npc-record__stats">
+			{{#each statistics}}
+			<span class="spycraft-npc-record__label" style="{{place}}"{{#if grade}} data-tooltip="{{grade.label}}"{{/if}}>{{label}}</span>
+			<span class="spycraft-npc-record__line spycraft-npc-record__stat--{{key}}" style="{{place}}">
+				{{!-- A grade the NPC hasn't got leaves its line blank. --}}
+				{{#if grade}}
+				{{!-- The grade only while editing; locked, just what it gives. --}}
 				{{#if @root.editMode}}
-				<span class="spycraft-box"><select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions grade.options selected=grade.grade}}</select></span>
-				{{else}}
-				<span class="spycraft-box">{{grade.numeral}}</span>
+				<select name="system.grades.{{key}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions grade.options selected=grade.grade}}</select>
 				{{/if}}
-				<span class="spycraft-box">{{grade.bonus}}</span>
+				{{#if (eq key "vitality")}}
+				{{!-- What it has taken, typed in play whether the sheet is locked or not (p334–335), over its most. --}}
+				<label data-tooltip="{{localize 'spycraft.agent.vitality'}}"><input type="number" name="system.vitality.value" value="{{@root.system.vitality.value}}" step="1" aria-label="{{localize 'spycraft.agent.vitality'}}">/{{@root.system.vitality.max}}</label>{{#if @root.system.vitality.temp}}<span data-tooltip="{{localize 'spycraft.agent.tempVitalityHint'}}">{{localize "spycraft.agent.tempVitality" value=@root.system.vitality.temp}}</span>{{/if}}
+				<label data-tooltip="{{localize 'spycraft.agent.wounds'}}"><input type="number" name="system.wounds.value" value="{{@root.system.wounds.value}}" step="1" aria-label="{{localize 'spycraft.agent.wounds'}}">/{{@root.system.wounds.max}}</label>
+				{{else}}
+				<span>{{grade.bonus}}</span>
+				{{/if}}
+				{{else}}
+				{{!-- Blank, but holding a line's height and baseline. --}}
+				<span aria-hidden="true">&nbsp;</span>
+				{{/if}}
 			</span>
-			{{else}}
-			<span class="spycraft-pair spycraft-muted" data-tooltip="{{localize 'spycraft.npc.record.noGrade'}}">
-				<span class="spycraft-chip spycraft-chip--compact">{{label}}</span><span class="spycraft-box">—</span>
-			</span>
-			{{/if}}
 			{{/each}}
-		</div>
-		{{/each}}
-		{{!-- What it has taken, typed in play whether the sheet is locked or not (p334–335). --}}
-		<div class="spycraft-pairs spycraft-npc-record__health">
-			{{#if system.special}}
-			<label class="spycraft-pair">
-				<span class="spycraft-chip">{{localize "spycraft.agent.vitality"}}</span>
-				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1" aria-label="{{localize 'spycraft.agent.vitality'}}"></span>
-				<span class="spycraft-box">/ {{system.vitality.max}}</span>
-			</label>
-			<label class="spycraft-pair">
-				<span class="spycraft-chip">{{localize "spycraft.agent.wounds"}}</span>
-				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.wounds.value" value="{{system.wounds.value}}" step="1" aria-label="{{localize 'spycraft.agent.wounds'}}"></span>
-				<span class="spycraft-box">/ {{system.wounds.max}}</span>
-			</label>
-			{{else}}
-			<label class="spycraft-pair" data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.npc.sceneDamage"}}</span>
-				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.sceneDamage" value="{{system.sceneDamage}}" min="0" step="1" aria-label="{{localize 'spycraft.npc.sceneDamage'}}"></span>
-			</label>
+			{{!-- A standard NPC's damage, typed in play whether the sheet is locked or not (p334–335), in the second
+			      line's empty places. --}}
+			{{#unless system.special}}
+			<span class="spycraft-npc-record__label" style="{{healthPlaces.sceneDamage}}" data-tooltip="{{localize 'spycraft.npc.sceneDamageHint'}}">{{localize "spycraft.npc.sceneDamage"}}</span>
+			<label class="spycraft-npc-record__line spycraft-npc-record__stat--sceneDamage" style="{{healthPlaces.sceneDamage}}"><input type="number" name="system.sceneDamage" value="{{system.sceneDamage}}" min="0" step="1" aria-label="{{localize 'spycraft.npc.sceneDamage'}}"></label>
 			{{#if system.tough}}
-			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.npc.stats.toughUsed' used=system.toughUsed tough=system.tough}}">
-				<span class="spycraft-chip">{{localize "spycraft.npc.stats.tough"}}</span><span class="spycraft-box">{{system.toughUsed}}/{{system.tough}}</span>
-			</span>
+			<span class="spycraft-npc-record__label" style="{{healthPlaces.tough}}" data-tooltip="{{localize 'spycraft.npc.stats.toughUsed' used=system.toughUsed tough=system.tough}}">{{localize "spycraft.npc.stats.tough"}}</span>
+			<span class="spycraft-npc-record__line spycraft-npc-record__stat--tough" style="{{healthPlaces.tough}}"><span>{{system.toughUsed}}/{{system.tough}}</span></span>
 			{{/if}}
-			{{/if}}
+			{{/unless}}
 		</div>
 	</section>
 
@@ -167,11 +158,10 @@
 			</span>
 			{{/if}}
 		</h2>
-		<div class="spycraft-pairs spycraft-npc-record__wealth">
+		<div class="spycraft-npc-record__lines spycraft-npc-record__wealth">
 			{{#each wealthLines}}
-			<span class="spycraft-pair">
-				<span class="spycraft-chip">{{label}}</span><span class="spycraft-box">{{value}}</span>
-			</span>
+			<span class="spycraft-npc-record__label" style="{{place}}">{{label}}</span>
+			<span class="spycraft-npc-record__line spycraft-npc-record__wealth--{{key}}" style="{{place}}"><span>{{value}}</span></span>
 			{{/each}}
 		</div>
 	</section>
@@ -180,14 +170,19 @@
 	<section class="spycraft-panel spycraft-worksheet__box-panel spycraft-npc-record__qualities">
 		<table class="spycraft-table spycraft-worksheet__labels">
 			<tbody>
+				{{!-- One line's qualities, and while editing the On Build link on the last line that holds any. --}}
+				{{#*inline "qualityLine"}}
+						{{#each pieces}}<span{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{text}}</span>{{#unless @last}} {{/unless}}{{/each}}
+						{{#if onBuild}}{{#if @root.editMode}}<a class="spycraft-npc-record__onbuild" data-action="tab" data-group="primary" data-tab="build">{{localize "spycraft.npc.record.onBuild"}}</a>{{/if}}{{/if}}
+				{{/inline}}
+				{{!-- The label on the first line only; the second runs the box's width, as on the paper form. --}}
 				<tr>
-					<th scope="row" rowspan="2">{{localize "spycraft.npc.record.qualities"}}</th>
-					<td>
-						{{#each recordQualities}}<span{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{text}}</span>{{#unless @last}}, {{/unless}}{{/each}}
-						{{#if editMode}}<a class="spycraft-npc-record__onbuild" data-action="tab" data-group="primary" data-tab="build">{{localize "spycraft.npc.record.onBuild"}}</a>{{/if}}
-					</td>
+					<th scope="row">{{localize "spycraft.npc.record.qualities"}}</th>
+					<td>{{> qualityLine recordQualities.[0]}}</td>
 				</tr>
-				<tr class="spycraft-worksheet__blank"><td></td></tr>
+				<tr{{#unless recordQualities.[1].pieces.length}} class="spycraft-worksheet__blank"{{/unless}}>
+					<td colspan="2">{{> qualityLine recordQualities.[1]}}</td>
+				</tr>
 			</tbody>
 		</table>
 	</section>

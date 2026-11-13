@@ -1,5 +1,5 @@
 import { templatePath } from "../system-id.js";
-import { blankRows, clampBesideRail } from "./actor-sheets.js";
+import { RailSheetMixin, blankRows } from "./actor-sheets.js";
 import { VEHICLE_RECORD_HEADS } from "./gear-columns.js";
 import { qualityTags } from "./quality-tags.js";
 import { VehicleSheet } from "./VehicleSheet.js";
@@ -15,7 +15,7 @@ const MAX_UPGRADE_LINES = 6;
  * sheet (VehicleSheet) supplies the context and actions; this one only lays
  * them out.
  */
-export class ClassicVehicleSheet extends VehicleSheet {
+export class ClassicVehicleSheet extends RailSheetMixin(VehicleSheet) {
 	static DEFAULT_OPTIONS = {
 		classes: ["spycraft-vehicle-classic", "spycraft-rail-sheet", "spycraft-classic", "spycraft-worksheet-sheet"],
 		position: { width: 640, height: 720 }
@@ -51,13 +51,5 @@ export class ClassicVehicleSheet extends VehicleSheet {
 			qualities: qualityTags(this.actor),
 			upgradeBlanks: blankRows(Math.min(Number(system.upgrades) || 0, MAX_UPGRADE_LINES), context.upgrades.length)
 		});
-	}
-
-	/**
-	 * Keep the tab rail in reach.
-	 * @override
-	 */
-	_updatePosition(position) {
-		return clampBesideRail(this, super._updatePosition(position));
 	}
 }

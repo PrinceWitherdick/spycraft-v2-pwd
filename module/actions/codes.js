@@ -5,6 +5,7 @@ import { checkLabel, t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
 import { cipherComputer, codePowerFor } from "../rules/gear-feats.js";
+import { codeWriteLimit } from "../rules/workbench.js";
 import { BASE_ERROR } from "../rules/skills.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -65,7 +66,7 @@ function progressOf(message, state = codeState(message)) {
 		const outcome = cardOutcome(cardData);
 		return { kind: cardData[FLAG].kind, result: outcome.result, tier: resultTier(outcome, { noDc: true }), scene: cardData[FLAG].scene };
 	});
-	return codeProgress(checks, { power: state.power, closed: Boolean(state.closed), scene: sceneEpoch() });
+	return codeProgress(checks, { power: writeLimit(state), closed: Boolean(state.closed), scene: sceneEpoch() });
 }
 
 /**
@@ -109,9 +110,17 @@ function renderCodeCard(state, progress) {
 async function postCodeCard(actor, { name, power = null }) {
 	if (!actor?.isOwner) return null;
 	const state = { actor: actor.uuid, name, power, closed: false, code: null };
-	const progress = codeProgress([], { power });
+	const progress = codeProgress([], { power: writeLimit(state) });
 	return postCard(actor, await renderCodeCard(state, progress), { mode: "public", flags: { [FLAG]: { ...state, progress } } });
 }
+
+/**
+ * The computer's Power Rating a code's critical successes are held to (p156), as its maker counts it: Cryptographer's
+ * code counts 2 lower, so it reaches 2 past the computer (p210; M93).
+ * @param {object} state The code card's.
+ * @returns {number|null}
+ */
+const writeLimit = (state) => codeWriteLimit(state.power, Number(fromUuidSync(state.actor ?? "")?.system?.featEffects?.codeWriteCut) || 0);
 
 /**
  * What the maker's abilities add to their code's Decipher DC (Complex Substitution, p38).

@@ -10,6 +10,7 @@ import { EFFECTS, appliedNames, ruleEffects, weaponDescriptor } from "../rules/f
 import { REQUESTED_FLAG, REQUESTED_SOURCES, requestedChanges, requestedContext } from "../rules/requested-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
+import { ownedCopy } from "./pick-items.js";
 
 /**
  * What comes with a piece of gear as it reaches an agent (M52):
@@ -94,15 +95,14 @@ export async function giveArrivals(actor, items) {
  * @returns {object}
  */
 function includedData(document, host, count) {
-	const data = document.toObject();
-	delete data._id;
+	const data = ownedCopy(document, { source: host.system.pick?.source ?? "" });
+	// Linked to where it came from even when that's a world item, so its source can be matched (feat-rules.js sourceOf).
+	data._stats = { compendiumSource: document.uuid };
 	data.system.quantity = Math.max(1, count);
-	data.system.pick = { ...(data.system.pick ?? {}), source: host.system.pick?.source ?? "", category: "", mode: "" };
 	data.system.includedWith = host.id;
 	if (data.type === "upgrade" && data.system.target === host.type) data.system.installedIn = host.id;
 	data.flags ??= {};
 	data.flags[SYSTEM_ID] = { ...(data.flags[SYSTEM_ID] ?? {}), [INCLUDED_FLAG]: true };
-	data._stats = { compendiumSource: document.uuid };
 	return data;
 }
 

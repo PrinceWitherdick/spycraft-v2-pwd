@@ -226,6 +226,25 @@ sits on a rule in it. */
 	width: auto;
 }
 
+/* ---------- The portrait ---------- */
+
+/* The portrait at the page's top left, in its own column beside the top box (the agent's lines, a worksheet's identity
+or Vehicle box): a square in an ink border, its top level with the box's. Each sheet sets --spycraft-portrait to its
+top box's height. */
+.spycraft-classic .spycraft-header__img {
+	box-sizing: border-box;
+	align-self: flex-start;
+	width: var(--spycraft-portrait);
+	height: var(--spycraft-portrait);
+	border: var(--spycraft-rule-width) solid var(--spycraft-ink);
+	border-radius: var(--spycraft-radius);
+	object-fit: cover;
+}
+
+.spycraft-classic .spycraft-header__img[data-action] {
+	cursor: pointer;
+}
+
 /* ---------- Chips and boxes ---------- */
 
 /* Label chips; a chip that rolls is a button. A block, not a flex box, so its line can be trimmed to the capitals
@@ -537,7 +556,8 @@ so the record's boxes, which draw their own lines, outweigh these with one more.
 /* Fields that sit on a worksheet's rules or fill a box: no box, fill or shadow of their own. */
 .spycraft-classic :is(.spycraft-worksheet__table, .spycraft-worksheet__labels) :is(input:is([type="text"], [type="number"]), select),
 .spycraft-classic .spycraft-box > :is(input, select),
-.spycraft-classic .spycraft-heading__box > :is(input, select) {
+.spycraft-classic .spycraft-heading__box > :is(input, select),
+.spycraft-classic .spycraft-npc-record__line :is(input, select) {
 	box-sizing: border-box;
 	border: none;
 	border-radius: 0;
@@ -547,17 +567,18 @@ so the record's boxes, which draw their own lines, outweigh these with one more.
 }
 
 .spycraft-classic :is(.spycraft-worksheet__table, .spycraft-worksheet__labels) :is(input:is([type="text"], [type="number"]), select):is(:hover, :focus),
-.spycraft-classic .spycraft-box > input:is(:hover, :focus) {
+.spycraft-classic .spycraft-box > input:is(:hover, :focus),
+.spycraft-classic .spycraft-npc-record__line :is(input, select):is(:hover, :focus) {
 	background-color: var(--spycraft-tint);
 }
 
 /* Numbers typed in a box or on a rule, without the spin buttons. */
-.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input)[type="number"] {
+.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input, .spycraft-npc-record__line input)[type="number"] {
 	-moz-appearance: textfield;
 }
 
-.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input)[type="number"]::-webkit-inner-spin-button,
-.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input)[type="number"]::-webkit-outer-spin-button {
+.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input, .spycraft-npc-record__line input)[type="number"]::-webkit-inner-spin-button,
+.spycraft-classic :is(input.spycraft-box, .spycraft-box > input, .spycraft-heading__box > input, .spycraft-worksheet__labels input, .spycraft-npc-record__line input)[type="number"]::-webkit-outer-spin-button {
 	-webkit-appearance: none;
 	margin: 0;
 }

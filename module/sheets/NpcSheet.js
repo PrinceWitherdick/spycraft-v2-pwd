@@ -32,7 +32,7 @@ import { TIER_OFFSETS, gradeHealth, gradeNumeral, skillGradeBonus } from "../rul
 import { formatQuality, formatStatBlock } from "../rules/stat-block.js";
 import { REGIONS } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, listFormData } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, combatContext } from "./combat-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { membershipContext } from "./membership-context.js";
@@ -138,7 +138,7 @@ export function npcStatBlock(actor, qualityLines = npcQualityLines(actor)) {
  * fields. The Classic sheet (ClassicNpcSheet.js) lays the same context out as
  * the book's NPC/Animal Record Sheet.
  */
-export class NpcSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-rail-sheet", "spycraft-npc"],
 		position: { width: 720, height: 800 },
@@ -385,6 +385,9 @@ export class NpcSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorShee
 		const agents = [{ value: "", label: t("spycraft.npc.play.nobody") }, ...party.map((agent) => ({ value: agent.id, label: agent.name }))];
 		const lines = [];
 		if (system.promoted) lines.push(t("spycraft.npc.play.promotedLine"));
+		// An animal partner (p203; M96).
+		const holder = system.partner ? game.actors.get(system.partner) : null;
+		if (holder) lines.push(t("spycraft.npc.play.partnerLine", { name: holder.name }));
 		if (cheatedFate(actor)) lines.push(t("spycraft.npc.play.cheatedFateLine"));
 		if (system.disguised) lines.push(t("spycraft.npc.play.disguisedLine"));
 		const squad = squadSize(traits, party.length);
@@ -434,6 +437,7 @@ export class NpcSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorShee
 		const { met, used } = system.threatLevels;
 		const type = [t(`spycraft.npc.categories.${system.category}`)];
 		if (system.promoted) type.push(t("spycraft.npc.promotedTag"));
+		if (system.partner) type.push(t("spycraft.npc.partnerTag"));
 		if (system.villain !== "standard") type.push(t(`spycraft.npc.villains.${system.villain}`));
 		return {
 			typeLine: type.join(", "),
@@ -762,14 +766,6 @@ export class NpcSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorShee
 			});
 		}
 		bindConditionSearch(this);
-	}
-
-	/**
-	 * Keep the tab rail in reach.
-	 * @override
-	 */
-	_updatePosition(position) {
-		return clampBesideRail(this, super._updatePosition(position));
 	}
 
 	/** Whether the GM held Shift while choosing a disposition. */

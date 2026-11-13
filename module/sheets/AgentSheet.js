@@ -33,7 +33,7 @@ import { standingKey } from "../rules/mission.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { actorSheetActions, clampBesideRail, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -125,7 +125,7 @@ const addFocusLabel = (skill) => t(skill === "profession" ? "spycraft.agent.addP
  * shows but doesn't let the player type comes from `deriveAgent` via the
  * AgentModel.
  */
-export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	/** The edit switch shows the point buy and the skill-point spending, by CSS (`.spycraft-edit-only`). */
 	static EDIT_MODE_HINT = "spycraft.sheet.editMode";
 	static EDIT_MODE_REDRAWS = false;
@@ -189,9 +189,6 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 
 	/** Enriched descriptions by key, with the text and secrets they came from, so a redraw enriches only what changed. */
 	#enriched = new Map();
-
-	/** The timer that hides a tab's scrollbar once it stops scrolling. */
-	#scrollFade = null;
 
 	/** @override */
 	async _prepareContext(options) {
@@ -384,13 +381,19 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 			min: 0,
 			tooltip: combat[track].label
 		});
-		const health = (track) => ({
-			label: t(`spycraft.agent.${track}`),
-			totalLabel: t("spycraft.agent.total"),
-			total: system[track].max,
-			name: `system.${track}.value`,
-			value: system[track].value
-		});
+		const health = (track) => {
+			// Blood of Heroes' temporary vitality shows on the Vitality chip while it lasts (p84; M94). The chip is one line
+			// wide, so it says only "+4"; its tooltip says what the 4 is.
+			const temp = track === "vitality" ? Math.max(0, system.vitality.temp ?? 0) : 0;
+			return {
+				label: temp ? `${t(`spycraft.agent.${track}`)} ${t("spycraft.agent.tempVitalityShort", { value: temp })}` : t(`spycraft.agent.${track}`),
+				...(temp ? { tooltip: t("spycraft.agent.tempVitalityHint") } : {}),
+				totalLabel: t("spycraft.agent.total"),
+				total: system[track].max,
+				name: `system.${track}.value`,
+				value: system[track].value
+			};
+		};
 
 		return {
 			// Vitality over Wounds beside Subdual over Stress, captioned once over the top (p501).
@@ -1078,25 +1081,6 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 	}
 
 	/** @override */
-	async _onFirstRender(context, options) {
-		await super._onFirstRender(context, options);
-		// Scroll events don't bubble, so one capturing listener hears every tab, whichever is drawn.
-		this.element.addEventListener("scroll", (event) => this.#onTabScroll(event), { capture: true, passive: true });
-	}
-
-	/**
-	 * Show a tab's scrollbar while it scrolls, and let it fade a moment after it stops.
-	 * @param {Event} event
-	 */
-	#onTabScroll(event) {
-		const tab = event.target;
-		if (!tab.classList?.contains("spycraft-tab")) return;
-		tab.classList.add("spycraft-scrolling");
-		clearTimeout(this.#scrollFade);
-		this.#scrollFade = setTimeout(() => tab.classList.remove("spycraft-scrolling"), 800);
-	}
-
-	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		for (const details of this.element.querySelectorAll("details[data-keep-open]")) {
@@ -1165,14 +1149,6 @@ export class AgentSheet extends EditModeMixin(HandlebarsApplicationMixin(ActorSh
 		const skill = forteDetail ?? forteFocus;
 		const key = forteDetail ? "detail" : "focus";
 		return this.#changeFortes(skill, (fortes) => fortes.map((forte, other) => (other === Number(index) ? { ...forte, [key]: input.value } : forte)));
-	}
-
-	/**
-	 * Keep the tab rail in reach.
-	 * @override
-	 */
-	_updatePosition(position) {
-		return clampBesideRail(this, super._updatePosition(position));
 	}
 
 	/**

@@ -23,6 +23,7 @@ import { recordCash } from "./cash.js";
 import { askFields, formDialog, formValues, liveSummary, offerInstead, registerCheckSituation } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
 import { contagionName } from "./hazards.js";
+import { exposeMaker } from "./sick-bay.js";
 
 /**
  * Inventions (p153–156): an Engineering, Genetics or Pharmacology check made
@@ -271,6 +272,8 @@ const INVENTION_TASK = {
 		return lines;
 	},
 	error: (state) => Math.max(0, state.invention?.extraError ?? 0),
+	// A Challenge's error exposes a disease's or poison's maker to its lowest secondary effect (p154, p157; M95).
+	onError: (state, actor) => exposeMaker(actor, state.invention).then(() => undefined),
 	mayPost: (state, actor) => Boolean(actor?.isOwner),
 	async onComplete(state, actor) {
 		const data = state.invention;

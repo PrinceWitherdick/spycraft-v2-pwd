@@ -245,6 +245,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const ruledOut = attackBlock(actor.system.conditionEffects, null, { cornered });
 	if (ruledOut) return warn(`spycraft.combat.${ruledOut}`, { name: actor.name });
 	const owned = weaponId ? actor.items.get(weaponId) : null;
+	// A favored weapon set aside for the mission is out of reach (Favored Gear, p199; M92; the gear data model's setAside).
+	if (owned?.system.setAside) {
+		warn("spycraft.ownGear.asideRefused", { name: owned.name });
+		return null;
+	}
 	const from = actorToken(actor)?.object;
 	// What the map and the round say of a target, worked out once for it, for the club question and the dialog both.
 	const situations = new Map();
@@ -289,7 +294,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const loaded = ammo ? ammo.loaded : Infinity;
 	// What the weapon is, for feats and abilities that change the dialog's choices before it opens.
 	const weaponContext = {
-		...weaponDescriptor({ category, subCategory: system?.subCategory, hands: system?.hands, qualityList }, weapon?.name ?? "", weapon?.id ?? null),
+		...weaponDescriptor(system, weapon?.name ?? "", weapon?.id ?? null, { category, qualityList }),
 		// A weapon not drawn yet is drawn before the attack (p358), so it's readied by the time it's made.
 		readied: true, improvised: undefined
 	};
@@ -981,6 +986,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		errorCost: Math.max(0, assembled.errorCost + (effects.missCost ?? 0)),
 		// Safe Attack makes the critical misses that hit someone else cost 2 more (p71).
 		...(effects.strayCost > 0 ? { strayCost: effects.strayCost } : {}),
+		// The weapon it's made with, whose dice held apart may activate its threats (Favored Gear, p199; M92).
+		...(owned ? { madeWith: owned.name } : {}),
 		// All or Nothing's error may turn even a hit into a critical miss (p191).
 		...(effects.anyAttackError ? { anyError: true } : {}),
 		take: 0,

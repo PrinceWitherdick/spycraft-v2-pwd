@@ -107,7 +107,7 @@ export function attackOptions(actor, {
 		// Improved vision takes 2 off the range penalty unless blinded (p450). A Strafe's targets each carry their own.
 		range: strafe || guide?.noRange ? 0 : sightedRange(actor, distancePenalty),
 		// An extended collapsible stock takes some off (p303).
-		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
+		recoil: kind === "firearm" ? recoilPenalty({ recoil: Math.max(0, (system?.owned?.recoil ?? system?.recoilValue ?? 0) - (effects.recoilCut ?? 0)), strength, mode, braced: brace, twoHands, strafe }) : 0,
 		intoMelee,
 		outOfMelee,
 		reachAdjacent: adjacent,

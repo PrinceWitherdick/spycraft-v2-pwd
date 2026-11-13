@@ -6,7 +6,7 @@ import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.j
 import { ignoringCoverSteps } from "../rules/guarding.js";
 import { sideCoverKinds } from "../rules/cover-feats.js";
 import { SETTINGS, getSetting } from "../settings.js";
-import { giveRollerDice } from "./action-dice.js";
+import { diceHolder, giveRollerDice } from "./action-dice.js";
 import { offerStartDicePass } from "./bonus-dice.js";
 import { mapContext, rulesReadMap } from "./map-reading.js";
 import { perceivesToken } from "./senses.js";
@@ -204,14 +204,43 @@ export const flanksInCqb = (actor) => Boolean(effectNow(actor, "flankInCqb")?.va
  * @returns {Map<string, {value: number, from: string}>}
  */
 export function roundInitiativeBonuses(combat) {
+	const { members, reaches } = sideMembers(combat, "roundInitiative");
+	return sideBonuses(members, reaches);
+}
+
+/**
+ * A combat's members as module/rules/team.js sideBonuses reads them, with each one's value of an effect, and whether a
+ * holder's bonus reaches a member: only teammates who can see or hear the holder gain it (p83, p84; M75).
+ * @param {Combat} combat
+ * @param {string} key The effect.
+ * @param {object} [options] As for effectNow.
+ * @returns {{members: {id: string, side: number, value: number, able: boolean}[], reaches: (holder: string, member: string) => boolean}}
+ */
+export function sideMembers(combat, key, options) {
 	const tokenOf = (id) => combat.combatants.get(id)?.token;
-	// Only teammates who can see or hear the holder gain it (p83).
-	return sideBonuses(combat.combatants.map((combatant) => ({
-		id: combatant.id,
-		side: dispositionSide(combatant.token?.disposition),
-		value: Number(effectNow(combatant.actor, "roundInitiative")?.value) || 0,
-		able: Boolean(combatant.actor) && !combatant.isDefeated && inFight(combatant.actor.statuses)
-	})), (holder, member) => !tokenOf(member) || !tokenOf(holder) || perceivesToken(tokenOf(member), tokenOf(holder)));
+	return {
+		members: combat.combatants.map((combatant) => ({
+			id: combatant.id,
+			side: dispositionSide(combatant.token?.disposition),
+			value: Number(effectNow(combatant.actor, key, options)?.value) || 0,
+			able: Boolean(combatant.actor) && !combatant.isDefeated && inFight(combatant.actor.statuses)
+		})),
+		reaches: (holder, member) => !tokenOf(member) || !tokenOf(holder) || perceivesToken(tokenOf(member), tokenOf(holder))
+	};
+}
+
+/**
+ * Post one note for each holder whose ability gave its side something (sideBonuses' or temporaryGrants' results), naming
+ * those who gained it.
+ * @param {Combat} combat
+ * @param {Iterable<[string, {value: number, from: string}]>} gains By combatant id.
+ * @param {string} key The note's localization key, given names, value and source.
+ */
+export async function noteByHolder(combat, gains, key) {
+	for (const [from, entries] of Map.groupBy([...gains], ([, gain]) => gain.from)) {
+		const names = entries.map(([id]) => combat.combatants.get(id)?.name).filter(Boolean).join(", ");
+		await postNote(null, t(key, { names, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }));
+	}
 }
 
 /**
@@ -222,11 +251,7 @@ export function roundInitiativeBonuses(combat) {
  * @param {Map<string, {count: number, sources: string[]}>} [sights] countInSight's results, by combatant id.
  */
 export async function noteRoundInitiative(combat, bonuses, sights = new Map()) {
-	const byHolder = Map.groupBy([...bonuses], ([, bonus]) => bonus.from);
-	for (const [from, entries] of byHolder) {
-		const who = entries.map(([id]) => combat.combatants.get(id)?.name).filter(Boolean).join(", ");
-		await postNote(null, t("spycraft.featRules.roundInitiative", { names: who, value: entries[0][1].value, source: combat.combatants.get(from)?.name ?? "" }));
-	}
+	await noteByHolder(combat, bonuses, "spycraft.featRules.roundInitiative");
 	for (const [id, sight] of sights) {
 		const name = combat.combatants.get(id)?.name;
 		if (!name || !sight.sources?.length) continue;
@@ -247,11 +272,13 @@ export async function grantStartDice(combat) {
 		if (count) grants.push({ actor, count, source: held.sources.join(", ") });
 	}
 	if (!grants.length) return;
-	// Agents' pools are their own; every NPC's dice go to the GC's one pool, given at once.
-	const gc = grants.filter((grant) => grant.actor.type !== "agent").reduce((total, grant) => total + grant.count, 0);
+	// Agents' pools are their own, and an animal partner's dice are its holder's (p203; M96); every other NPC's dice go
+	// to the GC's one pool, given at once.
+	const ownPool = (grant) => diceHolder(grant.actor)?.type === "agent";
+	const gc = grants.filter((grant) => !ownPool(grant)).reduce((total, grant) => total + grant.count, 0);
 	await Promise.all([
 		// An agent's go at the fight's end (p73; module/actions/bonus-dice.js).
-		...grants.filter((grant) => grant.actor.type === "agent").map((grant) => giveRollerDice(grant.actor, grant.count, { lasts: "combat", source: grant.source })),
+		...grants.filter(ownPool).map((grant) => giveRollerDice(grant.actor, grant.count, { lasts: "combat", source: grant.source })),
 		...(gc ? [giveRollerDice(null, gc)] : [])
 	]);
 	const groups = Map.groupBy(grants, (grant) => `${grant.count}\u0000${grant.source}`);

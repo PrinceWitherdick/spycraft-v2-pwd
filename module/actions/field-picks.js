@@ -1,5 +1,5 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
-import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
+import { CALIBERS, CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { GC_GAINS } from "../rules/action-dice.js";
 import { caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
@@ -22,7 +22,6 @@ import {
  */
 
 const MIN_CALIBER = Math.min(...CALIBERS);
-const MAX_CALIBER = Math.max(...CALIBERS);
 
 /** The dialogs' window icon. */
 const ICON = "fa-solid fa-briefcase";
@@ -42,7 +41,7 @@ export const currentCaliberRecord = () => caliberRecord(getSetting(SETTINGS.cali
  * @param {number} to
  * @returns {Promise<number>} The Caliber it was.
  */
-async function moveCaliber(to) {
+export async function moveCaliber(to) {
 	const from = getSetting(SETTINGS.missionCaliber);
 	// The record first: the Caliber's change fires the hook agents re-derive on, and they read the record's peak.
 	const record = caliberMoved(currentCaliberRecord(), from, to, sceneEpoch());
@@ -57,18 +56,22 @@ async function moveCaliber(to) {
 /**
  * Raise the mission Caliber by one (p400): the GC gains 2 action dice, each agent 1 Reserve pick and 3 Reserve Common
  * Items (p223), and the scene ends with a gear swap (p224). GM only.
- * @returns {Promise<boolean>}
+ * @param {object} [options]
+ * @param {boolean} [options.gcDice=true] Whether the GC gains the dice: not for a rise an agent's feat pays for (Total
+ *   Control, p211).
+ * @param {boolean} [options.note=true] Whether to post the rise; a caller that says more posts its own.
+ * @returns {Promise<number|false>} The Caliber it rose to, or false.
  */
-export async function raiseCaliber() {
+export async function raiseCaliber({ gcDice = true, note = true } = {}) {
 	const caliber = getSetting(SETTINGS.missionCaliber);
 	if (!game.user.isGM || caliber >= MAX_CALIBER) return false;
 	await moveCaliber(caliber + 1);
 	await Promise.all([
-		adjustGcDice(GC_GAINS.caliberStep),
+		gcDice ? adjustGcDice(GC_GAINS.caliberStep) : null,
 		grantCaliberRise(1),
-		postNote(null, t("spycraft.dice.caliberRisen", { caliber: caliberNumeral(caliber + 1) }))
+		note ? postNote(null, t("spycraft.dice.caliberRisen", { caliber: caliberNumeral(caliber + 1) })) : null
 	]);
-	return true;
+	return caliber + 1;
 }
 
 /**

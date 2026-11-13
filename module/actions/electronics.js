@@ -11,6 +11,7 @@ import { registerGearPlay } from "../sheets/gear-play.js";
 import { askFields, chooseItem, chooseOption, rollSkillCheck } from "./check.js";
 import { postResult, registerResult } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
+import { customWarePower } from "./gear-feats.js";
 import { actorToken, distanceBetween, targetedActor } from "./scene.js";
 
 /**
@@ -364,6 +365,9 @@ function electronicsPlay(item, { actor, editable, button }) {
 		const load = computerLoad(item);
 		lines.push(t("spycraft.electronics.load", { total: load.total, limit: load.limit, power: system.powerValue ?? 0 }));
 		if (system.powerLost) lines.push(t("spycraft.electronics.virusDamage", { lost: system.powerLost }));
+		// Custom 'Ware's security software, outside the software limit (p38; M93).
+		const security = customWarePower(item);
+		if (security !== null) lines.push(t("spycraft.electronics.customWare", { power: security }));
 		if (editable) buttons.push(button("network", "spycraft.electronics.network", "fa-solid fa-network-wired"));
 	}
 	if (system.software) {

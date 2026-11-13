@@ -57,8 +57,9 @@ describe("requestedChanges", () => {
 });
 
 describe("the feats' Possessions of one kind (p210–211)", () => {
-	it("are a bug, an injector or a cover identity", () => {
-		expect(POSSESSION_KINDS).toEqual(["bug", "injector", "coverIdentity"]);
+	it("are a bug, an injector, a cover identity or a disease sample", () => {
+		expect(POSSESSION_KINDS).toEqual(["bug", "injector", "coverIdentity", "diseaseSample"]);
+		expect(possessionKindOf("diseaseSample", { gearKind: "diseaseSample" })).toBe(true);
 		expect(possessionKindOf("bug", { gearKind: "bug" })).toBe(true);
 		expect(possessionKindOf("bug", { gearKind: "coverIdentity" })).toBe(false);
 		expect(possessionKindOf("injector", { qualities: ["INJ"] })).toBe(true);

@@ -3,7 +3,7 @@ import { recordCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
 import { applyDamage } from "./damage.js";
-import { epochs } from "./feat-rules.js";
+import { epochs, missionNow } from "./feat-rules.js";
 
 /**
  * What a settled skill check does to the body or a patient (M26): the
@@ -82,7 +82,7 @@ export function refuse(key, data) {
 
 /** The scene's and mission's numbers, for "once a scene" and "once a mission". */
 export const sceneEpoch = () => epochs().scene;
-export const missionEpoch = () => epochs().mission;
+export const missionEpoch = () => missionNow();
 
 /**
  * Roll a formula, or take a number as it is.

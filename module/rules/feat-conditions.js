@@ -7,6 +7,7 @@
  * rule's own text. Map-reading circumstances (odds, terrain, light) are asked
  * this way when the GC turns off reading that part of the map, or there's no token.
  */
+import { SIZE_ORDER } from "./gear-codes.js";
 
 /** @param {unknown} value @returns {unknown[]} */
 const list = (value) => (Array.isArray(value) ? value : [value]);
@@ -40,8 +41,23 @@ const anyIn = (expected, actual) => {
 };
 
 /**
- * The weapon an attack or check is made with: each named property must match.
- * @param {object} expected {kind, category, proficiency, quality, hands, ranged, melee, readied, improvised, name}
+ * Whether a weapon's Size is the given one or smaller; an unknown Size ("") counts. Undefined if the weapon doesn't say.
+ * @param {string} max A Size letter (Table 5.13).
+ * @param {string|undefined} size
+ * @returns {boolean|undefined}
+ */
+const sizeAtMost = (max, size) => {
+	if (size === undefined) return undefined;
+	const order = SIZE_ORDER.indexOf(size);
+	return order < 0 || order <= SIZE_ORDER.indexOf(max);
+};
+
+/**
+ * The weapon an attack or check is made with: each named property must match. `not` holds a weapon condition that must
+ * not match, `any` a list of them one of which must, and `maxSize` the biggest Size letter that counts (Smartgun's
+ * Medium or smaller non-tactical weapon, assembled or under test, p78).
+ * @param {object} expected {kind, category, proficiency, quality, noQuality, hands, ranged, melee, readied, improvised,
+ *   name, assembled, underTest, maxSize, not, any}
  * @param {object|undefined} weapon
  * @returns {boolean|undefined}
  */
@@ -53,6 +69,13 @@ function weaponMatches(expected, weapon) {
 		let result;
 		if (key === "quality") result = anyIn(value, weapon.qualities);
 		else if (key === "noQuality") result = weapon.qualities === undefined ? undefined : !list(value).some((code) => weapon.qualities.includes(code));
+		else if (key === "not") {
+			const inner = weaponMatches(value, weapon);
+			result = inner === undefined ? undefined : !inner;
+		} else if (key === "any") {
+			const results = list(value).map((entry) => weaponMatches(entry, weapon));
+			result = results.includes(true) ? true : results.includes(undefined) ? undefined : false;
+		} else if (key === "maxSize") result = sizeAtMost(value, weapon.size);
 		else if (key === "name") result = weapon.name === undefined ? undefined : list(value).some((name) => String(weapon.name).toLowerCase().includes(String(name).toLowerCase()));
 		else if (typeof value === "boolean") result = flag(value, weapon[key]);
 		else result = oneOf(value, weapon[key]);
@@ -60,6 +83,35 @@ function weaponMatches(expected, weapon) {
 		if (result === undefined) unknown = true;
 	}
 	return unknown ? undefined : true;
+}
+
+/**
+ * The keys a weapon condition may name: weaponDescriptor's (module/rules/feat-rules.js), what an attack or a Request adds
+ * (readied, improvised, autofire), and the forms weaponMatches reads itself.
+ */
+const WEAPON_CONDITION_KEYS = Object.freeze([
+	"id", "kind", "category", "sub", "proficiency", "name", "hands", "possession", "polished", "assembled", "underTest", "size", "ranged", "melee",
+	"readied", "improvised", "autofire", "quality", "noQuality", "maxSize", "not", "any"
+]);
+
+/**
+ * What's wrong with a `weapon` condition, or an `armed` one given as an object, for the pack tests.
+ * @param {unknown} expected
+ * @returns {string[]}
+ */
+export function weaponConditionProblems(expected) {
+	if (!expected || typeof expected !== "object" || Array.isArray(expected)) return ["a weapon condition is an object"];
+	const problems = [];
+	for (const [key, value] of Object.entries(expected)) {
+		if (!WEAPON_CONDITION_KEYS.includes(key)) problems.push(`unknown weapon condition ${key}`);
+		else if (key === "maxSize" && !SIZE_ORDER.includes(value)) problems.push(`maxSize is a Size letter, not ${value}`);
+		else if (key === "not") problems.push(...weaponConditionProblems(value));
+		else if (key === "any") {
+			if (!Array.isArray(value) || !value.length) problems.push("any lists weapon conditions");
+			else problems.push(...value.flatMap(weaponConditionProblems));
+		}
+	}
+	return problems;
 }
 
 /**
@@ -96,6 +148,18 @@ export const CONDITION_READERS = Object.freeze({
 	action: (expected, context) => oneOf(expected, context.action),
 	trick: (expected, context) => oneOf(expected, context.trick),
 	weapon: (expected, context) => weaponMatches(expected, context.weapon),
+	// The item a skill check is made with, as the check dialog's Made with picks it (module/actions/check-item.js), read
+	// as a weapon is: whether it's a Possession still polished, under test or assembled. Its name is the item's whole name
+	// (case aside), as an own-gear feat's pick names one Possession and its dice match (module/rules/own-gear.js
+	// pickedPossession, cardDice). Null when it's made with none of them, unknown (asked) where nothing picks one.
+	madeWith: (expected, context) => {
+		const { name, ...rest } = expected ?? {};
+		const item = context.item;
+		if (name === undefined || item == null) return weaponMatches(expected, item);
+		if (item.name === undefined) return weaponMatches(rest, item) === false ? false : undefined;
+		const named = list(name).some((each) => String(each).trim().toLowerCase() === String(item.name).trim().toLowerCase());
+		return named ? weaponMatches(rest, item) : false;
+	},
 	band: (expected, context) => oneOf(expected, context.band),
 	indirect: (expected, context) => flag(expected, context.indirect),
 	// The ranks the character holds in the check's skill (Well-Rounded's 0, p203).

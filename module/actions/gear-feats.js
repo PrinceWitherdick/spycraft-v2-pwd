@@ -1,6 +1,6 @@
 import { money, t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
-import { BOOST_FLAG, BOOST_PERIODS, missionFeatures, warChestCash } from "../rules/gear-feats.js";
+import { BOOST_FLAG, BOOST_PERIODS, activeBoost, missionFeatures, warChestCash } from "../rules/gear-feats.js";
 import { PERSONA_FLAG } from "../rules/identities.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -65,6 +65,18 @@ async function runBoost(actor, rule, item) {
 	await postResult(actor, rule.name, [t(`spycraft.gearFeats.boosted.${per}`, {
 		item: item.name, boost, power: item.system.powerValue ?? 0
 	})], rolls);
+}
+
+/**
+ * The Power Rating of the security software Custom 'Ware's computer runs (p38; M93): the computer's own, while it's
+ * loaded this mission. Null for any other computer.
+ * @param {Item|null} item
+ * @returns {number|null}
+ */
+export function customWarePower(item) {
+	const boost = item?.flags?.[SYSTEM_ID]?.[BOOST_FLAG]?.customWare;
+	if (!boost || !item.system?.computer || item.system.powerBroken) return null;
+	return activeBoost({ customWare: boost }, epochs()) > 0 ? item.system.powerValue ?? null : null;
 }
 
 /* -------------------------------------------- */

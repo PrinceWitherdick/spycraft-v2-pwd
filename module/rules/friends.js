@@ -11,6 +11,7 @@
  *   {terrain: "urban"}, read from the map where the GC lets the system.
  */
 
+import { markedIn } from "./epochs.js";
 import { TIME_UNITS } from "./time.js";
 
 /** Backup's friend (p37, p75): the skill's grade, and how many hours away and how friendly they are, with Old Debts or without. */
@@ -81,7 +82,7 @@ export const replacementDc = (summoned) => REPLACEMENT.dc + REPLACEMENT.step * M
  * @param {string} mission
  * @returns {number}
  */
-export const summonedIn = (record, mission) => (record && String(record.mission) === String(mission) ? Math.max(0, Number(record.count) || 0) : 0);
+export const summonedIn = (record, mission) => (markedIn(record, mission) ? Math.max(0, Number(record.count) || 0) : 0);
 
 /**
  * The game time someone called arrives at.

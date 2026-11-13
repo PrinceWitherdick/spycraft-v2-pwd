@@ -4,6 +4,8 @@
 	<span class="spycraft-stat__value">
 		<input type="number" name="system.vitality.value" value="{{system.vitality.value}}" step="1">
 		<span class="spycraft-stat__of">/ {{system.vitality.max}}</span>
+		{{!-- Blood of Heroes' temporary vitality, while it lasts (p84). --}}
+		{{#if system.vitality.temp}}<span class="spycraft-stat__of" data-tooltip="{{localize 'spycraft.agent.tempVitalityHint'}}">{{localize "spycraft.agent.tempVitality" value=system.vitality.temp}}</span>{{/if}}
 	</span>
 </label>
 <label class="spycraft-stat">

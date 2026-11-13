@@ -7,8 +7,9 @@ import {
 	BAIT_DIE, addExtra, addFleeting, baitEarned, diceIn, expireExtra, expireFleeting, foolMayTrade, gainedDice, mayPassStartDie, spendFleeting, takeExtra
 } from "../rules/bonus-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { cardDice } from "../rules/own-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { adjustAgentDice, canSpendAgentDice, choosePayment, ownsDice } from "./action-dice.js";
+import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice } from "./action-dice.js";
 
 /**
  * M85: action dice that come and go, the Foundry side (module/rules/bonus-dice.js). Here:
@@ -61,6 +62,7 @@ export const extraDice = (actor) => (actor?.type === "agent" ? (actor.system.act
  */
 export async function gainPoolDice(actor, count, { lasts = "session", source = "" } = {}) {
 	if (actor?.type !== "agent" || !(count > 0)) return 0;
+	// The model holds the pool to its ceiling, a personal lieutenant's 1 die (p206; M96; module/data-models/agent.js).
 	const total = count * actor.system.actionDice.perGain;
 	await addToPool(actor, total, { lasts, source });
 	return total;
@@ -159,11 +161,13 @@ async function refundExtraDice(actor, entry, count) {
  * @type {object}
  */
 const HELD_RESERVE = {
-	available: (_state, actor) => extraDice(actor).map((entry) => ({ ...entry, key: entry.id })),
+	// A favored item's dice only on the cards of checks and attacks made with it (Favored Gear, p199; M92). An animal
+	// partner's card offers its holder's (p203; M96; module/actions/action-dice.js diceHolder).
+	available: (state, actor) => cardDice(extraDice(diceHolder(actor)), state).map((entry) => ({ ...entry, key: entry.id })),
 	label: (_state, _count, entry) => t("spycraft.bonusDice.boost", { die: entry.die, source: entry.source || t("spycraft.bonusDice.noSource") }),
 	payLabel: (_state, _count, entry) => extraLabel(entry),
-	spend: (state, count, entry) => spendExtraDice(fromUuidSync(state.actor), entry.id, count),
-	refund: (state, count, entry) => refundExtraDice(fromUuidSync(state.actor), entry, count)
+	spend: (state, count, entry) => spendExtraDice(diceHolder(fromUuidSync(state.actor)), entry.id, count),
+	refund: (state, count, entry) => refundExtraDice(diceHolder(fromUuidSync(state.actor)), entry, count)
 };
 
 /**
@@ -377,7 +381,9 @@ async function tradeDie(message, holder) {
 	const state = cardState(message);
 	const die = opponentDie(state);
 	if (!die || !foolMayTrade(state, holder.uuid, message.id, claimsOf(holder).fool)) return;
-	const pick = await choosePayment(holder, extraDice(holder).map((entry) => ({ action: entry.id, label: extraLabel(entry), icon: "fa-solid fa-dice-d6", entry })));
+	// A favored item's dice are only for its own rolls (p199), so they aren't traded.
+	const pick = await choosePayment(holder, extraDice(holder).filter((entry) => !entry.item)
+		.map((entry) => ({ action: entry.id, label: extraLabel(entry), icon: "fa-solid fa-dice-d6", entry })));
 	if (pick === undefined) return;
 	// The die given up, from the pool (its fight's and scene's dice first) or held apart. It isn't spent, so the
 	// session's tally (p501) doesn't count it.

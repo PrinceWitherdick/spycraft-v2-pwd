@@ -58,15 +58,16 @@ const change = (kind, text, data) => ({ id: foundry.utils.randomID(), kind, text
  * @param {object} side
  * @param {object} options
  * @param {number} [options.shred=0]
+ * @param {number} [options.shredExtra=0] What the Shred's winner takes off beyond it (Permanent Record, p76).
  * @param {number} [options.fade=0]
  * @param {boolean} [options.blowAll=false]
  * @returns {object[]}
  */
-function coverChanges(side, { shred = 0, fade = 0, blowAll = false }) {
+function coverChanges(side, { shred = 0, shredExtra = 0, fade = 0, blowAll = false }) {
 	const items = coverItemsOf(side);
 	const name = (id) => actorOf(items.find((entry) => entry.id === id)?.owner)?.name ?? side.label;
 	const entries = [];
-	const shredded = blowAll ? items.map((entry) => ({ id: entry.id, from: entry.rating, to: 0, blown: true })) : shred ? shredIdentities(items, shred) : [];
+	const shredded = blowAll ? items.map((entry) => ({ id: entry.id, from: entry.rating, to: 0, blown: true })) : shred ? shredIdentities(items, shred, shredExtra) : [];
 	for (const entry of shredded) {
 		const text = entry.blown ? t("spycraft.conflict.changes.coverBlown", { name: name(entry.id), from: entry.from })
 			: t("spycraft.conflict.changes.cover", { name: name(entry.id), from: entry.from, to: entry.to });
@@ -188,13 +189,15 @@ function noteIntelChange(conflict, key, count, winnerSide) {
  * @param {object} conflict The conflict the round was fought in.
  * @param {string} winnerSide
  * @param {Record<string, number>} counts
+ * @param {object} [options]
+ * @param {number} [options.coverCut=0] What the winner's Shred takes off beyond it (Permanent Record, p76; M93).
  * @returns {object[]}
  */
-export function advantageChanges(conflict, winnerSide, counts) {
+export function advantageChanges(conflict, winnerSide, counts, { coverCut = 0 } = {}) {
 	const winner = roleOf(conflict, winnerSide);
 	const loserSide = otherSide(winnerSide);
 	const entries = [];
-	if (counts.shred) entries.push(...coverChanges(conflict.sides[loserSide], { shred: counts.shred }));
+	if (counts.shred) entries.push(...coverChanges(conflict.sides[loserSide], { shred: counts.shred, shredExtra: coverCut }));
 	if (counts.fade) entries.push(...coverChanges(conflict.sides[winnerSide], { fade: counts.fade }));
 	for (const key of ["charm", "disappoint"]) {
 		const shift = dispositionShift(conflict.type, key, counts[key] ?? 0, winner);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONDITION_KEYS, CONDITION_READERS, matchWhen } from "../../module/rules/feat-conditions.js";
+import { CONDITION_KEYS, CONDITION_READERS, matchWhen, weaponConditionProblems } from "../../module/rules/feat-conditions.js";
 
 const read = (key, expected, context = {}) => CONDITION_READERS[key](expected, context);
 
@@ -176,6 +176,29 @@ describe("the weapon reader", () => {
 		expect(read("weapon", { name: ["rifle", "SERVICE"] }, { weapon: pistol })).toBe(true);
 		expect(read("weapon", { name: "rifle" }, { weapon: pistol })).toBe(false);
 		expect(read("weapon", { name: "rifle" }, { weapon: { kind: "firearm" } })).toBeUndefined();
+	});
+
+	it("negates a condition with not, takes any of a list, and holds the Size to maxSize (an unknown Size counts)", () => {
+		expect(read("weapon", { not: { proficiency: "tactical" } }, { weapon: { proficiency: "handgun" } })).toBe(true);
+		expect(read("weapon", { not: { proficiency: "tactical" } }, { weapon: { proficiency: "tactical" } })).toBe(false);
+		expect(read("weapon", { not: { readied: true } }, { weapon: { proficiency: "handgun" } })).toBeUndefined();
+		const workbench = { any: [{ assembled: true }, { underTest: true }] };
+		expect(read("weapon", workbench, { weapon: { assembled: false, underTest: true } })).toBe(true);
+		expect(read("weapon", workbench, { weapon: { assembled: false, underTest: false } })).toBe(false);
+		expect(read("weapon", workbench, { weapon: { assembled: false } })).toBeUndefined();
+		expect(read("weapon", { maxSize: "M" }, { weapon: { size: "S" } })).toBe(true);
+		expect(read("weapon", { maxSize: "M" }, { weapon: { size: "M" } })).toBe(true);
+		expect(read("weapon", { maxSize: "M" }, { weapon: { size: "L" } })).toBe(false);
+		expect(read("weapon", { maxSize: "M" }, { weapon: { size: "" } })).toBe(true);
+		expect(read("weapon", { maxSize: "M" }, { weapon: { kind: "firearm" } })).toBeUndefined();
+	});
+
+	it("finds unknown weapon condition keys and malformed forms", () => {
+		expect(weaponConditionProblems({ kind: "firearm", not: { proficiency: "tactical" }, any: [{ assembled: true }], maxSize: "M" })).toEqual([]);
+		expect(weaponConditionProblems({ workshop: true })).toEqual(["unknown weapon condition workshop"]);
+		expect(weaponConditionProblems({ maxSize: "medium" })).toEqual(["maxSize is a Size letter, not medium"]);
+		expect(weaponConditionProblems({ any: [] })).toEqual(["any lists weapon conditions"]);
+		expect(weaponConditionProblems({ not: { tactical: false } })).toEqual(["unknown weapon condition tactical"]);
 	});
 
 	it("item matches the weapon's id", () => {

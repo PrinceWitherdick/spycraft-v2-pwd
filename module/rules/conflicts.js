@@ -1105,15 +1105,26 @@ export function resolveCrisis(type, results) {
 // ---------- Advantages ----------
 
 /**
+ * How much a Shred takes off identities or cover (p372, p381, p387): 1, and 1 more for every 2 times it's chosen beyond
+ * the first, plus what the winner's abilities take off beyond that (Permanent Record, p76; M93).
+ * @param {number} count
+ * @param {number} [extra=0]
+ * @returns {number}
+ */
+export const shredAmount = (count, extra = 0) => 1 + beyondFirst(count, 2) + Math.max(0, Math.trunc(extra) || 0);
+
+/**
  * Cover identities after a Shred (p372, p381, p387): the lowest loses 1, and
  * 1 more for every 2 times Shred is chosen beyond the first. One that hits 0
  * is blown, and the rest moves on to the next lowest.
+ * Permanent Record takes the winner's Wisdom modifier more (at least 1, p76; M93).
  * @param {number[]} covers Power Ratings.
  * @param {number} count
+ * @param {number} [extra=0] What the winner's abilities take off beyond it.
  * @returns {{covers: number[], blown: number}}
  */
-export function shredCovers(covers, count) {
-	let left = 1 + beyondFirst(count, 2);
+export function shredCovers(covers, count, extra = 0) {
+	let left = shredAmount(count, extra);
 	const sorted = [...covers].filter((rating) => rating > 0).sort((a, b) => a - b);
 	let blown = 0;
 	while (left > 0 && sorted.length) {
@@ -1225,11 +1236,12 @@ export function hackWipes(setup, key) {
  * @param {number} [input.leadShift=0] What the campaign adds to a Lead Advantage (speed-frame, thriller; p410).
  * @param {number} [input.wipes=0] How many Back Door or Silhouette Advantages wipe out one of the opponent's
  *   silhouettes or back doors instead (p375); see hackWipes.
+ * @param {number} [input.coverCut=0] What a Shred takes off beyond its own, by the winner's abilities (Permanent Record, p76).
  *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
  * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
  */
 export function applyAdvantages(conflict, {
-	winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0
+	winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0, coverCut = 0
 }) {
 	const next = structuredClone(conflict);
 	const setup = next.setup ?? (next.setup = {});
@@ -1279,7 +1291,7 @@ export function applyAdvantages(conflict, {
 	// A Twist opens other skills for the winner's next opposed check; it remembers the round it was won in.
 	if (count("twist")) next.sides[winnerSide].twist = next.round ?? 1;
 	if (count("shred")) {
-		const { covers, blown } = shredCovers(next.sides[loserSide].covers ?? [], count("shred"));
+		const { covers, blown } = shredCovers(next.sides[loserSide].covers ?? [], count("shred"), coverCut);
 		next.sides[loserSide].covers = covers;
 		if (blown) notes.push("coverBlown");
 	}

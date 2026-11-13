@@ -96,6 +96,18 @@
 		<p class="hint">{{localize "spycraft.check.gearHint"}}</p>
 	</div>
 
+	{{#if madeWithOptions}}
+	<div class="form-group">
+		<label for="spycraft-check-made-with">{{localize "spycraft.check.madeWith"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-check-made-with" name="madeWith">
+				{{selectOptions madeWithOptions selected=madeWithChoice valueAttr="value" labelAttr="label"}}
+			</select>
+		</div>
+		<p class="hint">{{localize "spycraft.check.madeWithHint"}}</p>
+	</div>
+	{{/if}}
+
 	<fieldset class="spycraft-check-dialog__modifiers">
 		<legend>{{localize "spycraft.check.modifiersLegend"}}</legend>
 		{{#each modifierFields}}

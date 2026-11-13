@@ -29,6 +29,12 @@ import { registerFriends } from "./module/actions/friends.js";
 import { registerSweeps } from "./module/actions/sweeps.js";
 import { registerCoverFeats } from "./module/actions/cover-feats.js";
 import { registerHolds } from "./module/actions/holds.js";
+import { registerBackChannels } from "./module/actions/back-channels.js";
+import { registerOwnGear } from "./module/actions/own-gear.js";
+import { registerWorkbench } from "./module/actions/workbench.js";
+import { registerTeamwork } from "./module/actions/teamwork.js";
+import { registerSickBay } from "./module/actions/sick-bay.js";
+import { registerPartners } from "./module/actions/partners.js";
 import { registerStanceMoves } from "./module/actions/stance-moves.js";
 import { registerHitTriggers } from "./module/actions/hit-triggers.js";
 import { registerStyleMoves } from "./module/actions/style-moves.js";
@@ -419,6 +425,13 @@ Hooks.once("init", () => {
 	// M89: cover that's better than it looks (Aquatic Training, Home Turf, Superior Cover).
 	registerCoverFeats();
 	registerHolds();
+	// M91: back channels (Sources, Total Control's Caliber rise).
+	registerBackChannels();
+	registerOwnGear();
+	registerWorkbench();
+	registerTeamwork();
+	registerSickBay();
+	registerPartners();
 	registerStanceMoves();
 	// M65: what hits, threats and drops give.
 	registerHitTriggers();

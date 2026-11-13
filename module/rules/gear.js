@@ -27,16 +27,21 @@ import { possessionKindOf } from "./requested-gear.js";
  * - `possession`: personal gear from Possessions;
  * - `lifestyle`: the personal vehicle Lifestyle grants;
  * - `origin`: what a Talent or Specialty hands out for the mission with no pick
- *   spent and no Request check, at the Caliber it names (p20, p23–28).
+ *   spent and no Request check, at the Caliber it names (p20, p23–28);
+ * - `assembly`: what an Inventor builds from Reserve Common Items (p77; M93).
  * An item with no source (found in the field, say) counts against nothing.
  */
-export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "possession", "lifestyle"]);
+export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "assembly", "possession", "lifestyle"]);
 
 /** Sources whose gear goes back at the end of the mission (p224). */
-export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin"]);
+export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "assembly"]);
 
-/** Mission gear held to the mission's Caliber and the Faction's Tools (p221): all but what an origin names. */
-const LIMITED_SOURCES = Object.freeze(MISSION_SOURCES.filter((source) => source !== "origin"));
+/**
+ * Mission gear held to the mission's Caliber and the Faction's Tools (p221): all but what an origin names and what an
+ * Inventor assembles, which has its own limits (p77). It's what was requested in the Intel Phase, which Field Test may
+ * put under test (p77).
+ */
+export const LIMITED_SOURCES = Object.freeze(MISSION_SOURCES.filter((source) => source !== "origin" && source !== "assembly"));
 
 /** Sources whose gear the agent keeps: Possessions and the Lifestyle vehicle (p219, p224). */
 export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source)));
@@ -1010,6 +1015,7 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
  * @param {object} [input.restrictions] The mission's Table 7.8 gear restrictions (p439), from
  *   module/rules/mission.js gearRestrictionEffects: picks taken and the only weapons and Mechanisms allowed.
  * @param {boolean} [input.burned=false] Burned or targeted for liquidation: no mission gear or resources (p442).
+ * @param {boolean} [input.noMissionGear=false] A personal lieutenant, who never has mission gear (p206; M96).
  * @param {object|null} [input.featPicks] What feats and abilities add to the picks (module/rules/gear-feats.js pickFeatures).
  * @param {number} [input.startingDice=0] The starting action dice: the upgrades a raised pick gives at Caliber V (p39).
  * @param {number} [input.extraMechanisms=0] Mechanisms a gadget Housing holds beyond Table 4.66's (Micro-Miniaturized, p199).
@@ -1017,7 +1023,7 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
 export function deriveLoadout({
 	inventory, stored, classPicks: tablePicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
 	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false,
-	featPicks = null, startingDice = 0, extraMechanisms = 0
+	noMissionGear = false, featPicks = null, startingDice = 0, extraMechanisms = 0
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -1038,11 +1044,13 @@ export function deriveLoadout({
 		if (pickCaliber > MAX_PICK_CALIBER) used[key] = bigBudgetPicks(used[key], picksUsed(picked.filter((item) => item.category === key && item.caliber > 1)));
 	}
 	// Shoe string below Caliber I: the picks are lost (p410). A burned agent has no mission gear at all (p442).
-	const picksLost = pickCaliber < 1 || burned;
+	const picksLost = pickCaliber < 1 || burned || noMissionGear;
 	if (pickCaliber < 1) warning("spycraft.warnings.picksLost");
-	if (burned) {
+	// A personal lieutenant gains no mission gear either (p206).
+	if (burned || noMissionGear) {
 		const held = inventory.filter((item) => MISSION_SOURCES.includes(item.source)).length;
-		warning("spycraft.warnings.burned", { count: held });
+		if (burned) warning("spycraft.warnings.burned", { count: held });
+		else if (held) warning("spycraft.warnings.lieutenant.gear", { count: held });
 	}
 	const picks = missionPicks({
 		classPicks: picksLost ? {} : classPicks,

@@ -479,6 +479,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	#pickOptions(kind) {
 		if (kind === "skill") return Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }));
 		if (kind === "proficiency") return PROFICIENCIES.map((key) => ({ value: key, label: t(`spycraft.proficiencies.${key}`) }));
+		// On an agent, one of their Possessions (Favored, Signature and Trademark Gear, p199), and the pick as it stands
+		// though it names none of them now; elsewhere, typed.
+		if (kind === "possession" && this.item.parent?.type === "agent") {
+			const names = [...new Set(this.item.parent.items.filter((item) => item.system.pick?.source === "possession").map((item) => item.name))];
+			const pick = this.item.system.pick;
+			if (pick && !names.includes(pick)) names.push(pick);
+			return names.sort((a, b) => a.localeCompare(b)).map((name) => ({ value: name, label: name }));
+		}
 		return null;
 	}
 

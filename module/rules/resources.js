@@ -29,6 +29,17 @@ export function resourceKind(name) {
 }
 
 /**
+ * Whether a resource pick of this kind may be gained now: skill training only in the Intel Phase (p284), unless the
+ * pick says it may come at any time (Sources II, p47; module/rules/back-channels.js).
+ * @param {string|null} kind A resource kind (resourceKind's), or null for none.
+ * @param {{intelPhase: boolean, anyTime?: boolean}} when
+ * @returns {boolean}
+ */
+export function pickAllowedNow(kind, { intelPhase, anyTime = false }) {
+	return kind !== "skillTraining" || Boolean(intelPhase) || Boolean(anyTime);
+}
+
+/**
  * The ranks Skill training adds (p284): its Power Rating's worth, split among
  * up to 3 skills as the owner chooses, each only as far as 4 ranks.
  * @param {object} input

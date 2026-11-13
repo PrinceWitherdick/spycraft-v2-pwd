@@ -155,6 +155,8 @@ export function damageFor(actor, {
 		...(effects.doubleDamageAt > 0 ? { doubleAt: effects.doubleDamageAt } : {}),
 		reduceDcBonus: effects.reduceDcBonus ?? 0,
 		deviationTwice: Boolean(effects.deviationTwice),
+		// Each die boosting it rolls twice (Trademark Gear's item, p199; M92).
+		...(effects.damageDoubleBoost ? { doubleBoost: true } : {}),
 		sneak: sneak > 0,
 		// A flamethrower's hit burns everyone in the target's square (p315).
 		...(weapon?.system.category === "flamethrower" ? { square: true } : {}),

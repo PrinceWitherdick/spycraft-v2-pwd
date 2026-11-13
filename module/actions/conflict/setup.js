@@ -24,6 +24,8 @@ import { accessPointFor, carriedSilhouettes, crackedBefore, priorBackDoor } from
 import { terminalPower } from "../../rules/core-commands.js";
 import { RATINGS } from "../../rules/organizations.js";
 import { bestComputer } from "../electronics.js";
+import { customWarePower } from "../gear-feats.js";
+import { securityRating } from "../../rules/workbench.js";
 import { intelEffects, intelStore, turnedCharacter } from "../intel.js";
 import { organizationOf } from "../membership.js";
 import { ruleEffects } from "../../rules/feat-rules.js";
@@ -113,6 +115,19 @@ export function suggestedLead(conflict) {
 }
 
 /**
+ * The hacking Prey's Security Power Rating (p374): the GC's, or the security software the Prey's Custom 'Ware computer
+ * runs at its own Power Rating (p38; M93), whichever is higher.
+ * @param {object} conflict
+ * @param {number|null} [fallback=null] With none set by the GC.
+ * @returns {number|null}
+ */
+export function preySecurity(conflict, fallback = null) {
+	const prey = conflict.sides?.[sideOf(conflict, "prey")];
+	const computer = actorOf(prey?.computer);
+	return securityRating(conflict.setup?.security ?? fallback, customWarePower(computer));
+}
+
+/**
  * The effects a side's roller's feats and abilities have in this conflict, for their role in it (module/rules/feat-rules.js).
  * @param {object} conflict
  * @param {string} sideKey
@@ -161,7 +176,7 @@ function rulesLead(conflict) {
 		}
 		case "hacking":
 			// Ice Man's raise to the Security Power Rating counts in the starting Lead too (p39, p374).
-			return { lead: hackStartingLead(iceManRating(setup.security ?? 5, "security", heldIceMan(conflict)), setup.priorBackDoor ?? null) };
+			return { lead: hackStartingLead(iceManRating(preySecurity(conflict, 5), "security", heldIceMan(conflict)), setup.priorBackDoor ?? null) };
 		case "infiltration":
 			return { lead: hold(infiltrationStartingLead(setup.approach, infiltratedOrganization(conflict))) };
 		case "interrogation": {

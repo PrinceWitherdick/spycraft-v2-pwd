@@ -2,7 +2,7 @@ import { t, warn } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { confirm } from "./check.js";
-import { askAnswerer } from "../queries.js";
+import { ANSWER_TIMEOUT, askAnswerer } from "../queries.js";
 
 /**
  * Teammates paying a Request check's action dice (p221): each one's player is asked, and spends from their own
@@ -12,8 +12,6 @@ import { askAnswerer } from "../queries.js";
 /** Query that asks a teammate's player to pay, or hands back what they paid. */
 const QUERY = `${SYSTEM_ID}.requestDice`;
 
-/** How long the asker waits for a teammate's answer, in ms. */
-const TIMEOUT = 5 * 60_000;
 
 /**
  * @typedef {object} DicePledge
@@ -51,7 +49,7 @@ async function answer({ mode, actor: uuid, count, requester, caliber, category }
  */
 function ask(actor, data) {
 	return askAnswerer(actor, QUERY, answer, { ...data, actor: actor.uuid }, {
-		timeout: TIMEOUT,
+		timeout: ANSWER_TIMEOUT,
 		waiting: data.mode === "pay" ? t("spycraft.request.teammateWaiting", { name: actor.name }) : "",
 		away: t("spycraft.request.teammateAway", { name: actor.name })
 	});

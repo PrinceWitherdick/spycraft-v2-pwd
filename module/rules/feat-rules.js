@@ -53,7 +53,7 @@
  * (resolveValue). Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { CONDITION_KEYS, likelyWhen, matchWhen } from "./feat-conditions.js";
+import { CONDITION_KEYS, likelyWhen, matchWhen, weaponConditionProblems } from "./feat-conditions.js";
 import { MODIFIER_TYPES } from "./modifiers.js";
 import { abilityKey, countPicks, readAbility } from "./classes.js";
 import { attackKind } from "./combat.js";
@@ -240,6 +240,8 @@ export const EFFECTS = Object.freeze({
 	featCovers: { scope: "actor", merge: "set" },
 	// Each boosting die rolls twice on this check (Card Shark's Gambling, p203).
 	doubleBoost: { scope: "check", merge: "any" },
+	// The same on the damage roll of an attack (Trademark Gear's item, p199; module/actions/attack/damage.js).
+	damageDoubleBoost: { scope: "attack", merge: "any" },
 	// Points of sneak attack damage per die (Deadly Precision, p196).
 	sneakPerDie: { scope: "attack", merge: "sum" },
 	// The sneak attack damage the character takes (module/rules/damage.js sneakTaken): none (Armor Supremacy, armored),
@@ -450,8 +452,14 @@ export const EFFECTS = Object.freeze({
 	codeDcBonus: { scope: "actor", merge: "sum" },
 	// Added to the Lifestyle appearance modifier (The Look, p205). Read by module/rules/agent.js.
 	appearanceBonus: { scope: "actor", merge: "sum" },
-	// The healer's Career Level counts with the patient's for the vitality First Aid gives back (Bandage, p174).
+	// The healer's Career Level counts with the patient's for the vitality First Aid gives back, while they have a first
+	// aid kit (Bandage, p174; module/rules/sick-bay.js firstAidCareerLevel).
 	firstAidLevel: { scope: "actor", merge: "any" },
+	// M95: Medicine's error range in combat rises by only half as much (Bandage, p174; sick-bay.js medicineCombatError).
+	medicineCombatHalf: { scope: "actor", merge: "any" },
+	// M95: the contagion kinds ("disease", "poison") whose making can't expose the character on an error (Disease Basics
+	// and Poison Basics, p210–211; module/actions/sick-bay.js exposeMaker).
+	labSafe: { scope: "actor", merge: "set" },
 	// A missed Cheap Shot leaves the attacker no flat-footed (Style Over Caliber with a pistol, p185).
 	cheapShotSafe: { scope: "attack", merge: "any" },
 	// Uncanny Dodge (p86): +N Defense against security devices' attacks (III), only half of what others' attacks and
@@ -740,6 +748,11 @@ export const EFFECTS = Object.freeze({
 	electronicRange: { scope: "actor", merge: "sum" },
 	// A Possession's Damage save bonus (Mother Hen's +4, p199; module/actions/gadgets.js saveUnits).
 	possessionSave: { scope: "actor", merge: "sum" },
+	// M92 (module/actions/own-gear.js): a Possession the character touches may pass them half the damage it takes
+	// (Mother Hen, p199), and a Possession away from them more than 24 hours loses Clean and Polished's benefit until
+	// it's cleaned (p199), so the item's record of when it went is kept.
+	shieldPossessions: { scope: "actor", merge: "any" },
+	polishedPossessions: { scope: "actor", merge: "any" },
 	// A security device the character sets up gains Power Rating, and a trap of theirs deals more a die (Trap Master,
 	// p200; module/actions/covert-gear.js).
 	devicePower: { scope: "actor", merge: "sum" },
@@ -749,8 +762,16 @@ export const EFFECTS = Object.freeze({
 	// module/actions/codes.js).
 	codePowerCut: { scope: "actor", merge: "sum" },
 	cipherPower: { scope: "actor", merge: "max" },
+	// M93: a code the character writes counts its Power Rating this much lower, so a critical success reaches that many
+	// Challenges past the computer (Cryptographer, p210; module/rules/workbench.js codeWriteLimit).
+	codeWriteCut: { scope: "actor", merge: "sum" },
 	// A gadget Housing holds this many more Mechanisms (Micro-Miniaturized, p199; module/actions/gadgets.js gadgetOf).
 	extraMechanisms: { scope: "actor", merge: "sum" },
+	// M93: each Mechanism counts this many Size categories smaller, for a miniature's fit and Recoil (Micro-Miniaturized,
+	// p199; module/rules/workbench.js miniatureOversize).
+	mechanismSizeCut: { scope: "actor", merge: "max" },
+	// M93: Assembly takes half the time (Edison, p78; module/actions/workbench.js).
+	assemblyHalfTime: { scope: "actor", merge: "any" },
 	// A dossier the character holds takes more off a cover identity's Power Rating (Permanent Record, p76;
 	// module/actions/covert-gear.js lookInto).
 	dossierPower: { scope: "actor", merge: "sum" },
@@ -765,6 +786,8 @@ export const EFFECTS = Object.freeze({
 	// Request checks treat the mission's Caliber as this much higher, still at most IV (Procure, p40).
 	requestCaliberUp: { scope: "request", merge: "max" },
 	codeRequestCut: { scope: "request", merge: "sum" },
+	// Software's Power Rating counts this much lower for a Request's DC: Master Key's alone, not Cryptographer's (p38; M93).
+	softwareRequestCut: { scope: "request", merge: "sum" },
 	// Read by M41's gear picks (module/rules/gear.js deriveLoadout): an extra pick each Intel Phase in each category letter
 	// named (Extra Gear, p199); extra Possessions held to ⅓ of the career level in Caliber (Favored Gear, p199); picks
 	// chosen as if the Caliber were 1 higher ([{category, picks}], "" for any category: Heavily Armed, Gear Prep, Cutting
@@ -819,6 +842,9 @@ export const EFFECTS = Object.freeze({
 	// (Improved Fortune, p43), added as each session starts, of the die the Pointman's career level sets; another size
 	// than the teammate's pool is held apart (module/actions/action-dice.js startSession, module/rules/bonus-dice.js).
 	teamStartingDice: { scope: "actor", merge: "sum" },
+	// M94: as each combat begins, this much temporary vitality for the holder and each teammate who can see or hear
+	// them (Blood of Heroes, p84; module/actions/teamwork.js grantTemporaryVitality).
+	combatTempVitality: { scope: "actor", merge: "max" },
 	// M44 (wiring): spend this many action dice to succeed outright with a Request check or a Gear check (Technophile, p77;
 	// module/actions/gear.js requestCheck and gearCheck). Both read the "fieldGear" scope, a Request with its category in
 	// the context; a Gear check names none, so a `gearCategory` condition limits only Requests.
@@ -1101,14 +1127,31 @@ export function doubledDiceOf(rules) {
  * @param {string} [weapon.subCategory=""] Its type code, such as "AX" (axe) or "HG" (hand grenade).
  * @param {number} [weapon.hands=0]
  * @param {{code: string}[]} [weapon.qualityList=[]]
+ * @param {{source: string}|null} [weapon.pick=null] Where an owned weapon came from: a Possession's source is "possession".
+ * @param {boolean} [weapon.unpolished=false] A Possession whose Clean and Polished lapsed (module/rules/own-gear.js).
+ * @param {number} [weapon.underTest=0] The error range Field Test takes off it this mission (module/rules/workbench.js).
+ * @param {boolean} [weapon.assembled=false] Built with Assembly (p77).
+ * @param {string} [weapon.sizeCategory=""] Its Size letter.
  * @param {string} [name=""]
  * @param {string|null} [id=null] The owned weapon's id, which a gear rule's `item` condition reads; null unarmed.
+ * @param {object} [overrides] What an attack reads in place of the weapon's own.
+ * @param {string} [overrides.category] The attack's category (an unarmed or improvised attack's, say).
+ * @param {{code: string}[]} [overrides.qualityList] With the loaded ammunition's qualities.
  * @returns {object}
  */
-export function weaponDescriptor({ category = "unarmed", subCategory = "", hands = 0, qualityList = [] } = {}, name = "", id = null) {
+export function weaponDescriptor(weapon, name = "", id = null, { category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
+	// Destructured, not spread: underTest and assembled are the gear model's getters.
+	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "" } = weapon ?? {};
 	const kind = attackKind(category);
+	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
+	const possession = pick?.source === "possession";
+	const proficiency = WEAPON_CATEGORIES[category]?.proficiency ?? "";
 	return {
-		id, kind, category, sub: subCategory ?? "", proficiency: WEAPON_CATEGORIES[category]?.proficiency ?? "", name, hands: hands ?? 0,
+		id, kind, category, sub: subCategory ?? "", proficiency, name, hands: hands ?? 0,
+		possession, polished: possession && !unpolished,
+		// M93: built with Assembly or under test (p77), and its Size letter, which a condition's `maxSize` reads (Smartgun,
+		// p78).
+		assembled: Boolean(assembled), underTest: (Number(underTest) || 0) > 0, size: sizeCategory ?? "",
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: kind !== "melee" && kind !== "unarmed", melee: kind === "melee" || kind === "unarmed"
 	};
 }
@@ -1457,7 +1500,11 @@ const chosen = (entry, options) => !entry.option || options.includes(entry.optio
  */
 function withPick(entry, pick) {
 	if (!pick) return entry;
-	return JSON.parse(JSON.stringify(entry).replace(/"@pick"/g, JSON.stringify(pick)));
+	const text = JSON.stringify(entry);
+	if (!text.includes("@pick")) return entry;
+	// A key that is the pick takes it whole; a text that names it ("Made with your favored item, @pick") takes its words.
+	const inText = JSON.stringify(pick).slice(1, -1);
+	return JSON.parse(text.replace(/"@pick"/g, () => JSON.stringify(pick)).replace(/@pick/g, () => inText));
 }
 
 /**
@@ -1538,8 +1585,18 @@ export const stanceKeyOf = (rules, ref) => (ref ? rules.find((rule) => rule.kind
 const COUNT_FIELDS = Object.freeze({
 	"uses.max": 1, "input.max": 0, hint: undefined, max: undefined, "freePick.maxCaliber": undefined, enterInitiative: undefined, curse: undefined,
 	// Backup's stage, its numeral (p37; M87), and the cyclone attack's (p80; M88).
-	"backup.stage": undefined, "cyclone.stage": undefined
+	"backup.stage": undefined, "cyclone.stage": undefined,
+	// Sources' stage and the class level it adds in place of the career level (p47; M91).
+	"sources.stage": undefined, "sources.level": undefined,
+	// Synchronized's stage: 1 teammate, or any number from the second (p38–39; M94).
+	"synchronized.stage": undefined
 });
+
+/** COUNT_FIELDS split once, as each rule of each actor reads them. */
+const COUNT_PATHS = Object.freeze(Object.entries(COUNT_FIELDS).map(([path, fallback]) => {
+	const [head, tail] = path.split(".");
+	return { head, tail, fallback };
+}));
 
 /**
  * The rules the sources bring, each with its source's name and a ref that
@@ -1563,8 +1620,7 @@ export function sourceRules(sources, context = {}) {
 			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks, source.abilityPicks), source.pick);
 			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
-			for (const [path, fallback] of Object.entries(COUNT_FIELDS)) {
-				const [head, tail] = path.split(".");
+			for (const { head, tail, fallback } of COUNT_PATHS) {
 				const holder = tail ? entry[head] : entry;
 				const raw = holder?.[tail ?? head] ?? (holder ? fallback : undefined);
 				if (raw === undefined) continue;
@@ -1987,6 +2043,9 @@ export function ruleProblems(rule, { options = [] } = {}) {
 	if (!RULE_KINDS.includes(rule?.kind)) return [`unknown kind ${rule?.kind}`];
 	if (rule.option && !options.includes(rule.option)) problems.push(`unknown option ${rule.option}`);
 	for (const key of Object.keys(rule.when ?? {})) if (!CONDITION_KEYS.includes(key)) problems.push(`unknown condition ${key}`);
+	// A weapon condition's keys, and an armed one given as an object (module/rules/feat-conditions.js weaponMatches).
+	if (rule.when?.weapon !== undefined) problems.push(...weaponConditionProblems(rule.when.weapon));
+	if (rule.when?.armed && typeof rule.when.armed === "object" && !Array.isArray(rule.when.armed)) problems.push(...weaponConditionProblems(rule.when.armed));
 	if (["ask", "settledBy", "likely"].some((key) => rule.when?.[key] !== undefined) && !rule.text) problems.push("an asked rule needs text");
 	if (rule.uses && (!USE_PERIODS.includes(rule.uses.per) || rule.uses.max == null)) problems.push("uses need a period and a max");
 	if (rule.uses && !rule.text) problems.push("a rule with uses needs text");
@@ -2055,6 +2114,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.kind === "action" && rule.shiftCap && !DISPOSITION_ORDER.includes(rule.shiftCap)) problems.push(`unknown grade ${rule.shiftCap}`);
 			// Action dice the action costs (Doublespeak's 1, p35).
 			if (rule.kind === "action" && rule.dice != null && !(Number.isInteger(rule.dice) && rule.dice > 0)) problems.push("an action's dice are a whole number");
+			// M96: what an action makes, Animal Partner's or Personal Lieutenant's (p203, p206; module/actions/partners.js).
+			if (rule.kind === "action" && rule.partner != null && !["animal", "lieutenant"].includes(rule.partner)) problems.push(`unknown partner ${rule.partner}`);
 			if (rule.kind === "action" && rule.hint != null && !["number", "string"].includes(typeof rule.hint)) problems.push("a hint gives a number of dice");
 			if (rule.kind === "action" && rule.freePick) problems.push(...freePickProblems(rule.freePick));
 			// M73: what follows the status the action sets or boosts with (a rage's exhaustion), a status it ends early, and a
@@ -2077,7 +2138,16 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			// M88: Quake Strike's sweep of maneuvers (p68), the cyclone attack's stage (p80) and the lecture (p87).
 			if (rule.kind === "action" && rule.sweep !== undefined && !MANEUVER_KEYS.includes(rule.sweep?.maneuver)) problems.push("a sweep names its maneuver");
 			if (rule.kind === "action" && rule.cyclone !== undefined && rule.cyclone?.stage == null) problems.push("a cyclone needs a stage");
-			if (rule.kind === "action" && rule.lecture !== undefined && rule.lecture !== true) problems.push("lecture is true or left out");
+			// M91: Sources' Request through informants (p47).
+			if (rule.kind === "action" && rule.sources !== undefined && (rule.sources?.stage == null || rule.sources?.level == null)) {
+				problems.push("sources needs a stage and a level");
+			}
+			// Marks an action is or isn't: a lecture; Total Control's Caliber rise (p211; M91); cleaning a Possession whose
+			// Clean and Polished lapsed (p199; M92); an action taken only in the Intel Phase (Custom 'Ware, Field Test, p37,
+			// p77), Field Test's picks under test and Assembly's build (p77; M93).
+			for (const field of ["lecture", "caliberRise", "polish", "intelPhase", "fieldTest", "assemble"]) {
+				if (rule.kind === "action" && rule[field] !== undefined && rule[field] !== true) problems.push(`${field} is true or left out`);
+			}
 			if ((rule.sweep || rule.cyclone || rule.lecture) && rule.time !== SWEEP_TIME) problems.push("a sweep, a cyclone or a lecture is a full action");
 			if (rule.kind === "action" && rule.conflict && !(MOVE_ALSO[rule.conflictMove]?.includes(rule.conflict))) {
 				problems.push(`no move is made in ${rule.conflict}`);

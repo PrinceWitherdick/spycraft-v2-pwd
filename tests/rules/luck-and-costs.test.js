@@ -4,7 +4,7 @@ import { BOOST_CAP_MAX, allowedActions, boostedCap, cardOutcome, changeCard, rer
 import { canTake } from "../../module/rules/checks.js";
 import { CRITICAL_MISSES, STRAY_MISSES, criticalMissOptions } from "../../module/rules/combat.js";
 import { BLACK_CAT_ERROR, CONDITIONS, SCENE_END_STATUSES, conditionModifiers } from "../../module/rules/conditions.js";
-import { boxRef, rerollOffers, ruleEffects, ruleProblems, sourceRules, splitRules } from "../../module/rules/feat-rules.js";
+import { boxRef, rerollOffers, ruleEffects, ruleProblems, sourceRules, splitRules, weaponDescriptor } from "../../module/rules/feat-rules.js";
 import { requestFeatures } from "../../module/rules/gear-feats.js";
 
 /** M68: luck, action-die costs, taking 10 and re-rolls. */
@@ -56,12 +56,15 @@ describe("die costs from the roller's rules (p71, p199, p202, p209)", () => {
 		expect(effectsOf(rules, "check", { skill: "bluff" }, ticked).threatCostCut).toBeUndefined();
 	});
 
-	it("asks Clean and Polished on attacks as on checks", () => {
+	it("counts Clean and Polished on attacks with a Possession it still covers, and asks on checks (M92)", () => {
 		const rules = featRules("clean-and-polished");
-		const ref = boxRef(rules.find((rule) => rule.key === "missCost"));
-		expect(ref).toBe(boxRef(rules.find((rule) => rule.key === "errorCost")));
-		expect(effectsOf(rules, "attack", {}, new Set([ref])).missCost).toBe(1);
-		expect(effectsOf(rules, "attack", {}).missCost).toBeUndefined();
+		const weapon = (system) => weaponDescriptor({ category: "handgun", ...system }, "Colt", "w1");
+		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "possession" } }) }).missCost).toBe(1);
+		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "possession" }, unpolished: true }) }).missCost).toBeUndefined();
+		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "mission" } }) }).missCost).toBeUndefined();
+		expect(effectsOf(rules, "attack", { weapon: null }).missCost).toBeUndefined();
+		const ref = boxRef(rules.find((rule) => rule.key === "errorCost"));
+		expect(effectsOf(rules, "check", { skill: "mechanics" }, new Set([ref])).errorCost).toBe(1);
 	});
 
 	it("puts Safe Attack's 2 dice on the critical misses that hit someone else", () => {

@@ -8,6 +8,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { classAbilityDefinition } from "../actions/class-abilities.js";
 import { currentThreatLevel } from "../actions/threat-level.js";
+import { partnerThreatLevel } from "../rules/partners.js";
 import { ATTRIBUTES, CALIBERS, GEAR_TYPES, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral, friendlyStartSteps, startingDisposition } from "../rules/disposition.js";
 import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
@@ -103,7 +104,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 				required: true, nullable: false, integer: true, initial: 0, min: -XP_ADJUSTMENT_LIMIT, max: XP_ADJUSTMENT_LIMIT
 			}),
 			// Special NPCs only; damage taken is stored, as for agents.
-			vitality: new fields.SchemaField({ damage: countField() }),
+			// Temporary vitality (Blood of Heroes, p84; M94), which a hit's vitality damage takes first and the combat's end clears.
+			vitality: new fields.SchemaField({ damage: countField(), temp: countField() }),
 			wounds: new fields.SchemaField({ damage: countField() }),
 			// Standard NPCs and animals: damage this scene, which sets the Damage save's DC, and failures tough absorbed (p334).
 			sceneDamage: countField(),
@@ -137,6 +139,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			// An animal's trainer, who gives its commands, and its rider (p447–453), by actor id.
 			trainer: textField(),
 			rider: textField(),
+			// The agent whose animal partner it is, by actor id (Animal Partner, p203; M96): a special character at their
+			// career level − 2, its vitality grade a step higher, spending their action dice.
+			partner: textField(),
 			// Where it guards on command (p449); an empty scene is no guard.
 			guard: new fields.SchemaField({
 				scene: textField(),
@@ -304,11 +309,16 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		const now = epochs();
 		// A feat lent for a combat counts while that combat runs, viewed or not (p73).
 		const running = runningCombats();
+		// An animal partner reads its statistics at its holder's career level − 2, whatever its Tier (p203). The holder may
+		// not be prepared yet as the world loads; module/actions/partners.js works it out again once they are.
+		const holder = this.partner ? globalThis.game?.actors?.get?.(this.partner) : null;
+		const partner = this.category === "animal" && holder?.type === "agent";
 		const derived = deriveNpc({
 			category: this.category,
 			group: this.group,
-			threatLevel: this.threatLevel || currentThreatLevel(),
-			tier: this.tier,
+			threatLevel: partner ? partnerThreatLevel(holder.system.careerLevel ?? 0) : this.threatLevel || currentThreatLevel(),
+			tier: partner ? DEFAULT_TIER : this.tier,
+			partner,
 			commander: this.commander,
 			crowd: this.crowd,
 			drained: this.drained,

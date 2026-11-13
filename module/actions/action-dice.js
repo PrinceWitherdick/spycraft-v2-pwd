@@ -108,6 +108,18 @@ export async function adjustAgentDice(actor, change) {
 }
 
 /**
+ * Whose dice a roller spends: an animal partner has none of its own, and spends its holder's (p203; M96). Anyone else
+ * spends their own, or the GC's.
+ * @param {Actor|null|undefined} actor
+ * @returns {Actor|null|undefined}
+ */
+export function diceHolder(actor) {
+	const id = actor?.type === "npc" ? actor.system?.partner : "";
+	const holder = id ? game.actors?.get(id) : null;
+	return holder?.type === "agent" ? holder : actor;
+}
+
+/**
  * The dice a roller spends on their own rolls: an agent's pool, or the GC's
  * for an NPC, rolled as its type and qualities decide (p453–454). GC dice explode on a 1
  * too in a dramatic scene (p426).
@@ -115,7 +127,8 @@ export async function adjustAgentDice(actor, change) {
  * @returns {{value: number, die: number, bonus: number, gc: boolean, dramatic: boolean, explode: string}}
  */
 export function rollerDice(actor) {
-	if (actor?.type === "agent") return { ...agentDice(actor), gc: false, dramatic: false };
+	const holder = diceHolder(actor);
+	if (holder?.type === "agent") return { ...agentDice(holder), gc: false, dramatic: false };
 	const die = actor?.system?.gcDie ?? GC_DICE.standard;
 	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)), explode: "max" };
 }
@@ -191,7 +204,8 @@ export function surchargedCost(actor, count) {
 export async function spendRollerDice(actor, count) {
 	const total = surchargedCost(actor, count);
 	if (total === null) return false;
-	const spent = actor?.type === "agent" ? await spendAgentDice(actor, total) : await spendGcDice(total);
+	const holder = diceHolder(actor);
+	const spent = holder?.type === "agent" ? await spendAgentDice(holder, total) : await spendGcDice(total);
 	return spent ? total : false;
 }
 
@@ -205,7 +219,8 @@ export async function spendRollerDice(actor, count) {
  * @param {string} [options.source=""] The ability that gave them, which the agent's sheet names.
  */
 export async function giveRollerDice(actor, count, { lasts = "session", source = "" } = {}) {
-	if (actor?.type === "agent") await gainPoolDice(actor, count, { lasts, source });
+	const holder = diceHolder(actor);
+	if (holder?.type === "agent") await gainPoolDice(holder, count, { lasts, source });
 	else await adjustGcDice(count);
 }
 
@@ -216,6 +231,7 @@ export async function giveRollerDice(actor, count, { lasts = "session", source =
  */
 export async function refundRollerDice(actor, count) {
 	if (count <= 0) return;
+	actor = diceHolder(actor);
 	if (actor?.type !== "agent") return adjustGcDice(count);
 	const spend = lastSpends.get(actor.uuid);
 	lastSpends.delete(actor.uuid);
@@ -315,9 +331,32 @@ export function rollActionDice({ count, die, bonus = 0, perDie = 1, dramatic = f
  * @returns {{value: number, default: number, set: boolean}}
  */
 export function missionThreatLevel(agents) {
-	const fallback = defaultThreatLevel(agents.map((actor) => actor.system.careerLevel));
+	const fallback = defaultThreatLevel(agents.filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel));
 	const set = getSetting(SETTINGS.threatLevel);
 	return { value: set || fallback, default: fallback, set: Boolean(set) };
+}
+
+/**
+ * Whether an agent is one of the player characters the team's numbers count: the default Threat Level, the session's
+ * dice and the GC's dice for each character (p63, p399, p425). A personal lieutenant is a special character, not one of
+ * them (p206; M96).
+ * @param {Actor} actor An agent.
+ * @returns {boolean}
+ */
+export const countsAsPlayerCharacter = (actor) => !actor.system.lieutenant;
+
+/**
+ * The dice an agent's pool starts a session with, before Improved Fortune and other rules' changes (p63): a pool with a
+ * ceiling its fixed count (a personal lieutenant's 1 die, p206; M96), otherwise their Career Level's, 2 d6 each past a
+ * d12 (Fortune Favors the Bold, p191).
+ * @param {{count: number, max?: number, perGain?: number}} own The agent's `system.actionDice`.
+ * @param {number} threatLevel
+ * @param {number[]} teamLevels The Career Levels of the agents countsAsPlayerCharacter counts.
+ * @returns {number}
+ */
+export function startingDice(own, threatLevel, teamLevels) {
+	if (Number.isFinite(own.max)) return own.count;
+	return sessionDice({ count: own.count, threatLevel, teamLevels }) * (own.perGain ?? 1);
 }
 
 /** @returns {Actor[]} Every agent a player owns, logged in or not: the team. */
@@ -340,31 +379,48 @@ export function activeAgents() {
 export async function startSession(agents) {
 	if (!game.user.isGM) return;
 	const threatLevel = missionThreatLevel(agents).value;
-	const teamLevels = agents.map((actor) => actor.system.careerLevel);
+	const team = agents.filter(countsAsPlayerCharacter);
+	const teamLevels = team.map((actor) => actor.system.careerLevel);
 	// Each Pointman's Improved Fortune adds to every teammate's dice, of the die the Pointman's career level sets, 3 at
 	// most in all (p43). A die the teammate's pool is gains as one of it; another size is held apart for the session.
 	const fortune = fortuneDice(holdersOf(agents, "teamStartingDice").map(({ actor, value }) => ({
 		count: Number(value) || 0, die: careerDice(actor.system.careerLevel).die
 	})));
 	const fortuneSource = t("spycraft.bonusDice.fortuneSource");
+	const caliber = getSetting(SETTINGS.missionCaliber);
+	// What other rules do as the session starts (registerSessionStart), each read once for every agent.
+	const parts = SESSION_PARTS.map((part) => ({ part, state: part.prepare?.(agents, { caliber }) }));
+	const fortuneCount = fortune.reduce((sum, gain) => sum + gain.count, 0);
 	await Actor.implementation.updateDocuments(agents.map((actor) => {
 		const own = actor.system.actionDice;
-		const gains = fortune.map((gain) => gainedDice({ ...gain, pool: own }));
-		const pooled = gains.filter((gain) => gain.pool).reduce((sum, gain) => sum + gain.count, 0);
-		return {
+		const fresh = {
 			_id: actor.id,
-			// Past a d12, each starting die is 2 d6 (Fortune Favors the Bold, p191).
-			"system.actionDice.value": sessionDice({ count: own.count, threatLevel, teamLevels }) * own.perGain + pooled,
 			"system.actionDice.spent": 0,
 			// Last session's dice are gone, and with them any that would have gone sooner (module/actions/bonus-dice.js).
 			"system.actionDice.fleeting": [],
-			"system.actionDice.extra": gains.filter((gain) => !gain.pool)
-				.reduce((extra, gain) => addExtra(extra, { id: foundry.utils.randomID(), die: gain.die, count: gain.count, lasts: "session", source: fortuneSource }), []),
 			// Interest bonuses are counted per session (p55).
 			"system.interestUses": 0
 		};
+		// A pool with a ceiling starts at its fixed count, and nothing else: a personal lieutenant's 1 die (p206; M96).
+		if (Number.isFinite(own.max)) {
+			return { ...fresh, "system.actionDice.value": own.count, "system.actionDice.fortune": 0, "system.actionDice.extra": [] };
+		}
+		const gains = fortune.map((gain) => gainedDice({ ...gain, pool: own }));
+		const pooled = gains.filter((gain) => gain.pool).reduce((sum, gain) => sum + gain.count, 0);
+		return {
+			...fresh,
+			// Their starting dice (startingDice), and the Improved Fortune dice that join the pool.
+			"system.actionDice.value": parts.reduce((dice, { part, state }) => (part.starting ? part.starting(actor, dice, state) : dice),
+				startingDice(own, threatLevel, teamLevels) + pooled),
+			// Its class abilities count them as starting action dice, whatever their size (p43; M94).
+			"system.actionDice.fortune": fortuneCount,
+			"system.actionDice.extra": [
+				...gains.filter((gain) => !gain.pool).map((gain) => ({ id: foundry.utils.randomID(), die: gain.die, count: gain.count, lasts: "session", source: fortuneSource })),
+				...parts.flatMap(({ part, state }) => part.extra?.(actor, state) ?? [])
+			].reduce((extra, gain) => addExtra(extra, gain), [])
+		};
 	}));
-	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: agents.length, caliber: getSetting(SETTINGS.missionCaliber) }));
+	await setSetting(SETTINGS.gcActionDice, gcSessionDice({ characters: team.length, caliber }));
 	// A new session: what's allowed once a session may happen again (p99, p408).
 	await setSetting(SETTINGS.session, (getSetting(SETTINGS.session) ?? 1) + 1);
 	// Each organization's leaders may grant their goal dice again (p391).
@@ -374,6 +430,32 @@ export async function startSession(agents) {
 	const holding = game.actors.filter((actor) => actor.system.organization?.goalDice?.length);
 	if (holding.length) await Actor.implementation.updateDocuments(holding.map((actor) => ({ _id: actor.id, "system.organization.goalDice": [] })));
 	ui.notifications.info(t("spycraft.dice.sessionStarted", { count: agents.length, gc: gcDice() }));
+	for (const { part, state } of parts) if (part.after) await part.after(state, { caliber });
+}
+
+/**
+ * What other rules do as each session starts (startSession), in the order registered.
+ * @type {SessionStartPart[]}
+ */
+const SESSION_PARTS = [];
+
+/**
+ * @typedef {object} SessionStartPart
+ * @property {(agents: Actor[], context: {caliber: number}) => unknown} [prepare] Read once, before any agent's dice;
+ *   what it returns is the part's state.
+ * @property {(actor: Actor, dice: number, state: unknown) => number} [starting] The agent's starting dice after it.
+ * @property {(actor: Actor, state: unknown) => object[]} [extra] Dice held apart it adds (module/rules/bonus-dice.js
+ *   addExtra's entries).
+ * @property {(state: unknown, context: {caliber: number}) => Promise<void>} [after] Once the session has started.
+ */
+
+/**
+ * Add a rule's part to every session's start: Total Control's discarded dice (p211; module/actions/back-channels.js),
+ * Favored Gear's dice and costs (p199; module/actions/own-gear.js). Called during init.
+ * @param {SessionStartPart} part
+ */
+export function registerSessionStart(part) {
+	SESSION_PARTS.push(part);
 }
 
 /**
@@ -383,6 +465,8 @@ export async function startSession(agents) {
  */
 export async function awardDie(actor) {
 	if (!game.user.isGM) return;
+	// A pool with a ceiling earns no awards, nor their XP or the GC's die: a personal lieutenant's 1 die (p206; M96).
+	if (Number.isFinite(actor.system.actionDice.max)) return warn("spycraft.partners.lieutenantNoDice", { name: actor.name });
 	const { value, awarded, perGain } = actor.system.actionDice;
 	// Past a d12, the die is 2 d6 (Fortune Favors the Bold, p191); the award is still one die's XP.
 	await actor.update({ "system.actionDice.value": value + perGain,"system.actionDice.awarded": awarded + 1 });

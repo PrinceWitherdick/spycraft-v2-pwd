@@ -64,9 +64,11 @@ const DUE_CARD = "companionDue";
  * @property {string} [name]   A name of its own.
  * @property {number|null} [tier]
  * @property {number} [crowd]  How many people it stands for.
- * @property {"scene"|"nextScene"|"day"|"mission"} lasts
+ * @property {"scene"|"nextScene"|"day"|"mission"|"partner"} lasts "partner" never leaves on its own: an animal partner
+ *   (p203; module/actions/partners.js).
  * @property {boolean} [leavesHurt]
  * @property {object} [system] More for its data: skills, qualities, attributes, a trainer.
+ * @property {string[]} [items] Compendium UUIDs of items it gains, such as an animal partner's Wolf Pack Mastery (p203).
  * @property {string} [owner]  The UUID of the character it serves, beside whose token it's placed.
  * @property {boolean} [ownerControls=true] The owner's players may control it.
  * @property {string} [board]  The UUID of a vehicle on the map it gets into once made (a skeleton crew, p291).
@@ -130,6 +132,11 @@ async function makeCompanion(request, user) {
 		...(request.crowd ? { crowd: request.crowd } : {}),
 		...(request.system ?? {})
 	});
+	for (const uuid of request.items ?? []) {
+		const item = await fromUuid(uuid);
+		// A compendium item's folder is the compendium's, which an owned item has none of.
+		if (item?.documentName === "Item") data.items = [...(data.items ?? []), { ...item.toObject(), _id: foundry.utils.randomID(), folder: null, _stats: { compendiumSource: uuid } }];
+	}
 	data.ownership = { default: 0, ...Object.fromEntries(players.map((other) => [other.id, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER])) };
 	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: true };
 	data.flags = foundry.utils.mergeObject(data.flags ?? {}, {
@@ -381,7 +388,7 @@ async function withdraw(actor, reason) {
  * @param {Actor|null} actor
  * @returns {Actor|null}
  */
-const worldActor = (actor) => (actor?.isToken ? game.actors.get(actor.id) ?? null : actor);
+export const worldActor = (actor) => (actor?.isToken ? game.actors.get(actor.id) ?? null : actor);
 
 /**
  * Something happened to a companion that leaves when hurt (p283–285): for civilians and a translator, a failed Damage
@@ -397,14 +404,25 @@ async function shaken(actor, event) {
 }
 
 /**
+ * The actor's item a rule comes from, when its ref names that kind of source: "<source>:<item id>[:<key>]/<rule>".
+ * @param {Actor} actor
+ * @param {{ref: string}} rule
+ * @param {"ability"|"feat"} source "ability" for a class's ability, "feat" for a feat's.
+ * @returns {Item|null}
+ */
+export function ruleItem(actor, rule, source) {
+	const [from, id] = String(rule.ref ?? "").split("/")[0].split(":");
+	return from === source ? actor.items.get(id) ?? null : null;
+}
+
+/**
  * The class item an ability's rule comes from: its ref is "ability:<class item id>:<key>/<rule>".
  * @param {Actor} actor
  * @param {{ref: string}} rule
  * @returns {Item|null}
  */
 export function abilityClass(actor, rule) {
-	const [source, id] = String(rule.ref ?? "").split("/")[0].split(":");
-	const item = source === "ability" ? actor.items.get(id) : null;
+	const item = ruleItem(actor, rule, "ability");
 	return item?.type === "class" ? item : null;
 }
 

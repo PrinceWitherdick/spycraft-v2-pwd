@@ -265,6 +265,9 @@
       "nextXp": "XP needed for the next Career Level",
       "levelEarned": "Level earned",
       "vitality": "Vitality",
+      "tempVitality": "+{value} temp",
+      "tempVitalityHint": "Temporary vitality: a hit's vitality damage takes it first, and it goes when the fight ends",
+      "tempVitalityShort": "+{value}",
       "wounds": "Wounds",
       "warnings": "Things to check",
       "bought": "Bought",
@@ -1148,7 +1151,19 @@
       "upgradeBarred": "{upgrade} can't go on {weapon}: weapon upgrades never go on explosives or grenade, missile or rocket launchers (p317).",
       "upgradeBarredQuality": "{upgrade} can't go on a weapon with the {qualities} quality, which {weapon} has (Table 4.60).",
       "upgradeFit": "{upgrade} doesn't fit {weapon}: it's for {availableFor} (Tables 4.60, 4.62).",
-      "upgradeLocation": "{weapon} has {used} upgrades in its {location} location, which takes {allowed} (Table 4.80)."
+      "upgradeLocation": "{weapon} has {used} upgrades in its {location} location, which takes {allowed} (Table 4.80).",
+      "favoredNotPossession": "Favored Gear names {name}, which isn't one of the agent's Possessions.",
+      "favoredCaliber": "Favored Gear's {name} is above Caliber {caliber}, the most a favored item may be (a third of the career level, rounded up).",
+      "favoredRepeated": "Favored Gear names {names} more than once. Each copy needs an item of its own.",
+      "signatureNotFavored": "Signature Gear names {name}, which no Favored Gear names.",
+      "trademarkNotSignature": "Trademark Gear names {name}, which no Signature Gear names.",
+      "lieutenant": {
+        "level": "A personal lieutenant reaches only Career Level {allowed} with its holder now; it has {level} (p206).",
+        "feats": "A personal lieutenant may never take {names} (p206).",
+        "contacts": "A personal lieutenant has no contacts; it holds {count} (p206).",
+        "subplots": "A personal lieutenant has no Subplots; it has {count} open (p206).",
+        "gear": "A personal lieutenant gains no mission gear; it holds {count} mission items (p206)."
+      }
     },
     "class": {
       "tier": "Tier",
@@ -1478,6 +1493,9 @@
       "gearLabel": "Gear",
       "gearAuto": "The agent's own",
       "gearHint": "For checks with a Gear tag: without the gear it's −4, or an automatic failure if the check can't be made without it. A kit adds its grade's benefit.",
+      "madeWith": "Made with",
+      "madeWithNone": "None of these",
+      "madeWithHint": "The item the check is made with, if it's one that changes it: a favored item (its dice held apart), a Possession Clean and Polished covers, or an item under test or assembled (its error range).",
       "noForte": "None",
       "timeUnits": {
         "free": "free actions",
@@ -1769,7 +1787,8 @@
         "proficiency": "Proficiency",
         "armorType": "Armor type",
         "weapon": "Weapon",
-        "text": "Named"
+        "text": "Named",
+        "possession": "Possession"
       },
       "usesPer": "({max} a {per})",
       "rolls": {
@@ -1906,7 +1925,9 @@
         "lowLightVision": "low light's vision penalties ignored, except with no light at all",
         "codeDcBonus": "codes you make are {value} harder to decipher",
         "appearanceBonus": "+{value} to the Lifestyle appearance modifier",
-        "firstAidLevel": "your Career Level adds to the vitality your First Aid gives back",
+        "firstAidLevel": "your Career Level adds to the vitality your First Aid gives back with a first aid kit",
+        "medicineCombatHalf": "Medicine's error range rises by only half as much in combat",
+        "labSafe": "you can't expose yourself making a {value}",
         "cheapShotSafe": "a missed Cheap Shot leaves you not flat-footed",
         "flankSharedSquare": "an opponent in the character's square with no ally beside them is flanked",
         "shareOpponentSquare": "may end a move in an opponent's square",
@@ -2090,7 +2111,7 @@
         "categoryRequestBonus": "+{value} with Request checks",
         "requestDiceRolled": "the action dice you spend on a Request check are also rolled into it",
         "caliberVRequests": "you may request Caliber V gear",
-        "codeRequestCut": "codes and software count {value} lower in Power Rating for their DCs",
+        "codeRequestCut": "codes count {value} lower in Power Rating for their Request DCs",
         "extraPicks": "an extra gear pick each Intel Phase ({value})",
         "favoredGear": "{value} favored gear Possessions",
         "caliberUpPicks": "gear picks chosen as if the Caliber were 1 higher",
@@ -2116,6 +2137,7 @@
         "coverImmunity": "your cover identity serves as legal immunity",
         "exposureHalf": "exposure penalties against you halved",
         "teamStartingDice": "the team starts each mission with {value} more action dice",
+        "combatTempVitality": "{value} temporary vitality for you and teammates who see or hear you as each fight starts",
         "gearAutoSuccess": "{value} action die buys a Request or Gear check's success",
         "gainQualities": "the weapon gains {value}",
         "loseQualities": "the weapon loses {value}",
@@ -2297,7 +2319,16 @@
         "garroteMutes": "Those you take hold of are mute while your garrote is ready",
         "grappleWith": "Made for grapples, whatever its hands",
         "shotHold": "A hit may hold the target instead of dealing its damage",
-        "shotgunClub": "A readied shotgun may club as a heavy club"
+        "shotgunClub": "A readied shotgun may club as a heavy club",
+        "damageDoubleBoost": "boosting dice on its damage roll twice",
+        "favoredItem": "dice held for {value} may boost it",
+        "favoredAttack": "dice held for {value} may activate its threats",
+        "shieldPossessions": "may take half the damage to a Possession you carry (Reflex save)",
+        "polishedPossessions": "loses its benefit on a Possession away from you over 24 hours, until it's cleaned",
+        "softwareRequestCut": "software counts {value} lower in Power Rating for its Request DC",
+        "codeWriteCut": "codes you write count {value} lower in Power Rating, so a critical success reaches {value} Challenges past your computer",
+        "mechanismSizeCut": "each Mechanism of your gadgets counts {value} Size smaller",
+        "assemblyHalfTime": "Assembly takes half the time"
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -2324,7 +2355,8 @@
       "take": "Take it",
       "dieBack": "{name}'s action die came up 1 and comes back.",
       "errorDie": "{name} gains {count} action die from the error activated against them.",
-      "generous": "Boost with {name}'s d{die}"
+      "generous": "Boost with {name}'s d{die}",
+      "intelOnly": "{name} is used only in the Intel Phase: {text}"
     },
     "complex": {
       "title": "Complex Task",
@@ -2539,7 +2571,8 @@
       "bundle": "Mission bundle",
       "origin": "Origin",
       "possession": "Possession",
-      "lifestyle": "Lifestyle"
+      "lifestyle": "Lifestyle",
+      "assembly": "Assembly"
     },
     "weaponCategories": {
       "unarmed": "Unarmed",
@@ -3122,6 +3155,7 @@
       "poison": "Poison",
       "coverIdentity": "Cover identity",
       "bug": "Bug",
+      "diseaseSample": "Disease sample",
       "goggles": "Goggles",
       "atropine": "Medical gear, atropine shot",
       "bloodExpander": "Medical gear, blood expander",
@@ -3356,7 +3390,8 @@
       "lostSome": "The gadget in {housing} loses {names} to a failed Damage save.",
       "lostAll": "The gadget in {housing} loses {names}, its last Mechanism, and the Housing is destroyed.",
       "silenced": "{name} is silenced, out of sight",
-      "masked": "{name}'s sensor mask hides them from it."
+      "masked": "{name}'s sensor mask hides them from it.",
+      "miniatureTooBig": "{item} doesn't fit: a miniature gear pick may be at most {most} Size bigger than the Housing ({size})."
     },
     "loadout": {
       "intelOver": "The Intel Phase is over: gear now comes by Request check (p221).",
@@ -3410,7 +3445,8 @@
       "possessionKinds": {
         "bug": "bug",
         "injector": "injector",
-        "coverIdentity": "cover identity"
+        "coverIdentity": "cover identity",
+        "diseaseSample": "disease sample"
       },
       "carryingCapacity": "Carrying capacity",
       "carryingNow": "Carrying {weight}: {load} load",
@@ -4868,7 +4904,8 @@
         "failedSavesHint": "A construct saves as an item: failures break it, then destroy it, by Size. Repairs bring this down.",
         "cheatFate": "Cheat fate",
         "cheatFateHint": "Spend {cost} of the GC's dice to save this special NPC from death or capture. It counts as defeated for XP and can't return this mission. Not for one who died in a dramatic scene.",
-        "cheatedFateLine": "Cheated fate this mission: it can't return until the next."
+        "cheatedFateLine": "Cheated fate this mission: it can't return until the next.",
+        "partnerLine": "{name}'s animal partner: a special character at their career level − 2, its vitality a grade higher. It spends {name}'s action dice and never attacks them (p203)."
       },
       "presence": {
         "reason": "{name}'s {quality}",
@@ -5154,7 +5191,6 @@
         "attack": "Attack",
         "resilience": "Resilience",
         "vitality": "Vitality/Wound Points",
-        "noGrade": "This kind of NPC doesn't have this grade",
         "skills": "Skills",
         "otherSkill": "Roll",
         "otherSkillHint": "Roll the skill picked beside this button, for one the list doesn't name",
@@ -5169,7 +5205,8 @@
       "legsHint": "4 or more legs carry 50% more at each load (p349).",
       "carries": "Carries",
       "carriesHint": "Its loads by Strength and Size, with 4 or more legs adding 50% (p219, p349).",
-      "carriesLoads": "{light} / {medium} / {heavy} / {extreme} lb."
+      "carriesLoads": "{light} / {medium} / {heavy} / {extreme} lb.",
+      "partnerTag": "animal partner"
     },
     "save": {
       "title": "{save} save",
@@ -7576,7 +7613,7 @@
       "defenseNpc": "{name} spends {count} {goal} goal dice: +{total} Defense against the attack that hit it.",
       "released": "The GC moves {count} of {name}'s {goal} goal dice into their own pool.",
       "releasedGc": "The GC moves {count} of {name}'s {goal} goal dice into the GC's pool.",
-      "payGoal":"{goal} goal dice ({count} left)",
+      "payGoal": "{goal} goal dice ({count} left)",
       "payGoalOverride": "{goal} goal dice ({count} left, GC override)",
       "expand": "Economy check",
       "expandHint": "Found the organization or grow it with a Science (Economy) check (Table 2.39, p152).",
@@ -9895,7 +9932,8 @@
       "removeReason": "Removing {name} from {computer} ({hours} hours)",
       "applyRemove": "Apply Removal",
       "removed": "{name} is gone from {computer}, and its Power Rating comes back.",
-      "notRemoved": "{name} is still on {computer}."
+      "notRemoved": "{name} is still on {computer}.",
+      "customWare": "Custom 'Ware: also runs security software at Power Rating {power}, outside the software limit."
     },
     "sealed": {
       "air": "Air: {left} of {of} minutes.",
@@ -13017,6 +13055,167 @@
       "fireOrClub": "Fire {weapon}, or club with it?",
       "fire": "Fire it",
       "club": "Club with it (heavy club)"
+    },
+    "backChannels": {
+      "noReserve": "{name} has no Reserve pick left that the sources could fill.",
+      "sourcesTitle": "{name}: ask your sources",
+      "sourcesHint": "A Request check through informants: 1d20 {bonus} (your class level in place of your career level). It spends a Reserve pick but no action dice, takes {hours} hour, and ignores your Faction's Tools and Sites.",
+      "kind": "Ask for",
+      "kinds": {
+        "dossier": "A dossier ({category})",
+        "skillTraining": "Skill training ({category})",
+        "immunity": "Legal help, immunity ({category})"
+      },
+      "ask": "Ask",
+      "sourcesCard": "{name} asks their sources: a Caliber {caliber} pick, {what}",
+      "sourcesLine": "{name}: {hours} hour with informants, outside Faction channels, no action dice spent.",
+      "rise": {
+        "title": "Total Control: raise the Caliber",
+        "intelOnly": "Total Control raises the Caliber only in the Intel Phase.",
+        "taken": "The team has already raised this mission's Caliber with Total Control.",
+        "maxCaliber": "The mission's Caliber can't rise any higher.",
+        "noDice": "No one on the team has {count} action dice to discard.",
+        "who": "Who discards {count} action dice now and at the start of every later session of the mission?",
+        "member": "{name} ({dice} dice)",
+        "ask": "{name}'s Total Control raises the mission's Caliber to {caliber}. {member} discards {count} action dice now and {count} at the start of every later session of the mission. Agree?",
+        "waiting": "Waiting for {name}'s player to agree…",
+        "declined": "{name} won't pay for the rise.",
+        "done": "{name}'s Total Control raises the mission's Caliber to {caliber}. Every agent gains 1 Reserve pick and 3 Reserve Common Items. {member} discards {count} action dice each session until the mission ends."
+      }
+    },
+    "ownGear": {
+      "asideRefused": "{name} is set aside for the rest of the mission (Favored Gear).",
+      "asideLine": "Set aside for the rest of the mission (Favored Gear): out of reach until it ends.",
+      "overTitle": "Favored Gear: {name}",
+      "overHint": "{item} is Caliber {itemCaliber}, above the mission's Caliber {caliber}. {name} discards {count} action dice now, or loses the item for the rest of the mission.",
+      "discard": "Discard {count} dice",
+      "setAside": "Set it aside",
+      "discarded": "{name} discards {count} action dice to keep {item}, a favored item above the mission's Caliber.",
+      "asideNote": "{name} sets {item} aside for the rest of the mission rather than discard {count} action dice.",
+      "asideForced": "{name} hasn't the {count} action dice {item} costs this session, so it's set aside for the rest of the mission.",
+      "diceSource": "Favored Gear: {name}",
+      "gainedLine": "{count} d{die} for {item}",
+      "gained": "{name}'s favored gear is below the mission's Caliber: {items}. These dice boost only skill checks made with the item, and activate only its threats.",
+      "waiting": "Waiting for {name}'s player to settle a favored item…",
+      "shieldTitle": "Mother Hen: {item}",
+      "shieldAsk": "{item} is about to take damage. Should {name} try a Reflex save (DC {dc}) to take {owner} of it instead?",
+      "shielded": "{name} shields {item}: Reflex {result} against DC {dc}, and takes {owner} of the damage.",
+      "shieldFailed": "{name} tries to shield {item}: Reflex {result} against DC {dc}, not quick enough.",
+      "shieldReason": "Shielding {item} (Mother Hen)",
+      "shieldWaiting": "Waiting for {name}'s player to answer Mother Hen…",
+      "itemSpared": "{name} takes none of the damage: its owner took it all.",
+      "nothingToClean": "{name} carries no Possession that needs cleaning. Only one that was away from them more than 24 hours does.",
+      "cleanTitle": "Clean and Polished: {name}",
+      "cleanWhich": "Possession to clean",
+      "cleaned": "{name} spends {hours} hour cleaning and readjusting {item}. Clean and Polished counts for it again."
+    },
+    "workbench": {
+      "title": "Workbench",
+      "nothingToTest": "{name} has no requested pick to put under test.",
+      "testTitle": "Field Test: {name}",
+      "testHint": "Attacks and skill checks made with a pick under test have less error range for the rest of the mission.",
+      "way": "Picks under test",
+      "ways": {
+        "one": "1 pick at −1",
+        "two": "2 picks at −1 each",
+        "deep": "1 pick at −2"
+      },
+      "firstPick": "Pick",
+      "secondPick": "Second pick",
+      "test": "Put under test",
+      "tested": "{name} puts {items} under test: −{cut} error range with them for the rest of the mission.",
+      "noTables": "{name} can't use Assembly before Level 3.",
+      "assemblyTitle": "Assembly: {name}",
+      "table": "Gear table ({claimed} of {allowed} chosen)",
+      "assemblyHint": "Builds a Medium or smaller pick of Caliber {caliber} at most, for a Reserve Common Item a Caliber ({items} left). A table you choose stays yours.",
+      "newTable": "{table} (choose this table)",
+      "next": "Next",
+      "nothingToBuild": "Nothing on {table} can be built: it must be Medium or smaller, of Caliber {caliber} at most, and cost no more Reserve Common Items than you have ({items}).",
+      "pick": "Pick from {table}",
+      "pickOption": "{name} ({caliber}, {minutes} min.)",
+      "build": "Build",
+      "tooFewItems": "{name} hasn't enough Reserve Common Items (needs {count}).",
+      "built": "{name} assembles {item} from {table} in {minutes} minutes. Reserve Common Items spent: {count}.",
+      "edison": "Edison halves the time.",
+      "builtError": "Attacks and skill checks made with it have +{error} error range, and it's lost at the end of the mission.",
+      "underTestLine": "Under test: −{cut} error range with it this mission.",
+      "assembledLine": "Assembled: +{error} error range with it.",
+      "strip": "Strip for parts (Common Items back: {items})",
+      "stripTitle": "Strip {item} for parts",
+      "stripAsk": "Take {item} apart? It takes {minutes} minutes. Reserve Common Items back: {items}.",
+      "stripped": "{name} strips {item} for parts in {minutes} minutes. Reserve Common Items back: {items}."
+    },
+    "sickBay": {
+      "exposedTitle": "{name}: a slip in the lab",
+      "exposed": "{name} is exposed to an early batch of {contagion} and takes its mildest secondary effect, with no save.",
+      "noEffect": "{name} is exposed to an early batch of {contagion}, but its secondary phase does nothing a slip could bring.",
+      "reason": "Exposed while making {contagion}",
+      "safe": {
+        "disease": "{name} errs while culturing {contagion}, but Disease Basics keeps them from exposing themselves.",
+        "poison": "{name} errs while brewing {contagion}, but Poison Basics keeps them from poisoning themselves."
+      },
+      "sampleTitle": "{name}: a disease sample",
+      "sampleLabel": "Disease (career level {level})",
+      "sampleName": "{prefix}, {disease}",
+      "take": "Take the sample",
+      "taken": "{name} adds {item} to their Possessions.",
+      "sampleHeld": "{name} already holds a disease sample ({item}). Delete it first to take another.",
+      "noSamples": "{name}'s career level allows no disease sample yet."
+    },
+    "teamwork": {
+      "temporaryLine": "Temporary vitality took {amount} of it ({left} left).",
+      "teammates": "{name} ({holder})",
+      "bloodOfHeroes": "{names} gain {value} temporary vitality from {source}'s Blood of Heroes until the fight ends.",
+      "syncName": "Synchronized ({name})",
+      "syncThreat": "Backed up by {name}: +2 threat range until the round ends",
+      "syncTitle": "{name}: Synchronized",
+      "syncWho": "Back up",
+      "syncManyHint": "Every teammate in the fight who can see or hear you may be backed up.",
+      "syncOk": "Back them up",
+      "syncBacked": "{name} backs up {names}: +{threat} threat range with skill checks and +{initiative} Initiative Count until the round ends. {name} takes no non-free actions this round.",
+      "syncNoCombat": "Synchronized works only in a fight that has started.",
+      "syncActed": "{name} has already acted this round. Synchronized is declared at the start of a round.",
+      "syncAlready": "{name} is already backing someone up this round.",
+      "syncNobody": "No teammate in the fight can see or hear {name}.",
+      "syncAllBacked": "Every teammate who can see or hear {name} is already backed up by a Synchronized this round."
+    },
+    "partners": {
+      "animal": "Animal",
+      "animalTitle": "{name}: Animal Partner",
+      "animalHint": "An animal from the samples whose XP reward is {limit} or less. It gains the 2 trained qualities you pick, and Wolf Pack Mastery if it's Medium or larger, or evasion I if it's Small or smaller (p203).",
+      "trained": "Trained quality {number}",
+      "name": "Name (optional)",
+      "take": "Take the animal",
+      "noAnimals": "No sample animal has an XP reward of {limit} or less (p203).",
+      "trainedRefused": {
+        "count": "Pick 2 trained qualities (p203).",
+        "same": "Pick 2 different trained qualities (p203).",
+        "invalid": "The animal already has one of those qualities; pick 2 it lacks (p203)."
+      },
+      "gift": {
+        "wolfPackMastery": "Wolf Pack Mastery",
+        "evasion": "evasion I"
+      },
+      "animalMade": "{name} takes {partner} as an animal partner: a special character at Threat Level {level}, trained in {trained}, with {gift}. It spends {name}'s action dice and is Helpful toward them (p203).",
+      "lieutenantTitle": "{name}: Personal Lieutenant",
+      "lieutenantHint": "The lieutenant is an agent you build as usual, with 32 attribute points and 1 action die, and no Wealth, mission gear, core abilities, contacts, Interests or Subplots. Its sheet warns of anything it may not have (p206).",
+      "lieutenantName": "{name}'s lieutenant",
+      "make": "Make the lieutenant",
+      "lieutenantMade": "{name} makes {lieutenant} their personal lieutenant, who may reach Career Level {level} for now and counts as one of their teammates (p206).",
+      "notMade": "{name}'s partner couldn't be made: the GC must be logged in.",
+      "neverAttacks": "{name} never attacks {holder} on purpose: it's their animal partner (p203).",
+      "lieutenantNoDice": "{name} is a personal lieutenant: it never gains action dice beyond its 1 (p206).",
+      "died": {
+        "animal": "{name}'s animal partner {partner} has died, costing them {cost}. A new one may be taken as the next mission starts (p203).",
+        "lieutenant": "{name}'s personal lieutenant {partner} has died, costing them {cost}. A new one may be made as the next mission starts (p206)."
+      },
+      "refused": {
+        "agentsOnly": "Only an agent may take a partner.",
+        "lieutenantOwn": "{name} is a personal lieutenant, who may never have one of their own (p206).",
+        "none": "{name} doesn't hold the feat.",
+        "living": "{name} already has as many partners as the feat gives.",
+        "thisMission": "{name} lost a partner this mission: its replacement comes as the next mission starts (p203, p206)."
+      }
     }
   }
 }

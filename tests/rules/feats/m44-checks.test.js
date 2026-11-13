@@ -158,8 +158,11 @@ describe("the checks feats (p191–211)", () => {
 		expect(effectsOf(rules, "check", { skill: "bluff" }).take20Time).toBeUndefined();
 	});
 
-	it("Clean and Polished: an asked error that costs 1 more die", () => {
-		expect(tickedEffects(rulesOf(["clean-and-polished"]), { skill: "mechanics" }, ["Made with one of your Possessions: its error costs 1 more die"]).errorCost).toBe(1);
+	it("Clean and Polished: an error with a polished Possession the check is made with costs 1 more die", () => {
+		// The item the check dialog's Made with picks, as the check's rule context carries it (module/actions/check-item.js).
+		const item = { name: "Colt", possession: true, polished: true };
+		expect(effectsOf(rulesOf(["clean-and-polished"]), "check", { skill: "mechanics", item }).errorCost).toBe(1);
+		expect(effectsOf(rulesOf(["clean-and-polished"]), "check", { skill: "mechanics", item: { ...item, polished: false } }).errorCost).toBeUndefined();
 	});
 });
 

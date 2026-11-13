@@ -5,7 +5,7 @@ import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
 import { CAMPAIGN_HOOK, RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { clampBesideRail } from "./actor-sheets.js";
+import { RailSheetMixin } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
 
@@ -21,7 +21,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * and asks them for rolls (module/apps/RollRequestApp.js);
  * the Settings page holds the world's and the GM's own settings. Only GMs open it.
  */
-export class GmToolkitSheet extends SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
 		classes: [SYSTEM_ID, "spycraft", "spycraft-actor-window", "spycraft-gm-toolkit"],
 		position: { width: 820, height: 660 },
@@ -161,13 +161,5 @@ export class GmToolkitSheet extends SettingsTabMixin(HandlebarsApplicationMixin(
 		this.#rulebookHook = null;
 		for (const [event, id] of this.#agentHooks) Hooks.off(event, id);
 		this.#agentHooks = [];
-	}
-
-	/**
-	 * Keep the tab rail in reach.
-	 * @override
-	 */
-	_updatePosition(position) {
-		return clampBesideRail(this, super._updatePosition(position));
 	}
 }

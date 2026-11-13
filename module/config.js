@@ -64,6 +64,7 @@ export const CATEGORY_LETTERS = Object.freeze(Object.keys(GEAR_CATEGORIES));
 
 /** Mission Caliber runs I to V. */
 export const CALIBERS = [1, 2, 3, 4, 5];
+export const MAX_CALIBER = Math.max(...CALIBERS);
 
 /** Item types that are gear an agent picks, carries or installs (Chapter 4). */
 export const GEAR_TYPES = Object.freeze(["weapon", "armor", "gear", "kit", "mechanism", "upgrade", "ammunition", "vehicle"]);

@@ -124,13 +124,13 @@ export async function rollSave(actor, key, {
  * @param {string} key
  * @param {number} dc
  * @param {number} [bonus=0]
- * @returns {Promise<{result: number, success: boolean, margin: number}>}
+ * @returns {Promise<{roll: Roll, result: number, success: boolean, margin: number}>}
  */
 export async function flatSave(actor, key, dc, bonus = 0) {
 	// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
 	const cargo = key === "reflex" ? cargoReflexRaise(actor) : 0;
 	const roll = await new Roll(`1d20 + ${(actor.system.saves?.[key]?.total ?? 0) + bonus + cargo}`).evaluate();
-	return { result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
+	return { roll, result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
 }
 
 /**

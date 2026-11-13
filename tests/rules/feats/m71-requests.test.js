@@ -76,8 +76,8 @@ describe("covert gear requested, and its Possessions (p210–211)", () => {
 		const rules = rulesOf(["poison-basics"]);
 		expect(pickFeatures(effectsOf(rules, "picks", {}), 1).kindPossessions).toEqual([{ count: 1, caliber: 1, kind: "injector" }]);
 		expect(requestedChanges({ doses: 3 }, requested(["poison-basics"], requestedContext({ gearKind: "poison" })))).toEqual({ doses: 4 });
-		// What's left: the system never poisons its maker, so the GC keeps that.
-		expect(notes(rules)).toHaveLength(1);
+		// Its maker's safety in the lab is a rule since M95 (labSafe).
+		expect(notes(rules)).toEqual([]);
 	});
 
 	it("Superior Documentation gives a cover identity Possession, and requested covers 1 more Power Rating", () => {

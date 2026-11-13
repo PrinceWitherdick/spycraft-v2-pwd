@@ -4,7 +4,7 @@ import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
-import { REQUEST_POWERS, REQUEST_POWER_CATEGORIES, autoSuccessPrice, codeRequestCaliber, requestFeatures } from "../rules/gear-feats.js";
+import { REQUEST_POWERS, REQUEST_POWER_CATEGORIES, autoSuccessPrice, codeRequestCaliber, powerCutFor, requestFeatures } from "../rules/gear-feats.js";
 import {
 	DELIVERY_TIMES,
 	GEAR_CHECK_TARGET,
@@ -141,7 +141,88 @@ export async function postDelivery(actor, location, card, options = {}) {
  * The effect scopes a Request check reads (module/rules/gear-feats.js requestFeatures): its own "request" effects and
  * the "fieldGear" ones it shares with Gear checks (Technophile, p77).
  */
-const REQUEST_SCOPES = Object.freeze(["request", "fieldGear"]);
+export const REQUEST_SCOPES = Object.freeze(["request", "fieldGear"]);
+
+/**
+ * The Calibers a Request may ask for (p221): the mission's, 1 higher with Procure (p40), and Caliber V with Total
+ * Control (p211).
+ * @param {object} effects The Request rules' effects before the category's known.
+ * @returns {number[]}
+ */
+export function requestCaliberList(effects) {
+	const missionCaliber = getSetting(SETTINGS.missionCaliber) + (Number(effects.requestCaliberUp) || 0);
+	return requestCalibers(missionCaliber, { caliberV: requestFeatures(effects).caliberV });
+}
+
+/**
+ * A Request dialog's Caliber options, each with its DC.
+ * @param {number[]} calibers
+ * @returns {{value: number, label: string}[]}
+ */
+export const requestCaliberOptions = (calibers) => calibers.map((caliber) => ({
+	value: caliber, label: `${caliberNumeral(caliber)} (${t("spycraft.request.dc", { dc: requestDc(caliber) })})`
+}));
+
+/**
+ * @param {Actor} actor
+ * @returns {number} The agent's Reserve Common Items, the Caliber rises' with them (p222–223).
+ */
+export const reserveItemCount = (actor) => (actor.system.gear?.reserve?.items ?? 0) + (actor.system.gear?.reserve?.bonusItems ?? 0);
+
+/**
+ * Spending Reserve Common Items (p222–223): the Wisdom limit's own go first, then the Caliber rises'. As many as
+ * there are, `count` at most.
+ * @param {Actor} actor
+ * @param {number} count
+ * @returns {{paid: {items: number, bonusItems: number}, update: object}} What came from each, and the actor update.
+ */
+export function spendReserveItems(actor, count) {
+	const reserve = actor.system.gear.reserve;
+	const items = Math.min(Math.max(0, count), reserve.items);
+	const bonusItems = Math.min(Math.max(0, count) - items, reserve.bonusItems);
+	return {
+		paid: { items, bonusItems },
+		update: { "system.gear.reserve.items": reserve.items - items, "system.gear.reserve.bonusItems": reserve.bonusItems - bonusItems }
+	};
+}
+
+/**
+ * The actor update that gives back what spendReserveItems paid.
+ * @param {Actor} actor
+ * @param {{items: number, bonusItems: number}} paid
+ * @returns {object}
+ */
+export function refundReserveItems(actor, paid) {
+	const reserve = actor.system.gear.reserve;
+	return { "system.gear.reserve.items": reserve.items + paid.items, "system.gear.reserve.bonusItems": reserve.bonusItems + paid.bonusItems };
+}
+
+/**
+ * Which Reserve pick a Request in a category spends (p223): the category's own, else one a Caliber rise gave, else none.
+ * @param {Actor} actor
+ * @param {string} category
+ * @returns {"category"|"bonus"|null}
+ */
+export function reservePick(actor, category) {
+	const reserve = actor.system.gear?.reserve;
+	if ((reserve?.picks?.[category] ?? 0) > 0) return "category";
+	return (reserve?.bonusPicks ?? 0) > 0 ? "bonus" : null;
+}
+
+/**
+ * Spend a Reserve pick (−1), or give it back (+1).
+ * @param {Actor} actor
+ * @param {string} category
+ * @param {"category"|"bonus"} pick reservePick's.
+ * @param {number} change
+ * @returns {Promise<Actor>}
+ */
+export function moveReservePick(actor, category, pick, change) {
+	const reserve = actor.system.gear.reserve;
+	return actor.update(pick === "category"
+		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] + change }
+		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks + change });
+}
 
 /**
  * Make a Request check (p221): spend a Reserve pick and action dice equal to
@@ -159,7 +240,6 @@ export async function requestCheck(actor) {
 	if (!controls(actor) || !hasMissionAccess(actor)) return null;
 	const system = actor.system;
 	const reserve = system.gear.reserve;
-	const missionCaliber = getSetting(SETTINGS.missionCaliber);
 	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
 	const rules = actorRules(actor);
 	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
@@ -168,7 +248,8 @@ export async function requestCheck(actor) {
 	const gearRules = (context, ticked) => ruleEffects(rules, REQUEST_SCOPES, context, { ticked, usesLeft: left });
 	// What feats and abilities do to it before the category's known (module/rules/gear-feats.js requestFeatures): Total
 	// Control's Caliber V (p211) and a code's or software's lower Power Rating (p38, p210).
-	const known = requestFeatures(gearRules({}).effects);
+	const before = gearRules({}).effects;
+	const known = requestFeatures(before);
 	// The boxes: the rules still undecided once the category's known, whichever it is (Local Hero's home turf, p209;
 	// Technophile's bought success, p77). The free Requests are chosen on their own, one at most.
 	const offered = new Map();
@@ -177,7 +258,7 @@ export async function requestCheck(actor) {
 	}
 	const featToggles = ruleToggles(actor, [...offered.values()]);
 	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40).
-	const calibers = requestCalibers(missionCaliber + (Number(gearRules({}).effects.requestCaliberUp) || 0), { caliberV: known.caliberV });
+	const calibers = requestCaliberList(before);
 	if (!calibers.length) {
 		warn("spycraft.request.noCaliber");
 		return null;
@@ -187,12 +268,14 @@ export async function requestCheck(actor) {
 	const teammates = playerAgents().filter((agent) => agent !== actor && !agent.system.burned && agentDice(agent).value > 0);
 	const organization = organizationOf(actor);
 	const sites = organization?.system.active.sites ?? [];
+	const codeCuts = Object.keys(REQUEST_POWERS).map((kind) => [kind, powerCutFor(known, kind)]).filter(([, cut]) => cut);
 	const form = await formDialog("request", {
 		featToggles,
 		take10: known.take10,
-		codeOptions: known.codeCut ? [
+		// Only the kinds a feat or ability counts lower: Cryptographer's codes, Master Key's codes and software (p38, p210).
+		codeOptions: codeCuts.length ? [
 			{ value: "", label: t("spycraft.request.codeNone") },
-			...Object.keys(REQUEST_POWERS).map((kind) => ({ value: kind, label: t(`spycraft.request.codeKinds.${kind}`, { cut: known.codeCut }) }))
+			...codeCuts.map(([kind, cut]) => ({ value: kind, label: t(`spycraft.request.codeKinds.${kind}`, { cut }) }))
 		] : null,
 		freeOptions: freeRules.length ? [
 			{ value: "", label: t("spycraft.request.freeNone") },
@@ -211,7 +294,7 @@ export async function requestCheck(actor) {
 		categoryOptions: CATEGORY_LETTERS.map((letter) => ({ value: letter, label: `${categoryLabel(letter)} (${reserve.picks[letter]})` })),
 		category: CATEGORY_LETTERS.find((letter) => reserve.picks[letter] > 0) ?? "E",
 		bonusPicks: reserve.bonusPicks,
-		caliberOptions: calibers.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${t("spycraft.request.dc", { dc: requestDc(caliber) })})` })),
+		caliberOptions: requestCaliberOptions(calibers),
 		caliber: calibers.at(-1),
 		locationOptions: deliveryLocationOptions(),
 		bonus: signed(system.request),
@@ -222,8 +305,8 @@ export async function requestCheck(actor) {
 
 	// A pick from the category's Reserve, or else one of the extras a Caliber rise gave.
 	const category = String(form.category);
-	const fromCategory = reserve.picks[category] > 0;
-	if (!fromCategory && reserve.bonusPicks <= 0) {
+	const pick = reservePick(actor, category);
+	if (!pick) {
 		warn("spycraft.request.noReserve");
 		return null;
 	}
@@ -257,7 +340,7 @@ export async function requestCheck(actor) {
 	const ticked = tickedRules(form, featToggles);
 	const after = gearRules({ gearCategory: cash ? "" : category }, ticked);
 	const features = requestFeatures(after.effects);
-	const codeKind = !cash && known.codeCut && REQUEST_POWERS[form.codeKind] ? String(form.codeKind) : "";
+	const codeKind = !cash && REQUEST_POWERS[form.codeKind] && powerCutFor(known, form.codeKind) ? String(form.codeKind) : "";
 	if (codeKind && REQUEST_POWER_CATEGORIES[codeKind] !== category) {
 		warn("spycraft.request.codeCategory", { category: categoryLabel(REQUEST_POWER_CATEGORIES[codeKind]) });
 		return null;
@@ -270,7 +353,7 @@ export async function requestCheck(actor) {
 		return null;
 	}
 	// A code or software counts its Power Rating lower for the DC: a lower Caliber's (Master Key, p38; Cryptographer, p210).
-	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, features.codeCut) : caliber;
+	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, powerCutFor(features, codeKind)) : caliber;
 	const caliberDc = requestDc(dcCaliber);
 	// A free Request that succeeds by itself reaches only so high a DC: Behind the Scenes' 20, 30 or 40 (p32).
 	const sure = Boolean(free) && Number.isFinite(free.max);
@@ -287,9 +370,7 @@ export async function requestCheck(actor) {
 		await refundTeammates(teamPaid);
 		return null;
 	}
-	await actor.update(fromCategory
-		? { [`system.gear.reserve.picks.${category}`]: reserve.picks[category] - 1 }
-		: { "system.gear.reserve.bonusPicks": reserve.bonusPicks - 1 });
+	await moveReservePick(actor, category, pick, -1);
 	await spendRuleUses(actor, free ? [...after.applied, free] : after.applied);
 
 	// Priority Request's and Local Hero's bonuses (p68, p72, p209). Office Gossip may take 10 in place of the d20 (p211).
@@ -325,7 +406,7 @@ export async function requestCheck(actor) {
 	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
 	if (rolls.length > 1) lines.push(t("spycraft.request.diceRolled", { names: named("requestDiceRolled"), total: rolls[1].total }));
-	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named("codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
+	if (dcCaliber !== caliber) lines.push(t("spycraft.request.codeLine", { names: named(codeKind === "software" ? "softwareRequestCut" : "codeRequestCut"), caliber: caliberNumeral(dcCaliber) }));
 	if (bought) lines.push(t("spycraft.request.boughtLine", { names: named("gearAutoSuccess"), dice: bought }));
 	if (success && !cash && after.effects.requestDeliveryHalf) lines.push(t("spycraft.request.halfDelivery", { names: named("requestDeliveryHalf") }));
 	if (teamPaid.length) {
@@ -348,26 +429,29 @@ export async function requestCheck(actor) {
 }
 
 /**
- * A Request check made outside the Request dialog, with no Caliber or gear category (Security Detail's new detail, p79):
- * d20 + the Request bonus + the feats' and abilities' bonus that counts with no category (requestCheck's, for money).
- * Office Gossip may take 10 in place of the d20 (p211), and the player is asked. A bought success (Technophile, p77) is
- * for Electronic and Gadget gear only, so it never applies here.
+ * A Request check made outside the Request dialog (Security Detail's new detail, p79; Sources, p47): d20 + the Request
+ * bonus + the feats' and abilities' bonus that counts with the category (requestCheck's, for money). Office Gossip may
+ * take 10 in place of the d20 (p211), and the player is asked. A bought success (Technophile, p77) is never offered here.
  * @param {Actor} actor An agent.
- * @returns {Promise<{roll: Roll, lines: string[]}>} The roll, and the card's lines naming what changed it.
+ * @param {object} [options]
+ * @param {string} [options.category=""] The gear category asked for, "" for none.
+ * @param {number} [options.bonus] The check's own bonus, in place of the agent's Request bonus (Sources', p47).
+ * @returns {Promise<{roll: Roll, lines: string[], effects: object, applied: object[]}>} The roll, the card's lines
+ *   naming what changed it, and the rules' effects and those applied (ruleEffects').
  */
-export async function plainRequestRoll(actor) {
+export async function plainRequestRoll(actor, { category = "", bonus = Number(actor.system.request) || 0 } = {}) {
 	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
-	const after = ruleEffects(actorRules(actor), REQUEST_SCOPES, { gearCategory: "" }, { usesLeft: usesLeftFor(actor) });
+	const after = ruleEffects(actorRules(actor), REQUEST_SCOPES, { gearCategory: category }, { usesLeft: usesLeftFor(actor) });
 	const features = requestFeatures(after.effects);
 	const named = (key) => appliedNames(after.applied, key);
 	const took10 = features.take10 && (await confirm(t("spycraft.request.take10"), t("spycraft.request.take10Ask", { names: named("requestTake10") })));
 	await spendRuleUses(actor, after.applied);
 	const featBonus = features.bonus ? ` + ${features.bonus}` : "";
-	const roll = await new Roll(`${took10 ? "10" : "1d20"} + ${Number(actor.system.request) || 0}${featBonus}`).evaluate();
+	const roll = await new Roll(`${took10 ? "10" : "1d20"} + ${bonus}${featBonus}`).evaluate();
 	const lines = [];
 	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
-	return { roll, lines };
+	return { roll, lines, effects: after.effects, applied: after.applied };
 }
 
 /**
@@ -386,14 +470,13 @@ const GEAR_CHECK_SCOPES = Object.freeze(["fieldGear", "gearCheck"]);
  */
 export async function gearCheck(actor) {
 	if (!controls(actor) || !hasMissionAccess(actor)) return null;
-	const reserve = actor.system.gear.reserve;
 	// The "fieldGear" rules it shares with Request checks, asked about as boxes: Technophile's die buys the success (p77).
 	// A Gear check names no category, so theirs never rules one out.
 	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
 	const rules = actorRules(actor);
 	const usesLeft = usesLeftFor(actor);
 	const offered = ruleEffects(rules, GEAR_CHECK_SCOPES, {}, { usesLeft }).offered;
-	const hasItem = reserve.items + reserve.bonusItems > 0;
+	const hasItem = reserveItemCount(actor) > 0;
 	// With no Common Item left, only a check that spends none may be made.
 	if (!hasItem && !offered.some((entry) => entry.rule.key === "gearCheckFree")) {
 		warn("spycraft.gearCheck.noItems");
@@ -412,11 +495,7 @@ export async function gearCheck(actor) {
 	}
 	const bought = autoSuccessPrice(after.effects);
 	if (bought && (await spendRollerDice(actor, bought)) === false) return null;
-	if (!free) {
-		await actor.update(reserve.items > 0
-			? { "system.gear.reserve.items": reserve.items - 1 }
-			: { "system.gear.reserve.bonusItems": reserve.bonusItems - 1 });
-	}
+	if (!free) await actor.update(spendReserveItems(actor, 1).update);
 	await spendRuleUses(actor, after.applied);
 	const featBonus = Math.trunc(Number(after.effects.gearCheckBonus) || 0);
 	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}${featBonus ? ` + ${featBonus}` : ""}`).evaluate();

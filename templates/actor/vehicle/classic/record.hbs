@@ -2,92 +2,93 @@
       upgrades in the same boxes. Locked, the vehicle's numbers read as text; the edit switch shows the fields. What
       changes in play (who's aboard, speed, damage) stays live. --}}
 <section class="tab spycraft-tab spycraft-classic-page {{tabs.record.cssClass}}" data-tab="record" data-group="primary">
-	{{!-- The Vehicle box: the vehicle and its first columns, then a band of heads over the rest (p502). --}}
-	<section class="spycraft-panel spycraft-worksheet__box-panel spycraft-vehicle-record__box">
-		<table class="spycraft-table spycraft-worksheet__table">
-			<colgroup><col class="spycraft-vehicle-record__col-name"><col><col><col><col></colgroup>
-			<thead>
-				<tr>
-					<th scope="col" class="spycraft-vehicle-record__title">{{localize "spycraft.agent.record.vehicle"}}</th>
-					{{#each vehicleHead}}{{> spycraft-col}}{{/each}}
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<td>
-						{{#if editMode}}
-						<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
-						{{else}}
-						<span class="spycraft-worksheet__name">{{actor.name}}</span>
-						{{/if}}
-					</td>
-					{{#each vehicleHead}}
-					<td>{{#if @root.editMode}}<input type="text" name="system.{{key}}" value="{{value}}" aria-label="{{localize short}}" autocomplete="off">{{else}}{{value}}{{/if}}</td>
-					{{/each}}
-				</tr>
-			</tbody>
-		</table>
-		<table class="spycraft-table spycraft-worksheet__table">
-			<colgroup><col><col><col><col class="spycraft-vehicle-record__col-qualities"></colgroup>
-			<thead>
-				<tr>
-					{{#each vehicleBand}}{{> spycraft-col}}{{/each}}
-					<th scope="col">{{localize "spycraft.gearColumns.qualities"}}</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					{{#each vehicleBand}}
-					<td>{{#if @root.editMode}}<input type="text" name="system.{{key}}" value="{{value}}" aria-label="{{localize short}}" autocomplete="off">{{else}}{{value}}{{/if}}</td>
-					{{/each}}
-					<td>
-						{{#if editMode}}
-						<input type="text" name="system.qualities" value="{{system.qualities}}" aria-label="{{localize 'spycraft.gearColumns.qualities'}}" autocomplete="off">
-						{{else}}
-						{{> spycraft-quality-tags}}
-						{{/if}}
-					</td>
-				</tr>
-			</tbody>
-		</table>
-		<table class="spycraft-table spycraft-worksheet__labels">
-			<tbody>
-				<tr>
-					<th scope="row">{{localize "spycraft.gearColumns.vehicleType"}}</th>
-					<td>
-						{{#if editMode}}
-						<select name="system.vehicleType" aria-label="{{localize 'spycraft.gearColumns.vehicleType'}}">{{selectOptions typeOptions selected=system.vehicleType localize=true}}</select>
-						{{else}}
-						{{typeLabel}}
-						{{/if}}
-					</td>
-					<td class="spycraft-worksheet__portrait" rowspan="3">
-						<img src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{{localize "spycraft.gearColumns.complexity"}}</th>
-					<td>
-						{{#if editMode}}
-						<input type="text" name="system.complexity" value="{{system.complexity}}" aria-label="{{localize 'spycraft.gearColumns.complexity'}}" autocomplete="off">
-						{{else}}
-						{{system.complexity}}
-						{{/if}}
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{{localize "spycraft.gearColumns.upgrades"}}</th>
-					<td>
-						{{#if editMode}}
-						<input type="number" name="system.upgrades" value="{{system.upgrades}}" min="0" step="1" aria-label="{{localize 'spycraft.gearColumns.upgrades'}}">
-						{{else}}
-						{{system.upgrades}}
-						{{/if}}
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	</section>
+	{{!-- The Vehicle box: the vehicle and its first columns, then a band of heads over the rest (p502). The portrait has
+	      its own column at the top left, as on the Classic agent sheet. --}}
+	<header class="spycraft-header spycraft-worksheet__top">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<section class="spycraft-panel spycraft-worksheet__box-panel spycraft-vehicle-record__box">
+			<table class="spycraft-table spycraft-worksheet__table">
+				<colgroup><col class="spycraft-vehicle-record__col-name"><col><col><col><col></colgroup>
+				<thead>
+					<tr>
+						<th scope="col" class="spycraft-vehicle-record__title">{{localize "spycraft.agent.record.vehicle"}}</th>
+						{{#each vehicleHead}}{{> spycraft-col}}{{/each}}
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>
+							{{#if editMode}}
+							<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.sheet.name'}}" autocomplete="off">
+							{{else}}
+							<span class="spycraft-worksheet__name">{{actor.name}}</span>
+							{{/if}}
+						</td>
+						{{#each vehicleHead}}
+						<td>{{#if @root.editMode}}<input type="text" name="system.{{key}}" value="{{value}}" aria-label="{{localize short}}" autocomplete="off">{{else}}{{value}}{{/if}}</td>
+						{{/each}}
+					</tr>
+				</tbody>
+			</table>
+			<table class="spycraft-table spycraft-worksheet__table">
+				<colgroup><col><col><col><col class="spycraft-vehicle-record__col-qualities"></colgroup>
+				<thead>
+					<tr>
+						{{#each vehicleBand}}{{> spycraft-col}}{{/each}}
+						<th scope="col">{{localize "spycraft.gearColumns.qualities"}}</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						{{#each vehicleBand}}
+						<td>{{#if @root.editMode}}<input type="text" name="system.{{key}}" value="{{value}}" aria-label="{{localize short}}" autocomplete="off">{{else}}{{value}}{{/if}}</td>
+						{{/each}}
+						<td>
+							{{#if editMode}}
+							<input type="text" name="system.qualities" value="{{system.qualities}}" aria-label="{{localize 'spycraft.gearColumns.qualities'}}" autocomplete="off">
+							{{else}}
+							{{> spycraft-quality-tags}}
+							{{/if}}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<table class="spycraft-table spycraft-worksheet__labels">
+				<tbody>
+					<tr>
+						<th scope="row">{{localize "spycraft.gearColumns.vehicleType"}}</th>
+						<td>
+							{{#if editMode}}
+							<select name="system.vehicleType" aria-label="{{localize 'spycraft.gearColumns.vehicleType'}}">{{selectOptions typeOptions selected=system.vehicleType localize=true}}</select>
+							{{else}}
+							{{typeLabel}}
+							{{/if}}
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{{localize "spycraft.gearColumns.complexity"}}</th>
+						<td>
+							{{#if editMode}}
+							<input type="text" name="system.complexity" value="{{system.complexity}}" aria-label="{{localize 'spycraft.gearColumns.complexity'}}" autocomplete="off">
+							{{else}}
+							{{system.complexity}}
+							{{/if}}
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{{localize "spycraft.gearColumns.upgrades"}}</th>
+						<td>
+							{{#if editMode}}
+							<input type="number" name="system.upgrades" value="{{system.upgrades}}" min="0" step="1" aria-label="{{localize 'spycraft.gearColumns.upgrades'}}">
+							{{else}}
+							{{system.upgrades}}
+							{{/if}}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
+	</header>
 
 	{{!-- Who's aboard and how it moves (p289–294, p227): live whether the sheet is locked or not. --}}
 	<section class="spycraft-panel spycraft-worksheet__box-panel">

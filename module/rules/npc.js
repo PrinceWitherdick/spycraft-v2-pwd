@@ -39,6 +39,7 @@ import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGra
 import { drainedGrade, drainedLevels } from "./drain.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
+import { partnerVitalityGrade } from "./partners.js";
 
 /** NPC types (p443). */
 export const NPC_CATEGORIES = Object.freeze(["standard", "special", "animal"]);
@@ -335,6 +336,8 @@ export function npcXp(input) {
  * @property {number} [subdual=0]
  * @property {{key: string, attribute?: string}[]} [injuries] Critical injuries still healing (Table 5.5, p334).
  * @property {boolean} [promoted=false]       A standard NPC or animal the GC promoted to special for the mission (p400).
+ * @property {boolean} [partner=false]        An agent's animal partner: a special character, its vitality grade a step
+ *   higher (Animal Partner, p203; M96).
  * @property {boolean} [alternateForm=false]  It's in its alternate identity or form (p448).
  * @property {{cost: number, exposure?: string}[]} [reputationCosts] Reputation costs it paid this mission (p454).
  * @property {number} [failedSaves=0]         A construct's failed Damage saves, as an item's (p449, p226).
@@ -376,9 +379,11 @@ export function npcAbilities(abilities, threatLevel) {
 export function deriveNpc(input) {
 	const category = NPC_CATEGORIES.includes(input.category) ? input.category : "standard";
 	const promoted = Boolean(input.promoted) && category !== "special";
-	const special = category === "special" || promoted;
+	// An animal partner is a special character (p203).
+	const partner = Boolean(input.partner) && category === "animal";
+	const special = category === "special" || promoted || partner;
 	// A special NPC is one person; standard NPCs and animals may come as a group (p445).
-	const group = category !== "special" && Boolean(input.group);
+	const group = category !== "special" && !partner && Boolean(input.group);
 	const animal = category === "animal";
 	const allEntries = input.qualities ?? [];
 	const disguised = Boolean(input.alternateForm) && allEntries.some((entry) => entry.key === "alternateIdentity");
@@ -462,7 +467,9 @@ export function deriveNpc(input) {
 	// Health (p454): a special NPC's table values, or a Damage save for everyone else.
 	const woundShift = (attributes.con.value - NPC_ATTRIBUTE) + grants.wounds + fromRules("wounds");
 	// A promoted NPC reads its v/wp at the grade its stat block gives the Damage save (p445).
-	const health = special ? gradeHealth(grade(promoted ? "damageSave" : "vitality"), threatLevel) : { vitality: 0, wounds: 0 };
+	// An animal partner's vitality grade is a step higher than its stat block's (p203).
+	const healthGrade = promoted && !partner ? grade("damageSave") : partner ? partnerVitalityGrade(grade("vitality")) : grade("vitality");
+	const health = special ? gradeHealth(healthGrade, threatLevel) : { vitality: 0, wounds: 0 };
 	const vitalityMax = special ? Math.max(0, health.vitality + grants.vitality + fromRules("vitality")) : 0;
 	const woundsMax = special ? Math.max(1, health.wounds + woundShift) : 0;
 	const damageSave = stats.damageSave + (special ? 0 : woundShift + Math.trunc(grants.vitality / 2));
@@ -545,6 +552,8 @@ export function deriveNpc(input) {
 	return {
 		special,
 		promoted,
+		// An agent's animal partner (p203); the stored `partner` is the holder's id.
+		isPartner: partner,
 		disguised,
 		animal,
 		// The Threat Level the NPC meets, and the one its statistics are read at.

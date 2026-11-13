@@ -269,6 +269,24 @@ export function enrichNotes(actor) {
 const minWidths = new WeakMap();
 
 /**
+ * Show a sheet's tab scrollbar only while the tab scrolls, letting it fade a
+ * moment after it stops (the CSS eases --spycraft-scroll-thumb). Scroll events
+ * don't bubble, so one capturing listener hears every tab, whichever is drawn.
+ * For a sheet's `_onFirstRender`.
+ * @param {HTMLElement} element The sheet's element.
+ */
+function fadeTabScrollbars(element) {
+	let fade = null;
+	element.addEventListener("scroll", (event) => {
+		const tab = event.target;
+		if (!tab.classList?.contains("spycraft-tab")) return;
+		tab.classList.add("spycraft-scrolling");
+		clearTimeout(fade);
+		fade = setTimeout(() => tab.classList.remove("spycraft-scrolling"), 800);
+	}, { capture: true, passive: true });
+}
+
+/**
  * A tab rail hangs outside the window's right edge, so keep the window far
  * enough from the screen's right side, when dragged or resized, that the rail
  * stays in reach. The same clamp dnd5e uses for its rail. It never shrinks the
@@ -279,7 +297,7 @@ const minWidths = new WeakMap();
  * @param {object} pos The position super._updatePosition returned; changed in place.
  * @returns {object} pos
  */
-export function clampBesideRail(app, pos) {
+function clampBesideRail(app, pos) {
 	const element = app.element;
 	const rail = element?.querySelector("nav.spycraft-tab-rail")?.offsetWidth ?? 0;
 	if (!rail) return pos;
@@ -296,6 +314,33 @@ export function clampBesideRail(app, pos) {
 	}
 	return pos;
 }
+
+/**
+ * A sheet whose tab rail hangs off its right edge, and whose open tab scrolls (the agent, NPC, organization and
+ * Classic vehicle sheets, and the GC Toolkit): the window keeps the rail in reach (clampBesideRail), and the tabs' scrollbars fade while
+ * they're still (fadeTabScrollbars).
+ * @template {typeof foundry.applications.api.ApplicationV2} T
+ * @param {T} Base
+ * @returns {T}
+ */
+export function RailSheetMixin(Base) {
+	return class RailSheet extends Base {
+		/**
+		 * Keep the tab rail in reach.
+		 * @override
+		 */
+		_updatePosition(position) {
+			return clampBesideRail(this, super._updatePosition(position));
+		}
+
+		/** @override */
+		async _onFirstRender(context, options) {
+			await super._onFirstRender(context, options);
+			fadeTabScrollbars(this.element);
+		}
+	};
+}
+
 /**
  * The classes for a dialog a sheet opens, such as one that adds a row to it: the system's dialog look, in the
  * sheet's colour scheme. A dialog takes the applications' scheme from the page, but a document can be given a

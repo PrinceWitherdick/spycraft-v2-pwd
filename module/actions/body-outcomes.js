@@ -22,7 +22,8 @@ import { addStatus, removeStatuses } from "./conditions.js";
 import { BURIED } from "../rules/condition-play.js";
 import { registerSaveConsequence } from "./damage.js";
 import { tokensAdjacent } from "./grapple.js";
-import { failedSaveUpdate, itemSave, saveBonusOf } from "./repair.js";
+import { damageCarriedItem } from "./item-damage.js";
+import { failedSaveUpdate, saveBonusOf } from "./repair.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay, actorToken, shownName } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
@@ -234,14 +235,13 @@ async function applySmash(message, state, tier) {
 		const dc = damageSaveDc(outcome.damage);
 		if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
 		else {
-			let failed = outcome.autoFail;
-			if (!failed) {
-				const save = await itemSave(item, dc);
+			// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
+			const save = await damageCarriedItem(item, outcome.damage, { autoFail: outcome.autoFail });
+			if (save.roll) {
 				rolls.push(save.roll);
-				failed = save.failed;
-				lines.push(t("spycraft.smash.save", { target: name, dc, result: save.total }));
+				lines.push(t("spycraft.smash.save", { target: name, dc: save.dc, result: save.total }));
 			}
-			if (failed) {
+			if (save.failed) {
 				// Broken or destroyed per the Damage save rules, and useless either way until repaired (p118, p226).
 				await item.update(failedSaveUpdate(item));
 				lines.push(t("spycraft.smash.broken", { target: name }));

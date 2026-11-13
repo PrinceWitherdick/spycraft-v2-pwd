@@ -40,6 +40,8 @@ export class CombatantModel extends foundry.abstract.TypeDataModel {
 			readyAt: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
 			// The d20 that breaks ties the Initiative bonus doesn't (p325).
 			rollOff: countField(),
+			// What the count has risen by until the round ends, which the round's end takes back (Synchronized's +5, p39; M94).
+			roundRise: countField(),
 			// Conditions held at some point this round, which cost Initiative even if they end (Table 5.2 †).
 			seen: new fields.SetField(new fields.StringField({ required: true, blank: false })),
 			// Weapons used untrained this round, which cost −4 once each (Table 5.2 *).

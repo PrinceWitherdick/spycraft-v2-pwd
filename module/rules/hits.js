@@ -45,6 +45,7 @@ import { DAMAGE_TYPES } from "./gear-codes.js";
 import { FLUID_EVENTS, woundFluid } from "./initiative.js";
 import { CONSTRUCT_DAMAGE_IMMUNITIES, CONSTRUCT_INTERNAL_DAMAGE, animalStress, internalDamageAttribute } from "./npc-qualities.js";
 import { rideOnConditions } from "./vehicle-feats.js";
+import { absorbTemporary } from "./teamwork.js";
 
 /**
  * @typedef {object} Hit
@@ -70,6 +71,8 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {boolean} [sneak=false]       Sneak attack dice were added: 1 stress (p341).
  * @property {boolean} [toWounds=false]
  * @property {boolean} [ignoreDr=false]    Harm no DR stops, such as dying or bleeding.
+ * @property {string} [spare]              The uuid of a carried item this hit is the owner's half of the damage to,
+ *                                        taken with Mother Hen, so it doesn't reach that item too (p199).
  * @property {number} [drMultiplier=1]     The target's DR is multiplied, as by hollow-point rounds (p323).
  * @property {number} [closeDr=0]          DR a feat gives against this attacker close by (Closed Stance, Sticky Fingers, p186, p189).
  * @property {boolean} [half=false]        Halved, as by a successful Reflex save against explosive damage (p338).
@@ -88,6 +91,7 @@ import { rideOnConditions } from "./vehicle-feats.js";
  * @property {string[]} [susceptible=[]]   Damage types it takes double from (achilles heel, p448).
  * @property {boolean} [animal=false]
  * @property {number} [vitality]           A special character's.
+ * @property {number} [tempVitality=0]     Their temporary vitality, which takes vitality damage first (p84; M94).
  * @property {number} [wounds]
  * @property {number} [woundsMax]
  * @property {string} [size="M"]
@@ -408,11 +412,12 @@ function severeSave(target, amount, keen) {
 
 /**
  * @param {HitTarget} target
- * @returns {{vitality: number, wounds: number, stress: number, subdual: number, injuries: object[]}}
+ * @returns {{vitality: number, temporary: number, wounds: number, stress: number, subdual: number, injuries: object[]}}
  */
 function specialState(target) {
 	return {
 		vitality: target.vitality ?? 0,
+		temporary: Math.max(0, target.tempVitality ?? 0),
 		wounds: target.wounds ?? 0,
 		stress: target.stress ?? 0,
 		subdual: target.subdual ?? 0,
@@ -486,6 +491,7 @@ function finishSpecial(target, state, plan, { stress, critical = false }) {
 		if (state[key] !== (target[key] ?? 0)) plan.update[key] = state[key];
 	}
 	if (state.injuries.length !== (target.injuries ?? []).length) plan.update.injuries = state.injuries;
+	if (state.temporary !== Math.max(0, target.tempVitality ?? 0)) plan.update.tempVitality = state.temporary;
 	if (state.stress !== (target.stress ?? 0) || state.subdual !== (target.subdual ?? 0)) {
 		plan.lines.push(message("spycraft.damage.totals", { stress: state.stress, subdual: state.subdual }));
 	}
@@ -581,7 +587,13 @@ export async function planSpecialHit(target, hit, dice) {
 				added.subdual += moved;
 				plan.lines.push(message("spycraft.damage.toSubdual", { amount: moved }));
 			}
-			const dealt = { vitality: state.vitality, wounds: state.wounds, amount: reduction.amount - moved, toWounds };
+			// Temporary vitality takes the vitality damage first, never a critical's wounds (Blood of Heroes, p84; M94).
+			const soaked = absorbTemporary(state.temporary, reduction.amount - moved, { toWounds });
+			if (soaked.absorbed) {
+				state.temporary = soaked.temporary;
+				plan.lines.push(message("spycraft.teamwork.temporaryLine", { amount: soaked.absorbed, left: soaked.temporary }));
+			}
+			const dealt = { vitality: state.vitality, wounds: state.wounds, amount: soaked.amount, toWounds };
 			let result = applyToHealth(dealt);
 			// Lifeline: the hit stops at 0 vitality, flat-footed, or at 0 wounds, sprawled, and the rest is lost (p35).
 			let held = null;

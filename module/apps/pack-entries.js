@@ -1,4 +1,4 @@
-import { parseQualities } from "../rules/gear-codes.js";
+import { parseQualities, parseSizeHands, parseSizeName } from "../rules/gear-codes.js";
 import { PICKED_TYPES, defaultPickCategory, isPickable } from "../rules/gear.js";
 import { packId } from "../system-id.js";
 
@@ -13,7 +13,8 @@ const packCache = new Map();
  * @param {string} name The compendium's name, as packId takes it.
  * @param {string[]} fields Index fields beyond the image.
  * @param {string[]} types
- * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object}[]>}
+ * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object, folder: string|null}[]>}
+ *   `folder` is the entry's folder id in the compendium, if any.
  */
 export function packEntries(name, fields, types) {
 	const key = JSON.stringify([name, fields, types]);
@@ -23,7 +24,10 @@ export function packEntries(name, fields, types) {
 			if (!pack) return [];
 			const index = await pack.getIndex({ fields: ["img", ...fields] });
 			return [...index].filter((entry) => types.includes(entry.type))
-				.map((entry) => ({ uuid: entry.uuid ?? pack.getUuid(entry._id), name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {} }))
+				.map((entry) => ({
+					uuid: entry.uuid ?? pack.getUuid(entry._id), name: entry.name, img: entry.img, type: entry.type, system: entry.system ?? {},
+					folder: entry.folder ?? null
+				}))
 				.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
 		})() });
 	}
@@ -76,7 +80,7 @@ const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicl
  *   qualities: string[]}[]>} `qualities` are the printed quality codes, such as INJ for Poison Basics' injector (p210).
  */
 export async function pickCatalog({ world = false } = {}) {
-	const fields = ["system.caliber", "system.category", "system.qualities"];
+	const fields = ["system.caliber", "system.category", "system.qualities", "system.gearKind"];
 	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, fields, PICKED_TYPES)));
 	const own = world ? worldEntries(PICKED_TYPES) : [];
 	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
@@ -86,8 +90,40 @@ export async function pickCatalog({ world = false } = {}) {
 		vehicle: entry.type === "vehicle",
 		caliber: entry.system.caliber,
 		category: defaultPickCategory(entry.type, entry.system.category),
+		// What it works as, for picks that bring only some kinds (Sources, p47; module/rules/back-channels.js).
+		gearKind: entry.system.gearKind ?? "",
 		qualities: typeof entry.system.qualities === "string" ? parseQualities(entry.system.qualities).map((quality) => quality.code) : []
 	}));
+}
+
+/** The compendiums whose gear tables Assembly builds from (p77): Mechanisms need a Housing, so the gadgets aren't one. */
+const ASSEMBLY_PACKS = Object.freeze(["gear", "armor", "weapons", "vehicles"]);
+
+/**
+ * What Assembly may build (Inventor, p77; M93): each gear compendium's picks with the gear table they're listed on, the
+ * compendium folder at the top of the entry's folders (a compendium with none, such as the armor, is one table).
+ * @returns {Promise<{uuid: string, name: string, type: string, caliber: number, size: string, table: string}[]>}
+ *   `size` is a Size letter, or "" when the entry has none.
+ */
+export async function assemblyCatalog() {
+	const fields = ["folder", "system.caliber", "system.category", "system.sizeHands", "system.size"];
+	const lists = await Promise.all(ASSEMBLY_PACKS.map(async (name) => {
+		const pack = game.packs.get(packId(name));
+		if (!pack) return [];
+		const entries = await packEntries(name, fields, PICKED_TYPES);
+		const folderOf = (id) => (typeof id === "string" ? pack.folders?.get(id) ?? null : id ?? null);
+		const tableOf = (id) => {
+			let folder = folderOf(id);
+			while (folder && folderOf(folder.folder)) folder = folderOf(folder.folder);
+			return folder?.name ?? pack.title;
+		};
+		return entries.filter(isPickable).map((entry) => ({
+			uuid: entry.uuid, name: entry.name, type: entry.type, caliber: Number(entry.system.caliber) || 1,
+			size: parseSizeHands(entry.system.sizeHands).size || parseSizeName(entry.system.size), table: tableOf(entry.folder)
+		}));
+	}));
+	const { compare } = new Intl.Collator(game.i18n.lang);
+	return lists.flat().sort((a, b) => compare(a.table, b.table) || b.caliber - a.caliber || compare(a.name, b.name));
 }
 
 /** Called during init: forget a compendium's entries when one of its items or actors (the npcs compendium) changes. */

@@ -27,7 +27,7 @@ import { promptStatus, readRoll } from "./rolls.js";
 import { advantageEntry, postConflictCard, save, sideName } from "./run.js";
 import { advantageChanges, conspiracyChange, effectBase, lastingEffects } from "./changes.js";
 import { convertRounds, earmarkDice, leadEnding, markEnded, postEnding } from "./endings.js";
-import { withRoomEase } from "./setup.js";
+import { conflictEffects, withRoomEase } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { altitudeWithSmash, crashSide, grantSmashDefense } from "./chases.js";
 
@@ -50,9 +50,11 @@ Object.assign(HANDLERS, {
 			if (total > conflict.outcome.advantages) return { warning: "spycraft.conflict.tooManyAdvantages" };
 
 			const levels = levelsOf(conflict);
+			// Permanent Record's Shred takes more (p76; M93).
+			const coverCut = counts.shred ? Number(conflictEffects(conflict, winnerSide).coverCut) || 0 : 0;
 			// Speed-frame and thriller move each Lead Advantage (p410).
 			const result = applyAdvantages(withRoomEase(conflict), {
-				winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage
+				winner, choices: counts, spendSmash, levels, room, smashInstead, wipes, leadShift: activeCampaign().leadAdvantage, coverCut
 			});
 			const next = result.conflict;
 			next.applied = { choices: counts, lead: result.lead };
@@ -61,7 +63,7 @@ Object.assign(HANDLERS, {
 				next.sides[winnerSide].commands = { advantage: counts.coreCommand ?? 0, seize: counts.seizeControl ?? 0 };
 			}
 			next.prompts = result.prompts.map((prompt) => ({ ...prompt, id: foundry.utils.randomID(), status: "", flat: null }));
-			next.changes = [...(next.changes ?? []), ...advantageChanges(conflict, winnerSide, counts)];
+			next.changes = [...(next.changes ?? []), ...advantageChanges(conflict, winnerSide, counts, { coverCut })];
 			if (conflict.type === "chase") {
 				altitudeWithSmash(next, conflict.setup.smash);
 				// Attack and Defense give their bonus against the other chase participants for 1 full round (p369).

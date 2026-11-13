@@ -76,6 +76,8 @@ function hitTarget(actor) {
 		susceptible: system.susceptible ?? [],
 		animal: Boolean(system.animal),
 		vitality: system.vitality?.value,
+		// Blood of Heroes' temporary vitality (p84; M94).
+		tempVitality: system.vitality?.temp ?? 0,
 		wounds: system.wounds?.value,
 		woundsMax: system.wounds?.max,
 		size: system.size ?? "M",
@@ -152,6 +154,7 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	const update = {};
 	for (const [key, value] of Object.entries(plan.update)) {
 		if (key === "vitality" || key === "wounds") Object.assign(update, system.healthUpdate(key, value));
+		else if (key === "tempVitality") update["system.vitality.temp"] = value;
 		// A construct's severe internal damage is permanent attribute damage (p449).
 		else if (key === "internalDamage") {
 			for (const attribute of value) {

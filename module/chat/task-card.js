@@ -50,6 +50,8 @@ export const taskState = (message) => flagState(message, FLAG);
  * @property {(state: object, actor: Actor|null) => boolean} [mayPost] Whether a user who isn't the GC may post it.
  * @property {(state: object, actor: Actor|null) => Promise<object|null>} [onComplete] Called on the active GC's client
  *   each time a complete task changes; returns changes to the task's state, which must keep it from acting twice.
+ * @property {(state: object, actor: Actor|null, result: object) => Promise<void>} [onError] Called once for each Challenge
+ *   whose check scored an error, on the active GC's client (M95: a contagion's maker exposed, p154, p157).
  * @property {(state: object) => Promise<void>} [onFailed] Called once, on the active GC's client, when the task fails
  *   for good.
  * @property {(state: object) => string[]} [tags] The skill tags its untyped Challenge checks carry, as a streamlined
@@ -121,6 +123,8 @@ function resultOf(card) {
 		success: outcome.success,
 		critical: outcome.critical && outcome.success !== false,
 		criticalFailure: outcome.criticalFailure,
+		// An error scored, activated or not, for a kind's onError (a contagion's maker exposed, p154, p157).
+		...(outcome.error ? { error: true } : {}),
 		errorDice: state.errorDice ?? 0,
 		// Behind Closed Doors' success completes 1 more Challenge (p79), and Persistent's take 10 counts against its die (p32).
 		...(state.challengeBonus ? { extra: state.challengeBonus } : {}),
@@ -344,12 +348,29 @@ export async function startComplexTask(preset = {}) {
 	});
 }
 
+/** Each task card's syncs in turn, by the message's id: two at once would both see an erred Challenge or a failed pressure check as new. */
+const syncQueue = new Map();
+
+/**
+ * Bring a task card up to date with its checks, after any sync of the same card still under way. Active GM only.
+ * @param {ChatMessage} message
+ * @returns {Promise<void>}
+ */
+function syncTask(message) {
+	const id = message?.id;
+	if (!id) return Promise.resolve();
+	const next = (syncQueue.get(id) ?? Promise.resolve()).then(() => syncTaskNow(message)).catch((error) => console.error(error));
+	syncQueue.set(id, next);
+	next.then(() => syncQueue.get(id) === next && syncQueue.delete(id));
+	return next;
+}
+
 /**
  * Bring a task card up to date with its checks: its progress, and the stress
  * a newly failed pressure check costs. Active GM only.
  * @param {ChatMessage} message
  */
-async function syncTask(message) {
+async function syncTaskNow(message) {
 	const state = taskState(message);
 	if (!state) return;
 	const { progress, results } = progressOf(message, state);
@@ -372,6 +393,16 @@ async function syncTask(message) {
 			state[key] = value;
 			update[`flags.${SYSTEM_ID}.${FLAG}.${key}`] = value;
 		}
+	}
+	// What the task's kind does once for each Challenge that errs, such as a contagion's maker exposed (p154, p157).
+	if (handler.onError) {
+		const erred = new Set(state.erred ?? []);
+		for (const result of results) {
+			if (!result.error || result.kind !== "challenge" || erred.has(result.card)) continue;
+			erred.add(result.card);
+			await handler.onError(state, actor, result);
+		}
+		if (erred.size !== (state.erred ?? []).length) update[`flags.${SYSTEM_ID}.${FLAG}.erred`] = [...erred];
 	}
 	// What the task's kind brings once, when it fails for good, such as an event's fallout (p402, p406).
 	if (handler.onFailed && progress.failed && !state.fallout) {

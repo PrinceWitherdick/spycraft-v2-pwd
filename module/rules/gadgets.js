@@ -12,6 +12,7 @@ import { parseRange } from "./combat.js";
 import { GADGET_HOUSINGS } from "./gear.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { burrowing } from "./npc-qualities.js";
+import { miniatureOversize } from "./workbench.js";
 
 /**
  * Each Mechanism of Table 4.10 (p230–231), by the start of its name:
@@ -419,6 +420,16 @@ export const MINIATURE_COMPLEXITY = Object.freeze({ dc: 15, error: 2 });
 export const MINIATURE_RECOIL = 5;
 
 /**
+ * A miniature gear pick's Recoil (p281): +5 while it's bigger than its Housing, its Mechanism counted `cut` Sizes
+ * smaller (Micro-Miniaturized, p199; module/rules/workbench.js miniatureOversize). None when a Size is unknown.
+ * @param {string} housingSize
+ * @param {string} itemSize
+ * @param {number} [cut=0]
+ * @returns {number}
+ */
+export const miniatureRecoil = (housingSize, itemSize, cut = 0) => ((miniatureOversize(housingSize, itemSize, cut) ?? 0) > 0 ? MINIATURE_RECOIL : 0);
+
+/**
  * What miniaturizing does to an item, and what the options in the same Housing add (p281–282):
  * - its Complexity +15/+2, its weight and battery life halved (rounded up);
  * - Battery life boost multiplies the halved battery life (its Battery column, "×2");
@@ -433,20 +444,21 @@ export const MINIATURE_RECOIL = 5;
  * @param {{key: string, battery?: string, powerRating?: string, cap?: string}[]} [input.options] The option
  *   Mechanisms in the Housing, with their columns.
  * @returns {{complexity: {dc: number, error: number}, weightScale: number, batteryScale: number, power: number,
- *   cap: number, recoil: number, readyActions: number}}
+ *   cap: number, recoil: number, housingSize: string, itemSize: string, readyActions: number}}
  */
 export function miniatureChanges({ key, caliber = 1, housingSize = "", itemSize = "", options = [] }) {
 	const number = (text) => Number(String(text ?? "").replace(/[–−]/g, "-").match(/[+-]?\d+/)?.[0] ?? 0) || 0;
 	const sum = (option, column) => options.filter((entry) => entry.key === option).reduce((total, entry) => total + number(entry[column]), 0);
 	const batteryBoost = options.filter((entry) => entry.key === "batteryLifeBoost").reduce((scale, entry) => scale * (number(entry.battery) || 1), 1);
-	const smaller = SIZE_ORDER.includes(housingSize) && SIZE_ORDER.includes(itemSize) && SIZE_ORDER.indexOf(housingSize) < SIZE_ORDER.indexOf(itemSize);
 	return {
 		complexity: { ...MINIATURE_COMPLEXITY },
 		weightScale: 0.5,
 		batteryScale: 0.5 * batteryBoost,
 		power: sum("powerRatingBoost", "powerRating"),
 		cap: sum("resultCapBoost", "cap"),
-		recoil: key === "gearPickMiniature" && smaller ? MINIATURE_RECOIL : 0,
+		recoil: key === "gearPickMiniature" ? miniatureRecoil(housingSize, itemSize) : 0,
+		// The Sizes it was worked out from, which the owner's Micro-Miniaturized reads again (p199; M93).
+		housingSize, itemSize,
 		readyActions: key === "gearPickMiniature" ? Math.max(1, Math.trunc(caliber) || 1) : 1
 	};
 }

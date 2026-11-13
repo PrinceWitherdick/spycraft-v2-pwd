@@ -11,7 +11,7 @@ import { organizationById } from "../actions/membership.js";
 import { AGENT_DETAILS, ATTRIBUTES, CALIBERS, CATEGORY_LETTERS, CONTACT_GRADES, GEAR_TYPES, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../config.js";
 import { deriveAgent } from "../rules/agent.js";
 import { tallySpentDice } from "../rules/action-dice.js";
-import { diceIn, fitFleeting, spendFleeting } from "../rules/bonus-dice.js";
+import { capDice, diceIn, fitFleeting, spendFleeting } from "../rules/bonus-dice.js";
 import { IN_CHARACTER_FLAG, focusesInPlay, interestsInPlay, personaInForce } from "../rules/identities.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { spreadRanks } from "../rules/skills.js";
@@ -32,6 +32,7 @@ import { reviewCaliber } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
 import { caliberRecord } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
+import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 
 const fields = foundry.data.fields;
 
@@ -132,6 +133,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				value: countField(),
 				spent: countField(),
 				awarded: countField(),
+				// The dice Improved Fortune gave this session, which class abilities count as starting action dice (p43; M94).
+				fortune: countField(),
 				// How many of the pool's dice go at a fight's or a scene's end, and dice of other sizes held apart
 				// (module/rules/bonus-dice.js; Hot-Blooded, Adrenaline Junkie, Bait and Switch, p70, p73, p83).
 				fleeting: new fields.ArrayField(new fields.SchemaField({
@@ -144,14 +147,17 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 					die: countField({ initial: 4 }),
 					count: countField(),
 					lasts: new fields.StringField({ required: true, initial: "session", choices: ["combat", "scene", "session"] }),
-					source: textField()
+					source: textField(),
+					// The favored item they're for, by name, if they may be spent only on its rolls (Favored Gear, p199; M92).
+					item: textField()
 				}))
 			}),
 			// Vitality and wound maximums are derived, so the damage taken is stored and
 			// the current value follows the maximum as it changes. `healthUpdate` turns
 			// a new current value into damage; CONFIG.Actor.trackableAttributes offers
 			// both as token bars.
-			vitality: new fields.SchemaField({ damage: countField() }),
+			// Temporary vitality (Blood of Heroes, p84; M94), which a hit's vitality damage takes first and the combat's end clears.
+			vitality: new fields.SchemaField({ damage: countField(), temp: countField() }),
 			wounds: new fields.SchemaField({ damage: countField() }),
 			// Stress and subdual damage build up against Wis and Con and wear off outside combat (p341).
 			stress: countField(),
@@ -276,6 +282,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				primaryWeapon: textField(),
 				secondaryWeapon: textField()
 			}),
+			// The agent whose personal lieutenant this is, by actor id (Personal Lieutenant, p206; M96): its level follows
+			// theirs, and it has 32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, contacts,
+			// Interests or Subplots.
+			lieutenant: textField(),
 			notes: htmlField()
 		};
 	}
@@ -330,6 +340,14 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			const { value, spent } = this._source.actionDice;
 			Object.assign(dice, tallySpentDice({ value, spent }, dice.spent));
 		}
+		// No more dice than the most the agent may hold, a personal lieutenant's 1 (p206; M96): gains past it are lost.
+		const max = this.actionDice.max;
+		if (dice && Number.isFinite(max) && ("value" in dice || "extra" in dice)) {
+			const source = this._source.actionDice;
+			const capped = capDice({ value: dice.value ?? source.value, extra: dice.extra ?? source.extra }, max);
+			if ("value" in dice || capped.value !== source.value) dice.value = capped.value;
+			if ("extra" in dice || diceIn(capped.extra) !== diceIn(source.extra)) dice.extra = capped.extra;
+		}
 		// The pool's fleeting dice are spent first, and a lowered pool takes them with it (module/rules/bonus-dice.js).
 		if (dice && Number.isFinite(dice.value)) {
 			const source = this._source.actionDice;
@@ -359,6 +377,19 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 	/** @returns {"special"} How it takes damage (module/actions/damage.js): wounds and critical injuries (p331). */
 	get damageKind() {
 		return "special";
+	}
+
+	/**
+	 * The career level a personal lieutenant may reach (p206): half its holder's when they took the feat, and 1 more for
+	 * each 2 they've gained since. NaN while the holder isn't known, as the world loads; module/actions/partners.js
+	 * works the lieutenant out again once they are.
+	 * @returns {number}
+	 */
+	lieutenantAllowed() {
+		const holder = globalThis.game?.actors?.get?.(this.lieutenant);
+		if (holder?.type !== "agent" || !Number.isFinite(holder.system.careerLevel)) return Number.NaN;
+		const feat = holder.items.find((item) => partnerKind(item) === "lieutenant");
+		return lieutenantLevel(holder.system.careerLevel, feat?.flags?.[SYSTEM_ID]?.[TAKEN_AT_FLAG]);
 	}
 
 	/** @override */
@@ -469,6 +500,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			driving: drivingOf(this.parent),
 			stance: this.stance,
 			actionDiceHeld: this.actionDice.value,
+			fortuneDice: this.actionDice.fortune,
 			markValues: markValues(this.marks, now),
 			// Speed Push and Power Lifting in force (p118–119).
 			exertion: exertionBonuses(this.parent.flags?.[SYSTEM_ID]?.exertion, game.time?.worldTime ?? 0),
@@ -483,7 +515,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			toolLimits: this.toolLimits,
 			size: this.size,
 			// Table 1.17 reads the age typed on the sheet, when it holds a number (p62–63).
-			age: ageYears(this.details.age)
+			age: ageYears(this.details.age),
+			lieutenant: this.lieutenant ? { level: this.lieutenantAllowed() } : null
 		});
 
 		const { attributes, skills, wealth, actionDice, vitality, wounds, ...rest } = derived;
@@ -535,8 +568,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		});
 		if (this.contactAllowance.over) this.warnings.push({ key: "spycraft.warnings.contactsOver", data: this.contactAllowance });
 		// The origin's own contacts, merged or not (p20).
+		// A personal lieutenant has no contacts and no Subplots (p206).
+		if (this.lieutenant) this.warnings.push(...lieutenantTiesWarnings({ contacts: contacts.length, subplots: this.subplotsOpen }));
 		this.originContacts = {
-			granted: this.origin.contacts,
+			granted: this.lieutenant ? 0 : this.origin.contacts,
 			held: originContactsHeld(contactSources)
 		};
 		if (this.originContacts.held > this.originContacts.granted) {
@@ -594,7 +629,8 @@ function inventoryEntry(item) {
 		// A miniature gear pick in a gadget weighs half (p281).
 		weight: system.carriedWeight,
 		quantity: system.quantity,
-		carried: system.carried,
+		// A favored item set aside for the mission is out of reach: neither carried nor worn, and no kit (p199; M92).
+		carried: system.carried && !system.setAside,
 		upgrades: system.upgrades ?? 0,
 		// A towed or tripod-mounted vehicle weapon costs its share more (p304).
 		cost: item.type === "upgrade" ? system.cost : (vehicleWeapon ? system.mountedCost ?? system.upgradeCost : 0),
@@ -609,13 +645,13 @@ function inventoryEntry(item) {
 		firstStockpile: system.firstStockpile,
 		paidWith: system.paidWith,
 		stockpileAmmo: system.stockpileAmmo,
-		kit: system.kit,
+		kit: system.setAside ? "" : system.kit,
 		grade: system.grade,
 		portable: system.portable,
 		installedIn: system.installedIn,
 		// What it came with: an item's `includes` cost no pick of their own.
 		includedWith: system.includedWith ?? "",
-		worn: system.worn,
+		worn: system.worn && !system.setAside,
 		slot: system.slot,
 		armorType: system.armorType,
 		// Unbuckled armor's DR halves with what's built into it (p359), so the loadout starts from the buckled DR.

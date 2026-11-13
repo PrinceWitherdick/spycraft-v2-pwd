@@ -72,14 +72,16 @@ export function registerGearPlay(key, section) {
 export function gearPlayContext(item) {
 	const actor = item.parent;
 	if (!actor) return null;
-	const helpers = { actor, editable: item.isOwner, button };
-	const lines = [];
+	// A favored item set aside for the mission is out of reach, so nothing can be done with it (p199; M92).
+	const aside = Boolean(item.system.setAside);
+	const helpers = { actor, editable: item.isOwner && !aside, button };
+	const lines = aside ? [t("spycraft.ownGear.asideLine")] : [];
 	const buttons = [];
 	for (const section of [...SECTIONS.values()].sort((a, b) => a.order - b.order)) {
 		const part = section.context(item, helpers);
 		if (!part) continue;
 		lines.push(...(part.lines ?? []));
-		buttons.push(...(part.buttons ?? []));
+		if (!aside) buttons.push(...(part.buttons ?? []));
 	}
 	return lines.length || buttons.length ? { lines, buttons } : null;
 }
@@ -91,4 +93,4 @@ export function gearPlayContext(item) {
  * @param {string} [value]
  * @returns {Promise<unknown>}
  */
-export const runGearPlay = async (item, play, value = "") => ACTIONS.get(play)?.run(item, value);
+export const runGearPlay = async (item, play, value = "") => (item.system?.setAside ? null : ACTIONS.get(play)?.run(item, value));

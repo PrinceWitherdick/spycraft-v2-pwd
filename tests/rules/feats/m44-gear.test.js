@@ -45,12 +45,13 @@ describe("the character's own gear (module/rules/gear-feats.js)", () => {
 		expect(signalOf({ power: 3, increment: 50, source: "mission", category: "E" }, {})).toEqual({ power: 3, increment: 50 });
 	});
 
-	it("raises a Possession's Damage save by 4 and leaves the transfer to the GC (Mother Hen, p199)", () => {
+	it("raises a Possession's Damage save by 4 and lets the owner take half the damage (Mother Hen, p199; M92)", () => {
 		const rules = rulesOf(["mother-hen"]);
 		const effects = effectsOf(rules, "actor", {});
 		expect(possessionSave(2, "possession", effects)).toBe(6);
 		expect(possessionSave(2, "mission", effects)).toBe(2);
-		expect(rules.filter((rule) => rule.kind === "note")).toHaveLength(1);
+		expect(effects.shieldPossessions).toBe(true);
+		expect(rules.filter((rule) => rule.kind === "note")).toHaveLength(0);
 	});
 
 	it("raises a security device's Power Rating by 2 and a trap's damage by 1 a die (Trap Master, p200)", () => {
@@ -225,11 +226,10 @@ describe("Inventor and Snoop (p48, p77)", () => {
 		expect(pickFeatures(effectsOf(rules, "picks", {})).reserveItems).toBe(5);
 	});
 
-	it("asks to narrow the error range with a pick under test, by 2 from Level 7 (Field Test)", () => {
-		const offered = (classLevel, roll) => abilityRules("inventor", "Field Test", { classLevel })
-			.filter((rule) => rule.kind === "modifier" && rule.roll === roll).map((rule) => rule.value);
-		expect(offered(2, "attack")).toEqual([-1]);
-		expect(offered(7, "skill")).toEqual([-1, -1]);
+	it("puts picks under test in the Intel Phase, once a mission (Field Test; M93 marks the items)", () => {
+		const [rule] = abilityRules("inventor", "Field Test", { classLevel: 7 });
+		expect([rule.kind, rule.fieldTest, rule.intelPhase, rule.value]).toEqual(["action", true, true, 7]);
+		expect(rule.uses).toEqual({ per: "mission", max: 1 });
 	});
 
 	it("takes the Caliber V keyhole for each mission (Eye in the Sky)", () => {

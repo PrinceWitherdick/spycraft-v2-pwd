@@ -1,6 +1,7 @@
 import {
 	askDice,
 	choosePayment,
+	diceHolder,
 	refundRollerDice,
 	rollActionDice,
 	rollBoost,
@@ -94,7 +95,8 @@ export function registerCardNotes(provider) {
  * their own (each with a `key` naming it, a `count`, and a `die` when it isn't the pool's size). Each entry offers its
  * own boost button wherever the roller may boost, and `spend` and `refund` are given the entry. A reserve with
  * `payLabel` may also pay for a critical success, offered beside the pool when the threat button asks.
- * @typedef {{key: string, count: number, die?: number}} ReserveEntry
+ * `threatOnly` entries pay for a critical success but don't boost.
+ * @typedef {{key: string, count: number, die?: number, threatOnly?: boolean}} ReserveEntry
  * @type {Map<string, {available: (state: object, actor: Actor) => number|ReserveEntry[],
  *   label: (state: object, count: number, entry: ReserveEntry) => string,
  *   payLabel?: (state: object, count: number, entry: ReserveEntry) => string,
@@ -430,11 +432,14 @@ export async function commitCheckChange(message, change) {
 
 /**
  * Whether a character is one the GC runs: an NPC, or a 'full' special NPC
- * built as an agent that no player owns (p454).
+ * built as an agent that no player owns (p454). An animal partner goes with its holder (p203; M96; diceHolder).
  * @param {Actor|null|undefined} actor
  * @returns {boolean}
  */
-const gcCharacter = (actor) => actor?.type === "npc" || (actor?.type === "agent" && !actor.hasPlayerOwner);
+const gcCharacter = (actor) => {
+	const holder = diceHolder(actor);
+	return holder?.type === "npc" || (holder?.type === "agent" && !holder.hasPlayerOwner);
+};
 
 /**
  * The character an attack card's attack is at.
@@ -730,7 +735,8 @@ function controlsFor(state, actor, seesCard) {
 				: t("spycraft.dice.boostDc", { die: GC_DICE.dc }))
 		}
 	};
-	const reserved = actions.includes("boost") ? reserveEntries(state, actor).map(({ action, reserve, entry }) => ({
+	// Dice that only activate threats on this card (a favored weapon's, p199) offer no boost.
+	const reserved = actions.includes("boost") ? reserveEntries(state, actor).filter(({ entry }) => !entry.threatOnly).map(({ action, reserve, entry }) => ({
 		action, icon: "fa-solid fa-dice-d6", label: reserve.label(state, entry.count, entry)
 	})) : [];
 	return [...actions.flatMap((action) => {

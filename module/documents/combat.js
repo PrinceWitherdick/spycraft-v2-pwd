@@ -8,6 +8,7 @@ import { NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postIniti
 import { expireSmashDefense } from "../actions/vehicles.js";
 import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
+import { grantTemporaryVitality } from "../actions/teamwork.js";
 import { cardData, notesData, renderCard } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
@@ -182,7 +183,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 				await this.updateEmbeddedDocuments("Combatant", [...sights].map(([id, sight]) => ({ _id: id, initiative: sight.count })));
 				await noteRoundInitiative(this, raised, sights);
 			}
-			await grantStartDice(this);
+			// The start's dice, and Blood of Heroes' temporary vitality (p84; M94): different holders and fields, so together.
+			await Promise.all([grantStartDice(this), grantTemporaryVitality(this)]);
 			// With no surprise round set by hand, an ambush's favored act in one (p170).
 			if (!this.surpriseList.length) {
 				const ambushers = await claimAmbush(this);
@@ -303,8 +305,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			const conditionModifiers = mode === "static" ? []
 				: roundConditionFluid(seen, { shrugFatigue: Boolean(actor?.system?.featEffects?.shrugFatigue) }).map((entry) => entry.value);
 			// A readied action's trigger at a lower count sets where the count starts from (p361); the static variant moves
-			// no count but by Regroup and character options (p327).
-			const count = system.readyAt === null || mode === "static" ? combatant.initiative : Math.min(combatant.initiative, system.readyAt);
+			// no count but by Regroup and character options (p327). A rise that lasted only the round goes (Synchronized, p39).
+			const start = combatant.initiative - system.roundRise;
+			const count = system.readyAt === null || mode === "static" ? start : Math.min(start, system.readyAt);
 			const result = endRound({
 				count,
 				modifiers: [...system.pendingEntries.map((entry) => entry.value), ...conditionModifiers],
@@ -422,6 +425,8 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const actor = combatant.actor;
 		if (!actor || context.skipped) return;
 		await removeStatuses(actor, actor.statuses.has("reeling") ? ONE_ROUND_STANCES : ["flatFooted", ...ONE_ROUND_STANCES]);
+		// The fight may have ended while the statuses went, and its combatants with it.
+		if (!game.combats.has(this.id)) return;
 		const { fields, refresh } = turnStartReset(combatant.system, context.round);
 		if (!foundry.utils.isEmpty(fields)) await combatant.update(systemFields(fields));
 		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));

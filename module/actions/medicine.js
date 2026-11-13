@@ -5,7 +5,6 @@ import { isDisease } from "../rules/contagions.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { TABLE_OF_OUCH } from "../rules/damage.js";
 import {
-	COMBAT_ERROR,
 	CONDITIONING,
 	MENTAL_RECOVERY,
 	POISON_DC_BONUS,
@@ -30,6 +29,7 @@ import {
 } from "../rules/medicine.js";
 import { ATTRIBUTES } from "../config.js";
 import { stressAfter } from "../rules/healing.js";
+import { firstAidCareerLevel, hasFirstAidKit, medicineCombatError } from "../rules/sick-bay.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { chooseOption, registerCheckSituation } from "./check.js";
@@ -89,6 +89,21 @@ export function treatmentRate(actor) {
 const treatable = (actor) => ["special", "standard"].includes(targetKind(actor));
 
 /**
+ * What a Medicine check's error range rises by in combat (p143–145), half as much with Bandage (p174).
+ * @param {Actor} actor The healer.
+ * @param {"firstAid"|"stabilize"|"surgery"} kind
+ * @returns {number}
+ */
+const combatErrorFor = (actor, kind) => medicineCombatError(kind, { inCombat: inCombat(actor), halved: Boolean(actor.system?.featEffects?.medicineCombatHalf) });
+
+/**
+ * Whether the healer has a first aid kit for Bandage's healing (p174).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const healerKit = (actor) => hasFirstAidKit(actor.system?.loadout?.kits, { npc: actor.type === "npc" });
+
+/**
  * Ask which of several things a check treats, or take the only one.
  * @param {string} title
  * @param {{value: string, label: string}[]} options
@@ -117,14 +132,15 @@ async function firstAidSituation(actor, { patient }) {
 		vitalityLost: (system.vitality?.max ?? 0) - (system.vitality?.value ?? 0),
 		woundsLost: (system.wounds?.max ?? 0) - (system.wounds?.value ?? 0)
 	});
-	const error = inCombat(actor) ? COMBAT_ERROR.firstAid : 0;
+	const error = combatErrorFor(actor, "firstAid");
 	if (medicineOf(patient).firstAid === sceneEpoch()) {
 		if (!patient.statuses.has("bleeding")) return refuse("spycraft.medicine.firstAidUsed", { name: patient.name });
 		return { dc: null, error, reason: t("spycraft.medicine.reasons.bleedingOnly", { name: patient.name }) };
 	}
 	return {
 		dc, error, reason: t("spycraft.medicine.reasons.firstAid", { name: patient.name, dc }),
-		state: { apply: { kind: "firstAid", by: "gm", patient: actorRef(patient) } }
+		// Bandage's healing needs a first aid kit as the check is made (p174).
+		state: { apply: { kind: "firstAid", by: "gm", patient: actorRef(patient), kit: healerKit(actor) } }
 	};
 }
 
@@ -139,7 +155,7 @@ async function stabilizeSituation(actor, { patient }) {
 	if (!options.length) return refuse("spycraft.medicine.nothingToStabilize", { name: patient.name });
 	const choice = await pickSubject(t("spycraft.medicine.stabilizeTitle", { name: patient.name }), options);
 	if (!choice) return false;
-	const error = inCombat(actor) ? COMBAT_ERROR.stabilize : 0;
+	const error = combatErrorFor(actor, "stabilize");
 	const apply = { kind: "stabilize", by: "gm", patient: actorRef(patient) };
 	if (choice === "dying") {
 		return { dc: STABILIZE_DC, error, reason: t("spycraft.medicine.reasons.dying", { name: patient.name }), state: { apply: { ...apply, subject: { type: "dying" } } } };
@@ -185,7 +201,7 @@ async function surgerySituation(actor, { patient }) {
 		? surgeryAttributeDc(patient.system.attributeDamage[key])
 		: TABLE_OF_OUCH.find((entry) => entry.key === subject.injury).surgery;
 	return {
-		dc, error: inCombat(actor) ? COMBAT_ERROR.surgery : 0,
+		dc, error: combatErrorFor(actor, "surgery"),
 		reason: t("spycraft.medicine.reasons.surgery", { name: patient.name }),
 		state: { apply: { kind: "surgery", by: "gm", patient: actorRef(patient), subject } }
 	};
@@ -315,10 +331,13 @@ async function applyFirstAid(message, state, tier) {
 	const patient = patientOf(state);
 	if (!patient) return;
 	const standard = targetKind(patient) === "standard";
-	// Bandage adds the healer's Career Level to the patient's for the vitality regained (p174).
+	// Bandage adds the healer's Career Level to the patient's for the vitality regained, with a first aid kit (p174).
 	const healer = fromUuidSync(state.actor ?? "");
-	const bandage = healer?.system?.featEffects?.firstAidLevel ? healer.system.careerLevel ?? 0 : 0;
-	const effect = firstAidEffect(tier, { standard, careerLevel: (patient.system.careerLevel ?? 1) + bandage });
+	const careerLevel = firstAidCareerLevel({
+		patient: patient.system.careerLevel ?? 1, healer: healer?.system?.careerLevel ?? 0,
+		bandage: Boolean(healer?.system?.featEffects?.firstAidLevel), kit: state.apply.kit !== false
+	});
+	const effect = firstAidEffect(tier, { standard, careerLevel });
 	const rolls = [];
 	const lines = [];
 	if (effect.sceneDamage) {

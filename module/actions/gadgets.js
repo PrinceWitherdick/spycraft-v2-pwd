@@ -9,6 +9,7 @@ import { CHECKS, findCheck } from "../rules/checks-table.js";
 import { WOUND_THRESHOLDS } from "../rules/damage.js";
 import { RESISTANCE_TARGETS } from "../rules/feat-rules.js";
 import { housingMax } from "../rules/gear-feats.js";
+import { MINIATURE_OVERSIZE, miniatureFits } from "../rules/workbench.js";
 import {
 	ATTACK_TYPES,
 	HIDDEN_COMPARTMENT,
@@ -321,7 +322,8 @@ function gadgetPlay(item, { editable, button }) {
 }
 
 /**
- * What a Burrow, Hidden compartment, Incinerator, Incorporeal or Remote control Mechanism says on its sheet (p280–282).
+ * What a Burrow, Hidden compartment, miniature gear pick, Incinerator, Incorporeal or Remote control Mechanism says on its
+ * sheet (p280–282).
  * @param {Item} item
  * @param {import("../rules/gadgets.js").MechanismKind} kind
  * @param {ReturnType<typeof gadgetOf>} gadget
@@ -346,6 +348,13 @@ function mechanismLines(item, kind, gadget) {
 				lines.push(t("spycraft.gadgets.compartmentTooBig", { item: stored.name, size: t(`spycraft.sizes.${gadget.size}`) }));
 			}
 			return lines;
+		}
+		case "gearPickMiniature": {
+			// A gear pick no more than 1 Size bigger than its Housing, or 2 with Micro-Miniaturized (p199, p281; M93).
+			const picked = item.parent.items.get(item.system.choice);
+			const cut = Number(item.parent.system.featEffects?.mechanismSizeCut) || 0;
+			if (!picked || !gadget || miniatureFits(gadget.size, picked.system.sizeCategory, cut)) return [];
+			return [t("spycraft.gadgets.miniatureTooBig", { item: picked.name, size: t(`spycraft.sizes.${gadget.size}`), most: MINIATURE_OVERSIZE + cut })];
 		}
 		case "incinerator": {
 			const row = INCINERATORS[incineratorGrade(item.name)];

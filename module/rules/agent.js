@@ -61,6 +61,7 @@ import {
 	withRuleResistances
 } from "./feat-rules.js";
 import { deriveLoadout, withFavoredGear } from "./gear.js";
+import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { userBurrow } from "./gadgets.js";
 import { totalGrants } from "./grants.js";
@@ -88,6 +89,8 @@ import {
 	wealthAllocated,
 	wealthScore
 } from "./wealth.js";
+import { abilityStartingDice } from "./teamwork.js";
+import { CALIBER_SHIFTS, characterProfile, lieutenantBuildWarnings } from "./partners.js";
 
 /** A Medium character's base Speed, in feet (p327). */
 export const BASE_SPEED = 30;
@@ -145,6 +148,7 @@ export const BASE_INTERESTS = 2;
  * @property {Record<string, {temporary: number, permanent: number}>} [attributeDamage] Attribute damage (p19).
  * @property {import("./campaign-qualities.js").CampaignEffects} [campaign] The campaign qualities in play (p407–410).
  * @property {string} [crossroads]    The highest Crossroads Title earned, "" for none (Table 1.16, p56).
+ * @property {number} [fortuneDice=0] The dice a Pointman's Improved Fortune gave this session (p43; M94).
  * @property {number} [pickCaliber]   The mission's Caliber with big budget's or shoe string's shift, not held to I–V (p408, p410).
  * @property {number} [modularFeats=0] Modular: feats bought (positive) or feat choices given up (negative) at creation (p410).
  * @property {number} [purchasedFeats=0] Feats bought with XP under feat purchase (p409).
@@ -156,6 +160,8 @@ export const BASE_INTERESTS = 2;
  * @property {number|null} [age]      Age in years, for Table 1.17's modifiers (p62–63); null when not known.
  * @property {object|null} [restrictions] The mission's Table 7.8 gear restrictions (p439, module/rules/mission.js gearRestrictionEffects).
  * @property {boolean} [burned=false] Burned or targeted for liquidation: no mission gear (p442).
+ * @property {{level: number}|null} [lieutenant] A personal lieutenant, and the career level it may reach (p206; M96):
+ *   32 attribute points, 1 action die, and no Wealth, mission gear, core abilities, Interests or Caliber shifts.
  */
 
 /** An agent with nothing recorded about gear yet. */
@@ -250,6 +256,19 @@ function withoutRulesOf(derived, dropped) {
 	return { ...derived, rules: derived.rules.filter((rule) => !dropped.some((source) => fromSource(rule, source))) };
 }
 
+/**
+ * A personal lieutenant's rule sources without the effects that shift the mission's Caliber, which none of its options
+ * does (p206; M96). Anyone else's are as they were.
+ * @param {import("./feat-rules.js").RuleSource[]} sources
+ * @param {import("./partners.js").CharacterProfile} profile
+ * @returns {import("./feat-rules.js").RuleSource[]}
+ */
+function withoutCaliberShifts(sources, profile) {
+	if (profile.caliberShifts) return sources;
+	const shifts = (rule) => rule.kind === "effect" && CALIBER_SHIFTS.includes(rule.key);
+	return sources.map((source) => (source.rules.some(shifts) ? { ...source, rules: source.rules.filter((rule) => !shifts(rule)) } : source));
+}
+
 /** How a feat is held (FEAT_HOLDS); feats from before the field are held for good. */
 const heldAs = (feat) => feat.held || "permanent";
 
@@ -275,6 +294,8 @@ function duplicateTemporaryFeats(feats) {
 function deriveOnce(input, lapsed) {
 	const warnings = [];
 	const campaign = input.campaign ?? NO_CAMPAIGN;
+	// What sets the character's build apart from an agent's: a personal lieutenant's (p206; M96).
+	const profile = characterProfile(input.lieutenant);
 	const increaseLevels = campaign.levels.attributes;
 	const recorded = input.advancement.slice(0, MAX_LEVEL);
 	// A drain forfeits the latest levels, never the first (p342–343); the record keeps them for their recovery.
@@ -290,7 +311,8 @@ function deriveOnce(input, lapsed) {
 	const bought = Object.fromEntries(ATTRIBUTES.map((key) => [key, input.attributes[key].base]));
 	// Classes, their levels and abilities held (p30–31, p66).
 	const byClass = classLevels(advancement);
-	const cores = coreAbilityClasses(advancement, (id) => classOf(id)?.tier);
+	// A personal lieutenant gains no core abilities (p206).
+	const cores = profile.coreAbilities ? coreAbilityClasses(advancement, (id) => classOf(id)?.tier) : new Set();
 	const classes = Object.entries(input.classes).map(([id, cls]) => {
 		const level = byClass.get(id) ?? 0;
 		return {
@@ -311,7 +333,7 @@ function deriveOnce(input, lapsed) {
 	const idle = new Set([...lapsed.feats, ...duplicates]);
 	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
 	const native = new Set(classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => crossClassKey(cls.name, ability.key))));
-	const classSources = new Map(classes.map((cls) => [cls.id, classAbilitySources(input, cls, legacy, native)]));
+	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native), profile)]));
 	// A cross-class pick taken more often than its grades allow, or held already, which wants another pick (p42).
 	for (const cls of classes.filter((entry) => entry.level > 0)) {
 		const ability = (input.classes[cls.id].abilities ?? []).find((entry) => entry.crossClass?.length);
@@ -324,7 +346,7 @@ function deriveOnce(input, lapsed) {
 	}
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
-	const featSources = ruleSources(input, idle).map((source) => widenFeatSource(source, covers));
+	const featSources = withoutCaliberShifts(ruleSources(input, idle).map((source) => widenFeatSource(source, covers)), profile);
 	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
@@ -343,7 +365,7 @@ function deriveOnce(input, lapsed) {
 	const allClassSkillsFrom = classSkillsEverywhere(levelRules);
 	const raised = derivedModifiers(levelRules, { statuses: input.conditions ?? [], marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
-	const featGrants = sourceGrants(sources, { careerLevel, startingDice: actionDice(careerLevel).count });
+	const featGrants = sourceGrants(sources, { careerLevel, startingDice: profile.dice ?? actionDice(careerLevel).count });
 	const allGrants = [...(input.grants ?? []), ...featGrants];
 	// The origin's grants, with the feats' and abilities', at each Career Level; the last are the agent's now.
 	const levelGrants = advancement.map((entry, index) => totalGrants(allGrants, index + 1, { scores: bought }));
@@ -375,7 +397,8 @@ function deriveOnce(input, lapsed) {
 
 	// Modular trades feats for attribute points at creation, 2 a feat (p410).
 	const modular = modularTrade(campaign, input.modularFeats ?? 0);
-	const pointBuy = checkPointBuy(bought, campaign.pointBuy + modular.points);
+	// A personal lieutenant's scores are bought with 32 points (p206).
+	const pointBuy = checkPointBuy(bought, profile.pointBuy ?? campaign.pointBuy + modular.points);
 	if (pointBuy.invalid.length) warnings.push(warning("spycraft.warnings.pointBuyRange", { count: pointBuy.invalid.length }));
 	if (pointBuy.remaining < 0) warnings.push(warning("spycraft.warnings.pointBuyOver", pointBuy));
 	// Small screen: no starting score above 18, the Talent included (p410).
@@ -468,7 +491,8 @@ function deriveOnce(input, lapsed) {
 	const appearanceUp = levelEffects.appearanceBonus ?? 0;
 	const lifestyle = appearanceUp ? { ...lifestyleRow, appearance: (lifestyleRow.appearance ?? 0) + appearanceUp } : lifestyleRow;
 	// Big budget adds 4 to every player character's Wealth (p408).
-	const wealthTotal = wealthScore(totals.wealth + grants.wealth, mod("cha")) + campaign.startingWealth;
+	// A personal lieutenant gains no Wealth (p206).
+	const wealthTotal = profile.wealth ?? wealthScore(totals.wealth + grants.wealth, mod("cha")) + campaign.startingWealth;
 	const allocated = wealthAllocated(input.wealth);
 	// Points liquidated in the field are gone until levels earn them back (p222).
 	const unspentWealth = wealthTotal - allocated - (input.wealth.liquidated ?? 0);
@@ -480,8 +504,8 @@ function deriveOnce(input, lapsed) {
 	const crossroads = crossroadsBenefits(campaign.noCrossroads ? "" : input.crossroads ?? "");
 	const diceCount = Math.max(0, dice.count + grants.actionDice + crossroads.dice + campaign.sessionDice);
 	// What abilities count as the starting action dice: an origin or Crossroads Title changes it, a campaign
-	// quality doesn't (p31, p408).
-	const abilityDice = Math.max(0, dice.count + grants.actionDice + crossroads.dice);
+	// quality doesn't (p31, p408), and a Pointman's Improved Fortune does, 3 at most (p43; M94).
+	const abilityDice = profile.dice ?? abilityStartingDice(dice.count + grants.actionDice + crossroads.dice, input.fortuneDice ?? 0);
 
 	// Gear (Chapter 4): picks, Possessions, weight, armor and kits. Size scales what the agent carries (p219).
 	const size = input.size || "M";
@@ -508,6 +532,7 @@ function deriveOnce(input, lapsed) {
 		toolLimits: input.toolLimits ?? null,
 		restrictions: input.restrictions ?? null,
 		burned: Boolean(input.burned),
+		noMissionGear: !profile.missionGear,
 		featPicks,
 		startingDice: abilityDice,
 		extraMechanisms: Number(levelEffects.extraMechanisms) || 0
@@ -634,8 +659,11 @@ function deriveOnce(input, lapsed) {
 	const proficiencies = (firstClass?.proficiencies ?? 0) + reached(campaign.levels.proficiencies) + grants.proficiencies;
 	const proficienciesTaken = (input.proficiencies ?? []).length + (input.proficiencyFortes ?? []).length;
 	if (proficienciesTaken > proficiencies) warnings.push(warning("spycraft.warnings.proficienciesOver", { allowed: proficiencies }));
-	const interests = BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests;
+	// A personal lieutenant has no Interests (p206).
+	const interests = profile.interests ?? BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests;
 	if (input.interestsTaken > interests) warnings.push(warning("spycraft.warnings.interestsOver", { allowed: interests }));
+	// A personal lieutenant's level follows its holder's, and it never takes Animal Partner or Personal Lieutenant (p206).
+	if (profile.lieutenant) warnings.push(...lieutenantBuildWarnings({ careerLevel, allowed: profile.level, feats: owned }));
 	// Modular's feats bought or given up at creation, and feat purchase's bought after missions (p409–410).
 	// Class abilities give bonus feats, and lend temporary ones for a mission on top (p35, p37, p50).
 	// Feats the class abilities add (Bonus Feat, Fight On's and the like, p31), from their written rules. A class
@@ -796,6 +824,10 @@ function deriveOnce(input, lapsed) {
 	// A feat that offers a choice does nothing that depends on it until it's made (module/rules/feat-rules.js).
 	const unchosen = owned.filter((feat) => feat.unchosen).length;
 	if (unchosen) warnings.push(warning("spycraft.warnings.featChoice", { count: unchosen }));
+	// Favored, Signature and Trademark Gear each name an item of the one before (p199; module/rules/own-gear.js).
+	for (const problem of ownGearWarnings({ feats: owned, inventory: input.inventory ?? [], favoredCaliber: featPicks.favoredCaliber })) {
+		warnings.push(warning(problem.key, problem.data));
+	}
 	if (unmetFeats) warnings.push(warning("spycraft.warnings.featPrerequisites", { count: unmetFeats }));
 	const outsideTree = Object.values(featChecks).filter((check) => check.outsideTree).length;
 	if (outsideTree) warnings.push(warning("spycraft.warnings.featOutsideTree", { count: outsideTree }));
@@ -858,7 +890,10 @@ function deriveOnce(input, lapsed) {
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),
 		actionDice: {
-			count: diceCount + fromRules("actionDice"),
+			// A personal lieutenant always starts with 1 and never holds more (p206): its model holds the pool to the
+			// ceiling (module/data-models/agent.js _preUpdate). Null for anyone else.
+			count: profile.dice ?? diceCount + fromRules("actionDice"),
+			max: profile.dice,
 			// Fortune Favors the Bold steps the die up as a campaign quality does, and past a d12 each die gained is 2 d6
 			// instead (p191; module/rules/bonus-dice.js).
 			...poolDie(dice.die, campaign.dieSteps, fromRules("actionDieStep")),

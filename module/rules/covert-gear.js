@@ -6,9 +6,10 @@
 
 import { CONTAGIONS } from "./contagions.js";
 import { SECURITY_DEVICES } from "./security.js";
+import { SAMPLE_PREFIX } from "./sick-bay.js";
 
 /** The picks this file plays, and bugs, which Bug Basics changes (module/rules/requested-gear.js). */
-export const COVERT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "coverIdentity", "bug"]);
+export const COVERT_KINDS = Object.freeze(["securityDevice", "drone", "poison", "coverIdentity", "bug", "diseaseSample"]);
 
 /**
  * A pick of this file by its name, as the packs print it (module/rules/gear-kinds.js).
@@ -23,6 +24,8 @@ export function covertKind(name) {
 	if (value.startsWith("cover identity")) return "coverIdentity";
 	// "Bug, audio (×4)", not a bug sweeper: what Bug Basics doubles and lengthens (p210, M71).
 	if (/^bugs?\s*,/.test(value)) return "bug";
+	// "Disease sample, influenza": Disease Basics' Possession (p210, M95; module/actions/sick-bay.js).
+	if (value.startsWith(SAMPLE_PREFIX.toLowerCase())) return "diseaseSample";
 	return null;
 }
 

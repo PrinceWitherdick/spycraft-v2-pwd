@@ -9,12 +9,13 @@ import { t, warn } from "../i18n.js";
 import { footprintsOverlap, injuryPrice } from "../rules/combat.js";
 import { actorToken } from "../actions/scene.js";
 import { footprint } from "../actions/attack/situation.js";
-import { DAMAGE_KINDS, damageSaveDc, itemFailedSaves, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
+import { DAMAGE_KINDS, damageSaveDc, itemSaveBonus, parseDamage, sneakTaken } from "../rules/damage.js";
 import { formulaDice } from "../rules/falling.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, postNote, renderCard, showDice } from "./cards.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { saveUnits } from "../actions/gadgets.js";
+import { damageCarriedItem } from "../actions/item-damage.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
 import { hurtPrior, noteHurt } from "../actions/standing.js";
 
@@ -196,7 +197,7 @@ async function applyTo(message, actors, options) {
 		const dealt = hitFrom(message, state, { ...options, amounts, half: Boolean(options?.half) || savedHalf(message, actor) });
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
-		if (state.types.includes("acid") && (await acidOnArmor(actor, total))) dealt.ignoreArmorDr = true;
+		if (state.types.includes("acid") && (await acidOnArmor(actor, total, state.types))) dealt.ignoreArmorDr = true;
 		// DR against an attacker close by: Closed Stance's in a shared square, Sticky Fingers' beside them (p186, p189).
 		const near = state.attacker ? closeDrAgainst(actor, fromUuidSync(state.attacker)) : 0;
 		// And against an attack with a weapon of the proficiencies Foibles names (p51; M80), added the same way.
@@ -231,12 +232,14 @@ const ACID_ARMOR = Object.freeze({ P: 2, M: 3, F: 4 });
 /**
  * Acid on an armored character (p335): a d6 says whether it hits the armor (1–2 partial, 1–3 moderate, 1–4
  * full) or the clothes. On the clothes, or on armor that fails its Damage save against it, the armor's DR doesn't
- * count. Posts what happened.
+ * count. Before the armor saves, its owner may take half the acid past their DR with Mother Hen (p199; M92), and
+ * the armor saves against the rest. Posts what happened.
  * @param {Actor} actor
  * @param {number} damage
+ * @param {string[]} types The hit's damage types, as an owner shielding the armor takes them.
  * @returns {Promise<boolean>} Whether the armor's DR is lost.
  */
-async function acidOnArmor(actor, damage) {
+async function acidOnArmor(actor, damage, types) {
 	const type = actor.system.loadout?.protection?.armorType;
 	if (!ACID_ARMOR[type]) return false;
 	const die = await new Roll("1d6").evaluate();
@@ -245,11 +248,15 @@ async function acidOnArmor(actor, damage) {
 		return true;
 	}
 	const armor = actor.items.find((item) => item.type === "armor" && item.system.worn && item.system.armorType === type);
-	const save = await new Roll(`1d20 + ${armor?.system.save ?? 0}`).evaluate();
-	const failures = itemFailedSaves({ dc: damageSaveDc(damage), result: save.total });
+	const save = await damageCarriedItem(armor ?? null, damage, { types, bonus: armor?.system.save ?? 0 });
+	if (save.spared) {
+		await postNote(actor, t("spycraft.ownGear.itemSpared", { name: armor.name }));
+		return false;
+	}
+	const { failures } = save;
 	if (failures && armor?.isOwner) await armor.update({ "system.failedSaves": (armor.system.failedSaves ?? 0) + failures });
 	await postNote(actor, t(failures ? "spycraft.damage.acidArmorFails" : "spycraft.damage.acidArmorHolds", {
-		name: actor.name, armor: armor?.name ?? t("spycraft.gear.armor"), roll: die.total, result: save.total, dc: damageSaveDc(damage)
+		name: actor.name, armor: armor?.name ?? t("spycraft.gear.armor"), roll: die.total, result: save.total, dc: save.dc
 	}));
 	return failures > 0;
 }
@@ -277,19 +284,23 @@ async function itemSaves(message) {
 	});
 	if (!form) return;
 	const damage = state.hits.reduce((sum, hit) => sum + hit.total, 0);
-	const dc = damageSaveDc(damage);
 	const results = [];
 	for (const item of items.filter((entry) => form[`pick-${entry.id}`])) {
-		const save = await new Roll(`1d20 + ${Math.trunc(Number(form[`save-${item.id}`])) || 0}`).evaluate();
-		results.push({ item, result: save.total, failures: itemFailedSaves({ dc, result: save.total, critical: (state.criticalDice ?? 0) > 0 }) });
+		// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
+		const save = await damageCarriedItem(item, damage, {
+			types: state.types, bonus: Math.trunc(Number(form[`save-${item.id}`])) || 0, critical: (state.criticalDice ?? 0) > 0
+		});
+		results.push({ item, result: save.spared ? null : save.total, dc: save.dc, failures: save.failures });
 	}
 	const updates = results.filter(({ failures }) => failures)
 		.map(({ item, failures }) => ({ _id: item.id, "system.failedSaves": (item.system.failedSaves ?? 0) + failures }));
 	if (updates.length) await target.updateEmbeddedDocuments("Item", updates);
 	// Each item's condition as the failures leave it.
-	const lines = results.map(({ item, result, failures }) => t(failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", {
-		name: item.name, result, dc, condition: t(`spycraft.gear.conditions.${item.system.condition}`)
-	}));
+	const lines = results.map(({ item, result, dc, failures }) => (result === null
+		? t("spycraft.ownGear.itemSpared", { name: item.name })
+		: t(failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", {
+			name: item.name, result, dc, condition: t(`spycraft.gear.conditions.${item.system.condition}`)
+		})));
 	if (lines.length) await postCard(null, await renderCard("round-summary", { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), lines }), { mode: "gm" });
 }
 

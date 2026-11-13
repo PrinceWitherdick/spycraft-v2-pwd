@@ -8,7 +8,7 @@ import {
 import { cashUpdate } from "./cash.js";
 import { formDialog, rollSkillCheck } from "./check.js";
 import { missionEpoch } from "./check-results.js";
-import { controls, formatStanding, hasMissionAccess, removeGear } from "./gear.js";
+import { controls, formatStanding, hasMissionAccess, removeGear, reserveItemCount, spendReserveItems } from "./gear.js";
 
 /**
  * An agent's Wealth and standing turned into money, or moved about (p217, p222–224):
@@ -51,7 +51,7 @@ function assetOptions(actor) {
 	if (system[key] > 0) {
 		options.push({ value: key, label: t(`spycraft.liquidate.${key}Option`, { have: formatStanding(key, system[key]), bonus }) });
 	}
-	const items = system.gear.reserve.items + system.gear.reserve.bonusItems;
+	const items = reserveItemCount(actor);
 	if (items > 0 && !system.burned) options.push({ value: "reserveItems", label: t("spycraft.liquidate.itemsOption", { count: items }) });
 	return options;
 }
@@ -142,17 +142,14 @@ async function cashInStanding(actor, key, amount) {
  */
 async function cashInItems(actor, count) {
 	if (!hasMissionAccess(actor)) return null;
-	const reserve = actor.system.gear.reserve;
-	const given = Math.min(count, reserve.items + reserve.bonusItems);
+	const given = Math.min(count, reserveItemCount(actor));
 	if (!given) return null;
 	const roll = await new Roll(`${given}d20`).evaluate();
 	const wisMod = actor.system.attributes.wis.mod;
 	const raised = roll.dice[0].results.reduce((sum, die) => sum + reserveItemCash(die.result, wisMod), 0);
 	const cash = withBonus(raised, cashInBonus(actor));
-	const fromItems = Math.min(given, reserve.items);
 	await actor.update({
-		"system.gear.reserve.items": reserve.items - fromItems,
-		"system.gear.reserve.bonusItems": reserve.bonusItems - (given - fromItems),
+		...spendReserveItems(actor, given).update,
 		...cashUpdate(actor, cash, t("spycraft.cash.reasons.reserveItems", { count: given }))
 	});
 	return postNote(actor, t("spycraft.liquidate.itemsCard", { name: actor.name, count: given, cash: money(cash) }), { rolls: [roll] });

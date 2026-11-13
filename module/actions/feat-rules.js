@@ -23,6 +23,7 @@ import { actorsInPlay, rederiveActors, targetedActor } from "./scene.js";
 import { aboardVehicleRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
+import { teamworkRules } from "./teamwork.js";
 import { isSecondHit } from "./hit-triggers.js";
 
 /**
@@ -32,17 +33,59 @@ import { isSecondHit } from "./hit-triggers.js";
  */
 
 /**
+ * What the code running now has read of the rules: each actor's actorRules, with the worked-out rules they were read
+ * from, and what the situational sources read of the whole scene (perRun). Every roll and targeting readout reads the
+ * rules, often once for each target and weapon, and the situational ones read the canvas and the combats, which can't
+ * change before the code yields, so the memo is dropped then.
+ * @type {Map<Actor|string, any>|null}
+ */
+let rulesMemo = null;
+
+/** @returns {Map<Actor|string, any>} rulesMemo, started for the code running now. */
+function runMemo() {
+	if (!rulesMemo) {
+		rulesMemo = new Map();
+		queueMicrotask(() => {
+			rulesMemo = null;
+		});
+	}
+	return rulesMemo;
+}
+
+/**
+ * Something a situational rule source reads of the whole scene or the combats, worked out once for the code running
+ * now (rulesMemo), such as whose tokens hold team rules (module/actions/teamwork.js).
+ * @param {string} key
+ * @param {() => any} compute
+ * @returns {any}
+ */
+export function perRun(key, compute) {
+	const memo = runMemo();
+	if (!memo.has(key)) memo.set(key, compute());
+	return memo.get(key);
+}
+
+/**
  * The rules an agent's or NPC's feats, class abilities and gear bring, worked
  * out with the actor (deriveAgent, deriveNpc), and those of the vehicle
- * they're aboard (module/actions/vehicle-qualities.js) and of an ambush's
- * edge (module/actions/ambush.js).
+ * they're aboard (module/actions/vehicle-qualities.js), of an ambush's
+ * edge (module/actions/ambush.js) and of their teammates
+ * (module/actions/teamwork.js).
  * @param {Actor|null} actor
  * @returns {object[]}
  */
 export function actorRules(actor) {
 	const own = actor?.system?.rules ?? [];
-	const situational = [...aboardVehicleRules(actor), ...ambushRules(actor)];
-	return situational.length ? [...own, ...situational] : own;
+	if (!actor) return own;
+	const memo = runMemo();
+	// An actor worked out again since (rederiveActors) is read again.
+	const read = memo.get(actor);
+	if (read?.own === own) return read.rules;
+	// M94: what teammates bring, their Horde feats' and a Synchronized backing (p39, p176).
+	const situational = [...aboardVehicleRules(actor), ...ambushRules(actor), ...teamworkRules(actor)];
+	const rules = situational.length ? [...own, ...situational] : own;
+	memo.set(actor, { own, rules });
+	return rules;
 }
 
 /**
@@ -59,6 +102,9 @@ function conflictOf(actor) {
 		.sort((a, b) => (b.created ?? 0) - (a.created ?? 0));
 	return running[0] ? running[0].group?.id ?? running[0].id : "";
 }
+
+/** @returns {string} The current mission's count alone, which epochs() also gives, without reading the rest. */
+export const missionNow = () => String(safeSetting(SETTINGS.missionCount, 1));
 
 /**
  * The current epoch of each period uses are counted in: the session's
@@ -80,7 +126,7 @@ export function epochs({ conflict = "", task = "", actor = null } = {}) {
 	}
 	return {
 		session: String(safeSetting(SETTINGS.session, 1)),
-		mission: String(safeSetting(SETTINGS.missionCount, 1)),
+		mission: missionNow(),
 		scene: String(safeSetting(SETTINGS.sceneCount, 1)),
 		combat: combat?.id ?? "",
 		round: combat ? `${combat.id}:${combat.round}` : "",
@@ -558,6 +604,14 @@ export async function useFeatAction(actor, ref) {
 	if (rule.when && matchWhen(rule.when, actionContext) === false) {
 		ui.notifications.warn(t("spycraft.featRules.notNow", { name: rule.name, text: rule.text }));
 		return false;
+	}
+	// Only in the Intel Phase: Custom 'Ware's loading, Field Test's picks (p37, p77; M93).
+	if (rule.intelPhase) {
+		const { inIntelPhase } = await import("./campaign.js");
+		if (!inIntelPhase()) {
+			ui.notifications.warn(t("spycraft.featRules.intelOnly", { name: rule.name, text: rule.text }));
+			return false;
+		}
 	}
 	// What the rule's own fields do (ACTION_PARTS), asked first, so a refusal spends nothing.
 	const parts = [];

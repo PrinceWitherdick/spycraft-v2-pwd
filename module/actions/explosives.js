@@ -5,7 +5,7 @@ import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { SQUARE_FEET, blastArea, blastFeet, blastIncrement } from "../rules/areas.js";
-import { damageSaveDc, parseDamage } from "../rules/damage.js";
+import { parseDamage } from "../rules/damage.js";
 import { bombRules } from "../rules/weapon-quirks.js";
 import {
 	CAP_SAVE, DEMOLITIONS_KIT, TRIGGERS, bombBlastFeet, bombBuild, bombDamage, capExposure, disarmDc, settingTime, susceptibleTypes, wiring
@@ -16,6 +16,7 @@ import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseMany, rollSkillCheck } from "./check.js";
 import { rollAmount } from "./check-results.js";
 import { onHitLanded } from "./damage.js";
+import { damageCarriedItem } from "./item-damage.js";
 import { actingActor, actorToken, panToPoint, regionHolds } from "./scene.js";
 
 /**
@@ -448,17 +449,24 @@ async function exposeCarried(actor, hit) {
 	const total = hit.half ? Math.floor(amount / 2) : amount;
 	if (total <= 0) return;
 	for (const item of [...actor.items]) {
-		if (item.system.carried === false || item.system.condition === "destroyed") continue;
+		// The hit is an owner's half of the damage to this item, taken with Mother Hen: the item saves against the rest
+		// where that damage was dealt, so this hit mustn't expose it again (p199; module/actions/own-gear.js answerShield).
+		// A favored item set aside for the mission is out of reach, as if not carried (p199; the gear data model's setAside).
+		if (item.system.carried === false || item.system.setAside || item.system.condition === "destroyed" || item.uuid === hit.spare) continue;
 		const part = item.type === "upgrade" ? item.system.detonator : null;
 		const susceptible = item.type === "weapon" && item.system.category === "explosive" ? susceptibleTypes(item.system.qualityList) : [];
 		const against = part?.cap ? capExposure(part, types, total) : susceptible.some((type) => types.includes(type)) ? total : null;
 		if (against == null) continue;
-		const bonus = part?.cap ? CAP_SAVE : item.system.save ?? 0;
-		const dc = damageSaveDc(against);
-		const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+		// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
+		const save = await damageCarriedItem(item, against, { types, bonus: part?.cap ? CAP_SAVE : item.system.save ?? 0 });
+		if (save.spared) {
+			await postNote(actor, t("spycraft.ownGear.itemSpared", { name: item.name }), { mode: "gm" });
+			continue;
+		}
+		const { dc, total: result } = save;
 		const name = item.name;
-		if (roll.total >= dc) {
-			await postNote(actor, t("spycraft.explosives.carriedHolds", { name: actor.name, item: name, result: roll.total, dc }), { mode: "gm" });
+		if (!save.failed) {
+			await postNote(actor, t("spycraft.explosives.carriedHolds", { name: actor.name, item: name, result, dc }), { mode: "gm" });
 			continue;
 		}
 		const spec = parseDamage(item.system.damage);
@@ -472,7 +480,7 @@ async function exposeCarried(actor, hit) {
 				area: blastArea(blastIncrement(blast, { scale: activeCampaign().blastIncrement ?? 1 }), blastFeet(blast) ?? SQUARE_FEET)
 			},
 			status: "triggered",
-			cause: t("spycraft.explosives.causes.carried", { name: actor.name, item: name, result: roll.total, dc }),
+			cause: t("spycraft.explosives.causes.carried", { name: actor.name, item: name, result, dc }),
 			noReflex: susceptible.length ? [actor.uuid] : []
 		};
 		await postChargeCard(actor, state);

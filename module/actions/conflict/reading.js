@@ -34,7 +34,7 @@ import { knowersFrom } from "../intel.js";
 import { workingFeatNames } from "../feat-rules.js";
 import { currentThreatLevel } from "../threat-level.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { conflictEffects, withRoomEase } from "./setup.js";
+import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
 import { flies } from "./chases.js";
 
 // ---------- Reading conflicts ----------
@@ -207,7 +207,8 @@ export function sideFacts(conflict, sideKey) {
 		approachSave: setup.approach === "physical" ? fortitude : will,
 		// Ice Man raises the hacking Prey's Computer or Security Power Rating by 2, to at most 10 (p39).
 		computer: hackingPrey ? iceManRating(side.stats?.computer, "computer", iceMan) : side.stats?.computer ?? null,
-		security: hackingPrey ? iceManRating(setup.security ?? null, "security", iceMan) : null,
+		// Custom 'Ware's computer runs security software of its own Power Rating (p38; M93).
+		security: hackingPrey ? iceManRating(preySecurity(conflict), "security", iceMan) : null,
 		coverIdentity: covers.length ? Math.max(...covers) : 0,
 		goals: orgRating("goals"),
 		history: orgRating("history"),

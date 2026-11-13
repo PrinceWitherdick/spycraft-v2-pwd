@@ -22,7 +22,7 @@ const COMPONENTS = [
 	"spycraft-panel", "spycraft-panel--bare", "spycraft-panel--open", "spycraft-panel--flush", "spycraft-heading--large", "spycraft-heading--medium",
 	"spycraft-heading__box", "spycraft-chip", "spycraft-chip--compact", "spycraft-box", "spycraft-box--total", "spycraft-box--temp",
 	"spycraft-box--wide", "spycraft-box--input", "spycraft-pairs", "spycraft-pair", "spycraft-tick", "spycraft-tick--on", "spycraft-tick-label",
-	"spycraft-add-row", "spycraft-warnings"
+	"spycraft-add-row", "spycraft-warnings", "spycraft-header__img"
 ];
 
 /** A token another stylesheet may set again, and why. */

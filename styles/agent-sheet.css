@@ -105,23 +105,15 @@
 	mask-image: linear-gradient(to bottom, black 40%, transparent);
 }
 
-/* The portrait stands as tall as the header's three lines, and the tab rail starts below it. It stretches to their
-height; its width is that height summed from the lines' rules (the name's 2rem row, two 1.7rem rows, each with a 1px
-gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. */
+/* The portrait (classic.css) stands as tall as the header's three lines, and the tab rail starts below it. Its side is
+that height summed from the lines' rules: the name's 2rem row, two 1.7rem rows, each with a 1px gap and a 0.66rem
+caption, and the grid's two 0.3rem gaps. */
 .spycraft-agent-classic {
 	--spycraft-portrait: calc(2rem + 2 * 1.7rem + 3 * (1px + 0.66rem) + 2 * 0.3rem);
 }
 
 .spycraft-agent-classic .spycraft-header {
 	align-items: stretch;
-}
-
-.spycraft-agent-classic .spycraft-header__img {
-	box-sizing: border-box;
-	width: var(--spycraft-portrait);
-	height: auto;
-	border: 1.5px solid var(--spycraft-ink);
-	border-radius: 4px;
 }
 
 .spycraft-agent nav.spycraft-tab-rail {
@@ -195,19 +187,22 @@ gap and a 0.66rem caption, and the grid's two 0.3rem gaps), so it stays square. 
 	gap: var(--spycraft-panel-gap, 0.9rem);
 	min-height: 0;
 	overflow-y: auto;
-	/* It reaches into the window's right padding so its scrollbar sits on the window's edge. Foundry's thin scrollbar and
-	a sliver of padding stand in for that padding, matching the margin on the left; its gutter stays reserved when the
-	tab is too short to scroll. */
-	margin-right: -0.75rem;
 	padding: 0.75rem 3px 0 0;
+}
+
+/* The agent sheet's open tab, and the rail sheets' (styles/combat.css): it reaches into the window's right padding so
+its scrollbar sits on the window's edge. Foundry's thin scrollbar and a sliver of padding stand in for that padding,
+matching the margin on the left; its gutter stays reserved when the tab is too short to scroll. */
+:is(.spycraft-agent, .spycraft-rail-sheet) .spycraft-tab.active {
+	margin-right: -0.75rem;
 	scrollbar-gutter: stable;
-	/* The thumb shows only while the tab scrolls, then fades (AgentSheet#onTabScroll). */
+	/* The thumb shows only while the tab scrolls, then fades (fadeTabScrollbars in module/sheets/actor-sheets.js). */
 	--spycraft-scroll-thumb: transparent;
 	scrollbar-color: var(--spycraft-scroll-thumb) var(--color-scrollbar-track);
 	transition: --spycraft-scroll-thumb 0.6s ease-out;
 }
 
-.spycraft-agent .spycraft-tab.active.spycraft-scrolling {
+:is(.spycraft-agent, .spycraft-rail-sheet) .spycraft-tab.active.spycraft-scrolling {
 	--spycraft-scroll-thumb: var(--color-scrollbar);
 	transition-duration: 0.1s;
 }

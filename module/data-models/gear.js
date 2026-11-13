@@ -28,18 +28,21 @@ import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rule
 import { READINESS } from "../rules/readiness.js";
 import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, weaponHandling } from "../rules/field-gear.js";
 import { weaponQuirks } from "../rules/weapon-quirks.js";
+import { ASIDE_FLAG, awayRecord, polishLapsed } from "../rules/own-gear.js";
+import { markedIn } from "../rules/epochs.js";
+import { ASSEMBLED_ERROR, FIELD_TEST_FLAG, testCut } from "../rules/workbench.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
 import { parseBattery } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
 import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
-import { epochs } from "../actions/feat-rules.js";
+import { epochs, missionNow } from "../actions/feat-rules.js";
 import { BOOST_FLAG, activeBoost, boostedPower, ownedNumbers } from "../rules/gear-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { REQUESTED_FLAG } from "../rules/requested-gear.js";
 import { sealedSuit } from "../rules/sealed.js";
 import { unbuckledDr } from "../rules/grapple.js";
-import { mechanismKind, miniatureChanges, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
+import { mechanismKind, miniatureChanges, miniatureRecoil, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
 import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
 import { SCALED_CATEGORIES, WEAPON_SCALES, scaledDamage, scaledWeapon, upgradedWeight } from "../rules/gear-fit.js";
 
@@ -147,6 +150,9 @@ function gearSchema() {
 		}),
 		// On an agent: whether it counts toward the weight carried (p219).
 		carried: new fields.BooleanField({ required: true, initial: true }),
+		// A Possession of an owner with Clean and Polished (p199; module/rules/own-gear.js): the world time it was set down,
+		// kept once it's picked up more than 24 hours later, until it's cleaned (`unpolished`).
+		awaySince: new fields.NumberField({ required: true, nullable: true, initial: null }),
 		// Damage saves the item has failed, as fire, acid and other harm make it save (p226, p335, p339).
 		failedSaves: countField(),
 		// Dice a Shoddy/Worthless Item event spent on it (p405): 2 error range a die on what's made with it; 4 is worthless.
@@ -234,6 +240,21 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return gearSchema();
 	}
 
+	/**
+	 * A Possession set down or picked up keeps Clean and Polished's record of when it left its owner (p199): picked up
+	 * after more than 24 hours, the feat no longer counts for it until it's cleaned.
+	 * @override
+	 */
+	async _preUpdate(changes, options, user) {
+		const carried = changes.system?.carried;
+		const owner = this.parent?.parent;
+		if (typeof carried === "boolean" && carried !== this._source.carried && this.pick?.source === "possession"
+			&& owner?.system?.featEffects?.polishedPossessions) {
+			changes.system.awaySince = awayRecord(this._source.awaySince, carried, game.time.worldTime);
+		}
+		return super._preUpdate(changes, options, user);
+	}
+
 	/** The gear category an item of this type belongs to, if it has one. */
 	get defaultCategory() {
 		return defaultPickCategory(this.parent?.type, this.category);
@@ -255,20 +276,48 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		return shoddyError(this.shoddy ?? 0);
 	}
 
+	/** Built with an Inventor's Assembly (p77; M93): its pick's source says so. */
+	get assembled() {
+		return this.pick?.source === "assembly";
+	}
+
+	/** Whether Clean and Polished has lapsed on the item, until it's cleaned (p199; M92). */
+	get unpolished() {
+		return polishLapsed({ awaySince: this.awaySince, carried: this.carried }, game.time?.worldTime ?? 0);
+	}
+
+	/** The error range Field Test takes off the item this mission (p77; M93): 0 when it isn't under test. */
+	get underTest() {
+		const mark = this.parent?.flags?.[SYSTEM_ID]?.[FIELD_TEST_FLAG];
+		return mark ? testCut(mark, missionNow()) : 0;
+	}
+
 	/**
-	 * Everything that adds to the error range of the attacks and checks made with the item: a Shoddy Item event
-	 * (p405), sabotage (p130, p143) and a fault from a failed Modify or Optimize check (p129, p142).
+	 * Everything that changes the error range of the attacks and checks made with the item: a Shoddy Item event
+	 * (p405), sabotage (p130, p143) and a fault from a failed Modify or Optimize check (p129, p142) add to it, as an
+	 * assembled pick's +2 does (p77); Field Test takes its 1 or 2 off (p77). The check holds the range to 0 at least.
 	 */
 	get addedError() {
-		return this.shoddyError + sabotageError(this.sabotage) + Math.max(0, this.fault?.error ?? 0);
+		return this.shoddyError + sabotageError(this.sabotage) + Math.max(0, this.fault?.error ?? 0) + (this.assembled ? ASSEMBLED_ERROR : 0) - this.underTest;
 	}
 
 	/**
 	 * Whether the item does nothing for now though it's intact: its battery has run dry (p225), or it's software
-	 * that isn't running (p278). Its rules don't apply (module/rules/gear-rules.js gearInUse).
+	 * that isn't running (p278), or it's a favored item set aside for the mission (p199). Its rules don't apply
+	 * (module/rules/gear-rules.js gearInUse).
 	 */
 	get idle() {
-		return Boolean(this.disabled || (this.batteryLife && this.power?.dry));
+		return Boolean(this.disabled || (this.batteryLife && this.power?.dry) || this.setAside);
+	}
+
+	/**
+	 * A favored item set aside for the mission rather than pay for it as a session starts (Favored Gear, p199; M92):
+	 * out of reach until the mission ends, so it counts as neither carried nor worn (module/data-models/agent.js), its
+	 * rules don't apply (`idle`), it can't attack or be picked for a check, and its gear-play buttons are gone.
+	 */
+	get setAside() {
+		const mark = this.parent?.flags?.[SYSTEM_ID]?.[ASIDE_FLAG];
+		return Boolean(mark) && markedIn(mark, missionNow());
 	}
 
 	/**
@@ -303,10 +352,10 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * The item's numbers as its owner uses it, with their feats' and abilities' effects (module/rules/gear-feats.js
-	 * ownedNumbers): its signal, as a security device, and its Damage save's bonus. The owner's prepareDerivedData works
-	 * them out (prepareOwnedGear), since an actor's items are prepared before it; as printed for an item no agent or NPC
-	 * holds.
-	 * @returns {ReturnType<typeof ownedNumbers>}
+	 * ownedNumbers): its signal, as a security device, its Damage save's bonus, and a weapon's Recoil. The owner's
+	 * prepareDerivedData works them out (prepareOwnedGear), since an actor's items are prepared before it; as printed
+	 * for an item no agent or NPC holds.
+	 * @returns {ReturnType<typeof ownedNumbers> & {recoil: number|null}}
 	 */
 	get owned() {
 		return this.ownerNumbers ?? this.ownedWith({});
@@ -315,13 +364,16 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	/**
 	 * The item's numbers with some owner's effects.
 	 * @param {object} effects The owner's "actor" effects (`system.featEffects`).
-	 * @returns {ReturnType<typeof ownedNumbers>}
+	 * @returns {ReturnType<typeof ownedNumbers> & {recoil: number|null}}
 	 */
 	ownedWith(effects) {
-		return ownedNumbers({
-			power: this.powerValue ?? 0, increment: rangeFeet(this.range), source: this.pick?.source ?? "", category: this.pickCategory ?? "",
-			kind: this.itemKind ?? ""
-		}, effects);
+		return {
+			...ownedNumbers({
+				power: this.powerValue ?? 0, increment: rangeFeet(this.range), source: this.pick?.source ?? "", category: this.pickCategory ?? "",
+				kind: this.itemKind ?? ""
+			}, effects),
+			recoil: ownedRecoil(this, effects)
+		};
 	}
 
 	/** @override */
@@ -354,6 +406,21 @@ export function prepareOwnedGear(items, effects = {}) {
 	for (const item of items) {
 		if (item.system instanceof GearItemModel) item.system.ownerNumbers = item.system.ownedWith(effects);
 	}
+}
+
+/**
+ * A weapon's Recoil as its owner fires it (null for an item with none): its own, less a miniature's +5 for a smaller
+ * Housing when the owner counts its Mechanism smaller and it fits after all (Micro-Miniaturized, p199, p281; M93).
+ * @param {GearItemModel} model
+ * @param {object} effects The owner's "actor" effects.
+ * @returns {number|null}
+ */
+function ownedRecoil(model, effects) {
+	const recoil = Number.isFinite(model.recoilValue) ? model.recoilValue : null;
+	const changes = model.miniature;
+	const cut = Number(effects.mechanismSizeCut) || 0;
+	if (recoil === null || !cut || !changes?.recoil) return recoil;
+	return recoil + miniatureRecoil(changes.housingSize, changes.itemSize, cut) - changes.recoil;
 }
 
 /**

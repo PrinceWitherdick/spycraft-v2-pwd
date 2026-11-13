@@ -186,24 +186,32 @@ between them. */
 	font-weight: bold;
 }
 
-/* The portrait beside the name and concept, as tall as their two rows. */
-.spycraft-worksheet-sheet .spycraft-worksheet__labels td.spycraft-worksheet__portrait {
-	width: calc(2 * var(--spycraft-box-height));
-	padding: 0;
-	border-bottom: none;
-	border-left: 1px solid var(--spycraft-ink);
+/* ---------- The top row ---------- */
+
+/* The portrait (classic.css) in its own column at the top left, as on the Classic agent sheet, and the top box taking
+the rest of the width. */
+.spycraft-worksheet-sheet .spycraft-worksheet__top {
+	align-items: flex-start;
 }
 
-.spycraft-worksheet-sheet .spycraft-worksheet__portrait img {
-	display: block;
-	width: calc(2 * var(--spycraft-box-height));
-	height: calc(2 * var(--spycraft-box-height));
-	border: none;
-	object-fit: cover;
+.spycraft-worksheet-sheet .spycraft-worksheet__top > .spycraft-panel {
+	flex: 1;
+	min-width: 0;
 }
 
-.spycraft-worksheet-sheet .spycraft-worksheet__portrait img[data-action] {
-	cursor: pointer;
+/* Each portrait is a square as tall as its top box's fixed rows, measured with the box's borders: the NPC's 2.24rem
+title banner over four rows; the organization's banner, name and concept and its totals; the vehicle's whole Vehicle
+box. An organization's buttons and warnings run on below it. */
+.spycraft-npc-classic {
+	--spycraft-portrait: calc(2.24rem + 4 * var(--spycraft-box-height));
+}
+
+.spycraft-organization-classic {
+	--spycraft-portrait: 8.6rem;
+}
+
+.spycraft-vehicle-classic {
+	--spycraft-portrait: 11.73rem;
 }
 
 /* ---------- Rows of pairs ---------- */
@@ -286,15 +294,65 @@ between them. */
 	text-align: center;
 }
 
-/* The portrait runs down beside all four lines. */
-.spycraft-npc-classic .spycraft-worksheet__labels td.spycraft-worksheet__portrait {
-	width: calc(3 * var(--spycraft-box-height));
-	vertical-align: top;
+/* A narrow identity box: the name on its own line under the Name and XP Reward heads, so it isn't squeezed into a
+column between them. The table's rows become grids for it, the other rows keeping a label beside its line. */
+.spycraft-npc-classic .spycraft-worksheet__identity {
+	container: spycraft-npc-identity / inline-size;
 }
 
-.spycraft-npc-classic .spycraft-worksheet__portrait img {
-	width: calc(3 * var(--spycraft-box-height));
-	height: calc(4 * var(--spycraft-box-height));
+@container spycraft-npc-identity (max-width: 32rem) {
+	.spycraft-npc-classic .spycraft-worksheet__identity :is(.spycraft-worksheet__labels, tbody) {
+		display: block;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-worksheet__labels tr {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 1fr);
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-worksheet__labels tr > :only-child {
+		grid-column: 1 / -1;
+	}
+
+	/* A cell grows with what wraps in it, like the ticks and the type line, and a label wraps rather than clip. */
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-worksheet__labels :is(th, td) {
+		display: flex;
+		align-items: center;
+		height: auto;
+		min-height: var(--spycraft-box-height);
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-worksheet__labels th {
+		width: auto;
+		padding-block: 0.25rem;
+		white-space: normal;
+	}
+
+	/* Motivation and Appearance keep one label width, so their lines start level. */
+	.spycraft-npc-classic .spycraft-worksheet__identity tr:not(.spycraft-npc-record__name-row) > th {
+		width: 7rem;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-npc-record__ticks {
+		flex: 1;
+		padding-block: 0.25rem;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity .spycraft-worksheet__labels td > input {
+		flex: 1;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity tr.spycraft-npc-record__name-row {
+		grid-template-columns: minmax(0, 1fr) max-content max-content;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity td.spycraft-npc-record__name {
+		grid-area: 2 / 1 / auto / -1;
+	}
+
+	.spycraft-npc-classic .spycraft-worksheet__identity td.spycraft-npc-record__xp {
+		justify-content: center;
+	}
 }
 
 /* Standard NPC, Special NPC, Animal, then what it is in words. */
@@ -315,40 +373,127 @@ between them. */
 	margin-top: 0.5rem;
 }
 
-/* Statistics: four pairs a line, each a compact label chip (its long labels wrap), its grade and its bonus, lined up
-in columns. */
-.spycraft-npc-classic .spycraft-npc-record__stats {
+/* Statistics and Wealth, as the form draws them (p495): each label in plain capitals, then a line holding what it
+gives. A grid of label and line columns, four pairs a row for Statistics and three for Wealth, so a column's lines
+start level. The template places each pair, so a grade the NPC hasn't got leaves its place empty. A line column
+shares out the room but is never narrower than its figures, like Vitality/Wound Points' two. */
+.spycraft-npc-classic .spycraft-npc-record__lines {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(4, max-content minmax(min-content, 1fr));
+	align-items: baseline;
+	gap: 0.45rem 0.35rem;
+	padding: 0.55rem 0.6rem 0.65rem;
 }
 
-.spycraft-npc-classic .spycraft-npc-record__stats + .spycraft-npc-record__stats {
-	border-top: none;
+.spycraft-npc-classic .spycraft-npc-record__wealth {
+	grid-template-columns: repeat(3, max-content minmax(min-content, 1fr));
 }
 
-/* The second line has three, as on the paper form: Vitality/Wound Points, the longest label, takes the last two
-columns. */
-.spycraft-npc-classic .spycraft-npc-record__stats > :nth-child(3):last-child {
-	grid-column: span 2;
+/* Each pair's place comes from the sheet (ClassicNpcSheet statPlace) as custom properties, for each width. */
+.spycraft-npc-classic .spycraft-npc-record__lines > .spycraft-npc-record__label {
+	grid-area: var(--row) / var(--col);
 }
 
-.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-chip {
-	flex: 1 1 auto;
-	min-width: 0;
+.spycraft-npc-classic .spycraft-npc-record__lines > .spycraft-npc-record__line {
+	grid-area: var(--row) / var(--line);
 }
 
-.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-box {
-	min-width: 2.2rem;
+/* A narrow Record has more lines, never a sideways scroll: Statistics folds to two pairs a line, its third and
+fourth pairs under the first two lines, then to one a line; Wealth goes to one a line with it. */
+.spycraft-npc-classic .spycraft-classic-page {
+	container: spycraft-npc-record / inline-size;
 }
 
-.spycraft-npc-classic .spycraft-npc-record__stats .spycraft-box:has(> select) {
-	min-width: 3rem;
+@container spycraft-npc-record (max-width: 44rem) {
+	.spycraft-npc-classic .spycraft-npc-record__stats {
+		grid-template-columns: repeat(2, max-content minmax(min-content, 1fr));
+	}
+
+	.spycraft-npc-classic .spycraft-npc-record__stats > .spycraft-npc-record__label {
+		grid-area: var(--narrow-row) / var(--narrow-col);
+	}
+
+	.spycraft-npc-classic .spycraft-npc-record__stats > .spycraft-npc-record__line {
+		grid-area: var(--narrow-row) / var(--narrow-line);
+	}
 }
 
-/* What it has taken, under the grades. */
-.spycraft-npc-classic .spycraft-npc-record__health {
-	border-top: 1px dashed var(--spycraft-rule);
-	margin-top: 0.5rem;
+@container spycraft-npc-record (max-width: 28rem) {
+	.spycraft-npc-classic .spycraft-npc-record__lines,
+	.spycraft-npc-classic .spycraft-npc-record__wealth {
+		grid-template-columns: max-content minmax(min-content, 1fr);
+	}
+
+	.spycraft-npc-classic .spycraft-npc-record__lines > .spycraft-npc-record__label {
+		grid-area: var(--single-row) / 1;
+	}
+
+	.spycraft-npc-classic .spycraft-npc-record__lines > .spycraft-npc-record__line {
+		grid-area: var(--single-row) / 2;
+		margin-right: 0;
+	}
+}
+
+.spycraft-npc-classic .spycraft-npc-record__label {
+	font-size: 0.68rem;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* The line: its figures centred on it, a field on it boxless (a field on a rule, as the guide has it). A line before
+the next pair's label leaves room before it. */
+.spycraft-npc-classic .spycraft-npc-record__line {
+	display: flex;
+	justify-content: center;
+	align-items: baseline;
+	gap: 0.4rem;
+	margin-right: 0.6rem;
+	padding: 0 0.2rem;
+	border-bottom: 1px solid var(--spycraft-ink);
+	font-size: 0.95rem;
+	font-weight: bold;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/* Figures and capitals have nothing below the baseline, so the line sits just under it, as a pen writes on a rule:
+each piece hangs its descent below the line's box. */
+.spycraft-npc-classic .spycraft-npc-record__line > * {
+	margin-bottom: -0.14em;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__line > label {
+	display: inline-flex;
+	align-items: baseline;
+}
+
+/* The fields sit on the rule (styles/classic.css), the line's height and in its font. */
+.spycraft-npc-classic .spycraft-npc-record__line :is(input, select) {
+	height: 1.2em;
+	padding: 0 0.1rem;
+	font: inherit;
+	line-height: normal;
+}
+
+.spycraft-npc-classic .spycraft-npc-record__line input {
+	field-sizing: content;
+	width: auto;
+	min-width: 1.2ch;
+	text-align: right;
+}
+
+/* Damage this scene: a typed figure alone on its line, centred. */
+.spycraft-npc-classic .spycraft-npc-record__stat--sceneDamage input {
+	text-align: center;
+}
+
+/* A grade picker as narrow as its numeral and arrow, so a line of four fits the sheet while editing. */
+.spycraft-npc-classic .spycraft-npc-record__line select {
+	field-sizing: content;
+	width: auto;
+	padding: 0;
+	font-size: 0.8rem;
 }
 
 /* Skills and Gear: a long rule and a short box for the bonus at its end. */
@@ -392,7 +537,6 @@ columns. */
 
 /* Knowledge, and a roll for any skill the list doesn't name. */
 .spycraft-npc-classic .spycraft-npc-record__rolls {
-	align-items: center;
 	margin: 0;
 	padding: 0.5rem;
 	border-top: 1px solid var(--spycraft-ink);

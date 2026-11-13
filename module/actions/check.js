@@ -31,6 +31,7 @@ import { actorRules, currentStance, rollRules, rollerContext, ruleToggles, spend
 import { stanceBarsCheck } from "../rules/style-moves.js";
 import { recordingCap } from "../rules/surveillance.js";
 import { assistRules, teamCheckBonuses } from "./check-assist.js";
+import { checkItemChoices, checkItemContext, checkItemOptions } from "./check-item.js";
 import { bonusFromModifiers } from "./standing.js";
 import { favorWaives, honorablePenalized } from "../rules/standing.js";
 import { oneTimeCut } from "../rules/check-time.js";
@@ -1264,11 +1265,13 @@ export function previewCheck(actor, skill, checkKey, attribute) {
  *   made in place of (p103), with its DC, which the Bribe's own DC starts from.
  * @param {StandIn} [options.standIn] The check this one is made in place of; `check` names the one to make.
  * @param {boolean} [options.fresh=false] A new check the rules call for, never a retry of the last failure.
+ * @param {Item|string|null} [options.item] The item it's made with, or its id, which the dialog's Made with starts on
+ *   (module/actions/check-item.js).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollSkillCheck(actor, skill, {
 	check: preselect, attribute: preselectAttribute, dc: presetDc = null, group, conflict, organization, contact, command, request, complexTask,
-	cardExtra = null, insteadOf = null, standIn = null, fresh = false
+	cardExtra = null, insteadOf = null, standIn = null, fresh = false, item: presetItem = null
 } = {}) {
 	const config = SKILLS[skill];
 	const data = actor.system.skills[skill];
@@ -1315,8 +1318,12 @@ export async function rollSkillCheck(actor, skill, {
 	const failed = standIn || fresh ? null : lastFailure(actor, skill);
 	// Feats', class abilities' and origins' rules (module/actions/feat-rules.js): those the dialog can't decide are boxes.
 	// Whether it's a retry is known once the dialog says (Persistent, p22); with no failure to retry, it isn't.
+	// The items it may be made with (Favored Gear, Clean and Polished, Field Test, Assembly; module/actions/check-item.js).
+	// Until the dialog says which, it's made with none, so their rules ask nothing.
+	const madeWithChoices = checkItemChoices(actor);
+	const presetItemId = typeof presetItem === "string" ? presetItem : presetItem?.id ?? "";
 	const ruleContext = {
-		...rollerContext(actor), skill, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
+		...rollerContext(actor), skill, item: null, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
 		ranks: actor.system.skills?.[skill]?.ranks,
 		// The conflict's type, the roller's role and what the check answers, or null outside one (Lane Dancer, p194).
 		...conflictRuleContext(conflict),
@@ -1393,6 +1400,8 @@ export async function rollSkillCheck(actor, skill, {
 			...synergyOptions(actor, skill, preselected?.synergy ?? [])
 		],
 		gearOptions: gearOptions(),
+		madeWithOptions: madeWithChoices.length ? checkItemOptions(madeWithChoices) : null,
+		madeWithChoice: madeWithChoices.some((item) => item.id === presetItemId) ? presetItemId : "",
 		modifierFields: modifierFields(["discretionary", "gear", "morale", "extraSynergy", "unnamed"]),
 		takeOptions: { 0: "spycraft.check.rollDie", 10: "spycraft.check.take10", 20: "spycraft.check.take20" },
 		untrained: data.ranks === 0 || config.focus,
@@ -1456,7 +1465,10 @@ export async function rollSkillCheck(actor, skill, {
 	const take = Number(form.take) || 0;
 	// A retry, whose Retry entry's penalties Persistent may take away (p22). The rules of the character it's aimed at
 	// count too, such as Silver Tongue's or 100 Moves Ahead's (p69, p207). Only one option ticked cuts the time (p31).
-	const featRules = rollRules(actor, "skill", { ...ruleContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
+	// The item it's made with, as the dialog's Made with picks it.
+	const madeWith = madeWithChoices.find((item) => item.id === form.madeWith) ?? null;
+	const itemContext = { item: checkItemContext(madeWith) };
+	const featRules = rollRules(actor, "skill", { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], retry: attempts.failures > 0 },
 		{ ticked: oneTimeCut(tickedRules(form, featToggles), rules, boxRef), scope: "check", target: aimedAt, rules });
 	// The check's tags as the roller's rules leave them (Spider Basics, Mingling, p197–198).
 	const kept = withoutTags(tagged, featRules.effects.dropTags);
@@ -1471,6 +1483,8 @@ export async function rollSkillCheck(actor, skill, {
 	// A shoddy, sabotaged or faulty kit adds its error range to the checks made with it (p130, p405).
 	const kitItem = gear.gear > 0 && actor.type === "agent" ? kitFor(tagged, actor.system.loadout?.kits, actor.system.loadout?.kitItems) : null;
 	const shoddy = kitItem ? actor.items.get(kitItem)?.system.addedError ?? 0 : 0;
+	// So does the item it's made with, its Field Test cut or Assembly's +2 among it (p77, p405), unless it's that kit.
+	const itemError = madeWith && madeWith.id !== kitItem ? madeWith.system.addedError ?? 0 : 0;
 	// A Language check aimed at a deafened character has its result cap 20 lower (p342).
 	const conditions = conditionChoices(actor, tagged, attribute, aimedAt, kept, {
 		steady: Boolean(featRules.effects.steadyCheck), visualIncrement: featRules.effects.visualIncrement
@@ -1593,7 +1607,7 @@ export async function rollSkillCheck(actor, skill, {
 		errorIncrease: quality.errorIncrease + (conflict?.error ?? 0) + (disposition?.error ?? 0) + fromCampaign.errorIncrease
 			+ (organization?.error ?? 0) + (image?.error ?? 0) + (contact?.errorIncrease ?? 0) + (command?.error ?? 0)
 			+ (honorablePenalized(honorable) ? HONORABLE.error : 0) + (request?.error ?? 0) + (complexTask?.error ?? 0) + (group?.error ?? 0)
-			+ featRules.error + situationError + retry.errorIncrease + shoddy
+			+ featRules.error + situationError + retry.errorIncrease + shoddy + itemError
 			// A crowd's error range modifier counts with checks aimed at it, which only Crowd-tagged checks may be (p103–104).
 			+ (tagged?.tags?.includes("CWD") && aimedAt !== actor ? aimedAt?.system?.crowdRow?.error ?? 0 : 0),
 		campaign: fromCampaign.choices,
@@ -1703,6 +1717,8 @@ export async function rollSkillCheck(actor, skill, {
 		...(crossCheck ? { crossCheck: true } : {}),
 		// The kit it was made with, which a Shoddy Item event may target after an error (p405).
 		...(kitItem ? { kitItem } : {}),
+		// The item it's made with, whose dice held apart may boost it (Favored Gear, p199; M92).
+		...(madeWith ? { madeWith: madeWith.name } : {}),
 		...(investment ? { investment } : {}),
 		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		// A check made in place of another counts as that one for retries (p104, p166).
@@ -1740,7 +1756,7 @@ export async function rollSkillCheck(actor, skill, {
 		// The highest the cap may go, which Well-Rounded's boosts don't lift past (a recording's result, p288).
 		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// The re-rolls the roller's rules allow this check, taken from its card (Perfect Skill Mastery, Meticulous, p87, p202).
-		...rerollField(actor, rules, { ...ruleContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }, tickedRules(form, featToggles)),
+		...rerollField(actor, rules, { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }, tickedRules(form, featToggles)),
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
 		...requestLink(request),

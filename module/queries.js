@@ -42,6 +42,9 @@ export function answererFor(actor) {
 	return players.find((user) => user.character === actor) ?? players[0] ?? game.users.activeGM ?? null;
 }
 
+/** How long to wait for a player's answer to a question put to them, in ms. */
+export const ANSWER_TIMEOUT = 5 * 60_000;
+
 /**
  * Ask whoever answers for a character (answererFor) to run one of the system's queries: here when that's this user,
  * and otherwise on their client, with a notice while the asker waits.

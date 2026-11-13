@@ -107,7 +107,8 @@ describe("M75 opponents in a holder's line of sight (p176–177)", () => {
 		const rule = rules.find((entry) => entry.key === "halfRiseInSight");
 		expect(matchWhen(rule.when, { odds: 3 })).toBe(true);
 		expect(matchWhen(rule.when, { odds: 1 })).toBe(false);
-		expect(notes(rules)).toEqual(["Your teammates gain the +2 morale damage too; the GC gives them theirs."]);
+		// M94: the +2 morale damage reaches the teammates as a team rule.
+		expect(notes(rules)).toEqual([]);
 	});
 
 	it("Tac-Squad Supremacy leaves no note: the line of sight is read from the map", () => {

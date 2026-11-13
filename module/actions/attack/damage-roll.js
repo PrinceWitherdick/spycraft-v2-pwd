@@ -113,8 +113,9 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		muscle: damage.muscle,
 		drMultiplier: damage.drMultiplier ?? 1,
 		warhead: Boolean(damage.warhead),
-		// A damage roll's boosts double by their own rules (Ferocious, Shoot First), not the attack check's (p65, p67, p71).
-		perDie: doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
+		// A damage roll's boosts double by their own rules (Ferocious, Shoot First, Trademark Gear), not the attack check's
+		// (p65, p67, p71, p199).
+		perDie: damage.doubleBoost || doublesDice(attacker?.system.doubledDice, { damage: attack.improvised ? "improvised" : attack.kind, firstRound: firstRound() })
 			|| (attack.improvised && doublesDice(attacker?.system.doubledDice, { damage: attack.kind })) ? 2 : 1,
 		// A feat's or trick's saves on a hit (module/actions/feat-rules.js).
 		onHit: (damage.onHit ?? []).filter((rule) => (rule.on !== "threat" || threatened(state)) && (rule.on !== "unactivated" || unactivatedThreat(state))),

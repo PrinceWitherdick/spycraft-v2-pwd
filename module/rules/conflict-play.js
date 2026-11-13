@@ -9,7 +9,7 @@
 
 import { cooperativeBonus, helperDc, teamRollers } from "./checks.js";
 import { collisionDamage } from "./collisions.js";
-import { FADE_MAX, FADE_NEW, beyondFirst, otherRole } from "./conflicts.js";
+import { FADE_MAX, FADE_NEW, beyondFirst, otherRole, shredAmount } from "./conflicts.js";
 import { DISPOSITION_ORDER, dispositionOrNeutral } from "./disposition.js";
 
 // ---------- Several characters a side ----------
@@ -216,12 +216,14 @@ export const endingDisposition = (type, winner) => (type === "seduction" ? (winn
  * What a Shred does to a side's cover identities (p372, p381, p387): the
  * lowest loses 1, and 1 more for every 2 picks beyond the first; one that
  * reaches 0 is blown, and the rest goes to the next lowest.
+ * Permanent Record takes the winner's Wisdom modifier more (at least 1, p76; M93).
  * @param {Identity[]} identities
  * @param {number} count
+ * @param {number} [extra=0] What the winner's abilities take off beyond it.
  * @returns {{id: string, from: number, to: number, blown: boolean}[]} The identities it changes.
  */
-export function shredIdentities(identities, count) {
-	let left = 1 + beyondFirst(count, 2);
+export function shredIdentities(identities, count, extra = 0) {
+	let left = shredAmount(count, extra);
 	const queue = identities.filter((entry) => entry.rating > 0).sort((a, b) => a.rating - b.rating).map((entry) => ({ ...entry }));
 	const changed = new Map();
 	while (left > 0 && queue.length) {

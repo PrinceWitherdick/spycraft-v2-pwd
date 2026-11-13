@@ -3,12 +3,14 @@ import {
 	adjustAgentDice,
 	adjustGcDice,
 	awardDie,
+	countsAsPlayerCharacter,
 	gcDice,
 	grantExemplaryDie,
 	missionThreatLevel,
 	rollActionDice,
 	spendGcDice,
-	startSession
+	startSession,
+	startingDice
 } from "../actions/action-dice.js";
 import { chooseOption, formDialog } from "../actions/check.js";
 import { terminalSituation } from "../actions/combat-actions.js";
@@ -20,9 +22,9 @@ import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { fallSelected } from "../actions/falling.js";
 import { moraleSelected } from "../actions/morale.js";
-import { CALIBERS } from "../config.js";
+import { CALIBERS, MAX_CALIBER } from "../config.js";
 import { qualityName, t } from "../i18n.js";
-import { DIE_STEPS, GC_DICE, GC_GAINS, sessionDice, threatLevelRange } from "../rules/action-dice.js";
+import { DIE_STEPS, GC_DICE, GC_GAINS, threatLevelRange } from "../rules/action-dice.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -36,9 +38,6 @@ import { rollSelectedPossessions } from "../actions/possessions.js";
 import { TERMINAL } from "../rules/combat.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
-
-/** The highest mission Caliber. */
-const MAX_CALIBER = Math.max(...CALIBERS);
 
 /**
  * The GC's action dice (p399–400) and the agents' pools, in one small window:
@@ -106,7 +105,8 @@ export class GcDicePanel extends SingletonApp {
 		const caliber = getSetting(SETTINGS.missionCaliber);
 		const agents = activeAgents();
 		const threatLevel = missionThreatLevel(agents);
-		const teamLevels = agents.map((actor) => actor.system.careerLevel);
+		// As startSession counts them: a personal lieutenant isn't one of the team's player characters (p206; M96).
+		const teamLevels = agents.filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel);
 		const range = threatLevelRange(threatLevel.default);
 		return Object.assign(context, {
 			dice: gcDice(),
@@ -127,7 +127,7 @@ export class GcDicePanel extends SingletonApp {
 				name: actor.name,
 				img: actor.img,
 				value: actor.system.actionDice.value,
-				start: `${sessionDice({ count: actor.system.actionDice.count, threatLevel: threatLevel.value, teamLevels })}d${actor.system.actionDice.die}`,
+				start: `${startingDice(actor.system.actionDice, threatLevel.value, teamLevels)}d${actor.system.actionDice.die}`,
 				awarded: actor.system.actionDice.awarded
 			})),
 			dieOptions: [

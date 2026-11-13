@@ -3,47 +3,48 @@
       Locked, each entry reads as text on its rule; a Site's Operational box stays live, since that changes in play.
       Each box is ruled out to its Rating, as the paper form is to its lines. --}}
 <section class="tab spycraft-tab spycraft-classic-page {{tabs.worksheet.cssClass}}" data-tab="worksheet" data-group="primary">
-	<section class="spycraft-panel spycraft-worksheet__identity">
-		<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.organization.worksheet.title"}}</h2>
-		<table class="spycraft-table spycraft-worksheet__labels">
-			<tbody>
-				<tr>
-					<th scope="row">{{localize "spycraft.organization.worksheet.name"}}</th>
-					<td>
-						{{#if editMode}}
-						<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.organization.worksheet.name'}}" autocomplete="off">
-						{{else}}
-						<span class="spycraft-worksheet__name">{{actor.name}}</span>
-						{{/if}}
-					</td>
-					<td class="spycraft-worksheet__portrait" rowspan="2">
-						<img src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">{{localize "spycraft.organization.worksheet.concept"}}</th>
-					<td>
-						{{#if editMode}}
-						<input type="text" name="system.concept" value="{{system.concept}}" aria-label="{{localize 'spycraft.organization.worksheet.concept'}}" autocomplete="off">
-						{{else}}
-						{{system.concept}}
-						{{/if}}
-					</td>
-				</tr>
-			</tbody>
-		</table>
-		<div class="spycraft-pairs">
-			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.totalHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.organization.total"}}</span><span class="spycraft-box">{{system.total}}</span>
-			</span>
-			<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.marketValueHint'}}">
-				<span class="spycraft-chip">{{localize "spycraft.organization.marketValue"}}</span><span class="spycraft-box spycraft-box--wide">{{header.marketValue}}</span>
-			</span>
-			<span class="spycraft-worksheet__pool" data-tooltip="{{localize 'spycraft.organization.poolHint'}}">{{header.pool}}</span>
-		</div>
-		{{> spycraft-org-rating-actions}}
-		{{> spycraft-warnings label="spycraft.agent.warnings"}}
-	</section>
+	{{!-- The portrait in its own column at the top left, as on the Classic agent sheet, with the identity box beside it. --}}
+	<header class="spycraft-header spycraft-worksheet__top">
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<section class="spycraft-panel spycraft-worksheet__identity">
+			<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.organization.worksheet.title"}}</h2>
+			<table class="spycraft-table spycraft-worksheet__labels">
+				<tbody>
+					<tr>
+						<th scope="row">{{localize "spycraft.organization.worksheet.name"}}</th>
+						<td>
+							{{#if editMode}}
+							<input type="text" name="name" value="{{actor.name}}" aria-label="{{localize 'spycraft.organization.worksheet.name'}}" autocomplete="off">
+							{{else}}
+							<span class="spycraft-worksheet__name">{{actor.name}}</span>
+							{{/if}}
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">{{localize "spycraft.organization.worksheet.concept"}}</th>
+						<td>
+							{{#if editMode}}
+							<input type="text" name="system.concept" value="{{system.concept}}" aria-label="{{localize 'spycraft.organization.worksheet.concept'}}" autocomplete="off">
+							{{else}}
+							{{system.concept}}
+							{{/if}}
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<div class="spycraft-pairs">
+				<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.totalHint'}}">
+					<span class="spycraft-chip">{{localize "spycraft.organization.total"}}</span><span class="spycraft-box">{{system.total}}</span>
+				</span>
+				<span class="spycraft-pair" data-tooltip="{{localize 'spycraft.organization.marketValueHint'}}">
+					<span class="spycraft-chip">{{localize "spycraft.organization.marketValue"}}</span><span class="spycraft-box spycraft-box--wide">{{header.marketValue}}</span>
+				</span>
+				<span class="spycraft-worksheet__pool" data-tooltip="{{localize 'spycraft.organization.poolHint'}}">{{header.pool}}</span>
+			</div>
+			{{> spycraft-org-rating-actions}}
+			{{> spycraft-warnings label="spycraft.agent.warnings"}}
+		</section>
+	</header>
 
 	{{!-- Goals (p391): up to the Rating, each supporting one kind of event or check. --}}
 	<section class="spycraft-panel spycraft-worksheet__box-panel">

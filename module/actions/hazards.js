@@ -569,7 +569,7 @@ async function stepContagion(actor, hazards, entry, saved) {
  * @param {string} reason
  * @returns {Promise<string[]>}
  */
-async function contagionEffect(actor, effect, reason) {
+export async function contagionEffect(actor, effect, reason) {
 	const lines = [];
 	let lost = 0;
 	for (const loss of effect.attributes) {

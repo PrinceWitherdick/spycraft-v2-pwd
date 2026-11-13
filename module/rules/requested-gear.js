@@ -23,7 +23,7 @@ export const REQUESTED_SOURCES = Object.freeze(["mission", "team", "request", "r
 export const REQUESTED_FLAG = "requested";
 
 /** The kinds of item a feat's Possession may be (p210–211). */
-export const POSSESSION_KINDS = Object.freeze(["bug", "injector", "coverIdentity"]);
+export const POSSESSION_KINDS = Object.freeze(["bug", "injector", "coverIdentity", "diseaseSample"]);
 
 /**
  * What a requested item is, for the "requested" rules' circumstances: a weapon's descriptor (module/rules/feat-rules.js
