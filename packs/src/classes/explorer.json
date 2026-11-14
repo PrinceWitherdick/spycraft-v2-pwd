@@ -425,15 +425,14 @@
 				"rules": [
 					{
 						"id": "notebook",
-						"kind": "action",
-						"key": "notebook",
-						"text": "Check your notes: cut a Complex Task's Challenges by your starting action dice (a full action)",
-						"label": "Cut Challenges",
-						"time": "full",
+						"kind": "effect",
+						"key": "notebookCut",
+						"value": "@startingDice",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
-						}
+						},
+						"text": "Check your notes: cut a Complex Task's remaining Challenges by your starting action dice (a full action, once a task)"
 					}
 				]
 			},
@@ -455,7 +454,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

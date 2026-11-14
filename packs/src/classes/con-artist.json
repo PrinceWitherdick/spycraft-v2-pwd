@@ -345,11 +345,17 @@
 				"rules": [
 					{
 						"id": "shill",
-						"kind": "action",
-						"key": "shill",
-						"text": "A cooperative Cha-based success's critical costs 1 die less",
-						"label": "Cheaper Cha critical",
-						"time": "free",
+						"kind": "effect",
+						"key": "threatCutOnUse",
+						"value": 1,
+						"when": {
+							"attribute": "cha",
+							"groupRole": [
+								"leader",
+								"helper"
+							]
+						},
+						"text": "A cooperative Cha-based success's critical costs 1 die less (offered as you activate it)",
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
@@ -493,7 +499,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

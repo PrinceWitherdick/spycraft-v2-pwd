@@ -13,11 +13,21 @@
 		"rules": [
 			{
 				"id": "free",
-				"kind": "action",
-				"key": "oneHandWheel",
-				"text": "A Maneuver check as a free action",
-				"label": "Free Maneuver",
-				"time": "free",
+				"kind": "effect",
+				"key": "checkTimeFree",
+				"value": true,
+				"box": "oneHandWheel",
+				"when": {
+					"check": [
+						"athletics.maneuverFoot",
+						"drive.maneuverVehicle",
+						"acrobatics.maneuverPersonalVehicle",
+						"survival.maneuverAnimal",
+						"tactics.maneuverCrewedVehicle"
+					],
+					"ask": true
+				},
+				"text": "One Hand on the Wheel: a Maneuver check as a free action",
 				"uses": {
 					"per": "scene",
 					"max": "@featCount.chase"
@@ -39,7 +49,7 @@
 				}
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

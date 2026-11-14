@@ -315,6 +315,9 @@
 						"uses": {
 							"per": "session",
 							"max": 1
+						},
+						"forage": {
+							"stage": "@gained"
 						}
 					}
 				]
@@ -451,7 +454,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

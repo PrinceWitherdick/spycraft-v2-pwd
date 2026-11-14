@@ -13,18 +13,17 @@
 		"rules": [
 			{
 				"id": "ignore",
-				"kind": "action",
+				"kind": "effect",
 				"key": "babyIt",
-				"text": "Your vehicle ignores a critical hit's effects for the scene",
-				"label": "Ignore a critical",
-				"time": "free",
+				"value": true,
+				"text": "A vehicle you drive ignores a critical hit's effects until the next scene (a button on its card)",
 				"uses": {
 					"per": "scene",
 					"max": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

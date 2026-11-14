@@ -517,16 +517,20 @@
 					},
 					{
 						"id": "showdown",
-						"kind": "action",
-						"key": "showdown",
-						"text": "A Stand Off with a weapon of your proficiencies, no action die",
-						"label": "Free Stand Off",
-						"time": "free",
+						"kind": "effect",
+						"key": "freeStandOff",
+						"value": true,
+						"text": "Showdown: a Stand Off with a weapon of your specialist proficiencies, no action die",
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
 						},
-						"option": "showdown"
+						"option": "showdown",
+						"when": {
+							"armed": {
+								"proficiency": "@abilityPicks"
+							}
+						}
 					}
 				],
 				"options": [
@@ -656,7 +660,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

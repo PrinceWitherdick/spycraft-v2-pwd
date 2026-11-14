@@ -1376,11 +1376,29 @@
 				"rules": [
 					{
 						"id": "crusade",
-						"kind": "action",
-						"key": "crusade",
-						"text": "Skip an opposed check with a class skill: your result is 1 more than theirs",
-						"label": "Win opposed check",
-						"time": "free",
+						"kind": "effect",
+						"key": "declareResult",
+						"value": true,
+						"box": "crusade",
+						"when": {
+							"opposed": true,
+							"skill": [
+								"bluff",
+								"bureaucracy",
+								"cultures",
+								"impress",
+								"intimidate",
+								"manipulate",
+								"medicine",
+								"networking",
+								"notice",
+								"profession",
+								"resolve",
+								"science"
+							],
+							"ask": true
+						},
+						"text": "Crusade: set your opposed result to 1 more than your opponent's (no error or threat)",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -1412,7 +1430,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 8
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

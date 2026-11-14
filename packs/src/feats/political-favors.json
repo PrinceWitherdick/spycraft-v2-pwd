@@ -13,18 +13,21 @@
 		"rules": [
 			{
 				"id": "politicalFavors",
-				"kind": "action",
-				"key": "politicalFavors",
-				"text": "An extradition Resource (Power Rating 6), no Request check",
-				"label": "Extradition",
-				"time": "free",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [
+					"R"
+				],
+				"text": "An extradition Resource (Power Rating 6): no Request check, available at once",
+				"always": true,
+				"noDelay": true,
 				"uses": {
 					"per": "mission",
 					"max": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

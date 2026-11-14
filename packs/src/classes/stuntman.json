@@ -197,6 +197,19 @@
 							"per": "session",
 							"max": 1
 						},
+						"minStage": 2,
+						"status": "noFear",
+						"rounds": "max(1, @mod.wis + 1)"
+					},
+					{
+						"id": "noFearResistance",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "stressResistance",
+						"value": "@classLevel",
+						"when": {
+							"status": "noFear"
+						},
 						"minStage": 2
 					}
 				]
@@ -257,11 +270,18 @@
 				"rules": [
 					{
 						"id": "insaneStunt",
-						"kind": "action",
-						"key": "insaneStunt",
-						"text": "Succeed at a Maneuver check up to DC class level + 20 on foot or a personal vehicle, or choose That's Impossible!",
-						"label": "Sure Maneuver",
-						"time": "free",
+						"kind": "effect",
+						"key": "skipCheck",
+						"value": "@classLevel",
+						"box": "insaneStunt",
+						"when": {
+							"check": [
+								"athletics.maneuverFoot",
+								"acrobatics.maneuverPersonalVehicle"
+							],
+							"ask": true
+						},
+						"text": "Insane Stunt: succeed at a Maneuver check on foot or a personal vehicle of DC up to class level + 20 with no check",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -326,11 +346,10 @@
 				"rules": [
 					{
 						"id": "cheatDeath",
-						"kind": "action",
+						"kind": "effect",
 						"key": "cheatDeath",
-						"text": "A failed check or save that would fail the mission or kill you succeeds by 1",
-						"label": "Cheat death",
-						"time": "free",
+						"value": true,
+						"text": "A failed check or save that would fail the mission or kill you succeeds by 1 (a button on its card)",
 						"uses": {
 							"per": "session",
 							"max": 1
@@ -339,7 +358,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

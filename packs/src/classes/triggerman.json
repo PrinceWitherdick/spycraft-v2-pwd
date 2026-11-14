@@ -311,6 +311,11 @@
 						"uses": {
 							"per": "mission",
 							"max": 1
+						},
+						"freePick": {
+							"pack": "gear",
+							"name": "Bag Full of Guns",
+							"atMission": true
 						}
 					}
 				]
@@ -377,7 +382,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -601,7 +601,8 @@
 						"when": {
 							"weapon": {
 								"category": "vehicle"
-							}
+							},
+							"increments": 1
 						},
 						"option": "vehicularInstinct"
 					}
@@ -651,11 +652,20 @@
 				"rules": [
 					{
 						"id": "thatsImpossible",
-						"kind": "action",
-						"key": "thatsImpossible",
-						"text": "Succeed at a Maneuver check up to DC class level + 20, or choose That's Impossible! in a chase",
-						"label": "Sure Maneuver",
-						"time": "free",
+						"kind": "effect",
+						"key": "skipCheck",
+						"value": "@classLevel",
+						"box": "thatsImpossible",
+						"when": {
+							"check": [
+								"drive.maneuverVehicle",
+								"acrobatics.maneuverPersonalVehicle",
+								"survival.maneuverAnimal",
+								"tactics.maneuverCrewedVehicle"
+							],
+							"ask": true
+						},
+						"text": "That's Impossible!: succeed at a vehicle's or mount's Maneuver check of DC up to class level + 20 with no check",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -679,7 +689,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

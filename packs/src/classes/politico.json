@@ -406,11 +406,12 @@
 				"rules": [
 					{
 						"id": "executiveDecision",
-						"kind": "action",
-						"key": "executiveDecision",
-						"text": "A Request check your network could fill succeeds, no dice, any Caliber",
-						"label": "Free Request check",
-						"time": "free",
+						"kind": "effect",
+						"key": "freeRequest",
+						"value": [],
+						"text": "Executive decision: a Request your network could fill succeeds, no dice, any Caliber",
+						"always": true,
+						"ignoreCaliber": true,
 						"uses": {
 							"per": "mission",
 							"max": "@cell.uses"
@@ -430,7 +431,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

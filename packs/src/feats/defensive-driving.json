@@ -15,13 +15,14 @@
 				"id": "crisis",
 				"kind": "action",
 				"key": "defensiveDriving",
-				"text": "Give an opponent a Crisis Advantage's effects",
+				"text": "Give an opponent a Crisis check between rounds",
 				"label": "Give Crisis effects",
 				"time": "free",
 				"uses": {
 					"per": "conflict",
 					"max": 1
-				}
+				},
+				"conflictMove": "giveCrisis"
 			},
 			{
 				"id": "halved",
@@ -35,7 +36,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

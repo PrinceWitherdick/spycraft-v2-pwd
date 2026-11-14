@@ -13,18 +13,21 @@
 		"rules": [
 			{
 				"id": "politicalImmunity",
-				"kind": "action",
-				"key": "politicalImmunity",
-				"text": "A legal immunity Resource (Power Rating 6), no Request check",
-				"label": "Legal immunity",
-				"time": "free",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [
+					"R"
+				],
+				"text": "A legal immunity Resource (Power Rating 6): no Request check, available at once",
+				"always": true,
+				"noDelay": true,
 				"uses": {
 					"per": "mission",
 					"max": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

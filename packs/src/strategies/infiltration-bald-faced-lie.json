@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Only the Predator may play this Infiltration Strategy, at +0 to the opposed check. To play it, the side needs Bald-Faced Lie class ability. A win with it offers any Advantage but Victory.</p>",
+		"description": "<p>Only the Predator may play this Infiltration Strategy, at +0 to the opposed check. To play it, the side needs Bald-Faced Lie class ability. A win with it spends a use of the ability and offers any Advantage but Victory.</p>",
 		"source": "Spycraft 2.0 Rulebook p484",
 		"conflict": "infiltration",
 		"key": "baldFacedLie"

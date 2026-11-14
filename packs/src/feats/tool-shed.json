@@ -21,11 +21,15 @@
 				"uses": {
 					"per": "mission",
 					"max": 1
+				},
+				"freePick": {
+					"pack": "gear",
+					"kitGrade": 3
 				}
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "351438c732036254",

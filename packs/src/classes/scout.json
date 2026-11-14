@@ -479,11 +479,17 @@
 				"rules": [
 					{
 						"id": "masterTracker",
-						"kind": "action",
-						"key": "masterTracker",
-						"text": "Succeed at a Sneak/Hide check up to DC class level + 20, or choose Take Him in a manhunt",
-						"label": "Sure tracking",
-						"time": "free",
+						"kind": "effect",
+						"key": "skipCheck",
+						"value": "@classLevel",
+						"box": "masterTracker",
+						"when": {
+							"check": [
+								"sneak.hide"
+							],
+							"ask": true
+						},
+						"text": "Master Tracker: succeed at a Hide check of DC up to class level + 20 with no check",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -518,7 +524,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

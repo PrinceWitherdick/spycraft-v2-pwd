@@ -308,10 +308,20 @@ describe("origins (p19–28)", () => {
 	it("leave as notes only what's the GC's to settle (M40)", () => {
 		const notes = [...items("talents"), ...items("specialties")].flatMap((doc) => doc.system.grants
 			.filter((grant) => grant.type === "note").map((grant) => `${doc.name}: ${grant.text.split(" ").slice(0, 3).join(" ")}`));
-		// A religion the GC approves, and Test Subject's NPC qualities and approval (p27). Financier's cashing in is a rule (M41).
+		// A religion the GC approves, and Test Subject's NPC qualities and approval (p27). Financier's cashing in is a rule
+		// (M41), and Test Subject's ceiling of 20 the attribute grant's `max` (M105).
 		expect(notes.sort()).toEqual([
-			"Clergyman: Choose 1 organized", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required", "Test Subject: The +2 to"
+			"Clergyman: Choose 1 organized", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required"
 		]);
+	});
+
+	it("give the Talents' first wound point at Level 1, and cap Test Subject's rise at 20 (p20–27; M105)", () => {
+		for (const name of ["Burly", "Gonzo", "Grizzled"]) {
+			const wounds = items("talents").find((doc) => doc.name === name).system.grants.filter((grant) => grant.type === "wounds");
+			expect(wounds.map((grant) => grant.minLevel), name).toEqual([1]);
+		}
+		const rise = items("specialties").find((doc) => doc.name === "Test Subject").system.grants.find((grant) => grant.key === "highest");
+		expect(rise.max).toBe(20);
 	});
 
 	it("hand out free picks that are in the packs, at the Caliber named (p20)", () => {

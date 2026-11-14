@@ -19,7 +19,13 @@
 				"label": "Second off-hand attack",
 				"time": "free",
 				"mark": "twoWeaponMore",
-				"duration": "round"
+				"duration": "round",
+				"when": {
+					"mark": "twoWeapon"
+				},
+				"finalAttack": true,
+				"otherWeapon": true,
+				"ownCount": true
 			},
 			{
 				"id": "twoWeaponMoreAttack",
@@ -40,7 +46,7 @@
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

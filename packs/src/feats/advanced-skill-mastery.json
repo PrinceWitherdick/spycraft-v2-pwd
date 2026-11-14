@@ -584,16 +584,319 @@
 				}
 			},
 			{
-				"id": "reroll",
-				"kind": "action",
-				"key": "skillReroll",
-				"text": "Re-roll a failed check with these skills (not a critical failure)",
-				"label": "Re-roll a failure",
-				"time": "free",
+				"id": "actorReroll",
+				"option": "actor",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"bluff",
+						"impress"
+					]
+				},
 				"uses": {
 					"per": "session",
 					"max": 1
-				}
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "advisorReroll",
+				"option": "advisor",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"resolve",
+						"profession"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "burglarReroll",
+				"option": "burglar",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"acrobatics",
+						"sneak"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "diplomatReroll",
+				"option": "diplomat",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"networking",
+						"senseMotive"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "examinerReroll",
+				"option": "examiner",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"analysis",
+						"medicine"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "fenceReroll",
+				"option": "fence",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"sleightOfHand",
+						"streetwise"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "hustlerReroll",
+				"option": "hustler",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"falsify",
+						"manipulate"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "observerReroll",
+				"option": "observer",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"notice",
+						"search"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "officerReroll",
+				"option": "officer",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"intimidate",
+						"tactics"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "private-eyeReroll",
+				"option": "private-eye",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"investigation",
+						"security"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "scholarReroll",
+				"option": "scholar",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"bureaucracy",
+						"science"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "speed-demonReroll",
+				"option": "speed-demon",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"mechanics",
+						"drive"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "survivalistReroll",
+				"option": "survivalist",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"athletics",
+						"survival"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "techieReroll",
+				"option": "techie",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"computers",
+						"electronics"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
+			},
+			{
+				"id": "world-travelerReroll",
+				"option": "world-traveler",
+				"kind": "effect",
+				"key": "reroll",
+				"value": {
+					"dice": 0,
+					"failedOnly": true
+				},
+				"when": {
+					"skill": [
+						"blend",
+						"cultures"
+					]
+				},
+				"uses": {
+					"per": "session",
+					"max": 1
+				},
+				"text": "Re-roll a failed check with these skills (not an error)"
 			}
 		],
 		"options": [
@@ -659,7 +962,7 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

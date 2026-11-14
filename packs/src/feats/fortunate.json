@@ -21,10 +21,16 @@
 				"uses": {
 					"per": "session",
 					"max": "@featCount.chance"
+				},
+				"bonusDice": {
+					"die": 4,
+					"count": 1,
+					"lasts": "scene",
+					"gc": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

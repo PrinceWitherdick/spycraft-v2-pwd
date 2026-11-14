@@ -257,11 +257,10 @@
 				"rules": [
 					{
 						"id": "getaway",
-						"kind": "action",
-						"key": "getaway",
+						"kind": "effect",
+						"key": "getawayAdvantages",
+						"value": "@cell.uses + 1",
 						"text": "As a chase's Prey, That's Impossible! is open to you, its wins earning 2 more Advantages (3 at Level 8)",
-						"label": "Chase getaway",
-						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -300,7 +299,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

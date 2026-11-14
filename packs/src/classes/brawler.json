@@ -481,6 +481,14 @@
 						"uses": {
 							"per": "combat",
 							"max": 1
+						},
+						"max": 1,
+						"lend": {
+							"tree": [
+								"meleeCombat",
+								"unarmedCombat"
+							],
+							"per": "combat"
 						}
 					}
 				]
@@ -498,7 +506,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

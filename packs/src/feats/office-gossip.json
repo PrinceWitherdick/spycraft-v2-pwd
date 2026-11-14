@@ -13,11 +13,10 @@
 		"rules": [
 			{
 				"id": "request",
-				"kind": "action",
-				"key": "officeGossip",
-				"text": "A Request check with no action die",
-				"label": "Free Request check",
-				"time": "free",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [],
+				"text": "A Request check with no action die spent",
 				"uses": {
 					"per": "mission",
 					"max": "@featCount.tradecraft"
@@ -30,7 +29,7 @@
 				"value": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "424d5708015aa35e",

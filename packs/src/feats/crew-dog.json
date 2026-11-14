@@ -15,16 +15,22 @@
 				"id": "die",
 				"kind": "action",
 				"key": "crewDog",
-				"text": "An extra d6 action die for this vehicle (crew of 3+)",
+				"text": "An extra d6 action die for the vehicle's rolls, yours or a crewmate's (aboard a vehicle with a crew of 3+)",
 				"label": "Extra action die",
 				"time": "free",
 				"uses": {
 					"per": "scene",
 					"max": 1
+				},
+				"bonusDice": {
+					"die": 6,
+					"count": 1,
+					"lasts": "scene",
+					"crew": 3
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

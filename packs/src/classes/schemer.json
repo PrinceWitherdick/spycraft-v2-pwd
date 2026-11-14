@@ -204,14 +204,28 @@
 				"rules": [
 					{
 						"id": "cunningPlan",
-						"kind": "action",
-						"key": "cunningPlan",
-						"text": "Lower a check's error range by your Int modifier",
-						"label": "Lower error range",
-						"time": "free",
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "error",
+						"value": "-max(0, @mod.int)",
+						"text": "Cunning Plan: lower this check's error range by your Int modifier",
 						"uses": {
 							"per": "scene",
-							"max": "@cell.uses"
+							"max": "@cell.uses",
+							"pool": "cunningPlan"
+						}
+					},
+					{
+						"id": "cunningPlanAttack",
+						"kind": "modifier",
+						"roll": "attack",
+						"field": "error",
+						"value": "-max(0, @mod.int)",
+						"text": "Cunning Plan: lower this attack's error range by your Int modifier",
+						"uses": {
+							"per": "scene",
+							"max": "@cell.uses",
+							"pool": "cunningPlan"
 						}
 					}
 				]
@@ -249,11 +263,12 @@
 				"rules": [
 					{
 						"id": "allAccordingToPlan",
-						"kind": "action",
-						"key": "allAccordingToPlan",
-						"text": "Make a skill check with Int as its key attribute",
-						"label": "Check with Int",
-						"time": "free",
+						"kind": "effect",
+						"key": "keyAttribute",
+						"value": [
+							"int"
+						],
+						"text": "Intelligence as the check's key attribute (All According to Plan)",
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
@@ -1684,14 +1699,42 @@
 						"rules": [
 							{
 								"id": "quickChange",
-								"kind": "action",
-								"key": "quickChange",
-								"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
-								"label": "Quick disguise or hide",
-								"time": "free",
+								"kind": "effect",
+								"key": "checkTimeFree",
+								"value": true,
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"pool": "quickChange"
+								}
+							},
+							{
+								"id": "quickChangeKit",
+								"kind": "effect",
+								"key": "dropGear",
+								"value": [
+									"Disguise Kit"
+								],
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"pool": "quickChange"
 								}
 							}
 						],
@@ -1710,11 +1753,10 @@
 						"rules": [
 							{
 								"id": "convincing",
-								"kind": "action",
+								"kind": "effect",
 								"key": "convincing",
-								"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
-								"label": "Force disguise re-roll",
-								"time": "free",
+								"value": true,
+								"text": "Convincing: spend 1 action die to force a re-roll of a successful check seeing through your disguise (a button on its card)",
 								"uses": {
 									"per": "session",
 									"max": 1
@@ -1751,6 +1793,21 @@
 									"per": "session",
 									"max": "@startingDice"
 								},
+								"option": "fakeIt",
+								"status": "fakeIt",
+								"rounds": 100
+							},
+							{
+								"id": "fakeItBonus",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 20,
+								"when": {
+									"check": "bluff.deception",
+									"status": "fakeIt",
+									"ask": true
+								},
+								"text": "Fake It: this check feigns the skill you're faking",
 								"option": "fakeIt"
 							},
 							{
@@ -1951,6 +2008,15 @@
 								"uses": {
 									"per": "mission",
 									"max": "@cell.uses"
+								},
+								"freePick": {
+									"pack": "gear",
+									"names": [
+										"Cover identity",
+										"Dossier"
+									],
+									"maxCaliber": 5,
+									"maxPower": "ceil(@classLevel / 2)"
 								}
 							}
 						],
@@ -2487,11 +2553,16 @@
 						"rules": [
 							{
 								"id": "brightIdea",
-								"kind": "action",
-								"key": "brightIdea",
-								"text": "Roll an Int- or Wis-based skill check twice and keep either",
-								"label": "Roll twice",
-								"time": "free",
+								"kind": "effect",
+								"key": "rollTwice",
+								"value": true,
+								"when": {
+									"attribute": [
+										"int",
+										"wis"
+									]
+								},
+								"text": "Bright Idea: roll this check twice and keep either",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
@@ -2673,13 +2744,42 @@
 								"id": "littleDetails",
 								"kind": "action",
 								"key": "littleDetails",
-								"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
-								"label": "Free Smash or Disarm",
+								"text": "An Athletics/Smash check as a free action (once a round)",
+								"label": "Free Smash",
 								"time": "free",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"freeCheck": {
+									"skill": "athletics",
+									"check": "smash"
 								}
+							},
+							{
+								"id": "littleDetailsMoves",
+								"kind": "effect",
+								"key": "actionTime",
+								"value": {
+									"actions": [
+										"disarm",
+										"feint",
+										"tire"
+									],
+									"time": "free"
+								},
+								"when": {
+									"ask": true
+								},
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"text": "A Disarm, Feint or Tire as a free action (Little Details, once a round)"
 							}
 						],
 						"options": [],
@@ -3198,6 +3298,11 @@
 						"uses": {
 							"per": "mission",
 							"max": 1
+						},
+						"bonusDice": {
+							"die": 4,
+							"count": "@mod.int",
+							"lasts": "scene"
 						}
 					}
 				]
@@ -3224,7 +3329,7 @@
 				]
 			}
 		],
-		"rulesVersion": 15
+		"rulesVersion": 21
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

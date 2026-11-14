@@ -19,7 +19,16 @@
 				"label": "Second darting attack",
 				"time": "free",
 				"mark": "flashingWeapon",
-				"duration": "round"
+				"duration": "round",
+				"when": {
+					"mark": "dartingWeapon"
+				},
+				"finalAttack": true,
+				"finalKinds": [
+					"melee",
+					"hurled"
+				],
+				"ownCount": true
 			},
 			{
 				"id": "flashingWeaponAttack",
@@ -46,7 +55,7 @@
 				"value": 1
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

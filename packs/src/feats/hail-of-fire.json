@@ -19,7 +19,15 @@
 				"label": "Second follow-up shot",
 				"time": "free",
 				"mark": "hailOfFire",
-				"duration": "round"
+				"duration": "round",
+				"when": {
+					"mark": "followUpShot"
+				},
+				"finalAttack": true,
+				"finalKinds": [
+					"firearm"
+				],
+				"ownCount": true
 			},
 			{
 				"id": "hailOfFireAttack",
@@ -40,7 +48,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "be339f95f3621229",

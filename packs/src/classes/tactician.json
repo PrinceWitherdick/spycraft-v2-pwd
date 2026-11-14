@@ -260,12 +260,16 @@
 						"id": "orders",
 						"kind": "action",
 						"key": "orders",
-						"text": "Give orders: allies furthering them gain synergy equal to the stage",
+						"text": "Give an order to as many allies as your Cha modifier + 1 (target them): checks that support it gain synergy equal to the stage",
 						"label": "Give orders",
 						"time": "free",
 						"uses": {
 							"per": "session",
 							"max": "@numeral"
+						},
+						"max": "max(1, @mod.cha + 1)",
+						"orders": {
+							"bonus": "@numeral"
 						}
 					}
 				]
@@ -323,12 +327,19 @@
 						"uses": {
 							"per": "combat",
 							"max": 1
+						},
+						"bonusDice": {
+							"die": 6,
+							"count": 2,
+							"lasts": "scene",
+							"team": true,
+							"flip": true
 						}
 					}
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

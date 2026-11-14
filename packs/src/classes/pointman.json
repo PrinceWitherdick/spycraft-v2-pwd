@@ -582,7 +582,8 @@
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
-						}
+						},
+						"lendTraining": true
 					}
 				]
 			},
@@ -2031,14 +2032,42 @@
 						"rules": [
 							{
 								"id": "quickChange",
-								"kind": "action",
-								"key": "quickChange",
-								"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
-								"label": "Quick disguise or hide",
-								"time": "free",
+								"kind": "effect",
+								"key": "checkTimeFree",
+								"value": true,
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"pool": "quickChange"
+								}
+							},
+							{
+								"id": "quickChangeKit",
+								"kind": "effect",
+								"key": "dropGear",
+								"value": [
+									"Disguise Kit"
+								],
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"pool": "quickChange"
 								}
 							}
 						],
@@ -2057,11 +2086,10 @@
 						"rules": [
 							{
 								"id": "convincing",
-								"kind": "action",
+								"kind": "effect",
 								"key": "convincing",
-								"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
-								"label": "Force disguise re-roll",
-								"time": "free",
+								"value": true,
+								"text": "Convincing: spend 1 action die to force a re-roll of a successful check seeing through your disguise (a button on its card)",
 								"uses": {
 									"per": "session",
 									"max": 1
@@ -2098,6 +2126,21 @@
 									"per": "session",
 									"max": "@startingDice"
 								},
+								"option": "fakeIt",
+								"status": "fakeIt",
+								"rounds": 100
+							},
+							{
+								"id": "fakeItBonus",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 20,
+								"when": {
+									"check": "bluff.deception",
+									"status": "fakeIt",
+									"ask": true
+								},
+								"text": "Fake It: this check feigns the skill you're faking",
 								"option": "fakeIt"
 							},
 							{
@@ -2298,6 +2341,15 @@
 								"uses": {
 									"per": "mission",
 									"max": "@cell.uses"
+								},
+								"freePick": {
+									"pack": "gear",
+									"names": [
+										"Cover identity",
+										"Dossier"
+									],
+									"maxCaliber": 5,
+									"maxPower": "ceil(@classLevel / 2)"
 								}
 							}
 						],
@@ -2834,11 +2886,16 @@
 						"rules": [
 							{
 								"id": "brightIdea",
-								"kind": "action",
-								"key": "brightIdea",
-								"text": "Roll an Int- or Wis-based skill check twice and keep either",
-								"label": "Roll twice",
-								"time": "free",
+								"kind": "effect",
+								"key": "rollTwice",
+								"value": true,
+								"when": {
+									"attribute": [
+										"int",
+										"wis"
+									]
+								},
+								"text": "Bright Idea: roll this check twice and keep either",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
@@ -3020,13 +3077,42 @@
 								"id": "littleDetails",
 								"kind": "action",
 								"key": "littleDetails",
-								"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
-								"label": "Free Smash or Disarm",
+								"text": "An Athletics/Smash check as a free action (once a round)",
+								"label": "Free Smash",
 								"time": "free",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"freeCheck": {
+									"skill": "athletics",
+									"check": "smash"
 								}
+							},
+							{
+								"id": "littleDetailsMoves",
+								"kind": "effect",
+								"key": "actionTime",
+								"value": {
+									"actions": [
+										"disarm",
+										"feint",
+										"tire"
+									],
+									"time": "free"
+								},
+								"when": {
+									"ask": true
+								},
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"text": "A Disarm, Feint or Tire as a free action (Little Details, once a round)"
 							}
 						],
 						"options": [],
@@ -3540,9 +3626,11 @@
 						"id": "serendipity",
 						"kind": "action",
 						"key": "serendipity",
-						"text": "A lucky break from the GC, or ask for one (the GC may offer 4 action dice instead)",
+						"text": "Propose a lucky break to the GC, who may give you 4 action dice instead",
 						"label": "Lucky break",
 						"time": "free",
+						"hint": 4,
+						"hintAs": "luckyBreak",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -3551,7 +3639,7 @@
 				]
 			}
 		],
-		"rulesVersion": 18
+		"rulesVersion": 23
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -5,7 +5,7 @@
 	"type": "strategy",
 	"img": "icons/svg/card-hand.svg",
 	"system": {
-		"description": "<p>Either side may play this Chase Strategy, at +0 to the opposed check. To play it, the side needs That's Impossible class ability. A win with it offers any Advantage but Victory.</p>",
+		"description": "<p>Either side may play this Chase Strategy, at +0 to the opposed check. To play it, the side needs That's Impossible or Insane Stunt or The Getaway (as Prey) class ability. A win with it spends a use of the ability and offers any Advantage but Victory.</p>",
 		"source": "Spycraft 2.0 Rulebook p481",
 		"conflict": "chase",
 		"key": "thatsImpossible"

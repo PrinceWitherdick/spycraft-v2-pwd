@@ -30,7 +30,8 @@
 				"choice": "",
 				"value": 2,
 				"levels": "",
-				"text": ""
+				"text": "",
+				"max": 20
 			},
 			{
 				"type": "attribute",
@@ -39,14 +40,6 @@
 				"value": -2,
 				"levels": "",
 				"text": ""
-			},
-			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "The +2 to your highest attribute can't raise it above 20"
 			},
 			{
 				"type": "note",

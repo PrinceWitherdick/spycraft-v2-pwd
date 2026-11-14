@@ -336,11 +336,10 @@
 				"rules": [
 					{
 						"id": "tacticalCommander",
-						"kind": "action",
-						"key": "tacticalCommander",
+						"kind": "effect",
+						"key": "jointCommand",
+						"value": true,
 						"text": "Lead a Joint Action with any number of teammates, no Tactics check",
-						"label": "Lead Joint Action",
-						"time": "free",
 						"uses": {
 							"per": "combat",
 							"max": 1
@@ -367,7 +366,7 @@
 				]
 			}
 		],
-		"rulesVersion": 6
+		"rulesVersion": 7
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -295,11 +295,16 @@
 				"rules": [
 					{
 						"id": "brightIdea",
-						"kind": "action",
-						"key": "brightIdea",
-						"text": "Roll an Int- or Wis-based skill check twice and keep either",
-						"label": "Roll twice",
-						"time": "free",
+						"kind": "effect",
+						"key": "rollTwice",
+						"value": true,
+						"when": {
+							"attribute": [
+								"int",
+								"wis"
+							]
+						},
+						"text": "Bright Idea: roll this check twice and keep the better",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -321,7 +326,31 @@
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"mark": "planOfAction",
+						"duration": "scene"
+					},
+					{
+						"id": "planErrors",
+						"kind": "effect",
+						"key": "errorCost",
+						"value": 1,
+						"when": {
+							"mark": "planOfAction"
+						},
+						"teamScene": true,
+						"text": "Activating this check's error costs 1 more die (Plan of Action)"
+					},
+					{
+						"id": "planMisses",
+						"kind": "effect",
+						"key": "missCost",
+						"value": 1,
+						"when": {
+							"mark": "planOfAction"
+						},
+						"teamScene": true,
+						"text": "Activating this attack's error costs 1 more die (Plan of Action)"
 					}
 				]
 			},
@@ -378,7 +407,7 @@
 				]
 			}
 		],
-		"rulesVersion": 7
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

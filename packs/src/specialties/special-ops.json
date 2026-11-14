@@ -52,10 +52,13 @@
 				"uses": {
 					"per": "session",
 					"max": 1
+				},
+				"tripCut": {
+					"scale": 0.75
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

@@ -275,6 +275,18 @@
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
+						},
+						"freePick": {
+							"pack": "gadgets",
+							"categories": [
+								"G"
+							],
+							"upToMission": true,
+							"maxSize": [
+								"T",
+								"S"
+							],
+							"stage": "@gained"
 						}
 					}
 				]
@@ -333,7 +345,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -155,6 +155,32 @@
 						"uses": {
 							"per": "scene",
 							"max": 1
+						},
+						"dice": 1,
+						"mark": "eagleEye",
+						"duration": "scene",
+						"markRoll": {
+							"scale": 10
+						}
+					},
+					{
+						"id": "eagleEyeRange",
+						"kind": "effect",
+						"key": "rangeAdd",
+						"value": "@markValue.eagleEye",
+						"when": {
+							"mark": "eagleEye",
+							"weapon": {
+								"any": [
+									{
+										"hands": 2,
+										"kind": "firearm"
+									},
+									{
+										"kind": "hurled"
+									}
+								]
+							}
 						}
 					}
 				]
@@ -441,7 +467,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

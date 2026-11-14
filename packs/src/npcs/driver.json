@@ -107,18 +107,17 @@
 				"rules": [
 					{
 						"id": "ignore",
-						"kind": "action",
+						"kind": "effect",
 						"key": "babyIt",
-						"text": "Your vehicle ignores a critical hit's effects for the scene",
-						"label": "Ignore a critical",
-						"time": "free",
+						"value": true,
+						"text": "A vehicle you drive ignores a critical hit's effects until the next scene (a button on its card)",
 						"uses": {
 							"per": "scene",
 							"max": 1
 						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 100,
@@ -184,13 +183,14 @@
 						"id": "crisis",
 						"kind": "action",
 						"key": "defensiveDriving",
-						"text": "Give an opponent a Crisis Advantage's effects",
+						"text": "Give an opponent a Crisis check between rounds",
 						"label": "Give Crisis effects",
 						"time": "free",
 						"uses": {
 							"per": "conflict",
 							"max": 1
-						}
+						},
+						"conflictMove": "giveCrisis"
 					},
 					{
 						"id": "halved",
@@ -204,7 +204,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 300,
@@ -234,13 +234,14 @@
 						"id": "crisis",
 						"kind": "action",
 						"key": "offensiveDriving",
-						"text": "Ignore a Crisis without a check or save",
+						"text": "Ignore a Crisis you must make, with no check or save",
 						"label": "Ignore a Crisis",
 						"time": "free",
 						"uses": {
 							"per": "conflict",
 							"max": 1
-						}
+						},
+						"conflictMove": "skipCrisis"
 					},
 					{
 						"id": "halved",
@@ -254,7 +255,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 400,

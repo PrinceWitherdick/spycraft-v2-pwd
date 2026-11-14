@@ -429,7 +429,8 @@
 						"choice": "",
 						"value": 1,
 						"levels": "4/8/12/16/20",
-						"text": ""
+						"text": "",
+						"minLevel": 1
 					}
 				]
 			},

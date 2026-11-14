@@ -13,18 +13,21 @@
 		"rules": [
 			{
 				"id": "politicalClout",
-				"kind": "action",
-				"key": "politicalClout",
-				"text": "An invitation Security pick, no Request check or dice",
-				"label": "Invitation",
-				"time": "free",
+				"kind": "effect",
+				"key": "freeRequest",
+				"value": [
+					"S"
+				],
+				"text": "An invitation Security pick: no Request check or dice, available at once",
+				"always": true,
+				"noDelay": true,
 				"uses": {
 					"per": "mission",
 					"max": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

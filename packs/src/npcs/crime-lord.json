@@ -167,6 +167,9 @@
 						"uses": {
 							"per": "mission",
 							"max": 1
+						},
+						"homeCash": {
+							"per": 200
 						}
 					},
 					{
@@ -190,7 +193,7 @@
 						}
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 200,
