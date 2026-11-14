@@ -472,6 +472,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -485,6 +486,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -498,6 +500,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -511,6 +514,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -549,6 +553,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -562,6 +567,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -575,6 +581,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -588,6 +595,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -940,6 +948,7 @@
 								"text": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -953,6 +962,7 @@
 								"text": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -995,6 +1005,15 @@
 								"uses": {
 									"per": "mission",
 									"max": "@cell.uses"
+								},
+								"freePick": {
+									"pack": "gear",
+									"names": [
+										"Cover identity",
+										"Dossier"
+									],
+									"maxCaliber": 5,
+									"maxPower": "ceil(@classLevel / 2)"
 								}
 							}
 						],
@@ -1029,11 +1048,17 @@
 						"rules": [
 							{
 								"id": "masterCracker",
-								"kind": "action",
-								"key": "masterCracker",
-								"text": "Break a code of DC up to your class level + 20 without a check",
-								"label": "Crack a code",
-								"time": "free",
+								"kind": "effect",
+								"key": "skipCheck",
+								"value": "@classLevel",
+								"box": "masterCracker",
+								"when": {
+									"check": [
+										"analysis.decipher"
+									],
+									"ask": true
+								},
+								"text": "Master Cracker: decipher a code of DC up to class level + 20 with no check (rounds equal to its Power Rating)",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
@@ -1262,7 +1287,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 15,
+				"rulesVersion": 17,
 				"picks": []
 			},
 			"effects": [],
@@ -1326,6 +1351,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1339,6 +1365,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1352,6 +1379,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1365,6 +1393,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}

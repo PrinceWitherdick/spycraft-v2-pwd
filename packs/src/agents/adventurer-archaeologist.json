@@ -462,6 +462,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -475,6 +476,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -513,6 +515,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -526,6 +529,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -539,6 +543,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -552,6 +557,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -1013,6 +1019,7 @@
 								"text": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1028,15 +1035,14 @@
 						"rules": [
 							{
 								"id": "notebook",
-								"kind": "action",
-								"key": "notebook",
-								"text": "Check your notes: cut a Complex Task's Challenges by your starting action dice (a full action)",
-								"label": "Cut Challenges",
-								"time": "full",
+								"kind": "effect",
+								"key": "notebookCut",
+								"value": "@startingDice",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"text": "Check your notes: cut a Complex Task's remaining Challenges by your starting action dice (a full action, once a task)"
 							}
 						],
 						"grants": [],
@@ -1066,7 +1072,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 10,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],
@@ -1157,6 +1163,7 @@
 						"text": "",
 						"formula": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1170,6 +1177,7 @@
 						"text": "",
 						"formula": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1183,6 +1191,7 @@
 						"text": "",
 						"formula": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1196,6 +1205,7 @@
 						"text": "",
 						"formula": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -1269,6 +1279,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1282,6 +1293,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1295,6 +1307,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1308,6 +1321,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}

@@ -473,6 +473,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -486,6 +487,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -499,6 +501,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -512,6 +515,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -550,6 +554,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -563,6 +568,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -576,6 +582,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -589,6 +596,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -940,13 +948,42 @@
 								"id": "littleDetails",
 								"kind": "action",
 								"key": "littleDetails",
-								"text": "An Athletics/Smash check, or a Disarm, Feint or Tire, as a free action (once a round)",
-								"label": "Free Smash or Disarm",
+								"text": "An Athletics/Smash check as a free action (once a round)",
+								"label": "Free Smash",
 								"time": "free",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"freeCheck": {
+									"skill": "athletics",
+									"check": "smash"
 								}
+							},
+							{
+								"id": "littleDetailsMoves",
+								"kind": "effect",
+								"key": "actionTime",
+								"value": {
+									"actions": [
+										"disarm",
+										"feint",
+										"tire"
+									],
+									"time": "free"
+								},
+								"when": {
+									"ask": true
+								},
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"round": 1,
+									"pool": "littleDetails"
+								},
+								"text": "A Disarm, Feint or Tire as a free action (Little Details, once a round)"
 							}
 						],
 						"grants": [],
@@ -1189,6 +1226,7 @@
 								"text": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1243,7 +1281,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 14,
 				"picks": []
 			},
 			"effects": [],
@@ -1388,6 +1426,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1401,6 +1440,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1414,6 +1454,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1427,6 +1468,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -1490,6 +1532,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1503,6 +1546,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1516,6 +1560,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -1529,6 +1574,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}

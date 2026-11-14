@@ -461,6 +461,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -474,6 +475,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -487,6 +489,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -500,6 +503,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -538,6 +542,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -551,6 +556,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -564,6 +570,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -577,6 +584,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -590,6 +598,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -896,6 +905,7 @@
 								"formula": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1017,6 +1027,7 @@
 								"levels": "",
 								"text": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1256,7 +1267,8 @@
 								"when": {
 									"weapon": {
 										"category": "vehicle"
-									}
+									},
+									"increments": 1
 								},
 								"option": "vehicularInstinct"
 							}
@@ -1344,11 +1356,20 @@
 						"rules": [
 							{
 								"id": "thatsImpossible",
-								"kind": "action",
-								"key": "thatsImpossible",
-								"text": "Succeed at a Maneuver check up to DC class level + 20, or choose That's Impossible! in a chase",
-								"label": "Sure Maneuver",
-								"time": "free",
+								"kind": "effect",
+								"key": "skipCheck",
+								"value": "@classLevel",
+								"box": "thatsImpossible",
+								"when": {
+									"check": [
+										"drive.maneuverVehicle",
+										"acrobatics.maneuverPersonalVehicle",
+										"survival.maneuverAnimal",
+										"tactics.maneuverCrewedVehicle"
+									],
+									"ask": true
+								},
+								"text": "That's Impossible!: succeed at a vehicle's or mount's Maneuver check of DC up to class level + 20 with no check",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
@@ -1380,7 +1401,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 15,
 				"picks": []
 			},
 			"effects": [],
@@ -1580,13 +1601,14 @@
 						"id": "crisis",
 						"kind": "action",
 						"key": "defensiveDriving",
-						"text": "Give an opponent a Crisis Advantage's effects",
+						"text": "Give an opponent a Crisis check between rounds",
 						"label": "Give Crisis effects",
 						"time": "free",
 						"uses": {
 							"per": "conflict",
 							"max": 1
-						}
+						},
+						"conflictMove": "giveCrisis"
 					},
 					{
 						"id": "halved",
@@ -1600,7 +1622,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],

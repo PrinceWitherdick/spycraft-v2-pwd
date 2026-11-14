@@ -468,6 +468,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -481,6 +482,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -494,6 +496,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -507,6 +510,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -545,6 +549,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -558,6 +563,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -571,6 +577,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -584,6 +591,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -597,6 +605,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -931,6 +940,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -944,6 +954,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -957,6 +968,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -970,6 +982,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -983,6 +996,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -996,6 +1010,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1009,6 +1024,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1022,6 +1038,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1035,6 +1052,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1048,6 +1066,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1061,6 +1080,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1074,6 +1094,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1087,6 +1108,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1100,6 +1122,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1113,6 +1136,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1126,6 +1150,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1139,6 +1164,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1152,6 +1178,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1165,6 +1192,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1178,6 +1206,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1191,6 +1220,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1204,6 +1234,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1217,6 +1248,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1230,6 +1262,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1243,6 +1276,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1256,6 +1290,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1269,6 +1304,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1282,6 +1318,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1295,6 +1332,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							},
@@ -1308,6 +1346,7 @@
 								"text": "",
 								"formula": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1577,11 +1616,16 @@
 						"rules": [
 							{
 								"id": "brightIdea",
-								"kind": "action",
-								"key": "brightIdea",
-								"text": "Roll an Int- or Wis-based skill check twice and keep either",
-								"label": "Roll twice",
-								"time": "free",
+								"kind": "effect",
+								"key": "rollTwice",
+								"value": true,
+								"when": {
+									"attribute": [
+										"int",
+										"wis"
+									]
+								},
+								"text": "Bright Idea: roll this check twice and keep either",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
@@ -1647,11 +1691,10 @@
 							},
 							{
 								"id": "improvisation",
-								"kind": "action",
-								"key": "improvisation",
-								"text": "Cobble a Common Item from what's at hand (a full action)",
-								"label": "Cobble an item",
-								"time": "full",
+								"kind": "effect",
+								"key": "gearCheckSure",
+								"value": true,
+								"text": "Improvisation: make the Common Item from what's at hand, no roll and no Reserve item (a full action)",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
@@ -1804,6 +1847,7 @@
 								"text": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -1827,6 +1871,10 @@
 								"uses": {
 									"per": "mission",
 									"max": "@cell.uses"
+								},
+								"temporaryFeat": {
+									"tree": "advancedSkill",
+									"count": 2
 								}
 							}
 						],
@@ -1878,7 +1926,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 8,
+				"rulesVersion": 10,
 				"picks": []
 			},
 			"effects": [],
@@ -2043,6 +2091,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -2056,6 +2105,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -2069,6 +2119,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -2082,6 +2133,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}

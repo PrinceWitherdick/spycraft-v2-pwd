@@ -459,6 +459,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -472,6 +473,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -485,6 +487,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -498,6 +501,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -511,6 +515,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -524,6 +529,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -562,6 +568,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -575,6 +582,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -588,6 +596,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -873,6 +882,7 @@
 								"formula": "",
 								"option": "",
 								"minLevel": 0,
+								"max": 0,
 								"featOption": "",
 								"eachOption": false
 							}
@@ -947,14 +957,42 @@
 						"rules": [
 							{
 								"id": "quickChange",
-								"kind": "action",
-								"key": "quickChange",
-								"text": "A Falsify/Disguise or Sneak/Hide check of 2d4 minutes or less as a free action, no kit",
-								"label": "Quick disguise or hide",
-								"time": "free",
+								"kind": "effect",
+								"key": "checkTimeFree",
+								"value": true,
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
 								"uses": {
 									"per": "session",
-									"max": "@cell.uses"
+									"max": "@cell.uses",
+									"pool": "quickChange"
+								}
+							},
+							{
+								"id": "quickChangeKit",
+								"kind": "effect",
+								"key": "dropGear",
+								"value": [
+									"Disguise Kit"
+								],
+								"when": {
+									"check": [
+										"falsify.disguise",
+										"sneak.hide"
+									]
+								},
+								"box": "quickChange",
+								"text": "Quick Change: a check of 2d4 minutes or less as a free action, no kit",
+								"uses": {
+									"per": "session",
+									"max": "@cell.uses",
+									"pool": "quickChange"
 								}
 							}
 						],
@@ -970,11 +1008,10 @@
 						"rules": [
 							{
 								"id": "convincing",
-								"kind": "action",
+								"kind": "effect",
 								"key": "convincing",
-								"text": "Spend 1 action die to force a re-roll of a check seeing through your disguise",
-								"label": "Force disguise re-roll",
-								"time": "free",
+								"value": true,
+								"text": "Convincing: spend 1 action die to force a re-roll of a successful check seeing through your disguise (a button on its card)",
 								"uses": {
 									"per": "session",
 									"max": 1
@@ -1011,6 +1048,21 @@
 									"per": "session",
 									"max": "@startingDice"
 								},
+								"option": "fakeIt",
+								"status": "fakeIt",
+								"rounds": 100
+							},
+							{
+								"id": "fakeItBonus",
+								"kind": "modifier",
+								"roll": "skill",
+								"value": 20,
+								"when": {
+									"check": "bluff.deception",
+									"status": "fakeIt",
+									"ask": true
+								},
+								"text": "Fake It: this check feigns the skill you're faking",
 								"option": "fakeIt"
 							},
 							{
@@ -1256,7 +1308,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 9,
+				"rulesVersion": 11,
 				"picks": []
 			},
 			"effects": [],

@@ -463,6 +463,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -476,6 +477,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -489,6 +491,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -502,6 +505,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -540,6 +544,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -553,6 +558,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -566,6 +572,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -579,6 +586,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -592,6 +600,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					},
@@ -605,6 +614,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
@@ -1083,11 +1093,10 @@
 							},
 							{
 								"id": "improvisation",
-								"kind": "action",
-								"key": "improvisation",
-								"text": "Cobble a Common Item from what's at hand (a full action)",
-								"label": "Cobble an item",
-								"time": "full",
+								"kind": "effect",
+								"key": "gearCheckSure",
+								"value": true,
+								"text": "Improvisation: make the Common Item from what's at hand, no roll and no Reserve item (a full action)",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
@@ -1096,11 +1105,33 @@
 							},
 							{
 								"id": "masterThief",
-								"kind": "action",
-								"key": "masterThief",
-								"text": "Skip an opposed check with a class skill of 4+ ranks: 1 more than theirs",
-								"label": "Win opposed check",
-								"time": "free",
+								"kind": "effect",
+								"key": "declareResult",
+								"value": true,
+								"box": "masterThief",
+								"when": {
+									"opposed": true,
+									"skill": [
+										"acrobatics",
+										"athletics",
+										"blend",
+										"bluff",
+										"drive",
+										"electronics",
+										"mechanics",
+										"notice",
+										"science",
+										"search",
+										"security",
+										"sleightOfHand",
+										"sneak",
+										"streetwise",
+										"tactics"
+									],
+									"minRanks": 4,
+									"ask": true
+								},
+								"text": "Master Thief: set your opposed result to 1 more than your opponent's (no error or threat)",
 								"uses": {
 									"per": "session",
 									"max": 1
@@ -1282,6 +1313,25 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
+								},
+								"freePick": {
+									"packs": [
+										"gear",
+										"weapons",
+										"gadgets"
+									],
+									"categories": [
+										"W",
+										"E",
+										"T",
+										"G"
+									],
+									"upToMission": true,
+									"maxSize": [
+										"T",
+										"S"
+									],
+									"stage": "@gained"
 								}
 							}
 						],
@@ -1311,7 +1361,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 15,
+				"rulesVersion": 18,
 				"picks": []
 			},
 			"effects": [],
@@ -1375,6 +1425,7 @@
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
+						"max": 0,
 						"featOption": "",
 						"eachOption": false
 					}
