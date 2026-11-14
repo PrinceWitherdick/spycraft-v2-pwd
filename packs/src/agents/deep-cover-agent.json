@@ -535,6 +535,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -602,6 +605,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -893,12 +899,16 @@
 								"kind": "action",
 								"key": "thousandFaces",
 								"label": "Add a persona",
-								"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+								"text": "Add the targeted special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
 								},
-								"time": "free"
+								"time": "free",
+								"newPersona": {
+									"from": "target",
+									"until": "mission"
+								}
 							}
 						],
 						"options": [],
@@ -1246,7 +1256,7 @@
 								"id": "pick",
 								"kind": "action",
 								"key": "temporaryFeat",
-								"text": "Pick a temporary Style feat, held until the mission ends",
+								"text": "In the Intel Phase, pick a temporary Style feat, held until the mission ends",
 								"label": "Style feat",
 								"time": "free",
 								"uses": {
@@ -1255,7 +1265,8 @@
 								},
 								"temporaryFeat": {
 									"tree": "style"
-								}
+								},
+								"intelPhase": true
 							}
 						],
 						"grants": [],
@@ -1271,13 +1282,15 @@
 								"id": "baldFacedLie",
 								"kind": "action",
 								"key": "baldFacedLie",
-								"text": "An NPC accepts 1 lie as true for minutes equal to your class level",
+								"text": "The targeted NPC accepts 1 lie as true for minutes equal to your class level",
 								"label": "Sell a lie",
 								"time": "free",
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"lie": true,
+								"value": "@classLevel"
 							}
 						],
 						"grants": [],
@@ -1308,7 +1321,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 11,
+				"rulesVersion": 13,
 				"picks": []
 			},
 			"effects": [],
@@ -1397,7 +1410,7 @@
 						"value": 1,
 						"when": {
 							"skill": "bluff",
-							"ask": true
+							"coverIdentity": true
 						},
 						"text": "Posing under a cover identity"
 					},
@@ -1419,7 +1432,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 4,
 				"held": "permanent",
 				"choiceTree": "tradecraft",
 				"grants": [],

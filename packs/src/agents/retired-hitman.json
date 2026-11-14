@@ -247,8 +247,7 @@
 			"rifle",
 			"shotgun",
 			"submachineGun",
-			"edged",
-			"tactical"
+			"edged"
 		],
 		"proficiencyFortes": [],
 		"interests": [
@@ -501,6 +500,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -540,7 +542,7 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "tactical",
 						"choice": "",
 						"value": 1,
 						"levels": "",
@@ -578,7 +580,10 @@
 						}
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},

@@ -256,8 +256,6 @@
 			}
 		},
 		"proficiencies": [
-			"handgun",
-			"rifle",
 			"unarmed",
 			"submachineGun",
 			"shotgun",
@@ -542,7 +540,10 @@
 						"shift": 1
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 1,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -581,9 +582,23 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "handgun",
 						"choice": "",
-						"value": 2,
+						"value": 1,
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "proficiency",
+						"key": "rifle",
+						"choice": "",
+						"value": 1,
 						"levels": "",
 						"text": "",
 						"formula": "",
@@ -605,7 +620,10 @@
 						}
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -2003,7 +2021,8 @@
 										"type": "morale",
 										"value": 2,
 										"when": {
-											"ask": true
+											"opposed": true,
+											"targetBeaten": true
 										},
 										"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
 									}
@@ -2031,6 +2050,9 @@
 										"uses": {
 											"per": "mission",
 											"max": "@startingDice"
+										},
+										"when": {
+											"terrain": "urban"
 										}
 									}
 								],
@@ -3178,12 +3200,16 @@
 										"kind": "action",
 										"key": "thousandFaces",
 										"label": "Add a persona",
-										"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+										"text": "Add the targeted special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
 										"uses": {
 											"per": "mission",
 											"max": "@startingDice"
 										},
-										"time": "free"
+										"time": "free",
+										"newPersona": {
+											"from": "target",
+											"until": "mission"
+										}
 									}
 								],
 								"options": [],
@@ -4844,7 +4870,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 23,
+				"rulesVersion": 25,
 				"picks": [
 					{
 						"ability": "versatility",

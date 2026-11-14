@@ -241,7 +241,6 @@
 		"proficiencies": [
 			"edged",
 			"exoticHurled",
-			"rifle",
 			"unarmed",
 			"handgun",
 			"tactical"
@@ -525,6 +524,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -578,7 +580,7 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "rifle",
 						"choice": "",
 						"value": 1,
 						"levels": "",
@@ -600,7 +602,10 @@
 						"value": "1 + floor(@careerLevel / 6)"
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -986,7 +991,7 @@
 								"field": "threat",
 								"value": 3,
 								"when": {
-									"ask": true
+									"targetType": "animal"
 								},
 								"text": "Attacking an animal",
 								"option": "gameHunter"
@@ -1201,7 +1206,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 13,
+				"rulesVersion": 14,
 				"picks": []
 			},
 			"effects": [],

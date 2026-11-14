@@ -511,6 +511,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -554,7 +557,7 @@
 						"choice": "",
 						"value": 1,
 						"levels": "",
-						"text": "",
+						"text": "any personal vehicle category",
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
@@ -619,8 +622,11 @@
 						"eachOption": false
 					}
 				],
+				"rulesVersion": 1,
 				"rules": [],
-				"rulesVersion": 0
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -1150,14 +1156,24 @@
 								"kind": "effect",
 								"key": "requestCaliberUp",
 								"value": 1,
-								"option": "procure"
+								"option": "procure",
+								"when": {
+									"terrain": "urban"
+								},
+								"text": "Procure: you're in a city",
+								"box": "procure"
 							},
 							{
 								"id": "procureDelivery",
 								"kind": "effect",
 								"key": "requestDeliveryHalf",
 								"value": true,
-								"option": "procure"
+								"option": "procure",
+								"when": {
+									"terrain": "urban"
+								},
+								"text": "Procure: you're in a city",
+								"box": "procure"
 							},
 							{
 								"id": "skillMastery",
@@ -1361,7 +1377,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 18,
+				"rulesVersion": 19,
 				"picks": []
 			},
 			"effects": [],

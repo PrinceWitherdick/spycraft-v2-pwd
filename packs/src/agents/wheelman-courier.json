@@ -509,6 +509,9 @@
 					}
 				],
 				"rules": [],
+				"options": [],
+				"optionCount": 0,
+				"picks": [],
 				"rulesVersion": 0
 			},
 			"effects": [],
@@ -552,7 +555,7 @@
 						"choice": "",
 						"value": 1,
 						"levels": "",
-						"text": "",
+						"text": "Standard Ground Vehicles",
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
@@ -603,8 +606,11 @@
 						"eachOption": false
 					}
 				],
+				"rulesVersion": 1,
 				"rules": [],
-				"rulesVersion": 0
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},

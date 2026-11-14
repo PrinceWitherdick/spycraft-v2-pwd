@@ -538,7 +538,10 @@
 						"shift": 1
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 1,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -581,7 +584,7 @@
 						"choice": "",
 						"value": 1,
 						"levels": "",
-						"text": "",
+						"text": "Economy",
 						"formula": "",
 						"option": "",
 						"minLevel": 0,
@@ -613,7 +616,10 @@
 						"text": "20% more money (rounded up) cashing in Reputation, Net Worth, a Reserve gear pick or a Reserve Common Item"
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2,
+				"options": [],
+				"optionCount": 0,
+				"picks": []
 			},
 			"effects": [],
 			"flags": {},
@@ -897,7 +903,8 @@
 								"type": "morale",
 								"value": 2,
 								"when": {
-									"ask": true
+									"opposed": true,
+									"targetBeaten": true
 								},
 								"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
 							}
@@ -937,6 +944,9 @@
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
+								},
+								"when": {
+									"terrain": "urban"
 								}
 							}
 						],
@@ -2519,7 +2529,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 8,
+				"rulesVersion": 9,
 				"picks": []
 			},
 			"effects": [],
