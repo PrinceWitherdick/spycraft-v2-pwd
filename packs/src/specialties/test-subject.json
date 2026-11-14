@@ -40,16 +40,387 @@
 				"value": -2,
 				"levels": "",
 				"text": ""
+			}
+		],
+		"options": [
+			{
+				"key": "alternateIdentity",
+				"label": "Alternate identity",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
 			},
 			{
-				"type": "note",
-				"key": "",
-				"choice": "",
-				"value": 0,
-				"levels": "",
-				"text": "2 NPC qualities from the Test Subject list (GC approval each)"
+				"key": "aquatic",
+				"label": "Aquatic",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "augmented",
+				"label": "Augmented (Caliber I)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "burrow",
+				"label": "Burrow",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "camouflaged",
+				"label": "Camouflaged (1 terrain)",
+				"picks": {
+					"count": 1,
+					"kind": "terrain"
+				}
+			},
+			{
+				"key": "damageReduction",
+				"label": "Damage reduction (2 points)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "damageResistance",
+				"label": "Damage resistance (4 points)",
+				"picks": {
+					"count": 1,
+					"kind": "resistance"
+				}
+			},
+			{
+				"key": "fastHealing",
+				"label": "Fast healing",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "fearless",
+				"label": "Fearless (1 grade)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "fleet",
+				"label": "Fleet (+10 ft.)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "hulking",
+				"label": "Hulking (Large (1×1))",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "improvedHearing",
+				"label": "Improved hearing",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "improvedScent",
+				"label": "Improved scent",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "improvedVision",
+				"label": "Improved vision",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "lowLightVision",
+				"label": "Low-light vision",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "naturalAttack",
+				"label": "Natural attack (Caliber II)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "seductive",
+				"label": "Seductive",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "strongMinded",
+				"label": "Strong-minded (1 grade)",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
+			},
+			{
+				"key": "unnerving",
+				"label": "Unnerving I",
+				"picks": {
+					"count": 0,
+					"kind": ""
+				}
 			}
-		]
+		],
+		"optionCount": 2,
+		"picks": [],
+		"rules": [
+			{
+				"id": "alternateIdentity",
+				"kind": "note",
+				"option": "alternateIdentity",
+				"text": "You have a harmless-seeming second identity or look (not a second form). While you're in it, checks to see through to your true one take +10 to their DC, and changing over takes 2 full rounds."
+			},
+			{
+				"id": "aquatic",
+				"kind": "effect",
+				"key": "npcQualities",
+				"value": [
+					"aquatic"
+				],
+				"option": "aquatic",
+				"text": "At home in water: no penalties for being underwater, and you can't drown"
+			},
+			{
+				"id": "augmented",
+				"kind": "note",
+				"option": "augmented",
+				"text": "You have 1 Caliber I item or weapon built in or attached, with the GC's approval. You're always proficient with it, ready it as a free action, and it can't be disarmed."
+			},
+			{
+				"id": "burrow",
+				"kind": "effect",
+				"key": "burrow",
+				"value": [
+					"self"
+				],
+				"option": "burrow"
+			},
+			{
+				"id": "camouflaged",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"option": "camouflaged",
+				"when": {
+					"check": [
+						"stealth",
+						"hide"
+					],
+					"terrain": "@pick"
+				}
+			},
+			{
+				"id": "damageReductionMelee",
+				"kind": "modifier",
+				"apart": true,
+				"roll": "derived",
+				"target": "drMelee",
+				"value": 2,
+				"option": "damageReduction"
+			},
+			{
+				"id": "damageReductionRanged",
+				"kind": "modifier",
+				"apart": true,
+				"roll": "derived",
+				"target": "drRanged",
+				"value": 2,
+				"option": "damageReduction"
+			},
+			{
+				"id": "damageResistance",
+				"kind": "modifier",
+				"apart": true,
+				"roll": "derived",
+				"target": "@pick",
+				"value": 4,
+				"option": "damageResistance"
+			},
+			{
+				"id": "fastHealing",
+				"kind": "effect",
+				"key": "npcQualities",
+				"value": [
+					"fastHealing"
+				],
+				"option": "fastHealing",
+				"text": "You heal every kind of damage twice as fast"
+			},
+			{
+				"id": "fearless",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"option": "fearless",
+				"when": {
+					"check": "morale"
+				}
+			},
+			{
+				"id": "fleet",
+				"kind": "modifier",
+				"roll": "derived",
+				"target": "speed",
+				"value": 10,
+				"option": "fleet"
+			},
+			{
+				"id": "hulking",
+				"kind": "note",
+				"option": "hulking",
+				"text": "Your Size is 1 category larger, Large (1×1): set it on your sheet. The GC rules on what else your bulk changes."
+			},
+			{
+				"id": "improvedHearingRange",
+				"kind": "effect",
+				"key": "senseHearingPerWis",
+				"value": 10,
+				"option": "improvedHearing"
+			},
+			{
+				"id": "improvedHearing",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 6,
+				"option": "improvedHearing",
+				"when": {
+					"check": [
+						"awareness",
+						"perception"
+					],
+					"notStatus": "deafened",
+					"ask": true
+				},
+				"text": "To find out who's surprised"
+			},
+			{
+				"id": "improvedScentRange",
+				"kind": "effect",
+				"key": "scentPerWis",
+				"value": 10,
+				"option": "improvedScent"
+			},
+			{
+				"id": "improvedScent",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 6,
+				"option": "improvedScent",
+				"when": {
+					"check": "tracking",
+					"ask": true
+				},
+				"text": "Relying on your sense of smell"
+			},
+			{
+				"id": "improvedVisionRange",
+				"kind": "effect",
+				"key": "senseVisionPerWis",
+				"value": 20,
+				"option": "improvedVision"
+			},
+			{
+				"id": "improvedVision",
+				"kind": "effect",
+				"key": "npcQualities",
+				"value": [
+					"improvedVision"
+				],
+				"option": "improvedVision",
+				"text": "Each range penalty on your attacks is 2 smaller, unless you're blinded"
+			},
+			{
+				"id": "lowLightVision",
+				"kind": "effect",
+				"key": "lowLightVision",
+				"value": true,
+				"option": "lowLightVision"
+			},
+			{
+				"id": "naturalAttack",
+				"kind": "note",
+				"option": "naturalAttack",
+				"text": "You have 1 Caliber II natural attack from Table 7.12, with the GC's approval: an unarmed Standard Attack or Kick as the table says. You're always proficient with it, ready it as a free action, and it can't be disarmed."
+			},
+			{
+				"id": "seductiveDisposition",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"option": "seductive",
+				"when": {
+					"tags": "DSP",
+					"conflict": false
+				}
+			},
+			{
+				"id": "seductiveConflict",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"option": "seductive",
+				"when": {
+					"conflict": "seduction"
+				}
+			},
+			{
+				"id": "strongMinded",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": 4,
+				"option": "strongMinded",
+				"when": {
+					"check": [
+						"resistImpress",
+						"resistIntimidate",
+						"resistManipulate"
+					]
+				}
+			},
+			{
+				"id": "unnerving",
+				"kind": "effect",
+				"key": "unnerving",
+				"value": 1,
+				"option": "unnerving"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

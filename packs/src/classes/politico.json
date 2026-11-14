@@ -216,7 +216,8 @@
 							"max": 1,
 							"per": "mission"
 						},
-						"warChest": true
+						"warChest": true,
+						"intelPhase": true
 					},
 					{
 						"id": "dice",
@@ -334,7 +335,7 @@
 						"id": "detail",
 						"kind": "action",
 						"key": "securityDetail",
-						"text": "Take your bodyguards for the mission (Tier II, your Charisma modifier + 2 of them)",
+						"text": "In the Intel Phase, take your bodyguards for the mission (Tier II, your Charisma modifier + 2 of them)",
 						"label": "Security Detail",
 						"time": "free",
 						"uses": {
@@ -350,7 +351,8 @@
 								"owner": "supportive",
 								"team": "friendly"
 							}
-						}
+						},
+						"intelPhase": true
 					},
 					{
 						"id": "replace",
@@ -396,7 +398,9 @@
 						"uses": {
 							"per": "session",
 							"max": "@startingDice"
-						}
+						},
+						"diplomacy": true,
+						"value": "@classLevel"
 					}
 				]
 			},
@@ -431,7 +435,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

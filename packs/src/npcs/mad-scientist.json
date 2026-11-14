@@ -123,7 +123,7 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "edged",
 						"choice": "",
 						"value": 1,
 						"levels": "",
@@ -145,7 +145,8 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,

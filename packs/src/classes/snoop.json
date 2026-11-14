@@ -514,7 +514,7 @@
 						"id": "pick",
 						"kind": "action",
 						"key": "temporaryFeat",
-						"text": "Pick a temporary Tradecraft feat, held until the mission ends",
+						"text": "In the Intel Phase, pick a temporary Tradecraft feat, held until the mission ends",
 						"label": "Tradecraft feat",
 						"time": "free",
 						"uses": {
@@ -523,7 +523,8 @@
 						},
 						"temporaryFeat": {
 							"tree": "tradecraft"
-						}
+						},
+						"intelPhase": true
 					}
 				]
 			},
@@ -533,11 +534,10 @@
 				"rules": [
 					{
 						"id": "abort",
-						"kind": "action",
-						"key": "abort",
-						"text": "Cancel an action that errs, yours or a teammate's, before the error is activated",
-						"label": "Cancel an error",
-						"time": "free",
+						"kind": "effect",
+						"key": "abortError",
+						"value": true,
+						"text": "Take back your or a seeing or hearing teammate's error before it's activated (on its card)",
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
@@ -606,7 +606,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -42,10 +42,12 @@
 				"text": "Back Breaker",
 				"group": "grapple",
 				"needs": "opponentPinned",
-				"summary": "Back Breaker (a free action): a Coup de Grace against the opponent you're pinning."
+				"summary": "Back Breaker (a free action): a Coup de Grace against the opponent you're pinning.",
+				"coupPinned": true,
+				"time": "free"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

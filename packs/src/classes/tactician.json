@@ -227,7 +227,7 @@
 						"id": "pick",
 						"kind": "action",
 						"key": "temporaryFeat",
-						"text": "Pick a temporary Basic Combat feat, held until the mission ends",
+						"text": "In the Intel Phase, pick a temporary Basic Combat feat, held until the mission ends",
 						"label": "Basic Combat feat",
 						"time": "free",
 						"uses": {
@@ -236,7 +236,8 @@
 						},
 						"temporaryFeat": {
 							"tree": "basicCombat"
-						}
+						},
+						"intelPhase": true
 					}
 				]
 			},
@@ -339,7 +340,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

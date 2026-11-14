@@ -567,7 +567,9 @@
 						"uses": {
 							"per": "mission",
 							"max": "@cell.uses"
-						}
+						},
+						"sizeUp": "search",
+						"value": "@classLevel"
 					}
 				]
 			},
@@ -585,12 +587,13 @@
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
-						}
+						},
+						"sizeUp": "deduction"
 					}
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

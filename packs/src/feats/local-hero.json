@@ -12,9 +12,20 @@
 		"waived": false,
 		"rules": [
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "On your home turf, Networking may oppose Investigation, Notice, Sneak, Streetwise or Survival checks aimed at you."
+				"id": "oppose",
+				"kind": "effect",
+				"key": "homeTurfOppose",
+				"value": [
+					"investigation",
+					"notice",
+					"sneak",
+					"streetwise",
+					"survival"
+				],
+				"when": {
+					"settledBy": "homeTurf"
+				},
+				"text": "You're on your home turf: Networking may oppose this check"
 			},
 			{
 				"id": "request",
@@ -22,12 +33,22 @@
 				"key": "categoryRequestBonus",
 				"value": "@featCount.terrain",
 				"when": {
-					"ask": true
+					"settledBy": "homeTurf"
 				},
 				"text": "Making it on your home turf"
+			},
+			{
+				"id": "turf",
+				"kind": "action",
+				"key": "homeTurf",
+				"text": "You're on your home turf this scene",
+				"label": "On home turf",
+				"time": "free",
+				"mark": "homeTurf",
+				"duration": "scene"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

@@ -195,7 +195,7 @@
 						"value": 1,
 						"when": {
 							"skill": "bluff",
-							"ask": true
+							"coverIdentity": true
 						},
 						"text": "Posing under a cover identity"
 					},
@@ -217,7 +217,7 @@
 						}
 					}
 				],
-				"rulesVersion": 3
+				"rulesVersion": 4
 			},
 			"effects": [],
 			"sort": 300,

@@ -19,7 +19,9 @@
 				"value": 2,
 				"when": {
 					"action": "grapple",
-					"ask": true
+					"armed": {
+						"name": "garrote"
+					}
 				},
 				"text": "You hold a readied garrote"
 			},
@@ -64,7 +66,7 @@
 				"summary": "Tighten the Noose: the opponent holds their breath as if for twice their Con score in rounds already, until you release them, they get free or they die."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

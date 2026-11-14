@@ -309,7 +309,7 @@
 						"id": "pick",
 						"kind": "action",
 						"key": "temporaryFeat",
-						"text": "Pick a temporary Chase feat, held until the mission ends",
+						"text": "In the Intel Phase, pick a temporary Chase feat, held until the mission ends",
 						"label": "Chase feat",
 						"time": "free",
 						"uses": {
@@ -318,7 +318,8 @@
 						},
 						"temporaryFeat": {
 							"tree": "chase"
-						}
+						},
+						"intelPhase": true
 					}
 				]
 			},
@@ -348,7 +349,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

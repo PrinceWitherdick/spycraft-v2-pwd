@@ -22,7 +22,7 @@
 				"choice": "",
 				"value": 1,
 				"levels": "",
-				"text": ""
+				"text": "Economy"
 			},
 			{
 				"type": "spendingCash",
@@ -42,7 +42,7 @@
 				"text": "20% more money (rounded up) cashing in Reputation, Net Worth, a Reserve gear pick or a Reserve Common Item"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

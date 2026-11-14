@@ -157,7 +157,7 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "tactical",
 						"choice": "",
 						"value": 1,
 						"levels": "",
@@ -183,7 +183,7 @@
 						}
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 200,

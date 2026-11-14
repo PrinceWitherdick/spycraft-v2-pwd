@@ -34,7 +34,7 @@
 			},
 			{
 				"type": "proficiency",
-				"key": "",
+				"key": "unarmed",
 				"choice": "",
 				"value": 1,
 				"levels": "",
@@ -49,7 +49,8 @@
 				"text": "",
 				"minLevel": 1
 			}
-		]
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": null,

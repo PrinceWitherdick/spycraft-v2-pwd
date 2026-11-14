@@ -495,14 +495,24 @@
 						"kind": "effect",
 						"key": "requestCaliberUp",
 						"value": 1,
-						"option": "procure"
+						"option": "procure",
+						"when": {
+							"terrain": "urban"
+						},
+						"text": "Procure: you're in a city",
+						"box": "procure"
 					},
 					{
 						"id": "procureDelivery",
 						"kind": "effect",
 						"key": "requestDeliveryHalf",
 						"value": true,
-						"option": "procure"
+						"option": "procure",
+						"when": {
+							"terrain": "urban"
+						},
+						"text": "Procure: you're in a city",
+						"box": "procure"
 					},
 					{
 						"id": "skillMastery",
@@ -664,7 +674,7 @@
 				]
 			}
 		],
-		"rulesVersion": 18
+		"rulesVersion": 19
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

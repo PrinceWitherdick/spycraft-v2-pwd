@@ -269,7 +269,8 @@
 						"type": "morale",
 						"value": 2,
 						"when": {
-							"ask": true
+							"opposed": true,
+							"targetBeaten": true
 						},
 						"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
 					}
@@ -301,6 +302,9 @@
 						"uses": {
 							"per": "mission",
 							"max": "@startingDice"
+						},
+						"when": {
+							"terrain": "urban"
 						}
 					}
 				]
@@ -1430,7 +1434,7 @@
 				]
 			}
 		],
-		"rulesVersion": 8
+		"rulesVersion": 9
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

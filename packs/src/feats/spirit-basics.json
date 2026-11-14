@@ -13,11 +13,10 @@
 		"rules": [
 			{
 				"id": "absorb",
-				"kind": "action",
-				"key": "spiritAbsorb",
-				"text": "Take your base attack bonus off one source's lethal damage",
-				"label": "Shrug off damage",
-				"time": "free",
+				"kind": "effect",
+				"key": "absorbLethal",
+				"value": "@bab",
+				"text": "Take your base attack bonus (at least 1) off one source's lethal damage (on its damage card)",
 				"uses": {
 					"per": "combat",
 					"max": 1
@@ -83,7 +82,7 @@
 				"text": "Palm Strike: the hit pushes the opponent 5 ft. away (1d4 subdual if blocked)"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

@@ -280,7 +280,7 @@
 								"bluff",
 								"manipulate"
 							],
-							"ask": true
+							"targetMarked": true
 						},
 						"text": "Against someone you've Marked"
 					},
@@ -295,7 +295,7 @@
 								"bluff",
 								"manipulate"
 							],
-							"ask": true
+							"targetMarked": true
 						},
 						"text": "Against someone you've Marked",
 						"minStage": 2
@@ -335,7 +335,16 @@
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"mark": "coolCustomer",
+						"duration": "scene"
+					},
+					{
+						"id": "coolStandard",
+						"kind": "effect",
+						"key": "coolStandard",
+						"value": true,
+						"minLevel": 8
 					}
 				]
 			},
@@ -456,9 +465,27 @@
 						}
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "Against a target you've seduced, the starting Lead or the Challenges drop by your Wis bonus (at least 1): the GC's call."
+						"id": "seducedTask",
+						"kind": "effect",
+						"key": "taskChallenges",
+						"value": "0 - max(1, @mod.wis)",
+						"when": {
+							"attribute": "cha",
+							"complexTask": "start",
+							"targetSeduced": true
+						},
+						"text": "Long Con: a Complex Task examining someone you have seduced"
+					},
+					{
+						"id": "seducedLead",
+						"kind": "effect",
+						"key": "leadShift",
+						"value": "0 - max(1, @mod.wis)",
+						"when": {
+							"conflict": true,
+							"targetSeduced": true
+						},
+						"text": "Long Con: a conflict against someone you've seduced"
 					}
 				]
 			},
@@ -499,7 +526,7 @@
 				]
 			}
 		],
-		"rulesVersion": 10
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

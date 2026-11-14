@@ -66,7 +66,7 @@
 				"value": 1,
 				"when": {
 					"stance": "sideStance",
-					"ask": true
+					"targetFeinted": true
 				},
 				"text": "Side Stance: your target is one you've Feinted"
 			},
@@ -92,7 +92,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

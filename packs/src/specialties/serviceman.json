@@ -18,9 +18,17 @@
 			},
 			{
 				"type": "proficiency",
-				"key": "",
+				"key": "handgun",
 				"choice": "",
-				"value": 2,
+				"value": 1,
+				"levels": "",
+				"text": ""
+			},
+			{
+				"type": "proficiency",
+				"key": "rifle",
+				"choice": "",
+				"value": 1,
 				"levels": "",
 				"text": ""
 			}
@@ -36,7 +44,7 @@
 				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

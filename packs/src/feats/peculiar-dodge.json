@@ -21,10 +21,11 @@
 					"per": "session",
 					"max": "@featCount.chance"
 				},
-				"text": "Peculiar Dodge: spend and roll 1 action die (no explosion) before any threat is activated; odd turns the hit into a miss"
+				"text": "Peculiar Dodge: spend and roll 1 action die (no explosion) before any threat is activated; odd turns the hit into a miss",
+				"dodgeRoll": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

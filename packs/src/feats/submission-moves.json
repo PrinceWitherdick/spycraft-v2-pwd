@@ -18,7 +18,14 @@
 				"text": "Bone Grind",
 				"group": "grapple",
 				"needs": "opponentHeld",
-				"summary": "Bone Grind: 1 temporary Str or Dex damage (your choice), not below half the score."
+				"summary": "Bone Grind: 1 temporary Str or Dex damage (your choice), not below half the score.",
+				"attributeDamage": {
+					"choose": [
+						"str",
+						"dex"
+					],
+					"amount": 1
+				}
 			},
 			{
 				"id": "jointLock",
@@ -27,7 +34,8 @@
 				"text": "Joint Lock",
 				"group": "grapple",
 				"needs": "opponentHeld",
-				"summary": "Joint Lock: the opponent takes −4 on skill checks to escape."
+				"summary": "Joint Lock: the opponent takes −4 on skill checks to escape.",
+				"jointLock": true
 			},
 			{
 				"id": "reversal",
@@ -53,7 +61,7 @@
 				"summary": "Reversal: you're held instead of pinned, and your opponent is pinned."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

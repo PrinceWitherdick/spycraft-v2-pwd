@@ -111,7 +111,7 @@
 						"choice": "",
 						"value": 1,
 						"levels": "",
-						"text": ""
+						"text": "Standard Ground Vehicles"
 					},
 					{
 						"type": "forte",
@@ -137,7 +137,8 @@
 						"levels": "4/8/12/16/20",
 						"text": ""
 					}
-				]
+				],
+				"rulesVersion": 1
 			},
 			"effects": [],
 			"sort": 100,

@@ -194,11 +194,10 @@
 				"rules": [
 					{
 						"id": "deadToRights",
-						"kind": "action",
+						"kind": "effect",
 						"key": "deadToRights",
+						"value": "{@gained}d4",
 						"text": "Add the stage in d4 straight to one target's wounds with a tactical weapon's damage",
-						"label": "Damage to wounds",
-						"time": "free",
 						"uses": {
 							"per": "combat",
 							"max": "@startingDice"
@@ -346,12 +345,15 @@
 						"uses": {
 							"per": "session",
 							"max": 1
-						}
+						},
+						"mark": "battleCry",
+						"duration": "combat",
+						"battleCry": true
 					}
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

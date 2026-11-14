@@ -13,18 +13,17 @@
 		"rules": [
 			{
 				"id": "taunt",
-				"kind": "action",
-				"key": "venomousDialogue",
-				"text": "Crush a Taunted target: no attacks until attacked or the scene ends",
-				"label": "Crush a taunted foe",
-				"time": "free",
+				"kind": "effect",
+				"key": "tauntCrush",
+				"value": true,
+				"text": "Crush a won Taunt's target instead: no attacks until attacked or the scene ends (on the Taunt's card)",
 				"uses": {
 					"per": "scene",
 					"max": 1
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

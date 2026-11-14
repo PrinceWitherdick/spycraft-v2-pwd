@@ -18,7 +18,7 @@
 			},
 			{
 				"type": "proficiency",
-				"key": "",
+				"key": "explosives",
 				"choice": "",
 				"value": 1,
 				"levels": "",
@@ -58,7 +58,7 @@
 				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": null,

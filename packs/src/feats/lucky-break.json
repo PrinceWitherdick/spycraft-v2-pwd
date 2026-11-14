@@ -22,10 +22,11 @@
 					"per": "scene",
 					"max": 1
 				},
-				"text": "Lucky Break: this attack, which hit by 1 or less, misses instead"
+				"text": "Lucky Break: this attack, which hit by 1 or less, misses instead",
+				"forceMiss": true
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

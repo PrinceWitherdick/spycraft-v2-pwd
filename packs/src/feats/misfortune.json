@@ -20,10 +20,11 @@
 					"per": "session",
 					"max": "@featCount.chance"
 				},
-				"text": "Misfortune: leave the threat unactivated and pay 1 action die; the target discards 1 (the GC, for an NPC)"
+				"text": "Misfortune: leave the threat unactivated and pay 1 action die; the target discards 1 (the GC, for an NPC)",
+				"discard": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

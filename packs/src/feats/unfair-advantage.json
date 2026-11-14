@@ -13,16 +13,12 @@
 		"rules": [
 			{
 				"id": "insight",
-				"kind": "modifier",
-				"roll": "skill",
-				"value": 1,
-				"when": {
-					"ask": true
-				},
-				"text": "An insight bonus applies to this check"
+				"kind": "effect",
+				"key": "insightUp",
+				"value": 1
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

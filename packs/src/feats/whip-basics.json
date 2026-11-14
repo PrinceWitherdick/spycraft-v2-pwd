@@ -38,7 +38,8 @@
 				"kind": "stance",
 				"key": "intenseStance",
 				"text": "Intense Stance",
-				"attacks": "melee"
+				"attacks": "melee",
+				"idleMark": "intenseReady"
 			},
 			{
 				"id": "intenseAttack",
@@ -50,7 +51,7 @@
 					"weapon": {
 						"melee": true
 					},
-					"ask": true
+					"mark": "intenseReady"
 				},
 				"text": "Intense Stance: you made no attack checks the last full round"
 			},
@@ -64,7 +65,7 @@
 					"weapon": {
 						"melee": true
 					},
-					"ask": true
+					"mark": "intenseReady"
 				},
 				"text": "Intense Stance: you made no attack checks the last full round"
 			},
@@ -88,7 +89,7 @@
 				"text": "Entwine: held until they escape, you let go, or you move more than 10 ft. away; each round's end you may move them to an empty square next to them"
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "575bdaebed37d23c",

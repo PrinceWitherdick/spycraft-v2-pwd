@@ -28,7 +28,8 @@
 				"text": "Death Grip",
 				"group": "grapple",
 				"needs": "opponentPinned",
-				"summary": "Death Grip: you may take a Coup de Grace against the opponent you're pinning."
+				"summary": "Death Grip: you may take a Coup de Grace against the opponent you're pinning.",
+				"coupPinned": true
 			},
 			{
 				"id": "breathtakingHold",
@@ -37,10 +38,11 @@
 				"text": "Breathtaking Hold",
 				"group": "grapple",
 				"needs": "opponentPinned",
-				"summary": "Breathtaking Hold (a free action): the opponent you're pinning starts to suffocate until you let go, they escape the pin or they die."
+				"summary": "Breathtaking Hold (a free action): the opponent you're pinning starts to suffocate until you let go, they escape the pin or they die.",
+				"suffocate": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

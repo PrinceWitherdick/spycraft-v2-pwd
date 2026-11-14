@@ -162,7 +162,7 @@
 							"weapon": {
 								"kind": "unarmed"
 							},
-							"ask": true
+							"sharedSquare": true
 						},
 						"text": "Closed Stance: the target shares your square"
 					},
@@ -202,7 +202,7 @@
 						}
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 100,

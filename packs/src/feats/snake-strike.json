@@ -34,12 +34,13 @@
 				"key": "sneakDice",
 				"value": 1,
 				"when": {
+					"targetFeinted": "snake",
 					"ask": true
 				},
-				"text": "Snake Strike: your first hit since a successful Snake Strike Feint on this opponent this round, with the weapon drawn"
+				"text": "Snake Strike: your first hit this round on the opponent you Snake Strike Feinted, with the weapon you drew"
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

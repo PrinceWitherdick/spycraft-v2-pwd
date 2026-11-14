@@ -35,7 +35,7 @@
 					"weapon": {
 						"kind": "unarmed"
 					},
-					"ask": true
+					"targetReflexBelow": true
 				},
 				"text": "Coiled Stance: the target's Reflex save bonus is lower than yours"
 			},
@@ -53,10 +53,26 @@
 						"flash"
 					]
 				},
-				"summary": "Head Butt: twice your unarmed damage as flash. Pinned yourself, a full action deals the same to your grappler."
+				"summary": "Head Butt: twice your unarmed damage as flash."
+			},
+			{
+				"id": "headButtPinned",
+				"kind": "trick",
+				"key": "headButtPinned",
+				"text": "Head Butt (pinned)",
+				"group": "grapple",
+				"needs": "selfPinned",
+				"damage": {
+					"from": "unarmed",
+					"times": 2,
+					"types": [
+						"flash"
+					]
+				},
+				"summary": "Head Butt while pinned (a full action): twice your standard unarmed damage as flash, to your grappler."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "6a2f16e22bdcf438",

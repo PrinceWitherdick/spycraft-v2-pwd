@@ -286,7 +286,7 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "rifle",
 						"choice": "",
 						"value": 1,
 						"levels": "",
@@ -302,7 +302,7 @@
 						"value": "1 + floor(@careerLevel / 6)"
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 300,

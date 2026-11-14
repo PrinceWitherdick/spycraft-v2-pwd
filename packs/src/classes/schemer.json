@@ -475,7 +475,8 @@
 								"type": "morale",
 								"value": 2,
 								"when": {
-									"ask": true
+									"opposed": true,
+									"targetBeaten": true
 								},
 								"text": "An opposed check against someone you beat in an opposed Resolve check this scene (Absolute Certainty)"
 							}
@@ -503,6 +504,9 @@
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
+								},
+								"when": {
+									"terrain": "urban"
 								}
 							}
 						],
@@ -1650,12 +1654,16 @@
 								"kind": "action",
 								"key": "thousandFaces",
 								"label": "Add a persona",
-								"text": "Add a special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
+								"text": "Add the targeted special character you've disguised yourself as (Falsify) as an extra persona until the mission ends",
 								"uses": {
 									"per": "mission",
 									"max": "@startingDice"
 								},
-								"time": "free"
+								"time": "free",
+								"newPersona": {
+									"from": "target",
+									"until": "mission"
+								}
 							}
 						],
 						"options": [],
@@ -3329,7 +3337,7 @@
 				]
 			}
 		],
-		"rulesVersion": 21
+		"rulesVersion": 23
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

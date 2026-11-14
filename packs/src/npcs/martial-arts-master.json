@@ -146,7 +146,7 @@
 							"weapon": {
 								"kind": "unarmed"
 							},
-							"ask": true
+							"sharedSquare": true
 						},
 						"text": "Closed Stance: the target shares your square"
 					},
@@ -186,7 +186,7 @@
 						}
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 100,
@@ -753,9 +753,17 @@
 					},
 					{
 						"type": "proficiency",
-						"key": "",
+						"key": "hurled",
 						"choice": "",
-						"value": 2,
+						"value": 1,
+						"levels": "",
+						"text": ""
+					},
+					{
+						"type": "proficiency",
+						"key": "unarmed",
+						"choice": "",
+						"value": 1,
 						"levels": "",
 						"text": ""
 					}
@@ -771,7 +779,7 @@
 						}
 					}
 				],
-				"rulesVersion": 1
+				"rulesVersion": 2
 			},
 			"effects": [],
 			"sort": 600,
