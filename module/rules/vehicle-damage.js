@@ -412,3 +412,32 @@ export async function planVehicleDamage({
 	}
 	return { harm: next, lines, passedOn, explosion, crashed };
 }
+
+// ---------- Baby It (p193; M108) ----------
+
+/**
+ * A vehicle's harm with a held-off critical hit's harm put back (Baby It, p193): what the result added, on top of what
+ * the vehicle has taken since.
+ * @param {object} harm The vehicle's harm now.
+ * @param {object} added What the result added (the card's `added`).
+ * @returns {object}
+ */
+export function harmWith(harm, added) {
+	const now = harmOf(harm);
+	return Object.fromEntries(Object.keys(now).map((key) => [key, key === "rotors"
+		? now.rotors || Boolean(added?.rotors)
+		: now[key] + Math.max(0, Math.trunc(Number(added?.[key]) || 0))]));
+}
+
+/**
+ * The critical hits Baby It holds off a vehicle that land now (p193): each held since an earlier scene. Unless repaired,
+ * the vehicle suffers them at the start of the next scene.
+ * @param {{scene: string|number}[]} held The vehicle's held-off hits.
+ * @param {string|number} scene The scene's epoch now.
+ * @returns {{due: object[], kept: object[]}}
+ */
+export function babiedDue(held, scene) {
+	const entries = Array.isArray(held) ? held : [];
+	const due = entries.filter((entry) => String(entry.scene) !== String(scene));
+	return { due, kept: entries.filter((entry) => !due.includes(entry)) };
+}

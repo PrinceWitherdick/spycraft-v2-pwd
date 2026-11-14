@@ -366,20 +366,25 @@ export const KNOWLEDGE_MARGINS = Object.freeze([0, 5, 9, 13, 17, 21, 26, 31, 36,
 export const NON_VILLAIN_KNOWLEDGE = 3;
 
 /**
+ * The highest knowledge each villain rank can give (Table 7.15, p462): grades IV–VII need one of the mission's
+ * villains, minions included, and VIII–X a henchman or mastermind.
+ */
+export const KNOWLEDGE_BY_RANK = Object.freeze({ standard: NON_VILLAIN_KNOWLEDGE, minion: 7, henchman: 10, mastermind: 10 });
+
+/**
  * What a snitch gives up (p461–462): the grade of knowledge the margin earns,
- * no higher than the NPC's Competence grade, and no higher than III unless it's
- * a villain.
+ * no higher than the NPC's Competence grade, and no higher than its villain rank allows.
  * @param {object} input
  * @param {number} input.margin     The characters' check less the NPC's.
  * @param {number} input.competence The NPC's Competence grade, 1–10.
- * @param {boolean} [input.villain=false]
+ * @param {string} [input.villain="standard"] The NPC's villain rank: standard, minion, henchman or mastermind.
  * @returns {number} 0 when the check didn't win.
  */
-export function snitchKnowledge({ margin, competence, villain = false }) {
+export function snitchKnowledge({ margin, competence, villain = "standard" }) {
 	if (margin < 0) return 0;
 	let earned = 0;
 	for (const [index, least] of KNOWLEDGE_MARGINS.entries()) if (margin >= least) earned = index + 1;
-	return Math.min(earned, Math.max(0, competence), villain ? 10 : NON_VILLAIN_KNOWLEDGE);
+	return Math.min(earned, Math.max(0, competence), KNOWLEDGE_BY_RANK[villain] ?? NON_VILLAIN_KNOWLEDGE);
 }
 
 /**

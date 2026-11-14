@@ -100,7 +100,7 @@
 		{{#if jointLeader}}<p class="spycraft-hint">{{localize "spycraft.combat.jointWith" name=jointLeader}}</p>{{/if}}
 		{{#if jointCandidates.length}}
 		<details class="spycraft-fluid__joint">
-			<summary data-tooltip="{{localize 'spycraft.combat.jointHint'}}">{{localize "spycraft.combat.joint"}} ({{localize "spycraft.combat.jointUpTo" count=jointLimit}})</summary>
+			<summary data-tooltip="{{localize 'spycraft.combat.jointHint'}}">{{localize "spycraft.combat.joint"}} ({{jointLimit}})</summary>
 			{{#each jointCandidates}}
 			<label class="checkbox"><input type="checkbox" name="jointMember" value="{{id}}"> {{name}}</label>
 			{{/each}}

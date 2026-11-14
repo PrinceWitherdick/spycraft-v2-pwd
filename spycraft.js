@@ -33,6 +33,7 @@ import { registerBackChannels } from "./module/actions/back-channels.js";
 import { registerOwnGear } from "./module/actions/own-gear.js";
 import { registerWorkbench } from "./module/actions/workbench.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
+import { registerClassDice } from "./module/actions/class-dice.js";
 import { registerSickBay } from "./module/actions/sick-bay.js";
 import { registerPartners } from "./module/actions/partners.js";
 import { registerWheels } from "./module/actions/wheels.js";
@@ -433,6 +434,8 @@ Hooks.once("init", () => {
 	registerOwnGear();
 	registerWorkbench();
 	registerTeamwork();
+	// M107: bonus dice, team marks and free gear from class abilities and feats.
+	registerClassDice();
 	registerSickBay();
 	registerPartners();
 	registerWheels();

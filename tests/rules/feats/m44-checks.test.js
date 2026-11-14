@@ -192,7 +192,10 @@ describe("the checks class abilities (p33–86)", () => {
 			.toEqual(["+1 error range for 1/2 the time", "+2 error range for 1/4 the time", "+3 error range for 1/10 the time"]);
 		expect(tickedEffects(rules, impress, ["+2 error range for 1/4 the time"]).timeScale).toBe(0.25);
 		expect(ruleEffects(abilityRules("Con Artist", 4), "check", impress).offered).toHaveLength(1);
-		expect(ruleEffects(abilityRules("Field Analyst", 7), "check", { skill: "search" }).offered).toHaveLength(2);
+		// Bright Idea is asked too, while the attribute isn't known (p73; M106). Plan of Action's pricier errors aren't,
+		// with no plan's mark held (M107).
+		expect(ruleEffects(abilityRules("Field Analyst", 7), "check", { skill: "search", marks: [] }).offered).toHaveLength(3);
+		expect(ruleEffects(abilityRules("Field Analyst", 7), "check", { skill: "search", attribute: "str", marks: [] }).offered).toHaveLength(2);
 	});
 
 	it("All the Right Answers: Complex Tasks with its skills need Wis modifier fewer Challenges", () => {

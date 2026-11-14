@@ -13,6 +13,9 @@
  *   taken as 10, without the time doubling.
  * - Traceless (p198): an Analysis Complex Task examining the holder needs 2 more Challenges, 10 at most.
  * - Behind the Scenes (p32): a free Request check that succeeds by itself, up to DC 20, 30 or 40 by its stage.
+ * - M108: a check skipped outright, up to DC class level + 20, its result the DC (Master Cracker p38, Master Tracker
+ *   p46, That's Impossible! p54, Insane Stunt p83); Crusade and Master Thief set an opposed result to the other's + 1
+ *   as Long Con does (p33, p40), in a contest too (declareOpposed); Convincing's forced re-roll (p36).
  */
 import { advantageCount, resolveRound } from "./conflicts.js";
 
@@ -53,6 +56,30 @@ export function declaredResult(dc) {
 	if (dc == null || !Number.isFinite(Number(dc))) return null;
 	const result = Number(dc) + 1;
 	return { raw: result, capped: false, result, success: true, threat: false, error: false, triumph: false };
+}
+
+/**
+ * Whether a check may be skipped (Master Cracker p38, Master Tracker p46, That's Impossible! p54, Insane Stunt p83;
+ * M108): it has a DC, and the DC is no higher than the most the ability succeeds against, the class level + 20.
+ * @param {number|null} dc
+ * @param {number} most The `skipCheck` effect's class level, with SUCCEED_OVER added.
+ * @returns {boolean}
+ */
+export function skipCheckReaches(dc, most) {
+	if (dc == null || !Number.isFinite(Number(dc)) || !(Number(most) > 0)) return false;
+	return Number(dc) <= Number(most);
+}
+
+/**
+ * A skipped check's outcome (M108): a success with no die rolled, its result counted as the DC, as a rescued check's is
+ * (p34), so nothing that reads how far it got past the DC finds any margin. Null with no DC.
+ * @param {number|null} dc
+ * @returns {{raw: number, capped: false, result: number, success: true, threat: false, error: false, triumph: false, skipped: true}|null}
+ */
+export function skippedResult(dc) {
+	if (dc == null || !Number.isFinite(Number(dc))) return null;
+	const result = Number(dc);
+	return { raw: result, capped: false, result, success: true, threat: false, error: false, triumph: false, skipped: true };
 }
 
 /**
@@ -185,3 +212,48 @@ export const behindTheScenesDc = (stage) => 10 + 10 * Math.max(1, Math.min(3, Ma
  * @returns {boolean}
  */
 export const freeRequestReaches = (dc, most) => most == null || dc == null || Number(dc) <= Number(most);
+
+/**
+ * Whether a free Request succeeds by itself: up to its highest DC (Behind the Scenes, p32), or at any DC with `always`
+ * (Executive Decision, p79; the Political feats, p206; M106).
+ * @param {{always?: boolean, max?: number|null}|null} rule The free Request's rule.
+ * @returns {boolean}
+ */
+export const freeRequestSure = (rule) => Boolean(rule) && (Boolean(rule.always) || Number.isFinite(rule.max));
+
+/**
+ * The Calibers a Request may ask for when a free Request ignores the mission's Caliber (Executive Decision, p79; M106):
+ * every Caliber a Request can reach, else those the mission allows.
+ * @param {number[]} calibers The mission's (requestCaliberList).
+ * @param {number[]} every Every Caliber a Request can reach.
+ * @param {boolean} ignoring Whether the free Request chosen ignores the mission's Caliber.
+ * @returns {number[]}
+ */
+export const freeRequestCalibers = (calibers, every, ignoring) => (ignoring && every.length > calibers.length ? every : calibers);
+
+/**
+ * Whether a card may still be turned by Cheat Death (p83; M106): a check or save that failed against a known DC, by a
+ * roller with a use left (the card's `cheatDeath`, set as it was rolled), not yet set. Its result becomes the DC + 1,
+ * as Long Con's does (declaredResult). Attacks, Knowledge and Initiative checks have none.
+ * @param {object|null} state
+ * @param {{success: boolean|null}|null} outcome
+ * @returns {boolean}
+ */
+export function cheatDeathDue(state, outcome) {
+	if (!state?.cheatDeath || state.cheatedDeath || state.declared || state.attack || state.knowledge || state.initiative) return false;
+	return state.dc != null && outcome?.success === false;
+}
+
+/**
+ * Whether Convincing may force a card's re-roll (p36; M108): a skill check that succeeded, not as a critical success, made
+ * by someone else, whose die can be rolled again: not taken as 10 or 20, skipped or set, nor forced once already.
+ * Whether it would penetrate the holder's disguise or cover is the player's to judge.
+ * @param {object|null} state
+ * @param {{success: boolean|null, critical?: boolean}|null} outcome
+ * @returns {boolean}
+ */
+export function convincingDue(state, outcome) {
+	if (!state || state.attack || state.save || state.knowledge || state.initiative || state.take) return false;
+	if (state.forcedReroll || state.skipped || state.declared || state.rescued) return false;
+	return outcome?.success === true && !outcome.critical && !outcome.rescued;
+}

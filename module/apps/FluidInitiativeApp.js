@@ -3,6 +3,7 @@ import {
 	anticipateCombatant,
 	braceCombatant,
 	combatantBudget,
+	commandRule,
 	divert,
 	jointAction,
 	jointCandidates,
@@ -130,6 +131,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 		const budget = combatantBudget(combatant);
 		const halves = Math.max(budget.halves, system.spent);
 		const started = Boolean(combatant.combat?.started);
+		// Tactical Commander's use, while one's left, takes any number along (p72; M106).
+		const command = started ? await commandRule(combatant.actor) : null;
 		return Object.assign(context, {
 			appId: this.id,
 			count: Number.isFinite(count) ? count : "—",
@@ -161,7 +164,8 @@ export class FluidInitiativeApp extends HandlebarsApplicationMixin(ApplicationV2
 			braceValue: fluid ? signed(FLUID_EVENTS.brace.value) : "",
 			refreshing: system.refreshRound !== null,
 			aimTarget: system.aimTarget ? fromUuidSync(system.aimTarget)?.name ?? "" : "",
-			jointLimit: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0),
+			jointLimit: command ? t("spycraft.combat.jointAny", { source: command.name })
+				: t("spycraft.combat.jointUpTo", { count: jointActionLimit(combatant.actor?.system.attributes?.cha?.mod ?? 0) }),
 			jointLeader: system.jointLeader ? combatant.combat?.combatants.get(system.jointLeader)?.name ?? "" : "",
 			jointCandidates: started ? jointCandidates(combatant).map((other) => ({ id: other.id, name: other.name })) : [],
 			maneuvers: MANEUVER_KEYS.map((key) => ({ key, label: t(`spycraft.maneuvers.names.${key}`), hint: t(`spycraft.maneuvers.hints.${key}`) })),

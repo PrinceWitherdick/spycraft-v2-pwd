@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { localizeMessage, t } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
@@ -6,13 +6,18 @@ import { redundantIgnores } from "../rules/vehicle-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
 	canApplyVehicleDamage,
+	babiedDue,
 	harmOf,
+	harmWith,
 	planVehicleDamage,
 	rollVehicleDamage,
 	vehicleDamageChoices
 } from "../rules/vehicle-damage.js";
-import { chooseOption } from "./check.js";
+import { chooseOption, confirm } from "./check.js";
 import { targetKind } from "./damage.js";
+import { actorRules, epochs, refundRuleUses, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { askOrRun } from "../queries.js";
+import { PERIOD_HOOK } from "../settings.js";
 
 /**
  * Vehicle damage in play (p291–293). A critical hit that makes a vehicle fail
@@ -28,6 +33,12 @@ import { targetKind } from "./damage.js";
 
 /** Flag holding the card's state. */
 const FLAG = "vehicleDamage";
+
+/** Flag on a vehicle holding the critical hits Baby It holds off it (p193; M108). */
+const BABIED_FLAG = "babied";
+
+/** GM query that holds a critical hit off for a driver with Baby It. */
+const BABY_QUERY = `${SYSTEM_ID}.babyIt`;
 
 /**
  * A vehicle's numbers now, as its data model worked them out, with its cargo column.
@@ -266,17 +277,125 @@ async function reroll(message) {
 	});
 }
 
+// ---------- Baby It (p193; M108) ----------
+
 /**
- * Add the GM's reroll button to a rendered vehicle damage card.
+ * The driver of a card's vehicle who may hold its critical hit off with Baby It, and the rule with a use left: while the
+ * result's harm is still on the vehicle, and only for a user who owns the driver.
+ * @param {object} state The card's.
+ * @returns {{driver: Actor, rule: object}|null}
+ */
+function babyItDriver(state) {
+	if (!state || state.babied || state.redundant || !Object.values(state.added ?? {}).some(Boolean)) return null;
+	const vehicle = fromUuidSync(state.actor);
+	const driver = vehicle?.system?.driver ? fromUuidSync(vehicle.system.driver) : null;
+	if (!driver?.isOwner) return null;
+	const left = usesLeftFor(driver);
+	const rule = actorRules(driver).find((entry) => entry.kind === "effect" && entry.key === "babyIt" && left(entry) > 0);
+	return rule ? { driver, rule } : null;
+}
+
+/**
+ * Baby It (p193): the driver's use spent, the result's harm comes off the vehicle until the next scene, and the damage
+ * it passed on goes with it.
+ * @param {ChatMessage} message
+ */
+async function babyIt(message) {
+	const found = babyItDriver(flagState(message, FLAG));
+	if (!found) return;
+	if (!(await confirm(found.rule.name, t("spycraft.vehicleDamage.babyIt.ask", { name: found.rule.name })))) return;
+	const spent = await spendRuleUses(found.driver, [found.rule]);
+	const done = await askOrRun(BABY_QUERY, onBabyQuery, { messageId: message.id, by: found.rule.name });
+	if (!done) await refundRuleUses(found.driver, spent);
+}
+
+/**
+ * The GM's side of Baby It: the harm taken back and kept on the vehicle, with the scene it was held in, for a vehicle
+ * whose driver the asking user owns.
+ * @param {{messageId: string, by: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onBabyQuery({ messageId, by }, { user } = {}) {
+	const message = game.messages.get(messageId);
+	const state = foundry.utils.deepClone(flagState(message, FLAG));
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor || state.babied || state.redundant) return false;
+	const driver = actor.system?.driver ? fromUuidSync(actor.system.driver) : null;
+	if (!user || !driver?.testUserPermission(user, "OWNER")) return false;
+	const held = [...(actor.getFlag(SYSTEM_ID, BABIED_FLAG) ?? []), { message: message.id, result: state.result, added: state.added ?? {}, scene: epochs().scene }];
+	await actor.update({ "system.harm": harmWithout(actor.system.harm, state.added ?? {}), [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: held });
+	const stale = (state.followUps ?? []).map((id) => game.messages.get(id)).filter(Boolean);
+	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale.map((entry) => entry.id));
+	state.babied = { by: String(by ?? ""), landed: false };
+	state.followUps = [];
+	state.lines = [...(state.lines ?? []), t("spycraft.vehicleDamage.babyIt.held", { name: actor.name, by: state.babied.by })];
+	await message.update({ content: await renderVehicleCard(actor, state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+	return true;
+}
+
+/**
+ * The GC repaired what a held-off critical hit did before it landed (p193): it never does.
+ * @param {ChatMessage} message
+ */
+async function babiedRepaired(message) {
+	const state = foundry.utils.deepClone(flagState(message, FLAG));
+	const actor = state ? fromUuidSync(state.actor) : null;
+	if (!actor || !game.user.isGM || !state.babied || state.babied.landed) return;
+	await actor.setFlag(SYSTEM_ID, BABIED_FLAG, (actor.getFlag(SYSTEM_ID, BABIED_FLAG) ?? []).filter((entry) => entry.message !== message.id));
+	state.babied = { ...state.babied, landed: true, repaired: true };
+	state.lines = [...(state.lines ?? []), t("spycraft.vehicleDamage.babyIt.repaired", { name: actor.name })];
+	await message.update({ content: await renderVehicleCard(actor, state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+}
+
+/**
+ * At a new scene, the critical hits held off since an earlier one land (p193), on the active GM's client.
+ */
+async function landBabied() {
+	if (game.user !== game.users.activeGM) return;
+	const scene = epochs().scene;
+	for (const vehicle of game.actors.filter((actor) => actor.type === "vehicle" && actor.getFlag(SYSTEM_ID, BABIED_FLAG)?.length)) {
+		const { due, kept } = babiedDue(vehicle.getFlag(SYSTEM_ID, BABIED_FLAG), scene);
+		if (!due.length) continue;
+		const harm = due.reduce((total, entry) => harmWith(total, entry.added), vehicle.system.harm);
+		await vehicle.update({ "system.harm": harm, [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: kept });
+		for (const entry of due) {
+			const message = game.messages.get(entry.message);
+			const state = foundry.utils.deepClone(flagState(message, FLAG));
+			if (state?.babied) await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.babied`]: { ...state.babied, landed: true } });
+			await postNote(vehicle, t("spycraft.vehicleDamage.babyIt.lands", {
+				name: vehicle.name, result: t(`spycraft.vehicleDamage.results.${entry.result}`)
+			}), { mode: "public" });
+		}
+	}
+}
+
+/**
+ * Add the buttons to a rendered vehicle damage card: the GM's reroll and Repaired, and the driver's Baby It.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
 function activateVehicleCard(message, html) {
-	if (!game.user.isGM || !flagState(message, FLAG)) return;
-	appendControls(html, [{ action: "reroll", icon: "fa-solid fa-rotate", label: t("spycraft.vehicleDamage.reroll") }], "vehicleAction", () => reroll(message));
+	const state = flagState(message, FLAG);
+	if (!state) return;
+	const controls = [];
+	if (game.user.isGM && !state.babied) controls.push({ action: "reroll", icon: "fa-solid fa-rotate", label: t("spycraft.vehicleDamage.reroll") });
+	if (game.user.isGM && state.babied && !state.babied.landed) {
+		controls.push({ action: "repaired", icon: "fa-solid fa-screwdriver-wrench", label: t("spycraft.vehicleDamage.babyIt.repairedButton") });
+	}
+	if (babyItDriver(state)) controls.push({ action: "babyIt", icon: "fa-solid fa-car-burst", label: t("spycraft.vehicleDamage.babyIt.button") });
+	if (!controls.length) return;
+	appendControls(html, controls, "vehicleAction", (button) => {
+		const action = button.dataset.vehicleAction;
+		if (action === "babyIt") return babyIt(message);
+		if (action === "repaired") return babiedRepaired(message);
+		return reroll(message);
+	});
 }
 
 /** Called during init. */
 export function registerVehicleDamage() {
+	CONFIG.queries[BABY_QUERY] = onBabyQuery;
 	Hooks.on("renderChatMessageHTML", activateVehicleCard);
+	Hooks.on(PERIOD_HOOK, landBabied);
 }

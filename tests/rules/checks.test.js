@@ -8,12 +8,14 @@ import {
 	threatLevelRange
 } from "../../module/rules/action-dice.js";
 import {
+	MIN_USABLE_CAP,
 	assembleCheck,
 	assembleKnowledgeCheck,
 	automaticSynergy,
 	benefitsFromDirected,
 	bestSynergy,
 	canTake,
+	capTooLow,
 	checkMode,
 	checkRanges,
 	cooperativeBonus,
@@ -29,6 +31,8 @@ import {
 	teamRollers
 } from "../../module/rules/checks.js";
 import { stackModifiers, synergyBonus, wholeNumber } from "../../module/rules/modifiers.js";
+import { LANGUAGE_CAP } from "../../module/rules/check-tags.js";
+import { resultCap } from "../../module/rules/core-tables.js";
 
 describe("stackModifiers (p94, p98)", () => {
 	it("keeps only the best bonus and worst penalty of a named type", () => {
@@ -447,5 +451,17 @@ describe("threatLevelRange (p425)", () => {
 		expect(threatLevelRange(5)).toEqual({ min: 3, max: 7 });
 		expect(threatLevelRange(1)).toEqual({ min: 1, max: 3 });
 		expect(threatLevelRange(20)).toEqual({ min: 18, max: 20 });
+	});
+});
+
+describe("a result cap below 5 (p90)", () => {
+	it("bars the check below 5, never at 5 or with no cap", () => {
+		expect(MIN_USABLE_CAP).toBe(5);
+		expect([4, 5, null, undefined, 0].map(capTooLow)).toEqual([true, false, false, false, true]);
+	});
+
+	it("bars a 2-rank Language check with no shared tongue", () => {
+		expect(capTooLow(Math.max(0, resultCap(2) + LANGUAGE_CAP))).toBe(true);
+		expect(capTooLow(Math.max(0, resultCap(7) + LANGUAGE_CAP))).toBe(false);
 	});
 });

@@ -5,6 +5,7 @@ import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { dramaticScene } from "./dramatic.js";
 import { gainPoolDice } from "./bonus-dice.js";
 import { askNumber } from "./check.js";
 import { addStatus } from "./conditions.js";
@@ -130,7 +131,8 @@ export function rollerDice(actor) {
 	const holder = diceHolder(actor);
 	if (holder?.type === "agent") return { ...agentDice(holder), gc: false, dramatic: false };
 	const die = actor?.system?.gcDie ?? GC_DICE.standard;
-	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: Boolean(getSetting(SETTINGS.dramaticScene)), explode: "max" };
+	// The round a Tactician made their critical moment counts the other way (Seize the Moment, p84; M107).
+	return { value: gcDice(), die, bonus: 0, gc: true, dramatic: dramaticScene(), explode: "max" };
 }
 
 /**

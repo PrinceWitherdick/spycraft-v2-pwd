@@ -108,9 +108,13 @@ describe("Optimize (p122, p129, p142)", () => {
 	});
 
 	it("boosts on a success, with a benefit for beating the DC by 10 or a threat, and both on a critical", () => {
-		expect(optimizeOutcome("success", { result: 30, dc: 25 })).toEqual({ boosted: true, benefits: 0, save: false, lost: 0 });
+		expect(optimizeOutcome("success", { result: 30, dc: 25 })).toEqual({ boosted: true, benefits: 0, save: false, lost: 0, time: 1 });
 		expect(optimizeOutcome("success", { result: 35, dc: 25 }).benefits).toBe(1);
 		expect(optimizeOutcome("threat", { result: 26, dc: 25 }).benefits).toBe(1);
+		// A threat by 9 or less gives a benefit at the usual time; by 10 or more, its benefit and half the time (p125).
+		expect(optimizeOutcome("threat", { result: 30, dc: 25 })).toMatchObject({ benefits: 1, time: 1 });
+		expect(optimizeOutcome("threat", { result: 37, dc: 25 })).toMatchObject({ benefits: 1, time: 0.5 });
+		expect(optimizeOutcome("success", { result: 37, dc: 25 }).time).toBe(1);
 		expect(optimizeOutcome("criticalSuccess", { result: 26, dc: 25 }).benefits).toBe(2);
 	});
 

@@ -425,6 +425,20 @@ export function jointActionLimit(chaMod) {
 	return Math.max(1, chaMod + 1);
 }
 
+/**
+ * What a Joint Action asks of its leader (p360): a Tactics check, with at most jointActionLimit's teammates. Tactical
+ * Commander's use takes any number along with no check (p72; M106).
+ * @param {object} input
+ * @param {number} input.members The teammates taken along.
+ * @param {number} input.cha The leader's Charisma modifier.
+ * @param {boolean} [input.command=false] Whether Tactical Commander's use is spent on it.
+ * @returns {{limit: number, check: boolean, allowed: boolean}}
+ */
+export function jointActionPlan({ members, cha, command = false }) {
+	const limit = command ? Infinity : jointActionLimit(Number(cha) || 0);
+	return { limit, check: !command, allowed: members >= 1 && members <= limit };
+}
+
 /** A synchronized NPC group's Joint Action DC per teammate (p453). */
 export const SYNCHRONIZED_JOINT_DC = 5;
 

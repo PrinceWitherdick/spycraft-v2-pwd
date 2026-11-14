@@ -69,6 +69,7 @@ import { validAftermath } from "./endurance.js";
 import { strikeProblems } from "./strikes.js";
 import { closeCombatProblems } from "./close-combat.js";
 import { HALVED_SENSES } from "./senses.js";
+import { SIZES } from "./gear-codes.js";
 
 /** The longest a sheet button's words may be: an action's text past this needs a `label`. */
 export const LABEL_LENGTH = 24;
@@ -843,6 +844,41 @@ export const EFFECTS = Object.freeze({
 	// Stash's Gear feats at home, p199), and a check that spends no Reserve Common Item (Personal Stash, once a session).
 	gearCheckBonus: { scope: "gearCheck", merge: "sum" },
 	gearCheckFree: { scope: "gearCheck", merge: "any" },
+	// A Common Item gained with no Gear check rolled and no Reserve item spent, as a full action (Improvisation, p40, p44;
+	// M106).
+	gearCheckSure: { scope: "gearCheck", merge: "any" },
+	// A Joint Action led with any number of teammates and no Tactics check, the leader's choice as they lead one
+	// (Tactical Commander, p72; module/actions/combat-actions.js jointAction; M106).
+	jointCommand: { scope: "jointAction", merge: "any" },
+	// A Stand Off with no action die, while its `when` holds (Showdown's covered weapon, p52; module/actions/stand-off.js;
+	// M106).
+	freeStandOff: { scope: "standOff", merge: "any" },
+	// A check made as a free action, whatever its time (Quick Change, p36; module/rules/check-time.js freeCheckTime; M106).
+	checkTimeFree: { scope: "check", merge: "any" },
+	// A failed check or save beats its DC by 1 instead, from the card (Cheat Death, p83; module/actions/sure-success.js;
+	// M106).
+	cheatDeath: { scope: "card", merge: "any" },
+	// M107: attributes a skill check may use in place of its key attribute, offered in the check dialog's choice and its
+	// use spent only when one is picked (All According to Plan, p81; module/rules/team-marks.js attributeChoices).
+	keyAttribute: { scope: "keyAttribute", merge: "set" },
+	// The Challenges a Complex Task's card may cut from what's left, once a task, as a full action (The Notebook, p35;
+	// module/chat/task-card.js).
+	notebookCut: { scope: "complexTask", merge: "max" },
+	// M108: a check that succeeds with no roll, its result the DC, when the DC is at most these class levels + 20 (Master
+	// Cracker p38, Master Tracker p46, That's Impossible! p54, Insane Stunt p83; module/rules/sure-success.js). The same
+	// rules' uses pay for their class-ability Strategies (module/rules/conflict-strategies.js `uses`).
+	skipCheck: { scope: "check", merge: "max" },
+	// The Advantages more a chase's Prey wins with "That's Impossible!" through The Getaway, whose use it spends (p85).
+	getawayAdvantages: { scope: "strategy", merge: "max" },
+	// A successful check that would see through the holder's disguise or cover re-rolled, from its card, for 1 action die
+	// (Convincing, p36; module/actions/sure-success.js).
+	convincing: { scope: "card", merge: "any" },
+	// A critical hit's effects held off the vehicle the holder drives until the next scene, from the vehicle damage card
+	// (Baby It, p193; module/actions/vehicle-damage.js).
+	babyIt: { scope: "card", merge: "any" },
+	// A critical success that costs fewer dice to activate, offered on the card and its use spent only when it's taken
+	// (Shill, p70; module/actions/check.js threatCutField; M106).
+	threatCutOnUse: { scope: "card", merge: "sum" },
 	// Read by the search for an improvised weapon (module/actions/readiness.js findImprovised): a bonus with its Gear
 	// check (Improvised Weapon Basics' +3, p181); the character picks any type, found in an adjacent square; a search that
 	// costs no action die (Improvised Weapon Mastery, once a combat, p181).
@@ -1206,10 +1242,47 @@ export function armedWith(weapons, { improvised = () => false, rules = [] } = {}
 		const system = weapon.system ?? {};
 		const ready = readyWeapon(system);
 		if (!ready && !always.length) return [];
-		const descriptor = weaponDescriptor(system, weapon.name ?? "", weapon.id ?? null);
+		const descriptor = withLentQualities(weaponDescriptor(system, weapon.name ?? "", weapon.id ?? null), rules);
 		if (!ready && !alwaysReadyFor(always, descriptor, weapon.system)) return [];
 		return [{ ...descriptor, improvised: Boolean(improvised(weapon)) }];
 	});
+}
+
+/**
+ * The qualities the character's rules give a weapon whatever the attack (`addQualities` effects whose conditions the
+ * weapon alone meets: Finesse Basics' finesse on a 1-handed melee weapon, p180), less those it has already.
+ * @param {object[]} rules The character's rules.
+ * @param {object} weapon A weaponDescriptor.
+ * @returns {string[]} The qualities as written ("AP (2)", "FIN").
+ */
+export function lentQualities(rules, weapon) {
+	const seen = new Set(weapon?.qualities ?? []);
+	const lent = [];
+	for (const rule of rules ?? []) {
+		if (rule.kind !== "effect" || rule.key !== "addQualities" || matchWhen(rule.when, { weapon }) !== true) continue;
+		for (const entry of Array.isArray(rule.value) ? rule.value : [rule.value]) {
+			const code = qualityCodeOf(entry);
+			if (!code || seen.has(code)) continue;
+			seen.add(code);
+			lent.push(String(entry).trim());
+		}
+	}
+	return lent;
+}
+
+/** A written quality's code: "AP (2)" is AP. */
+const qualityCodeOf = (entry) => String(entry ?? "").trim().match(/^[A-Za-z]+/)?.[0]?.toUpperCase() ?? "";
+
+/**
+ * A weaponDescriptor with the qualities the character's rules lend it (lentQualities), so a feat that needs one (Fencing
+ * Basics' finesse sword, p180) or is lost with it (Sword Basics', p182) sees them.
+ * @param {object} weapon A weaponDescriptor.
+ * @param {object[]} rules
+ * @returns {object}
+ */
+export function withLentQualities(weapon, rules) {
+	const lent = lentQualities(rules, weapon);
+	return lent.length ? { ...weapon, qualities: [...weapon.qualities, ...lent.map(qualityCodeOf)] } : weapon;
 }
 
 /**
@@ -1625,7 +1698,10 @@ const COUNT_FIELDS = Object.freeze({
 	// Synchronized's stage: 1 teammate, or any number from the second (p38–39; M94).
 	"synchronized.stage": undefined,
 	// M104: Orders' synergy, its stage (p42), and how many standard NPCs Status Quo may target, the career level (p69).
-	"orders.bonus": undefined, "statusQuo.standard": undefined
+	"orders.bonus": undefined, "statusQuo.standard": undefined,
+	// M107: the bonus action dice an action gives (Master Plan's Int modifier, p81), a free pick's stage and top Power
+	// Rating (Wildcard Gear's Small items at Level 20, Trap Door's half the class level, p38, p41).
+	"bonusDice.count": undefined, "freePick.stage": undefined, "freePick.maxPower": undefined, "forage.stage": undefined
 });
 
 /** COUNT_FIELDS split once, as each rule of each actor reads them. */
@@ -1656,6 +1732,9 @@ export function sourceRules(sources, context = {}) {
 			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks, source.abilityPicks), source.pick);
 			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
+			// A status's rounds that read the character, such as No Fear II's Wis modifier + 1 (p83; M106): worked out here,
+			// while a dice formula stays one for the roll (Knock Out's 1d4 minutes).
+			if (typeof entry.rounds === "string" && entry.rounds.includes("@")) resolved.rounds = resolveValue(entry.rounds, own);
 			for (const { head, tail, fallback } of COUNT_PATHS) {
 				const holder = tail ? entry[head] : entry;
 				const raw = holder?.[tail ?? head] ?? (holder ? fallback : undefined);
@@ -2046,7 +2125,7 @@ function styleTrickProblems(rule) {
 const CALL_IN_LASTS = Object.freeze(["scene", "nextScene", "mission"]);
 
 /** The packs a free pick may come from (module/actions/origin-rules.js). */
-export const FREE_PICK_PACKS = Object.freeze(["armor", "gear", "weapons"]);
+export const FREE_PICK_PACKS = Object.freeze(["armor", "gear", "weapons", "gadgets"]);
 
 /**
  * What's wrong with an action's free pick: the item an origin hands out without
@@ -2058,12 +2137,17 @@ export const FREE_PICK_PACKS = Object.freeze(["armor", "gear", "weapons"]);
  */
 function freePickProblems(pick) {
 	const problems = [];
-	if (!FREE_PICK_PACKS.includes(pick.pack)) problems.push(`unknown free pick pack ${pick.pack}`);
-	if (!pick.name && !pick.kind) problems.push("a free pick names an item or a kind to choose from");
-	if (pick.name && !(Number(pick.caliber) >= 1)) problems.push("a named free pick needs its caliber");
-	// A formula, such as the stage (Armor Use, p51), is worked out as the rule is.
-	if (pick.kind && !(Number(pick.maxCaliber) >= 1) && !String(pick.maxCaliber ?? "").startsWith("@")) problems.push("a chosen free pick needs a maximum caliber");
+	// One pack, or several (Wildcard Gear's gear, weapons and gadgets, p41; M107).
+	const packs = [pick.packs ?? pick.pack].flat();
+	for (const pack of packs) if (!FREE_PICK_PACKS.includes(pack)) problems.push(`unknown free pick pack ${pack}`);
+	// What's chosen among (M107): gear pick categories, named items, a kit's grade.
+	const among = pick.kind || pick.categories || pick.names || pick.kitGrade;
+	if (!pick.name && !among) problems.push("a free pick names an item or a kind to choose from");
+	if (pick.name && !(Number(pick.caliber) >= 1) && !pick.atMission) problems.push("a named free pick needs its caliber");
+	// A formula, such as the stage (Armor Use, p51), is worked out as the rule is; the mission's Caliber as it's taken.
+	if (among && !pick.upToMission && !pick.kitGrade && !(Number(pick.maxCaliber) >= 1) && !String(pick.maxCaliber ?? "").startsWith("@")) problems.push("a chosen free pick needs a maximum caliber");
 	if ((pick.kind === "armor") !== (pick.pack === "armor") && pick.kind) problems.push("armor comes from the armor pack, and only armor");
+	for (const size of [pick.maxSize ?? []].flat()) if (!(size in SIZES)) problems.push(`unknown free pick size ${size}`);
 	return problems;
 }
 

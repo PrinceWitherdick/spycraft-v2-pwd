@@ -34,6 +34,17 @@ export const HELPER_DC = 15;
 /** Most synergy a leader gains from helpers (p93). */
 export const MAX_HELPER_SYNERGY = 5;
 
+/** The lowest result cap a check may be made with (p90): below it, the character can't make the check. */
+export const MIN_USABLE_CAP = 5;
+
+/**
+ * Whether a result cap bars the check (p90): one below 5 does, until it's 5 or more again. No cap at all (a Knowledge
+ * check, a Hail Mary's) never does.
+ * @param {number|null|undefined} cap
+ * @returns {boolean}
+ */
+export const capTooLow = (cap) => cap != null && cap < MIN_USABLE_CAP;
+
 /**
  * @typedef {object} RangeOptions
  * @property {number} [threatIncrease=0] How far feats and origins widen the threat range. Negative narrows it.

@@ -1036,7 +1036,8 @@ function ruleSources(input, idle) {
 		// The Talent's and Specialty's rules (p19–28); their grants come in with `input.grants`.
 		...heldOrigins(input.origins ?? []),
 		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
-		...heldGear(input.gearItems ?? [], { proficiencies: input.proficiencies ?? [] })
+		// With the proficiencies a Pointman's Lead shares for the session (p42; M107).
+		...heldGear(input.gearItems ?? [], { proficiencies: [...(input.proficiencies ?? []), ...(input.lentProficiencies ?? [])] })
 	];
 }
 

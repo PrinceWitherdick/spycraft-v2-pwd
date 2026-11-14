@@ -292,6 +292,16 @@ describe("Strategy requirements", () => {
 		expect(checkStrategy(eat, { lead: 5, stats: { acceleration: 2 } }).met).toBeNull();
 	});
 
+	it("counts the Predator's clues toward the † Will requirements only (Table 6.12, p383)", () => {
+		const facts = { stats: { will: 4 }, clues: 1 };
+		// Good Cop needs Base Will +5 with no †; Bad Cop needs +4†.
+		expect(checkStrategy(findStrategy("interrogation", "goodCop"), facts).met).toBe(false);
+		expect(checkStrategy(findStrategy("interrogation", "badCop"), facts).met).toBe(true);
+		// Worse Cop's +8† is met with 4 clues on a Base Will of 4.
+		expect(checkStrategy(findStrategy("interrogation", "worseCop"), { stats: { will: 4 }, clues: 4 }).met).toBe(true);
+		expect(checkStrategy(findStrategy("interrogation", "worseCop"), { stats: { will: 4 } }).met).toBe(false);
+	});
+
 	it("needs both halves of an 'and'", () => {
 		const run = findStrategy("chase", "attackRun");
 		expect(checkStrategy(run, { lead: 5, stats: { acceleration: 5, turning: 4 } }).met).toBe(true);

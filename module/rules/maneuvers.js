@@ -48,9 +48,11 @@ export const MANEUVERS = Object.freeze({
 		time: "full", error: 0, page: 356, sized: true,
 		actor: { skill: "athletics", attribute: "str", tags: ["ACP"] },
 		opponent: { skill: "athletics", attribute: "str", tags: ["ACP"] },
-		// Pushed first, then sprawled where the push ends (p356).
+		// Pushed first, then sprawled where the push ends (p356). A critical win pushes further (bullRushSquares, p357).
 		win: [{ to: "target", note: "bullRushPush", push: true }, { to: "target", status: "sprawled" }],
-		lose: [{ to: "actor", note: "bullRushBack", stepBack: true }, { to: "actor", status: "sprawled" }]
+		lose: [{ to: "actor", note: "bullRushBack", stepBack: true }, { to: "actor", status: "sprawled" }],
+		// The opponent's critical success, or the actor's critical failure, sends the actor reeling too (p357).
+		critLose: [{ to: "actor", status: "reeling" }]
 	},
 	feint: {
 		time: "half", error: 1, page: 359, adjacent: true, oncePerRound: true,
@@ -155,15 +157,22 @@ export const sizeAllows = (actorSize, targetSize) => sizeSteps(actorSize, target
 /** Points of difference between the results that push a Bull Rush's target 1 more square (p356). */
 export const BULL_RUSH_STEP = 4;
 
+/** Points of difference per extra square a critical Bull Rush pushes (p357). */
+export const BULL_RUSH_CRITICAL_STEP = 2;
+
 /**
  * How many squares a won Bull Rush pushes its target: 1, 1 more per 4 points the result beat theirs by, and 1 more per
- * Size category the actor is bigger (p356).
+ * Size category the actor is bigger (p356). With the actor's critical success or the opponent's critical failure, 2,
+ * and 1 more per 2 points (p357).
  * @param {number} margin The actor's result less the target's.
  * @param {number} bigger Size categories the actor is bigger than the target (0 or less for none).
+ * @param {boolean} [critical=false]
  * @returns {number}
  */
-export function bullRushSquares(margin, bigger = 0) {
-	return 1 + Math.floor(Math.max(0, Math.trunc(Number(margin) || 0)) / BULL_RUSH_STEP) + Math.max(0, Math.trunc(Number(bigger) || 0));
+export function bullRushSquares(margin, bigger = 0, critical = false) {
+	const beaten = Math.max(0, Math.trunc(Number(margin) || 0));
+	const base = critical ? 2 + Math.floor(beaten / BULL_RUSH_CRITICAL_STEP) : 1 + Math.floor(beaten / BULL_RUSH_STEP);
+	return base + Math.max(0, Math.trunc(Number(bigger) || 0));
 }
 
 /* -------------------------------------------- */

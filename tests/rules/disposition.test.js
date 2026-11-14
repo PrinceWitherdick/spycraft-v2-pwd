@@ -92,10 +92,16 @@ describe("loyalty, combat and priority", () => {
 describe("snitches (Table 7.15, p462)", () => {
 	it("gives what the margin earns, within the NPC's Competence and role", () => {
 		expect(snitchKnowledge({ margin: 34, competence: 3 })).toBe(3);
-		expect(snitchKnowledge({ margin: 34, competence: 9, villain: true })).toBe(8);
+		expect(snitchKnowledge({ margin: 34, competence: 9, villain: "henchman" })).toBe(8);
 		expect(snitchKnowledge({ margin: 34, competence: 9 })).toBe(3);
 		expect(snitchKnowledge({ margin: 4, competence: 5 })).toBe(1);
 		expect(snitchKnowledge({ margin: -1, competence: 5 })).toBe(0);
+	});
+
+	it("caps the grade by villain rank: III for others, VII for minions, X for henchmen and masterminds", () => {
+		const at40 = (villain) => snitchKnowledge({ margin: 40, competence: 10, villain });
+		expect([at40("standard"), at40("minion"), at40("henchman"), at40("mastermind")]).toEqual([3, 7, 9, 9]);
+		expect(snitchKnowledge({ margin: 41, competence: 10, villain: "mastermind" })).toBe(10);
 	});
 });
 

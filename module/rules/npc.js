@@ -13,7 +13,7 @@ import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, 
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
-import { attributeModifier, resultCap } from "./core-tables.js";
+import { actionDice, attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
@@ -424,12 +424,35 @@ export function deriveNpc(input) {
 	const proficiencies = effects.traits?.includes("nonCombatant") ? [...new Set(["unarmed", ...training.proficiencies])] : [...PROFICIENCIES];
 	// Its gear in use brings rules too (module/rules/gear-rules.js).
 	sources.push(...heldGear(input.gearItems ?? [], { proficiencies }));
-	const featGrants = sourceGrants(sources, { careerLevel: threatLevel });
+	// Options that count starting action dice read Table 1.3's count at the Threat Level, the NPC's Career Level (p454).
+	const startingDice = actionDice(threatLevel).count;
+
+	// Skills (p452, p454): the better of Competence and the skilled quality, which also counts as ranks.
+	const skilledBy = {};
+	for (const entry of disguised ? [] : input.skilled ?? []) {
+		if (!SKILLS[entry.skill]) continue;
+		const bonus = skillGradeBonus(drainedGrade(entry.grade, gradeDrop), threatLevel);
+		const current = skilledBy[entry.skill];
+		skilledBy[entry.skill] = {
+			bonus: Math.max(current?.bonus ?? 0, bonus),
+			focuses: [...(current?.focuses ?? []), ...(entry.focus ? [entry.focus] : [])]
+		};
+	}
+	// A crowd of standard NPCs has one skill bonus for every check, Table 2.7's, held here as its ranks (p103–104).
+	const crowd = category === "standard" ? crowdRow(input.crowd) : null;
+	const ranksOf = (key) => {
+		if (crowd) return crowd.bonus;
+		if (animal && !ANIMAL_SKILLS.includes(key)) return 0;
+		return Math.max(stats.competence, skilledBy[key]?.bonus ?? 0);
+	};
+	// Its ranks in each skill, for formulas such as @ranks.sneak.
+	const ranks = Object.fromEntries(Object.keys(SKILLS).map((key) => [key, ranksOf(key)]));
+	const featGrants = sourceGrants(sources, { careerLevel: threatLevel, startingDice, ranks });
 	const grants = totalGrants(disguised ? [] : [...(input.grants ?? []), ...featGrants], threatLevel, { scores: formScores });
 	const originGrants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
 	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
 	// Its feats' changes to attribute scores while their circumstances hold (a rage).
-	const raised = derivedModifiers(sourceRules(sources, { careerLevel: threatLevel }), { statuses, marks: input.marks ?? [] });
+	const raised = derivedModifiers(sourceRules(sources, { careerLevel: threatLevel, startingDice, ranks }), { statuses, marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const lastingLoss = permanentLoss(input.attributeDamage);
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
@@ -442,6 +465,8 @@ export function deriveNpc(input) {
 	// Its feats' rules, their formulas worked out with its numbers; and what they add to derived numbers.
 	const rules = sourceRules(sources, {
 		careerLevel: threatLevel,
+		startingDice,
+		ranks,
 		markValue: input.markValues ?? {},
 		mod: Object.fromEntries(ATTRIBUTES.map((key) => [key, mod(key)])),
 		score: Object.fromEntries(ATTRIBUTES.map((key) => [key, attributes[key].value])),
@@ -477,24 +502,11 @@ export function deriveNpc(input) {
 
 	const saves = saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions });
 
-	// Skills (p452, p454): the better of Competence and the skilled quality, which also counts as ranks.
-	const skilledBy = {};
-	for (const entry of disguised ? [] : input.skilled ?? []) {
-		if (!SKILLS[entry.skill]) continue;
-		const bonus = skillGradeBonus(drainedGrade(entry.grade, gradeDrop), threatLevel);
-		const current = skilledBy[entry.skill];
-		skilledBy[entry.skill] = {
-			bonus: Math.max(current?.bonus ?? 0, bonus),
-			focuses: [...(current?.focuses ?? []), ...(entry.focus ? [entry.focus] : [])]
-		};
-	}
-	// A crowd of standard NPCs has one skill bonus for every check, Table 2.7's, held here as its ranks (p103–104).
-	const crowd = category === "standard" ? crowdRow(input.crowd) : null;
 	// Extended training's Drive focuses (p449).
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const skilled = skilledBy[key];
 		const available = !animal || ANIMAL_SKILLS.includes(key);
-		const ranks = crowd ? crowd.bonus : available ? Math.max(stats.competence, skilled?.bonus ?? 0) : 0;
+		const ranks = ranksOf(key);
 		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : [])]);
 		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
 		const skillInsight = insight(key);

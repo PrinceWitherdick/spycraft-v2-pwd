@@ -1,7 +1,7 @@
 import { postCheckCard } from "../chat/check-card.js";
 import { SKILLS } from "../config.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
-import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, checkMode, checkTime } from "../rules/checks.js";
+import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkMode, checkTime } from "../rules/checks.js";
 import { BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckable, projectInvestment, retryCheck } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
@@ -34,8 +34,11 @@ import { assistRules, teamCheckBonuses } from "./check-assist.js";
 import { checkItemChoices, checkItemContext, checkItemOptions } from "./check-item.js";
 import { bonusFromModifiers } from "./standing.js";
 import { favorWaives, honorablePenalized } from "../rules/standing.js";
-import { oneTimeCut } from "../rules/check-time.js";
-import { boxRef, rerollOffers } from "../rules/feat-rules.js";
+import { freeCheckTime, oneTimeCut } from "../rules/check-time.js";
+import { appliedNames, boxRef, rerollOffers, ruleEffects } from "../rules/feat-rules.js";
+import { attributeChoices } from "../rules/team-marks.js";
+import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
+import { matchWhen } from "../rules/feat-conditions.js";
 import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
@@ -290,19 +293,41 @@ function synergyOptions(actor, skill, listed) {
  * @param {string[]} [options.only] The only checks allowed, as for an animal (p447); no untyped check then.
  * @param {string} [options.extraAttribute] An attribute the skill doesn't list that a rule allows for an
  *   untyped check, such as a Dramatic Conflict's Twist (p369).
+ * @param {{attributes: string[], source: string}|null} [options.substitutes] Attributes a `keyAttribute` effect lets
+ *   stand in for any check's key attribute, and the rules' names (All According to Plan, p81; M107).
  * @returns {{value: string, label: string}[]}
  */
-export function checkChoices(skill, prefix = "", { only, extraAttribute } = {}) {
-	const option = (check, attribute) => ({
-		value: `${prefix}${check}|${attribute}`,
-		label: `${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")} (${t(`spycraft.attributesAbbr.${attribute}`)})`
-	});
+export function checkChoices(skill, prefix = "", { only, extraAttribute, substitutes = null } = {}) {
+	const option = (check, attribute, substitute = false) => {
+		const label = `${check ? t(`spycraft.checks.${check}`) : t("spycraft.check.untyped")} (${t(`spycraft.attributesAbbr.${attribute}`)})`;
+		return { value: `${prefix}${check}|${attribute}`, label: substitute ? t("spycraft.check.substitute", { label, source: substitutes.source }) : label };
+	};
+	const each = (check, attributes) => attributeChoices(attributes, substitutes?.attributes).map(({ attribute, substitute }) => option(check, attribute, substitute));
 	const rows = checksFor(skill).filter((row) => !only || only.includes(row.key));
 	const untyped = [...new Set([...SKILLS[skill].attributes, ...(extraAttribute ? [extraAttribute] : [])])];
 	return [
-		...rows.flatMap((row) => row.attributes.map((attribute) => option(row.key, attribute))),
-		...(only ? [] : untyped.map((attribute) => option(UNTYPED, attribute)))
+		...rows.flatMap((row) => each(row.key, row.attributes)),
+		...(only ? [] : each(UNTYPED, untyped))
 	];
+}
+
+/**
+ * The attributes a character's `keyAttribute` effects let stand in for a check's key attribute now, with a use left
+ * (All According to Plan, p81; M107), and the rules that give each.
+ * @param {Actor} actor
+ * @param {object[]} rules
+ * @param {object} context The check's rule context.
+ * @param {object} [epoch] As for usesLeftFor.
+ * @returns {{attributes: string[], source: string, rules: object[]}|null}
+ */
+function keyAttributeSubstitutes(actor, rules, context, epoch = {}) {
+	const held = rules.filter((rule) => rule.kind === "effect" && rule.key === "keyAttribute");
+	if (!held.length) return null;
+	// A rule with uses is always asked (module/rules/feat-rules.js splitRules): those offered are the ones with a use left.
+	const { offered } = ruleEffects(held, "keyAttribute", context, { usesLeft: usesLeftFor(actor, epoch) });
+	const asked = offered.map((entry) => entry.rule);
+	const attributes = [...new Set(asked.flatMap((rule) => [rule.value ?? []].flat()))];
+	return attributes.length ? { attributes, source: appliedNames(asked), rules: asked } : null;
 }
 
 /**
@@ -1006,6 +1031,22 @@ function rerollField(actor, rules, context, ticked) {
 }
 
 /**
+ * The cheaper critical successes the card may offer as its threat is activated (Shill, p70; M106): `threatCutOnUse`
+ * effects whose circumstances hold, with uses left. Their uses are spent only when one is taken.
+ * @param {Actor} actor
+ * @param {object[]} rules
+ * @param {object} context
+ * @returns {{threatCuts?: {ref: string, name: string, value: number}[]}}
+ */
+function threatCutField(actor, rules, context) {
+	const left = usesLeftFor(actor);
+	const cuts = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "threatCutOnUse" && left(rule) > 0
+		&& matchWhen(rule.when, { ...context, roll: "skill" }) === true)
+		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", value: Math.max(0, Number(rule.value) || 0) }));
+	return cuts.length ? { threatCuts: cuts } : {};
+}
+
+/**
  * A character's own bonus with a skill and attribute, from the sheet's bonuses (the best one without that attribute's).
  * @param {Actor} actor
  * @param {string} skill
@@ -1038,6 +1079,21 @@ function professionPoseModifiers(actor, skill, check, attribute, ticked) {
 }
 
 /**
+ * Whether a contest's roller sets their result to the other side's + 1 (Crusade p33, Master Thief p40; M108): asked
+ * when a `declareResult` rule with a use left fits the check, since a contest's check has no dialog.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof rollRules>} featRules The quick check's.
+ * @returns {Promise<object|null>} The rule taken, or null.
+ */
+function askDeclare(actor, featRules) {
+	const left = usesLeftFor(actor);
+	// Only those made for opposed checks; Long Con's are for a Complex Task's or a conflict's (p70).
+	const entry = featRules.offered.find((offer) => offer.rule?.key === "declareResult" && offer.rule.when?.opposed === true && left(offer.rule) > 0);
+	if (!entry) return Promise.resolve(null);
+	return confirm(entry.name, t("spycraft.sureSuccess.declareAsk", { name: entry.name })).then((yes) => (yes ? entry.rule : null));
+}
+
+/**
  * The rules of a check made with no dialog: only those that certainly apply, since nobody is asked.
  * @param {Actor} actor
  * @param {string} skill
@@ -1045,11 +1101,14 @@ function professionPoseModifiers(actor, skill, check, attribute, ticked) {
  * @param {string} attribute
  * @param {object} [options] As for defaultCheck.
  * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, whose `against` rules count too.
+ * @param {boolean} [options.opposed] A contest's opposed check (M108).
  * @returns {ReturnType<typeof rollRules>}
  */
-function quickRules(actor, skill, row, attribute, { tags = [], action = "", aimedAt = null } = {}) {
+function quickRules(actor, skill, row, attribute, { tags = [], action = "", aimedAt = null, opposed = undefined } = {}) {
 	const tagged = row ?? (tags.length ? { tags } : null);
-	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action },
+	// A contest's opposed check, with the ranks in the skill (Master Thief's 4, p40; M108).
+	const contest = opposed ? { opposed: true, ranks: actor.system.skills?.[skill]?.ranks } : {};
+	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action, ...contest },
 		{ scope: "check", target: aimedAt });
 }
 
@@ -1192,7 +1251,10 @@ export async function rollQuickCheck(actor, {
 	const situation = row ? await checkSituation(actor, `${skill}.${check}`, { aimedAt, quick: true }, "quick") : null;
 	if (situation === false) return null;
 	// The rules of the character it's aimed at count too, such as Face in the Crowd's to an observer (p68).
-	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt });
+	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt, opposed: Boolean(extra?.contest) });
+	// Crusade and Master Thief set a contest's result to the other side's + 1 (p33, p40; M108). A contest's check has no
+	// dialog, so it's asked here, and the use spent once it's rolled.
+	const declaring = extra?.contest ? await askDeclare(actor, featRules) : null;
 	const assembled = defaultCheck(actor, skill, row, attribute, { tags, action, featRules, aimedAt, senseRange });
 	const applied = [...modifiers, ...(situation?.modifier ? [{ label: "unnamed", value: situation.modifier }] : [])]
 		.filter((modifier) => modifier.value);
@@ -1200,20 +1262,25 @@ export async function rollQuickCheck(actor, {
 	// A check aimed at a henchman or mastermind threatens less often, and costs more to activate (p449–450).
 	const villain = againstVillain(assembled, aimedAt, actor);
 	ruleCosts(assembled, featRules, actor);
+	const cap = cappedBy(assembled.cap == null ? null : Math.max(0, assembled.cap + (situation?.cap ?? 0)), situation?.capMax);
+	// A result cap below 5 bars the check until it rises again (p90).
+	if (capTooLow(cap)) return warn("spycraft.check.capTooLow", { cap });
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
 	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(0, Boolean(featRules.effects.rollTwice));
+	const declaredUses = declaring ? await spendRuleUses(actor, [declaring]) : [];
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
 		check,
 		attribute,
 		focus: "",
+		...(declaring ? { declared: true, ...(declaredUses.length ? { ruleUses: declaredUses } : {}) } : {}),
 		...(rolledTwice ? { rolledTwice } : {}),
 		...assembled,
 		bonus: assembled.bonus + applied.reduce((sum, modifier) => sum + modifier.value, 0),
 		// A cut (a Morale threat's -1) stops at 1, as on a check rolled from the sheet.
 		error: added < 0 ? narrowedError(assembled.error, -added) : assembled.error + added,
-		cap: cappedBy(assembled.cap == null ? null : Math.max(0, assembled.cap + (situation?.cap ?? 0)), situation?.capMax),
+		cap,
 		modifiers: [...assembled.modifiers, ...applied.map((modifier) => ({ ...modifier, applied: true }))],
 		hailMaryCost: 0,
 		natural,
@@ -1366,7 +1433,9 @@ export async function rollSkillCheck(actor, skill, {
 	} : null;
 
 	const checkChoice = `${preselected?.key ?? UNTYPED}|${choiceAttribute}`;
-	const checkOptions = checkChoices(skill, "", { only, extraAttribute });
+	// All According to Plan's Intelligence in place of any check's key attribute, while a use is left (p81; M107).
+	const substitutes = keyAttributeSubstitutes(actor, rules, ruleContext, taskEpoch);
+	const checkOptions = checkChoices(skill, "", { only, extraAttribute, substitutes });
 	// The GC's request names the one check to make, if this character may make it; so does a check made in place of
 	// another.
 	const requested = request ? checkOptions.filter((option) => option.value === checkChoice)
@@ -1448,6 +1517,9 @@ export async function rollSkillCheck(actor, skill, {
 	// The chosen check and attribute; an untyped check follows the player's mode choice.
 	const [checkKey, attribute] = String(form.check).split("|");
 	const row = checkKey ? findCheck(skill, checkKey) : null;
+	// An attribute picked in place of the check's own spends a use of the rule that allows it, as the card posts (p81; M107).
+	const ownAttributes = row ? row.attributes : [...config.attributes, ...(extraAttribute ? [extraAttribute] : [])];
+	const substituted = substitutes && !ownAttributes.includes(attribute) ? substitutes.rules.filter((rule) => [rule.value].flat().includes(attribute)) : [];
 	// A construct never makes Resolve/Morale checks (p449).
 	if (row?.key === "morale" && actor.system.noMorale) return warn("spycraft.npc.constructMorale", { name: actor.name });
 	// A stance may rule out a check (Guard Stance's Acrobatics/Tumble, p190).
@@ -1676,13 +1748,28 @@ export async function rollSkillCheck(actor, skill, {
 	}
 	// A recording caps the Examine Media checks made on it at its Perception result, whatever lifts the cap (p288).
 	assembled.cap = cappedBy(assembled.cap, situation?.capMax);
+	// A result cap below 5 bars the check until it rises again (p90), as a Language check with no shared tongue's does.
+	if (capTooLow(assembled.cap)) {
+		warn("spycraft.check.capTooLow", { cap: assembled.cap });
+		return null;
+	}
 	// Persistent's take 10 on a Challenge (p32).
 	const persistentTake = take === 10 && Boolean(complexTask?.persistent);
 	// Long Con sets the result to the DC + 1, so it needs the DC, unless it's a conflict round's opposed check, which
 	// the other side's result settles (p70).
 	const declared = Boolean(featRules.effects.declareResult);
-	if (declared && dc == null && !(conflict && !conflict.prompt)) {
+	if (declared && dc == null && !(conflict && !conflict.prompt) && !cardExtra?.contest) {
 		warn("spycraft.sureSuccess.longConNeedsDc");
+		return null;
+	}
+	// The DC as the card holds it: cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too
+	// (p408–409), a DC the GC sets on the card later as well; an honorable bribe's target adds 15 (p123).
+	const cardDc = dc == null ? null : campaignDc(dc, campaign, { medicine: skill === "medicine" }) + (honorablePenalized(honorable) ? HONORABLE.dc : 0);
+	// Master Cracker and its kin succeed with no roll, the result the DC, up to the class level + 20 (p38, p46, p54, p83;
+	// M108). Refused before anything is spent when there's no DC yet or it's too high.
+	const skipMost = Number(featRules.effects.skipCheck) > 0 ? Number(featRules.effects.skipCheck) + SUCCEED_OVER : 0;
+	if (skipMost && !skipCheckReaches(cardDc, skipMost)) {
+		warn(cardDc == null ? "spycraft.sureSuccess.skip.needsDc" : "spycraft.sureSuccess.skip.tooHard", { dc: cardDc ?? "", most: skipMost });
 		return null;
 	}
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344).
@@ -1697,10 +1784,12 @@ export async function rollSkillCheck(actor, skill, {
 	const interestBoost = await takeInterests(actor, interests, assembled.boostable);
 
 	// One in a Million and 10-Second Solution make the roll a natural 20 (p43, p51).
-	const { natural, roll, rolledTwice } = featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take, Boolean(featRules.effects.rollTwice));
+	// A skipped check rolls no die (M108).
+	const { natural, roll, rolledTwice } = skipMost ? { natural: null, roll: null }
+		: featRules.effects.autoNatural20 ? { natural: 20, roll: null } : await rollD20(take, Boolean(featRules.effects.rollTwice));
 	const catchPhrase = catchPhraseOffer(actor);
 	// A feat's or ability's use is spent as its card posts, and given back if the card is deleted.
-	const ruleUses = await spendRuleUses(actor, featRules.applied, taskEpoch);
+	const ruleUses = await spendRuleUses(actor, [...featRules.applied, ...substituted], taskEpoch);
 	return postCheckCard(actor, {
 		actor: actor.uuid,
 		skill,
@@ -1712,13 +1801,13 @@ export async function rollSkillCheck(actor, skill, {
 		natural,
 		...(rolledTwice ? { rolledTwice } : {}),
 		take,
-		// Cakewalk and comedy of errors move every DC, and bulletproof and gritty Medicine's too (p408–409), a DC the GC
-		// sets on the card later as well; an honorable bribe's target adds 15 (p123).
-		dc: dc == null ? null : campaignDc(dc, campaign, { medicine: skill === "medicine" }) + (honorablePenalized(honorable) ? HONORABLE.dc : 0),
+		dc: cardDc,
+		...(skipMost ? { skipped: appliedNames(featRules.applied, "skipCheck") || true } : {}),
 		dcShift,
 		dcTyped,
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
-		time: checkTime(row?.time, {
+		// Quick Change makes it a free action (p36; M106).
+		time: freeCheckTime(checkTime(row?.time, {
 			take, forte: Boolean(form.forte),
 			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197).
 			priority: disposition?.time ?? (kept?.tags.includes("DSP") && npc && !npc.system.dispositionImmune
@@ -1728,7 +1817,7 @@ export async function rollSkillCheck(actor, skill, {
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
 			...ruleTimes(persistentTake ? { ...featRules.effects, take10NoDouble: true } : featRules.effects,
 				{ take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
-		}),
+		}), Boolean(featRules.effects.checkTimeFree)),
 		...(attempts.failures ? {
 			retry: {
 				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
@@ -1778,6 +1867,8 @@ export async function rollSkillCheck(actor, skill, {
 		...(Number.isFinite(situation?.capMax) ? { capMax: situation.capMax } : {}),
 		// The re-rolls the roller's rules allow this check, taken from its card (Perfect Skill Mastery, Meticulous, p87, p202).
 		...rerollField(actor, rules, { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }, tickedRules(form, featToggles)),
+		// A critical success that costs less to activate, taken from its card (Shill, p70; M106).
+		...threatCutField(actor, rules, { ...ruleContext, ...itemContext, check: row?.key ?? "", attribute, tags: kept?.tags ?? [] }),
 		// Related Interests add to each boosting die (p55).
 		...(interestBoost ? { interestBoost } : {}),
 		...requestLink(request),

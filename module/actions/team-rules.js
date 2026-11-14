@@ -5,11 +5,11 @@ import { ruleEffects } from "../rules/feat-rules.js";
 import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../rules/team.js";
 import { ignoringCoverSteps } from "../rules/guarding.js";
 import { sideCoverKinds } from "../rules/cover-feats.js";
-import { SETTINGS, getSetting } from "../settings.js";
 import { diceHolder, giveRollerDice } from "./action-dice.js";
 import { offerStartDicePass } from "./bonus-dice.js";
 import { mapContext, rulesReadMap } from "./map-reading.js";
 import { perceivesToken } from "./senses.js";
+import { dramaticScene } from "./dramatic.js";
 
 /**
  * Feats and class abilities that reach a character's whole side (module/rules/team.js): a side that can't be
@@ -71,7 +71,7 @@ function sideContext(actor, rules, map) {
 	return {
 		statuses: [...(actor.statuses ?? [])],
 		combat: Boolean(game.combat?.started),
-		dramatic: Boolean(getSetting(SETTINGS.dramaticScene)),
+		dramatic: dramaticScene(),
 		...(map && rulesReadMap(rules) ? mapContext(actor) : {})
 	};
 }

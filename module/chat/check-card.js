@@ -16,7 +16,9 @@ import { fluidCostLine } from "../actions/initiative.js";
 import { perceivesActor } from "../actions/senses.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
-import { PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, typedDc } from "../rules/check-card.js";
+import {
+	PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, threatCutsLeft, typedDc
+} from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { wholeTime } from "../rules/check-time.js";
@@ -72,6 +74,21 @@ const CONTROL_PROVIDERS = new Set();
  */
 export function registerCardControls(provider) {
 	CONTROL_PROVIDERS.add(provider);
+}
+
+/**
+ * Providers of fields a new card holds, each given the roller and the state rolled, returning fields to add (Cheat
+ * Death's use, module/actions/sure-success.js; M106).
+ * @type {Set<(actor: Actor, state: object) => object>}
+ */
+const CARD_FIELDS = new Set();
+
+/**
+ * Add a provider of a new card's fields.
+ * @param {(actor: Actor, state: object) => object} provider
+ */
+export function registerCardFields(provider) {
+	CARD_FIELDS.add(provider);
 }
 
 /**
@@ -298,7 +315,9 @@ function campaignNotes(state, outcome) {
 		const unit = t(`spycraft.check.timeUnits.${state.time.unit}`);
 		// A cut time that varies keeps the shortest a rule lets it become (Bookworm's 5 minutes, p35).
 		const atLeast = state.time.atLeast ? wholeTime(state.time.atLeast) : null;
-		notes.push(state.time.count == null
+		// A check made as a free action (Quick Change, p36; M106).
+		if (state.time.free) notes.push(t("spycraft.check.timeFree"));
+		else notes.push(state.time.count == null
 			? (atLeast
 				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: t(`spycraft.check.timeUnits.${atLeast.unit}`) })
 				: t("spycraft.check.timeVaries", { multiplier: state.time.multiplier }))
@@ -344,7 +363,8 @@ function renderCheckCard(state) {
 		doubled: (state.perDie ?? 1) > 1,
 		interests: state.interestBoost ? t("spycraft.check.interestBoostTag", { bonus: signed(state.interestBoost) }) : "",
 		ruined: outcome.ruined,
-		natural: state.take ? t("spycraft.check.took", { take: state.take }) : state.natural,
+		// A skipped check rolled no die (M108).
+		natural: state.skipped ? "—" : state.take ? t("spycraft.check.took", { take: state.take }) : state.natural,
 		bonus: signed(outcome.bonus),
 		modifiers,
 		boosts: state.boosts.map((value) => signed(value)),
@@ -396,7 +416,8 @@ function renderCheckCard(state) {
 export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
 	// The numbers of the story's scene and mission it was rolled in, which a retry's count and a lingering threat or
 	// error read back (module/actions/check-fields.js).
-	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...state, boosts: [], threatDice: 0, errorDice: 0 };
+	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state) ?? {}));
+	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, boosts: [], threatDice: 0, errorDice: 0 };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {
 		rolls: roll ? [roll] : [],
@@ -650,6 +671,33 @@ async function askDc(current) {
 }
 
 /**
+ * Ask whether to take a cheaper critical success (Shill, p70; M106).
+ * @param {string} title
+ * @param {string} text
+ * @returns {Promise<boolean>}
+ */
+const confirmCut = async (title, text) => Boolean(await foundry.applications.api.DialogV2.confirm({
+	window: { title }, content: `<p>${foundry.utils.escapeHTML(text)}</p>`, rejectClose: false
+}));
+
+/**
+ * Activate a threat at a cheaper price (Shill, p70; M106): its use is spent first, and comes back if the card refuses.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @param {{ref: string}} cut
+ * @param {number} dice
+ * @returns {Promise<boolean>}
+ */
+async function spendThreatCut(message, actor, cut, dice) {
+	const { actorRules, refundRuleUses, spendRuleUses } = await import("../actions/feat-rules.js");
+	const rule = actorRules(actor).find((entry) => entry.ref === cut.ref);
+	const spent = rule ? await spendRuleUses(actor, [rule]) : [];
+	if (await spendOn(message, { payer: actor, count: dice, change: { type: "threat", dice, cut: cut.ref } })) return true;
+	await refundRuleUses(actor, spent);
+	return false;
+}
+
+/**
  * Handle one of the card's buttons.
  * @param {ChatMessage} message
  * @param {HTMLElement} button
@@ -664,8 +712,13 @@ async function onAction(message, button) {
 			return boost(message, actor);
 		case "threat": {
 			const outcome = cardOutcome(state);
-			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: outcome.critical ? 1 : state.threatCost });
+			// Shill: a successful cooperative Cha-based check's critical success may cost 1 die fewer, a use spent only
+			// when it's taken (p70; M106).
+			const offer = outcome.critical ? null : threatCutsLeft(state, outcome)[0] ?? null;
+			const cut = offer && await confirmCut(offer.name, t("spycraft.check.threatCutAsk", { name: offer.name, cost: Math.max(0, state.threatCost - offer.value) })) ? offer : null;
+			const dice = await askDice({ title: t("spycraft.check.activateThreat"), min: outcome.critical ? 1 : Math.max(0, state.threatCost - (cut?.value ?? 0)) });
 			if (dice === null) return;
+			if (cut) return spendThreatCut(message, actor, cut, dice);
 			// Goal dice may pay for a critical success (p391), and so may a reserve that says so, such as dice held apart
 			// from the pool (M85), when it holds them all.
 			const reserved = reserveEntries(state, actor).filter((held) => held.reserve.payLabel && held.entry.count >= dice).map((held) => ({

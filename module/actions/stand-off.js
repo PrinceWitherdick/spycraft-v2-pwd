@@ -76,7 +76,7 @@ export { answererFor };
  * @param {{attacker: string, target: string, weapon: string, dc: number}} data
  * @returns {Promise<{accepted: boolean, success: boolean}>}
  */
-async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon, dc }) {
+async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon, dc, free = "" }) {
 	const target = fromUuidSync(targetUuid);
 	const attacker = fromUuidSync(attackerUuid);
 	const no = { accepted: false, success: false };
@@ -87,7 +87,17 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 		rejectClose: false
 	});
 	if (!accepted) return no;
-	if ((await spendRollerDice(target, STAND_OFF.dice)) === false) return no;
+	// Showdown spends a use in place of the action die (p52; M106): asked while there are dice to spend instead.
+	const freeRule = free ? await showdownRule(target, free) : null;
+	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await foundry.applications.api.DialogV2.confirm({
+		window: { title: freeRule.name },
+		content: `<p>${t("spycraft.standOff.useShowdown", { name: freeRule.name })}</p>`,
+		rejectClose: false
+	}));
+	if (useFree) {
+		const { spendRuleUses } = await import("./feat-rules.js");
+		await spendRuleUses(target, [freeRule]);
+	} else if ((await spendRollerDice(target, STAND_OFF.dice)) === false) return no;
 	await addFluid(target, "standOff", FLUID_EVENTS.standOff.value);
 	let message = await rollSave(target, "reflex", { dc, reason: t("spycraft.standOff.saveReason", { name: attacker.name }) });
 	// The save may be boosted before the attack goes ahead (p63).
@@ -108,6 +118,21 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 }
 
 /**
+ * A Showdown use the character has left with a covered weapon ready (p52; M106): an effect rule `freeStandOff`.
+ * @param {Actor} actor
+ * @param {string} [ref] The rule's ref, when it's known.
+ * @returns {Promise<object|null>}
+ */
+async function showdownRule(actor, ref = "") {
+	const { actorRules, rollerContext, usesLeftFor } = await import("./feat-rules.js");
+	const { matchWhen } = await import("../rules/feat-conditions.js");
+	const left = usesLeftFor(actor);
+	const context = rollerContext(actor);
+	return actorRules(actor).find((rule) => rule.kind === "effect" && rule.key === "freeStandOff" && (!ref || rule.ref === ref)
+		&& left(rule) > 0 && matchWhen(rule.when, context) !== false) ?? null;
+}
+
+/**
  * Offer the target of an attack a stand off, before the attack check (p361).
  * @param {Actor} attacker
  * @param {{token: Token, actor: Actor}|null} target
@@ -119,8 +144,13 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 export async function offerStandOff(attacker, target, { weapon, distance }) {
 	if (!target || targetKind(target.actor) !== "special" || target.actor === attacker) return false;
 	const cqb = cqbRange(activeCampaign());
-	if (!canStandOff({ special: true, dice: rollerDice(target.actor).value, distance, cqb })) return false;
-	const data = { attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0) };
+	// Showdown makes one with no action die, while a covered weapon is ready (p52; M106).
+	const free = await showdownRule(target.actor);
+	const dice = rollerDice(target.actor).value + (free ? STAND_OFF.dice : 0);
+	if (!canStandOff({ special: true, dice, distance, cqb })) return false;
+	const data = {
+		attacker: attacker.uuid, target: target.actor.uuid, weapon, dc: standOffDc(attacker.system.combat?.baseAttack ?? 0), ...(free ? { free: free.ref } : {})
+	};
 	const answer = await askAnswerer(target.actor, OFFER_QUERY, answerOffer, data, {
 		timeout: OFFER_TIMEOUT, waiting: t("spycraft.standOff.waiting", { name: target.token.name })
 	});

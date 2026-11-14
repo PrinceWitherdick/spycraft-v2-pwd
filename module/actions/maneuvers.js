@@ -301,22 +301,32 @@ function riders(actor, key, trick) {
 
 /**
  * Push a Bull Rush's target straight back (p356): 1 square, 1 more per 4 points of difference, and 1 more per Size
- * category the actor is bigger. Something in the way stops it, and the target takes the actor's standard unarmed
- * damage; what happens to the obstruction is the GC's (its Damage save, or a character's Athletics check).
+ * category the actor is bigger; on a critical, 2 and 1 more per 2 points (p357). Something in the way stops it, and the
+ * target takes the actor's standard unarmed damage; what happens to the obstruction is the GC's (its Damage save, or a
+ * character's Athletics check). The actor moves along behind, ending next to the target (p357).
  * @param {Actor} actor
  * @param {Actor} target
- * @param {{margin: number, names: object, source: string}} input
+ * @param {{margin: number, critical?: boolean, names: object, source: string}} input
  * @returns {Promise<string[]>} Lines for the card.
  */
-async function bullRushPush(actor, target, { margin, names, source }) {
-	const squares = bullRushSquares(margin, sizeSteps(actorSize(target), actorSize(actor)));
+async function bullRushPush(actor, target, { margin, critical = false, names, source }) {
+	const squares = bullRushSquares(margin, sizeSteps(actorSize(target), actorSize(actor)), critical);
 	const token = actorToken(target);
 	const from = actorToken(actor);
 	const { pushAway } = await import("./stance-moves.js");
+	const { placeTokens, squareOf } = await import("./token-moves.js");
 	const distance = token?.parent?.grid?.distance ?? 5;
+	const before = token ? squareOf(token) : null;
 	const push = token ? await pushAway(token, from, squares * distance) : { onGrid: false, moved: 0, blocked: false };
 	if (!push.onGrid) return [t("spycraft.maneuvers.pushByHand", { target: names.target, squares })];
 	const lines = [t("spycraft.maneuvers.pushed", { target: names.target, squares: push.moved / distance, of: squares })];
+	// The actor follows along the path the target cleared, so they end as they began: side by side (p357).
+	if (push.moved && from) {
+		const after = push.square;
+		const start = squareOf(from);
+		await placeTokens(token.parent, [{ token: from, square: { x: start.x + after.x - before.x, y: start.y + after.y - before.y } }], "bullRush");
+		lines.push(t("spycraft.maneuvers.followed", { actor: names.actor, target: names.target }));
+	}
 	if (push.blocked) {
 		const { dealTrickDamage } = await import("./grapple.js");
 		const dealt = await dealTrickDamage(actor, target, { title: t("spycraft.maneuvers.names.bullRush"), source: `${source}-blocked` });
@@ -419,7 +429,7 @@ async function resolveManeuver(message, state, summary) {
 		const other = effect.to === "actor" ? target : actor;
 		if (!who) continue;
 		if (effect.push && other) {
-			lines.push(...await bullRushPush(other, who, { margin: summary.margin ?? 0, names, source: message.id }));
+			lines.push(...await bullRushPush(other, who, { margin: summary.margin ?? 0, critical: Boolean(summary.critical), names, source: message.id }));
 			continue;
 		}
 		if (effect.stepBack && other) {

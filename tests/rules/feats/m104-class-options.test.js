@@ -176,6 +176,14 @@ describe("M104 Orders (p42–43)", () => {
 		expect(orderAllies(-2)).toBe(1);
 	});
 
+	it("gives the Tactician's Orders the same reach and synergy (p84; M105)", () => {
+		const rules = abilityRules("tactician", "Orders", { numeral: 2, context: { mod: { cha: 3 } } });
+		const action = rules.find((rule) => rule.kind === "action");
+		expect(action.max).toBe(4);
+		expect(action.orders).toEqual({ bonus: 2 });
+		expect(abilityRules("tactician", "Orders", { context: { mod: { cha: -1 } } }).find((rule) => rule.kind === "action").max).toBe(1);
+	});
+
 	it("keeps orders until they're carried out", () => {
 		const first = { id: "a", text: "Cover the door", allies: ["Actor.x"], bonus: 2 };
 		const second = { id: "b", text: "Crack the safe", allies: [], bonus: 2 };

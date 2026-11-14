@@ -47,6 +47,16 @@ export function weaponSlots(actor) {
 }
 
 /**
+ * The weapon proficiencies a character attacks with: their own, and those a Pointman's Lead shares for the session
+ * (p42; M107).
+ * @param {Actor} actor
+ * @returns {string[]}
+ */
+export function heldProficiencies(actor) {
+	return [...new Set([...(actor.system.proficiencies ?? []), ...(actor.system.lentProficiencies ?? [])])];
+}
+
+/**
  * How the attacker uses a weapon (Table 4.77, p301): the attribute, and whether they're trained. An NPC's
  * proficiencies are derived (module/rules/npc.js): every one for an NPC that fights (p454).
  * @param {Actor} actor
@@ -54,7 +64,7 @@ export function weaponSlots(actor) {
  * @param {boolean} [indirect=false] Fired at a square out of sight (p302).
  */
 export function basicsFor(actor, weapon, indirect = false) {
-	const proficiencies = [...(actor.system.proficiencies ?? [])];
+	const proficiencies = heldProficiencies(actor);
 	// A shotgun clubbing as a heavy club is trained with Shotgun proficiency (This… is my Boom Stick!, p185; M90).
 	if (weapon?.clubbing && proficiencies.includes("shotgun")) proficiencies.push("blunt");
 	return attackBasics(weapon?.system.category ?? "unarmed", {

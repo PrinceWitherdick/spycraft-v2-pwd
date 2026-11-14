@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
-import { GC_COSTS } from "../rules/action-dice.js";
+import { GC_COSTS, cheatFateCost } from "../rules/action-dice.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { reputationXp } from "../rules/npc.js";
 import {
@@ -346,9 +346,9 @@ export async function cheatFate(npc) {
 	}
 	const confirmed = await foundry.applications.api.DialogV2.confirm({
 		window: { title: t("spycraft.npc.cheatFate.title", { name: npc.name }) },
-		content: `<p>${t("spycraft.npc.cheatFate.confirm", { name: foundry.utils.escapeHTML(npc.name), cost: GC_COSTS.cheatFate })}</p>`
+		content: `<p>${t("spycraft.npc.cheatFate.confirm", { name: foundry.utils.escapeHTML(npc.name), cost: cheatFateCost(npc.system.villain) })}</p>`
 	});
-	if (!confirmed || !(await spendGcDice(GC_COSTS.cheatFate))) return false;
+	if (!confirmed || !(await spendGcDice(cheatFateCost(npc.system.villain)))) return false;
 	await npc.setFlag(SYSTEM_ID, CHEATED_FATE_FLAG, true);
 	await removeStatuses(npc, ["dead", "dying"]);
 	// It slips away: off the map and out of the fight.
@@ -362,7 +362,7 @@ export async function cheatFate(npc) {
 		}
 	}
 	await markNpcDefeated(npc);
-	await postNote(npc, t("spycraft.npc.cheatFate.note", { name: npc.name, cost: GC_COSTS.cheatFate }), { mode: "gm" });
+	await postNote(npc, t("spycraft.npc.cheatFate.note", { name: npc.name, cost: cheatFateCost(npc.system.villain) }), { mode: "gm" });
 	return true;
 }
 

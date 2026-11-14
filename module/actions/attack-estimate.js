@@ -99,6 +99,8 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const feet = situation.distance ?? 0;
 	// A melee or unarmed attack must reach the target; Large and bigger tokens are measured edge to edge (p329).
 	const adjacent = inReach(feet, situation, { reach, melee });
+	// In a square next to the target, whatever the Reach (pinned, prone and crouched, p344–345).
+	const nextTo = inReach(feet, situation, { reach: 5, melee });
 	if (melee && !adjacent) flags.push("outOfReach");
 	const ranged = !melee;
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
@@ -139,7 +141,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		kind,
 		qualities: qualityList,
 		options: attackOptions(actor, {
-			system, category, kind, attribute: sighted.attribute, ranged, adjacent, target: target.actor, distancePenalty: range.penalty,
+			system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
 			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
 			choices: { aim: situation.aimed, brace: braced, intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee, flanking: flanks }
 		}, standing)

@@ -2,10 +2,11 @@ import { postNote } from "../../chat/cards.js";
 import { signed, t } from "../../i18n.js";
 import { edgeLapsed } from "../../rules/conflict-scenes.js";
 import { findStrategy } from "../../rules/conflict-strategies.js";
-import { CONFLICT_TYPES, PACES, ROLES, SIDES, otherSide, sideOf, smashAfter } from "../../rules/conflicts.js";
+import { CONFLICT_TYPES, PACES, ROLES, SIDES, crisisPrompts, otherSide, roleOf, sideOf, smashAfter, strategyUseRule } from "../../rules/conflicts.js";
 import { sureRound } from "../../rules/sure-success.js";
 import { PHOTO_FINISH, calledPenalty, greatEscape, photoFinished } from "../../rules/vehicle-feats.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
+import { actorRules, spendRuleUses, usesLeftFor } from "../feat-rules.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import {
 	conflictRoundLength,
@@ -15,7 +16,10 @@ import {
 	flightTieBonus,
 	groupPairs,
 	isManeuverCheck,
+	levelsOf,
+	pendingCrisis,
 	rememberPick,
+	sideFacts,
 	sideModifiers,
 	sideStrategies
 } from "./reading.js";
@@ -28,6 +32,27 @@ import { HANDLERS } from "./handlers.js";
 import { PATCH_RULES, altitudeWithSmash } from "./chases.js";
 
 // ---------- The actions ----------
+
+/**
+ * Spend the use a class ability's Strategy costs its winner (p369, p374, p377–378, p386; M108): 1 use of the first
+ * ability holding one, as strategyUseRule picks it. The Getaway adds its Advantages (p85). An NPC, or a side with no
+ * character, spends nothing.
+ * @param {object} conflict
+ * @param {string} side The winner.
+ * @returns {Promise<{name: string, more: number}|null>}
+ */
+async function spendStrategyUse(conflict, side) {
+	const strategy = findStrategy(conflict.type, conflict.strategies?.[side]);
+	const actor = actorOf(conflict.sides[side]?.roller);
+	if (!strategy?.requires.some((term) => term.uses) || actor?.type !== "agent") return null;
+	const id = strategyUseRule(strategy, sideFacts(conflict, side));
+	const left = usesLeftFor(actor);
+	const rule = id ? actorRules(actor).find((entry) => entry.id === id && entry.uses && left(entry) > 0) : null;
+	if (!rule) return null;
+	await spendRuleUses(actor, [rule]);
+	const more = rule.key === "getawayAdvantages" ? Math.max(0, Math.trunc(Number(rule.value) || 0)) : 0;
+	return { name: rule.name, more };
+}
 
 /**
  * Whether a step may run on its own: a group's pairs run each step together (p366, p385).
@@ -127,6 +152,25 @@ Object.assign(HANDLERS, {
 				await save(conflict);
 				const length = conflict.duration == null ? t("spycraft.conflict.pace.later") : durationLabel(conflict.duration);
 				await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t(`spycraft.conflict.pace.${value}`, { ...words, length }) }] });
+				return { done: true };
+			}
+			// Defensive Driving: the opponent makes a Crisis check as a Crisis Advantage would have them (p194; M108).
+			if (move === "giveCrisis") {
+				const role = roleOf(conflict, other);
+				const prompt = crisisPrompts(conflict, roleOf(conflict, side), 1, levelsOf(conflict)).find((entry) => entry.role === role);
+				conflict.prompts = [{ kind: "crisis", side: other, dc: prompt.dc, skip: prompt.skip, id: foundry.utils.randomID(), status: "", flat: null, given: side }];
+				conflict.step = "prompts";
+				await save(conflict);
+				await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t("spycraft.vehicleFeats.moves.giveCrisis", { ...words, dc: prompt.dc }) }] });
+				return { done: true };
+			}
+			// Offensive Driving: the side's Crisis passes with no check or save (p194; M108).
+			if (move === "skipCrisis") {
+				const pending = pendingCrisis(conflict, side);
+				pending.status = "pass";
+				pending.ignored = true;
+				await save(conflict);
+				await postConflictCard(conflict, { title: t("spycraft.vehicleFeats.moveTitle"), lines: [{ text: t("spycraft.vehicleFeats.moves.skipCrisis", words) }] });
 				return { done: true };
 			}
 			if (move === "photoFinish") {
@@ -282,7 +326,11 @@ Object.assign(HANDLERS, {
 			}
 			const winner = sideOf(conflict, round.winner);
 			conflict.outcome = { winner, margin: round.margin, advantages: round.advantages, shift: round.shift, ruined: SIDES.filter((side) => rolls[side].ruined) };
+			// A class ability's Strategy spends a use of the ability as it wins; The Getaway's wins more (p85; M108).
+			const used = await spendStrategyUse(conflict, winner);
+			if (used?.more) conflict.outcome.advantages += used.more;
 			const sure = [
+				used ? t(used.more ? "spycraft.conflict.strategyUseMore" : "spycraft.conflict.strategyUse", { name: sideName(conflict, winner), ability: used.name, count: used.more }) : "",
 				round.declared ? t("spycraft.sureSuccess.conflictDeclared", { name: sideName(conflict, sideOf(conflict, round.declared)), result: round.rolls[round.declared].result }) : "",
 				round.rescued ? t("spycraft.sureSuccess.conflictRescued", { name: sideName(conflict, winner) }) : "",
 				round.moreAdvantages ? t("spycraft.sureSuccess.conflictMoreAdvantages", { name: sideName(conflict, winner), count: round.moreAdvantages }) : ""

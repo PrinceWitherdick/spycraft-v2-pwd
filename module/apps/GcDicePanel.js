@@ -17,7 +17,7 @@ import { terminalSituation } from "../actions/combat-actions.js";
 import { endMission, newMission } from "../actions/gear.js";
 import { lowerCaliber, raiseCaliber } from "../actions/field-picks.js";
 import { endScene, targetedActor } from "../actions/scene.js";
-import { endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
+import { dramaticScene, endDramaticScene, startDramaticScene } from "../actions/dramatic.js";
 import { postNote } from "../chat/cards.js";
 import { MANUAL_TYPES, dealDamage } from "../chat/damage-card.js";
 import { fallSelected } from "../actions/falling.js";
@@ -219,7 +219,8 @@ export class GcDicePanel extends SingletonApp {
 	static async #onRollDie() {
 		const die = Number(this.element.querySelector("[name=die]")?.value) || GC_DICE.standard;
 		if (!(await spendGcDice(1))) return;
-		const dramatic = getSetting(SETTINGS.dramaticScene);
+		// The scene as it counts this round, a Tactician's critical moment included (p84).
+		const dramatic = dramaticScene();
 		const roll = await rollActionDice({ count: 1, die, dramatic });
 		const key = dramatic ? "spycraft.dice.gcRolledDramatic" : "spycraft.dice.gcRolled";
 		await postNote(null, t(key, { die, total: roll.total }), { rolls: [roll], mode: "gm" });

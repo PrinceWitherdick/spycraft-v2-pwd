@@ -73,7 +73,7 @@ import { IMPRECISE_EFFECTS, heatAfter, overheatError, scopedPenalty } from "../.
 import { COUNTERMEASURES_ERROR, NO_THREAT, POINT_DEFENSE, capitalScaleBlocks, confusedByCountermeasures } from "../../rules/vehicle-qualities.js";
 import { roundKey } from "../vehicle-qualities.js";
 import { markFirmpointGunner } from "../vehicles.js";
-import { availableTricks, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
+import { availableTricks, lentQualities, ruleNotes, trickActionsOf, weaponDescriptor } from "../../rules/feat-rules.js";
 import { matchWhen } from "../../rules/feat-conditions.js";
 import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
 import { isCornered, sightsOf } from "../map-reading.js";
@@ -302,6 +302,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// The attacker's rules, the vehicle they're aboard's among them (aboardVehicleRules), read once until the dialog
 	// closes and once again after.
 	const dialogRules = actorRules(actor);
+	// Qualities the attacker's rules lend the weapon whatever the attack count from the dialog on, such as Finesse
+	// Basics' finesse on a 1-handed melee weapon (p180), so its box shows and feats that need it see it.
+	const lentEarly = weapon ? parseQualities(lentQualities(dialogRules, weaponContext).join(", ")) : [];
+	if (lentEarly.length) {
+		qualityList.push(...lentEarly);
+		weaponContext.qualities = qualityList.map((quality) => quality.code);
+	}
 	// By action, worked out once each: the dialog asks again whenever a choice changes.
 	const effectsByAction = new Map();
 	const earlyEffects = (action) => {
@@ -670,6 +677,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const chosenFinal = form.finalFrom ?? preset?.finalFrom;
 	const finalFrom = action === "finalAttack" && Object.hasOwn(FINAL_ATTACK, chosenFinal) ? chosenFinal : null;
 	const adjacent = inReach(feet, situation, { reach, melee });
+	// In a square next to the target, whatever the Reach (pinned, prone and crouched, p344–345).
+	const nextTo = inReach(feet, situation, { reach: 5, melee });
 	// Melee, CQB or beyond (p329); gladiators bring CQB's edge in to 20 ft., gunmen out to 60 ft. (p409).
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
@@ -700,6 +709,13 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects });
 	// The flanking box, which a target that can't be flanked never lets count (p84, p86).
 	const flanked = Boolean(form.flanking) && !situation.unflankable;
+	// A weapon only "may gain" Finesse Basics' finesse (p180): with its box unticked, it goes without, and so keeps
+	// what finesse would cost it (Sword Basics, p182).
+	const declined = new Set(lentEarly.some((quality) => quality.code === "FIN") && !form.finesse ? ["FIN"] : []);
+	if (declined.size) {
+		qualityList.splice(0, qualityList.length, ...qualityList.filter((quality) => !declined.has(quality.code)));
+		weaponContext.qualities = qualityList.map((quality) => quality.code);
+	}
 	const finalContext = {
 		// The opponent's side of a Disarm is a Standard Attack made to resist it, as sure grip names it (p304).
 		...attackContext, action: opposed?.action ?? action, trick, band, indirect, aimed: Boolean(form.aim) && action !== "finalAttack", braced: Boolean(form.brace),
@@ -747,7 +763,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	else if (pastReach > 0) warn("spycraft.strikes.outOfReach", { name: target.token.name, feet: pastReach });
 	effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
-	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
+	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code) && !declined.has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
 	const onHit = rules.filter((rule) => rule.kind === "onHit" && matchWhen(rule.when, finalContext) !== false)
 		.map((rule) => ({ name: rule.name, text: rule.text, ...Object.fromEntries(ON_HIT_KEYS.filter((key) => rule[key]).map((key) => [key, rule[key]])) }));
@@ -821,7 +837,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		options: {
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
-				system, category, kind, attribute: basics.attribute, ranged, adjacent, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
+				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
 				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
 				choices: {
 					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),

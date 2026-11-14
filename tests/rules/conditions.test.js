@@ -75,12 +75,12 @@ describe("conditionModifiers", () => {
 		expect(mods.caps.VIS).toBe(-20);
 		expect(mods.targetDefense).toBe(8);
 		// Helpless gives any attack from Melee Range +4, not only melee attacks (p344).
-		expect(mods.attackers.adjacent).toBe(4);
+		expect(mods.attackers.inMelee).toBe(4);
 		expect(mods.attackers.melee).toBe(0);
 	});
 
 	it("leaves flanking to the attack, which knows who stands where (p343)", () => {
-		expect(conditionModifiers(["flanked"]).attackers).toEqual({ all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 });
+		expect(conditionModifiers(["flanked"]).attackers).toEqual({ all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, inMelee: 0 });
 	});
 
 	it("counts smoke once, at its thickest (Table 5.14)", () => {

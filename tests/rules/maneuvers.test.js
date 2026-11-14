@@ -65,6 +65,18 @@ describe("Bull Rush's push (p356)", () => {
 		expect(bullRushSquares(5, -1)).toBe(2);
 		expect(bullRushSquares(-2)).toBe(1);
 	});
+
+	it("is 2 squares and 1 more per 2 points on a critical, with the Size squares on top (p357)", () => {
+		expect(bullRushSquares(0, 0, true)).toBe(2);
+		expect(bullRushSquares(5, 0, true)).toBe(4);
+		expect(bullRushSquares(6, 1, true)).toBe(6);
+	});
+
+	it("sends the actor reeling as well as sprawled on a critical loss (p357)", () => {
+		const statuses = (critical) => maneuverEffects("bullRush", { actorWon: false, critical }).filter((effect) => effect.status).map((effect) => effect.status);
+		expect(statuses(false)).toEqual(["sprawled"]);
+		expect(statuses(true)).toEqual(["sprawled", "reeling"]);
+	});
 });
 
 describe("tricks made with a maneuver (p187–191)", () => {

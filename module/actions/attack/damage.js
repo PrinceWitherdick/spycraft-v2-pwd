@@ -20,7 +20,7 @@ import { warheadHit } from "../../rules/vehicle-qualities.js";
 import { maximizeDice, perDieDamage } from "../../rules/feat-rules.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { SQUARE } from "./situation.js";
-import { basicsFor } from "./weapons.js";
+import { basicsFor, heldProficiencies } from "./weapons.js";
 
 /** The damage a hit will deal, worked out when the attack is made (p331, p341, p349, p357, p360, p322–323). */
 
@@ -45,7 +45,7 @@ export function damageFor(actor, {
 	const system = weapon?.system;
 	const effects = profile.effects;
 	const has = (code) => qualities.some((quality) => quality.code === code);
-	const proficientUnarmed = actor.type !== "agent" || actor.system.proficiencies.has("unarmed");
+	const proficientUnarmed = actor.type !== "agent" || heldProficiencies(actor).includes("unarmed");
 	let spec = weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage) : { formula: "", types: [], ap: null, min: null };
 	// Shot loses a die per range increment after the second (p323).
 	// A feat may deal its own damage in place of the weapon's standard damage, such as Style Over Caliber's (p185).
@@ -192,7 +192,7 @@ export function damageTypes(actor, { weapon, action, form, profile, qualities, f
 	const system = weapon?.system;
 	let types = weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : [];
 	if (!weapon || qualities.some((quality) => quality.code === "NKL")) {
-		const proficientUnarmed = actor.type !== "agent" || actor.system.proficiencies.has("unarmed");
+		const proficientUnarmed = actor.type !== "agent" || heldProficiencies(actor).includes("unarmed");
 		const unarmed = effects.unarmedDamage && proficientUnarmed ? "lethal" : unarmedDamage(proficientUnarmed).type;
 		types = weapon && types.some((type) => type !== "lethal") ? types : [unarmed];
 	}

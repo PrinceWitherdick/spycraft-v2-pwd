@@ -26,6 +26,51 @@
     }
   },
   "spycraft": {
+    "classDice": {
+      "refused": {
+        "noDice": "{source} gives {name} no dice now.",
+        "notAboard": "{source} needs {name} aboard a vehicle.",
+        "smallCrew": "{source} needs a vehicle with a crew of {crew} or more.",
+        "noCombat": "{source} is declared at the start of a round in a fight."
+      },
+      "vehicleOnly": "{source}, the vehicle's rolls only",
+      "gained": "{names}: {count} bonus d{die} action dice each, lost if not spent {lasts}.",
+      "crewDog": "Spend it only on the vehicle's rolls, or give it to a crewmate for theirs. It's lost on leaving the vehicle.",
+      "gcGains": "The GC gains {count} bonus action die too, for themself or an opponent.",
+      "flippedDramatic": "This round is the critical moment: the scene counts as dramatic until the round ends.",
+      "flippedStandard": "This round is the critical moment: the scene counts as standard until the round ends.",
+      "markRoll": "{name} rolls {total}: +{value} ft. ({text}).",
+      "forage": {
+        "agentOnly": "{name} has no Reserve to forage for.",
+        "nothing": "{name} searches for an hour and finds nothing useful (Gear check {total}).",
+        "choose": "What turns up",
+        "items": "2 Common Items",
+        "pick": "1 Caliber I gear pick",
+        "picked": "{name} finds {item} (Gear check {total}).",
+        "found": "{name} finds {count} Common Items' worth of gear for their Reserve (Gear check {total}).",
+        "terrain": "The GC decides whether the find fits the terrain."
+      },
+      "homeCash": {
+        "reason": "{source}: cash from home",
+        "gained": "{name} comes up with {amount} at home (Wealth {wealth}).",
+        "npc": "{name} comes up with {amount} at home."
+      },
+      "trip": {
+        "hint": "The trip's standard overland travel time. Special Ops cuts it to ¾, rounded down.",
+        "ok": "Shorten it",
+        "cut": "{name} cuts a trip from {was} to {now} ({source})."
+      },
+      "lead": {
+        "what": "Lead with",
+        "hint": "Choose who makes a team check, or share a focus or weapon proficiency with a teammate for the session (a half action).",
+        "roller": "Choose who rolls a team check",
+        "proficiency": "{name} proficiency",
+        "focus": "{skill} focus: {focus}",
+        "who": "Teammate",
+        "rollerNote": "{name} chooses who makes the team's check ({source}).",
+        "shared": "{name} shares their {what} with {teammate} until the session ends ({source})."
+      }
+    },
     "bonusDice": {
       "boost": "Boost: d{die} ({source})",
       "noSource": "bonus die",
@@ -1294,6 +1339,7 @@
       "professionPose": "Posing as a profession, or spotting a pose",
       "professionPoseHint": "With 1 or more Profession ranks, the check uses your Profession bonus instead of its own (p148).",
       "untyped": "Other use",
+      "substitute": "{label}, by {source}",
       "knowledge": "Knowledge check",
       "knowledgeHint": "Career Level + Int modifier. Knowledge checks are passive, so the GC sees the result.",
       "knowledgeSynergyHint": "The GC picks the one skill that fits the question best.",
@@ -1430,6 +1476,7 @@
       "take20": "Take 20",
       "took": "Took {take}",
       "takeNeedsApproval": "Taking {take} with this check needs the GC's approval.",
+      "capTooLow": "This check's result cap is {cap}. A check can't be made until its cap is 5 or more again.",
       "cantTake": {
         "check": "This check doesn't allow taking {take}.",
         "error": "You can't take {take} with an error range of 1–2 or wider.",
@@ -1509,6 +1556,9 @@
       },
       "timeLine": "Takes {count} {unit}",
       "timeVaries": "Takes ×{multiplier} the usual time",
+      "timeFree": "Takes a free action",
+      "threatCutAsk": "Use {name}? Activating this critical success costs {cost} action die/dice.",
+      "threatCutDone": "{name}: the critical success cost 1 die less.",
       "timeVariesMin": "Takes ×{multiplier} the usual time, at least {count} {unit}",
       "assistance": {
         "name": "{name}'s Assistance",
@@ -1749,6 +1799,9 @@
       "ok": "Lend",
       "none": "{name}: you hold no feats of this kind to lend.",
       "noTeam": "There are no teammates to lend feats to.",
+      "noCombat": "{name} lends feats for a fight, so it needs a combat you're in.",
+      "hintCombat": "Tick up to {max} feats. Each goes to {names} as a temporary feat until the fight ends.",
+      "lentCombat": "{name} lends {feats} to {names} until the fight ends ({source}).",
       "tooMany": "You may lend at most {max} feats.",
       "lent": "{name} lends {feats} to {names} until the session ends ({source}).",
       "combat": "{names} hold {feats} as temporary feats until the fight ends ({source}).",
@@ -2131,6 +2184,18 @@
         "requestDeliveryHalf": "Request checks' gear arrives in half the time",
         "gearCheckBonus": "Gear checks {value}",
         "gearCheckFree": "a Gear check that spends no Reserve Common Item",
+        "gearCheckSure": "a Common Item made from what's at hand, with no Gear check (a full action)",
+        "jointCommand": "a Joint Action with any number of teammates and no Tactics check",
+        "freeStandOff": "a Stand Off with no action die",
+        "checkTimeFree": "the check takes a free action",
+        "cheatDeath": "a failed check or save beats its DC by 1 instead",
+        "keyAttribute": "may use {value} as a skill check's key attribute",
+        "notebookCut": "a Complex Task's remaining Challenges drop by {value}",
+        "skipCheck": "succeeds with no roll up to DC class level + 20",
+        "getawayAdvantages": "That's Impossible! open as a chase's Prey, its wins gaining more Advantages",
+        "convincing": "an opponent's success re-rolled for 1 action die, from its card",
+        "babyIt": "a vehicle you drive ignores a critical hit until the next scene, from its card",
+        "threatCutOnUse": "a critical success that costs fewer dice, offered as it's activated",
         "improvisedBonus": "+{value} to find an improvised weapon",
         "improvisedAnyType": "you pick a found improvised weapon's type, and it lies next to you",
         "improvisedFree": "a search for an improvised weapon costs no action die",
@@ -2372,6 +2437,11 @@
     },
     "complex": {
       "title": "Complex Task",
+      "notebookButton": "Check your notes (−{count} Challenges)",
+      "notebookCut": "{name}'s notebook cut {count} Challenges.",
+      "notebookClosed": "The Notebook cuts a task that's still going, once a task.",
+      "notebookUsed": "{name} checks their notes: {task} needs {count} fewer Challenges ({left} left).",
+      "notebookDone": "{name} checks their notes, and {task} is complete.",
       "start": "Complex Task",
       "startHint": "Post a Complex Task for a character: its check, DC and Challenges, whether a failure raises the error range, and whether it's under pressure (p101–102).",
       "post": "Post the task",
@@ -3520,6 +3590,8 @@
       "siteHint": "An operational Site of your organization adds +4 and halves the delivery time for the requests it handles.",
       "outsideTools": "{name}'s Tools don't reach that Caliber: {category} stops at Caliber {caliber}.",
       "siteCategory": "That Site doesn't handle {category} requests, so it doesn't help.",
+      "aboveCaliber": "Caliber {caliber} is above the mission's. Only a free Request that ignores the mission's Caliber reaches it.",
+      "atOnce": "no time: it's available at once",
       "free": "Free Request",
       "freeHint": "Your origin lets you make this Request without spending action dice. The Reserve pick is still spent.",
       "freeNone": "None: pay the dice",
@@ -3556,6 +3628,7 @@
       "title": "Gear Check",
       "roll": "Check",
       "noItems": "This agent has no Reserve Common Items left.",
+      "improvised": "{names}: made from whatever's at hand, with no Gear check and no Reserve Common Item spent (a full action).",
       "cardUnnamed": "{name} checks for a Common Item",
       "found": "{total}: they brought it after all.",
       "notFound": "{total}: they didn't bring it. The Reserve Item is spent.",
@@ -3883,6 +3956,7 @@
       "offer": "{name} attacks {target} with {weapon}. Spend 1 action die and 5 Initiative on a Reflex save (DC {dc}) to force a stand off?",
       "saveReason": "Stand off against {name}",
       "boostSave": "The save came to {result} against DC {dc}. Boost it with an action die?",
+      "useShowdown": "Use {name} to make this stand off without spending an action die?",
       "waiting": "Waiting for {name}'s player to decide on a stand off.",
       "started": "{name} faces down {attacker}: the attack is off, and everyone in the stand off is vulnerable and may take only free actions.",
       "waitingRound": "Next check at the start of the round",
@@ -4137,6 +4211,9 @@
       "jointUncoordinated": "{name} is uncoordinated and can't attempt a Joint Action.",
       "jointNone": "Choose the teammates to bring in.",
       "jointTooMany": "A Joint Action can take only {count} teammates along.",
+      "jointCommandAsk": "Use {name} to lead this Joint Action with {count} teammate(s) and no Tactics check?",
+      "jointCommanded": "{name} leads a Joint Action with {names}, no Tactics check needed ({source}).",
+      "jointAny": "any number, with {source}",
       "jointReason": "Joint Action with {names}",
       "jointWith": "Acting on {name}'s count this round.",
       "jointShort": "Joint Action",
@@ -4344,6 +4421,8 @@
       "readyStanceHit": "Ready Stance Hit",
       "atemi": "Atemi",
       "mentalLeap": "Mental Leap",
+      "noFear": "No Fear",
+      "fakeIt": "Faking a skill",
       "undermined": "Undermined",
       "blackCat": "Black Cat"
     },
@@ -5341,8 +5420,12 @@
         "call": "{name} calls {other}'s Strategy: {strategy}.",
         "photoFinish": "Photo Finish: {name} lowers every participant's Acceleration and Turning by {by}, their own included.",
         "lock": "Ghost in the Machine: {other} must choose the same Strategy next round.",
-        "change": "{source}: {name} and {other} must each choose a different Strategy from last round."
+        "change": "{source}: {name} and {other} must each choose a different Strategy from last round.",
+        "giveCrisis": "{source}: {name} forces {other} into a Crisis. {other} makes its Crisis check, DC {dc}.",
+        "skipCrisis": "{source}: {name} gets through the Crisis with no check or save."
       },
+      "giveCrisisWhen": "Do that between rounds, once the round's checks are settled.",
+      "skipCrisisWhen": "Your side has no Crisis to make right now.",
       "calledRight": "{name} called it: {other}'s next Maneuver check takes {penalty}.",
       "calledWrong": "{name} called {other}'s Strategy wrong.",
       "callLabel": "The Strategy {name} chose",
@@ -5535,6 +5618,14 @@
       "chosen": "Called Shot: {result}, {count} times.",
       "choose": "Vehicle damage for {name}",
       "reroll": "Reroll",
+      "babyIt": {
+        "button": "Baby it",
+        "ask": "Use {name}? This critical hit's effects are held off the vehicle until the next scene, when they land unless it's repaired.",
+        "held": "{by}: {name} ignores this critical hit until the scene ends. Unless repaired, it lands at the start of the next.",
+        "repairedButton": "Repaired",
+        "repaired": "{name} was repaired before the held-off critical hit landed.",
+        "lands": "The critical hit held off {name} lands with the new scene: {result}. Damage it passed on to anyone aboard isn't dealt again; the GC deals any that still fits."
+      },
       "nothingApplies": "No result on the table can be applied: the last roll stands. Reroll it or undo it by hand.",
       "crashes": "The rotors shatter: the aircraft crashes.",
       "immobilized": "It can't move until it's repaired.",
@@ -5616,7 +5707,7 @@
         "time": "When the Predator plays it, the round lasts {time}.",
         "publicity": "Playing it moves the manhunt's publicity {change}.",
         "advantages": "A win with it offers these Advantages:",
-        "any": "A win with it offers any Advantage but Victory."
+        "any": "A win with it spends a use of the ability and offers any Advantage but Victory."
       }
     },
     "conflict": {
@@ -5795,6 +5886,9 @@
       "notYourSide": "You don't control that side.",
       "notNow": "That doesn't fit this step of the round.",
       "badStrategy": "That Strategy isn't open to this side.",
+      "noUsesLeft": "No uses of the ability left",
+      "strategyUse": "{ability}: {name} spends a use to choose any Advantages but Victory.",
+      "strategyUseMore": "{ability}: {name} spends a use to choose any Advantages but Victory, and gains {count} more.",
       "requirementsUnmet": "This side doesn't meet that Strategy's requirements.",
       "notBothPicked": "Both sides must choose a Strategy first.",
       "pickLost": "A Strategy was chosen on another GC's client and couldn't be read here. That side must choose again.",
@@ -6141,6 +6235,7 @@
         "stat": "{stat} {min}+",
         "feat": "{name} feat",
         "ability": "{names} class ability",
+        "onlyAs": "{name} (as {role})",
         "software": {
           "trace": "Trace software",
           "probe": "Probe software"
@@ -8078,6 +8173,7 @@
       "noNextAttack": "{target} gains no bonus with their next attack on {actor} ({rule}).",
       "nextAttackCut": "{target} gains +{value} with their next attack on {actor} this combat ({rule}).",
       "pushed": "{target} is pushed back {squares} of {of} squares, and ends sprawled.",
+      "followed": "{actor} moves along behind {target}, ending next to them. The GC may stop {actor} early, and {target} with them.",
       "pushByHand": "{target} is pushed back {squares} squares; move the token by hand. Whatever's in the way is the GC's (p356).",
       "pushBlocked": "Something stops {target} short, and they take {actor}'s unarmed damage ({amount}). An object in the way makes a Damage save against {actor}'s Athletics result, a character an Athletics (Str) check; if it fails, the push goes on through it, which the GC carries out.",
       "steppedBack": "{actor} moves back 1 square.",
@@ -10231,6 +10327,26 @@
         "error": "Error: −4 and error range +1 on Stealth and Hide checks until one succeeds or the scene ends.",
         "criticalFailure": "Critical failure: no more Stealth or Hide checks until out of everyone's sight and hearing, or the scene ends."
       },
+      "checkTiers": {
+        "concealAction": {
+          "threat": "Threat: later Conceal Action checks in this 30-ft. area have base error range −1 (at least 1), until one fails there or the scene ends.",
+          "criticalSuccess": "Critical success: they keep this Conceal Action result, without rolling, for the next minute.",
+          "error": "Error: the action they tried to hide fails as well as being seen.",
+          "criticalFailure": "Critical failure: the action fails, and no more Conceal Action checks until they move 30 ft. away or the scene ends."
+        },
+        "stashItemPerson": {
+          "threat": "Threat: later Stash Item checks hiding something on the same person have base error range −1 (at least 1), until one fails on them or the scene ends.",
+          "criticalSuccess": "Critical success: stashing it took only a free action.",
+          "error": "Error: the item isn't hidden; the result counts as 0.",
+          "criticalFailure": "Critical failure: no more Stash Item checks in this 30-ft. area this scene."
+        },
+        "stashItemScenery": {
+          "threat": "Threat: later Stash Item checks in this 30-ft. area have base error range −1 (at least 1), until one fails there or the scene ends.",
+          "criticalSuccess": "Critical success: stashing it took only a free action.",
+          "error": "Error: the item isn't hidden; the result counts as 0.",
+          "criticalFailure": "Critical failure: no more Stash Item checks in the scenery until they move 30 ft. away or the scene ends."
+        }
+      },
       "groups": {
         "actions": "Doing",
         "movement": "Moving",
@@ -11455,7 +11571,13 @@
         "give": "Give the hint",
         "refuse": "Refuse (+{dice} die)",
         "given": "The GC gives {name} the hint.",
-        "refused": "The GC keeps the hint. {name} gains {dice} bonus action die(s)."
+        "refused": "The GC keeps the hint. {name} gains {dice} bonus action die(s).",
+        "luckyBreak": {
+          "asked": "{name} proposes a lucky break ({source}). Granting it earns the GC no action dice; refusing gives {name} {dice} bonus action die(s), and the use is spent either way.",
+          "give": "Grant the lucky break",
+          "given": "The GC grants {name} the lucky break.",
+          "refused": "The GC refuses the lucky break. {name} gains {dice} bonus action die(s)."
+        }
       },
       "pick": {
         "label": "Item",
@@ -11464,9 +11586,11 @@
         "missing": "The compendium has no {name} to hand out.",
         "kinds": {
           "melee": "melee weapon",
-          "armor": "armor"
+          "armor": "armor",
+          "any": "item that fits"
         },
-        "takenFrom": "{name} takes {item} (Caliber {caliber}) for the mission ({source})."
+        "takenFrom": "{name} takes {item} (Caliber {caliber}) for the mission ({source}).",
+        "housing": "Wildcard Housing ({size})"
       },
       "pockets": {
         "targetNpc": "Target the NPC whose pockets you search."
@@ -12373,6 +12497,8 @@
       "codeOption": "{name}: {challenges} Challenges, DC {dc}, Power Rating {power}",
       "crack": "Start cracking",
       "crackName": "Crack: {name}",
+      "crackOutrightAsk": "Use {name} on {code} (DC {dc})? It's deciphered with no check, in {rounds} rounds.",
+      "crackedOutright": "{name} deciphers {code} with {ability}, in {rounds} rounds and with no check.",
       "crackLine": "The code's error range is 1–{error}. Each Challenge takes {time} (Table 2.16).",
       "makerLine": "When a Decipher check errs, {name} may spend 1 action die to make it a critical failure, even when not there.",
       "maker": "the code's maker",
@@ -12920,12 +13046,12 @@
     },
     "sureSuccess": {
       "rescued": "Succeeds anyway: only the lowest success, so it counts as the DC, {dc}, though it came to {rolled}.",
-      "declared": "Long Con: the result is set to {result}, the DC + 1, with no error or threat.",
-      "declaredLater": "Long Con: the result becomes the other side's result + 1 when the round is settled, with no error or threat.",
+      "declared": "The result is set to {result}, the DC + 1, with no error or threat.",
+      "declaredLater": "The result becomes the other side's result + 1 when it's settled, with no error or threat.",
       "challengeBonus": "Behind Closed Doors: a success completes {count} more Challenge.",
       "moreAdvantages": "Behind Closed Doors: winning the round gains {count} more Advantage.",
       "contestRescued": "{name} wins anyway, at the lowest grade of success.",
-      "conflictDeclared": "Long Con: {name}'s result is set to {result}, the other side's result + 1.",
+      "conflictDeclared": "{name}'s result is set to {result}, the other side's result + 1.",
       "conflictRescued": "{name} wins the round anyway, at the lowest grade of success: 1 Advantage and no shift.",
       "conflictMoreAdvantages": "Behind Closed Doors: {name} gains {count} more Advantage.",
       "persistentButton": "Persistent",
@@ -12935,7 +13061,25 @@
       "tracelessMore": "{name}'s actions are hard to examine: {more} more Challenges (Traceless).",
       "longConNeedsDc": "Long Con sets the result to the DC + 1, so the check needs its DC first.",
       "freeRequestTooHigh": "{name} reaches a Request check of DC {most} at most; this one is DC {dc}.",
-      "freeRequestSure": "{name}: it succeeds by itself (DC {most} at most)."
+      "freeRequestSure": "{name}: it succeeds by itself (DC {most} at most).",
+      "freeRequestAlways": "{name}: it succeeds by itself, whatever its DC.",
+      "cheatDeath": {
+        "name": "Cheat Death",
+        "button": "Cheat Death",
+        "ask": "Use {name}? Only if failing this would mean your death or the mission's failure: the result becomes DC {dc} + 1.",
+        "done": "Cheat Death: the result counts as {result}, the DC beaten by 1."
+      },
+      "skip": {
+        "needsDc": "This check succeeds with no roll only against a DC, so it needs its DC first.",
+        "tooHard": "That reaches a DC of {most} at most; this check is DC {dc}.",
+        "done": "{name}: succeeds with no roll. The result counts as the DC, {dc}."
+      },
+      "declareAsk": "Use {name}? Your result becomes 1 more than your opponent's, with no error or threat.",
+      "convincing": {
+        "button": "Convincing",
+        "ask": "Use {name}? Spend 1 action die to make {roller} roll this check again. Only if it would see through your disguise or cover.",
+        "done": "{name}: rolled again, forced by Convincing (the first roll was {natural})."
+      }
     },
     "guarding": {
       "ownPick": "Proficiency",

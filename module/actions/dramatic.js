@@ -4,6 +4,7 @@ import { GC_COSTS, dramaticInitiative } from "../rules/action-dice.js";
 import { dispositionSide } from "../rules/combat.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { sceneKindThisRound } from "../rules/team-marks.js";
 import { rollActionDice, rollerDice, spendGcDice } from "./action-dice.js";
 import { chooseOption } from "./check.js";
 
@@ -18,8 +19,26 @@ import { chooseOption } from "./check.js";
 /** Flag on a character who died in a dramatic scene, who can't return (p426). */
 export const DIED_DRAMATIC_FLAG = "diedDramatic";
 
-/** @returns {boolean} Whether the current scene is dramatic. */
-export const dramaticScene = () => Boolean(getSetting(SETTINGS.dramaticScene));
+/** The combat flag that names the round a Tactician made their critical moment (Seize the Moment, p84): {round}. */
+export const FLIPPED_FLAG = "flippedRound";
+
+/**
+ * Whether the current scene counts as dramatic now: the setting, flipped for the round a Tactician made their critical
+ * moment (Seize the Moment, p84; M107; module/actions/class-dice.js). The flip is read from the started combat it was
+ * made in, whichever combat the GC is viewing: the viewed one first, then any other whose current round it names.
+ * @returns {boolean}
+ */
+export function dramaticScene() {
+	const dramatic = Boolean(getSetting(SETTINGS.dramaticScene));
+	let combats;
+	try {
+		combats = [game.combat, ...(game.combats ?? [])].filter((combat) => combat?.started);
+	} catch {
+		combats = [];
+	}
+	const round = combats.find((combat) => combat.getFlag(SYSTEM_ID, FLIPPED_FLAG)?.round === combat.round)?.round ?? null;
+	return sceneKindThisRound({ dramatic, flipped: round, round });
+}
 
 /**
  * Whether a character died in a dramatic scene, and so can't return: not by
@@ -94,7 +113,7 @@ export function onDramaticSceneStart(listener) {
  */
 export async function startDramaticScene() {
 	if (!game.user.isGM) return false;
-	if (dramaticScene()) return true;
+	if (getSetting(SETTINGS.dramaticScene)) return true;
 	const how = await chooseOption({
 		title: t("spycraft.dramatic.startTitle"),
 		options: [
@@ -120,7 +139,7 @@ export async function startDramaticScene() {
 
 /** The scene is standard again. Doubled counts stay as they are. GM only. */
 export async function endDramaticScene() {
-	if (game.user.isGM && dramaticScene()) await setSetting(SETTINGS.dramaticScene, false);
+	if (game.user.isGM && getSetting(SETTINGS.dramaticScene)) await setSetting(SETTINGS.dramaticScene, false);
 }
 
 /**

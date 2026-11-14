@@ -135,6 +135,9 @@ export const otherSide = (side) => (side === "a" ? "b" : "a");
 export const MOVE_CONFLICTS = Object.freeze({
 	call: Object.freeze(["chase"]),
 	photoFinish: Object.freeze(["chase"]),
+	// Defensive Driving's Crisis put on an opponent, Offensive Driving's Crisis ignored (p194; M108).
+	giveCrisis: Object.freeze(["chase"]),
+	skipCrisis: Object.freeze(["chase"]),
 	lock: Object.freeze(["hacking"]),
 	change: Object.freeze(["seduction"]),
 	pace: Object.freeze(["brainwashing", "interrogation"])
@@ -794,9 +797,12 @@ export function durationMessage(seconds) {
  * @param {number} facts.lead
  * @param {string} [facts.approach]
  * @param {Record<string, number|null>} [facts.stats]  Unknown stats are null or missing.
+ * @param {number} [facts.clues]     The interrogation Predator's clues, added to a stat term flagged `clues`.
  * @param {string[]} [facts.feats]     Feat names, any case.
  * @param {string[]|null} [facts.abilities] Class ability keys; null when they can't be known (a flat side).
  * @param {Record<string, number>} [facts.software] Power Rating of each software the side runs.
+ * @param {string} [facts.role] The side's role, for an ability open in one role alone (heldAbilities).
+ * @param {Record<string, number|null>} [facts.ruleUses] Uses left of the rules class abilities' Strategies spend (M108).
  * @returns {boolean|null} Null when it can't be told.
  */
 export function termMet(term, facts) {
@@ -808,13 +814,15 @@ export function termMet(term, facts) {
 	}
 	if (term.stat) {
 		const value = facts.stats?.[term.stat];
-		return Number.isFinite(value) ? value >= term.min : null;
+		// A † requirement counts the Predator's clues on top (Table 6.12, p383).
+		const extra = term.clues ? Math.max(0, facts.clues ?? 0) : 0;
+		return Number.isFinite(value) ? value + extra >= term.min : null;
 	}
 	if (term.feat) {
 		if (!facts.feats) return null;
 		return facts.feats.some((name) => name.toLowerCase() === term.feat.toLowerCase());
 	}
-	if (term.ability) return facts.abilities ? term.ability.some((key) => facts.abilities.includes(key)) : null;
+	if (term.ability) return facts.abilities ? heldAbilities(term, facts).length > 0 : null;
 	if (term.software) {
 		const rating = facts.software?.[term.software];
 		return Number.isFinite(rating) ? rating > 0 : null;
@@ -824,13 +832,70 @@ export function termMet(term, facts) {
 }
 
 /**
+ * The class abilities of an ability term the side holds and may use in its role: The Getaway opens "That's Impossible!"
+ * only to a chase's Prey (p85; the term's `onlyAs`).
+ * @param {{ability: string[], onlyAs?: Record<string, string>}} term
+ * @param {{abilities?: string[]|null, role?: string}} facts
+ * @returns {string[]}
+ */
+export function heldAbilities(term, facts) {
+	return (term.ability ?? []).filter((key) => (facts.abilities ?? []).includes(key) && (!term.onlyAs?.[key] || !facts.role || term.onlyAs[key] === facts.role));
+}
+
+/**
+ * The uses an ability term's held abilities have left between them (M108): its `uses` names each ability's rule key, and
+ * the facts' `ruleUses` how many each has left. Null when it can't be told (an NPC, or a term without uses).
+ * @param {object} term
+ * @param {{abilities?: string[]|null, role?: string, ruleUses?: Record<string, number|null>}} facts
+ * @returns {number|null}
+ */
+export function abilityUsesLeft(term, facts) {
+	if (!term?.ability || !term.uses || !facts?.ruleUses || !facts.abilities) return null;
+	let left = 0;
+	for (const key of heldAbilities(term, facts)) {
+		const count = facts.ruleUses[term.uses[key]];
+		if (!Number.isFinite(count)) return null;
+		left += Math.max(0, count);
+	}
+	return left;
+}
+
+/**
+ * The rule whose use a class ability's Strategy spends when it wins (M108): the first held ability's with a use left,
+ * in the term's order (a Wheelman's That's Impossible! before a Transporter's Getaway). Null for a Strategy without
+ * one, or when none is left or it can't be told.
+ * @param {object|null} strategy
+ * @param {object} facts As for termMet, with `ruleUses`.
+ * @returns {string|null}
+ */
+export function strategyUseRule(strategy, facts) {
+	const term = (strategy?.requires ?? []).find((entry) => entry.ability && entry.uses);
+	if (!term) return null;
+	const key = heldAbilities(term, facts).find((entry) => facts.ruleUses?.[term.uses[entry]] > 0);
+	return key ? term.uses[key] : null;
+}
+
+/**
+ * The rule keys every class ability's Strategy may spend (conflict-strategies.js `uses`), for the facts' `ruleUses`.
+ * @param {object[]} strategies
+ * @returns {string[]}
+ */
+export const strategyUseKeys = (strategies) => [...new Set(strategies.flatMap((strategy) => strategy.requires
+	.filter((term) => term.uses).flatMap((term) => Object.values(term.uses))))];
+
+/**
  * Whether a side may pick a Strategy (p365): every requirement must hold.
  * @param {object} strategy
  * @param {object} facts As for termMet.
  * @returns {{met: boolean|null, terms: {term: object, met: boolean|null}[]}} `met` is null when some can't be told and none fail.
  */
 export function checkStrategy(strategy, facts) {
-	const terms = strategy.requires.map((term) => ({ term, met: termMet(term, facts) }));
+	// A class ability's Strategy spends a use of the ability, so it's closed once none is left (p369, p374, p377, p378,
+	// p386; M108).
+	const terms = strategy.requires.flatMap((term) => {
+		const met = termMet(term, facts);
+		return met === true && abilityUsesLeft(term, facts) === 0 ? [{ term, met }, { term: { usesLeft: true }, met: false }] : [{ term, met }];
+	});
 	const met = terms.some((entry) => entry.met === false) ? false : terms.some((entry) => entry.met === null) ? null : true;
 	return { met, terms };
 }

@@ -35,16 +35,18 @@ export function lentInForce(lent, now, running = null) {
 }
 
 /**
- * The feats a lender may lend from a tree: those held for good, not lent to them, one of each name.
+ * The feats a lender may lend from a tree, or from any of several (Fight Club's Melee or Unarmed Combat feats, p68;
+ * M106): those held for good, not lent to them, one of each name.
  * @param {{id: string, name: string, tree: string, held?: string, lent?: LentStamp|null}[]} feats
- * @param {string} tree
+ * @param {string|string[]} tree
  * @returns {object[]}
  */
 export function lendableFeats(feats, tree) {
+	const trees = [tree].flat();
 	const seen = new Set();
 	return (feats ?? []).filter((feat) => {
 		const name = String(feat.name).toLowerCase();
-		if (feat.tree !== tree || (feat.held ?? "permanent") !== "permanent" || feat.lent || seen.has(name)) return false;
+		if (!trees.includes(feat.tree) || (feat.held ?? "permanent") !== "permanent" || feat.lent || seen.has(name)) return false;
 		seen.add(name);
 		return true;
 	});

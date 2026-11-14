@@ -60,6 +60,18 @@ export function cutTime(time, multiplier, { up = false, min = DEFAULT_TIME_MIN }
 }
 
 /**
+ * A check made as a free action (Quick Change's disguise or hide, p36; M106): the time it would take becomes 1 free
+ * action, when there's a time to replace; otherwise the time is kept as it was.
+ * @param {{count: number|null, unit: string, multiplier: number}|null} time checkTime's.
+ * @param {boolean} free Whether a `checkTimeFree` effect applies.
+ * @returns {{count: number|null, unit: string, multiplier: number, free?: boolean}|null}
+ */
+export function freeCheckTime(time, free) {
+	if (!free || !time?.unit) return time;
+	return { count: 1, unit: "free", multiplier: 1, free: true };
+}
+
+/**
  * The boxes ticked once only one option cuts the time (p31): of the ticked boxes whose rules shorten the check's time
  * (a `timeScale` effect under 1), only the one cutting it most stays ticked, and the ranges it costs with it; the
  * others, and their wider error ranges, drop (Short Con's and All the Right Questions' stages, a Pointman's

@@ -254,6 +254,24 @@ describe("deriveNpc", () => {
 		expect(npc.resistanceMap.cold).toBe((plain.resistanceMap.cold ?? 0) + 2);
 	});
 
+	it("reads starting action dice and ranks in its rules' formulas (p454, Table 1.3)", () => {
+		const counted = {
+			id: "f-count", name: "Counted", grants: [],
+			rules: [
+				{ id: "dice", kind: "modifier", roll: "derived", target: "stressThreshold", value: "@startingDice" },
+				{ id: "ranks", kind: "modifier", roll: "derived", target: "coldResistance", value: "@ranks.notice" }
+			]
+		};
+		const at = (threatLevel) => {
+			const plain = deriveNpc({ ...GUARD, threatLevel });
+			return deriveNpc({ ...GUARD, threatLevel, featItems: [counted] }).stressThreshold - plain.stressThreshold;
+		};
+		expect([at(1), at(6), at(12)]).toEqual([3, 4, 5]);
+		const plain = deriveNpc(GUARD);
+		// The better of Competence (3) and the skilled bonus (8).
+		expect(deriveNpc({ ...GUARD, featItems: [counted] }).resistanceMap.cold).toBe((plain.resistanceMap.cold ?? 0) + 8);
+	});
+
 	it("counts a weapon its rules always ready as armed, as rolls do (Knife Basics, p181)", () => {
 		const knifeHand = {
 			id: "f-kh", name: "Knife hand", grants: [],

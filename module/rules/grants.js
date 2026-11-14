@@ -288,6 +288,8 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		if (!config) continue;
 		// A class skill picked at a later Career Level is neither held nor waiting to be chosen before then.
 		if (careerLevel < grantArrives(grant)) continue;
+		// A grant that comes at a later Career Level (Burly's first wound point at Level 1, p20–22).
+		if (careerLevel < (grant.minLevel ?? 0)) continue;
 		const total = totals[config.into];
 		if (config.add === "list") {
 			if (grant.text) total.push(grant.text);
@@ -311,6 +313,10 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		if (!target) {
 			if (!config.value || amount !== 0) totals.unchosen++;
 		} else if (config.add === "set") total.add(target);
+		else if (config.keys === "attribute" && grant.max > 0 && amount > 0 && Number.isFinite(scores[target])) {
+			// A rise that may not take the score past its ceiling (Test Subject's 20, p27).
+			total[target] = (total[target] ?? 0) + Math.min(amount, Math.max(0, grant.max - scores[target] - (total[target] ?? 0)));
+		}
 		else if (config.add === "best") total[target] = Math.max(total[target] ?? 0, amount);
 		else total[target] = (total[target] ?? 0) + amount;
 		if (config.limit && target && grant.text) (totals.forteLimits[target] ??= []).push(grant.text);

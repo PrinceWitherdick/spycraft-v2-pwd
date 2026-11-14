@@ -217,3 +217,18 @@ describe("grantKeys", () => {
 		expect(grantKeys("note")).toEqual([]);
 	});
 });
+
+describe("totalGrants: M105's Career Level and ceiling", () => {
+	const burlyWounds = { type: "wounds", key: "", value: 1, levels: "4/8/12/16/20", minLevel: 1 };
+
+	it("gives a Talent's first wound point at Career Level 1, not 0 (p20–22)", () => {
+		expect([0, 1, 3, 4].map((level) => totalGrants([burlyWounds], level).wounds)).toEqual([0, 1, 1, 2]);
+	});
+
+	it("never takes Test Subject's highest attribute past 20 (p27)", () => {
+		const rise = { type: "attribute", key: "highest", value: 2, max: 20 };
+		expect(totalGrants([rise], 1, { scores: { str: 19, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(1);
+		expect(totalGrants([rise], 1, { scores: { str: 16, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(2);
+		expect(totalGrants([rise], 1, { scores: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).attributes.str).toBe(0);
+	});
+});

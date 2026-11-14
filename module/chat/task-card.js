@@ -6,11 +6,14 @@ import { applyDamage } from "../actions/damage.js";
 import { checkLabel, checkTitle, t, warn } from "../i18n.js";
 import { complexChallenges } from "../rules/campaign-qualities.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { CHALLENGES, ERROR_RISES, LIMIT_UNITS, challengeDelta, checkSeconds, pressureStress, subplotChallenge, taskProgress } from "../rules/complex-tasks.js";
+import {
+	CHALLENGES, ERROR_RISES, LIMIT_UNITS, challengeDelta, checkSeconds, cutChallenges, notebookOpen, pressureStress, subplotChallenge, taskProgress
+} from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
 import { taskChallengesWith } from "../rules/check-feats.js";
+import { ruleEffects } from "../rules/feat-rules.js";
 import { examinedChallenges, persistentLeft, persistentOpen } from "../rules/sure-success.js";
-import { againstRules } from "../actions/feat-rules.js";
+import { actorRules, againstRules, refundRuleUses, spendRuleUses, usesLeftFor } from "../actions/feat-rules.js";
 import { taskChallengeShift } from "../actions/check-feats.js";
 import { askOrRun } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -35,6 +38,9 @@ const FLAG = "complexTask";
 
 /** GC query for Persistent's die, rolled by a player for their character's task (p32). */
 const PERSISTENT_QUERY = `${SYSTEM_ID}.persistentTask`;
+
+/** GC query for The Notebook's cut, made by a player for their character's task (p35; M107). */
+const NOTEBOOK_QUERY = `${SYSTEM_ID}.notebookTask`;
 
 /** @param {ChatMessage|undefined} message @returns {object|null} */
 export const taskState = (message) => flagState(message, FLAG);
@@ -213,6 +219,8 @@ function renderTaskCard(state, progress) {
 		}));
 	}
 	if (state.subject?.more) line(t("spycraft.sureSuccess.tracelessMore", { name: state.subject.name, more: state.subject.more }));
+	// The Notebook's cuts (p35; M107).
+	for (const entry of state.cuts ?? []) line(t("spycraft.complex.notebookCut", { name: entry.name ?? "", count: entry.count }), "good");
 	return renderCard("task-card", {
 		title: state.name || t("spycraft.complex.title"),
 		who: state.team ? t("spycraft.complex.team") : fromUuidSync(state.actor)?.name ?? "—",
@@ -590,7 +598,80 @@ function activateTaskCard(message, html) {
 	if (holder?.system?.featEffects?.persistentTask && persistentOpen(state, state.progress.challenges ?? 0)) {
 		controls.push({ action: "persistent", icon: "fa-solid fa-hourglass-half", label: t("spycraft.sureSuccess.persistentButton") });
 	}
-	appendControls(html, controls, "taskAction", (button) => (button.dataset.taskAction === "persistent" ? usePersistent(message) : rollNext(message)));
+	// The Notebook's cut, for whoever rolls the task with a use left, once each a task (p35; M107).
+	const noter = state.team ? teamRoller() : holder;
+	const notebook = noter ? notebookOf(noter) : null;
+	if (notebook && notebookOpen(state, state.progress, noter.uuid)) {
+		controls.push({ action: "notebook", icon: "fa-solid fa-book-open", label: t("spycraft.complex.notebookButton", { count: notebook.count }) });
+	}
+	const actions = { persistent: () => usePersistent(message), notebook: () => useNotebook(message, noter) };
+	appendControls(html, controls, "taskAction", (button) => (actions[button.dataset.taskAction] ?? (() => rollNext(message)))());
+}
+
+/**
+ * The Notebook a character may consult now (p35; M107): its cut, the starting action dice, while a use is left.
+ * @param {Actor} actor
+ * @returns {{count: number, rules: object[]}|null}
+ */
+function notebookOf(actor) {
+	if (actor?.type !== "agent" || !actor.isOwner) return null;
+	const rules = actorRules(actor).filter((rule) => rule.kind === "effect" && rule.key === "notebookCut");
+	if (!rules.length) return null;
+	// A rule with uses is always asked (module/rules/feat-rules.js splitRules): those offered have a use left.
+	const offered = ruleEffects(rules, "complexTask", {}, { usesLeft: usesLeftFor(actor) }).offered.map((entry) => entry.rule);
+	const best = offered.reduce((top, rule) => (Number(rule.value) > Number(top?.value ?? 0) ? rule : top), null);
+	const count = Math.max(0, Math.trunc(Number(best?.value)) || 0);
+	return count ? { count, rules: [best] } : null;
+}
+
+/**
+ * The Notebook (p35; M107): as a full action, the holder cuts the task's remaining Challenges by their starting action
+ * dice, and at 0 or fewer it's complete. Once a task; the GC records the cut on the card.
+ * @param {ChatMessage} message The task card.
+ * @param {Actor|null} actor
+ * @returns {Promise<boolean>}
+ */
+async function useNotebook(message, actor) {
+	const state = taskState(message);
+	const notebook = actor ? notebookOf(actor) : null;
+	if (!state || !notebook) return false;
+	const { progress } = progressOf(message, state);
+	if (!notebookOpen(state, progress, actor.uuid)) {
+		warn("spycraft.complex.notebookClosed");
+		return false;
+	}
+	const spent = await spendRuleUses(actor, notebook.rules);
+	const done = await askOrRun(NOTEBOOK_QUERY, onNotebookQuery, { messageId: message.id, actor: actor.uuid, count: notebook.count });
+	if (!done) {
+		await refundRuleUses(actor, spent);
+		warn("spycraft.complex.notebookClosed");
+		return false;
+	}
+	const { takeAction } = await import("../actions/combat-actions.js");
+	await takeAction(actor, "full");
+	const after = cutChallenges(progress.need - progress.done - (progress.cut ?? 0), notebook.count);
+	await postNote(actor, t(after.complete ? "spycraft.complex.notebookDone" : "spycraft.complex.notebookUsed", {
+		name: actor.name, count: notebook.count, left: after.remaining, task: state.name || t("spycraft.complex.title")
+	}));
+	return true;
+}
+
+/**
+ * The GC's side of The Notebook: record the cut while the task's still going, once for each holder. Active GC.
+ * @param {{messageId: string, actor: string, count: number}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onNotebookQuery({ messageId, actor, count }, { user }) {
+	const message = game.messages.get(messageId);
+	const state = taskState(message);
+	const holder = fromUuidSync(actor ?? "");
+	if (!state || !holder?.testUserPermission(user, "OWNER")) return false;
+	if (!notebookOpen(state, progressOf(message, state).progress, holder.uuid)) return false;
+	const cut = cutChallenges(0, count).cut;
+	if (!cut) return false;
+	await amendTask(message, { cuts: [...(state.cuts ?? []), { by: holder.uuid, name: holder.name, count: cut }] });
+	return true;
 }
 
 /**
@@ -650,6 +731,7 @@ async function tickTimedTasks() {
 /** Called during init. */
 export function registerTaskCard() {
 	CONFIG.queries[PERSISTENT_QUERY] = onPersistentQuery;
+	CONFIG.queries[NOTEBOOK_QUERY] = onNotebookQuery;
 	Hooks.on("renderChatMessageHTML", activateTaskCard);
 	watchLinkedChecks(FLAG, syncTask);
 	onClockTick(tickTimedTasks);

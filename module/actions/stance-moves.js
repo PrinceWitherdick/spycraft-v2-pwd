@@ -172,7 +172,8 @@ export async function stanceAfterAttack(actor, kind) {
  * @param {TokenDocument} from
  * @param {number} feet
  * @param {string} [reason="push"] What placeTokens records the move as.
- * @returns {Promise<{moved: number, blocked: boolean, onGrid: boolean}>} Feet moved, and whether something stopped it short.
+ * @returns {Promise<{moved: number, blocked: boolean, onGrid: boolean, square?: {x: number, y: number}}>} Feet moved,
+ *   whether something stopped it short, and on the grid, the square it ends in.
  */
 export async function pushAway(token, from, feet, reason = "push") {
 	if (!onSquares(token) || from?.parent !== token.parent) return { moved: 0, blocked: false, onGrid: false };
@@ -190,7 +191,7 @@ export async function pushAway(token, from, feet, reason = "push") {
 		moved += scene.grid.distance;
 	}
 	if (moved) await placeTokens(scene, [{ token, square }], reason);
-	return { moved, blocked, onGrid: true };
+	return { moved, blocked, onGrid: true, square };
 }
 
 /**

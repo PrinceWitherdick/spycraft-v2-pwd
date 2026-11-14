@@ -18,7 +18,7 @@ import {
 import { liquidationTarget, standingKey } from "../rules/mission.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
-import { freeRequestReaches } from "../rules/sure-success.js";
+import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
@@ -257,8 +257,11 @@ export async function requestCheck(actor) {
 		for (const entry of gearRules({ gearCategory }).offered) if (entry.rule.key !== "freeRequest") offered.set(entry.ref, entry);
 	}
 	const featToggles = ruleToggles(actor, [...offered.values()]);
-	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40).
-	const calibers = requestCaliberList(before);
+	// Procure treats the mission's Caliber as 1 higher, still at most IV (p40). A free Request that ignores the mission's
+	// Caliber may ask for any a Request can reach (Executive Decision, p79; M106), checked once it's chosen.
+	const missionCalibers = requestCaliberList(before);
+	const everyCaliber = requestCalibers(Infinity, { caliberV: known.caliberV });
+	const calibers = freeRequestCalibers(missionCalibers, everyCaliber, freeRules.some((rule) => rule.ignoreCaliber));
 	if (!calibers.length) {
 		warn("spycraft.request.noCaliber");
 		return null;
@@ -295,7 +298,7 @@ export async function requestCheck(actor) {
 		category: CATEGORY_LETTERS.find((letter) => reserve.picks[letter] > 0) ?? "E",
 		bonusPicks: reserve.bonusPicks,
 		caliberOptions: requestCaliberOptions(calibers),
-		caliber: calibers.at(-1),
+		caliber: missionCalibers.at(-1) ?? calibers.at(-1),
 		locationOptions: deliveryLocationOptions(),
 		bonus: signed(system.request),
 		dice: t("spycraft.check.diceLeft", { value: dice.value, die: dice.die }),
@@ -318,6 +321,11 @@ export async function requestCheck(actor) {
 	const freeCategories = [free?.value ?? []].flat().filter((letter) => typeof letter === "string" && letter);
 	if (free && freeCategories.length && !freeCategories.includes(category)) {
 		warn("spycraft.request.freeCategory", { name: free.name, categories: freeCategories.map(categoryLabel).join(", ") });
+		return null;
+	}
+	// Above the mission's Caliber only with a free Request that ignores it (Executive Decision, p79; M106).
+	if (caliber > (missionCalibers.at(-1) ?? 0) && !free?.ignoreCaliber) {
+		warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
 		return null;
 	}
 	const paid = free || cash ? 0 : Math.clamp(Math.trunc(Number(form.diceSpent) || 0), 0, caliber);
@@ -356,8 +364,9 @@ export async function requestCheck(actor) {
 	const dcCaliber = codeKind ? codeRequestCaliber(codeKind, caliber, powerCutFor(features, codeKind)) : caliber;
 	const caliberDc = requestDc(dcCaliber);
 	// A free Request that succeeds by itself reaches only so high a DC: Behind the Scenes' 20, 30 or 40 (p32).
-	const sure = Boolean(free) && Number.isFinite(free.max);
-	if (sure && !freeRequestReaches(caliberDc, free.max)) {
+	// Executive Decision's and the Political feats' succeed at any DC (p79, p206; M106).
+	const sure = freeRequestSure(free);
+	if (sure && !free.always && !freeRequestReaches(caliberDc, free.max)) {
 		warn("spycraft.sureSuccess.freeRequestTooHigh", { name: free.name, dc: caliberDc, most: free.max });
 		return null;
 	}
@@ -390,8 +399,10 @@ export async function requestCheck(actor) {
 	let delivery = null;
 	if (success) {
 		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
-		// Procure's Reserve picks arrive in half the time; money isn't a pick (p40).
-		delivery = await rollDelivery(String(form.location), kind, Number(Boolean(site)) + Number(!cash && Boolean(after.effects.requestDeliveryHalf)));
+		// Procure's Reserve picks arrive in half the time; money isn't a pick (p40). The Political feats' are there at once
+		// (p206; M106).
+		delivery = free?.noDelay ? { roll: null, text: t("spycraft.request.atOnce") }
+			: await rollDelivery(String(form.location), kind, Number(Boolean(site)) + Number(!cash && Boolean(after.effects.requestDeliveryHalf)));
 	}
 	// Money asked for joins the agent's cash on hand (p222), a Financier's 20% more (p25).
 	const cashAmount = cash ? withBonus(total * REQUEST_CASH_PER_POINT, Number(system.featEffects?.cashInBonus) || 0) : 0;
@@ -401,7 +412,8 @@ export async function requestCheck(actor) {
 			: t("spycraft.request.granted", { time: delivery.text });
 	const lines = [granted];
 	if (free) lines.push(t("spycraft.request.freeLine", { name: free.name }));
-	if (sure) lines.push(t("spycraft.sureSuccess.freeRequestSure", { name: free.name, most: free.max }));
+	if (sure) lines.push(free.always ? t("spycraft.sureSuccess.freeRequestAlways", { name: free.name })
+		: t("spycraft.sureSuccess.freeRequestSure", { name: free.name, most: free.max }));
 	const named = (key) => appliedNames(after.applied, key);
 	if (took10) lines.push(t("spycraft.request.took10", { names: named("requestTake10") }));
 	if (features.bonus) lines.push(t("spycraft.request.featBonus", { names: named("categoryRequestBonus"), bonus: signed(features.bonus) }));
@@ -425,7 +437,7 @@ export async function requestCheck(actor) {
 	});
 	// A granted pick's item is added from its card (module/actions/pick-items.js).
 	const flags = success && !cash ? pickItemFlag(actor, { category, caliber, source: "request" }) : undefined;
-	return postCard(actor, content, { rolls: [...rolls, ...(delivery ? [delivery.roll] : [])], flags });
+	return postCard(actor, content, { rolls: [...rolls, ...(delivery?.roll ? [delivery.roll] : [])], flags });
 }
 
 /**
@@ -478,7 +490,7 @@ export async function gearCheck(actor) {
 	const offered = ruleEffects(rules, GEAR_CHECK_SCOPES, {}, { usesLeft }).offered;
 	const hasItem = reserveItemCount(actor) > 0;
 	// With no Common Item left, only a check that spends none may be made.
-	if (!hasItem && !offered.some((entry) => entry.rule.key === "gearCheckFree")) {
+	if (!hasItem && !offered.some((entry) => entry.rule.key === "gearCheckFree" || entry.rule.key === "gearCheckSure")) {
 		warn("spycraft.gearCheck.noItems");
 		return null;
 	}
@@ -488,6 +500,21 @@ export async function gearCheck(actor) {
 	});
 	if (!form) return null;
 	const after = ruleEffects(rules, GEAR_CHECK_SCOPES, {}, { usesLeft, ticked: tickedRules(form, featToggles) });
+	// Improvisation: the item's made out of what's at hand, with no roll and no Reserve item, as a full action (p40, p44;
+	// M106).
+	if (after.effects.gearCheckSure) {
+		const sureRules = after.applied.filter((rule) => rule.key === "gearCheckSure");
+		await spendRuleUses(actor, sureRules);
+		const { takeAction } = await import("./combat-actions.js");
+		await takeAction(actor, "full");
+		const content = await renderCard("gear-card", {
+			title: t("spycraft.gearCheck.cardUnnamed", { name: actor.name }),
+			result: "",
+			outcome: t("spycraft.gearCheck.improvised", { names: appliedNames(sureRules) }),
+			success: true
+		});
+		return postCard(actor, content);
+	}
 	const free = Boolean(after.effects.gearCheckFree);
 	if (!free && !hasItem) {
 		warn("spycraft.gearCheck.noItems");

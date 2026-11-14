@@ -210,8 +210,16 @@ export function describeTerm(term, format) {
 	if (term.any) return term.any.map((entry) => describeTerm(entry, format)).join(or);
 	if (term.stat) return format("spycraft.conflict.requires.stat", { stat: format(`spycraft.conflict.stats.${term.stat}`), min: term.min });
 	if (term.feat) return format("spycraft.conflict.requires.feat", { name: term.feat });
-	if (term.ability) return format("spycraft.conflict.requires.ability", { names: term.ability.map(titleCase).join(or) });
+	if (term.ability) {
+		// An ability that opens it in one role alone says which (The Getaway's Prey, p85; M108).
+		const names = term.ability.map((key) => (term.onlyAs?.[key]
+			? format("spycraft.conflict.requires.onlyAs", { name: titleCase(key), role: format(`spycraft.conflict.roles.${term.onlyAs[key]}`) })
+			: titleCase(key)));
+		return format("spycraft.conflict.requires.ability", { names: names.join(or) });
+	}
 	if (term.software) return format(`spycraft.conflict.requires.software.${term.software}`);
+	// A class ability's Strategy with none of the ability's uses left (M108).
+	if (term.usesLeft) return format("spycraft.conflict.noUsesLeft");
 	if (term.approach) return format(`spycraft.conflict.approaches.${term.approach}`);
 	return "";
 }

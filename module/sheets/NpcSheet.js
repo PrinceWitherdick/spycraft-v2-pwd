@@ -11,7 +11,7 @@ import { movedThisRound } from "../actions/npc-situation.js";
 import { ATTRIBUTES, CALIBERS, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { CALIBER_KEYS } from "../data-models/npc.js";
 import { signed, t } from "../i18n.js";
-import { GC_COSTS } from "../rules/action-dice.js";
+import { cheatFateCost } from "../rules/action-dice.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import { DISPOSITIONS, DISPOSITION_ORDER } from "../rules/disposition.js";
 import { EQUIPMENT_KINDS, NPC_CATEGORIES, countedGrades, reputationXp, startingEquipment } from "../rules/npc.js";
@@ -372,7 +372,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			// Saving a special NPC from death or capture, once a mission (p400).
 			...(game.user.isGM && system.special
 				? [button("cheatFate", t("spycraft.npc.play.cheatFate"), "fa-solid fa-person-running", {
-					hint: t("spycraft.npc.play.cheatFateHint", { cost: GC_COSTS.cheatFate }), disabled: !owner || cheatedFate(actor)
+					hint: t("spycraft.npc.play.cheatFateHint", { cost: cheatFateCost(actor.system.villain) }), disabled: !owner || cheatedFate(actor)
 				})] : []),
 			button("spendReputation", t("spycraft.npc.play.reputation"), "fa-solid fa-star-half-stroke", { hint: t("spycraft.npc.reputation.hint") }),
 			// Its feats' stances and actions (module/actions/feat-rules.js).

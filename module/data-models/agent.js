@@ -2,6 +2,7 @@ import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
 import { conditionAddsOf } from "../actions/conditions.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { lentInForce } from "../rules/lent-feats.js";
+import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -404,6 +405,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		const now = epochs();
 		// A feat lent for a combat counts while that combat runs, viewed or not (p73).
 		const running = runningCombats();
+		// A focus or weapon proficiency a Pointman shared for the session (Lead, p42; M107).
+		const lent = lentTrainingInForce(this.parent.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG], now.session);
 		// Table 7.8's restrictions and a review's lower Caliber (p406, p439); burned, no mission gear at all (p442).
 		const { restrictions, review } = missionGearRules();
 		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
@@ -460,6 +463,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				created: item._stats?.createdTime ?? 0
 			})),
 			proficiencies: [...this.proficiencies],
+			// Shared training counts for the gear's rules, never against the allowances (Lead, p42).
+			lentProficiencies: lent.proficiencies,
 			proficiencyFortes: [...this.proficiencyFortes],
 			xp: this.xp,
 			allegiance: this.allegiance,
@@ -541,7 +546,11 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		this.persona = personaInForce(worn ? { id: worn.id, name: worn.name, flags: worn.flags?.[SYSTEM_ID] } : null);
 		// What checks read: the Interests and each focus skill's focuses in play, the identity's with the agent's own.
 		this.interestsInPlay = interestsInPlay(this);
-		for (const [key, skill] of Object.entries(this.skills)) if (skill.focuses) skill.focusesInPlay = focusesInPlay(this, key);
+		// The shared training (Lead, p42; M107): held beside the agent's own, never counted against their allowances.
+		this.lentProficiencies = lent.proficiencies.filter((key) => !this.proficiencies.has(key));
+		for (const [key, skill] of Object.entries(this.skills)) {
+			if (skill.focuses) skill.focusesInPlay = [...new Set([...focusesInPlay(this, key), ...(lent.focuses[key] ?? [])])];
+		}
 		this.#prepareDossier(ofType);
 	}
 

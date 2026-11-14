@@ -392,7 +392,7 @@ export async function questionNpc(npc) {
 	const bonus = form.against === "senseMotive" ? senseMotive : competence;
 	const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
 	const margin = Number(form.result) - roll.total;
-	const grade = snitchKnowledge({ margin, competence: npc.system.grades?.competence ?? 0, villain: Boolean(npc.system.villain) });
+	const grade = snitchKnowledge({ margin, competence: npc.system.grades?.competence ?? 0, villain: npc.system.villain ?? "standard" });
 	// Each grade of knowledge brings every lower grade's too (Table 7.15).
 	const lines = Array.from({ length: grade }, (_, index) => t(`spycraft.snitch.knowledge.${index + 1}`));
 	const text = grade

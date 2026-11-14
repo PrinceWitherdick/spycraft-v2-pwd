@@ -169,6 +169,8 @@ export const CONDITION_READERS = Object.freeze({
 	field: (expected, context) => inField(context.fields, context, { keyOnly: expected === "key" }),
 	// The ranks the character holds in the check's skill (Well-Rounded's 0, p203).
 	ranks: (expected, context) => (context.ranks === undefined ? undefined : Number(context.ranks) === Number(expected)),
+	// At least so many ranks in the check's skill (Master Thief's 4, p40; M108).
+	minRanks: (expected, context) => (context.ranks === undefined ? undefined : Number(context.ranks) >= Number(expected)),
 	// The roller's part in a group check (module/rules/group-checks.js GROUP_ROLES), "" outside one: a directed
 	// check's tutor, or the member who makes a team check for the rest (Instructor, p25).
 	groupRole: (expected, context) => oneOf(expected, context.groupRole),

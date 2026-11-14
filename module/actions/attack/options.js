@@ -95,7 +95,7 @@ export const attackerStanding = (actor) => ({
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
+	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -115,9 +115,10 @@ export function attackOptions(actor, {
 		aim,
 		brace,
 		flanking: flanks,
-		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4.
+		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4; pinned,
+		// prone and crouched count only adjacent attackers.
 		// A fixated target is blinded and deafened to all but their focus, so other attackers gain +2 (p343).
-		target: targetAttackBonus(target ? effectsToward(target, actor)?.attackers : null, { adjacent, ranged }),
+		target: targetAttackBonus(target ? effectsToward(target, actor)?.attackers : null, { adjacent: nextTo, inMelee: adjacent, ranged }),
 		// Drunk costs 2 with every Dex- and Wis-based check, attacks keyed to them included (p343).
 		// Underwater, unarmed attacks take no penalty; melee ones take 2 more error range, explosives 2 to set (p351).
 		// Tunnel Vision leaves stress's shaken numerals out (p82).

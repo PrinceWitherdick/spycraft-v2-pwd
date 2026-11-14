@@ -575,7 +575,9 @@ async function applyOptimize(_message, state, tier, { choice }) {
 	await item.update({ "system.optimized": { boost, noSaves, saved: false, scene: sceneEpoch() } });
 	await postResult(item.parent, title, [
 		t("spycraft.repair.optimized", { item: item.name, power: item.system.powerValue ?? 0, boost }),
-		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(item.system.basePower ?? 0) })
+		noSaves ? t("spycraft.repair.optimizedNoSaves") : t("spycraft.repair.optimizedSaves", { dc: optimizeSaveDc(item.system.basePower ?? 0) }),
+		// A threat beating the DC by 10 or more halves the time too (p125).
+		...(outcome.time < 1 ? [t("spycraft.repair.sabotageFaster", { share: "½" })] : [])
 	]);
 }
 

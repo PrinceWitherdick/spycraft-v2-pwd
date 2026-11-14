@@ -218,19 +218,22 @@ export const optimizeSaveDc = (power) => 15 + 3 * Math.max(0, power ?? 0);
  * the DC by 10 or more, or a threat, gives one benefit: another +1, or no more
  * saves after the first it makes; a critical success both. An error makes it
  * save at once; a critical failure costs it 2 Power Rating, and though it still
- * works it counts as broken until repaired.
+ * works it counts as broken until repaired. A threat that beats the DC by 10 or more, which already has its benefit,
+ * takes half the time instead (p125).
  * @param {string} tier
  * @param {object} input
  * @param {number} input.result
  * @param {number} input.dc
- * @returns {{boosted: boolean, benefits: number, save: boolean, lost: number}}
+ * @returns {{boosted: boolean, benefits: number, save: boolean, lost: number, time: number}} `time`: the share of the
+ *   usual time the check took.
  */
 export function optimizeOutcome(tier, { result, dc }) {
-	if (tier === "criticalFailure") return { boosted: false, benefits: 0, save: false, lost: 2 };
-	if (tier === "error") return { boosted: false, benefits: 0, save: true, lost: 0 };
-	if (!succeeded(tier)) return { boosted: false, benefits: 0, save: false, lost: 0 };
-	const benefits = tier === "criticalSuccess" ? 2 : (tier === "threat" || result - dc >= 10) ? 1 : 0;
-	return { boosted: true, benefits, save: false, lost: 0 };
+	if (tier === "criticalFailure") return { boosted: false, benefits: 0, save: false, lost: 2, time: 1 };
+	if (tier === "error") return { boosted: false, benefits: 0, save: true, lost: 0, time: 1 };
+	if (!succeeded(tier)) return { boosted: false, benefits: 0, save: false, lost: 0, time: 1 };
+	const wide = result - dc >= 10;
+	const benefits = tier === "criticalSuccess" ? 2 : (tier === "threat" || wide) ? 1 : 0;
+	return { boosted: true, benefits, save: false, lost: 0, time: tier === "threat" && wide ? 0.5 : 1 };
 }
 
 /**

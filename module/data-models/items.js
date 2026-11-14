@@ -133,8 +133,11 @@ function grantsField() {
 		formula: textField(),
 		option: textField(),
 		// A class ability's: the class level it comes at (Glib Explanation's later masteries, p68), and for a feat it
-		// names, the option that feat must take (CSI's Examiner, p72).
+		// names, the option that feat must take (CSI's Examiner, p72). An origin's: the Career Level it comes at (a
+		// Talent's first wound point at Level 1, p20–22).
 		minLevel: countField(),
+		// An attribute grant's ceiling: it never raises the score past this (Test Subject's 20, p27); 0 for none.
+		max: countField(),
 		featOption: textField(),
 		// One copy for each option chosen, its key in place of "@option" (Field of Expertise's key skill, p86).
 		eachOption: new fields.BooleanField({ required: true, initial: false })

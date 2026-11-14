@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, renderCard, toneLine } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
 import { cardState, cardsLinkedTo, watchLinkedChecks } from "../chat/check-card.js";
 import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
 import { checkLabel, t, warn } from "../i18n.js";
@@ -10,7 +10,9 @@ import { BASE_ERROR } from "../rules/skills.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { unitText } from "../i18n.js";
-import { askFields, offerInstead, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { askFields, confirm, offerInstead, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { actorRules, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
 import { postResult, sceneEpoch } from "./check-results.js";
 import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
 
@@ -295,6 +297,8 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 	const power = computers.find((option) => option.value === form.computer)?.power ?? 0;
 	// Cryptographer counts the code's Power Rating 2 lower (p210).
 	const codePower = codePowerFor(code.power, actor.system.featEffects ?? {});
+	// Master Cracker deciphers it with no check, in rounds equal to its Power Rating (p38; M108).
+	if (await crackOutright(actor, code)) return false;
 	await postTaskCard({
 		actor: actor.uuid, skill: "analysis", check: "decipher", attribute: "int", dc: code.dc, challenges: code.challenges,
 		name: t("spycraft.code.crackName", { name: code.name }), kind: "decipher",
@@ -302,6 +306,26 @@ async function decipherSituation(actor, { complexTask, aimedAt, cardExtra }) {
 		data: { code: form.code, name: code.name, error: code.error, time: decipherTime(power, codePower), maker: code.maker, done: false }
 	});
 	return false;
+}
+
+/**
+ * Master Cracker on one of the world's codes (p38; M108): with a use left and the code's DC no higher than the class
+ * level + 20, the player may decipher it with no check, which takes rounds equal to its Power Rating.
+ * @param {Actor} actor
+ * @param {{name: string, dc: number, power: number}} code
+ * @returns {Promise<boolean>} Whether it was cracked.
+ */
+async function crackOutright(actor, code) {
+	const left = usesLeftFor(actor);
+	const rule = actorRules(actor).find((entry) => entry.kind === "effect" && entry.key === "skipCheck" && [entry.when?.check ?? []].flat().includes("analysis.decipher")
+		&& left(entry) > 0);
+	const most = rule ? (Number(rule.value) || 0) + SUCCEED_OVER : 0;
+	if (!rule || !skipCheckReaches(code.dc, most)) return false;
+	const rounds = Math.max(1, Math.trunc(Number(code.power)) || 1);
+	if (!(await confirm(rule.name, t("spycraft.code.crackOutrightAsk", { name: rule.name, code: code.name, dc: code.dc, rounds })))) return false;
+	await spendRuleUses(actor, [rule]);
+	await postNote(actor, t("spycraft.code.crackedOutright", { name: actor.name, code: code.name, ability: rule.name, rounds }), { mode: "public" });
+	return true;
 }
 
 /**

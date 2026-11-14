@@ -1,7 +1,7 @@
 import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { askActiveGm, askOrRun } from "../queries.js";
 import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ranThisMove } from "../rules/bleeding.js";
@@ -15,7 +15,7 @@ import {
 	anticipateStands,
 	groupInitiativeBonus,
 	jointActionDc,
-	jointActionLimit,
+	jointActionPlan,
 	readyCount,
 	refreshHealing,
 	regroupGain,
@@ -59,6 +59,9 @@ const REFRESH_FLAG = "refresh";
 
 /** Query: the active GM marks a Refresh card used for the player spending it. */
 const REFRESH_QUERY = `${SYSTEM_ID}.refresh`;
+
+/** The query a player's client sends the GC to settle a Joint Action Tactical Commander leads (p72; M106). */
+const JOINT_COMMAND_QUERY = `${SYSTEM_ID}.jointCommand`;
 
 /** A Ready action's cancellation: a Reflex save against this (p361). */
 const READY_CANCEL_DC = 15;
@@ -594,13 +597,29 @@ export function jointCandidates(combatant) {
  */
 export async function jointAction(combatant, members) {
 	const actor = combatant.actor;
-	const limit = jointActionLimit(actor?.system.attributes?.cha?.mod ?? 0);
+	const cha = actor?.system.attributes?.cha?.mod ?? 0;
 	if (!members.length) return warn("spycraft.combat.jointNone");
 	// An uncoordinated NPC group can't attempt one; a synchronized one has an easier DC (p453).
 	const traits = new Set(actor?.system.traits ?? []);
 	if (traits.has("uncoordinated")) return warn("spycraft.combat.jointUncoordinated", { name: actor.name });
-	if (members.length > limit) return warn("spycraft.combat.jointTooMany", { count: limit });
+	// Tactical Commander: once a combat, any number of teammates and no Tactics check (p72; M106), the player's choice.
+	const command = await commandRule(actor);
+	const useCommand = Boolean(command) && await confirm(command.name, t("spycraft.combat.jointCommandAsk", { name: command.name, count: members.length }));
+	const plan = jointActionPlan({ members: members.length, cha, command: useCommand });
+	if (!plan.allowed) return warn("spycraft.combat.jointTooMany", { count: plan.limit });
 	if (!(await beginAction(combatant, "jointAction"))) return;
+	if (!plan.check) {
+		const { spendRuleUses, refundRuleUses } = await import("./feat-rules.js");
+		const spent = await spendRuleUses(actor, [command]);
+		const joint = { combat: combatant.combat.id, leader: combatant.id, members: members.map((member) => member.id), round: combatant.combat.round + 1 };
+		// The use comes back when the GC couldn't record the Joint Action.
+		if (!(await askOrRun(JOINT_COMMAND_QUERY, onJointCommandQuery, joint))) {
+			await refundRuleUses(actor, spent);
+			return;
+		}
+		await postNote(actor, t("spycraft.combat.jointCommanded", { name: actor.name, names: members.map((member) => member.name).join(", "), source: command.name }));
+		return;
+	}
 	// A participant's feat may make it easier, to no less than 0 (Tactical Advantage, p177): the participants count,
 	// not the whole side.
 	const ease = Number(sideEffect(combatant, "jointActionEase", { merge: "max", members: [combatant, ...members] })) || 0;
@@ -616,14 +635,42 @@ export async function jointAction(combatant, members) {
 }
 
 /**
+ * The leader's Tactical Commander use left this combat, if any (p72; M106): an effect rule `jointCommand` with uses.
+ * @param {Actor} actor
+ * @returns {Promise<object|null>}
+ */
+export async function commandRule(actor) {
+	if (!actor) return null;
+	const { actorRules, usesLeftFor } = await import("./feat-rules.js");
+	const left = usesLeftFor(actor);
+	return actorRules(actor).find((rule) => rule.kind === "effect" && rule.key === "jointCommand" && left(rule) > 0) ?? null;
+}
+
+/**
+ * The GC's side of a Joint Action Tactical Commander leads (p72): it succeeds with no check, as a won card would, for
+ * a leader the asking user owns.
+ * @param {{combat: string, leader: string, members: string[], round: number}} jointAction
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onJointCommandQuery(jointAction, { user } = {}) {
+	if (!game.user.isGM) return false;
+	const leader = game.combats.get(jointAction?.combat)?.combatants.get(jointAction?.leader)?.actor;
+	if (!user || !leader?.testUserPermission(user, "OWNER")) return false;
+	await syncJointAction({ jointAction }, true);
+	return true;
+}
+
+/**
  * Keep a Joint Action's combatants in step with its card (GM's client).
  * @param {object} state
+ * @param {boolean} [sure=false] It succeeds with no card (Tactical Commander, p72).
  */
-async function syncJointAction(state) {
+async function syncJointAction(state, sure = false) {
 	const { combat: combatId, leader, members, round } = state.jointAction;
 	const combat = game.combats.get(combatId);
 	if (!combat) return;
-	const success = cardOutcome(state).success === true;
+	const success = sure || cardOutcome(state).success === true;
 	const updates = [leader, ...members].map((id) => combat.combatants.get(id)).filter(Boolean)
 		.filter((member) => success ? member.system.jointLeader !== leader || member.system.jointRound !== round : member.system.jointLeader === leader)
 		.map((member) => ({ _id: member.id, "system.jointLeader": success ? leader : "", "system.jointRound": success ? round : null }));
@@ -1122,6 +1169,7 @@ export function registerCombatActions() {
 		run: stopBleeding
 	});
 	CONFIG.queries[REFRESH_QUERY] = onRefreshQuery;
+	CONFIG.queries[JOINT_COMMAND_QUERY] = onJointCommandQuery;
 	Hooks.on("createChatMessage", (message) => watchCards(message, true));
 	Hooks.on("updateChatMessage", (message) => watchCards(message, false));
 	Hooks.on("renderChatMessageHTML", activateRefresh);

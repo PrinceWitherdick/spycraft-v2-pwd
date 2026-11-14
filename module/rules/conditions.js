@@ -133,7 +133,7 @@ export const CONDITIONS = Object.freeze({
 		effects: { immobile: true, attackLimits: [{ only: ["grapple"], reason: "heldOnly" }] }
 	},
 	// Any attack from within Melee Range gains +4 against a helpless character (p344).
-	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { adjacent: 4 } } },
+	helpless: { img: "icons/svg/statue.svg", implies: ["vulnerable"], effects: { attackers: { inMelee: 4 } } },
 	hidden: { img: "icons/svg/mystery-man.svg" },
 	incompetent: { img: "icons/svg/stoned.svg", effects: { noSkills: true } },
 	invisible: { img: "icons/svg/invisible.svg" },
@@ -229,6 +229,10 @@ export const CONDITIONS = Object.freeze({
 	atemi: { img: "icons/svg/pawprint.svg", notCondition: true, endsWithScene: true },
 	// Mental Leap's raised score, held in its effect's adds for 10 rounds (p80; module/actions/endurance.js).
 	mentalLeap: { img: "icons/svg/upgrade.svg", notCondition: true },
+	// No Fear II's stress resistance, for Wis modifier + 1 rounds (p83; M106): the Stuntman's derived rule reads it.
+	noFear: { img: "icons/svg/aura.svg", notCondition: true },
+	// Fake It's 10 minutes of a skill feigned, +20 with Bluff/Deception to pass as having it (p36; M106).
+	fakeIt: { img: "icons/svg/mystery-man.svg", notCondition: true },
 	undermined: { img: "icons/svg/sun.svg", notCondition: true, effects: { noDice: true } },
 	// Not a condition the book names (M68; module/actions/black-cat.js): a Black Cat's curse, 2 more error range with
 	// every check until the scene ends (p191). Its effect's `adds` carry Tough Luck's dearer threats (p193), and its
@@ -303,7 +307,7 @@ export function expandConditions(statuses, { awake = false } = {}) {
  * @property {number} targetDefense
  * @property {number} smoke        The thickest smoke held: its Defense bonus, counted once per attack (Table 5.14).
  * @property {Record<string, number>} attackAttributes With attack checks by key attribute.
- * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number, adjacent: number}} attackers
+ * @property {{all: number, melee: number, ranged: number, adjacentMelee: number, rangedFar: number, inMelee: number}} attackers
  * @property {number} dodge
  * @property {number} defense      A bonus to Defense that being vulnerable leaves alone.
  * @property {number} error        Added to every check's error range (a Black Cat's curse, p191).
@@ -356,7 +360,7 @@ export function conditionModifiers(statuses, adds = [], { awake = false, shrugFa
 	const total = {
 		attributes: {}, attack: 0, meleeAttack: 0, skill: 0, skillAttributes: {}, save: 0, saves: {}, damage: 0,
 		initiative: 0, speed: 0, tags: {}, caps: {}, aimedCaps: {}, targetDefense: 0, smoke: 0, attackAttributes: {}, error: 0, threatCost: 0,
-		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, adjacent: 0 },
+		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, inMelee: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
 		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, noDice: false, rage: null, loseDexUnder: [], active: [...active]

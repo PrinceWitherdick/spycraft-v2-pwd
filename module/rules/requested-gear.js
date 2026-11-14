@@ -12,6 +12,9 @@
  * page + 2).
  */
 import { MAX_POWER_RATING } from "./check-dcs.js";
+import { attackKind } from "./combat.js";
+import { defaultPickCategory } from "./gear.js";
+import { SIZE_ORDER } from "./gear-codes.js";
 
 /** The pick sources of gear the character requested: mission gear, the team pick, a Request, a Reputation pick (p221–224). */
 export const REQUESTED_SOURCES = Object.freeze(["mission", "team", "request", "reputation"]);
@@ -108,3 +111,69 @@ export function kindPossessions(entries, caliber = 1) {
  * @returns {number|null}
  */
 export const bugIncrement = (increment, scale = 1) => (increment ? Math.ceil(increment * Math.max(1, Number(scale) || 1)) : increment);
+
+/* -------------------------------------------- */
+/*  Free picks (M107)                            */
+/* -------------------------------------------- */
+
+/**
+ * An entry's Size letter: a weapon's or gear's "T/1h" column, or a kit's "Small". "" when it has none, such as a
+ * dossier or a Mechanism, whose gadget takes its Housing's Size.
+ * @param {{sizeHands?: string, size?: string}} system
+ * @returns {string}
+ */
+export function entrySize(system) {
+	const column = String(system?.sizeHands || system?.size || "").trim();
+	const letter = column.charAt(0).toUpperCase();
+	return SIZE_ORDER.includes(letter) ? letter : "";
+}
+
+/**
+ * The biggest Size a free pick allows at a stage: Wildcard Gear's Tiny, Small at Level 20 (p41), Wildcard Gadget's Tiny
+ * Housing, Small at Level 10 (p78). `maxSize` is one letter, or one for each stage.
+ * @param {string|string[]|undefined} maxSize
+ * @param {number} [stage=1]
+ * @returns {string} "" for no limit.
+ */
+export function freePickSize(maxSize, stage = 1) {
+	if (!maxSize) return "";
+	const sizes = [maxSize].flat();
+	return sizes[Math.min(sizes.length, Math.max(1, Math.trunc(stage) || 1)) - 1] ?? "";
+}
+
+/**
+ * Whether a compendium entry may be what a free pick brings (module/actions/origin-rules.js freePickEntries). A pick:
+ * - names one item (`name` and `caliber`, or `atMission` for the mission's Caliber: Bag Full of Guns, p86);
+ * - or lets the player choose, up to `maxCaliber` (or the mission's with `upToMission`), among a weapon `kind` or
+ *   "armor" (p20, p51), the `categories` of gear pick (Wildcard Gear's Combat, Electronic and Tradecraft gear and
+ *   1-Mechanism gadgets, p41: Combat read as the weapons), the items it `names` (Trap Door's dossier or cover identity,
+ *   p38) or the kits of a `kitGrade` (Tool Shed's Grade III, p199);
+ * - and may cap their Size (`maxSize`, freePickSize) and Power Rating (`maxPower`). An entry with no Size of its own
+ *   passes the Size cap, the GC judging what it fits in.
+ * @param {{name: string, type: string, system?: object}} entry
+ * @param {object} pick The rule's `freePick`, its counts worked out.
+ * @param {{missionCaliber?: number}} [now]
+ * @returns {boolean}
+ */
+export function freePickFits(entry, pick, { missionCaliber = 1 } = {}) {
+	const system = entry?.system ?? {};
+	const caliber = Number(system.caliber) || 0;
+	const name = String(entry?.name ?? "").toLowerCase();
+	if (pick.name) return name === String(pick.name).toLowerCase() && caliber === (pick.atMission ? missionCaliber : Number(pick.caliber));
+	const top = pick.upToMission ? missionCaliber : Number(pick.maxCaliber);
+	if (!(caliber >= 1) || (Number.isFinite(top) && top >= 1 && caliber > top)) return false;
+	if (pick.names && ![pick.names].flat().some((wanted) => String(wanted).toLowerCase() === name)) return false;
+	if (pick.kitGrade && !(entry.type === "kit" && Number(system.grade) === Number(pick.kitGrade))) return false;
+	if (pick.kind) {
+		if (pick.kind === "armor" ? entry.type !== "armor" : attackKind(system.category) !== pick.kind) return false;
+	}
+	if (pick.categories && ![pick.categories].flat().includes(defaultPickCategory(entry.type, system.category ?? ""))) return false;
+	const size = freePickSize(pick.maxSize, pick.stage);
+	const own = entry.type === "mechanism" ? "" : entrySize(system);
+	if (size && own && SIZE_ORDER.indexOf(own) > SIZE_ORDER.indexOf(size)) return false;
+	if (pick.maxPower !== undefined && pick.maxPower !== null) {
+		const power = Number.parseInt(system.powerRating, 10);
+		if (!Number.isFinite(power) || power > Number(pick.maxPower)) return false;
+	}
+	return true;
+}

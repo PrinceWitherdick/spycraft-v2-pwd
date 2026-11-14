@@ -11,7 +11,7 @@ import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers, synergyRanges } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
-import { declaredResult, rescuedOutcome, succeedsAnyway } from "./sure-success.js";
+import { cheatDeathDue, convincingDue, declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
 import { whackDue, whackedOutcome } from "./workshop.js";
 
 /**
@@ -185,8 +185,10 @@ export function cardOutcome(state) {
 	// Long Con sets the result to the DC + 1, with no error or threat (p70); against an opposing result, the conflict
 	// sets it (module/rules/sure-success.js sureRound).
 	// Its result can't be an error or a threat, even before the round sets it, and boosting it does nothing.
-	const longCon = Boolean(state.declared && !state.attack);
-	const declared = longCon ? declaredResult(state.dc) : null;
+	// A skipped check succeeds with its result counted as the DC, and no die (Master Cracker and its kin; M108).
+	const skipped = state.skipped && !state.attack ? skippedResult(state.dc) : null;
+	const longCon = Boolean((state.declared || skipped) && !state.attack);
+	const declared = skipped ?? (longCon ? declaredResult(state.dc) : null);
 	const resolved = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
 	// All or Nothing: a roll in the error range errs even when the result succeeds (p191), though not a set result.
 	const erred = !longCon && state.anyError && !state.take && state.natural <= state.error ? { ...resolved, error: true } : resolved;
@@ -334,12 +336,24 @@ export function applyDue(state, outcome) {
 }
 
 /**
+ * The cheaper critical successes a card still offers (Shill, p70; M106): its `threatCuts`, once the check has
+ * succeeded, until one is taken.
+ * @param {CardState|null} state
+ * @param {{success: boolean|null}} outcome
+ * @returns {{ref: string, name: string, value: number}[]}
+ */
+export function threatCutsLeft(state, outcome) {
+	if (!state?.threatCuts?.length || state.threatCut || outcome?.success !== true) return [];
+	return state.threatCuts;
+}
+
+/**
  * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
  * their agent; setting the DC and applying a failed save are the GM's own business.
  */
 export const PLAYER_CHANGES = Object.freeze([
 	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll",
-	"whack"
+	"whack", "cheatDeath", "forceReroll"
 ]);
 
 /**
@@ -413,6 +427,11 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state && ownsRoller && rerollsLeft(state, outcome).length) actions.push("reroll");
 	// Manual Adjustment's whack on a failed Mechanics check (p52–53; M84): the button spends the use and the half action.
 	if (state && ownsRoller && whackDue(state, outcome)) actions.push("whack");
+	// Cheat Death: a failure that would mean death or a failed mission beats the DC by 1 instead (p83; M106).
+	if (state && ownsRoller && cheatDeathDue(state, outcome)) actions.push("cheatDeath");
+	// Convincing: another agent's owner forces a successful check that would see through their disguise or cover to be
+	// re-rolled (p36; M108). The button is the holder's alone (module/actions/sure-success.js); this lets the GC record it.
+	if (state && !ownsRoller && hasOpponent && seesCard && convincingDue(state, outcome)) actions.push("forceReroll");
 	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
 	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
@@ -476,9 +495,13 @@ export function changeCard(state, change) {
 			return { ...state, boosts: [...state.boosts, change.total], ...(change.helper ? { helpers: [...(state.helpers ?? []), change.helper] } : {}) };
 		case "threat": {
 			if (!outcome.canActivateThreat || !Number.isInteger(change.dice)) return null;
+			// A cheaper first activation, once (Shill, p70; M106).
+			const cut = change.cut ? threatCutsLeft(state, outcome).find((entry) => entry.ref === change.cut) : null;
+			if (change.cut && (!cut || outcome.critical)) return null;
+			const price = Math.max(0, state.threatCost - (cut?.value ?? 0));
 			// The first activation costs the full price, which may be nothing; more dice can follow for a bigger effect.
-			if (outcome.critical ? change.dice <= 0 : change.dice < state.threatCost || change.dice < 0) return null;
-			return { ...state, threatDice: state.threatDice + change.dice, threatActivated: true };
+			if (outcome.critical ? change.dice <= 0 : change.dice < price || change.dice < 0) return null;
+			return { ...state, threatDice: state.threatDice + change.dice, threatActivated: true, ...(cut ? { threatCut: cut.name } : {}) };
 		}
 		case "error": {
 			if (!outcome.canActivateError || !Number.isInteger(change.dice) || change.dice > errorDiceLeft(state)) return null;
@@ -581,6 +604,19 @@ export function changeCard(state, change) {
 		case "whack":
 			if (!whackDue(state, outcome)) return null;
 			return { ...state, whacked: true };
+		// Convincing: an opponent's success rolled again, once; what was spent on the old roll is gone (p36; M108).
+		case "forceReroll": {
+			if (!convincingDue(state, outcome) || !Number.isInteger(change.natural) || change.natural < 1 || change.natural > 20) return null;
+			const { errorBy: _errorBy, errorFrom: _errorFrom, rolledTwice: _rolledTwice, ...rest } = state;
+			return {
+				...rest, natural: change.natural, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false,
+				criticalDeclined: false, forcedReroll: { natural: state.natural, by: String(change.by ?? "") }
+			};
+		}
+		// Cheat Death: its result becomes the DC + 1, once (p83; M106).
+		case "cheatDeath":
+			if (!cheatDeathDue(state, outcome)) return null;
+			return { ...state, declared: true, cheatedDeath: true, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false };
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;

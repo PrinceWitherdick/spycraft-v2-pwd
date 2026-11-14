@@ -261,6 +261,8 @@ describe("a target's conditions (p342–344)", () => {
 	it("gives +4 to a helpless target's attackers within Melee Range only", () => {
 		expect(targetAttackBonus(attackers(["helpless"]), { adjacent: true, ranged: true })).toBe(4);
 		expect(targetAttackBonus(attackers(["helpless"]), { adjacent: false, ranged: true })).toBe(0);
+		// A reach weapon two squares off is within Melee Range but not adjacent (p329, p344).
+		expect(targetAttackBonus(attackers(["helpless"]), { adjacent: false, inMelee: true, ranged: false })).toBe(4);
 	});
 
 	it("costs a ranged attack on a prone target 2 from beyond Melee Range", () => {
@@ -272,6 +274,8 @@ describe("a target's conditions (p342–344)", () => {
 	it("gives +4 to an adjacent melee attack on a pinned target", () => {
 		const pinned = attackers(["pinned"]);
 		expect(targetAttackBonus(pinned, { adjacent: true, ranged: false }) - targetAttackBonus(pinned, { adjacent: true, ranged: true })).toBe(4);
+		// Pinned's +4 needs the attacker adjacent, not just within Reach.
+		expect(targetAttackBonus(pinned, { adjacent: false, inMelee: true, ranged: false })).toBe(0);
 	});
 
 	it("is nothing without conditions", () => {

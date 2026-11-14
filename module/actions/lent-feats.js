@@ -12,6 +12,7 @@ import { playerAgents } from "./action-dice.js";
 import { chooseMany, chooseOption } from "./check.js";
 import { refuse } from "./check-results.js";
 import { epochs, registerActionPart, runningCombats } from "./feat-rules.js";
+import { combatantOf } from "./initiative.js";
 import { actorToken, actorsInPlay } from "./scene.js";
 import { holdersOf, sideOf } from "./team-rules.js";
 
@@ -38,6 +39,9 @@ const LEND_QUERY = `${SYSTEM_ID}.lendFeats`;
 
 /** The flag on a combat once Fire Team's feats have been lent in it. */
 const COMBAT_FLAG = "lentFeats";
+
+/** The flag on a combat once an action has lent feats for it (Fight Club, p68; M106). */
+const LENT_IN_FLAG = "lentInCombat";
 
 /**
  * A feat item as module/rules/lent-feats.js reads it.
@@ -87,15 +91,20 @@ async function giveFeats({ feats, borrowers, per, until, from, source, waived = 
  *   and the borrowers.
  * @returns {Promise<boolean>}
  */
-async function onLendQuery({ holder, feats, borrowers, source }) {
+async function onLendQuery({ holder, feats, borrowers, source, combat = "" }) {
 	if (!game.user.isGM) return false;
 	const actor = await fromUuid(holder);
 	const items = (await Promise.all((feats ?? []).map((uuid) => fromUuid(uuid)))).filter((item) => item?.type === "feat" && item.parent === actor);
 	const team = (await Promise.all((borrowers ?? []).map((uuid) => fromUuid(uuid)))).filter((other) => other && other !== actor);
 	if (!actor || !items.length || !team.length) return false;
-	const per = "session";
-	const gained = await giveFeats({ feats: items.map((item) => item.toObject()), borrowers: team, per, until: epochs()[per], from: actor.name, source });
-	await postNote(actor, t("spycraft.lentFeats.lent", {
+	// Fight Club lends for the combat (p68; M106): its copies are cleared as that combat ends, as Fire Team's are.
+	const fight = combat ? game.combats.get(combat) : null;
+	if (combat && !fight) return false;
+	if (fight && !fight.getFlag(SYSTEM_ID, LENT_IN_FLAG)) await fight.setFlag(SYSTEM_ID, LENT_IN_FLAG, true);
+	const per = fight ? "combat" : "session";
+	const until = fight ? fight.id : epochs()[per];
+	const gained = await giveFeats({ feats: items.map((item) => item.toObject()), borrowers: team, per, until, from: actor.name, source });
+	await postNote(actor, t(fight ? "spycraft.lentFeats.lentCombat" : "spycraft.lentFeats.lent", {
 		name: actor.name, feats: items.map((item) => item.name).join(", "), names: gained.join(", ") || "—", source
 	}));
 	return true;
@@ -125,19 +134,22 @@ async function prepareLend(actor, rule) {
 	const owned = actor.items.filter((item) => item.type === "feat");
 	const lendable = lendableFeats(owned.map(featEntry), rule.lend.tree);
 	if (!lendable.length) return refuse("spycraft.lentFeats.none", { name: rule.name });
-	const team = teammatesOf(actor);
+	// A lend for the combat (Fight Club, p68; M106) needs a fight the holder is in; it goes to their side in it.
+	const fight = rule.lend.per === "combat" ? combatantOf(actor) : null;
+	if (rule.lend.per === "combat" && !fight?.combat?.started) return refuse("spycraft.lentFeats.noCombat", { name: rule.name });
+	const team = fight ? [...new Set(sideOf(fight, { able: false }).map((other) => other.actor).filter((other) => other && other !== actor))] : teammatesOf(actor);
 	if (!team.length) return refuse("spycraft.lentFeats.noTeam");
 	const max = Math.max(0, Number(rule.max) || 0);
 	const picked = await chooseMany({
 		title: rule.label || rule.name,
 		icon: "fa-solid fa-people-arrows",
-		hint: foundry.utils.escapeHTML(t("spycraft.lentFeats.hint", { max, names: team.map((other) => other.name).join(", ") })),
+		hint: foundry.utils.escapeHTML(t(fight ? "spycraft.lentFeats.hintCombat" : "spycraft.lentFeats.hint", { max, names: team.map((other) => other.name).join(", ") })),
 		entries: lendable.map((feat, index) => ({ id: feat.id, label: feat.name, checked: index < max })),
 		ok: t("spycraft.lentFeats.ok")
 	});
 	if (!picked?.size) return false;
 	if (picked.size > max) return refuse("spycraft.lentFeats.tooMany", { max });
-	return { feats: [...picked].map((id) => actor.items.get(id).uuid), borrowers: team.map((other) => other.uuid) };
+	return { feats: [...picked].map((id) => actor.items.get(id).uuid), borrowers: team.map((other) => other.uuid), ...(fight ? { combat: fight.combat.id } : {}) };
 }
 
 /**
@@ -215,15 +227,24 @@ async function prepareTemporaryFeat(actor, rule) {
 	const choices = temporaryFeatChoices({ catalog, tree, facts, held });
 	const treeName = t(`spycraft.featTrees.${tree}`);
 	if (!choices.length) return refuse("spycraft.lentFeats.temporary.none", { tree: treeName });
-	const picked = await chooseOption({
-		title: rule.label || rule.name,
-		label: t("spycraft.lentFeats.temporary.label", { tree: treeName }),
-		hint: foundry.utils.escapeHTML(t(temporaryPer(rule) === "session" ? "spycraft.lentFeats.temporary.hintSession" : "spycraft.lentFeats.temporary.hint")),
-		options: choices.map((entry) => ({ value: entry.uuid, label: entry.unknown ? t("spycraft.lentFeats.temporary.check", { name: entry.name }) : entry.name })),
-		ok: t("spycraft.lentFeats.temporary.ok")
-	});
-	const entry = choices.find((choice) => choice.uuid === picked);
-	return entry ? { uuid: entry.uuid, name: entry.name } : false;
+	// Know It All takes 2 at once (p44; M106): each picked from those not picked yet.
+	const count = Math.max(1, Math.trunc(Number(rule.temporaryFeat.count) || 1));
+	const feats = [];
+	for (let index = 0; index < count; index++) {
+		const left = choices.filter((choice) => !feats.some((taken) => taken.uuid === choice.uuid));
+		if (!left.length) break;
+		const picked = await chooseOption({
+			title: count > 1 ? `${rule.label || rule.name} (${index + 1}/${count})` : rule.label || rule.name,
+			label: t("spycraft.lentFeats.temporary.label", { tree: treeName }),
+			hint: foundry.utils.escapeHTML(t(temporaryPer(rule) === "session" ? "spycraft.lentFeats.temporary.hintSession" : "spycraft.lentFeats.temporary.hint")),
+			options: left.map((entry) => ({ value: entry.uuid, label: entry.unknown ? t("spycraft.lentFeats.temporary.check", { name: entry.name }) : entry.name })),
+			ok: t("spycraft.lentFeats.temporary.ok")
+		});
+		const entry = left.find((choice) => choice.uuid === picked);
+		if (!entry) return false;
+		feats.push({ uuid: entry.uuid, name: entry.name });
+	}
+	return { feats };
 }
 
 /**
@@ -238,17 +259,19 @@ const temporaryPer = (rule) => (rule.temporaryFeat?.per === "session" ? "session
  * p202). Its prerequisites aren't waived.
  * @param {Actor} actor
  * @param {object} rule
- * @param {{uuid: string}} state
- * @returns {Promise<boolean>} Whether the agent gained it.
+ * @param {{feats: {uuid: string}[]}|{uuid: string}} state The feats picked, one or more (Know It All's 2, p44); an
+ *   action posted before M108 holds the one feat as {uuid}.
+ * @returns {Promise<boolean>} Whether the agent gained them.
  */
-async function takeTemporaryFeat(actor, rule, { uuid }) {
-	const source = await fromUuid(uuid);
-	if (!source) return false;
-	const feat = source.pack ? game.items.fromCompendium(source) : source.toObject();
+async function takeTemporaryFeat(actor, rule, state) {
+	const picked = state?.feats ?? (state?.uuid ? [{ uuid: state.uuid }] : []);
+	const sources = (await Promise.all(picked.map(({ uuid }) => fromUuid(uuid)))).filter(Boolean);
+	if (!sources.length) return false;
+	const feats = sources.map((source) => (source.pack ? game.items.fromCompendium(source) : source.toObject()));
 	const per = temporaryPer(rule);
-	const given = await giveFeats({ feats: [feat], borrowers: [actor], per, until: epochs()[per], from: actor.name, source: rule.name, waived: false });
+	const given = await giveFeats({ feats, borrowers: [actor], per, until: epochs()[per], from: actor.name, source: rule.name, waived: false });
 	const key = per === "session" ? "spycraft.lentFeats.temporary.takenSession" : "spycraft.lentFeats.temporary.taken";
-	if (given.length) await postNote(actor, t(key, { name: actor.name, feat: feat.name, source: rule.name }));
+	if (given.length) await postNote(actor, t(key, { name: actor.name, feat: feats.map((feat) => feat.name).join(", "), source: rule.name }));
 	return given.length > 0;
 }
 
@@ -303,7 +326,7 @@ export function registerLentFeats() {
 		if (changed.round === 1 && combat.started) lendCombatFeats(combat);
 	});
 	Hooks.on("deleteCombat", (combat) => {
-		if (combat.getFlag(SYSTEM_ID, COMBAT_FLAG)) clearStaleFeats(combat.id);
+		if (combat.getFlag(SYSTEM_ID, COMBAT_FLAG) || combat.getFlag(SYSTEM_ID, LENT_IN_FLAG)) clearStaleFeats(combat.id);
 	});
 	// A class ability's temporary feat for the mission (p31).
 	registerActionPart({ field: "temporaryFeat", prepare: prepareTemporaryFeat, posts: true, run: takeTemporaryFeat });

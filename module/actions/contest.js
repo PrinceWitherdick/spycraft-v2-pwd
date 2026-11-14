@@ -6,7 +6,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { sideHelp } from "../rules/conflict-play.js";
 import { synergyBoost } from "../chat/group-card.js";
 import { contestWinner } from "../rules/grapple.js";
-import { rescueContest } from "../rules/sure-success.js";
+import { declareOpposed, rescueContest } from "../rules/sure-success.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollQuickCheck } from "./check.js";
 
@@ -129,7 +129,7 @@ function helpersOf(kind, state, side) {
  */
 function sidesOf(message, state) {
 	const cards = linkedCards(message.id, state.round ?? 1, { sweep: state.sweep ?? null });
-	return state.sides.map((side) => {
+	const sides = state.sides.map((side) => {
 		const card = cards.get(side.key);
 		const data = cardState(card);
 		const outcome = data ? cardOutcome(data) : null;
@@ -141,10 +141,25 @@ function sidesOf(message, state) {
 				result: outcome.result, bonus: outcome.bonus, critical: outcome.critical, criticalFailure: outcome.criticalFailure,
 				threat: outcome.threat, error: outcome.error, baseResult: outcome.baseResult, ruined: outcome.ruined,
 				// The most the roller succeeds against anyway (All Over the World and its kin, p34).
-				...(data.autoSucceed ? { autoSucceed: data.autoSucceed } : {})
+				...(data.autoSucceed ? { autoSucceed: data.autoSucceed } : {}),
+				// A result set to the other side's + 1 (Crusade, Master Thief, p33, p40; M108).
+				...(data.declared && data.dc == null ? { declared: true } : {})
 			}
 		};
 	});
+	return declaredSides(sides);
+}
+
+/**
+ * The sides once a result set to the other's + 1 is worked out (Crusade, Master Thief, p33, p40; M108), as a
+ * conflict round's Long Con is (declareOpposed): with no error, threat or critical. Both setting theirs, neither does.
+ * @param {object[]} sides From sidesOf.
+ * @returns {object[]}
+ */
+function declaredSides(sides) {
+	if (sides.length !== 2 || !sides.every((side) => side.outcome) || !sides.some((side) => side.outcome.declared)) return sides;
+	const set = declareOpposed(Object.fromEntries(sides.map((side) => [side.key, side.outcome])));
+	return set.declared ? sides.map((side) => ({ ...side, outcome: set.rolls[side.key], ...(side.key === set.declared ? { declared: true } : {}) })) : sides;
 }
 
 /**

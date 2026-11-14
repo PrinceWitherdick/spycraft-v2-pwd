@@ -10,7 +10,8 @@ import { isPlayerOrSpecial } from "./campaign-play.js";
 import { chooseMany, chooseOption } from "./check.js";
 import { refuse } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
-import { perRun, registerActionPart } from "./feat-rules.js";
+import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
+import { playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
 import { perceivesToken } from "./senses.js";
@@ -125,15 +126,51 @@ function backingRules(actor) {
 }
 
 /**
+ * The players' agents holding rules marked `teamScene`, with those rules: worked out once for the code running now.
+ * @returns {[Actor, object[]][]}
+ */
+const sceneTeamHolders = () => perRun("sceneTeam", () => playerAgents()
+	.map((agent) => [agent, (agent.system?.rules ?? []).filter((rule) => rule.teamScene)])
+	.filter(([, rules]) => rules.length));
+
+/**
+ * The scene-wide team rules a player's agent gains from the other players' agents (M107): a rule marked `teamScene`
+ * reaches the whole team, map or no map and fight or no fight, while its holder holds every mark its `when` names. Plan
+ * of Action's pricier errors are one: they last the scene the Field Analyst's plan is made in (p73). The copy reads its
+ * other conditions as the teammate's own.
+ * @param {Actor} actor
+ * @returns {object[]}
+ */
+function sceneTeamRules(actor) {
+	if (actor.type !== "agent" || !actor.hasPlayerOwner) return [];
+	const holders = sceneTeamHolders().filter(([holder]) => holder !== actor);
+	if (!holders.length) return [];
+	const own = new Set((actor.system?.rules ?? []).map((rule) => String(rule.name ?? "").toLowerCase()));
+	return holders.flatMap(([holder, rules]) => {
+		const marks = activeMarks(holder);
+		return rules.filter((rule) => !own.has(String(rule.name ?? "").toLowerCase()) && [rule.when?.mark ?? []].flat().every((mark) => marks.includes(mark)))
+			.map((rule) => {
+				const { teamScene: _teamScene, when = {}, ...rest } = rule;
+				const { mark: _mark, ...others } = when;
+				return {
+					...rest, ...(Object.keys(others).length ? { when: others } : {}), ref: `team:${holder.id}/${rule.ref}`,
+					name: t("spycraft.teamwork.teammates", { name: rule.name, holder: holder.name })
+				};
+			});
+	});
+}
+
+/**
  * The rules a character's teammates bring them, as a rule source's (module/actions/feat-rules.js actorRules): team rules
- * of those on their side, and a Synchronized backing this round. Read as the rules are, never as the actor is prepared.
+ * of those on their side, a Synchronized backing this round, and the players' scene-wide team rules. Read as the rules
+ * are, never as the actor is prepared.
  * @param {Actor|null} actor
  * @returns {object[]}
  */
 export function teamworkRules(actor) {
 	if (!actor || !["agent", "npc"].includes(actor.type)) return [];
 	try {
-		return [...teamRulesOf(actor), ...backingRules(actor)];
+		return [...teamRulesOf(actor), ...backingRules(actor), ...sceneTeamRules(actor)];
 	} catch (error) {
 		// The canvas or the combats may not be ready yet.
 		console.warn(error);

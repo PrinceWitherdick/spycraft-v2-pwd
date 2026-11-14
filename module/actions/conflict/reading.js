@@ -2,7 +2,7 @@ import { SKILLS } from "../../config.js";
 import { findCheck } from "../../rules/checks-table.js";
 import { abilityKey } from "../../rules/classes.js";
 import { pairOrder, splinterRoller } from "../../rules/conflict-play.js";
-import { findStrategy } from "../../rules/conflict-strategies.js";
+import { STRATEGIES, findStrategy } from "../../rules/conflict-strategies.js";
 import {
 	CHASE_MODES,
 	CONFLICT_TYPES,
@@ -23,7 +23,8 @@ import {
 	situationModifiers,
 	splintered,
 	strategyModifier,
-	strategyOptions
+	strategyOptions,
+	strategyUseKeys
 } from "../../rules/conflicts.js";
 import { flightSuitTieBonus } from "../../rules/field-gear.js";
 import { lockedOptions, otherStrategyOpen } from "../../rules/vehicle-feats.js";
@@ -31,7 +32,7 @@ import { bailOutOptions } from "../../rules/drivers.js";
 import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { previewCheck } from "../check.js";
 import { knowersFrom } from "../intel.js";
-import { workingFeatNames } from "../feat-rules.js";
+import { actorRules, perRun, usesLeftFor, workingFeatNames } from "../feat-rules.js";
 import { currentThreatLevel } from "../threat-level.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { conflictEffects, preySecurity, withRoomEase } from "./setup.js";
@@ -189,7 +190,7 @@ export function sideFacts(conflict, sideKey) {
 	const setup = conflict.setup ?? {};
 	const saves = actor?.system.saves;
 	const clues = conflict.type === "interrogation" && role === "predator" ? (setup.clues ?? 0) : 0;
-	const will = Number.isFinite(saves?.will?.base) ? saves.will.base + clues : null;
+	const will = Number.isFinite(saves?.will?.base) ? saves.will.base : null;
 	const fortitude = saves?.fortitude?.base ?? null;
 	const covers = side.covers ?? [];
 	const agent = actor?.type === "agent" ? actor : null;
@@ -226,11 +227,35 @@ export function sideFacts(conflict, sideKey) {
 	return {
 		lead: conflict.lead,
 		approach: setup.approach,
+		role,
+		// The uses left of the rules the class abilities' Strategies spend (M108).
+		// Once for the code running now: a render reads both sides many times.
+		ruleUses: agent ? perRun(`strategyRuleUses:${agent.uuid}`, () => strategyRuleUses(agent)) : null,
 		stats,
+		// The Predator's clues raise its base Will for the † requirements only (Table 6.12, p383).
+		clues,
 		feats: actor ? workingFeatNames(actor) : null,
 		abilities,
 		software: side.software ?? {}
 	};
+}
+
+/** The rule keys the class abilities' Strategies spend (conflict-strategies.js). */
+const STRATEGY_USE_KEYS = strategyUseKeys(STRATEGIES);
+
+/**
+ * An agent's uses left of each rule a class ability's Strategy spends, by rule id (M108): the most any of its rules with the id
+ * has, or null when it holds none, so a Strategy it's open to some other way isn't closed.
+ * @param {Actor} agent
+ * @returns {Record<string, number|null>}
+ */
+export function strategyRuleUses(agent) {
+	const left = usesLeftFor(agent);
+	const rules = actorRules(agent).filter((rule) => rule.uses && STRATEGY_USE_KEYS.includes(rule.id));
+	return Object.fromEntries(STRATEGY_USE_KEYS.map((key) => {
+		const own = rules.filter((rule) => rule.id === key);
+		return [key, own.length ? Math.max(...own.map(left)) : null];
+	}));
 }
 
 /**
@@ -293,6 +318,16 @@ export function sideAdvantages(conflict, side) {
 export { moveConflict } from "../../rules/conflicts.js";
 
 /**
+ * A side's Crisis still to be made this round, if any: one not yet settled, with no check rolled for it (p369; M108).
+ * @param {object} conflict
+ * @param {string} side
+ * @returns {object|null}
+ */
+export function pendingCrisis(conflict, side) {
+	if (conflict.step !== "prompts") return null;
+	return (conflict.prompts ?? []).find((prompt) => prompt.kind === "crisis" && prompt.side === side && !prompt.status && !prompt.flat) ?? null;
+}
+/**
  * Why a side can't make a feat's move now, as a localization key, or "" when it can (p39, p70, p195): a call once
  * both sides have picked and before the reveal, once a round; a lock by the round's winner once it's settled; a change
  * before anyone picks, when both sides have another Strategy than last round's.
@@ -321,6 +356,12 @@ export function featMoveProblem(conflict, side, move, strategy = "", type = "") 
 			const open = (key) => otherStrategyOpen(sideStrategies({ ...conflict, locks: {} }, key), conflict.previous[key]);
 			return SIDES.every(open) ? "" : "spycraft.vehicleFeats.noOtherStrategy";
 		}
+		// Defensive Driving puts a Crisis on the opponent between rounds, once nothing else is waiting (p194; M108).
+		case "giveCrisis":
+			return conflict.step === "outside" && !conflict.prompts?.some((prompt) => !prompt.status) ? "" : "spycraft.vehicleFeats.giveCrisisWhen";
+		// Offensive Driving ignores a Crisis the side has still to make (p194; M108).
+		case "skipCrisis":
+			return pendingCrisis(conflict, side) ? "" : "spycraft.vehicleFeats.skipCrisisWhen";
 		// A pace goes with the side's check, so before it's rolled: while Strategies are picked or once they're shown.
 		case "pace":
 			if (!["choose", "roll"].includes(conflict.step)) return "spycraft.conflict.pace.when";

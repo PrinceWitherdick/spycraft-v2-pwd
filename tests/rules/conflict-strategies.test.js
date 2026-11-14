@@ -62,7 +62,17 @@ describe("STRATEGIES rows", () => {
 			expect(row.modifier).toBe(0);
 			expect(row.requires.some((term) => Array.isArray(term.ability) && term.ability.length > 0)).toBe(true);
 		}
-		expect(findStrategy("infiltration", "beforeIKillYou").requires).toEqual([{ ability: ["big brother", "global search"] }]);
+		expect(findStrategy("infiltration", "beforeIKillYou").requires).toEqual([
+			{ ability: ["big brother", "global search"], uses: { "big brother": "bigBrother", "global search": "globalSearch" } }
+		]);
+		// Each spends a use of its ability's rule (p481–489; M108), and Insane Stunt and The Getaway open That's
+		// Impossible! too, the Getaway as Prey alone (p83, p85).
+		for (const row of open) expect(row.requires.every((term) => !term.ability || term.ability.every((key) => term.uses[key]))).toBe(true);
+		expect(findStrategy("chase", "thatsImpossible").requires).toEqual([{
+			ability: ["that's impossible", "insane stunt", "the getaway"],
+			uses: { "that's impossible": "thatsImpossible", "insane stunt": "insaneStunt", "the getaway": "getaway" },
+			onlyAs: { "the getaway": "prey" }
+		}]);
 		// Only ability Strategies need an ability.
 		for (const row of STRATEGIES.filter((entry) => entry.advantages !== "any")) {
 			expect(terms(row).some((term) => term.ability)).toBe(false);

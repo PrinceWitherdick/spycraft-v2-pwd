@@ -1,7 +1,7 @@
 import { signed, t, warn } from "../i18n.js";
 import { EFFECTS, armedWith, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
-import { PERIOD_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
+import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
 import { registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -25,6 +25,7 @@ import { aboardVehicleRules } from "./vehicle-qualities.js";
 import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
 import { teamworkRules } from "./teamwork.js";
+import { dramaticScene } from "./dramatic.js";
 import { isSecondHit } from "./hit-triggers.js";
 
 /**
@@ -368,7 +369,8 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		// The terrain, light and numerical advantage the map shows, as far as the GC lets it (module/actions/map-reading.js).
 		...(rulesReadMap(rules) ? mapContext(actor) : {}),
 		combat: Boolean(game.combat?.started),
-		dramatic: Boolean(getSetting(SETTINGS.dramaticScene)),
+		// The round a Tactician made their critical moment counts the other way (Seize the Moment, p84; M107).
+		dramatic: dramaticScene(),
 		// The character's fields of expertise, which a rule's `field` condition reads with the check's skill and focus
 		// (Field of Expertise, p86; M98). None for a character without one.
 		fields: [...(actor?.system?.featEffects?.expertField ?? [])]

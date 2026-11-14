@@ -430,17 +430,19 @@ export function recoilPenalty({ recoil, strength, mode, braced = false, twoHands
 
 /**
  * What a target's conditions give its attackers (p342–344): helpless gives
- * any attack from Melee Range +4, pinned an adjacent melee attack +4, and
- * prone costs a ranged attack from beyond Melee Range 2.
+ * any attack from within Melee Range (the attacker's Reach) +4, pinned an
+ * adjacent melee attack +4, and prone costs a ranged attack from a
+ * non-adjacent attacker 2 (crouched 1).
  * @param {import("./conditions.js").ConditionModifiers["attackers"]|null|undefined} attackers The target's conditionModifiers().attackers.
  * @param {object} input
- * @param {boolean} input.adjacent Within the attacker's Reach.
+ * @param {boolean} input.adjacent In a square next to the target.
+ * @param {boolean} [input.inMelee] Within the attacker's Reach, Melee Range (p329); `adjacent` when not given.
  * @param {boolean} input.ranged
  * @returns {number}
  */
-export function targetAttackBonus(attackers, { adjacent, ranged }) {
+export function targetAttackBonus(attackers, { adjacent, inMelee = adjacent, ranged }) {
 	if (!attackers) return 0;
-	return attackers.all + (adjacent ? attackers.adjacent ?? 0 : 0)
+	return attackers.all + (inMelee ? attackers.inMelee ?? 0 : 0)
 		+ (ranged ? attackers.ranged + (adjacent ? 0 : attackers.rangedFar) : attackers.melee + (adjacent ? attackers.adjacentMelee : 0));
 }
 

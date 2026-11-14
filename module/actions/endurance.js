@@ -1,6 +1,5 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { getSetting, SETTINGS } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
 	GUTS_RETURN, aftermathRounds, deathRideToll, returnTime, roundsHeld, validAftermath
@@ -9,7 +8,7 @@ import { playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { reviveAgent } from "./campaign-play.js";
 import { addStatusWithAdds, addStatuses, gainConditionOn, heldSince, removeStatuses } from "./conditions.js";
-import { diedInDramaticScene, onDramaticSceneStart } from "./dramatic.js";
+import { diedInDramaticScene, dramaticScene, onDramaticSceneStart } from "./dramatic.js";
 import { actorRules, registerActionPart } from "./feat-rules.js";
 import { onClockTick } from "./scene.js";
 import { documentOf } from "./vehicle-feats.js";
@@ -158,7 +157,7 @@ async function gutsReturns() {
 	const returning = [];
 	for (const actor of due) {
 		await actor.unsetFlag(SYSTEM_ID, GUTS_RETURN_FLAG);
-		if (actor.statuses.has("dead") && getSetting(SETTINGS.dramaticScene)) returning.push(actor);
+		if (actor.statuses.has("dead") && dramaticScene()) returning.push(actor);
 	}
 	if (!returning.length) return;
 	(async () => {

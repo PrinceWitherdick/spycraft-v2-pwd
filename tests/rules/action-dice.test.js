@@ -7,6 +7,7 @@ import {
 	DRAMATIC_EXPLODE,
 	DRAMATIC_INITIATIVE_MAX,
 	GC_COSTS,
+	cheatFateCost,
 	GC_DICE,
 	GC_GAINS,
 	MAX_DICE_PER_SPEND,
@@ -47,6 +48,8 @@ describe("action dice constants (p63-65, p399-400, p425-426)", () => {
 	it("holds the GC's gains, costs and dice, frozen", () => {
 		expect(GC_GAINS).toEqual({ hint: 1, caliberStep: 2, award: 1 });
 		expect(GC_COSTS).toEqual({ promote: 2, cheatFate: 4, dramaticScene: 4 });
+		// Cheating fate costs a henchman 1 die less and a mastermind 2 less (p449–450).
+		expect(["standard", "minion", "henchman", "mastermind", undefined].map(cheatFateCost)).toEqual([4, 4, 3, 2, 4]);
 		expect(GC_DICE).toEqual({ standard: 4, minion: 6, henchman: 8, mastermind: 10, dc: 12 });
 		expect(DIE_STEPS).toEqual([4, 6, 8, 10, 12]);
 		expect(DC_BOOSTS).toEqual({ standard: 1, dramatic: 3 });

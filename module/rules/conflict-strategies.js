@@ -20,7 +20,9 @@
  *   own check. Such checks have no tags.
  * - `requires`: terms that must all hold. A term is `{lead: [min, max]}`,
  *   `{stat, min}`, `{any: [terms]}`, `{feat}`, `{ability: [keys]}` (class
- *   ability keys, as abilityKey gives them), `{software}` or `{approach}`.
+ *   ability keys, as abilityKey gives them, with `uses`, each one's rule id,
+ *   and `onlyAs`, a role one of them opens it in alone), `{software}` or
+ *   `{approach}`.
  * - `time`: the round's length in seconds when the Predator picks it
  *   (interrogations and seductions). `favorTime`: a successful favor adds
  *   its own time (Table 6.17 **).
@@ -44,8 +46,12 @@ export const DAY = 24 * HOUR;
 
 const lead = (min, max) => ({ lead: [min, max] });
 const min = (stat, value) => ({ stat, min: value });
+// A Base Will requirement the interrogation Predator's clues count toward (Table 6.12 †, p383).
+const cluedWill = (value) => ({ stat: "will", min: value, clues: true });
 const any = (...terms) => ({ any: terms });
-const ability = (...keys) => ({ ability: keys });
+// A class ability's Strategy: the abilities that open it, each with the id of its rule, whose use the Strategy spends
+// when it wins (p369, p374, p377–378, p386; M108), and the role an ability opens it in alone.
+const ability = (uses, onlyAs = null) => ({ ability: Object.keys(uses), uses, ...(onlyAs ? { onlyAs } : {}) });
 
 /**
  * One row.
@@ -85,7 +91,10 @@ export const STRATEGIES = Object.freeze([
 		requires: [{ feat: "Daredevil" }, any(min("acceleration", 6), min("turning", 6))]
 	}),
 	chase("general", "tacticalPloy", -6, ["attack", "defense", "room"], 481, { requires: [any(min("acceleration", 8), min("turning", 8))] }),
-	chase("general", "thatsImpossible", 0, "any", 481, { requires: [ability("that's impossible")] }),
+	// Insane Stunt opens it too (p83), and The Getaway to the Prey (p85).
+	chase("general", "thatsImpossible", 0, "any", 481, {
+		requires: [ability({ "that's impossible": "thatsImpossible", "insane stunt": "insaneStunt", "the getaway": "getaway" }, { "the getaway": "prey" })]
+	}),
 	chase("general", "weave", -4, ["defense", "crisis"], 481, { requires: [lead(6, 9)] }),
 	// Attack Run and Close In interleave on their cards too; Table 6.3 gives Attack Run Attack and Lead.
 	chase("predator", "attackRun", 0, ["attack", "lead"], 481, { requires: [min("acceleration", 5), min("turning", 4)] }),
@@ -127,7 +136,7 @@ export const STRATEGIES = Object.freeze([
 	// Hacking (Table 6.7, p374).
 	hack("general", "codeSlinging", 0, ["lead"], 482),
 	hack("general", "l337Moves", 2, ["lead", "stress"], 482, { requires: [min("computer", 7)] }),
-	hack("general", "masterCracker", 0, "any", 482, { requires: [ability("master cracker")] }),
+	hack("general", "masterCracker", 0, "any", 482, { requires: [ability({ "master cracker": "masterCracker" })] }),
 	hack("general", "phonePhreak", -4, ["lead", "trace"], 483, { skill: ["electronics", "int"], requires: [{ software: "trace" }] }),
 	hack("general", "playThrough", 0, ["elude"], 483),
 	hack("general", "shallWePlayAGame", -4, ["pause", "probe"], 483, {
@@ -147,7 +156,7 @@ export const STRATEGIES = Object.freeze([
 
 	// Infiltration (Table 6.9, p378).
 	infiltrate("predator", "afterHours", -4, ["accessPoint", "reconnaissance"], 484, { skill: ["sneak", "dex"], requires: [min("coverIdentity", 3)] }),
-	infiltrate("predator", "baldFacedLie", 0, "any", 484, { requires: [ability("bald-faced lie")] }),
+	infiltrate("predator", "baldFacedLie", 0, "any", 484, { requires: [ability({ "bald-faced lie": "baldFacedLie" })] }),
 	infiltrate("predator", "breakIn", -6, ["raid"], 484, { skill: ["security", "int"], requires: [{ approach: "high" }, lead(1, 3)] }),
 	infiltrate("predator", "changeOfPace", -4, ["extraction", "newApproach"], 484, { requires: [lead(7, 9)] }),
 	infiltrate("predator", "dataRun", -8, ["accessPoint", "intelligence"], 485, { requires: [min("coverIdentity", 4)] }),
@@ -162,7 +171,7 @@ export const STRATEGIES = Object.freeze([
 	infiltrate("predator", "showOfLoyalty", 0, ["lead", "transfer"], 485),
 	infiltrate("predator", "stepOut", -4, ["freeTime", "lead"], 485, { requires: [min("coverIdentity", 2)] }),
 	infiltrate("prey", "backgroundChecks", -6, ["lead", "shred"], 486, { requires: [min("goals", 3)] }),
-	infiltrate("prey", "beforeIKillYou", 0, "any", 486, { requires: [ability("big brother", "global search")] }),
+	infiltrate("prey", "beforeIKillYou", 0, "any", 486, { requires: [ability({ "big brother": "bigBrother", "global search": "globalSearch" })] }),
 	infiltrate("prey", "counterIntelligence", 0, ["lead"], 486),
 	infiltrate("prey", "heightenedSecurity", -2, ["haste", "stress"], 486, { requires: [min("goals", 2)] }),
 	infiltrate("prey", "innerCircleTrial", -8, ["crisis", "stress"], 486, { skill: ["manipulate", "wis"], requires: [lead(1, 3)] }),
@@ -179,14 +188,14 @@ export const STRATEGIES = Object.freeze([
 	infiltrate("prey", "showOfStrength", -4, ["convert", "stress"], 487, { skill: ["bluff", "cha"], requires: [min("goals", 5)] }),
 
 	// Interrogation (Table 6.12, p383). A general Strategy sets the round's length only when the Predator picks it.
-	interrogate("general", "headFake", -2, ["lead", "slip"], 487, { skill: ["manipulate", "wis"], requires: [min("will", 6)], time: 30 * MINUTE }),
+	interrogate("general", "headFake", -2, ["lead", "slip"], 487, { skill: ["manipulate", "wis"], requires: [cluedWill(6)], time: 30 * MINUTE }),
 	interrogate("general", "momentOfCrisis", -6, ["crisis"], 487, { requires: [lead(1, 3)], time: 5 * MINUTE }),
 	interrogate("general", "waitingGame", 0, ["pause", "stress"], 487, { time: HOUR }),
-	interrogate("general", "wereDoneHere", -12, ["stress", "victory"], 487, { requires: [min("will", 7)], time: 15 * MINUTE }),
-	interrogate("predator", "badCop", 0, ["lead", "stress"], 487, { requires: [min("will", 4)], time: 15 * MINUTE }),
+	interrogate("general", "wereDoneHere", -12, ["stress", "victory"], 487, { requires: [cluedWill(7)], time: 15 * MINUTE }),
+	interrogate("predator", "badCop", 0, ["lead", "stress"], 487, { requires: [cluedWill(4)], time: 15 * MINUTE }),
 	interrogate("predator", "goad", -4, ["slip"], 488, { skill: ["investigation", "wis"], time: HOUR }),
 	interrogate("predator", "goodCop", -6, ["lead", "charm"], 488, { skill: ["networking", "cha"], requires: [min("will", 5)], time: 30 * MINUTE }),
-	interrogate("predator", "worseCop", -8, ["crisis", "stress"], 488, { requires: [min("will", 8)], time: 5 * MINUTE }),
+	interrogate("predator", "worseCop", -8, ["crisis", "stress"], 488, { requires: [cluedWill(8)], time: 5 * MINUTE }),
 	interrogate("prey", "theFifth", -8, ["crisis", "pause"], 488, { requires: [min("will", 8)] }),
 	interrogate("prey", "imNoRat", -4, ["lead"], 488, { skill: ["networking", "wis"] }),
 	interrogate("prey", "nothingToSay", 0, ["lead", "stress"], 488, { requires: [min("will", 4)] }),
@@ -195,7 +204,7 @@ export const STRATEGIES = Object.freeze([
 	// Manhunts (Table 6.16, p388).
 	hunt("general", "outOfBounds", 0, ["lead", "stress"], 488, { skill: ["survival", "wis"] }),
 	hunt("general", "setUp", -4, ["twist"], 488, { requires: [lead(5, 9)] }),
-	hunt("general", "takeHim", 0, "any", 489, { requires: [ability("master tracker")] }),
+	hunt("general", "takeHim", 0, "any", 489, { requires: [ability({ "master tracker": "masterTracker" })] }),
 	hunt("predator", "allPointsBulletin", -4, ["lead", "twist"], 489, {
 		requires: [any(min("spendingCash", 4), min("tools", 4))], publicity: 1
 	}),

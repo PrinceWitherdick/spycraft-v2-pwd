@@ -184,6 +184,19 @@ export function gcDie(type, storyCritical = 0) {
  */
 export const GC_COSTS = Object.freeze({ promote: 2, cheatFate: 4, dramaticScene: 4 });
 
+/** How much cheaper a villain rank makes saving the NPC from death (henchman p449, mastermind p450). */
+export const CHEAT_FATE_DISCOUNT = Object.freeze({ henchman: 1, mastermind: 2 });
+
+/**
+ * What it costs the GC to have a special NPC cheat fate (p400): 4 action dice, 1 less for a henchman and 2 less for
+ * a mastermind (p449–450).
+ * @param {string} [villain="standard"] The NPC's villain rank.
+ * @returns {number}
+ */
+export function cheatFateCost(villain = "standard") {
+	return Math.max(0, GC_COSTS.cheatFate - (CHEAT_FATE_DISCOUNT[villain] ?? 0));
+}
+
 /** The d12s the GC may spend boosting one DC: 1, or 3 in a dramatic scene (p399, p426). */
 export const DC_BOOSTS = Object.freeze({ standard: 1, dramatic: 3 });
 

@@ -266,9 +266,21 @@ async function applyDetection(message, state, tier) {
 		if (spotted.length) lines.push(t(`spycraft.detection.${covert.action ? "actionSeen" : "itemSeen"}`, { observers: spotted.map((observer) => observer.name).join(", ") }));
 	}
 	if (exposed) lines.push(t("spycraft.detection.exposed", { name: roller.name }));
-	if (["threat", "criticalSuccess", "error", "criticalFailure"].includes(tier)) lines.push(t(`spycraft.detection.tiers.${tier}`));
+	// Each check's own threat, critical success, error and critical failure (p122, p161–164); Stealth and Hide share theirs.
+	if (["threat", "criticalSuccess", "error", "criticalFailure"].includes(tier)) lines.push(t(tierTextKey(state.check, tier)));
 	await postResult(roller, t("spycraft.detection.resultTitle", { check: checkTitle(state.skill, state.check), name: roller.name }), lines, [], { mode: "gm" });
 }
+
+/** The checks with tier text of their own (p161–164); others read the Stealth and Hide lines. */
+const OWN_TIER_TEXT = Object.freeze(["concealAction", "stashItemPerson", "stashItemScenery"]);
+
+/**
+ * The localization key of a covert check's tier line.
+ * @param {string} check The check's key, such as "concealAction".
+ * @param {string} tier
+ * @returns {string}
+ */
+export const tierTextKey = (check, tier) => (OWN_TIER_TEXT.includes(check) ? `spycraft.detection.checkTiers.${check}.${tier}` : `spycraft.detection.tiers.${tier}`);
 
 /** Called during init. */
 export function registerDetection() {

@@ -7,7 +7,13 @@ describe("Advanced Skill feats (p201–203)", () => {
 	it("Advanced Skill Mastery's option covers its Basic Skill feat's 2 skills, Knowledge included (p201)", () => {
 		const rules = rulesOf(["advanced-skill-mastery"], { choices: { "advanced-skill-mastery": "actor" } });
 		expect(total(rules, "knowledge", { topic: ["bluff"], synergy: "bluff" })).toBe(3);
-		expect(rules.find((rule) => rule.key === "skillReroll").uses).toEqual({ per: "session", max: 1 });
+		// Once a session, a failed check with those skills, not an error (M106).
+		const reroll = rules.filter((rule) => rule.key === "reroll");
+		expect(reroll).toHaveLength(1);
+		expect(reroll[0].uses).toEqual({ per: "session", max: 1 });
+		expect(reroll[0].value).toEqual({ dice: 0, failedOnly: true });
+		expect(matchWhen(reroll[0].when, { skill: "impress" })).toBe(true);
+		expect(matchWhen(reroll[0].when, { skill: "notice" })).toBe(false);
 		const grants = grantsOf(["advanced-skill-mastery"], { choices: { "advanced-skill-mastery": "actor" } });
 		expect(grants.map(({ type, key, value }) => `${type}:${key}:${value}`).sort())
 			.toEqual(["insight:bluff:3", "insight:impress:3", "threat:bluff:1", "threat:impress:1"]);

@@ -72,6 +72,31 @@ export function checkSeconds(time) {
  */
 
 /**
+ * The Notebook's cut (p35; M107): a Complex Task's remaining Challenges drop by the holder's starting action dice, and
+ * at 0 or fewer the task is complete.
+ * @param {number} remaining Challenges left.
+ * @param {number} dice The starting action dice.
+ * @returns {{remaining: number, cut: number, complete: boolean}} `cut` is what the card records: the dice, all of them,
+ *   since a cut past what's left still only completes the task.
+ */
+export function cutChallenges(remaining, dice) {
+	const cut = wholeNumber(dice);
+	const left = Math.max(0, wholeNumber(remaining) - cut);
+	return { remaining: left, cut, complete: left <= 0 };
+}
+
+/**
+ * Whether a character may still cut a task's Challenges with The Notebook (p35): before it's over, and only once a task
+ * however many uses they have.
+ * @param {{cuts?: {by: string}[]}} state The task card's.
+ * @param {{complete?: boolean, failed?: boolean}} progress
+ * @param {string} uuid The holder's.
+ * @returns {boolean}
+ */
+export const notebookOpen = (state, progress, uuid) => Boolean(uuid) && !progress?.complete && !progress?.failed
+	&& !(state?.cuts ?? []).some((entry) => entry?.by === uuid);
+
+/**
  * Where a Complex Task stands after its checks so far.
  *
  * A task with a time limit is complete only if its last Challenge is done
@@ -84,14 +109,20 @@ export function checkSeconds(time) {
  * @param {boolean} [task.pressure=false]
  * @param {number} [task.errorRise=0] What each failed Challenge adds to the error range after it.
  * @param {number|null} [task.deadline] The game clock (seconds) its time runs out at; none without a limit.
+ * @param {{count: number}[]} [task.cuts] Challenges cut from what's left (The Notebook, p35; M107): the task needs that
+ *   many fewer, and with none left it's complete.
  * @param {TaskResult[]} results      In the order they were rolled.
  * @param {object} [options]
  * @param {number|null} [options.now] The game clock now, which may pass the deadline with no check rolled.
  * @returns {TaskProgress}
  */
-export function taskProgress({ need, pressure = false, errorRise = 0, deadline = null }, results, { now = null } = {}) {
+export function taskProgress({ need, pressure = false, errorRise = 0, deadline = null, cuts = [] }, results, { now = null } = {}) {
 	const total = Math.max(1, Math.trunc(need) || 1);
-	const progress = { done: 0, need: total, complete: false, failed: false, immune: false, errorIncrease: 0, next: null, pending: 0, challenges: 0, persistentUsed: 0 };
+	const cut = (cuts ?? []).reduce((sum, entry) => sum + wholeNumber(entry?.count), 0);
+	// What the Challenges done must reach: the need, less what's been cut.
+	const required = total - cut;
+	const progress = { done: 0, need: total, complete: false, failed: false, immune: false, errorIncrease: 0, next: null, pending: 0, challenges: 0, persistentUsed: 0, ...(cut ? { cut } : {}) };
+	if (required <= 0) progress.complete = true;
 	const timed = Number.isFinite(deadline);
 	let clock = -Infinity;
 	let cleared = false;
@@ -124,12 +155,12 @@ export function taskProgress({ need, pressure = false, errorRise = 0, deadline =
 		if (!result.success) progress.errorIncrease += wholeNumber(errorRise);
 		cleared = false;
 		if (progress.done < 0) progress.failed = true;
-		else if (progress.done >= total) progress.complete = true;
+		else if (progress.done >= required) progress.complete = true;
 	}
 	progress.done = Math.max(0, Math.min(total, progress.done));
 	// Checks rolled in time but still waiting for a DC may yet finish it (a critical success counts 2), so the clock
 	// passing the limit fails it only once they couldn't.
-	const couldFinish = progress.done + 2 * progress.pending >= total;
+	const couldFinish = progress.done + 2 * progress.pending >= required;
 	if (timed && !progress.complete && !progress.failed && !couldFinish && Number.isFinite(now) && now > deadline) {
 		progress.failed = true;
 		progress.late = true;
