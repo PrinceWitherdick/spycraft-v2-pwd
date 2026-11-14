@@ -16,7 +16,7 @@ import { adjustAgentDice, agentDice, playerAgents, registerSessionStart } from "
 import { inIntelPhase } from "./campaign.js";
 import { askFields, chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
-import { actorRules, epochs, registerActionPart, usesLeftFor } from "./feat-rules.js";
+import { actorRules, epochs, registerActionPart, rollerContext, usesLeftFor } from "./feat-rules.js";
 import {
 	REQUEST_SCOPES, controls, deliveryLocationOptions, hasMissionAccess, moveReservePick, requestCaliberList,
 	plainRequestRoll, requestCaliberOptions, reservePick, rollDelivery
@@ -51,7 +51,9 @@ const RAISE_QUERY = `${SYSTEM_ID}.totalControlRaise`;
  * @param {string} category "" for none.
  */
 function requestEffects(actor, category) {
-	return ruleEffects(actorRules(actor), REQUEST_SCOPES, { gearCategory: category }, { usesLeft: usesLeftFor(actor) });
+	// With what the character and the map say, as the Request dialog reads them: a city's terrain (Procure, p40; M111).
+	const rules = actorRules(actor);
+	return ruleEffects(rules, REQUEST_SCOPES, { ...rollerContext(actor, { rules }), gearCategory: category }, { usesLeft: usesLeftFor(actor) });
 }
 
 /**

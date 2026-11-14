@@ -12,7 +12,7 @@ import {
 	remotePenalty
 } from "../rules/check-tags.js";
 import { CHECKS, findCheck } from "../rules/checks-table.js";
-import { handsFree } from "../rules/readiness.js";
+import { handsFor, handsFree } from "../rules/readiness.js";
 import { askFields, confirm, registerCheckDialogPart, registerCheckSituation } from "./check.js";
 import { missionCards, sceneCards } from "./check-fields.js";
 import { refuse, sceneEpoch, tierOf } from "./check-results.js";
@@ -220,7 +220,7 @@ function handsOnPenalty(actor) {
 
 /**
  * The roll dialog's Hands-On, Language and Remote boxes, each shown for a check with the tag. One hand is ticked when
- * the character's drawn weapons leave fewer than two free (p349); no shared language when the target would need a
+ * the character's drawn weapons, or a broken or maimed arm (Table 5.5, p334), leave fewer than two free (p349); no shared language when the target would need a
  * Communication check (module/actions/talk.js, p125). Remote's is the player's to tick: the system can't tell whether
  * they talk to their targets directly (p103).
  */
@@ -235,7 +235,7 @@ const TAG_BOXES = {
 		if (oneHand && !oneHand.dataset.ready) {
 			oneHand.dataset.ready = "1";
 			const drawn = drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands ?? 1 }));
-			oneHand.checked = handsFree(drawn, actorSize(actor)) < 2;
+			oneHand.checked = handsFree(drawn, actorSize(actor), handsFor(actor.system.injuries)) < 2;
 		}
 		if (noLanguage && !noLanguage.dataset.ready) {
 			noLanguage.dataset.ready = "1";

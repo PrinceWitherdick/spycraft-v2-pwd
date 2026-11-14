@@ -21,24 +21,11 @@ const GENERIC = ["mark", "status", "finalAttack", "extraHalf", "gainDice", "ends
  * listed here whose rules all have a handler fails the test.
  */
 const COUNTERS = {
-	// M109: combat and social class abilities.
-	deadToRights: "M109",
-	battleCry: "M109",
-	firstStrike: "M109",
-	diplomaticSolution: "M109",
-	coolCustomer: "M109",
-	baldFacedLie: "M109: Bald-Faced Lie's save",
-	thousandFaces: "M109: 1,000 Faces",
-	finalDeduction: "M109",
-	globalSearch: "M109",
-	abort: "M109: \"Abort!\"",
-	spiritAbsorb: "M109: Spirit Basics' absorb",
-	venomousDialogue: "M109",
-	// M110: chance feats.
-	jinx: "M110: a chance feat",
+	// Left by M110, whose brief has only the Chance feats' reactions.
+	jinx: "M126: a cheaper error activation for whoever activates it, which the card's error flow doesn't know yet",
 	// M126: the long tail.
-	sumUp: "M126",
-	redHerrings: "M126",
+	sumUp: "M126: a personal Intel Phase, swapping gear picks and starting a session for one agent, needs new state",
+	redHerrings: "M126: the system keeps no record of which checks examine the spoiled square",
 	breakthrough: "M126: the Virtuoso's breakthrough",
 	nimbleAcrobatics: "M126: the Raptor's acrobatics",
 	safeHouse: "M126: a scenery stash",
@@ -50,6 +37,12 @@ const COUNTERS = {
 	crowdControl: "the GC: what a crowd does with its orders is the GC's to play",
 	switcheroo: "the GC: which cargo was a decoy is the player's story to tell"
 };
+
+/**
+ * The fields a reaction that makes no attack acts on, in module/actions/feat-rules.js react (M110): a shift, maneuver or
+ * turned damage, a poison, healing or Smash, bonus dice, and the Chance feats' miss, dodge die and discard.
+ */
+const REACTION_FIELDS = ["shift", "maneuver", "turnDamage", "poison", "heal", "smash", "gainDice", "forceMiss", "dodgeRoll", "discard"];
 
 /** Every .js file under a folder. */
 const walk = (dir, ext) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -72,13 +65,13 @@ function registeredFields() {
 	return fields;
 }
 
-/** Every action rule in the compendium's sources, nested ones included. */
-function actionRules() {
+/** Every rule of a kind in the compendium's sources, nested ones included. */
+function actionRules(kind = "action") {
 	const found = [];
 	const visit = (node, file) => {
 		if (Array.isArray(node)) return node.forEach((entry) => visit(entry, file));
 		if (!node || typeof node !== "object") return;
-		if (node.kind === "action") found.push({ file, rule: node });
+		if (node.kind === kind) found.push({ file, rule: node });
 		for (const value of Object.values(node)) visit(value, file);
 	};
 	const packs = join(ROOT, "packs", "src");
@@ -112,5 +105,17 @@ describe("action rules (M106)", () => {
 			return !listed.length || listed.every(({ rule }) => handled(rule));
 		});
 		expect(stale).toEqual([]);
+	});
+});
+
+describe("reactions that make no attack (M110)", () => {
+	// Read once, outside the test's time limit, as the action rules are.
+	const reactions = actionRules("reaction").filter(({ rule }) => rule.attack === false);
+
+	it("give each a field react() acts on, so none only posts \"X used Y\"", () => {
+		expect(reactions.length).toBeGreaterThan(15);
+		const bare = reactions.filter(({ rule }) => !REACTION_FIELDS.some((field) => rule[field] !== undefined && rule[field] !== null && rule[field] !== false))
+			.map(({ file, rule }) => `${file}: ${rule.id}`);
+		expect(bare).toEqual([]);
 	});
 });

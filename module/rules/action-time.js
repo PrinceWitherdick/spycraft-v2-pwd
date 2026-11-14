@@ -24,6 +24,19 @@ export function cheaper(time, than) {
 }
 
 /**
+ * An action with the Proficiency tag taken without the proficiency (Table 5.15, p354): its time is doubled, and
+ * nothing may shorten it. A half action becomes a full action, and a full action takes the round. A free action has no
+ * time to double (Bounce, a trick), and a round can't grow past the round.
+ * @param {"free"|"half"|"full"|"round"} time
+ * @returns {"free"|"half"|"full"|"round"}
+ */
+export function doubledTime(time) {
+	if (time === "half") return "full";
+	if (time === "full") return "round";
+	return time;
+}
+
+/**
  * The `actionTime` rules that would make an action cost less than it does, cheapest first, and among equals those
  * that cost no action dice first. Their uses and circumstances are the caller's to check.
  * @param {object[]} rules A character's rules (sourceRules).

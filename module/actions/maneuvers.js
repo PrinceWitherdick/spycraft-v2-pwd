@@ -5,7 +5,7 @@ import { timeOverrides } from "../rules/action-time.js";
 import { resolveValue, ruleEffects } from "../rules/feat-rules.js";
 import { sizeSteps } from "../rules/grapple.js";
 import {
-	MANEUVERS, bullRushSquares, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
+	MANEUVERS, bullRushSquares, bullRushSwap, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../rules/maneuvers.js";
 import { SWEEP_TIME, sweepSizeModifier, sweepSprawls } from "../rules/sweeps.js";
@@ -18,7 +18,10 @@ import { applyDamage } from "./damage.js";
 import { actorRules, rollerContext } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
 import { intimidateModifiers } from "./hit-triggers.js";
-import { actorToken, currentTargets, shownName } from "./scene.js";
+import { actorToken, actorsInPlay, currentTargets, shownName } from "./scene.js";
+import { vehicleAboard } from "./vehicle-qualities.js";
+import { findCheck } from "../rules/checks-table.js";
+import { maneuverCheck } from "../rules/vehicles.js";
 import { reachesUnhurt } from "../rules/standing.js";
 import { opponentOnceKey } from "../rules/close-combat.js";
 import { THREATEN_UNHURT, threatenRefusal } from "./standing.js";
@@ -150,7 +153,7 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	}
 	const sizes = maneuver.sized ? sizeModifiers(actorSize(actor), actorSize(target.actor)) : { actor: 0, target: 0 };
 	const self = { uuid: actor.uuid, name: shownName(actor) };
-	const swap = given ?? await impressSwap(actor, key);
+	const swap = given ?? (key === "bullRush" ? mountedSwap(actor) : null) ?? await impressSwap(actor, key);
 	const ours = [
 		...(sizes.actor ? [{ label: "size", value: sizes.actor }] : []),
 		// A trick's bonus with the check (Torpedo's +2, p189).
@@ -233,7 +236,7 @@ export async function impressSwap(actor, key) {
  * @param {{source: string, value: number, lasts: string, label: string}} bonus
  * @returns {Promise<boolean>} Whether it's held.
  */
-async function giveNextAttack(who, opponent, { source, value, lasts, label }) {
+export async function giveNextAttack(who, opponent, { source, value, lasts, label }) {
 	const combatant = combatantOf(who);
 	if (!combatant?.combat?.started || !combatant.isOwner || !opponent) return false;
 	const entry = { source, opponent: opponent.uuid, value: Math.trunc(value), until: nextAttackUntil(lasts, combatRound(combatant)), label };
@@ -300,37 +303,51 @@ function riders(actor, key, trick) {
 }
 
 /**
+ * The skill a mounted character or a driver Bull Rushes with (p356): their mount's or vehicle's Maneuver check's, with
+ * no Armor Check Penalty (bullRushSwap). A rider is the character an animal NPC's `rider` names; a driver, the one
+ * aboard a vehicle as its driver. Null on foot.
+ * @param {Actor} actor
+ * @returns {{skill: string, attribute: string, tags: string[]}|null}
+ */
+function mountedSwap(actor) {
+	const aboard = vehicleAboard(actor);
+	if (aboard?.driver) {
+		const system = aboard.vehicle.system;
+		return bullRushSwap(maneuverCheck(system.vehicleType, system.qualityList ?? []), findCheck);
+	}
+	const mount = actorsInPlay({ type: "npc" }).find((npc) => npc.system.rider && npc.system.rider === actor.id);
+	return mount ? bullRushSwap({ skill: "survival", check: "maneuverAnimal" }, findCheck) : null;
+}
+
+/**
  * Push a Bull Rush's target straight back (p356): 1 square, 1 more per 4 points of difference, and 1 more per Size
  * category the actor is bigger; on a critical, 2 and 1 more per 2 points (p357). Something in the way stops it, and the
- * target takes the actor's standard unarmed damage; what happens to the obstruction is the GC's (its Damage save, or a
- * character's Athletics check). The actor moves along behind, ending next to the target (p357).
+ * target takes the actor's standard unarmed damage; the obstruction's card then asks for its Damage save, or the
+ * obstructing character's Athletics check, against the actor's result, and the push goes on past it if it gives way
+ * (p356; module/actions/bull-rush.js). The actor moves along behind, ending next to the target (p357).
  * @param {Actor} actor
  * @param {Actor} target
- * @param {{margin: number, critical?: boolean, names: object, source: string}} input
+ * @param {{margin: number, critical?: boolean, names: object, source: string, result?: number|null}} input `result`: the
+ *   actor's check result, which an obstruction is tested against.
  * @returns {Promise<string[]>} Lines for the card.
  */
-async function bullRushPush(actor, target, { margin, critical = false, names, source }) {
+async function bullRushPush(actor, target, { margin, critical = false, names, source, result = null }) {
 	const squares = bullRushSquares(margin, sizeSteps(actorSize(target), actorSize(actor)), critical);
 	const token = actorToken(target);
 	const from = actorToken(actor);
-	const { pushAway } = await import("./stance-moves.js");
-	const { placeTokens, squareOf } = await import("./token-moves.js");
+	const { obstructed, pushAndFollow } = await import("./bull-rush.js");
 	const distance = token?.parent?.grid?.distance ?? 5;
-	const before = token ? squareOf(token) : null;
-	const push = token ? await pushAway(token, from, squares * distance) : { onGrid: false, moved: 0, blocked: false };
+	const push = token ? await pushAndFollow(token, from, squares * distance) : { onGrid: false, moved: 0, blocked: false };
 	if (!push.onGrid) return [t("spycraft.maneuvers.pushByHand", { target: names.target, squares })];
 	const lines = [t("spycraft.maneuvers.pushed", { target: names.target, squares: push.moved / distance, of: squares })];
 	// The actor follows along the path the target cleared, so they end as they began: side by side (p357).
-	if (push.moved && from) {
-		const after = push.square;
-		const start = squareOf(from);
-		await placeTokens(token.parent, [{ token: from, square: { x: start.x + after.x - before.x, y: start.y + after.y - before.y } }], "bullRush");
-		lines.push(t("spycraft.maneuvers.followed", { actor: names.actor, target: names.target }));
-	}
+	if (push.moved && from) lines.push(t("spycraft.maneuvers.followed", { actor: names.actor, target: names.target }));
 	if (push.blocked) {
 		const { dealTrickDamage } = await import("./grapple.js");
 		const dealt = await dealTrickDamage(actor, target, { title: t("spycraft.maneuvers.names.bullRush"), source: `${source}-blocked` });
 		lines.push(t("spycraft.maneuvers.pushBlocked", { target: names.target, actor: names.actor, amount: dealt }));
+		const remaining = squares - Math.round(push.moved / distance);
+		if (Number.isFinite(result) && remaining > 0) lines.push(...await obstructed(actor, target, { remaining, result, source }));
 	}
 	return lines;
 }
@@ -429,7 +446,10 @@ async function resolveManeuver(message, state, summary) {
 		const other = effect.to === "actor" ? target : actor;
 		if (!who) continue;
 		if (effect.push && other) {
-			lines.push(...await bullRushPush(other, who, { margin: summary.margin ?? 0, critical: Boolean(summary.critical), names, source: message.id }));
+			// The pusher's own check result, which an obstruction is tested against (p356).
+			const pusherKey = other === actor ? first.key : second.key;
+			const result = summary.sides?.find((side) => side.key === pusherKey)?.outcome?.result ?? null;
+			lines.push(...await bullRushPush(other, who, { margin: summary.margin ?? 0, critical: Boolean(summary.critical), names, source: message.id, result }));
 			continue;
 		}
 		if (effect.stepBack && other) {
@@ -482,6 +502,16 @@ async function resolveManeuver(message, state, summary) {
 		lines.push(t("spycraft.hitTriggers.undermined", { target: names.target, rounds: hold.rounds, penalty: -(hold.adds?.skill ?? 0), rule: riderName("tauntUndermine") }));
 	}
 	if (actorWon && trick?.win && actor && target) lines.push(...await trickWin(trick, { actor, target, names, source: message.id }));
+	// A won Feint is kept for Side Stance's next attack, and Snake Strike's free one for its round (p177, p180; M111).
+	if (state.maneuver === "feint" && actorWon && actor && target) {
+		const { recordFeint } = await import("./opponent-facts.js");
+		await recordFeint(actor, target, { snake: Boolean(state.once) });
+	}
+	// Venomous Dialogue: a won Taunt may crush its target instead, once a scene (p207; M109; module/actions/class-play.js).
+	if (state.maneuver === "taunt" && actorWon && actor && target) {
+		const { venomousRule } = await import("./class-play.js");
+		if (venomousRule(actor)) followUps.push({ id: "venomous", kind: "venomous", by: actor.uuid, byName: names.actor, against: target.uuid, penalty: 0, used: false });
+	}
 	// Quake Strike: the Brawler's critical failure, or any opponent's critical success, sprawls them (p68; M88).
 	if (state.sprawlOnCrit && actor) {
 		const outcomeOf = (side) => summary.sides?.find((entry) => entry.key === side.key)?.outcome ?? null;
@@ -518,8 +548,8 @@ function followUpControls(state, user) {
 	return (state.followUps ?? []).filter((entry) => !entry.used && fromUuidSync(entry.by)?.testUserPermission(user, "OWNER")).map((entry) => ({
 		action: entry.kind,
 		data: { id: entry.id },
-		icon: entry.kind === "tripBack" ? "fa-solid fa-person-falling" : "fa-solid fa-hand-fist",
-		label: t(entry.kind === "tripBack" ? "spycraft.maneuvers.tripBackButton" : "spycraft.maneuvers.finalAttackButton", {
+		icon: { tripBack: "fa-solid fa-person-falling", venomous: "fa-solid fa-comment-slash" }[entry.kind] ?? "fa-solid fa-hand-fist",
+		label: t({ tripBack: "spycraft.maneuvers.tripBackButton", venomous: "spycraft.classAbilities.venomous.button" }[entry.kind] ?? "spycraft.maneuvers.finalAttackButton", {
 			name: entry.byName, penalty: entry.penalty ? ` (${entry.penalty < 0 ? "−" : "+"}${Math.abs(entry.penalty)})` : ""
 		})
 	}));
@@ -540,6 +570,13 @@ async function takeFollowUp(message, state, _action, { id }) {
 	const other = fromUuidSync(entry?.against ?? "");
 	if (!entry || !by || !other) return warn("spycraft.check.gone");
 	const token = actorToken(other);
+	// Venomous Dialogue's crushing remark in place of the Taunt's result (p207; M109).
+	if (entry.kind === "venomous") {
+		const { crushTaunted } = await import("./class-play.js");
+		const crushed = await crushTaunted(by, other);
+		if (crushed) await runAction(message, "followUpUsed", { id });
+		return crushed;
+	}
 	if (entry.kind === "tripBack") {
 		if (!token) return warn("spycraft.maneuvers.noTarget");
 		const posted = await startManeuver(by, "trip", { free: true, against: { actor: other, token }, back: true });

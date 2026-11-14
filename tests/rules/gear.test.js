@@ -295,7 +295,9 @@ describe("carrying (Tables 4.3–4.4, p220)", () => {
 	});
 
 	it("lifts the heavy load overhead, twice it off the ground and pushes five times it (p219)", () => {
-		expect(liftLimits(carryingCapacity(10).heavy)).toEqual({ overHead: 100, offGround: 200, pushDrag: 500 });
+		expect(liftLimits(carryingCapacity(10).heavy)).toEqual({
+			overHead: 100, offGround: 200, pushDrag: 500, pushDragGood: 1000, pushDragPoor: 250, rubble: 500, rubbleShovel: 1000
+		});
 	});
 
 	it("finds the load", () => {

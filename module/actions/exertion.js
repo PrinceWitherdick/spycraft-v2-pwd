@@ -6,9 +6,10 @@ import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
 import { balanceChecks, runPath, runProblem, runTurnsAllowed } from "../rules/running.js";
 import {
-	SURFACES, adjacencyStop, blendedSpeed, flightManeuver, flightTurns, movementAction, standardReachFor, stopsAdjacent, terrainPenalties, terrainSpeedBonus,
-	walkedSquares
+	SURFACES, adjacencyStop, betweenOpponents, blendedSpeed, flightManeuver, flightTurns, movementAction, standardReachFor, stopsAdjacent, terrainPenalties,
+	surfaceRoll, terrainSpeedBonus, walkedSquares, withdrawStartClear
 } from "../rules/movement.js";
+import { spendTumble, tumbleFeetLeft } from "./body-outcomes.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
@@ -116,7 +117,11 @@ async function onMoveToken(token, movement, operation, user) {
 	const squares = moveSquares(token, movement);
 	const walked = squares && walkedSquares(squares);
 	const surfaces = moveSurfaces(token, walked);
-	const feet = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
+	const covered = Math.max(0, Math.round((movement.passed?.distance ?? 0) + (surfaces?.extra ?? 0)));
+	// A successful Tumble's feet are its own half action's, not the round's movement (p111).
+	const tumbled = Math.min(covered, tumbleFeetLeft(token.actor, combatant.combat));
+	if (tumbled) await spendTumble(token.actor, tumbled);
+	const feet = covered - tumbled;
 	// A move is the round's latest action until another is taken, for an invisible character (p344).
 	const update = feet ? { "system.travelled": combatant.system.travelled + feet, ...(combatant.system.movedLast ? {} : { "system.movedLast": true }) } : {};
 	// The round's path, which a Run must keep straight (p361) or turn only as Combat Mobility allows (p174).
@@ -226,6 +231,34 @@ async function noteSurfaces(token, surfaces, { feet, speed }) {
 	}).join(" ");
 	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)])];
 	await postNote(token.actor, text, { whisper });
+	await rollSurfaces(token, surfaces);
+}
+
+/**
+ * Roll what razor wire and windows call for (Table 5.3, p327; surfaceRoll): the Reflex save against razor wire's 1d6
+ * lethal, and a window's free Tumble check at DC 15, whose card's Apply gives back 5 ft. of a small window's Speed or
+ * deals a closed window's 1d2 lethal (module/actions/body-outcomes.js applyWindow). The mover's client.
+ * @param {TokenDocument} token
+ * @param {string[]} surfaces SURFACES keys with an effect.
+ */
+async function rollSurfaces(token, surfaces) {
+	const actor = token.actor;
+	if (!actor?.isOwner) return;
+	for (const key of surfaces) {
+		const roll = surfaceRoll(key);
+		if (!roll) continue;
+		const reason = t(`spycraft.mapReading.surfaces.${key}`);
+		if (roll.kind === "save") {
+			const { rollSave } = await import("./save.js");
+			await rollSave(actor, roll.save, { dc: roll.dc, reason, consequence: { type: "surfaceHarm", harm: roll.harm, reason } });
+			continue;
+		}
+		const { rollQuickCheck } = await import("./check.js");
+		await rollQuickCheck(actor, {
+			skill: "acrobatics", check: "tumble", attribute: "dex", dc: roll.dc, reason,
+			extra: { apply: { kind: "window", by: "owner", patient: { uuid: actor.uuid, name: actor.name }, surface: key, refund: roll.refund, harm: roll.harm } }
+		});
+	}
 }
 
 /**
@@ -375,7 +408,10 @@ const runnerKeepsFooting = (actor) => Boolean(actor.system.featEffects?.runFooti
  * @returns {string|null} A key under spycraft.combat.cantMove, or null.
  */
 function moveLimit(token, combatant, { path, squares }, feet, speed) {
-	const total = combatant.system.travelled + feet;
+	// A successful Tumble's feet this round are the Tumble's own half action, and pass through occupied squares and
+	// beside enemies without stopping (p111; module/actions/body-outcomes.js).
+	const tumble = tumbleFeetLeft(token.actor, combatant.combat);
+	const total = combatant.system.travelled + Math.max(0, feet - tumble);
 	const stance = currentStance(token.actor);
 	const { action } = moveFor(token, combatant, total, { stance, speed });
 	if (action === "over") return "tooFar";
@@ -383,15 +419,21 @@ function moveLimit(token, combatant, { path, squares }, feet, speed) {
 	// or rule out a Run (Guard Stance, Open Stance, p190–191).
 	const stanceBlock = stanceMoveBlock(stance, { feet: total, action });
 	if (stanceBlock) return stanceBlock;
+	// Total Defense takes in 1 Standard Move and no more (p363), as far as Combat Mobility lets it reach (p174).
+	if (token.actor.statuses?.has("totalDefense") && !["none", "step", "standardMove"].includes(action)) return "totalDefense";
 	if (!path) return null;
 	// Once the round's movement is a Run, all of it keeps one straight line, or turns as Combat Mobility allows.
 	if (action === "run") {
 		const turned = runProblem(roundRunPath(combatant, squares), runTurnsAllowed(token.actor.system.featEffects));
 		if (turned) return turned;
 	}
-	// Equilibrium Supremacy passes beside and through opponents (p196).
-	if (token.actor.system.featEffects?.passOpponents) return null;
+	// Equilibrium Supremacy passes beside and through opponents (p196), and so does a tumble while its feet last (p111).
+	if (token.actor.system.featEffects?.passOpponents || (tumble > 0 && feet <= tumble)) return null;
 	const opponents = stoppingSquares(token);
+	// A Withdraw's first 5 ft. may not stay beside an opponent, or its first 10 ft. when it starts between two (p363).
+	// Only the move the Withdraw's movement starts with is read: later moves have left the start behind.
+	if (combatant.system.withdrawing && !combatant.system.travelled
+		&& !withdrawStartClear(path, opponents, betweenOpponents(path[0], opponents))) return "withdrawStart";
 	// A feat may let a Standard Move leave the opponents beside its start (Combat Mobility, p174).
 	const moveAway = Boolean(token.actor.system.featEffects?.moveAway)
 		&& ["step", "standardMove"].includes(action);

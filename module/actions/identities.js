@@ -32,7 +32,9 @@ import { inIntelPhase } from "./campaign.js";
 import { askFields, chooseItem, confirm, rollQuickCheck } from "./check.js";
 import { postResult, refuse, registerResult } from "./check-results.js";
 import { contestState } from "./contest.js";
-import { actorRules, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { actorRules, missionNow, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { specialCharacter } from "../rules/sizing-up.js";
+import { shownName, targetedActor } from "./scene.js";
 import { CARGO_FLAG, cargoOf } from "./guarding.js";
 
 /**
@@ -131,7 +133,7 @@ async function askPersona(title, current = {}, named = true) {
  * @param {{name: string, focus: string, interests: string[]}} definition
  * @returns {object}
  */
-function personaData({ name, focus, interests }) {
+function personaData({ name, focus, interests }, extra = {}) {
 	return {
 		name: t("spycraft.identities.itemName", { name }),
 		type: "gear",
@@ -144,7 +146,7 @@ function personaData({ name, focus, interests }) {
 			pick: { source: "", category: "" },
 			carried: true
 		},
-		flags: { [SYSTEM_ID]: { [PERSONA_FLAG]: { flawless: true, focus, interests } } }
+		flags: { [SYSTEM_ID]: { [PERSONA_FLAG]: { flawless: true, focus, interests, ...extra } } }
 	};
 }
 
@@ -153,9 +155,12 @@ function personaData({ name, focus, interests }) {
  * @param {Actor} actor
  * @returns {Promise<{replace: Item|null, definition: object}|false>}
  */
-async function prepareNewPersona(actor) {
+async function prepareNewPersona(actor, rule) {
+	// 1,000 Faces: a special character the Faceman has disguised themselves as (p36; M109).
+	if (rule?.newPersona?.from === "target") return prepareTargetPersona(actor, rule);
 	const limit = personaLimit(actor.system.featEffects?.personaLimit ?? actor.system.actionDice?.count);
-	const own = personasOf(actor, { own: true });
+	// 1,000 Faces' extra personas don't count against Flawless Identity's (p36).
+	const own = personasOf(actor, { own: true }).filter((item) => !personaOf(item).untilMission);
 	let replace = null;
 	if (!personaRoom({ held: own.length, limit })) {
 		if (!inIntelPhase()) return refuse("spycraft.identities.full", { limit });
@@ -167,18 +172,51 @@ async function prepareNewPersona(actor) {
 }
 
 /**
+ * The Profession focus and Interests a character brings as a persona (1,000 Faces, p36): an agent's first Profession
+ * focus and Interests, or an NPC's skilled Profession focus and Interests.
+ * @param {Actor} actor
+ * @returns {{focus: string, interests: string[]}}
+ */
+function personaOfCharacter(actor) {
+	const system = actor.system ?? {};
+	const focus = actor.type === "agent" ? [...(system.skills?.profession?.focuses ?? [])][0] ?? ""
+		: (system.skilled ?? []).find((entry) => entry.skill === "profession" && entry.focus)?.focus ?? "";
+	return { focus, interests: [...(system.interests ?? [])].slice(0, FLAWLESS.interests) };
+}
+
+/**
+ * 1,000 Faces' persona (p36; M109): the targeted special character, their name, Profession focus and Interests, asked
+ * for when they lack some. It's an extra alternate identity, kept until the mission ends. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{replace: null, definition: object, extra: object}|false>}
+ */
+async function prepareTargetPersona(actor, rule) {
+	const target = targetedActor();
+	if (!target || target === actor) return refuse("spycraft.classAbilities.thousandFaces.noTarget", { action: rule.label || rule.text });
+	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
+	if (!special) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
+	if (personasOf(actor).some((item) => personaOf(item).from === target.uuid)) return refuse("spycraft.classAbilities.thousandFaces.already", { name: shownName(target) });
+	const known = personaDefinition(personaOfCharacter(target));
+	const definition = personaDefined(known) ? known : await askPersona(t("spycraft.classAbilities.thousandFaces.title", { name: shownName(target) }), known, false);
+	if (!definition) return false;
+	return { replace: null, definition: { ...definition, name: target.name }, extra: { untilMission: missionNow(), from: target.uuid } };
+}
+
+/**
  * Make or replace the alternate identity, and say so.
  * @param {Actor} actor
  * @param {object} rule
  * @param {{replace: Item|null, definition: object}} state
  */
-async function runNewPersona(actor, rule, { replace, definition }) {
+async function runNewPersona(actor, rule, { replace, definition, extra = null }) {
 	if (replace) {
 		if (inCharacterWith(replace)) await actor.unsetFlag(SYSTEM_ID, IN_CHARACTER_FLAG);
 		await replace.delete();
 	}
-	const [item] = await actor.createEmbeddedDocuments("Item", [personaData(definition)]);
-	await postResult(actor, rule.name, [t(replace ? "spycraft.identities.replaced" : "spycraft.identities.made", {
+	const [item] = await actor.createEmbeddedDocuments("Item", [personaData(definition, extra ?? {})]);
+	const made = extra?.untilMission ? "spycraft.classAbilities.thousandFaces.made" : replace ? "spycraft.identities.replaced" : "spycraft.identities.made";
+	await postResult(actor, rule.name, [t(made, {
 		name: actor.name, persona: item?.name ?? definition.name, old: replace?.name ?? "", focus: definition.focus, interests: definition.interests.join(", ")
 	})]);
 }
@@ -262,6 +300,22 @@ async function defineFromItem(item) {
 }
 
 /**
+ * Mark a cover identity in use, or no longer (p211; M111): the character's IN_CHARACTER_FLAG names it, as an alternate
+ * identity's does, so they're in one identity at a time.
+ * @param {Item} item
+ * @param {boolean} on
+ */
+async function markCover(item, on) {
+	const actor = item.parent;
+	if (!actor?.isOwner || item.system?.pickKind !== "coverIdentity" || isPersona(item)) return null;
+	if (on && isBlown(item)) return null;
+	if (on) await actor.setFlag(SYSTEM_ID, IN_CHARACTER_FLAG, item.id);
+	else if (inCharacterWith(item)) await actor.unsetFlag(SYSTEM_ID, IN_CHARACTER_FLAG);
+	if (item.sheet?.rendered) item.sheet.render();
+	return postResult(actor, item.name, [t(on ? "spycraft.identities.coverUsed" : "spycraft.identities.coverStopped", { name: actor.name, cover: item.name })]);
+}
+
+/**
  * Drop the identity from its sheet.
  * @param {Item} item
  */
@@ -280,7 +334,16 @@ function personaPlay(item, { editable, button }) {
 	const buttons = [];
 	const copy = item.getFlag(SYSTEM_ID, CARGO_COVER_FLAG);
 	if (copy) lines.push(t("spycraft.identities.cargoLine", { name: fromUuidSync(copy.guard)?.name ?? "—" }));
-	if (!isPersona(item)) return lines.length ? { lines, buttons } : null;
+	if (!isPersona(item)) {
+		// Any other cover identity may be marked in use, which Superior Documentation's Bluff bonus reads (p211; M111).
+		if (item.system?.pickKind === "coverIdentity" && item.parent?.type === "agent") {
+			const using = inCharacterWith(item);
+			lines.push(t(using ? "spycraft.identities.coverInUse" : "spycraft.identities.coverNotInUse", { name: item.parent.name }));
+			if (editable && using) buttons.push(button("stopCover", "spycraft.identities.stopCover", "fa-solid fa-user"));
+			else if (editable && !isBlown(item)) buttons.push(button("useCover", "spycraft.identities.useCover", "fa-solid fa-id-card"));
+		}
+		return lines.length ? { lines, buttons } : null;
+	}
 	const persona = personaOf(item);
 	const defined = personaDefined(persona);
 	const wearing = inCharacterWith(item);
@@ -619,7 +682,10 @@ export function registerIdentities() {
 	registerActionPart({ field: "persona", prepare: prepareAssume, run: runAssume, posts: true });
 	registerActionPart({ field: "dropPersona", prepare: prepareDrop, run: runDrop, posts: true });
 	registerGearPlay("identities", {
-		order: 71, context: personaPlay, actions: { assumePersona: assumeFromItem, dropPersona: dropFromItem, definePersona: defineFromItem }
+		order: 71, context: personaPlay, actions: {
+			assumePersona: assumeFromItem, dropPersona: dropFromItem, definePersona: defineFromItem,
+			useCover: (item) => markCover(item, true), stopCover: (item) => markCover(item, false)
+		}
 	});
 	registerResult("harmless", { label: "spycraft.identities.harmlessApply", run: applyHarmless });
 	registerAttackBar("harmless", { flag: HARMLESS_FLAG, bars: harmlessBars, warning: "spycraft.identities.harmlessBarred" });

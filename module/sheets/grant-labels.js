@@ -1,6 +1,7 @@
-import { ATTRIBUTES, GRANT_TYPES, INSIGHT_TARGETS, SKILLS } from "../config.js";
+import { ATTRIBUTES, GRANT_TYPES, INSIGHT_TARGETS, PROFICIENCIES, SKILLS } from "../config.js";
 import { signed, t } from "../i18n.js";
 import { EVERY_LEVEL, OPEN_KEYS, grantArrives, grantKeys, grantTarget, parseLevels, scaledValue } from "../rules/grants.js";
+import { ORIGIN_PICK_KINDS, originPickSlots, originPickValues } from "../rules/origin-options.js";
 
 /**
  * The name of whatever a grant key points at: an attribute, a skill, an
@@ -13,6 +14,7 @@ export function grantKeyLabel(key) {
 	if (key in SKILLS) return t(`spycraft.skills.${key}`);
 	if (INSIGHT_TARGETS.includes(key)) return t(`spycraft.insightTargets.${key}`);
 	if (OPEN_KEYS.includes(key)) return t(`spycraft.grants.keys.${key}`);
+	if (PROFICIENCIES.includes(key)) return t(`spycraft.proficiencies.${key}`);
 	return key;
 }
 
@@ -47,6 +49,12 @@ export function describeGrant(grant, careerLevel) {
 	// A feat a class ability names for one of its options, such as CSI's Advanced Skill Mastery (Examiner) (p72).
 	if (config.text && grant.featOption) return `${grant.text} (${grant.featOption.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())})`;
 	if (config.text) return grant.text || t(`spycraft.grants.types.${grant.type}`);
+
+	// A proficiency an origin names, and a focus it names or limits, such as Science (Economy) (p20–28; M112).
+	if (config.named && grant.key) return t(`spycraft.grants.describe.${grant.type}Named`, { what: grantKeyLabel(grant.key) });
+	if (config.limitInto === "focusLimits" && grant.text && grant.key && grant.key !== "any") {
+		return t("spycraft.grants.describe.focusNamed", { what: grantKeyLabel(grant.key), limit: grant.text });
+	}
 
 	const amount = scaledValue({ value: grant.value, levels: grant.levels }, careerLevel);
 	const target = grantTarget(grant);
@@ -104,4 +112,28 @@ function whenValue(value) {
 	if (Array.isArray(value)) return value.join(", ");
 	if (value && typeof value === "object") return Object.entries(value).map(([key, entry]) => `${key}=${whenValue(entry)}`).join(", ");
 	return String(value);
+}
+
+/**
+ * An origin's option picks as selects show them (Test Subject's NPC qualities, p27; M112): one slot each pick it offers,
+ * with every option, those the other slots took left out, and the option's own pick where it asks one (camouflaged's
+ * terrain).
+ * @param {{options?: object[], optionCount?: number, picks?: object[]}} system An origin's.
+ * @returns {{slot: number, number: number, option: string, pick: string, options: {value: string, label: string}[], pickOptions: {value: string, label: string}[]}[]}
+ */
+export function originPickContext(system) {
+	const slots = originPickSlots(system);
+	return slots.map(({ option, pick }, slot) => {
+		const taken = new Set(slots.filter((_, other) => other !== slot).map((entry) => entry.option).filter(Boolean));
+		const chosen = (system.options ?? []).find((entry) => entry.key === option);
+		const kind = chosen?.picks?.count > 0 ? chosen.picks.kind : "";
+		return {
+			slot,
+			number: slot + 1,
+			option,
+			pick,
+			options: (system.options ?? []).filter((entry) => !taken.has(entry.key)).map((entry) => ({ value: entry.key, label: entry.label })),
+			pickOptions: kind ? originPickValues(kind).map((value) => ({ value, label: t(ORIGIN_PICK_KINDS[kind].label(value)) })) : []
+		};
+	});
 }

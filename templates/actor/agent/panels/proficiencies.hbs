@@ -17,8 +17,17 @@
 			{{#each proficiencyRows}}
 			<tr>
 				{{#each this}}
+				{{!-- Those the origin names are held outright and locked (p20; M112). --}}
+				{{#if granted}}
+				<td data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+				{{else}}
 				<td><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+				{{/if}}
+				{{#if forteGranted}}
+				<td data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+				{{else}}
 				<td><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+				{{/if}}
 				<th scope="row">{{label}}</th>
 				{{/each}}
 			</tr>

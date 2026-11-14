@@ -325,15 +325,21 @@ export function classAbilityLevels(classes) {
  * Legacy abilities (p31): abilities with a Roman numeral that more than one
  * class grants. The numerals gained from each class add together, up to the
  * highest numeral any of the character's classes offers.
+ *
+ * A cross-class pick (p42–43; M112) comes in as a source named for the class it emulates, its table only the pick's
+ * entry at the class level it counts at (module/rules/cross-class.js crossClassLegacy). Sources of one name count as one
+ * class, the highest numeral of them: real levels in the emulated class take over once they give as much, and never
+ * add to the pick (p42).
  * @param {{name: string, level: number, table: {abilities: string}[]}[]} classes
- *   Each class the character has levels in, with its whole table.
+ *   Each class the character has levels in, with its whole table, and the cross-class picks.
  * @returns {Record<string, {stage: number, cap: number, classes: string[]}>} By ability key.
  */
 export function legacyAbilities(classes) {
 	const legacy = {};
+	const byName = new Map();
 	for (const { name, level, table } of classes) {
 		if (!(level > 0)) continue;
-		const gained = {};
+		const gained = byName.get(name) ?? byName.set(name, {}).get(name);
 		(table ?? []).forEach((row, index) => {
 			for (const entry of splitAbilities(row?.abilities)) {
 				const { key, numeral } = readAbility(entry);
@@ -343,6 +349,8 @@ export function legacyAbilities(classes) {
 				if (index < level) gained[key] = Math.max(gained[key] ?? 0, numeral);
 			}
 		});
+	}
+	for (const [name, gained] of byName) {
 		for (const [key, numeral] of Object.entries(gained)) {
 			legacy[key].stage += numeral;
 			legacy[key].classes.push(name);

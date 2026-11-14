@@ -7,6 +7,7 @@ import { t, warn } from "../../i18n.js";
 import { tierRules } from "../../rules/classes.js";
 import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, originFeatTree, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
+import { namedFocus } from "../../rules/grants.js";
 import { sheetDialogClasses } from "../../sheets/actor-sheets.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
@@ -51,6 +52,12 @@ export async function onChooseOrigin(_event, target) {
 	if (data?.type !== type) return;
 	await kit.change((draft) => {
 		draft.items = [...draft.items.filter((item) => item.type !== type), data];
+		// A focus the origin names comes ticked, such as Financier's Science (Economy) (p25; M112).
+		for (const grant of data.system?.grants ?? []) {
+			const focus = namedFocus(grant);
+			const skill = draft.system.skills[grant.key];
+			if (focus && skill && !skill.focuses.includes(focus)) skill.focuses = [...skill.focuses, focus];
+		}
 	});
 }
 

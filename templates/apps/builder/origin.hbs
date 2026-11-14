@@ -27,6 +27,24 @@
 					</li>
 					{{/each}}
 				</ul>
+				{{#if picks.length}}
+				{{!-- Test Subject's NPC qualities (p27; M112). --}}
+				<p class="spycraft-hint">{{localize "spycraft.origin.picksHint"}}</p>
+				<ul class="spycraft-builder__grants spycraft-builder__origin-picks">
+					{{#each picks}}
+					<li>
+						<select data-origin-pick="{{slot}}" data-part="option" aria-label="{{localize 'spycraft.origin.pick' number=number}}">
+							{{selectOptions options selected=option valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+						</select>
+						{{#if pickOptions.length}}
+						<select data-origin-pick="{{slot}}" data-part="pick" aria-label="{{localize 'spycraft.origin.ownPick'}}">
+							{{selectOptions pickOptions selected=pick valueAttr="value" labelAttr="label" blank=(localize "spycraft.builder.choose")}}
+						</select>
+						{{/if}}
+					</li>
+					{{/each}}
+				</ul>
+				{{/if}}
 				{{/if}}
 			</li>
 			{{/each}}

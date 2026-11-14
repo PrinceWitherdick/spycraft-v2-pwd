@@ -25,7 +25,7 @@ import {
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
-import { actionBlock } from "./combat-actions.js";
+import { actionBlock, braceCovers } from "./combat-actions.js";
 import { actorSize } from "./grapple.js";
 import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { isCornered, sightsOf } from "./map-reading.js";
@@ -111,11 +111,12 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	};
 	const strMod = actor.system.attributes.str.mod;
 	// The range as the round alone leaves it, for gear that works within so many feet or increments, as rollAttack reads it.
-	const early = weaponRange(system, category, { thrown: 0, strMod, effects: profile.effects });
+	const load = actor.system.loadout?.carrying?.load ?? "light";
+	const early = weaponRange(system, category, { thrown: 0, strMod, effects: profile.effects, load });
 	const context = {
 		...roller, weapon: weaponContext, aimed: situation.aimed, braced, action: "standardAttack", trick: "none", band, indirect: false,
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
-		target: { ...targetContext(target.actor), flanked: flanks, adjacent }
+		target: { ...targetContext(target.actor, actor), flanked: flanks, adjacent }
 	};
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
@@ -124,7 +125,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
 
-	const { increment, limit, step } = weaponRange(system, category, { thrown: 0, strMod, effects });
+	const { increment, limit, step } = weaponRange(system, category, { thrown: 0, strMod, effects, load });
 	const reached = ranged && feet > 0 ? rangePenalty(feet, increment, step) : { penalty: 0, increments: 1 };
 	// A telescopic sight's increments an aimed shot ignores (p321).
 	const range = { ...reached, penalty: scopedPenalty(reached, effects.ignoredIncrements) };
@@ -143,7 +144,10 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		options: attackOptions(actor, {
 			system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
 			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
-			choices: { aim: situation.aimed, brace: braced, intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee, flanking: flanks }
+			choices: {
+				aim: situation.aimed, brace: braced, braceArc: braceCovers(actor, target.token), intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee,
+				flanking: flanks
+			}
 		}, standing)
 	});
 	// An agent's shots are counted (p225).

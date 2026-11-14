@@ -1,3 +1,4 @@
+import { limbsLost } from "./damage.js";
 import { sizeSteps } from "./grapple.js";
 
 /**
@@ -14,6 +15,14 @@ export const READINESS = Object.freeze(["stowed", "drawn", "dropped"]);
 
 /** Hands a character has to hold weapons in (p349). */
 export const HANDS = 2;
+
+/**
+ * The hands a character has to hold weapons in (p349): two, less one for each arm a broken or maimed limb has cost the
+ * use of while it heals (Table 5.5, p334).
+ * @param {{key: string, limb?: string}[]|null|undefined} injuries
+ * @returns {number}
+ */
+export const handsFor = (injuries) => Math.max(0, HANDS - limbsLost(injuries, "arm"));
 
 /**
  * Weapon categories never held in the hands: explosives are set, vehicle weapons mounted, natural attacks part of the
@@ -40,46 +49,61 @@ export function readyWeapon(system) {
 }
 
 /**
+ * Whether a character is too small for a weapon (Table 5.13 †, p351): a Small character can't use a 2-handed weapon
+ * at all. Smaller characters are held to the same.
+ * @param {{hands?: number}} weapon
+ * @param {string} [size="M"] The holder's Size.
+ * @returns {boolean}
+ */
+export const tooSmallFor = (weapon, size = "M") => (weapon?.hands ?? 1) >= 2 && sizeSteps("M", size) < 0;
+
+/**
  * The hands a drawn weapon fills. A 2-handed weapon may be held in one hand by a
- * character of Medium Size or bigger, who then takes −4 attacking with it (p349).
+ * character of Medium Size or bigger, who then takes −4 attacking with it (p349). A Small
+ * character uses a 1-handed weapon as a 2-handed one, in both hands (Table 5.13 †, p351).
  * @param {{hands?: number}} weapon
  * @param {string} [size="M"] The holder's Size.
  * @returns {number}
  */
-export function handsFilled(weapon, size = "M") {
-	return (weapon?.hands ?? 1) >= 2 && sizeSteps("M", size) < 0 ? 2 : 1;
+export function handsFilled(_weapon, size = "M") {
+	return sizeSteps("M", size) < 0 ? 2 : 1;
 }
 
 /**
  * The hands left free beside the weapons drawn.
  * @param {{hands?: number}[]} drawn
  * @param {string} [size="M"]
+ * @param {number} [hands=HANDS] The hands the character has (handsFor).
  * @returns {number}
  */
-export function handsFree(drawn, size = "M") {
-	return Math.max(0, HANDS - (drawn ?? []).reduce((sum, weapon) => sum + handsFilled(weapon, size), 0));
+export function handsFree(drawn, size = "M", hands = HANDS) {
+	return Math.max(0, hands - (drawn ?? []).reduce((sum, weapon) => sum + handsFilled(weapon, size), 0));
 }
 
 /**
- * Whether a weapon may be drawn beside those already drawn.
+ * Whether a weapon may be drawn beside those already drawn. With one hand, a 2-handed weapon a character of Medium
+ * Size or bigger may hold one-handed still fits (p349). A Small character can't draw a 2-handed weapon at all (tooSmallFor).
  * @param {{hands?: number}} weapon
  * @param {{hands?: number}[]} drawn
  * @param {string} [size="M"]
+ * @param {number} [hands=HANDS] The hands the character has (handsFor).
  * @returns {boolean}
  */
-export function canDraw(weapon, drawn, size = "M") {
-	return handsFree(drawn, size) >= handsFilled(weapon, size);
+export function canDraw(weapon, drawn, size = "M", hands = HANDS) {
+	return !tooSmallFor(weapon, size) && handsFree(drawn, size, hands) >= handsFilled(weapon, size);
 }
 
 /**
  * Whether a 2-handed weapon must be used one-handed because another weapon is drawn
- * beside it, at −4 to attack with it (p349).
+ * beside it, or the character has only one hand to hold it in (a broken or maimed arm, Table 5.5, p334), at −4 to
+ * attack with it (p349).
  * @param {{id?: string, hands?: number}} weapon
  * @param {{id?: string, hands?: number}[]} drawn
+ * @param {number} [hands=HANDS] The hands the character has (handsFor).
  * @returns {boolean}
  */
-export function heldOneHanded(weapon, drawn) {
-	return (weapon?.hands ?? 1) >= 2 && (drawn ?? []).some((other) => other.id !== weapon.id);
+export function heldOneHanded(weapon, drawn, hands = HANDS) {
+	return (weapon?.hands ?? 1) >= 2 && (hands < 2 || (drawn ?? []).some((other) => other.id !== weapon.id));
 }
 
 /**

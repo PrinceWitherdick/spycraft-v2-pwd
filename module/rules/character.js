@@ -8,10 +8,20 @@
 
 import { ATTRIBUTES, SAVES } from "../config.js";
 import { temporaryLoss } from "./attribute-damage.js";
-import { TABLE_OF_OUCH } from "./damage.js";
+import { TABLE_OF_OUCH, limbsLost } from "./damage.js";
 
 /** Defense starts at 10 (p62). */
 export const BASE_DEFENSE = 10;
+
+/** The Speed a broken or maimed leg costs, in feet (Table 5.5, p334). */
+export const LEG_INJURY_SPEED = 20;
+
+/**
+ * The Speed a character's broken or maimed legs cost them while they heal (Table 5.5, p334): 20 ft. for each.
+ * @param {{key: string, limb?: string}[]|null|undefined} injuries
+ * @returns {number} Feet to take off, 0 or more.
+ */
+export const injurySpeed = (injuries) => LEG_INJURY_SPEED * limbsLost(injuries, "leg");
 
 /**
  * What conditions (p342–344), critical injuries still healing (Table 5.5,

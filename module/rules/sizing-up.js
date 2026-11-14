@@ -135,3 +135,55 @@ export function dossierGear(items, { agent, missionSources }) {
 	}
 	return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/* -------------------------------------------- */
+/*  M109: Final Deduction and Global Search (p48) */
+/* -------------------------------------------- */
+
+/** The flag on a Sleuth keeping Final Deduction's study this session: {session, target, round} (p48). */
+export const DEDUCTION_FLAG = "deduction";
+
+/** Global Search's hours per level of the target, and from Level 20 (p48). */
+export const SEARCH_HOURS = Object.freeze({ base: 8, master: 4, masterLevel: 20 });
+
+/**
+ * What a round of Final Deduction's study reveals (p48): round 1 the attribute scores, 2 the Specialty, 3 the Talent
+ * and 1 Subplot, 4 the highest class; each round after that the next class until all are known, then 1 skill by ranks
+ * from most to fewest until all are known, then the rest (the remaining Subplots and proficiencies), in the GC's order.
+ * @param {number} round The round of study just finished, from 1.
+ * @param {{classes: number, skills: number}} known How many classes and skills (with ranks) the target has.
+ * @returns {{kind: "attributes"|"specialty"|"talent"|"class"|"skill"|"rest", index?: number}}
+ */
+export function deductionTier(round, { classes = 0, skills = 0 } = {}) {
+	const at = Math.max(1, Math.trunc(Number(round)) || 1);
+	if (at === 1) return { kind: "attributes" };
+	if (at === 2) return { kind: "specialty" };
+	if (at === 3) return { kind: "talent" };
+	const classCount = Math.max(0, Math.trunc(classes) || 0);
+	const skillCount = Math.max(0, Math.trunc(skills) || 0);
+	const after = at - 4;
+	// A target with no classes (an NPC) has nothing to tell in round 4 but that, then goes on to its skills.
+	const classRounds = Math.max(1, classCount);
+	if (after < classRounds) return { kind: "class", index: after };
+	if (after - classRounds < skillCount) return { kind: "skill", index: after - classRounds };
+	return { kind: "rest" };
+}
+
+/**
+ * Final Deduction's study this session, from what the Sleuth keeps: a study of another session starts over (p48).
+ * @param {{session: string, target: string, round: number}|null|undefined} kept
+ * @param {string} session
+ * @returns {{session: string, target: string, round: number}|null}
+ */
+export const deductionThisSession = (kept, session) => (kept?.target && String(kept.session) === String(session) ? kept : null);
+
+/**
+ * How long Global Search takes, in hours (p48): the target's level × 8, or × 4 from Level 20.
+ * @param {number} targetLevel The target's career level or Threat Level.
+ * @param {number} classLevel The Sleuth's.
+ * @returns {number}
+ */
+export function globalSearchHours(targetLevel, classLevel) {
+	const per = (Number(classLevel) || 0) >= SEARCH_HOURS.masterLevel ? SEARCH_HOURS.master : SEARCH_HOURS.base;
+	return Math.max(1, Math.trunc(Number(targetLevel)) || 1) * per;
+}

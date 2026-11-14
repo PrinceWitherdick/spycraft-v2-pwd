@@ -22,6 +22,7 @@ import {
 	overlandTravel
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
+import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, chooseMany, chooseOption, registerCheckSituation } from "./check.js";
 import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sceneEpoch, tierOf } from "./check-results.js";
@@ -419,7 +420,9 @@ function bodyNotes(state, outcome) {
 	if (state.jump && outcome.success) {
 		// A threat or critical success leaps farther (p110).
 		const tier = tierOf(state);
-		const distances = Object.keys(JUMPS).map((jump) => {
+		// The kind picked from Table 2.11's rows, when there is one; otherwise every kind's distance (p109).
+		const kind = cardReading(state, "jump")?.picks.find((pick) => pick.group === "kind")?.row;
+		const distances = (kind && JUMPS[kind] ? [kind] : Object.keys(JUMPS)).map((jump) => {
 			const { speed, bonus = 0, running = 0, unbounded = false } = state.jump;
 			const distance = jumpDistance(jump, { result: outcome.result, dc: state.dc ?? JUMP_DC, speed, tier, bonus, running, unbounded });
 			return distance ? t(unbounded ? "spycraft.jump.distanceUnbounded" : "spycraft.jump.distance", {
@@ -429,7 +432,10 @@ function bodyNotes(state, outcome) {
 		return [t("spycraft.jump.line", { distances: distances.join(" · ") })];
 	}
 	if (state.climb && outcome.success) {
-		const feet = climbFeet(tierOf(state), state.climb.speed, state.climb);
+		// A rappel only goes down, at up to the full Speed (Table 2.19's rappel row, p115).
+		const rappel = Boolean(cardReading(state, "climb")?.picks.some((pick) => pick.row === "rappel"));
+		const feet = climbFeet(tierOf(state), state.climb.speed, { ...state.climb, rappel });
+		if (feet && rappel) return [t("spycraft.climb.lineRappel", feet)];
 		if (feet) return [t(feet.up === feet.down && feet.down === feet.across ? "spycraft.climb.line" : "spycraft.climb.lineSpider", feet)];
 	}
 	if (state.apply?.kind === "escape" && state.dc != null) {

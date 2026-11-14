@@ -2,7 +2,8 @@ import { appendControls, flagState, outcomeTracker, postCard, postNote, renderCa
 import { cardState, commitCheckChange, registerCardAction } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm, askOrRun } from "../queries.js";
-import { deviationStep } from "../rules/areas.js";
+import { deviationStep, inCone } from "../rules/areas.js";
+import { COMPASS } from "../rules/explosives.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { ranThisMove } from "../rules/bleeding.js";
 import { ACTIONS, TERMINAL, dispositionSide, strafeHits } from "../rules/combat.js";
@@ -24,9 +25,10 @@ import {
 import { stackModifiers } from "../rules/modifiers.js";
 import { SWEEP_TIME } from "../rules/sweeps.js";
 import { braceCost, needsMount } from "../rules/field-gear.js";
-import { timeOverrides } from "../rules/action-time.js";
+import { doubledTime, timeOverrides } from "../rules/action-time.js";
 import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
+import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
@@ -62,6 +64,9 @@ const REFRESH_QUERY = `${SYSTEM_ID}.refresh`;
 
 /** The query a player's client sends the GC to settle a Joint Action Tactical Commander leads (p72; M106). */
 const JOINT_COMMAND_QUERY = `${SYSTEM_ID}.jointCommand`;
+
+/** The query that records half actions a player's character gives up from their next count (p335). */
+const FORFEIT_QUERY = `${SYSTEM_ID}.forfeitHalves`;
 
 /** A Ready action's cancellation: a Reflex save against this (p361). */
 const READY_CANCEL_DC = 15;
@@ -192,10 +197,12 @@ export async function actionTimeFor(actor, action, time, { weapon = null, only =
  * @param {object|null} [options.weapon] The weapon it's taken with (actionTimeFor).
  * @param {(rule: object) => boolean} [options.only] Only the cheaper rules this allows (actionTimeFor).
  * @param {(rule: object) => void} [options.used] Told of the cheaper rule taken (actionTimeFor).
+ * @param {boolean} [options.untrained=false] A Proficiency action taken without the proficiency: its time doubles, and
+ *   no feat makes it cheaper (Table 5.15, p354).
  * @returns {Promise<string>} The time charged.
  */
-export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null } = {}) {
-	const charged = await actionTimeFor(actor, action, time, { weapon, only, used });
+export async function takeAction(actor, time, { combatant = combatantOf(actor), action = null, weapon = null, only = null, used = null, untrained = false } = {}) {
+	const charged = untrained ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon, only, used });
 	const update = actionUpdate(combatant, charged);
 	if (update && combatant.isOwner) await combatant.update(update);
 	return charged;
@@ -214,13 +221,16 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  * @param {string|null} [options.action] The attack's action, for the feats that make it cheaper (actionTimeFor).
  * @param {object|null} [options.weapon] The weapon it's made with (actionTimeFor).
  * @param {object|null} [options.also] More for the same update, such as the next-attack bonuses it used (nextAttacksSpent).
+ * @param {boolean} [options.doubled=false] A Proficiency action made without the proficiency (a Disarm): its time
+ *   doubles, and no feat makes it cheaper (Table 5.15, p354).
  */
-export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null } = {}) {
+export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null, doubled = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
 	const system = combatant.system;
+	const charged = doubled ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon });
 	const update = {
-		...actionUpdate(combatant, await actionTimeFor(actor, action, time, { weapon })), ...(system.attacked ? {} : { "system.attacked": true }), ...also
+		...actionUpdate(combatant, charged), ...(system.attacked ? {} : { "system.attacked": true }), ...also
 	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
 	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).
@@ -275,14 +285,17 @@ export function animalMay(actor, action, { firearm = false } = {}) {
  * @param {object} [changes.update] More changes to the combatant.
  * @param {{event: string, value: number, source?: string}} [changes.fluid] Filed under a source of its own unless one is given.
  * @param {boolean} [changes.quiet=false] The action's note gives the cost, so the owners get no notice of it.
+ * @param {boolean} [changes.untrained=false] A Proficiency action without the proficiency: double the time, which
+ *   nothing shortens (Table 5.15, p354).
  * @returns {Promise<boolean>} Whether the character could act.
  */
-async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time, quiet = false } = {}) {
+async function beginAction(combatant, action, { update = {}, fluid = null, time = ACTIONS[action].time, quiet = false, untrained = false } = {}) {
 	if (!mayBegin(combatant, action)) return false;
 	const earned = fluid && combatant.combat?.started
 		? fluidUpdate(combatant, fluid.source ?? `${fluid.event}-${foundry.utils.randomID()}`, [fluid])
 		: null;
-	const changes = { ...actionUpdate(combatant, await actionTimeFor(combatant.actor, action, time)), ...earned, ...update };
+	const charged = untrained ? doubledTime(time) : await actionTimeFor(combatant.actor, action, time);
+	const changes = { ...actionUpdate(combatant, charged), ...earned, ...update };
 	if (combatant.isOwner && !foundry.utils.isEmpty(changes)) await combatant.update(changes, quiet ? { [QUIET_OPTION]: true } : {});
 	return true;
 }
@@ -324,6 +337,20 @@ export function ownTurn(combatant) {
 const withCost = (actor, text, fluid) => [text, fluidCostLine(actor, [fluid])].filter(Boolean).join(" ");
 
 /**
+ * Whether a character aims without the proficiency (Aim's Proficiency tag, Table 5.15, p354): none of the weapons they
+ * hold drawn is one they're proficient with. With nothing drawn there's no weapon to judge by (a weapon not held in
+ * the hands, or one drawn for the attack later), so it isn't doubled.
+ * @param {Actor} actor
+ * @returns {Promise<boolean>}
+ */
+async function aimsUntrained(actor) {
+	const { drawnWeapons } = await import("./readiness.js");
+	const { basicsFor } = await import("./attack/weapons.js");
+	const drawn = drawnWeapons(actor);
+	return drawn.length > 0 && drawn.every((weapon) => !basicsFor(actor, weapon).trained);
+}
+
+/**
  * Aim (p356): a half action at the user's target, +1 to the count, and +1
  * with Standard Attacks against that target while it stays within 5 ft. of
  * where it was (module/actions/attack.js reads `aimTarget`).
@@ -334,7 +361,10 @@ export async function aimCombatant(combatant) {
 	if (!target) return warn("spycraft.combat.aimNoTarget");
 	const update = { "system.aimTarget": target.actor.uuid, "system.aimMoved": 0 };
 	const fluid = { event: "aim", value: FLUID_EVENTS.aim.value };
-	if (!(await beginAction(combatant, "aim", { update, fluid, quiet: true }))) return;
+	// Aim has the Proficiency tag: without the proficiency of the weapon aimed, it takes twice as long (Table 5.15, p354).
+	const untrained = await aimsUntrained(combatant.actor);
+	if (!(await beginAction(combatant, "aim", { update, fluid, quiet: true, untrained }))) return;
+	if (untrained) await postNote(combatant.actor, t("spycraft.combat.untrainedDoubled", { name: combatant.name, action: t("spycraft.combat.aim") }));
 	await postNote(combatant.actor, withCost(combatant.actor, t("spycraft.combat.aimed", { name: combatant.name, target: target.token.name }), fluid));
 	// Marksmanship Basics: each Aim may Brace too, as a free action, with nothing to brace against (p184).
 	const actor = combatant.actor;
@@ -342,8 +372,60 @@ export async function aimCombatant(combatant) {
 	if (!(await confirm(t("spycraft.combat.brace"), t("spycraft.combat.aimBraceAsk", { name: combatant.name })))) return;
 	const brace = { event: "brace", value: FLUID_EVENTS.brace.value };
 	if (!(await beginAction(combatant, "brace", { fluid: brace, time: "free", quiet: true }))) return;
-	await addStatus(actor, "braced");
+	// The brace's cone faces the target aimed at (p356).
+	await addStatus(actor, "braced", { flags: braceFlags(await braceFacingFor(actor, target.token)) });
 	await postNote(actor, withCost(actor, t("spycraft.combat.aimBraced", { name: combatant.name }), brace));
+}
+
+/**
+ * The centre of a token, a placeable or its document, in pixels.
+ * @param {Token|TokenDocument|null|undefined} token
+ * @returns {{x: number, y: number}|null}
+ */
+const centreOf = (token) => token?.center ?? token?.object?.center ?? null;
+
+/**
+ * Which way a Brace's 90° cone faces (p356), in degrees (0 to the right, 90 down): toward the token given, or the
+ * user's target, or else the compass point the player picks. Null off the map, or when the choice is closed, which
+ * leaves the cone unknown and the bonus against any target.
+ * @param {Actor} actor
+ * @param {Token|TokenDocument|null} [toward]
+ * @returns {Promise<number|null>}
+ */
+export async function braceFacingFor(actor, toward = null) {
+	const from = centreOf(actorToken(actor));
+	if (!from) return null;
+	const target = centreOf(toward ?? currentTargets()[0]?.token ?? null);
+	if (target && (target.x !== from.x || target.y !== from.y)) return (Math.atan2(target.y - from.y, target.x - from.x) * 180) / Math.PI;
+	const { chooseOption } = await import("./check.js");
+	const picked = await chooseOption({
+		title: t("spycraft.combat.braceFacing"),
+		options: COMPASS.map((angle, index) => ({ value: String(angle), label: t(`spycraft.explosives.directions.${index}`) }))
+	});
+	return picked === null || picked === undefined || picked === "" ? null : Number(picked);
+}
+
+/**
+ * The braced status's flags for a facing (p356).
+ * @param {number|null} facing
+ * @returns {object|null}
+ */
+const braceFlags = (facing) => (Number.isFinite(facing) ? { braceFacing: facing } : null);
+
+/**
+ * Whether a Brace's bonus counts against a target (p356): the target stands in the 90° cone the brace faces, from the
+ * character's square. True when it can't be told: no facing kept (a brace set by hand), or a token off the map.
+ * @param {Actor} actor
+ * @param {Token|TokenDocument|null|undefined} targetToken
+ * @returns {boolean}
+ */
+export function braceCovers(actor, targetToken) {
+	const effect = actor?.effects ? actor.effects.find((each) => each.statuses?.has("braced")) : null;
+	const facing = effect?.flags?.[SYSTEM_ID]?.braceFacing;
+	const from = centreOf(actorToken(actor));
+	const to = centreOf(targetToken);
+	if (!Number.isFinite(facing) || !from || !to) return true;
+	return inCone(from, facing, to);
 }
 
 /**
@@ -360,17 +442,27 @@ export async function braceCombatant(combatant) {
 	const { drawnWeapons } = await import("./readiness.js");
 	const drawn = drawnWeapons(actor);
 	const bipod = drawn.find((weapon) => weapon.system.handling?.bipod) ?? null;
-	const rested = Boolean(bipod) && (actor.statuses.has("prone")
+	// A prone character braces as a free action (p344), with or without a bipod.
+	const prone = actor.statuses.has("prone");
+	const rested = Boolean(bipod) && (prone
 		|| await confirm(t("spycraft.combat.brace"), t("spycraft.fieldGear.bipodSurface", { weapon: bipod.name })));
-	const time = braceCost({ bipod: Boolean(bipod), rested });
+	const time = braceCost({ bipod: Boolean(bipod), rested, prone });
 	// A tripod, or a heavy machine gun's own, sets the weapon up anywhere: braced until it or the character moves (p321, p313).
 	const tripod = drawn.find((weapon) => weapon.system.handling?.tripod || needsMount(weapon.system));
 	const fluid = { event: "brace", value: FLUID_EVENTS.brace.value };
 	// Only a bipod's or tripod's note gives the cost; a plain Brace has the notice instead.
 	const noted = time === "free" || Boolean(tripod);
+	// Its 90° cone, which the +1 counts in (p356), is asked before anything is spent.
+	const facing = await braceFacingFor(actor);
 	if (!(await beginAction(combatant, "brace", { fluid, time, quiet: noted }))) return;
-	await addStatus(actor, "braced");
-	if (time === "free") await postNote(actor, withCost(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }), fluid));
+	// Bracing again turns the cone: a brace held already keeps its effect, so its facing is written in place (p356).
+	const held = actor.effects.find((each) => each.statuses?.has("braced"));
+	if (held) {
+		if (Number.isFinite(facing)) await held.setFlag(SYSTEM_ID, "braceFacing", facing);
+		else if (held.flags?.[SYSTEM_ID]?.braceFacing !== undefined) await held.unsetFlag(SYSTEM_ID, "braceFacing");
+	} else await addStatus(actor, "braced", { flags: braceFlags(facing) });
+	if (time === "free" && bipod && !prone) await postNote(actor, withCost(actor, t("spycraft.fieldGear.bipodBraced", { name: combatant.name, weapon: bipod.name }), fluid));
+	else if (time === "free") await postNote(actor, withCost(actor, t("spycraft.combat.proneBraced", { name: combatant.name }), fluid));
 	else if (tripod) await postNote(actor, withCost(actor, t("spycraft.fieldGear.tripodSet", { name: combatant.name, weapon: tripod.name }), fluid));
 }
 
@@ -380,13 +472,93 @@ export async function braceCombatant(combatant) {
 
 /**
  * Withdraw (p363): a full action to break away from adjacent opponents and move up to twice Speed, so long as
- * the first 5 ft. leaves the character beside none of them (which the player and GC judge). The move that
- * follows costs nothing more, and opponents don't stop it (module/actions/exertion.js).
+ * the first 5 ft. leaves the character beside none of them, or the first 10 ft. when they start between two (on a
+ * square grid the move is refused otherwise, module/actions/exertion.js). The move that follows costs nothing more,
+ * and opponents don't stop it.
  * @param {Combatant} combatant
  */
 export async function withdrawCombatant(combatant) {
 	if (!(await beginAction(combatant, "withdraw", { update: { "system.withdrawing": true, "system.movedHalves": 2 } }))) return;
 	await postNote(combatant.actor, t("spycraft.combat.withdrew", { name: combatant.name }));
+}
+
+/* -------------------------------------------- */
+/*  Half actions given up ahead                  */
+/* -------------------------------------------- */
+
+/** Combatant flag: half actions the character has given up from their next count (shedding gear against acid, p335). */
+const FORFEIT_FLAG = "forfeitHalves";
+
+/**
+ * Give up half actions from a character's next Initiative Count (p335), on the active GM's client when the user
+ * doesn't own the combatant. Nothing outside a started fight.
+ * @param {Actor} actor
+ * @param {number} halves
+ */
+export async function forfeitNextHalves(actor, halves) {
+	const combatant = combatantOf(actor);
+	if (!combatant?.combat?.started || !(halves > 0)) return;
+	await askOrRun(FORFEIT_QUERY, answerForfeit, { combatant: combatant.uuid, halves }, { local: combatant.isOwner });
+}
+
+/**
+ * Record half actions given up ahead on a combatant: the forfeit query's answer, run directly for an owner.
+ * @param {{combatant: string, halves: number}} data
+ * @returns {Promise<boolean>}
+ */
+async function answerForfeit({ combatant: uuid, halves }) {
+	const combatant = fromUuidSync(uuid);
+	if (!combatant?.isOwner) return false;
+	const held = Math.max(0, Number(combatant.getFlag(SYSTEM_ID, FORFEIT_FLAG)) || 0);
+	await combatant.setFlag(SYSTEM_ID, FORFEIT_FLAG, held + Math.max(0, Math.trunc(halves)));
+	return true;
+}
+
+/**
+ * As a character's count comes round (module/documents/combat.js): the half actions they gave up ahead are spent, and
+ * the record cleared.
+ * @param {Combatant} combatant
+ * @returns {Promise<number>} The half actions spent.
+ */
+export async function spendForfeitedHalves(combatant) {
+	const halves = Math.max(0, Number(combatant.getFlag(SYSTEM_ID, FORFEIT_FLAG)) || 0);
+	if (!halves || !combatant.isOwner) return 0;
+	await combatant.update({ "system.spent": combatant.system.spent + halves, [`flags.${SYSTEM_ID}.-=${FORFEIT_FLAG}`]: null });
+	await postNote(combatant.actor, t("spycraft.combat.forfeitedHalves", { name: combatant.name, count: halves }));
+	return halves;
+}
+
+/* -------------------------------------------- */
+/*  Total Defense and Fight Defensively          */
+/* -------------------------------------------- */
+
+/**
+ * Total Defense (p363): a full action, which takes in 1 Standard Move and gives +4 dodge for 1 full round (the
+ * totalDefense status, which goes as the character's next count comes round). The move costs nothing more, and is held
+ * to the one Standard Move (module/actions/exertion.js).
+ * @param {Combatant} combatant
+ */
+export async function totalDefenseCombatant(combatant) {
+	const update = { "system.movedHalves": Math.max(2, combatant.system.movedHalves ?? 0) };
+	if (!(await beginAction(combatant, "totalDefense", { update }))) return;
+	await addStatus(combatant.actor, "totalDefense");
+	await postNote(combatant.actor, t("spycraft.combat.totalDefenseTaken", { name: combatant.name }));
+}
+
+/**
+ * Fight Defensively (p359): declared at the start of the character's count, a free action giving −4 with attack and
+ * skill checks and +2 dodge for 1 full round (the fightDefensively status). Once the character has spent an action,
+ * moved or attacked this turn it's too late.
+ * @param {Combatant} combatant
+ */
+export async function fightDefensivelyCombatant(combatant) {
+	const system = combatant.system;
+	if (combatant.combat?.started && (system.spent > 0 || system.travelled > 0 || system.attacked)) {
+		return warn("spycraft.combat.fightDefensivelyLate", { name: combatant.name });
+	}
+	if (!(await beginAction(combatant, "fightDefensively"))) return;
+	await addStatus(combatant.actor, "fightDefensively");
+	await postNote(combatant.actor, t("spycraft.combat.fightDefensivelyTaken", { name: combatant.name }));
 }
 
 /* -------------------------------------------- */
@@ -416,6 +588,12 @@ export async function triggerReady(combatant, { cancel = false } = {}) {
 	// A character who can't act now can't take the readied action either (p342–344).
 	if (!canAct(combatant.actor)) return;
 	const combat = combatant.combat;
+	// A Counter-Terrorist's First Strike round triggers no Ready action (p72; M109).
+	const striking = combat?.started ? combat.combatant?.actor : null;
+	const { activeMarks } = await import("./feat-rules.js");
+	if (striking && striking !== combatant.actor && activeMarks(striking).includes(FIRST_STRIKE_MARK)) {
+		return warn("spycraft.classAbilities.firstStrike.noReady", { name: striking.name });
+	}
 	// The count the trigger came at: whoever's turn it is, or the character's own before the fight starts.
 	const at = combat?.started ? combat.combatant?.initiative ?? combatant.initiative : combatant.initiative;
 	const own = combatant.system.readyAt ?? combatant.initiative ?? 0;
@@ -790,13 +968,14 @@ async function divertAll(combatant, { opponents, name }) {
 
 /**
  * Resolve a Diversion (GM's client): the winner's critical, or the loser's
- * critical failure, makes it worse.
- * @param {ChatMessage} _message
+ * critical failure, makes it worse. A backfire gives the opponent +2 with their next attack on the diverter, until the
+ * following round ends (p358), as a critical Feint's does (module/actions/maneuvers.js).
+ * @param {ChatMessage} message
  * @param {object} state
  * @param {{winner: string, critical: boolean}} summary
  * @returns {Promise<object>}
  */
-async function resolveDiversion(_message, state, summary) {
+async function resolveDiversion(message, state, summary) {
 	const [first, second] = state.sides;
 	const diverter = fromUuidSync(first.members[0].uuid);
 	const target = fromUuidSync(second.members[0].uuid);
@@ -812,7 +991,13 @@ async function resolveDiversion(_message, state, summary) {
 	} else {
 		if (diverter) await addStatus(diverter, "flatFooted");
 		lines.push(t("spycraft.combat.divertFailed", { name: first.name }));
-		if (summary.critical) lines.push(t("spycraft.combat.divertBackfired", { name: second.name, target: first.name }));
+		if (summary.critical) {
+			const { giveNextAttack } = await import("./maneuvers.js");
+			await giveNextAttack(target, diverter, {
+				source: `${message.id}-backfire`, ...DIVERSION.backfire, label: t("spycraft.combat.divertBackfireLabel")
+			});
+			lines.push(t("spycraft.combat.divertBackfired", { name: second.name, target: first.name, value: DIVERSION.backfire.value }));
+		}
 	}
 	return { over: true, lines };
 }
@@ -1170,6 +1355,7 @@ export function registerCombatActions() {
 	});
 	CONFIG.queries[REFRESH_QUERY] = onRefreshQuery;
 	CONFIG.queries[JOINT_COMMAND_QUERY] = onJointCommandQuery;
+	CONFIG.queries[FORFEIT_QUERY] = answerForfeit;
 	Hooks.on("createChatMessage", (message) => watchCards(message, true));
 	Hooks.on("updateChatMessage", (message) => watchCards(message, false));
 	Hooks.on("renderChatMessageHTML", activateRefresh);

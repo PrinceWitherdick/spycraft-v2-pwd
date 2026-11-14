@@ -491,8 +491,11 @@ export function anticipateStands({ taken, round, counted }) {
 	return round === taken || (round === taken + 1 && !counted);
 }
 
-/** Diversion's drop: 1d4 + 1, or 2d4 + 2 on a critical (p358). */
-export const DIVERSION = Object.freeze({ standard: "1d4 + 1", critical: "2d4 + 2" });
+/**
+ * Diversion's drop: 1d4 + 1, or 2d4 + 2 on a critical (p358). A backfire, the opponent's critical win or the diverter's
+ * critical failure, gives the opponent +2 with their next attack on the diverter, until the end of the following round.
+ */
+export const DIVERSION = Object.freeze({ standard: "1d4 + 1", critical: "2d4 + 2", backfire: Object.freeze({ value: 2, lasts: "nextRound" }) });
 
 /**
  * Refresh's healing for 1 action die's roll (p361): a standard character's

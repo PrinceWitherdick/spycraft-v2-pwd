@@ -306,19 +306,84 @@ export function massiveDamageSave(amount, keen = 0, thresholds = MASSIVE_DAMAGE)
  * Table 5.5: The Table of Ouch (p334), by the top of each result band. Each
  * row names the injury, the Medicine/Surgery DC that shortens it, its
  * healing time in missions (a formula; "scene" heals at the scene's end),
- * and the condition or attribute loss it brings. Results above 70 use the
- * last row.
+ * and the condition or attribute loss it brings. A broken or maimed limb costs the use of an arm, or 20 ft. of Speed for
+ * a leg, the GC picking which (injurySpeed and handsFor). Results above 70 use the last row.
  */
 export const TABLE_OF_OUCH = Object.freeze([
 	{ max: 35, key: "bleeding", surgery: 20, heal: "scene", condition: "bleeding", stress: "1d8" },
-	{ max: 40, key: "brokenLimb", surgery: 20, heal: "1d4" },
+	{ max: 40, key: "brokenLimb", surgery: 20, heal: "1d4", limb: true },
 	{ max: 45, key: "internalRupture", surgery: 25, heal: "1d4", attribute: { from: ["str", "dex", "con"], value: -2 } },
-	{ max: 50, key: "maimedLimb", surgery: 30, heal: "1d6" },
+	{ max: 50, key: "maimedLimb", surgery: 30, heal: "1d6", limb: true },
 	{ max: 55, key: "brainDamage", surgery: 35, heal: "1d4", attribute: { from: ["int", "wis", "cha"], value: -2 } },
 	{ max: 60, key: "systemTrauma", surgery: 40, heal: "1d4", condition: "sickened" },
 	{ max: 65, key: "nerveDamage", surgery: 45, heal: "1d3", condition: "nauseated" },
 	{ max: Infinity, key: "spinalInjury", surgery: 50, heal: "1", condition: "paralyzed" }
 ]);
+
+/**
+ * Electrical damage's two critical injuries (p338): each time a character suffers 25 or more points of it from one
+ * attack, a Fortitude save (DC 15) or 1 point of Dex lost for good (nerve damage); 50 or more calls for a second
+ * Fortitude save (DC 15) or paralysis for 2d6 rounds.
+ */
+export const ELECTRIC_INJURY = Object.freeze({
+	nerve: Object.freeze({ at: 25, dc: 15, attribute: "dex", loss: 1 }),
+	paralysis: Object.freeze({ at: 50, dc: 15, condition: "paralyzed", rounds: "2d6" })
+});
+
+/**
+ * The Fortitude saves an attack's electrical damage calls for (p338), each with what failing it does: an `attribute`
+ * consequence that costs the point for good, and a `condition` one that paralyzes for the rounds rolled.
+ * @param {number} amount The electrical damage the attack dealt, after DR and resistance.
+ * @returns {{key: "fortitude", dc: number, injury: "nerve"|"paralysis", consequence: object}[]}
+ */
+export function electricInjurySaves(amount) {
+	const { nerve, paralysis } = ELECTRIC_INJURY;
+	const saves = [];
+	if (amount >= nerve.at) {
+		saves.push({
+			key: "fortitude", dc: nerve.dc, injury: "nerve",
+			consequence: { type: "attribute", attribute: nerve.attribute, amount: nerve.loss, permanent: true }
+		});
+	}
+	if (amount >= paralysis.at) {
+		saves.push({
+			key: "fortitude", dc: paralysis.dc, injury: "paralysis",
+			consequence: { type: "condition", condition: paralysis.condition, rounds: paralysis.rounds }
+		});
+	}
+	return saves;
+}
+
+/**
+ * Shedding armor or an item against acid (p335): before the Reflex save, the character may give up 1 or both of the
+ * half actions of their next Initiative Count to take off their armor or 1 item, +1 with the save for each. Armor taken
+ * off gives no DR against the acid.
+ */
+export const ACID_SHED = Object.freeze({ maxHalves: 2, perHalf: 1, what: Object.freeze(["armor", "item"]) });
+
+/**
+ * What shedding gear against acid gives (p335): the Reflex save's bonus and the half actions it costs.
+ * @param {number} halves Half actions given up, 0 to 2.
+ * @param {string} [what=""] "armor" or "item"; nothing is shed without one.
+ * @returns {{halves: number, bonus: number, what: string, armorOff: boolean}}
+ */
+export function acidShed(halves, what = "") {
+	const kept = ACID_SHED.what.includes(what) ? Math.max(0, Math.min(ACID_SHED.maxHalves, Math.trunc(Number(halves) || 0))) : 0;
+	return { halves: kept, bonus: kept * ACID_SHED.perHalf, what: kept ? what : "", armorOff: kept > 0 && what === "armor" };
+}
+
+/** The limbs a broken or maimed limb may be (Table 5.5, p334): the GC picks one. */
+export const LIMBS = Object.freeze(["arm", "leg"]);
+
+/**
+ * How many of a character's critical injuries still healing are broken or maimed limbs of one kind (Table 5.5, p334).
+ * @param {{key: string, limb?: string}[]|null|undefined} injuries
+ * @param {"arm"|"leg"} limb
+ * @returns {number}
+ */
+export function limbsLost(injuries, limb) {
+	return (injuries ?? []).filter((injury) => injury.limb === limb && TABLE_OF_OUCH.find((row) => row.key === injury.key)?.limb).length;
+}
 
 /**
  * The critical injury a Table of Ouch result gives.

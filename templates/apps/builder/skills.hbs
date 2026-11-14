@@ -98,11 +98,22 @@
 	<p class="spycraft-hint">{{localize "spycraft.builder.proficiencyHint"}}</p>
 	<ul class="spycraft-builder__proficiencies">
 		{{#each proficiencies}}
-		<li>
+		<li{{#if granted}} class="spycraft-builder__granted"{{/if}}>
+			{{#if granted}}
+			{{!-- Held from the origin, not from the allowance (p20; M112). --}}
+			<label data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted> {{label}} <i class="fa-solid fa-lock" inert></i></label>
+			{{else}}
 			<label><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}}> {{label}}</label>
+			{{/if}}
+			{{#if forteGranted}}
+			<label class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}">
+				<input type="checkbox" value="{{key}}" checked disabled data-granted> {{localize "spycraft.agent.forte"}} <i class="fa-solid fa-lock" inert></i>
+			</label>
+			{{else}}
 			<label class="spycraft-muted" data-tooltip="{{localize 'spycraft.agent.proficiencyForteHint'}}">
 				<input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} {{#unless taken}}{{#unless forte}}disabled{{/unless}}{{/unless}}> {{localize "spycraft.agent.forte"}}
 			</label>
+			{{/if}}
 		</li>
 		{{/each}}
 	</ul>

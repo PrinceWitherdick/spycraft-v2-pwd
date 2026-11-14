@@ -7,7 +7,7 @@
  * page indexes (printed page + 2).
  */
 
-import { ATTRIBUTES, FOCUS_OPTIONS, GRANT_TYPES, INSIGHT_TARGETS, SKILLS } from "../config.js";
+import { ATTRIBUTES, DRIVE_FOCUS_KINDS, FOCUS_OPTIONS, GRANT_TYPES, INSIGHT_TARGETS, PROFICIENCIES, SKILLS } from "../config.js";
 
 /** A `levels` value meaning "+1 at every Career Level after the first" (e.g. Brainy's skill points, p20). */
 export const EVERY_LEVEL = "each";
@@ -20,7 +20,9 @@ const KEY_SETS = Object.freeze({
 	attribute: [...ATTRIBUTES, ...OPEN_KEYS],
 	insight: [...INSIGHT_TARGETS, ...Object.keys(SKILLS)],
 	skill: [...Object.keys(SKILLS), "any"],
-	focusSkill: [...Object.keys(FOCUS_OPTIONS), "any"]
+	focusSkill: [...Object.keys(FOCUS_OPTIONS), "any"],
+	// A named proficiency's key (GRANT_TYPES `named`), which may be left blank for one of the player's choosing.
+	proficiency: [...PROFICIENCIES]
 });
 
 /**
@@ -29,7 +31,8 @@ const KEY_SETS = Object.freeze({
  * @returns {string[]} Empty for a type without keys.
  */
 export function grantKeys(type) {
-	return KEY_SETS[GRANT_TYPES[type]?.keys] ?? [];
+	const config = GRANT_TYPES[type];
+	return KEY_SETS[config?.keys ?? config?.named] ?? [];
 }
 
 /**
@@ -248,8 +251,11 @@ export function keepGrantChoices(owned, theirs) {
  * @property {Record<string, number>} focuses      Extra focuses per focus skill, or "any".
  * @property {Record<string, number>} fortes       Fortes given per focus skill, which take none of its focuses.
  * @property {Record<string, string[]>} forteLimits Which part of each focus skill those fortes must go in, as written.
+ * @property {Record<string, string[]>} focusLimits Which focus each focus skill's granted focuses must be, as written:
+ *   a focus's name, or the vehicles it covers (focusLimitMatches).
  * @property {Record<string, number>} maxRank      Maximum rank increase per skill; only the best counts.
- * @property {number} proficiencies
+ * @property {number} proficiencies              Weapon proficiencies added to the allowance.
+ * @property {string[]} proficiencyGrants          Those named, held outright, in order (a key twice when two grants name it).
  * @property {number} defense
  * @property {number} speed
  * @property {number} wounds
@@ -276,11 +282,12 @@ export function keepGrantChoices(owned, theirs) {
  * @returns {GrantTotals}
  */
 export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
-	const totals = { unchosen: 0, forteLimits: {} };
+	const totals = { unchosen: 0, forteLimits: {}, focusLimits: {} };
 	// The attributes each feat's or ability's "lowest" and "highest" grants have raised, so a second takes the next one.
 	const extremes = new Map();
-	for (const { into, add, keys } of Object.values(GRANT_TYPES)) {
+	for (const { into, add, keys, namedInto } of Object.values(GRANT_TYPES)) {
 		totals[into] ??= add === "list" ? [] : add === "set" ? new Set() : keys ? {} : 0;
+		if (namedInto) totals[namedInto] ??= [];
 	}
 
 	for (const grant of grants) {
@@ -293,6 +300,11 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		const total = totals[config.into];
 		if (config.add === "list") {
 			if (grant.text) total.push(grant.text);
+			continue;
+		}
+		// A proficiency the origin names is held, not counted toward the allowance (p20; M112).
+		if (config.named && grant.key) {
+			totals[config.namedInto].push(grant.key);
 			continue;
 		}
 		const amount = scaledValue({ value: grant.value ?? 0, levels: grant.levels }, careerLevel);
@@ -319,7 +331,83 @@ export function totalGrants(grants, careerLevel, { scores = {} } = {}) {
 		}
 		else if (config.add === "best") total[target] = Math.max(total[target] ?? 0, amount);
 		else total[target] = (total[target] ?? 0) + amount;
-		if (config.limit && target && grant.text) (totals.forteLimits[target] ??= []).push(grant.text);
+		if (config.limit && target && grant.text) (totals[config.limitInto ?? "forteLimits"][target] ??= []).push(grant.text);
 	}
 	return totals;
+}
+
+/**
+ * The weapon proficiencies an origin names (p20–28; M112): each held outright, beside those the agent picks with the
+ * allowance. One named a second time, as Burly and Warrior both name Unarmed, brings a forte in it instead, as an
+ * origin's proficiency already held does (p20).
+ * @param {object[]} grants The Talent's and Specialty's.
+ * @returns {{held: string[], fortes: string[]}}
+ */
+export function grantedProficiencies(grants) {
+	const held = [];
+	const fortes = [];
+	for (const grant of grants ?? []) {
+		if (grant?.type !== "proficiency" || !PROFICIENCIES.includes(grant.key)) continue;
+		if (!held.includes(grant.key)) held.push(grant.key);
+		else if (!fortes.includes(grant.key)) fortes.push(grant.key);
+	}
+	return { held, fortes };
+}
+
+/** Words in a focus limit that name the vehicles a Drive focus covers (p126): DRIVE_FOCUS_KINDS', and "personal". */
+const VEHICLE_WORDS = Object.freeze(["ground", "air", "water", "personal"]);
+
+/**
+ * Whether a focus fits what an origin's focus grant names (p24–28; M112): the focus by name, or a Drive focus of the
+ * vehicles named, such as Pilot's "any air vehicle category" or Thrill-Seeker's personal one (p126).
+ * @param {string} limit The grant's text.
+ * @param {string} focus
+ * @returns {boolean}
+ */
+export function focusLimitMatches(limit, focus) {
+	const want = String(limit ?? "").trim().toLowerCase();
+	const name = String(focus ?? "").trim().toLowerCase();
+	if (!want) return true;
+	if (want === name) return true;
+	// A limit that is a focus's name takes that focus alone (Hot Rodder's Standard Ground Vehicles, p25).
+	if (Object.values(FOCUS_OPTIONS).flat().some((entry) => entry.toLowerCase() === want)) return false;
+	const said = want.split(/[^a-z]+/);
+	const words = VEHICLE_WORDS.filter((word) => said.includes(word));
+	if (!words.length) return false;
+	return words.every((word) => (word === "personal"
+		? name.startsWith("personal ")
+		: (DRIVE_FOCUS_KINDS[word] ?? []).some((entry) => entry.toLowerCase() === name)));
+}
+
+/**
+ * The origin's focus limits that no focus held meets (p24–28; M112), each met by a focus of its own: a limit naming
+ * one focus is matched first, then those naming a kind of vehicle.
+ * @param {Record<string, string[]>} limits GrantTotals' focusLimits.
+ * @param {Record<string, string[]>} focuses The focuses held, by skill.
+ * @returns {{skill: string, limit: string}[]}
+ */
+export function unmetFocusLimits(limits, focuses) {
+	const unmet = [];
+	for (const [skill, list] of Object.entries(limits ?? {})) {
+		const left = [...(focuses?.[skill] ?? [])];
+		const named = (limit) => left.some((focus) => focus.toLowerCase() === limit.trim().toLowerCase()) ? 0 : 1;
+		for (const limit of [...list].sort((a, b) => named(a) - named(b))) {
+			const index = left.findIndex((focus) => focusLimitMatches(limit, focus));
+			if (index < 0) unmet.push({ skill, limit });
+			else left.splice(index, 1);
+		}
+	}
+	return unmet;
+}
+
+/**
+ * The focus an origin's focus grant names outright, which the builder takes for the agent (Financier's Economy,
+ * p25; M112): the grant's text when it's one of the skill's focuses.
+ * @param {{type: string, key: string, text?: string}} grant
+ * @returns {string|null}
+ */
+export function namedFocus(grant) {
+	if (grant?.type !== "focus" || !(grant.key in FOCUS_OPTIONS) || !grant.text) return null;
+	const text = grant.text.trim().toLowerCase();
+	return FOCUS_OPTIONS[grant.key].find((focus) => focus.toLowerCase() === text) ?? null;
 }

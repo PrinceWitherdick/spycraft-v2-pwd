@@ -207,6 +207,22 @@ export function coneRing(square, { origin, direction, increment, fromEdge = fals
 }
 
 /**
+ * Whether a point lies inside a 90-degree cone facing out from another (a Brace's area, p356): within 45 degrees either
+ * side of the facing (degrees, 0 to the right, 90 down, as coneRing). The cone's own origin is inside it.
+ * @param {{x: number, y: number}} from Where the cone opens from.
+ * @param {number} facing
+ * @param {{x: number, y: number}} to
+ * @returns {boolean}
+ */
+export function inCone(from, facing, to) {
+	const dx = to.x - from.x;
+	const dy = to.y - from.y;
+	if (!dx && !dy) return true;
+	const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+	return Math.abs(((angle - facing + 540) % 360) - 180) <= 45 + 1e-6;
+}
+
+/**
  * A contained blast's extra damage: 2d6 for each increment the space cut off (p345).
  * @param {number} interrupted
  * @returns {string} A dice formula, or "" for none.

@@ -116,7 +116,7 @@ describe("planSpecialHit", () => {
 		// 2 dice on 20 damage against Con 12: the attacker may take an injury instead of wounds. 38 on the Table of Ouch is a broken limb.
 		const plan = await planSpecialHit(special(), { amounts: [20], criticalDice: 2, critical: "injury" }, dice(38, 3));
 		expect(plan.update.vitality).toBe(10);
-		expect(plan.update.injuries).toEqual([{ key: "brokenLimb", missions: 3, attribute: "" }]);
+		expect(plan.update.injuries).toEqual([{ key: "brokenLimb", missions: 3, attribute: "", limb: "" }]);
 		expect(plan.fluid).toContainEqual({ event: "criticalInjury", value: -10 });
 		expect(keys(plan)).toContain("spycraft.damage.injuryLine");
 	});

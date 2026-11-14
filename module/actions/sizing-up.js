@@ -1,18 +1,18 @@
-import { postNote } from "../chat/cards.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { registerCardNotes } from "../chat/check-card.js";
 import { GEAR_TYPES, SKILLS } from "../config.js";
-import { signed, t } from "../i18n.js";
+import { signed, t, warn } from "../i18n.js";
 import { askAnswerer } from "../queries.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import {
-	HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, dossierGear, fingerprintsDc, hideable, markSkills, maySizeUp, shooterReading,
-	skillReading, specialCharacter, withSizedUp
+	DEDUCTION_FLAG, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, deductionThisSession, deductionTier, dossierGear, fingerprintsDc,
+	globalSearchHours, hideable, markSkills, maySizeUp, shooterReading, skillReading, specialCharacter, withSizedUp
 } from "../rules/sizing-up.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { refuse } from "./check-results.js";
 import { askFields, chooseMany, defaultCheck, rollKnowledgeCheck } from "./check.js";
-import { missionNow, registerActionPart } from "./feat-rules.js";
+import { epochs, missionNow, registerActionPart } from "./feat-rules.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
 import { inLineOfSight } from "./senses.js";
 
@@ -142,6 +142,9 @@ async function runSkills(actor, _rule, { target, skills }) {
 	});
 	await postNote(actor, t("spycraft.sizingUp.mark.read", { name: actor.name, target: shownName(target), lines: lines.join("; ") }),
 		{ whisper: sizerAndGc() });
+	// A Con Artist keeps whom they Marked this mission (A Sucker Born Every Minute, p70; M111).
+	const { recordConMark } = await import("./opponent-facts.js");
+	await recordConMark(actor, target);
 }
 
 /* -------------------------------------------- */
@@ -281,19 +284,175 @@ async function runGear(actor, _rule, { target }) {
 }
 
 /* -------------------------------------------- */
+/*  M109: Final Deduction and Global Search (p48) */
+/* -------------------------------------------- */
+
+/** The flag on a Final Deduction card: {holder}, whose study it shows. */
+const DEDUCTION_CARD = "deductionCard";
+
+/**
+ * A special character the user targets, as Final Deduction and Global Search need (p48). Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Actor|false}
+ */
+function specialTarget(actor, rule) {
+	const target = sizedUpTarget(actor, rule);
+	if (!target) return false;
+	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted,
+		partner: target.system?.isPartner });
+	return special ? target : refuse("spycraft.sizingUp.notSpecial", { name: shownName(target), action: rule.label || rule.text });
+}
+
+/**
+ * What Final Deduction reads of a character (p48): their classes by levels, most first, and their skills by ranks, most
+ * first. An NPC has no classes.
+ * @param {Actor} target
+ * @returns {{classes: {name: string, levels: number}[], skills: {key: string, ranks: number}[]}}
+ */
+function deductionFacts(target) {
+	const advancement = target.system?.advancement ?? [];
+	const classes = target.type !== "agent" ? [] : target.items.filter((item) => item.type === "class")
+		.map((item) => ({ name: item.name, levels: advancement.filter((entry) => entry.class === item.id).length }))
+		.filter((entry) => entry.levels > 0).sort((a, b) => b.levels - a.levels);
+	const skills = Object.entries(target.system?.skills ?? {}).map(([key, skill]) => ({ key, ranks: Math.trunc(Number(skill?.ranks) || 0) }))
+		.filter((entry) => entry.ranks > 0).sort((a, b) => b.ranks - a.ranks || a.key.localeCompare(b.key));
+	return { classes, skills };
+}
+
+/**
+ * The line a round of Final Deduction's study whispers (p48).
+ * @param {Actor} target
+ * @param {number} round
+ * @returns {string}
+ */
+function deductionLine(target, round) {
+	const facts = deductionFacts(target);
+	const tier = deductionTier(round, { classes: facts.classes.length, skills: facts.skills.length });
+	const name = shownName(target);
+	const origin = (type) => target.items.find((item) => item.type === type)?.name ?? t("spycraft.sizingUp.deduction.noneHeld");
+	switch (tier.kind) {
+		case "attributes":
+			return t("spycraft.sizingUp.deduction.attributes", { name, scores: Object.entries(target.system?.attributes ?? {})
+				.map(([key, attribute]) => `${t(`spycraft.attributesAbbr.${key}`)} ${attribute?.value ?? "—"}`).join(", ") });
+		case "specialty":
+			return t("spycraft.sizingUp.deduction.specialty", { name, specialty: origin("specialty") });
+		case "talent":
+			return t("spycraft.sizingUp.deduction.talent", { name, talent: origin("talent") });
+		case "class": {
+			const entry = facts.classes[tier.index];
+			return entry ? t("spycraft.sizingUp.deduction.class", { name, className: entry.name, levels: entry.levels })
+				: t("spycraft.sizingUp.deduction.noClasses", { name });
+		}
+		case "skill": {
+			const entry = facts.skills[tier.index];
+			return t("spycraft.sizingUp.deduction.skill", { name, skill: t(`spycraft.skills.${entry.key}`), ranks: entry.ranks });
+		}
+		default:
+			return t("spycraft.sizingUp.deduction.rest", { name });
+	}
+}
+
+/**
+ * Final Deduction's target, a special character. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {{target: Actor}|false}
+ */
+function prepareDeduction(actor, rule) {
+	const target = specialTarget(actor, rule);
+	return target ? { target } : false;
+}
+
+/**
+ * Start the study: its first round's line, whispered, on a card whose button goes on to the next round (p48).
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{target: Actor}} state
+ */
+async function runDeduction(actor, _rule, { target }) {
+	await actor.setFlag(SYSTEM_ID, DEDUCTION_FLAG, { session: epochs().session, target: target.uuid, round: 1 });
+	await postNote(actor, t("spycraft.sizingUp.deduction.started", { name: actor.name, target: shownName(target), line: deductionLine(target, 1) }), {
+		whisper: sizerAndGc(), flags: { [DEDUCTION_CARD]: { holder: actor.uuid } }
+	});
+}
+
+/**
+ * Study one more round: the next line, whispered, while the study is this session's (p48).
+ * @param {Actor} holder
+ */
+async function nextDeduction(holder) {
+	const study = deductionThisSession(holder.getFlag(SYSTEM_ID, DEDUCTION_FLAG), epochs().session);
+	const target = study ? fromUuidSync(study.target) : null;
+	if (!target) return warn("spycraft.sizingUp.deduction.over", { name: holder.name });
+	const round = study.round + 1;
+	await holder.setFlag(SYSTEM_ID, DEDUCTION_FLAG, { ...study, round });
+	await postNote(holder, t("spycraft.sizingUp.deduction.round", { round, line: deductionLine(target, round) }), {
+		whisper: sizerAndGc(), flags: { [DEDUCTION_CARD]: { holder: holder.uuid } }
+	});
+}
+
+/**
+ * A Final Deduction card's button, for the holder's owners while the study is this session's: the latest card only.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDeductionCard(message, html) {
+	const state = flagState(message, DEDUCTION_CARD);
+	const holder = state?.holder ? fromUuidSync(state.holder) : null;
+	if (!holder?.isOwner || !deductionThisSession(holder.getFlag(SYSTEM_ID, DEDUCTION_FLAG), epochs().session)) return;
+	const latest = game.messages.contents.findLast((entry) => flagState(entry, DEDUCTION_CARD)?.holder === state.holder);
+	if (latest?.id !== message.id) return;
+	appendControls(html, [{ action: "next", icon: "fa-solid fa-magnifying-glass-plus", label: t("spycraft.sizingUp.deduction.next") }],
+		"deduction", () => nextDeduction(holder));
+}
+
+/**
+ * Global Search's target, a special character, and how many hours the search takes (p48). Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {{target: Actor, hours: number}|false}
+ */
+function prepareSearch(actor, rule) {
+	const target = specialTarget(actor, rule);
+	if (!target) return false;
+	return { target, hours: globalSearchHours(target.system?.careerLevel ?? 1, Number(rule.value) || 0) };
+}
+
+/**
+ * Say how long the search takes, and tell the GC where the target is: the scenes their tokens stand in, and an NPC's
+ * home region (p48).
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{target: Actor, hours: number}} state
+ */
+async function runSearch(actor, _rule, { target, hours }) {
+	const name = shownName(target);
+	await postNote(actor, t("spycraft.sizingUp.search.started", { name: actor.name, target: name, hours }), { whisper: sizerAndGc() });
+	const scenes = game.scenes.filter((scene) => scene.tokens.some((token) => token.actorId === target.id || token.actor === target)).map((scene) => scene.name);
+	const region = target.system?.region ? t(`spycraft.dcTables.communication.groups.region.rows.${target.system.region}`) : "";
+	const where = [scenes.length ? t("spycraft.sizingUp.search.scenes", { scenes: scenes.join(", ") }) : "",
+		region ? t("spycraft.sizingUp.search.region", { region }) : ""].filter(Boolean).join(" ");
+	await postNote(null, t("spycraft.sizingUp.search.where", { name: actor.name, target: name, hours, where: where || t("spycraft.sizingUp.search.nowhere") }), { mode: "gm" });
+}
+
+/* -------------------------------------------- */
 
 /** What each `sizeUp` value does. */
 const READINGS = {
 	skills: { prepare: prepareSkills, run: runSkills },
 	shooter: { prepare: prepareShooter, run: runShooter },
 	fingerprints: { prepare: prepareFingerprints, run: runFingerprints },
-	gear: { prepare: prepareGear, run: runGear }
+	gear: { prepare: prepareGear, run: runGear },
+	deduction: { prepare: prepareDeduction, run: runDeduction },
+	search: { prepare: prepareSearch, run: runSearch }
 };
 
 /** Called during init. */
 export function registerSizingUp() {
 	CONFIG.queries[HIDE_QUERY] = answerHide;
 	registerCardNotes(fingerprintNotes);
+	Hooks.on("renderChatMessageHTML", activateDeductionCard);
 	registerActionPart({
 		field: "sizeUp",
 		applies: (rule) => Boolean(READINGS[rule.sizeUp]),

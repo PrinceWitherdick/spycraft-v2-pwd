@@ -99,12 +99,19 @@ export function skillsContext(app) {
 			};
 		}),
 		proficiencyLine: t("spycraft.builder.proficiencyLine", system.allowances.proficiencies),
-		proficiencies: PROFICIENCIES.map((key) => ({
-			key,
-			label: t(`spycraft.proficiencies.${key}`),
-			taken: draft.proficiencies.includes(key),
-			forte: draft.proficiencyFortes.includes(key)
-		})),
+		// Those the origin names are held outright, ticked and locked, and a forte where it names one twice (p20; M112).
+		proficiencies: PROFICIENCIES.map((key) => {
+			const granted = system.proficiencyGrants.held.includes(key);
+			const forteGranted = system.proficiencyGrants.fortes.includes(key);
+			return {
+				key,
+				label: t(`spycraft.proficiencies.${key}`),
+				taken: granted || draft.proficiencies.includes(key),
+				granted,
+				forte: forteGranted || draft.proficiencyFortes.includes(key),
+				forteGranted
+			};
+		}),
 		contactLine: t("spycraft.builder.contactLine", {
 			spent: system.contactAllowance.spent,
 			allowed: system.contactAllowance.allowed,

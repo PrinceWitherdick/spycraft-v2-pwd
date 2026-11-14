@@ -31,7 +31,7 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { GEAR_COLUMNS, GEAR_FLAGS, GEAR_LINKS, GEAR_TAIL, UPGRADE_COLUMNS } from "./gear-columns.js";
 import { categoryLabel, categoryOptions, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
-import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions } from "./grant-labels.js";
+import { describeGrant, describeRule, grantChoiceOptions, grantKeyOptions, originPickContext } from "./grant-labels.js";
 import { contactContext, subplotContext } from "./dossier-context.js";
 import { strategyCardContext } from "../apps/strategy-card.js";
 import { strategiesFor } from "../rules/conflict-strategies.js";
@@ -132,8 +132,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) {
 			context.grants = this.#grantsContext();
+			// Test Subject's NPC qualities to pick (p27; M112), and the rules of those picked with the rest.
+			context.originPicks = originPickContext(item.system);
+			const picked = new Set(item.system.picks.map((entry) => entry.option));
 			// What depends on the moment, as a feat's rules (module/rules/feat-rules.js), written by hand.
-			context.originRules = (item.system.rules ?? []).map(describeRule);
+			context.originRules = (item.system.rules ?? []).filter((rule) => !rule.option || picked.has(rule.option)).map(describeRule);
 		}
 		if (GEAR_TYPES.includes(item.type)) context.gear = this.#gearContext();
 		if (item.type === "subplot") context.subplot = subplotContext(item);
@@ -643,6 +646,14 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 	_processFormData(event, form, formData) {
 		const data = super._processFormData(event, form, formData);
 		if (this.item.type === "class") this.#classFormData(data);
+		// An origin's pick: a new option clears its own pick, a terrain or damage type for the old one (M112).
+		if (ORIGIN_TYPES.includes(this.item.type) && data.system?.picks) {
+			const stored = this.item.system._source.picks ?? [];
+			data.system.picks = Object.values(data.system.picks).map((entry, index) => ({
+				option: entry?.option ?? "",
+				pick: entry?.option && entry.option === stored[index]?.option ? entry.pick ?? "" : ""
+			}));
+		}
 		// A feat's tie picks become its grants' choices, the rest of each grant kept (Candidate, p210). The grant
 		// editor's fields in the same submit are kept too; where it changed a grant's type or choice, that wins.
 		if (this.item.type === "feat" && data.tiePicks) {

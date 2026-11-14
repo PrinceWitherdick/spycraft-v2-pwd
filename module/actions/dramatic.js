@@ -7,6 +7,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { sceneKindThisRound } from "../rules/team-marks.js";
 import { rollActionDice, rollerDice, spendGcDice } from "./action-dice.js";
 import { chooseOption } from "./check.js";
+import { coolCustomerScene } from "./cool-customer.js";
 
 /**
  * Dramatic scenes (p426): the GC's dice explode on a 1 too, opponents'
@@ -29,6 +30,8 @@ export const FLIPPED_FLAG = "flippedRound";
  * @returns {boolean}
  */
 export function dramaticScene() {
+	// A Level 8 Cool Customer's scene is standard, whatever else would make it dramatic (p70; M109).
+	if (coolCustomerScene().standard) return false;
 	const dramatic = Boolean(getSetting(SETTINGS.dramaticScene));
 	let combats;
 	try {
@@ -114,6 +117,11 @@ export function onDramaticSceneStart(listener) {
 export async function startDramaticScene() {
 	if (!game.user.isGM) return false;
 	if (getSetting(SETTINGS.dramaticScene)) return true;
+	// Nothing turns a Level 8 Cool Customer's scene dramatic (p70; M109).
+	if (coolCustomerScene().standard) {
+		warn("spycraft.classAbilities.coolCustomer.noDramatic");
+		return false;
+	}
 	const how = await chooseOption({
 		title: t("spycraft.dramatic.startTitle"),
 		options: [

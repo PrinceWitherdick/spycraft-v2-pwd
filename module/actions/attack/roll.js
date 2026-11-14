@@ -3,6 +3,7 @@ import { cardState, postCheckCard } from "../../chat/check-card.js";
 import { t, warn } from "../../i18n.js";
 import { fireShots } from "../../rules/ammo.js";
 import { cardOutcome } from "../../rules/check-card.js";
+import { thrownIncrement } from "../../rules/gear.js";
 import {
 	ACTIONS,
 	ATTACK_ACTIONS,
@@ -23,6 +24,7 @@ import {
 	isTerminalGuided,
 	maxSquares,
 	maxVolleys,
+	proficiencyAction,
 	rangePenalty,
 	shotsUsed,
 	strafeHits,
@@ -55,7 +57,7 @@ import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { targetKind } from "../damage.js";
-import { actorSize, isGrappling, startClobber, startGrapple } from "../grapple.js";
+import { actorSize, isGrappling, pinning, startClobber, startGrapple } from "../grapple.js";
 import { delayAttack } from "../hang-time.js";
 import { interruptsStandOff, offerStandOff } from "../stand-off.js";
 import { attackBarred } from "../attack-bars.js";
@@ -65,7 +67,7 @@ import { coupAllowed, coverHitIgnored } from "../../rules/guarding.js";
 import { raisedCover } from "../../rules/cover-feats.js";
 import { coverRulesOf } from "../cover-feats.js";
 import { combatantOf, firstUntrainedUse, fluidCostLine, inCombat } from "../initiative.js";
-import { animalMay, anticipatedBy, canAct, recordAttack, takeAction } from "../combat-actions.js";
+import { animalMay, anticipatedBy, braceCovers, canAct, recordAttack, takeAction } from "../combat-actions.js";
 import { nextAttackModifiers, nextAttacksSpent } from "../maneuvers.js";
 import { takeVengeance, teamMarkModifiers } from "../hit-triggers.js";
 import { actorRules, epochs, rollRules, rollerContext, ruleToggles, spendRuleUses, targetContext, tickedRules, firstRound } from "../feat-rules.js";
@@ -79,7 +81,7 @@ import { actorToken, currentTargets, distanceBetween, shownName } from "../scene
 import { isCornered, sightsOf } from "../map-reading.js";
 import { keptNatural } from "../../rules/check-feats.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
-import { heldOneHanded } from "../../rules/readiness.js";
+import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { readiedSingly, weaponAttackTime } from "../../rules/weapon-handling.js";
 import { afterThrown } from "../weapon-handling.js";
 import { afterQuirkAttack, manualCost, quirkBlock } from "../weapon-quirks.js";
@@ -94,6 +96,7 @@ import { combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons
 import { attackOptions, attackerStanding, barredUnderwater, sightedRange } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
+import { dauntedTypes } from "../../rules/class-abilities.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -126,6 +129,21 @@ function coupDeGraceAllowed(target) {
  */
 const coupOnSprawled = (trick, target) => coupAllowed({
 	helpless: false, trick: Boolean(trick?.coupSprawled) && hasCondition(target, "sprawled"), guarded: Boolean(target?.system?.featEffects?.coupNeedsHelpless)
+});
+
+/**
+ * Whether a grapple trick opened this Coup de Grace on an opponent the attacker pins (Death Grip, Back Breaker,
+ * p190–191; M110; module/actions/grapple.js), unless the target's Armor Mastery bars any Coup de Grace short of helpless
+ * (p174). Only the trick's own dialog allows it.
+ * @param {Actor} actor
+ * @param {object|null} preset The dialog's preset, whose `coupPinned` names the trick rule's ref.
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+const coupOnPinned = (actor, preset, target) => coupAllowed({
+	helpless: false,
+	trick: Boolean(preset?.coupPinned) && actorRules(actor).some((rule) => rule.ref === preset.coupPinned && rule.coupPinned) && pinning(actor, target),
+	guarded: Boolean(target?.system?.featEffects?.coupNeedsHelpless)
 });
 
 /**
@@ -225,7 +243,8 @@ function clubReach(actor, target, situationOf) {
  *   Choices to open the dialog with, such as the final attack a move through suppressive fire draws; `suppressed` when
  *   the target has been suppressed already (module/actions/suppression.js); `penalty` what the final attack takes
  *   (a critical Trip's −4, p363; module/actions/maneuvers.js); `trick` a feat's trick whose move came first
- *   (module/actions/style-moves.js).
+ *   (module/actions/style-moves.js); `coupPinned` the grapple trick's ref that allows a Coup de Grace on an opponent pinned,
+ *   with `time` its action's (Death Grip, Back Breaker, p190–191; M110).
  * @param {{contest: object, action: "disarm"|"disarmResist", modifiers: object[], free?: boolean}|null} [options.opposed]
  *   One side's check of an opposed Disarm, linked to its contest card (module/actions/disarm.js, p358): no target or DC,
  *   each side's bonuses for two hands and Size, and no action charged when `free`.
@@ -392,7 +411,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (action === "finalAttack") return (firearm || preset?.finalFrom === "feat" || Boolean(earlyEffects(action).layDownFire)) && loaded >= 1;
 		if (action === "kick" || action === "pummel") return kind === "unarmed";
 		// Curb Stomp makes one unarmed on a target who's only sprawled (p187).
-		if (action === "coupDeGrace") return !target || coupDeGraceAllowed(target.actor) || coupTricks.some((trick) => coupOnSprawled(trick, target.actor));
+		if (action === "coupDeGrace") {
+			return !target || coupDeGraceAllowed(target.actor) || coupTricks.some((trick) => coupOnSprawled(trick, target.actor)) || coupOnPinned(actor, preset, target.actor);
+		}
 		// Unarmed, or holding a 1-handed weapon (p359); a garrote, or any melee weapon to Clobber with (p305, p178).
 		if (action === "grapple") return !weapon || system.hands === 1 || grappleWith || Boolean(trickToGrapple);
 		return true;
@@ -417,7 +438,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const gapAt = (feet) => (melee && target && feet > 0 ? reachGap(feet === situation.distance && situation.edge != null ? situation.edge : feet, reach) : undefined);
 	const attackContext = {
 		...roller, weapon: weaponContext, aimed, braced: actor.statuses.has("braced"),
-		target: target ? { ...targetContext(target.actor), flanked: flanks, reachGap: gapAt(distance) } : undefined
+		target: target ? { ...targetContext(target.actor, actor, dialogRules), flanked: flanks, reachGap: gapAt(distance) } : undefined
 	};
 	const offeredRules = new Map([
 		...rollRules(actor, "attack", attackContext, { scope: "attack", rules: dialogRules }).offered,
@@ -544,8 +565,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		improvisedSelected: isImprovised(weapon),
 		// A weapon not in hand is drawn first, which takes its own action (p358).
 		drawFirst: !untargeted && !readyToUse(weapon),
-		// A 2-handed weapon held beside another is used one-handed, at −4 (p349).
-		oneHandSelected: system?.hands === 2 && heldOneHanded({ id: weapon.id, hands: 2 }, drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands }))),
+		// A 2-handed weapon held beside another, or in the one hand a broken or maimed arm leaves (Table 5.5, p334), is used
+		// one-handed, at −4 (p349).
+		oneHandSelected: system?.hands === 2 && heldOneHanded({ id: weapon.id, hands: 2 }, drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands })),
+			handsFor(actor.system.injuries)),
 		charge: charge ? {
 			triggers: charge.triggers.map((trigger) => ({ value: trigger, label: t(`spycraft.explosives.triggerNames.${trigger}`) })),
 			timer: charge.triggers.includes("timer"),
@@ -635,6 +658,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		if (!target) return warn("spycraft.disarm.noTarget");
 		if (!drawnWeapons(target.actor).length) return warn("spycraft.disarm.unarmed", { name: target.token.name });
 	}
+	// Cover Fire's opponent may not be engaged in melee (p358), as the dialog's box has it. The GC may go on.
+	if (action === "coverFire" && target && form.intoMelee) {
+		warn("spycraft.attack.coverFireMelee", { name: target.token.name });
+		if (!game.user.isGM) return null;
+	}
 	// A weapon not in hand is drawn first, with its own action (p358); hands already full stop the attack.
 	if (!untargeted && !(await readyForAttack(actor, weapon))) return null;
 	// Cover Fire and Suppressive Fire make no attack check of their own (p358, p363).
@@ -646,7 +674,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		const grappling = { target, weapon, distance: feet > 0 ? feet : distance, reach };
 		const posted = featTrick?.clobber ? await startClobber(actor, grappling)
 			: await startGrapple(actor, { ...grappling, convert: Boolean(form.convert), anyHands: grappleWith });
-		if (posted) await takeAction(actor, ACTIONS.grapple.time);
+		// Grapple has the Proficiency tag: untrained, it takes the round, which nothing shortens (Table 5.15, p354).
+		if (posted) await takeAction(actor, ACTIONS.grapple.time, { untrained: !sighted.trained });
 		return posted;
 	}
 	// Underwater, only unarmed, melee and explosive attacks can be made without special gear (p351).
@@ -655,7 +684,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (barredUnderwater(underwater, kind) && !game.user.isGM) return warn("spycraft.attack.underwaterKind");
 	// A Coup de Grace needs a helpless target within reach (p358).
 	// Curb Stomp may make it on a target who's only sprawled (p187).
-	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor)))) {
+	if (action === "coupDeGrace" && (!target || !(coupDeGraceAllowed(target.actor) || coupOnSprawled(featTrick, target.actor) || coupOnPinned(actor, preset, target.actor)))) {
 		return warn(coupTricks.length ? "spycraft.styleMoves.coupNeedsSprawled" : "spycraft.attack.coupNeedsHelpless");
 	}
 	// In a grapple, the only action besides free ones is the grapple check (p359).
@@ -683,6 +712,18 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const thrown = kind === "melee" && form.thrown ? system?.hands ?? 1 : 0;
 	const ranged = kind !== "melee" && kind !== "unarmed" || thrown > 0;
+	// A Called Shot takes an Aim with a ranged weapon, or an adjacent target when unarmed or holding a readied melee weapon
+	// (p357). The GC may go on.
+	if (trick === "calledShot" && !(ranged ? Boolean(form.aim) : nextTo)) {
+		warn(ranged ? "spycraft.attack.calledShotAim" : "spycraft.attack.calledShotAdjacent", { name: target?.token.name ?? "" });
+		if (!game.user.isGM) return null;
+	}
+	// An overloaded character can't throw anything (Table 4.4, p220); a lighter load shortens the throw's increment.
+	const load = actor.system.loadout?.carrying?.load ?? "light";
+	if ((thrown > 0 || kind === "hurled") && thrownIncrement(1, load) === null) {
+		warn("spycraft.attack.overloadedThrow", { name: actor.name });
+		if (!game.user.isGM) return null;
+	}
 	// A Disarm (p358): an opponent in Reach, or CQB Range with a ranged weapon, who holds a weapon. Its contest card
 	// goes first; this attack card is the acting side's check.
 	let disarmContest = null;
@@ -706,7 +747,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const ticked = tickedRules(form, featToggles);
 	// The range as the round alone leaves it, for gear that works within so many feet or increments (a laser or red dot
 	// sight, p319–320), and the round's kind (a duckbill's shot, p318).
-	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects });
+	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects, load });
 	// The flanking box, which a target that can't be flanked never lets count (p84, p86).
 	const flanked = Boolean(form.flanking) && !situation.unflankable;
 	// A weapon only "may gain" Finesse Basics' finesse (p180): with its box unticked, it goes without, and so keeps
@@ -762,6 +803,16 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (pastReach > 0 && attackRules.effects.reachStretch >= pastReach) attackRules.effects.missFlatFooted = true;
 	else if (pastReach > 0) warn("spycraft.strikes.outOfReach", { name: target.token.name, feet: pastReach });
 	effects = attackRules.effects;
+	// Battle Cry: an attack on a Grunt who let one loose this combat waits on the attacker's Will save first, and a
+	// failure turns its lethal damage to subdual (p74; M109). Closing the save's dialog makes no attack.
+	if (target && purpose === "attack") {
+		const { battleCryAgainst } = await import("../class-play.js");
+		const cried = await battleCryAgainst(actor, target.actor);
+		if (cried === "closed") return null;
+		if (cried === "daunted") {
+			effects.damageTypes = dauntedTypes(damageTypes(actor, { weapon, action, form, profile: { ...profile, effects }, qualities: qualityList, feet, command }));
+		}
+	}
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code) && !declined.has(quality.code)));
 	// A trick's or feat's saves on a hit (Haymaker's nausea, Eye Gouge's blindness…), and its reminders.
@@ -789,7 +840,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects });
+	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
@@ -840,7 +891,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
 				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
 				choices: {
-					action, aim, brace: Boolean(form.brace), intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
+					action, aim, brace: Boolean(form.brace), braceArc: braceCovers(actor, target?.token),
+					intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
 					flanking: flanked, mode, twoHands, calculated: Boolean(form.calculated)
 				}
 			}, standing),
@@ -1093,7 +1145,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(effects.hitTrip ? { hitTrip: true } : {}),
 			...(effects.lethalOnError ? { lethalOnError: effects.lethalOnError } : {}),
 			// A subdual hit that leaves a flat-footed target so (Whack, p198; module/actions/combat-actions.js syncAttack).
-			...(effects.keepFlatFooted && damage.types.includes("subdual") ? { keepFlatFooted: true } : {}),
+			// And First Strike's round, whose hits end no one's flat-footed state (p72; M109).
+			...((effects.keepFlatFooted && damage.types.includes("subdual")) || effects.flatFootedKept ? { keepFlatFooted: true } : {}),
 			// No damage to roll: a net's or caltrops' hit does what its rules say (p307).
 			// A trick whose hit heals rather than hurts deals none either (Vitalize, p189; M74).
 			...((!damage.formula && (effects.hitStatus?.length || effects.squareOnly)) || featTrick?.noDamage ? { noDamage: true } : {}),
@@ -1170,16 +1223,23 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const nextSpent = message && nextBonus.length ? nextAttacksSpent(actor, target.actor) : null;
 	if (!opposed?.free) {
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
-		const time = featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
+		const time = preset?.time ?? featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
 		await recordAttack(actor, charge ? "round" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
 			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196), some
 			// only with a weapon (Gunnery's vehicle weapons, p53).
 			action: charge ? null : action,
 			weapon: weaponContext,
-			also: nextSpent
+			also: nextSpent,
+			// A Disarm without the weapon's proficiency takes twice as long, and nothing shortens it (Table 5.15, p354).
+			doubled: !charge && proficiencyAction(action, trick) && !basics.trained
 		});
 	} else if (nextSpent) await combatantOf(actor).update(nextSpent, { turnEvents: false });
+	// An attack on someone the attacker Feinted uses the Feint up, as Side Stance's next attack (p180; M111).
+	if (message && target && !opposed) {
+		const { feintAttackMade } = await import("../opponent-facts.js");
+		await feintAttackMade(actor, target.actor);
+	}
 	// An attack of the wrong kind ends a stance (p178, p185).
 	if (message && purpose !== "charge") {
 		const { stanceAfterAttack } = await import("../stance-moves.js");

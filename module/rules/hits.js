@@ -24,12 +24,14 @@ import {
 	armorDrAgainst,
 	criticalInjury,
 	damageSaveDc,
+	electricInjurySaves,
 	failedSaves,
 	healthConditions,
 	injuredAttribute,
 	itemCondition,
 	itemFailedSaves,
 	itemSaveBonus,
+	LIMBS,
 	massiveDamageSave,
 	reduceDamage,
 	standardDamageOutcome,
@@ -97,7 +99,7 @@ import { absorbTemporary } from "./teamwork.js";
  * @property {string} [size="M"]
  * @property {number} [stress=0]
  * @property {number} [subdual=0]
- * @property {{key: string, missions: number, attribute: string}[]} [injuries=[]]
+ * @property {{key: string, missions: number, attribute: string, limb?: string}[]} [injuries=[]]
  * @property {number} [sceneDamage=0]      A standard NPC's.
  * @property {number} [toughUsed=0]
  * @property {number} [tough=0]
@@ -111,6 +113,8 @@ import { absorbTemporary } from "./teamwork.js";
  * @property {boolean} [consciousAtZero=false] 0 wounds doesn't knock the character out (Must Complete the Mission, p69).
  * @property {number|null} [rideOn=null] On Death Ride, the Constitution score whose negative kills (p194).
  * @property {number} [ouchDie=20]       The Table of Ouch's die: 1d10 with Guts (p176).
+ * @property {((key: string) => Promise<string|null>)|null} [chooseLimb] Asks which limb a broken or maimed limb is,
+ *   `arm` or `leg` (Table 5.5, p334); without it the limb is left unknown.
  * @property {string[]} [halfStressFrom=[]] Damage types whose stress the character takes at half (Firefighter Training's
  *   fire, p208).
  * @property {(need: "vitality"|"wounds") => Promise<{by: string}|null>} [lifeline] Asks for a Lifeline that stops the
@@ -437,7 +441,7 @@ function specialState(target) {
  * @param {Dice} dice
  * @returns {Promise<number>} The stress the injury brings.
  */
-async function injure(state, plan, { injury, severe = false }, { scores, construct = false, ouchDie = 20 }, { roll, random = Math.random }) {
+async function injure(state, plan, { injury, severe = false }, { scores, construct = false, ouchDie = 20, chooseLimb = null }, { roll, random = Math.random }) {
 	// Guts rolls 1d10 rather than 1d20 (p176).
 	const result = await roll(ouchFormula(injury, ouchDie));
 	const row = criticalInjury(result);
@@ -450,7 +454,10 @@ async function injure(state, plan, { injury, severe = false }, { scores, constru
 	}
 	const missions = row.heal === "scene" ? 0 : await roll(row.heal);
 	const attribute = row.attribute ? injuredAttribute(row.attribute, scores, random) : "";
-	state.injuries.push({ key: row.key, missions, attribute });
+	// A broken or maimed limb is an arm or a leg, which the GC picks (Table 5.5, p334); "" while no one has said.
+	const picked = row.limb && chooseLimb ? await chooseLimb(row.key) : "";
+	const limb = LIMBS.includes(picked) ? picked : "";
+	state.injuries.push({ key: row.key, missions, attribute, ...(row.limb ? { limb } : {}) });
 	if (severe) state.wounds = Math.min(state.wounds, MASSIVE_DAMAGE.severeWounds);
 	if (row.condition) plan.gain.push(row.condition);
 	plan.fluid.push({ event: "criticalInjury", value: FLUID_EVENTS.criticalInjury.value });
@@ -458,6 +465,7 @@ async function injure(state, plan, { injury, severe = false }, { scores, constru
 		message("spycraft.damage.injuryLine", { result, injury: message(`spycraft.injuries.${row.key}`), surgery: row.surgery }),
 		missions ? message("spycraft.damage.injuryMissions", { count: missions }) : message("spycraft.damage.injuryScene"),
 		...(attribute ? [message("spycraft.damage.injuryAttribute", { attribute: message(`spycraft.attributes.${attribute}`) })] : []),
+		...(limb ? [message(`spycraft.damage.injuryLimb.${limb}`)] : []),
 		...(severe ? [message("spycraft.damage.severe")] : [])
 	);
 	return row.stress ? roll(row.stress) : 0;
@@ -523,6 +531,8 @@ export async function planSpecialHit(target, hit, dice) {
 	let subdualCritical = false;
 	// What an electric, cold or heat hit adds to failing the subdual save (p336–340).
 	const subdualExtra = { electric: 0, fatigue: false, exposure: "" };
+	// The electrical damage the attack's shots deal in all, for its critical injuries (p338).
+	let electricSuffered = 0;
 	// Cold and heat add to the exposure that may cost a permanent point of Con or Str (p336, p339).
 	const exposed = {};
 	const injuries = [];
@@ -555,7 +565,10 @@ export async function planSpecialHit(target, hit, dice) {
 				added.subdual += reduction.amount;
 				subdualCritical ||= critical;
 				plan.lines.push(message("spycraft.damage.subdualLine", { amount: reduction.amount, raw: amount, stopped: amount - reduction.amount }));
-				if (type === "electric" && reduction.amount > 0) subdualExtra.electric = reduction.amount;
+				if (type === "electric" && reduction.amount > 0) {
+					subdualExtra.electric = reduction.amount;
+					electricSuffered += reduction.amount;
+				}
 				if (EXPOSURE_TYPES.includes(type) && reduction.amount > 0) {
 					Object.assign(subdualExtra, { fatigue: true, exposure: type });
 					exposed[type] = (exposed[type] ?? 0) + reduction.amount;
@@ -667,6 +680,11 @@ export async function planSpecialHit(target, hit, dice) {
 	const exposure = exposureInjuries(target.exposure, exposed);
 	if (exposure.changed) plan.update.exposure = exposure.exposure;
 	plan.saves.push(...exposure.saves);
+	// Electrical damage's critical injuries (p338): 25 or more from the attack risks a point of Dex for good, 50 or more
+	// paralysis for 2d6 rounds as well.
+	plan.saves.push(...electricInjurySaves(electricSuffered).map(({ injury, ...save }) => ({
+		...save, reason: message(`spycraft.damage.electricInjury.${injury}`, { amount: electricSuffered })
+	})));
 	if (hit.saveDcBonus) plan.saves = plan.saves.map((save) => (save.key === "fortitude" ? { ...save, dc: save.dc + hit.saveDcBonus } : save));
 	return finishSpecial(target, state, plan, { stress: added.stress, critical: stressCritical });
 }

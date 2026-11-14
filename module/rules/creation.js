@@ -267,6 +267,9 @@ export const WARNING_STEPS = Object.freeze({
 	startingScoreOver: "attributes",
 	increaseUnchosen: "attributes",
 	grantsUnchosen: "origin",
+	// Test Subject's NPC qualities (p27; M112).
+	originPicksOpen: "origin",
+	originPicksBad: "origin",
 	missingClass: "class",
 	classTooEarly: "class",
 	classOverMax: "class",
@@ -281,6 +284,8 @@ export const WARNING_STEPS = Object.freeze({
 	maxFirst: "skills",
 	bankedUnspent: "skills",
 	proficienciesOver: "skills",
+	// A focus the origin names, or the vehicles it must cover (p24–28; M112).
+	originFocusLimit: "skills",
 	contactsOver: "skills",
 	contactPeople: "skills",
 	originContactsOver: "skills",

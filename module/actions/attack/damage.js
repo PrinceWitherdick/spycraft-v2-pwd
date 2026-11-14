@@ -19,6 +19,7 @@ import { actorSize } from "../grapple.js";
 import { warheadHit } from "../../rules/vehicle-qualities.js";
 import { maximizeDice, perDieDamage } from "../../rules/feat-rules.js";
 import { sneakCounts } from "../../rules/close-combat.js";
+import { NPC_QUALITIES } from "../../rules/npc-qualities.js";
 import { SQUARE } from "./situation.js";
 import { basicsFor, heldProficiencies } from "./weapons.js";
 
@@ -214,13 +215,15 @@ export function damageTypes(actor, { weapon, action, form, profile, qualities, f
 export const convertedToSubdual = (form, types) => Boolean(form.convert) && types.length === 1 && types[0] === "subdual";
 
 /**
- * The stress an unnerving NPC's unarmed or melee hit adds (p453).
+ * The stress an unnerving character's unarmed or melee hit adds (p453): an NPC's from its quality, an agent's from a
+ * rule (Test Subject's unnerving I, p27; M112), at most 3d4 either way.
  * @param {Actor} actor
  * @param {string} kind
  * @returns {string} A formula, or "" for none.
  */
 function unnervingStress(actor, kind) {
-	const dice = actor.type === "npc" && (kind === "unarmed" || kind === "melee") ? actor.system.unnerving ?? 0 : 0;
+	if (kind !== "unarmed" && kind !== "melee") return "";
+	const dice = actor.type === "npc" ? actor.system.unnerving ?? 0 : Math.min(NPC_QUALITIES.unnerving.max, actor.system.featEffects?.unnerving ?? 0);
 	return dice > 0 ? `${dice}d4` : "";
 }
 

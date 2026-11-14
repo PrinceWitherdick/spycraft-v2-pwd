@@ -435,8 +435,12 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				abilities: item.system.abilities,
 				picks: item.system.picks
 			}])),
-			grants: origins.flatMap((item) => item.system.grants),
-			origins: origins.map((item) => ({ id: item.id, name: item.name, rules: item.system.rules })),
+			// A grant that belongs to an option counts once that option is picked (Test Subject's, p27; M112).
+			grants: origins.flatMap((item) => item.system.grants.filter((grant) => !grant.option || item.system.picks.some((entry) => entry.option === grant.option))),
+			origins: origins.map((item) => ({
+				id: item.id, name: item.name, rules: item.system.rules,
+				options: item.system.options, optionCount: item.system.optionCount, picks: item.system.picks
+			})),
 			skills: Object.fromEntries(Object.entries(this.skills).map(([key, skill]) => [key, {
 				bought: [...skill.bought],
 				misc: skill.misc,
@@ -537,6 +541,13 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
+		// The weapon proficiencies and fortes the origin names are held beside those picked (p20; M112). The sheet's boxes
+		// write only the picked ones, from the source.
+		const source = this.parent._source.system;
+		this.proficiencies = new Set([...(source.proficiencies ?? []), ...this.proficiencyGrants.held]);
+		this.proficiencyFortes = new Set([...(source.proficiencyFortes ?? []), ...this.proficiencyGrants.fortes]);
+		// NPC qualities the agent has as an NPC does (Test Subject's, p27; M112), for the play code that reads an NPC's.
+		this.traits = [...(this.featEffects?.npcQualities ?? [])];
 		// The gear's numbers as the agent uses it, with their feats' and abilities' effects (Electronic Warrior, Trap
 		// Master, Mother Hen, p199–200).
 		prepareOwnedGear(gearItems, this.featEffects);

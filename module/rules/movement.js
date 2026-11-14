@@ -164,12 +164,45 @@ export function adjacencyStop({ path, opponents, withdrawing = false, moveAway =
 }
 
 /**
+ * Whether a character stands between two opponents (p363): two of the squares beside theirs that face each other
+ * across it, each holding an opponent.
+ * @param {{x: number, y: number}|undefined} square
+ * @param {{x: number, y: number}[]} opponents The squares of opponents able to act.
+ * @returns {boolean}
+ */
+export function betweenOpponents(square, opponents) {
+	if (!square) return false;
+	const offsets = (opponents ?? []).filter((opponent) => touching(square, opponent)).map((opponent) => `${opponent.x - square.x},${opponent.y - square.y}`);
+	const held = new Set(offsets);
+	return offsets.some((offset) => {
+		const [dx, dy] = offset.split(",").map(Number);
+		return held.has(`${-dx},${-dy}`);
+	});
+}
+
+/**
+ * Whether a Withdraw's movement starts as the book has it (p363): its first 5 ft. may not leave the character beside
+ * an opponent, or its first 10 ft. when they start between two. A move that ends sooner is judged where it ends.
+ * @param {{x: number, y: number}[]} path The squares the move walks through, the starting one first.
+ * @param {{x: number, y: number}[]} opponents The squares of opponents able to act.
+ * @param {boolean} [between=false] The character starts between two opponents (betweenOpponents).
+ * @returns {boolean}
+ */
+export function withdrawStartClear(path, opponents, between = false) {
+	if (!path?.length || path.length < 2 || !opponents?.length) return true;
+	const square = path[Math.min(between ? 2 : 1, path.length - 1)];
+	return !opponents.some((opponent) => nearSquare(square, opponent));
+}
+
+/**
  * Table 5.3: Special Surface Speeds (p327). `cost` is the Speed each 5 ft.
  * across the surface uses, null where the character must climb instead.
  * `effect` names what else the surface calls for: a Reflex save against razor
  * wire, an Acrobatics/Balance check, an Athletics/Climb check, an
  * Acrobatics/Tumble check through a small window, or a climb up a ladder or
- * stairs that counts as diagonal movement.
+ * stairs that counts as diagonal movement. A closed window is a surface of
+ * its own (`windowSmallClosed`, `windowLargeClosed`): going through deals 1d2
+ * lethal unless a Tumble check succeeds (surfaceRoll).
  */
 export const SURFACES = Object.freeze({
 	wire: Object.freeze({ cost: 15, effect: "wire" }),
@@ -187,11 +220,47 @@ export const SURFACES = Object.freeze({
 	waterKnee: Object.freeze({ cost: 5, effect: "balance" }),
 	waterWaist: Object.freeze({ cost: 10 }),
 	windowSmall: Object.freeze({ cost: 10, effect: "tumble" }),
-	windowLarge: Object.freeze({ cost: 5 })
+	windowLarge: Object.freeze({ cost: 5 }),
+	windowSmallClosed: Object.freeze({ cost: 10, effect: "tumbleClosed" }),
+	windowLargeClosed: Object.freeze({ cost: 5, effect: "windowClosed" })
 });
 
 /** The feet Table 5.3 counts its costs in. */
 const SURFACE_FOOT = 5;
+
+/**
+ * What a surface's effect has the mover roll (Table 5.3, p327): razor wire's Reflex save at DC 15 against 1d6 lethal;
+ * a small window's free Tumble check at DC 15, whose success gets through for only 5 ft. of Speed; and a closed
+ * window's 1d2 lethal, which the same Tumble check avoids. The rest are the GC's to call for.
+ * @param {string} key A SURFACES key.
+ * @returns {{kind: "save", save: string, dc: number, harm: Record<string, string>}
+ *   |{kind: "tumble", dc: number, refund: number, harm: Record<string, string>|null}|null} `refund`: feet of Speed the
+ *   success gives back.
+ */
+export function surfaceRoll(key) {
+	switch (SURFACES[key]?.effect) {
+		case "wire": return { kind: "save", save: "reflex", dc: SURFACE_DC, harm: { lethal: "1d6" } };
+		case "tumble": return { kind: "tumble", dc: SURFACE_DC, refund: SURFACE_FOOT, harm: null };
+		case "tumbleClosed": return { kind: "tumble", dc: SURFACE_DC, refund: SURFACE_FOOT, harm: { lethal: "1d2" } };
+		case "windowClosed": return { kind: "tumble", dc: SURFACE_DC, refund: 0, harm: { lethal: "1d2" } };
+		default: return null;
+	}
+}
+
+/** Table 5.3's save and checks are DC 15 (p327). */
+const SURFACE_DC = 15;
+
+/**
+ * The feet left of a Tumble's movement this round (p111): what the tumbling flag holds, while it's the round it was
+ * made in.
+ * @param {{feet?: number, round?: number, combat?: string}|null|undefined} tumbling
+ * @param {{combat: string, round: number}} now
+ * @returns {number}
+ */
+export function tumbleLeft(tumbling, { combat, round }) {
+	if (!tumbling || tumbling.combat !== combat || tumbling.round !== round) return 0;
+	return Math.max(0, Number(tumbling.feet) || 0);
+}
 
 /**
  * What the special surfaces a move enters cost it (Table 5.3, p327): the

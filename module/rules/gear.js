@@ -656,26 +656,70 @@ export function carryingCapacity(strength, size = "M", { legs = 2 } = {}) {
 
 /**
  * What a character can lift and shift, from the maximum heavy load (p219):
- * that much over the head, twice it off the ground, and five times it pushed
- * or dragged under normal conditions.
+ * that much over the head; twice it to the waist, moving then only 5 ft. a full
+ * action without the Dex bonus to Defense; five times it pushed or dragged, twice
+ * that in good conditions and half in poor ones; and rubble cleared each minute,
+ * five times it by hand or twice that with a shovel.
  * @param {number} heavy The maximum heavy load, in pounds.
- * @returns {{overHead: number, offGround: number, pushDrag: number}}
+ * @returns {{overHead: number, offGround: number, pushDrag: number, pushDragGood: number, pushDragPoor: number,
+ *   rubble: number, rubbleShovel: number}} Pounds; the rubble's a minute.
  */
 export function liftLimits(heavy) {
-	return { overHead: heavy, offGround: heavy * 2, pushDrag: heavy * 5 };
+	const pushDrag = heavy * LIFTING.pushDrag;
+	return {
+		overHead: heavy, offGround: heavy * LIFTING.offGround, pushDrag, pushDragGood: pushDrag * 2, pushDragPoor: Math.floor(pushDrag / 2),
+		rubble: heavy * LIFTING.rubble, rubbleShovel: heavy * LIFTING.rubble * 2
+	};
+}
+
+/**
+ * The multiples of the heavy load p219 gives, a waist lift's crawl, and the loose debris a square holds.
+ */
+export const LIFTING = Object.freeze({ offGround: 2, pushDrag: 5, rubble: 5, waistFeet: 5, squareRubble: 2000 });
+
+/**
+ * The minutes a character takes to clear rubble by hand, or with a shovel (p219): the pounds over the rate a minute,
+ * rounded up. A square holds 1 ton of loose debris, so a buried character's square is 2,000 lbs.
+ * @param {number} heavy The maximum heavy load, in pounds.
+ * @param {object} [options]
+ * @param {number} [options.pounds=LIFTING.squareRubble]
+ * @param {boolean} [options.shovel=false]
+ * @returns {number|null} Null when the character can't shift any.
+ */
+export function rubbleMinutes(heavy, { pounds = LIFTING.squareRubble, shovel = false } = {}) {
+	const rate = Math.max(0, Number(heavy) || 0) * LIFTING.rubble * (shovel ? 2 : 1);
+	return rate > 0 ? Math.ceil(Math.max(0, pounds) / rate) : null;
 }
 
 /**
  * Table 4.4: Encumbrance Modifiers (p220). An overloaded character can't
  * move at all, not even the bonus 5-ft. step, or throw anything.
+ * `throwRange` is what the load takes off a thrown weapon's range increment, null when nothing may be thrown.
  */
 export const ENCUMBRANCE = Object.freeze({
-	light: { defense: 0, acp: 0, speed: 0, condition: "" },
-	medium: { defense: -1, acp: -2, speed: -5, condition: "" },
-	heavy: { defense: -3, acp: -4, speed: -10, condition: "" },
-	extreme: { defense: -6, acp: -6, speed: -20, condition: "vulnerable" },
-	overloaded: { defense: -10, acp: -8, speed: null, condition: "helpless" }
+	light: { defense: 0, acp: 0, speed: 0, throwRange: 0, condition: "" },
+	medium: { defense: -1, acp: -2, speed: -5, throwRange: -5, condition: "" },
+	heavy: { defense: -3, acp: -4, speed: -10, throwRange: -10, condition: "" },
+	extreme: { defense: -6, acp: -6, speed: -20, throwRange: -20, condition: "vulnerable" },
+	overloaded: { defense: -10, acp: -8, speed: null, throwRange: null, condition: "helpless" }
 });
+
+/** The least a load leaves a thrown weapon's range increment, in feet. */
+export const THROWN_INCREMENT_MIN = 5;
+
+/**
+ * A thrown weapon's range increment under a load (Table 4.4, p220): the load's cut, but never under 5 ft. An overloaded
+ * character can't throw at all.
+ * @param {number|null} base The increment, in feet.
+ * @param {string} [load="light"]
+ * @returns {number|null} Null when nothing may be thrown; the base unchanged when it's unknown.
+ */
+export function thrownIncrement(base, load = "light") {
+	const cut = (ENCUMBRANCE[load] ?? ENCUMBRANCE.light).throwRange;
+	if (cut === null) return null;
+	if (!(base > 0) || !cut) return base;
+	return Math.max(THROWN_INCREMENT_MIN, base + cut);
+}
 
 /**
  * The load a weight makes for a Strength score.

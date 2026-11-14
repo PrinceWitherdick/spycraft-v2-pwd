@@ -33,7 +33,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
-import { addStatus, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
+import { addStatus, addStatuses, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
@@ -73,7 +73,8 @@ export const keyOf = (uuid) => uuid.replaceAll(".", "_");
  * An actor's lasting harm.
  * @param {Actor} actor
  * @returns {{acid: object[], burning: object|null, contagions: object[], breath: {rounds: number, saves: number, noose?: string}}}
- *   `breath.noose`: whose Tighten the Noose chokes the character (p181; M90).
+ *   `breath.noose`: whose Tighten the Noose chokes the character (p181; M90), or Breathtaking Hold, with `breath.pin`
+ *   (p190; M110).
  */
 export function hazardsOf(actor) {
 	const stored = actor?.getFlag(SYSTEM_ID, FLAG) ?? {};
@@ -91,7 +92,11 @@ export function hazardsOf(actor) {
  * @param {object} [kept] What stays, such as a noose still tight.
  * @returns {object}
  */
-const freshBreath = (kept = {}) => ({ rounds: 0, saves: 0, "-=suffocating": null, ...(kept.noose ? { noose: kept.noose } : { "-=noose": null }) });
+const freshBreath = (kept = {}) => ({
+	rounds: 0, saves: 0, "-=suffocating": null, ...(kept.noose ? { noose: kept.noose } : { "-=noose": null }),
+	// Breathtaking Hold's choke, which ends with the pin (p190; M110).
+	...(kept.noose && kept.pin ? { pin: true } : { "-=pin": null })
+});
 
 /**
  * Save an actor's lasting harm.
@@ -1280,6 +1285,20 @@ async function startSuffocating(actor) {
 }
 
 /**
+ * A swimmer tangled under the water by a Swim critical failure begins to drown (p120, p351): under water and out of
+ * breath at once, at the failed save's stage, so the next round they drown unless freed (suffocationRound). Freeing
+ * them, and so the underwater status, is the GC's.
+ * @param {Actor} actor
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+export async function startDrowning(actor) {
+	if (!actor || hasCondition(actor, "dead")) return [];
+	await addStatuses(actor, ["underwater", "holdingBreath"].filter((id) => !actor.statuses.has(id)));
+	if (!canBreathe(actor)) return startSuffocating(actor);
+	return [];
+}
+
+/**
  * The round after a failed breath save (p351): a character who can breathe does, and stops holding their breath;
  * one who can't drops to 0 wounds (a player or special character) and starts dying.
  * @param {Actor} actor
@@ -1289,7 +1308,7 @@ async function suffocationRound(actor) {
 	const hazards = hazardsOf(actor);
 	if (!hazards.breath?.suffocating) return [];
 	// A noose stays tight until the hold ends (p181; M90).
-	hazards.breath = freshBreath({ noose: hazards.breath.noose });
+	hazards.breath = freshBreath({ noose: hazards.breath.noose, pin: hazards.breath.pin });
 	await saveHazards(actor, hazards);
 	if (canBreathe(actor)) {
 		await removeStatuses(actor, ["holdingBreath"]);
@@ -1319,6 +1338,31 @@ export async function startNoose(actor, holder, name = actor?.name ?? "") {
 	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(con)), saves: hazards.breath.saves ?? 0, noose: holder };
 	await saveHazards(actor, hazards);
 	return [t("spycraft.holds.noose", { name })];
+}
+
+/**
+ * Breathtaking Hold (Submission Supremacy, p190; M110): the pinned opponent suffocates, read as Tighten the Noose's
+ * choke (startNoose): their breath runs out at once, the saves start next round, and they can't breathe again until
+ * the holder lets go, the pin ends (endPinSuffocation) or they die.
+ * @param {Actor} actor The one pinned.
+ * @param {string} holder The UUID of the one pinning them.
+ * @param {string} [name] The name the card shows.
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+export async function startSuffocation(actor, holder, name = actor?.name ?? "") {
+	if (!(await startNoose(actor, holder, name)).length) return [];
+	const hazards = hazardsOf(actor);
+	hazards.breath = { ...hazards.breath, pin: true };
+	await saveHazards(actor, hazards);
+	return [t("spycraft.holds.breathtaking", { name })];
+}
+
+/**
+ * The pin a Breathtaking Hold suffocates through has ended (p190; M110), though the hold may go on.
+ * @param {Actor} actor
+ */
+export async function endPinSuffocation(actor) {
+	if (hazardsOf(actor).breath?.pin) await endNoose(actor);
 }
 
 /**

@@ -131,7 +131,9 @@ export function statusContext(actor) {
 		anyCondition: conditions.some((condition) => condition.held),
 		injuries: (system.injuries ?? []).map((injury, index) => ({
 			index,
-			label: t(`spycraft.injuries.${injury.key}`),
+			// A broken or maimed limb names the arm or leg the GC picked (Table 5.5, p334).
+			label: injury.limb ? t("spycraft.combat.injuryLimb", { injury: t(`spycraft.injuries.${injury.key}`), limb: t(`spycraft.damage.limbs.${injury.limb}`) })
+				: t(`spycraft.injuries.${injury.key}`),
 			missions: injury.missions,
 			attribute: injury.attribute ? t(`spycraft.attributes.${injury.attribute}`) : "",
 			penalty: signed(TABLE_OF_OUCH.find((row) => row.key === injury.key)?.attribute?.value ?? 0)

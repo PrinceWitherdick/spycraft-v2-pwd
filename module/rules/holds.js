@@ -132,3 +132,32 @@ export function clubbedShotgun(system) {
 export function clubOffered({ readied, targeted, inReach }) {
 	return Boolean(readied) && (!targeted || Boolean(inReach));
 }
+
+/**
+ * Sleeper Hold (Brawling Supremacy, p187; M110): a free action forcing an opponent the character holds or pins into a
+ * Fortitude save at DC 15, +1 for each round in a row the character used it before. Failing, the opponent sleeps for
+ * the character's Str modifier + 1d6 minutes.
+ */
+export const SLEEPER_HOLD = Object.freeze({ save: "fortitude", dc: 15, perRound: 1, condition: "sleeping", die: "1d6" });
+
+/**
+ * A Sleeper Hold's run and DC (p187): on the same opponent in the round straight after the last use, the run grows by
+ * 1; again in the same round, it stays; on anyone else, after a round without it, or out of a fight, it starts over.
+ * @param {{target: string, round: number|null, streak: number}|null} last The holder's last Sleeper Hold.
+ * @param {{target: string, round: number|null}} now
+ * @returns {{target: string, round: number|null, streak: number, dc: number}}
+ */
+export function sleeperUse(last, { target, round }) {
+	const known = Number.isInteger(round) && last?.target === target && Number.isInteger(last.round);
+	const before = Math.max(0, Math.trunc(Number(last?.streak) || 0));
+	const streak = !known ? 0 : last.round === round ? before : last.round === round - 1 ? before + 1 : 0;
+	return { target, round: Number.isInteger(round) ? round : null, streak, dc: SLEEPER_HOLD.dc + SLEEPER_HOLD.perRound * streak };
+}
+
+/**
+ * How long a Sleeper Hold's sleep lasts (p187): the holder's Str modifier + 1d6 minutes, at least 1.
+ * @param {number} strMod
+ * @param {number} rolled The d6.
+ * @returns {number} Minutes.
+ */
+export const sleeperMinutes = (strMod, rolled) => Math.max(1, Math.trunc(Number(strMod) || 0) + Math.trunc(Number(rolled) || 0));

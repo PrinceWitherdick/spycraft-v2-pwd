@@ -11,7 +11,7 @@ import { blendedSpeed, movementAction, standardReachFor, terrainSpeedBonus } fro
 
 describe("climbing distance (p115–116, p198)", () => {
 	it("moves ¼ the Speed, rounded down, or ½ on a critical success; nothing on a failure", () => {
-		expect(CLIMB_SPEED).toEqual({ success: 0.25, critical: 0.5 });
+		expect(CLIMB_SPEED).toEqual({ success: 0.25, critical: 0.5, rappel: 1 });
 		expect(climbFeet("success", 30)).toEqual({ up: 7, down: 7, across: 7 });
 		expect(climbFeet("threat", 30)).toEqual({ up: 7, down: 7, across: 7 });
 		expect(climbFeet("criticalSuccess", 30)).toEqual({ up: 15, down: 15, across: 15 });

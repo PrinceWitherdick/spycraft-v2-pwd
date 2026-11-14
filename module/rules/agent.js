@@ -21,7 +21,7 @@ import {
 	tierRules,
 	vitalityForLevel
 } from "./classes.js";
-import { crossClassKey, crossClassProblems } from "./cross-class.js";
+import { crossClassKey, crossClassLegacy, crossClassProblems, foldedCrossClass } from "./cross-class.js";
 import { FRAGILE_VITALITY, NO_CAMPAIGN, cakewalkLimit, featFitsChoice, modularTrade } from "./campaign-qualities.js";
 import { poolDie } from "./bonus-dice.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
@@ -39,12 +39,14 @@ import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withCli
 import { agingModifiers, checkPointBuy } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
 import { permanentLoss } from "./attribute-damage.js";
-import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
+import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { strainOf } from "./endurance.js";
 import { buildUpTracks } from "./damage.js";
 import { heldGear } from "./gear-rules.js";
 import {
 	EFFECTS,
+	apartBest,
+	apartModifiers,
 	armedWith,
 	classFeatCounts,
 	derivedModifiers,
@@ -58,13 +60,15 @@ import {
 	sourceGrants,
 	sourceRules,
 	stanceKeyOf,
+	withApartResistances,
 	withRuleResistances
 } from "./feat-rules.js";
 import { deriveLoadout, withFavoredGear } from "./gear.js";
 import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { userBurrow } from "./gadgets.js";
-import { totalGrants } from "./grants.js";
+import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
+import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
 import { trainingRanks } from "./resources.js";
 import { checkPrerequisites, featsReferenced } from "./prerequisites.js";
@@ -92,6 +96,7 @@ import {
 import { abilityStartingDice } from "./teamwork.js";
 import { CALIBER_SHIFTS, characterProfile, lieutenantBuildWarnings } from "./partners.js";
 import { scentRange, scentSenses } from "./senses.js";
+import { originInsightRaise } from "./opponent-facts.js";
 
 /** A Medium character's base Speed, in feet (p327). */
 export const BASE_SPEED = 30;
@@ -304,6 +309,10 @@ function deriveOnce(input, lapsed) {
 	const advancement = recorded.slice(0, recorded.length - drained);
 	const careerLevel = advancement.length;
 	const classOf = (id) => input.classes[id];
+	// Weapon proficiencies the origin names are held outright, beside those picked, and one named twice brings a forte
+	// in it (p20; M112).
+	const granted = grantedProficiencies(input.grants ?? []);
+	const proficienciesHeld = [...new Set([...(input.proficiencies ?? []), ...granted.held])];
 
 	// Permanent attribute damage lowers the lasting score, though not the skill points it gave (p19).
 	const lastingLoss = permanentLoss(input.attributeDamage);
@@ -326,15 +335,19 @@ function deriveOnce(input, lapsed) {
 			abilities: abilityLevels((cls.table ?? []).slice(0, level))
 		};
 	});
-	const legacy = legacyAbilities(classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })));
+	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
+	const native = new Set(classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => crossClassKey(cls.name, ability.key))));
+	// A cross-class pick of a legacy ability counts as the class it emulates, so its numeral adds to the same ability from
+	// the other classes, and real levels in the emulated class take over once they give as much (p31, p42–43; M112).
+	const crossLegacy = crossClassLegacy(classes.map((cls) => ({ ...cls, definitions: classOf(cls.id).abilities ?? [], picks: classOf(cls.id).picks ?? [] })), native);
+	const legacy = legacyAbilities([...classes.map(({ name, level, id }) => ({ name, level, table: classOf(id).table ?? [] })), ...crossLegacy]);
+	const folded = foldedCrossClass(crossLegacy, classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => ability.key)));
 	const owned = input.feats ?? [];
 	const duplicates = duplicateTemporaryFeats(owned);
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
 	// have lapsed or a temporary feat already held.
 	const idle = new Set([...lapsed.feats, ...duplicates]);
-	// Abilities held from a class's own levels, which a cross-class pick of the same doesn't add again (p42).
-	const native = new Set(classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => crossClassKey(cls.name, ability.key))));
-	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native), profile)]));
+	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded), profile)]));
 	// A cross-class pick taken more often than its grades allow, or held already, which wants another pick (p42).
 	for (const cls of classes.filter((entry) => entry.level > 0)) {
 		const ability = (input.classes[cls.id].abilities ?? []).find((entry) => entry.crossClass?.length);
@@ -347,7 +360,7 @@ function deriveOnce(input, lapsed) {
 	}
 	// Glib Explanation and Statesman extend a Basic Skill feat, and its Skill Mastery feats, to another skill (p68, p78).
 	const covers = featCovers(classes.filter(({ id }) => !lapsed.classes.has(id)).flatMap(({ id }) => classSources.get(id)));
-	const featSources = withoutCaliberShifts(ruleSources(input, idle).map((source) => widenFeatSource(source, covers)), profile);
+	const featSources = withoutCaliberShifts(ruleSources(input, idle, proficienciesHeld).map((source) => widenFeatSource(source, covers)), profile);
 	const sourcesOf = (list) => [...featSources, ...list.flatMap(({ id }) => classSources.get(id))];
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
@@ -592,7 +605,8 @@ function deriveOnce(input, lapsed) {
 		// The next rank's price. Well-Rounded's cheap ranks count those bought, as spendSkillPoints charges them, not
 		// Talented's paired ones (p203).
 		const cost = rankCost(isClass, (ownRanks[key] ?? 0) + 1, cheapRanks);
-		const skillInsight = insight(key);
+		// Unfair Advantage raises an origin's insight bonus with the skill by 1 (p203; M111).
+		const skillInsight = insight(key) + originInsightRaise(grants.insight[key] ?? 0, levelEffects.insightUp);
 		const appearance = APPEARANCE_SKILLS.includes(key) ? lifestyle.appearance : 0;
 		const threatIncrease = grants.threat[key] ?? 0;
 		// A focus skill with no focus at all is untrained whatever its ranks, and
@@ -652,13 +666,25 @@ function deriveOnce(input, lapsed) {
 	focusOverflow -= Math.min(forteOverflow, grants.fortes.any ?? 0);
 	const focusPool = freeFocuses(intModAt(1), careerLevel) + (grants.focuses.any ?? 0);
 	if (focusOverflow > focusPool) warnings.push(warning("spycraft.warnings.focusesOver"));
+	// A focus the origin names, or the vehicles it must cover, that no focus held is (Financier's Science (Economy),
+	// Pilot's air vehicles, p24–28; M112).
+	const unmetFocus = unmetFocusLimits(grants.focusLimits, Object.fromEntries(Object.keys(grants.focusLimits).map((key) => [key, input.skills[key]?.focuses ?? []])));
+	if (unmetFocus.length) warnings.push(warning("spycraft.warnings.originFocusLimit", { limits: unmetFocus.map(({ skill, limit }) => `${skill[0].toUpperCase()}${skill.slice(1)} (${limit})`).join(", ") }));
+	// Test Subject's NPC qualities still to pick, or picked wrongly (p27; M112).
+	for (const origin of input.origins ?? []) {
+		const { open, problems } = originPickProblems(origin);
+		if (open) warnings.push(warning("spycraft.warnings.originPicksOpen", { name: origin.name, count: open }));
+		if (problems) warnings.push(warning("spycraft.warnings.originPicksBad", { name: origin.name }));
+	}
 
 	// Allowances from Table 1.3 (p29) and the origin.
 	const reached = (list) => list.filter((level) => level <= careerLevel).length;
 	const firstClass = levels[0] && !levels[0].missing ? classOf(levels[0].classId) : null;
 	// Campaign qualities may speed these up or slow them down (p409–410).
 	const proficiencies = (firstClass?.proficiencies ?? 0) + reached(campaign.levels.proficiencies) + grants.proficiencies;
-	const proficienciesTaken = (input.proficiencies ?? []).length + (input.proficiencyFortes ?? []).length;
+	// Those the origin gives count toward nothing, even when ticked by hand as well (p20; M112).
+	const proficienciesTaken = (input.proficiencies ?? []).filter((key) => !granted.held.includes(key)).length
+		+ (input.proficiencyFortes ?? []).filter((key) => !granted.fortes.includes(key)).length;
 	if (proficienciesTaken > proficiencies) warnings.push(warning("spycraft.warnings.proficienciesOver", { allowed: proficiencies }));
 	// A personal lieutenant has no Interests (p206).
 	const interests = profile.interests ?? BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests;
@@ -740,6 +766,9 @@ function deriveOnce(input, lapsed) {
 		stance: stanceKeyOf(rules, input.stance)
 	};
 	const derivedBy = derivedModifiers(rules, derivedContext);
+	// An NPC quality's benefit (Test Subject, p27) doesn't combine with the same benefit from gear or a class ability:
+	// the better one counts (p448).
+	const apartBy = apartModifiers(rules, derivedContext);
 	// What the rules do to the agent whatever the roll (the "actor" effects, module/rules/feat-rules.js).
 	const featEffects = ruleEffects(rules, "actor", derivedContext).effects;
 	const fromRules = (key) => derivedBy[key] ?? 0;
@@ -748,7 +777,7 @@ function deriveOnce(input, lapsed) {
 	const armorDefense = towardZero(protection.defense, fromRules("armorDefense"));
 	const armorAcp = towardZero(protection.acp, fromRules("armorAcp"));
 	const armorSpeed = protection.speed === null ? null : towardZero(protection.speed, fromRules("armorSpeed"));
-	const resistances = withRuleResistances(protection.resistances, derivedBy);
+	const resistances = withApartResistances(withRuleResistances(protection.resistances, derivedBy), apartBy);
 	const ruleInsight = (target) => insight(target) + fromRules(target);
 
 	// Prerequisites (p67, p173), against the agent as it stands now: a feat or
@@ -763,7 +792,7 @@ function deriveOnce(input, lapsed) {
 			// A forte is part of a focus already held, so it adds no focus of its own (p100).
 			focuses: [...(input.skills[key]?.focuses ?? [])]
 		}])),
-		proficiencies: input.proficiencies ?? [],
+		proficiencies: proficienciesHeld,
 		lifestyle: input.wealth.lifestyle + grants.lifestyle,
 		// A feat that lapsed is still held, so it still counts for others' prerequisites.
 		// Each feat's option, for a later feat that must share it (Master's Art, the Skill Mastery feats, p189, p201).
@@ -859,7 +888,10 @@ function deriveOnce(input, lapsed) {
 		attack: { melee: totals.bab + mod("str") + sizeMod, unarmed: totals.bab + mod("str") + sizeMod, ranged: totals.bab + mod("dex") + sizeMod },
 		combat: combatProfile({
 			baseAttack: totals.bab, sizeModifier: sizeMod,
-			dr: { melee: protection.dr.melee + fromRules("drMelee"), ranged: protection.dr.ranged + fromRules("drRanged") },
+			dr: {
+				melee: apartBest(protection.dr.melee + fromRules("drMelee"), apartBy.drMelee),
+				ranged: apartBest(protection.dr.ranged + fromRules("drRanged"), apartBy.drRanged)
+			},
 			resistances, armorType: protection.armorType, helmet: protection.helmet
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
@@ -884,8 +916,10 @@ function deriveOnce(input, lapsed) {
 			stress: input.stress, subdual: input.subdual,
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
-		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344).
-		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0) + conditions.speed)),
+		// An overloaded agent can't move at all (Table 4.4, p220); some conditions halve Speed (p342–344), and each broken or
+		// maimed leg costs 20 ft. (Table 5.5, p334).
+		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0)
+			- injurySpeed(input.injuries) + conditions.speed)),
 		// Spider Basics takes climbing's +2 off what attackers gain (p198).
 		conditionEffects: withClimbingFeats(conditions, featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
@@ -953,6 +987,9 @@ function deriveOnce(input, lapsed) {
 			subplots: subplotLimit(careerLevel) + campaign.subplots + fromRules("subplots")
 		},
 		origin: { feats: originGrants.feats, notes: originGrants.notes, contacts: originGrants.contacts },
+		// The weapon proficiencies and fortes the origin names, held outright (p20; M112): module/data-models/agent.js adds
+		// them to those picked.
+		proficiencyGrants: granted,
 		// Feats' and class abilities' rules, for the rolls (module/actions/feat-rules.js), and the notes they bring. Woodcraft
 		// raises each Terrain feat's insight bonus (p46).
 		rules: raiseTreeInsight(rules, (input.feats ?? []).filter((feat) => feat.tree === "terrain").map((feat) => feat.name), featEffects.terrainInsight),
@@ -1030,14 +1067,14 @@ function classSkillsEverywhere(rules) {
  * @param {Set<string>} idle Feats that bring nothing, by id.
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function ruleSources(input, idle) {
+function ruleSources(input, idle, proficiencies = input.proficiencies ?? []) {
 	return [
 		...heldFeats((input.feats ?? []).filter((feat) => !idle.has(feat.id))),
 		// The Talent's and Specialty's rules (p19–28); their grants come in with `input.grants`.
 		...heldOrigins(input.origins ?? []),
 		// Gear in use, with its weapons' qualities (module/rules/gear-rules.js).
 		// With the proficiencies a Pointman's Lead shares for the session (p42; M107).
-		...heldGear(input.gearItems ?? [], { proficiencies: [...(input.proficiencies ?? []), ...(input.lentProficiencies ?? [])] })
+		...heldGear(input.gearItems ?? [], { proficiencies: [...proficiencies, ...(input.lentProficiencies ?? [])] })
 	];
 }
 
@@ -1048,9 +1085,10 @@ function ruleSources(input, idle) {
  * @param {{id: string, name: string, level: number, core: boolean, abilities: object[]}} cls deriveAgent's, with its abilities held.
  * @param {object} legacy legacyAbilities's.
  * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels (heldAbilities).
+ * @param {Set<string>} [folded] Cross-class picks counted in a legacy ability held already (heldAbilities).
  * @returns {import("./feat-rules.js").RuleSource[]}
  */
-function classAbilitySources(input, { id, name, level, core, abilities }, legacy, native = new Set()) {
+function classAbilitySources(input, { id, name, level, core, abilities }, legacy, native = new Set(), folded = new Set()) {
 	const source = input.classes[id];
 	// A class's core ability counts only from the first base class and the first expert class taken (p30).
 	const coreKey = abilityKey(source.coreAbility ?? "");
@@ -1059,6 +1097,7 @@ function classAbilitySources(input, { id, name, level, core, abilities }, legacy
 		sources: { [id]: source.abilities ?? [] },
 		legacy,
 		picks: { [id]: source.picks ?? [] },
-		native
+		native,
+		folded
 	});
 }

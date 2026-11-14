@@ -27,6 +27,8 @@ import { ambushRules } from "./ambush.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
 import { isSecondHit } from "./hit-triggers.js";
+import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
+import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -272,16 +274,22 @@ export function rollRules(actor, roll, context, { ticked = new Set(), scope = nu
 }
 
 /**
- * A target as a rule's conditions read it: special or standard, and its statuses.
+ * A target as a rule's conditions read it: special or standard, its statuses, and its kind; and with the roller, what
+ * the roller knows of them (module/actions/opponent-facts.js relativeFacts; M111).
  * @param {Actor|null} actor
+ * @param {Actor|null} [roller] Whoever makes the roll.
+ * @param {object[]} [rules] The roller's rules, when the roll has already read them (actorRules).
  * @returns {object|undefined}
  */
-export function targetContext(actor) {
+export function targetContext(actor, roller = null, rules = undefined) {
 	if (!actor) return undefined;
 	return {
 		special: targetKind(actor) === "special", statuses: [...(actor.statuses ?? [])],
 		// Vulnerable by any condition that brings it, flat-footed or helpless among them (p344).
-		vulnerable: Boolean(actor.system?.conditionEffects?.vulnerable)
+		vulnerable: Boolean(actor.system?.conditionEffects?.vulnerable),
+		// An animal, a person, or another kind of actor (Game Hunter, p45; M111).
+		type: targetTypeOf(actor),
+		...(roller ? relativeFacts(roller, actor, rules ?? actorRules(roller)) : {})
 	};
 }
 
@@ -373,8 +381,22 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		dramatic: dramaticScene(),
 		// The character's fields of expertise, which a rule's `field` condition reads with the check's skill and focus
 		// (Field of Expertise, p86; M98). None for a character without one.
-		fields: [...(actor?.system?.featEffects?.expertField ?? [])]
+		fields: [...(actor?.system?.featEffects?.expertField ?? [])],
+		// Using one of their cover identities, an alternate identity among them (Superior Documentation, p211; M111).
+		coverIdentity: coverIdentityInUse(actor)
 	};
+}
+
+/**
+ * Whether a character is using one of their cover identities (p211; M111): the item IN_CHARACTER_FLAG names is a cover
+ * identity they own that isn't blown (module/actions/identities.js).
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export function coverIdentityInUse(actor) {
+	const id = actor?.getFlag?.(SYSTEM_ID, IN_CHARACTER_FLAG);
+	const item = id ? actor.items?.get?.(id) : null;
+	return Boolean(item && item.system?.pickKind === "coverIdentity" && !item.flags?.[SYSTEM_ID]?.[BLOWN_FLAG]);
 }
 
 /**
@@ -622,7 +644,7 @@ export async function useFeatAction(actor, ref) {
 	// p176), a handgun not in hand (Trigger-Happy, p85). What can't be told is the player's to judge.
 	// The targeted character counts too: Contempt's final attack is on a standard character (p176; M74).
 	const aimed = targetedActor();
-	const actionContext = { ...rollerContext(actor), ...(aimed && aimed !== actor ? { target: targetContext(aimed) } : {}) };
+	const actionContext = { ...rollerContext(actor), ...(aimed && aimed !== actor ? { target: targetContext(aimed, actor) } : {}) };
 	if (rule.when && matchWhen(rule.when, actionContext) === false) {
 		ui.notifications.warn(t("spycraft.featRules.notNow", { name: rule.name, text: rule.text }));
 		return false;
@@ -974,6 +996,12 @@ async function react(message, actor, rule) {
 		return reactWith(message, cardState(message), actor, rule, commit);
 	}
 	// A poison, healing or Smash in place of an attack (Black Palm, Vitalize, Shatter Weapon, p189–190; M74).
+	// The Chance feats' reactions: the hit misses, a die's odd roll makes it miss, or the target discards a die (Lucky
+	// Break, Peculiar Dodge, Misfortune, p192; M110). Each records itself on the card and spends its use once it goes ahead.
+	if (rule.forceMiss || rule.dodgeRoll || rule.discard) {
+		const { chanceReaction } = await import("./chance.js");
+		return chanceReaction(message, actor, rule);
+	}
 	if (rule.poison || rule.heal || rule.smash) {
 		const { strikeReaction } = await import("./strikes.js");
 		return strikeReaction(message, cardState(message), actor, rule, commit);

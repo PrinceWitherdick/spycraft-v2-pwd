@@ -299,7 +299,9 @@ describe("origins (p19–28)", () => {
 	it("write their in-play benefits as rules that pass the checks (M40)", () => {
 		const problems = [];
 		for (const doc of [...items("talents"), ...items("specialties")]) {
-			for (const rule of doc.system.rules ?? []) problems.push(...ruleProblems(rule).map((problem) => `${doc.name}: ${problem}`));
+			// Test Subject's rules belong to its options (M112).
+			const options = (doc.system.options ?? []).map((option) => option.key);
+			for (const rule of doc.system.rules ?? []) problems.push(...ruleProblems(rule, { options }).map((problem) => `${doc.name}: ${problem}`));
 			if (doc.system.rules?.length) expect(doc.system.rulesVersion, doc.name).toBeGreaterThan(0);
 		}
 		expect(problems).toEqual([]);
@@ -308,11 +310,45 @@ describe("origins (p19–28)", () => {
 	it("leave as notes only what's the GC's to settle (M40)", () => {
 		const notes = [...items("talents"), ...items("specialties")].flatMap((doc) => doc.system.grants
 			.filter((grant) => grant.type === "note").map((grant) => `${doc.name}: ${grant.text.split(" ").slice(0, 3).join(" ")}`));
-		// A religion the GC approves, and Test Subject's NPC qualities and approval (p27). Financier's cashing in is a rule
-		// (M41), and Test Subject's ceiling of 20 the attribute grant's `max` (M105).
-		expect(notes.sort()).toEqual([
-			"Clergyman: Choose 1 organized", "Test Subject: 2 NPC qualities", "Test Subject: GC approval required"
-		]);
+		// A religion the GC approves, and Test Subject's approval (p27). Financier's cashing in is a rule (M41), Test
+		// Subject's ceiling of 20 the attribute grant's `max` (M105), and its NPC qualities its options (M112).
+		expect(notes.sort()).toEqual(["Clergyman: Choose 1 organized", "Test Subject: GC approval required"]);
+	});
+
+	it("name the weapon proficiencies and focuses they grant (p20–28; M112)", () => {
+		const origin = (name) => [...items("talents"), ...items("specialties")].find((doc) => doc.name === name);
+		const named = (name) => origin(name).system.grants.filter((grant) => grant.type === "proficiency").map((grant) => grant.key);
+		expect(Object.fromEntries(["Burly", "Criminal", "Doctor", "Hunter", "Outdoorsman", "Serviceman", "Soldier of Fortune", "Special Ops", "Warrior", "Orphaned"]
+			.map((name) => [name, named(name)]))).toEqual({
+			Burly: ["unarmed"], Criminal: ["handgun"], Doctor: ["edged"], Hunter: ["rifle"], Outdoorsman: ["hurled"],
+			Serviceman: ["handgun", "rifle"], "Soldier of Fortune": ["tactical"], "Special Ops": ["explosives"], Warrior: ["hurled", "unarmed"],
+			// Orphaned's is any 1 (p22), a count added to the allowance.
+			Orphaned: [""]
+		});
+		for (const doc of [...items("talents"), ...items("specialties")]) {
+			for (const grant of doc.system.grants.filter((entry) => entry.type === "proficiency" && entry.key)) {
+				expect(grantKeys("proficiency"), doc.name).toContain(grant.key);
+				expect(grant.value, doc.name).toBe(1);
+			}
+		}
+		const focus = (name) => origin(name).system.grants.filter((grant) => grant.type === "focus").map((grant) => `${grant.key}: ${grant.text}`);
+		expect(focus("Financier")).toEqual(["science: Economy"]);
+		expect(focus("Tradesman")).toEqual(["science: Fabrication"]);
+		// The Outdoorsman's text says "Animal-Driven"; the Drive skill's focus is "Animal-Drawn" (p26, p126).
+		expect(focus("Outdoorsman")).toEqual(["drive: Mounts and Animal-Drawn Vehicles"]);
+		expect(focus("Hot Rodder")).toEqual(["drive: Standard Ground Vehicles"]);
+		expect(focus("Pilot")).toEqual(["drive: any air vehicle category"]);
+		expect(focus("Sailor")).toEqual(["drive: any water vehicle category"]);
+		expect(focus("Thrill-Seeker")).toEqual(["drive: any personal vehicle category"]);
+	});
+
+	it("offer Test Subject's 19 NPC qualities, 2 to pick, each with a rule (p27; M112)", () => {
+		const doc = items("specialties").find((entry) => entry.name === "Test Subject");
+		expect(doc.system.optionCount).toBe(2);
+		expect(doc.system.options).toHaveLength(19);
+		for (const option of doc.system.options) expect(doc.system.rules.some((rule) => rule.option === option.key), option.key).toBe(true);
+		// What stays the GC's: an alternate identity, the built-in item, the Size and the natural attack.
+		expect(doc.system.rules.filter((rule) => rule.kind === "note").map((rule) => rule.option)).toEqual(["alternateIdentity", "augmented", "hulking", "naturalAttack"]);
 	});
 
 	it("give the Talents' first wound point at Level 1, and cap Test Subject's rise at 20 (p20–27; M105)", () => {

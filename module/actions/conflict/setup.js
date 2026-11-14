@@ -29,7 +29,7 @@ import { securityRating } from "../../rules/workbench.js";
 import { intelEffects, intelStore, turnedCharacter } from "../intel.js";
 import { organizationOf } from "../membership.js";
 import { ruleEffects } from "../../rules/feat-rules.js";
-import { actorRules } from "../feat-rules.js";
+import { actorRules, targetContext } from "../feat-rules.js";
 import { documentOf as actorOf, sideDriving } from "../vehicle-feats.js";
 import { SETUP } from "./constants.js";
 import { conflictRoundLength, heldIceMan, knowersOf, levelsOf } from "./reading.js";
@@ -135,8 +135,11 @@ export function preySecurity(conflict, fallback = null) {
  */
 export function conflictEffects(conflict, sideKey) {
 	const actor = actorOf(conflict.sides[sideKey]?.roller);
+	// The other side's roller, whom Long Con reads as seduced or not (p70; M111).
+	const other = actorOf(conflict.sides[SIDES.find((key) => key !== sideKey)]?.roller);
 	return ruleEffects(actorRules(actor), "actor", {
 		conflict: { type: conflict.type, role: roleOf(conflict, sideKey) },
+		...(actor && other ? { target: targetContext(other, actor) } : {}),
 		// A chase side's vehicle, or none on foot, for rules that need one (Lane Dancer, Dash, p194).
 		...(conflict.type === "chase" ? { driving: sideDriving(conflict.sides[sideKey]) } : {})
 	}).effects;

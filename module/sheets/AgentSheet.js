@@ -648,7 +648,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			key,
 			label: t(`spycraft.proficiencies.${key}`),
 			taken: system.proficiencies.has(key),
-			forte: system.proficiencyFortes.has(key)
+			forte: system.proficiencyFortes.has(key),
+			// Held from the origin (p20; M112), so not the player's to untick.
+			granted: system.proficiencyGrants?.held.includes(key) ?? false,
+			forteGranted: system.proficiencyGrants?.fortes.includes(key) ?? false
 		}));
 		const half = Math.ceil(options.length / 2);
 		return {

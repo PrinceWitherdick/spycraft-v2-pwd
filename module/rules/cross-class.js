@@ -8,7 +8,7 @@
  * agent needs no levels in those classes: module/rules/feat-rules.js heldAbilities makes a rule source of each pick.
  */
 
-import { abilityKey, abilityLevels, countPicks, optionSlots } from "./classes.js";
+import { abilityKey, abilityLevels, countPicks, optionSlots, readAbility } from "./classes.js";
 
 /**
  * The list (p42): each class, the ability's name as its class lists it, and the table entry the pick counts as,
@@ -164,4 +164,47 @@ export function crossClassProblems(entries, chosen, native) {
 		if (native?.has(key)) held.push(entry.label);
 	}
 	return { repeated, held };
+}
+
+/**
+ * The cross-class picks of legacy abilities, as legacyAbilities' sources (p31, p42–43; M112): each named for the class
+ * it emulates, at the class level it counts at, its table that one entry. Its numeral adds to the same ability from the
+ * character's other classes, and real levels in the emulated class take over once they give as much. A pick held
+ * already from the emulated class's own levels brings nothing (p42).
+ * @param {{level: number, abilities: {key: string}[], definitions: object[], picks: {ability: string, option: string}[]}[]} classes
+ *   Each class with its abilities reached (abilityLevels), its ability list and its picks.
+ * @param {Set<string>} [native] Cross-class keys of the abilities held from classes' own levels.
+ * @returns {{name: string, level: number, table: {abilities: string}[], key: string, ability: string}[]}
+ *   `key` is the pick's option key, `ability` the ability's key.
+ */
+export function crossClassLegacy(classes, native = new Set()) {
+	const sources = [];
+	for (const cls of classes ?? []) {
+		if (!(cls.level > 0) || !cls.abilities?.some((ability) => ability.key === CROSS_CLASS_ABILITY)) continue;
+		const definition = (cls.definitions ?? []).find((ability) => abilityKey(ability.name) === CROSS_CLASS_ABILITY);
+		const chosen = new Set((cls.picks ?? []).filter((pick) => pick.ability === CROSS_CLASS_ABILITY).map((pick) => pick.option));
+		for (const entry of definition?.crossClass ?? []) {
+			if (!chosen.has(entry.key) || native.has(entry.key) || !readAbility(entry.cell).numeral) continue;
+			const table = Array.from({ length: entry.level }, (_, index) => ({ abilities: index === entry.level - 1 ? entry.cell : "" }));
+			sources.push({ name: entry.className, level: entry.level, table, key: entry.key, ability: abilityKey(entry.name) });
+		}
+	}
+	return sources;
+}
+
+/**
+ * The cross-class picks whose legacy ability is held already (p31; M112): from a class's own levels, or from an earlier
+ * pick. Their numeral counts in that ability's stage (legacyAbilities), so they aren't a rule source of their own.
+ * @param {ReturnType<typeof crossClassLegacy>} picks
+ * @param {Iterable<string>} held The ability keys held from classes' own levels.
+ * @returns {Set<string>} The picks' option keys.
+ */
+export function foldedCrossClass(picks, held) {
+	const sourced = new Set(held);
+	const folded = new Set();
+	for (const pick of picks ?? []) {
+		if (sourced.has(pick.ability)) folded.add(pick.key);
+		sourced.add(pick.ability);
+	}
+	return folded;
 }

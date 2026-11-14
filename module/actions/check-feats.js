@@ -4,7 +4,7 @@ import { CHECK_FLAG, cardState, commitCheckChange, recordCheckChange, registerCa
 import { cardOutcome } from "../rules/check-card.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice, refundRollerDice, rollActionDice, rollRollerDice, rollerDice, spendRollerDice } from "./action-dice.js";
-import { rollRules, rollerContext } from "./feat-rules.js";
+import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { perceivesActor } from "./senses.js";
 
 /**
@@ -103,12 +103,16 @@ async function boostFor(message, helper) {
  * What a character's rules add to the Challenges a Complex Task with a check needs (Forensic Genius' −2, All the Right
  * Answers, Tracking Mastery, p73, p209, p211): only rules that certainly apply, since the GC posts the task.
  * @param {Actor|null} actor
- * @param {{skill: string, check?: string|null, attribute?: string}} task
+ * @param {{skill: string, check?: string|null, attribute?: string, subject?: Actor|null}} task `subject`: whose actions it examines.
  * @returns {number}
  */
-export function taskChallengeShift(actor, { skill, check = null, attribute }) {
+export function taskChallengeShift(actor, { skill, check = null, attribute, subject = null }) {
 	if (!actor?.system?.skills) return 0;
-	const rules = rollRules(actor, "skill", { ...rollerContext(actor), skill, check: check ?? "", attribute, tags: [] }, { scope: "check" });
+	// The character whose actions it examines is the check's target: Long Con cuts the Challenges against someone the Con
+	// Artist has seduced (p70; M111). Its `complexTask` is "start", which no check made for a task is.
+	const target = subject && subject !== actor ? { target: targetContext(subject, actor) } : {};
+	const rules = rollRules(actor, "skill", { ...rollerContext(actor), skill, check: check ?? "", attribute, tags: [], complexTask: "start", ...target },
+		{ scope: "check" });
 	return Number(rules.effects.taskChallenges) || 0;
 }
 

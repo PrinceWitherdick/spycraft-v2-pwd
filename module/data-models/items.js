@@ -168,6 +168,13 @@ export class OriginModel extends DescribedModel {
 			...super.defineSchema(),
 			grants: grantsField(),
 			rules: rulesField(),
+			// Options the player picks from, each with rules of its own (`option`), and how many: Test Subject's 2 NPC
+			// qualities (p27; M112). An option may ask a pick of its own (camouflaged's terrain): `picks.kind` names
+			// which (module/rules/origin-options.js ORIGIN_PICK_KINDS).
+			options: optionsField(),
+			optionCount: countField(),
+			// The player's: each option picked, and its own pick where it asks for one.
+			picks: new fields.ArrayField(new fields.SchemaField({ option: textField(), pick: textField() })),
 			// Raised whenever the rules or grants change, so owned copies take the compendium's again (syncRules).
 			rulesVersion: countField()
 		};

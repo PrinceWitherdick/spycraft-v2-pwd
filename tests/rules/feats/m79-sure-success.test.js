@@ -136,7 +136,8 @@ describe("M79 Long Con: a Charisma-based check set to the DC + 1 in a Complex Ta
 		expect(uses).toEqual([{ per: "task", max: 3 }, { per: "conflict", max: 3 }]);
 		expect(at(8, -1).filter((rule) => rule.key === "declareResult").map((rule) => rule.uses.max)).toEqual([1, 1]);
 		expect(USE_PERIODS).toContain("task");
-		expect(notes(rules)).toEqual(["Against a target you've seduced, the starting Lead or the Challenges drop by your Wis bonus (at least 1): the GC's call."]);
+		// M111: the seduced target's cut is a rule now (Long Con's seducedTask and seducedLead), not a note.
+		expect(notes(rules)).toEqual([]);
 		expect(problems(rules)).toEqual([]);
 	});
 

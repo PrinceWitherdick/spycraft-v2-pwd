@@ -90,8 +90,8 @@ describe("Request checks (module/actions/gear.js requestCheck)", () => {
 		expect(requestFeatures(before.effects).bonus).toBe(0);
 		const ticked = new Set(before.offered.map((entry) => entry.ref));
 		expect(requestFeatures(ruleEffects(rules, "request", { gearCategory: "W" }, { ticked }).effects).bonus).toBe(3);
-		// The Networking part stays the GC's.
-		expect(kinds(featRules("local-hero"))).toEqual(["note", "effect"]);
+		// M111: Networking's opposition is an effect, and the feat has Home Turf's mark action.
+		expect(kinds(featRules("local-hero"))).toEqual(["effect", "effect", "action"]);
 	});
 
 	it("writes Priority Request and Halls of Power wholly as rules (p68, p72, p78)", () => {

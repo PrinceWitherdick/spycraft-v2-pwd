@@ -9,7 +9,7 @@
 import { ATTRIBUTES, PROFICIENCIES, SKILLS } from "../config.js";
 import { gcDie } from "./action-dice.js";
 import { permanentLoss } from "./attribute-damage.js";
-import { combatProfile, defenseParts, initiativeParts, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
+import { combatProfile, defenseParts, initiativeParts, injurySpeed, saveParts, skillBonuses, temporaryAttributes } from "./character.js";
 import { checkRanges, focusRanks, formatRanges } from "./checks.js";
 import { sizeModifier } from "./combat.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
@@ -542,8 +542,9 @@ export function deriveNpc(input) {
 	const resistanceMap = withRuleResistances(effects.resistances, derivedBy);
 	// A Speed Push in force adds to it (p119).
 	// Caltrops' Speed penalty to the end of the scene (p307) comes in as `hampered`, and a Cheap Shot's (p357) as a status.
+	// Each broken or maimed leg costs 20 ft. (Table 5.5, p334).
 	const speed = Math.max(0, effects.speed + grants.speed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0)
-		+ conditions.speed);
+		- injurySpeed(input.injuries) + conditions.speed);
 	// The reward counts every entry the NPC was built with, whatever form it's in.
 	const xp = npcXp({
 		category,

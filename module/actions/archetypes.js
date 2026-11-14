@@ -235,8 +235,9 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 	// Weapon proficiencies (p30), Interests (p55) and contacts (p20, p146).
 	agent = context.derive();
 	const { proficiencies, interests } = agent.allowances;
-	system.proficiencies.push(...nextWanted([...(archetype.proficiencies ?? []), ...PROFICIENCIES], system.proficiencies,
-		proficiencies.allowed - proficiencies.taken));
+	// Those the origin names are held already, so the allowance goes on the next ones wanted (p20; M112).
+	system.proficiencies.push(...nextWanted([...(archetype.proficiencies ?? []), ...PROFICIENCIES],
+		[...system.proficiencies, ...(agent.proficiencyGrants?.held ?? [])], proficiencies.allowed - proficiencies.taken));
 	const wantedInterests = (archetype.interests ?? []).map((key) => archetypeText(archetype, `interests.${key}`));
 	system.interests.push(...nextWanted(wantedInterests, system.interests, interests.allowed - interests.taken));
 	const wantedContacts = (archetype.contacts ?? []).map((key) => archetypeText(archetype, `contacts.${key}`));

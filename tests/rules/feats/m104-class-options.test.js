@@ -47,7 +47,8 @@ describe("M104 the packs: these options are rules, not notes", () => {
 		const left = (file, name) => notes(writtenRules(file, name).rules).length;
 		expect(left("raptor", "Secret Weapon")).toBe(1);
 		expect(left("raptor", "Cutting Edge")).toBe(1);
-		expect(left("con-artist", "Long Con")).toBe(1);
+		// M111 made Long Con's cut against the seduced a rule.
+		expect(left("con-artist", "Long Con")).toBe(0);
 		expect(left("con-artist", "100 Moves Ahead")).toBe(1);
 		expect(left("cleaner", "Red Herrings")).toBe(1);
 		expect(left("advocate", "True Believer")).toBe(1);

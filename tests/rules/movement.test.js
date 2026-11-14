@@ -107,7 +107,8 @@ describe("special surfaces (Tables 5.2–5.3, p326–327)", () => {
 	it("prints Table 5.3's Speed per 5 ft.", () => {
 		expect(Object.fromEntries(Object.entries(SURFACES).map(([key, { cost }]) => [key, cost]))).toEqual({
 			wire: 15, cluttered: 10, ice: 5, ladder: 5, mudKnee: 15, mudWaist: 30, snowShallow: 5, snowDeep: 10,
-			stairs: 5, stepLow: 5, stepMid: 10, stepHigh: null, waterKnee: 5, waterWaist: 10, windowSmall: 10, windowLarge: 5
+			stairs: 5, stepLow: 5, stepMid: 10, stepHigh: null, waterKnee: 5, waterWaist: 10, windowSmall: 10, windowLarge: 5,
+			windowSmallClosed: 10, windowLargeClosed: 5
 		});
 	});
 

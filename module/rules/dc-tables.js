@@ -2,7 +2,7 @@
  * The DC tables of Chapter 2 (Tables 2.10–2.48), as data the check dialog's
  * picker reads: each table's groups of rows, and what each row does to the
  * check's DC and error range. Tables already worked out by a check's own
- * situation (the jump, escape, march, deception, request, recovery, contact,
+ * situation (the jump's DC and distances, escape, march, deception, request, recovery, contact,
  * concentration, morale, organization and rally tables) aren't repeated
  * here, nor the detection tables (module/rules/detection.js) or the
  * inventions (module/rules/inventions.js). Pure functions with no Foundry
@@ -115,6 +115,33 @@ export const DC_TABLES = named({
 				rows: [
 					{ key: "upToFull", dcMod: 5, note: true },
 					{ key: "upToDouble", dcMod: 10, error: 1, note: true }
+				]
+			}
+		]
+	},
+	// Table 2.11: Jump (p109). The DC is the check's own (10, module/actions/body-checks.js); the table picks the kind of
+	// jump, whose distance the card gives, a backward jump's +1 error range, and −4 between two moving surfaces.
+	jump: {
+		table: "2.11",
+		page: 109,
+		checks: ["acrobatics.jump"],
+		groups: [
+			{
+				key: "kind",
+				pick: "one",
+				rows: [
+					{ key: "running" },
+					{ key: "standing" },
+					{ key: "runningHigh" },
+					{ key: "standingHigh" },
+					{ key: "backward", error: 1 }
+				]
+			},
+			{
+				key: "conditions",
+				pick: "many",
+				rows: [
+					{ key: "movingSurfaces", modifier: -4 }
 				]
 			}
 		]
@@ -331,7 +358,9 @@ export const DC_TABLES = named({
 					{ key: "holdsNoLedges", dc: 30, error: 2 },
 					{ key: "noLedgesNoHolds", dc: 35, error: 2 },
 					{ key: "overhang", dc: 40, error: 3 },
-					{ key: "sheer", kit: true, note: true }
+					{ key: "sheer", kit: true, note: true },
+					// Rappelling down with a climbing kit, at up to the full Speed (p115; climbFeet's rappel).
+					{ key: "rappel", dc: 10, kit: true, note: true }
 				]
 			},
 			{

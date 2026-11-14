@@ -2,15 +2,17 @@ import { postNote } from "../chat/cards.js";
 import { signed, t, warn } from "../i18n.js";
 import { IMPROVISED_SEARCH, IMPROVISED_WEAPONS, improvisedChoices } from "../rules/combat.js";
 import { isAugmentedItem } from "../rules/npc-qualities.js";
-import { canDraw, handlingTime, heldInHand, readyWeapon } from "../rules/readiness.js";
+import { canDraw, handlingTime, handsFor, heldInHand, readyWeapon, tooSmallFor } from "../rules/readiness.js";
 import { needsMount, readyCost, readyCountChange } from "../rules/field-gear.js";
 import { readiedSingly } from "../rules/weapon-handling.js";
+import { JAM_FLAG } from "../rules/critical-misses.js";
 import { alwaysReadyFor, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { chooseOption } from "./check.js";
 import { postResult } from "./check-results.js";
 import { actorSize } from "./grapple.js";
+import { weaponJammed } from "./critical-miss.js";
 import { combatantOf } from "./initiative.js";
 
 /**
@@ -38,14 +40,14 @@ export const drawnWeapons = (actor) => actor.items.filter((item) => handHeld(ite
 
 /**
  * Whether a character has the hands free to take up a weapon (p349): two weapons at most, a 2-handed one taking both
- * only below Medium Size.
+ * only below Medium Size, and one fewer for each arm a broken or maimed limb has cost (Table 5.5, p334).
  * @param {Actor} actor
  * @param {Item} weapon
  * @returns {boolean}
  */
 export function handsFreeFor(actor, weapon) {
 	const drawn = drawnWeapons(actor).map((item) => ({ id: item.id, hands: item.system.hands ?? 1 }));
-	return canDraw({ hands: weapon.system.hands ?? 1 }, drawn, actorSize(actor));
+	return canDraw({ hands: weapon.system.hands ?? 1 }, drawn, actorSize(actor), handsFor(actor.system.injuries));
 }
 
 /**
@@ -162,6 +164,11 @@ export async function drawWeapon(actor, weapon, { quiet = false } = {}) {
 	// Stunned and terrified characters hold nothing (p344).
 	if (actor.system.conditionEffects?.noHold) {
 		warn("spycraft.conditions.play.handsEmpty", { name: actor.name });
+		return false;
+	}
+	// A Small character can't use a 2-handed weapon (Table 5.13 †, p351).
+	if (tooSmallFor({ hands: weapon.system.hands ?? 1 }, actorSize(actor))) {
+		warn("spycraft.readiness.tooSmall", { name: actor.name, weapon: weapon.name });
 		return false;
 	}
 	if (!handsFreeFor(actor, weapon)) {
@@ -299,6 +306,16 @@ export async function readyForAttack(actor, weapon) {
 	// A mortar taken apart can't be fired (p317).
 	if (weapon?.system?.apart) {
 		warn("spycraft.fieldGear.apart", { weapon: weapon.name });
+		return false;
+	}
+	// A critical miss's jam, dud or stuck weapon attacks again only once cleared; a broken or destroyed one is useless
+	// until repaired (Table 5.4, p332).
+	if (weaponJammed(weapon)) {
+		warn("spycraft.criticalMiss.stillJammed", { weapon: weapon.name, time: t(`spycraft.readiness.times.${weapon.flags[SYSTEM_ID][JAM_FLAG].clear}`) });
+		return false;
+	}
+	if (["broken", "destroyed"].includes(weapon?.system?.condition)) {
+		warn("spycraft.criticalMiss.useless", { weapon: weapon.name, condition: t(`spycraft.damage.item.${weapon.system.condition}`) });
 		return false;
 	}
 	if (readyToUse(weapon) || alwaysReadied(actor, weapon)) return true;

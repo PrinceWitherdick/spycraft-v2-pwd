@@ -1,5 +1,6 @@
 import { ATTRIBUTES } from "../config.js";
 import { EXPOSURE_TYPES } from "../rules/attribute-damage.js";
+import { LIMBS } from "../rules/damage.js";
 
 const fields = foundry.data.fields;
 
@@ -49,14 +50,16 @@ export function htmlField() {
 
 /**
  * Critical injuries still healing (Table 5.5, p334): the row's key, missions
- * left (0 heals at the end of the scene), and the attribute an internal
- * rupture or brain damage lowered.
+ * left (0 heals at the end of the scene), the attribute an internal
+ * rupture or brain damage lowered, and the limb a broken or maimed limb is,
+ * which the GC picks: an arm, or a leg ("" while unknown).
  */
 export function injuriesField() {
 	return new fields.ArrayField(new fields.SchemaField({
 		key: new fields.StringField({ required: true, blank: false, initial: "bleeding" }),
 		missions: countField(),
-		attribute: textField()
+		attribute: textField(),
+		limb: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...LIMBS] })
 	}));
 }
 

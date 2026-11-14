@@ -34,11 +34,13 @@ import { registerOwnGear } from "./module/actions/own-gear.js";
 import { registerWorkbench } from "./module/actions/workbench.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
 import { registerClassDice } from "./module/actions/class-dice.js";
+import { registerChance } from "./module/actions/chance.js";
 import { registerSickBay } from "./module/actions/sick-bay.js";
 import { registerPartners } from "./module/actions/partners.js";
 import { registerWheels } from "./module/actions/wheels.js";
 import { registerSizingUp } from "./module/actions/sizing-up.js";
 import { registerClassOptions } from "./module/actions/class-options.js";
+import { registerClassPlay } from "./module/actions/class-play.js";
 import { registerStanceMoves } from "./module/actions/stance-moves.js";
 import { registerHitTriggers } from "./module/actions/hit-triggers.js";
 import { registerStyleMoves } from "./module/actions/style-moves.js";
@@ -88,6 +90,8 @@ import { registerCombatActions } from "./module/actions/combat-actions.js";
 import { registerConditionPlay } from "./module/actions/condition-play.js";
 import { registerCheapShot } from "./module/actions/cheap-shot.js";
 import { registerFooting } from "./module/actions/footing.js";
+import { registerFreezeUp } from "./module/actions/freeze-up.js";
+import { registerBullRush } from "./module/actions/bull-rush.js";
 import { registerStash } from "./module/actions/stash.js";
 import { registerFallCatch } from "./module/actions/fall-catch.js";
 import { registerDirected } from "./module/actions/directed.js";
@@ -346,6 +350,8 @@ Hooks.once("init", () => {
 	registerConditionPlay();
 	registerCheapShot();
 	registerFooting();
+	registerFreezeUp();
+	registerBullRush();
 	registerStash();
 	registerFallCatch();
 	registerDirected();
@@ -436,12 +442,15 @@ Hooks.once("init", () => {
 	registerTeamwork();
 	// M107: bonus dice, team marks and free gear from class abilities and feats.
 	registerClassDice();
+	// M110: the Chance feats' reactions on attack cards.
+	registerChance();
 	registerSickBay();
 	registerPartners();
 	registerWheels();
 	// M101: Mark, Gunslinger's Eye, Digital Fingerprints and Current Dossier read the character targeted.
 	registerSizingUp();
 	registerClassOptions();
+	registerClassPlay();
 	registerStanceMoves();
 	// M65: what hits, threats and drops give.
 	registerHitTriggers();

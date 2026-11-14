@@ -102,7 +102,7 @@ const NPC_WARNINGS = [
 ];
 
 // What a failed save can do (module/actions/damage.js), and why Press may be refused (module/actions/initiative.js).
-const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind", "coverFire", "presence"];
+const SAVE_CONSEQUENCES = ["ouch", "knockout", "shaken", "takedown", "bleed", "stun", "blind", "coverFire", "presence", "condition"];
 
 // Rules the ammunition leaves to the table, and loads it can't take (module/actions/ammo.js).
 const AMMO_REMINDERS = [

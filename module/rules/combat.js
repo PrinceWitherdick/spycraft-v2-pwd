@@ -140,6 +140,49 @@ export function sizeModifier(size = "M") {
 export const SIZE_REACH = Object.freeze({ N: 0, F: 0, D: 0, T: 0, S: 1, M: 1, L: 2, H: 2, G: 3, C: 3, E: 4, V: 4 });
 
 /**
+ * Square occupancy (p328, Table 5.13 p351): how many characters of a Size share one square. Medium and bigger fill
+ * it alone; 2 Small, 4 Tiny, 8 Diminutive or 16 Fine fit; any number of Nuisance. Missing Sizes count as Medium.
+ */
+export const SQUARE_SHARE = Object.freeze({ N: 0, F: 1 / 16, D: 1 / 8, T: 1 / 4, S: 1 / 2 });
+
+/** The order of Sizes, smallest first. */
+const SIZES_SMALL_FIRST = Object.freeze(Object.keys(SIZE_MODIFIERS));
+
+/**
+ * Whether characters fit in one square together (p328): each takes its Size's share of it (SQUARE_SHARE), and the
+ * shares may come to no more than the whole square. Mixed Sizes share it in proportion, which the book leaves open.
+ * @param {string[]} sizes The Size letters of everyone who'd be in the square, the newcomer included.
+ * @returns {boolean}
+ */
+export function squareRoom(sizes) {
+	const filled = (sizes ?? []).reduce((sum, size) => sum + (SQUARE_SHARE[size] ?? 1), 0);
+	return filled <= 1 + 1e-9;
+}
+
+/**
+ * Whether a character may pass through a square another holds for being small enough (p328): the mover is Tiny or
+ * smaller, or 3 or more Size categories apart from the occupant. Allies, the helpless and a Tumble are other ways.
+ * @param {string} mover
+ * @param {string} occupant
+ * @returns {boolean}
+ */
+export function passesBySize(mover, occupant) {
+	const index = (size) => {
+		const found = SIZES_SMALL_FIRST.indexOf(size);
+		return found < 0 ? SIZES_SMALL_FIRST.indexOf("M") : found;
+	};
+	return index(mover) <= index("T") || Math.abs(index(mover) - index(occupant)) >= 3;
+}
+
+/**
+ * Whether a Size's character, killed, passes its leftover damage to another character in its square (Table 5.13 ∆∆,
+ * p351): Small and smaller.
+ * @param {string} size
+ * @returns {boolean}
+ */
+export const sharesLeftover = (size) => size in SQUARE_SHARE;
+
+/**
  * A Size's Reach in feet (Table 5.13, p351). An unknown Size reaches as Medium.
  * @param {string} [size="M"]
  * @param {number} [square=5] Feet in a square.
@@ -574,10 +617,9 @@ export function assembleAttack({
 	// (p330–332, p354).
 	const trickError = freeTrick ? 0 : (ACTIONS[trick]?.error ?? 0);
 	const actionError = (ACTIONS[action]?.error ?? 0) + (trick !== "none" ? trickError * (trick === "bounce" ? Math.max(1, surfaces) : 1) : 0);
-	const proficiencyAction = (ACTIONS[action]?.tags ?? []).includes("PRF") || (ACTIONS[trick]?.tags ?? []).includes("PRF");
 	const error = Math.max(0, (errorRange ?? BASE_ERROR)
 		+ actionError
-		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction ? UNTRAINED_ERROR : 0))
+		+ (basics.trained ? 0 : UNTRAINED_ERROR + (proficiencyAction(action, trick) ? UNTRAINED_ERROR : 0))
 		+ (intoMelee ? MELEE_FIRE.error : 0)
 		+ (outOfMelee ? MELEE_FIRE.error : 0)
 		+ (options.improvised ? IMPROVISED.error : 0)
@@ -935,6 +977,15 @@ export const CRITICAL_MISSES = Object.freeze({
 		{ dice: 4, min: 3, key: "chamberExplosion" }
 	]
 });
+
+/**
+ * Whether an action, or the trick made with it, has the Proficiency tag (Table 5.15, p354), which doubles its time and
+ * widens its untrained error range without the proficiency.
+ * @param {string} action A key of ACTIONS.
+ * @param {string} [trick="none"] The trick's key of ACTIONS, if any.
+ * @returns {boolean}
+ */
+export const proficiencyAction = (action, trick = "none") => [action, trick].some((key) => (ACTIONS[key]?.tags ?? []).includes("PRF"));
 
 /** The critical miss rows that hit someone other than the target (Table 5.4, p332). */
 export const STRAY_MISSES = Object.freeze(["hitsAdjacent", "hitsNearby"]);

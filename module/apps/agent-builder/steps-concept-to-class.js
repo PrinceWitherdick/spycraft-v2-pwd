@@ -7,7 +7,7 @@ import { abilityKey, abilityTitles, tierRules } from "../../rules/classes.js";
 import { pointBuyCost } from "../../rules/core-tables.js";
 import { STARTING_LEVELS } from "../../rules/creation.js";
 import { isOpenGrant } from "../../rules/grants.js";
-import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
+import { describeGrant, grantChoiceOptions, originPickContext } from "../../sheets/grant-labels.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, startingLevelSetting } from "./shared.js";
 
@@ -90,7 +90,9 @@ export async function originContext(app) {
 					choice: grant.choice,
 					choiceOptions: open ? grantChoiceOptions(grant.type) : []
 				};
-			})
+			}),
+			// Test Subject's NPC qualities to pick, with the GC's approval (p27; M112).
+			picks: originPickContext(item.system)
 		};
 		const rows = await Promise.all(kit.catalog[type].map(async (entry) => {
 			if (held && (entry.uuid === source || (!source && entry.name === item.name))) return { ...held, uuid: entry.uuid };

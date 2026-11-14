@@ -327,22 +327,27 @@ export function jumpMishap(tier, { gap = false } = {}) {
 /**
  * How far a successful Climb check carries (p115–116, p198): up, down or across at ¼ the Speed, rounded down, or ½
  * on a critical success. Spider Mastery climbs up at ½ the Speed and down at the full Speed, Spider Supremacy up at
- * the full Speed and down at twice it; the better of those and the check's own counts.
+ * the full Speed and down at twice it; the better of those and the check's own counts. Rappelling, with a climbing
+ * kit, only goes down, at up to the full Speed (p115), or faster where a feat's own descent is.
  * @param {string|null} tier The check's result tier.
  * @param {number} speed
- * @param {{up?: number, down?: number}} [feats] Multiples of the Speed going up and down (the climbUp and climbDown
- *   effects).
+ * @param {{up?: number, down?: number, rappel?: boolean}} [feats] Multiples of the Speed going up and down (the
+ *   climbUp and climbDown effects), and whether the check is a rappel (Table 2.19's `rappel` row).
  * @returns {{up: number, down: number, across: number}|null} Null when the check made no progress.
  */
-export function climbFeet(tier, speed, { up = 0, down = 0 } = {}) {
+export function climbFeet(tier, speed, { up = 0, down = 0, rappel = false } = {}) {
 	if (!["success", "threat", "criticalSuccess"].includes(tier)) return null;
 	const share = tier === "criticalSuccess" ? CLIMB_SPEED.critical : CLIMB_SPEED.success;
 	const feet = (scale) => Math.floor(Math.max(0, speed) * Math.max(share, Number(scale) || 0));
+	if (rappel) return { up: 0, down: feet(Math.max(CLIMB_SPEED.rappel, Number(down) || 0)), across: 0 };
 	return { up: feet(up), down: feet(down), across: feet(0) };
 }
 
 /** A Climb check moves at this share of the Speed, or more on a critical success (p115–116). */
-export const CLIMB_SPEED = Object.freeze({ success: 0.25, critical: 0.5 });
+export const CLIMB_SPEED = Object.freeze({ success: 0.25, critical: 0.5, rappel: 1 });
+
+/** A rappel down a vertical surface is a Climb check at DC 10, with a climbing kit (p115). */
+export const RAPPEL_DC = 10;
 
 /* -------------------------------------------- */
 /*  Skydiving (p110–111)                         */
@@ -406,16 +411,73 @@ export function tumbleOutcome(tier, speed, { full = false } = {}) {
 export const SWIM_SINK_MARGIN = 5;
 
 /**
- * Whether a Swim check sinks the swimmer (p119). A flotation vest keeps its wearer up instead (p286).
- * @param {{success: boolean|null, result: number}} outcome
+ * Whether a Swim check sinks the swimmer (p119–120). A flotation vest keeps its wearer up instead (p286). A critical
+ * failure tangles them in something under the water, and they begin to drown (p120, p351), vest or not.
+ * @param {{success: boolean|null, result: number, criticalFailure?: boolean}} outcome
  * @param {number|null} dc
  * @param {object} [options]
  * @param {boolean} [options.afloat=false] The swimmer wears a flotation vest.
- * @returns {"sinks"|"afloat"|null} "afloat" when the check would have sunk them; null when it doesn't.
+ * @returns {"drowning"|"sinks"|"afloat"|null} "afloat" when the check would have sunk them; null when it doesn't.
  */
 export function swimSinks(outcome, dc, { afloat = false } = {}) {
+	if (outcome.criticalFailure) return "drowning";
 	if (outcome.success !== false || dc == null || dc - outcome.result < SWIM_SINK_MARGIN) return null;
 	return afloat ? "afloat" : "sinks";
+}
+
+/* -------------------------------------------- */
+/*  Balance and freezing up (p108, p116, p120)   */
+/* -------------------------------------------- */
+
+/**
+ * What a failed Balance check does (p108). Any failure costs the rest of the round regaining the balance. A critical
+ * failure also leaves the character sprawled, and where they could fall 10 ft. or more, a second Balance check at the
+ * same DC follows: failing it, they fall in a random direction of the Deviation Diagram.
+ * @param {string|null} tier
+ * @returns {{restOfRound: boolean, sprawled: boolean, secondCheck: boolean}|null} Null for a success.
+ */
+export function balanceFailure(tier) {
+	if (!["failure", "error", "criticalFailure"].includes(tier)) return null;
+	const critical = tier === "criticalFailure";
+	return { restOfRound: true, sprawled: critical, secondCheck: critical };
+}
+
+/** A Balance critical failure risks a fall only from this many feet up or more (p108). */
+export const BALANCE_FALL_FEET = 10;
+
+/**
+ * Freezing up (p108, p116, p120): on a critical failure of Balance, Climb or Swim, the GC may spend 2 action dice to
+ * freeze the character in place of what the failure does. They take no action until someone moves beside them and
+ * both make for safety, or they succeed at a Resolve/Concentration check. `safety` names where the pair make for:
+ * the nearest square with no fall on any side, or for a swimmer the nearest solid ground.
+ */
+export const FREEZE_UP = Object.freeze({
+	dice: 2,
+	checks: Object.freeze({ "acrobatics.balance": "ledge", "athletics.climb": "ledge", "athletics.swim": "shore" }),
+	concentrationDc: 10
+});
+
+/**
+ * Whether the GC may freeze a character up on a card (FREEZE_UP): a critical failure of Balance, Climb or Swim.
+ * @param {string} skill
+ * @param {string|null} check
+ * @param {{criticalFailure?: boolean}} outcome
+ * @returns {"ledge"|"shore"|null} Where the pair make for once steadied, or null when it can't be done.
+ */
+export function freezeUpOn(skill, check, outcome) {
+	return outcome?.criticalFailure ? FREEZE_UP.checks[`${skill}.${check}`] ?? null : null;
+}
+
+/**
+ * The Initiative Counts after a frozen character is steadied (p108): both drop to the lower of the two. A count not
+ * known (outside a fight) stays as it is.
+ * @param {number|null} frozen
+ * @param {number|null} helper
+ * @returns {number|null} The count both take, or null when there's nothing to lower.
+ */
+export function steadiedCount(frozen, helper) {
+	if (!Number.isFinite(frozen) || !Number.isFinite(helper)) return null;
+	return Math.min(frozen, helper);
 }
 
 /**

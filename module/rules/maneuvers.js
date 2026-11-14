@@ -175,6 +175,38 @@ export function bullRushSquares(margin, bigger = 0, critical = false) {
 	return base + Math.max(0, Math.trunc(Number(bigger) || 0));
 }
 
+/**
+ * The skill a mounted character or a driver makes a Bull Rush with (p356): the one their mount's or vehicle's Maneuver
+ * check takes (module/rules/vehicles.js maneuverCheck), with no Armor Check Penalty. The Size modifier still counts.
+ * @param {{skill: string, check: string}|null} maneuver The Maneuver check, or null on foot.
+ * @param {(skill: string, check: string) => {attributes?: string[]}|null} findCheck Table 2.9's row lookup.
+ * @returns {{skill: string, attribute: string, tags: string[]}|null}
+ */
+export function bullRushSwap(maneuver, findCheck) {
+	if (!maneuver) return null;
+	const row = findCheck(maneuver.skill, maneuver.check);
+	return { skill: maneuver.skill, attribute: row?.attributes?.[0] ?? "dex", tags: [] };
+}
+
+/**
+ * Where a character in a Bull Rush's path is sprawled when they fail to stand their ground (p356): a random square
+ * beside them by the Deviation Diagram, a taken square rolled again. The diagram's 1 points along the push.
+ * @param {{x: number, y: number}} at The obstructing character's square.
+ * @param {number[]} rolls d8s, in order; the first that lands on a free square counts.
+ * @param {object} input
+ * @param {(roll: number) => {dx: number, dy: number}} input.stepFor The step a d8 points to (areas.js deviationStep).
+ * @param {Set<string>} input.blocked "x,y" of squares taken or walled off, the push's path included.
+ * @returns {{x: number, y: number}|null} Null when every roll lands on a taken square.
+ */
+export function obstructionSquare(at, rolls, { stepFor, blocked }) {
+	for (const roll of rolls ?? []) {
+		const { dx, dy } = stepFor(roll);
+		const square = { x: at.x + dx, y: at.y + dy };
+		if (!blocked.has(`${square.x},${square.y}`)) return square;
+	}
+	return null;
+}
+
 /* -------------------------------------------- */
 /*  Tricks made with a maneuver (p186–191)      */
 /* -------------------------------------------- */

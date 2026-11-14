@@ -25,6 +25,7 @@ import { chooseMany, chooseOption, previewCheck } from "../check.js";
 import { setDisposition, setDispositions } from "../disposition.js";
 import { addEffects, intelEffects, relocateIntel, revealIntel, turnedCharacter, writeIntelNote } from "../intel.js";
 import { membersOf } from "../membership.js";
+import { keepsSeduced, recordSeduced } from "../opponent-facts.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { charactersOf, hackParty, knowersOf, legacySystemKey, systemKey } from "./reading.js";
 import { sideName } from "./run.js";
@@ -414,6 +415,7 @@ export function endingChanges(conflict, winnerSide) {
 	}
 	if (conflict.type === "infiltration" && winner === "prey") entries.push(...coverChanges(conflict.sides[sideOf(conflict, "predator")], { blowAll: true }));
 	if (conflict.type === "seduction") entries.push(...seductionTolls(conflict, winnerSide));
+	if (conflict.type === "seduction" && winner === "predator") entries.push(...seducedChanges(conflict, winnerSide));
 	// A successful infiltrator learns every Rating and goal, the standard characters' statistics and the special ones' code names (p381).
 	const organization = conflict.type === "infiltration" && winner === "predator" ? actorOf(conflict.sides[otherSide(winnerSide)].organization) : null;
 	if (organization?.type === "organization") {
@@ -440,6 +442,20 @@ function seductionTolls(conflict, winnerSide) {
 	return winners.flatMap((winner) => losers.map((loser) => change("attributeDamage", t("spycraft.dealings.silverTongue", { name: loser.name, by: winner.name }), {
 		actor: loser.uuid, attribute: SILVER_TONGUE.attribute, amount: Math.trunc(Number(winner.system.featEffects.seductionToll)), floor: SILVER_TONGUE.floor
 	})));
+}
+
+/**
+ * Whom a won seduction leaves seduced (Long Con, p70; M111): each character on the Predator's side whose rules read it
+ * keeps each on the Prey's, once the GC applies the change.
+ * @param {object} conflict
+ * @param {string} winnerSide The Predator's.
+ * @returns {object[]}
+ */
+function seducedChanges(conflict, winnerSide) {
+	const winners = charactersOf(conflict.sides[winnerSide]).filter(keepsSeduced);
+	const losers = charactersOf(conflict.sides[otherSide(winnerSide)]);
+	return winners.flatMap((winner) => losers.filter((loser) => loser !== winner).map((loser) => change("seduced",
+		t("spycraft.opponentFacts.seduced", { name: winner.name, target: loser.name }), { actor: winner.uuid, target: loser.uuid })));
 }
 
 /**
@@ -520,6 +536,11 @@ export async function applyChange(entry) {
 			const amount = flooredLoss(actor.system.attributes?.[entry.attribute]?.value ?? 0, entry.amount, entry.floor ?? 0);
 			if (amount > 0) await damageAttribute(actor, { attribute: entry.attribute, amount });
 			return true;
+		}
+		// Someone a Con Artist has seduced, for Long Con (p70; M111).
+		case "seduced": {
+			const actor = actorOf(entry.actor);
+			return actor ? recordSeduced(actor, entry.target) : false;
 		}
 		default:
 			return false;

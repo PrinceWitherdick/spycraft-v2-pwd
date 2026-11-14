@@ -128,8 +128,10 @@ describe("finding gear in the field (p181, p199)", () => {
 describe("Procure (Intruder, p40)", () => {
 	it("brings Request checks' gear in half the time", () => {
 		const rules = abilityRules("Intruder", 6, { picks: [{ ability: abilityKey("Criminal Mind"), option: "procure" }] });
-		expect(effectsOf(rules, "request", {})).toMatchObject({ requestDeliveryHalf: true, requestCaliberUp: 1 });
+		// Only in a city (p30; M111).
+		expect(effectsOf(rules, "request", { terrain: "urban" })).toMatchObject({ requestDeliveryHalf: true, requestCaliberUp: 1 });
 		expect(notes(rules).filter((text) => text.startsWith("Procure"))).toEqual([]);
-		expect(boxRef(rules.find((entry) => entry.key === "requestDeliveryHalf"))).toContain("procureDelivery");
+		// One box for both, where the map doesn't show a city.
+		expect(boxRef(rules.find((entry) => entry.key === "requestDeliveryHalf"))).toContain("box:procure");
 	});
 });

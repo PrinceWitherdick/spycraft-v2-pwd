@@ -77,6 +77,10 @@
 			<button type="button" data-action="withdraw" data-tooltip="{{localize 'spycraft.combat.withdrawHint'}}"><i class="fa-solid fa-person-walking-arrow-loop-left" inert></i> {{localize "spycraft.combat.withdraw"}}</button>
 		</div>
 		<div class="spycraft-fluid__buttons">
+			<button type="button" data-action="totalDefense" data-tooltip="{{localize 'spycraft.combat.totalDefenseHint'}}"><i class="fa-solid fa-shield" inert></i> {{localize "spycraft.combat.totalDefense"}}</button>
+			<button type="button" data-action="fightDefensively" data-tooltip="{{localize 'spycraft.combat.fightDefensivelyHint'}}"><i class="fa-solid fa-shield-halved" inert></i> {{localize "spycraft.combat.fightDefensively"}}</button>
+		</div>
+		<div class="spycraft-fluid__buttons">
 			{{#each maneuvers}}<button type="button" data-action="maneuver" data-maneuver="{{key}}" data-tooltip="{{hint}}"><i class="fa-solid fa-person-falling" inert></i> {{label}}</button>{{/each}}
 		</div>
 		{{#if aimTarget}}<p class="spycraft-hint">{{localize "spycraft.combat.aimingAt" name=aimTarget}}</p>{{/if}}

@@ -1,7 +1,7 @@
 import { postNote } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
-import { askActiveGm } from "../queries.js";
+import { ANSWER_TIMEOUT, askActiveGm, askAnswerer } from "../queries.js";
 import { DAMAGE_KINDS } from "../rules/damage.js";
 import {
 	GRAPPLE,
@@ -29,7 +29,9 @@ import {
 	withModifier
 } from "../rules/grapple.js";
 import { attackKind } from "../rules/combat.js";
-import { clobberPenalty, clobberWeaponHits } from "../rules/holds.js";
+import { ROUNDS_PER_MINUTE } from "../rules/areas.js";
+import { atemiLoss } from "../rules/hit-triggers.js";
+import { SLEEPER_HOLD, clobberPenalty, clobberWeaponHits, sleeperMinutes, sleeperUse } from "../rules/holds.js";
 import { nearSquare } from "../rules/movement.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
@@ -44,7 +46,7 @@ import { readsMap } from "./map-reading.js";
 import { actorToken, shownName } from "./scene.js";
 import { drawnWeapons, dropWeapon as dropReady, handHeld } from "./readiness.js";
 import { manipulateGear, registerGrappleGear } from "./grapple-gear.js";
-import { endNoose, spreadByTouch, startNoose } from "./hazards.js";
+import { endNoose, endPinSuffocation, spreadByTouch, startNoose, startSuffocation } from "./hazards.js";
 import { barClobbered, shotHoldOf } from "./holds.js";
 import { pickSquare } from "./suppression.js";
 import { blockedAround, feetBetween, placeTokens, squareOf, takenSquares } from "./token-moves.js";
@@ -67,6 +69,9 @@ const RECORD_FLAG = "grapple";
 
 /** GM query for a character joining a hold already going (p359). */
 const JOIN_QUERY = `${SYSTEM_ID}.grappleJoin`;
+
+/** Query opening a Death Grip or Back Breaker Coup de Grace on the winner's player's client (p190–191; M110). */
+const COUP_QUERY = `${SYSTEM_ID}.grappleCoup`;
 
 /** Grapple checks being resolved, which end their holds themselves rather than by the held status going. */
 let resolving = 0;
@@ -138,7 +143,9 @@ function memberOf(actor, opponent, { name = shownName(actor), convert = false } 
 		name,
 		modifiers: grappleModifiers({
 			size: actorSize(actor), opponentSize: actorSize(opponent), second: secondOpponent(record, opponent.uuid),
-			muting: record.muting === opponent.uuid, convert
+			muting: record.muting === opponent.uuid, convert,
+			// Joint Lock: escaping the one who locked them costs −4 (p190; M110).
+			jointLocked: record.jointLockedBy.includes(opponent.uuid)
 		})
 	};
 }
@@ -624,7 +631,104 @@ async function useGrappleTrick(rule, { winner, loser, winnerName, loserName, wea
 	}
 	// Tighten the Noose: the held opponent's breath runs short at once, until the hold ends (p181; M90).
 	if (rule.noose) lines.push(...(await startNoose(loser, winner.uuid, loserName)));
+	// Breathtaking Hold: the pinned opponent suffocates until released, out of the pin, or dead (p190; M110).
+	if (rule.suffocate) lines.push(...(await startSuffocation(loser, winner.uuid, loserName)));
+	if (rule.sleeper) lines.push(...(await sleeperHold(rule, { winner, loser, loserName })));
+	if (rule.attributeDamage) lines.push(...(await grindAttribute(rule, { loser, loserName })));
+	// Joint Lock: the opponent's checks to escape this holder take −4 while the hold lasts (p190; M110).
+	if (rule.jointLock) {
+		const record = grappleOf(loser);
+		await saveRecord(loser, { ...record, jointLockedBy: [...new Set([...record.jointLockedBy, winner.uuid])] });
+		lines.push(t("spycraft.grapple.jointLocked", { name: winnerName, target: loserName, penalty: GRAPPLE.jointLock }));
+	}
+	// Death Grip and Back Breaker: a Coup de Grace on the opponent pinned, Back Breaker's as a free action (p190–191; M110).
+	if (rule.coupPinned) coupOnPinned(rule, { winner, loser, weapon });
 	return lines;
+}
+
+/**
+ * Whether a character pins an opponent in their own hold (Death Grip, Back Breaker, p190–191; M110).
+ * @param {Actor} actor
+ * @param {Actor|null} target
+ * @returns {boolean}
+ */
+export const pinning = (actor, target) => Boolean(target?.statuses.has("pinned")) && grappleOf(actor).holding.includes(target.uuid);
+
+/**
+ * Death Grip or Back Breaker (p190–191; M110): open the attack dialog on the Coup de Grace, aimed at the pinned opponent,
+ * with the grapple's weapon or unarmed. The attack dialog allows it on a target the attacker pins
+ * (module/actions/attack/roll.js), short of Armor Mastery's bar (p174). The contest resolves on the GC's client, so the
+ * dialog opens for whoever answers for the winner (their player, or the GC), and isn't waited on.
+ * @param {object} rule
+ * @param {{winner: Actor, loser: Actor, weapon: Item|null}} input
+ */
+function coupOnPinned(rule, { winner, loser, weapon }) {
+	const data = { actor: winner.uuid, target: loser.uuid, weapon: weapon?.id ?? null, ref: rule.ref, time: rule.time ?? null };
+	askAnswerer(winner, COUP_QUERY, answerCoup, data, { timeout: ANSWER_TIMEOUT, fallback: false }).catch(console.warn);
+}
+
+/**
+ * On the answering user's client: aim at the pinned opponent and open the Coup de Grace's attack dialog.
+ * @param {{actor: string, target: string, weapon: string|null, ref: string, time: string|null}} data
+ * @returns {Promise<boolean>}
+ */
+async function answerCoup({ actor: uuid, target, weapon, ref, time }) {
+	const actor = fromUuidSync(uuid);
+	if (!actor?.isOwner) return false;
+	const token = actorToken(fromUuidSync(target));
+	// The attack dialog reads the user's target.
+	if (token?.object && canvas.scene === token.parent) token.object.setTarget(true, { releaseOthers: true, groupSelection: false });
+	const { rollAttack } = await import("./attack.js");
+	await rollAttack(actor, { weapon, preset: { action: "coupDeGrace", coupPinned: ref, ...(time ? { time } : {}) } });
+	return true;
+}
+
+/**
+ * Sleeper Hold (Brawling Supremacy, p187; M110): the opponent held or pinned makes a Fortitude save at DC 15, +1 for each
+ * round in a row before this the holder used it on them, or sleeps for the holder's Str modifier + 1d6 minutes. The run
+ * is kept in the holder's grapple record, and ends with the hold.
+ * @param {object} rule
+ * @param {{winner: Actor, loser: Actor, loserName: string}} input
+ * @returns {Promise<string[]>}
+ */
+async function sleeperHold(rule, { winner, loser, loserName }) {
+	const combat = combatantOf(winner)?.combat;
+	const record = grappleOf(winner);
+	const use = sleeperUse(record.sleeper, { target: loser.uuid, round: combat?.started ? combat.round : null });
+	await saveRecord(winner, { ...record, sleeper: { target: use.target, round: use.round, streak: use.streak } });
+	const rolled = (await new Roll(SLEEPER_HOLD.die).evaluate()).total;
+	const minutes = sleeperMinutes(winner.system.attributes.str.mod, rolled);
+	const { rollSave } = await import("./save.js");
+	await rollSave(loser, SLEEPER_HOLD.save, {
+		dc: use.dc, reason: rule.name,
+		consequence: { type: "featCondition", condition: SLEEPER_HOLD.condition, rounds: String(minutes * ROUNDS_PER_MINUTE), name: rule.name }
+	});
+	return [t("spycraft.grapple.sleeper", { target: loserName, dc: use.dc, minutes })];
+}
+
+/**
+ * Bone Grind (Submission Moves, p190; M110): 1 point of temporary Str or Dex damage, the winner's pick, never below half
+ * the opponent's score before temporary damage (rounded up; module/rules/hit-triggers.js atemiLoss).
+ * @param {object} rule
+ * @param {{loser: Actor, loserName: string}} input
+ * @returns {Promise<string[]>}
+ */
+async function grindAttribute(rule, { loser, loserName }) {
+	const choices = rule.attributeDamage.choose.filter((key) => loser.system.attributes?.[key]);
+	if (!choices.length) return [];
+	const attribute = choices.length === 1 ? choices[0] : await chooseOption({
+		title: rule.text,
+		label: t("spycraft.hitTriggers.atemiPick", { name: loserName }),
+		options: choices.map((key) => ({ value: key, label: t(`spycraft.attributes.${key}`) }))
+	});
+	if (!attribute) return [];
+	const label = t(`spycraft.attributes.${attribute}`);
+	const loss = atemiLoss({
+		score: loser.system.attributes[attribute].value, already: loser.system.attributeDamage?.[attribute]?.temporary ?? 0, amount: rule.attributeDamage.amount ?? 1
+	});
+	if (!loss) return [t("spycraft.hitTriggers.atemiFloor", { name: loserName, attribute: label, rule: rule.name })];
+	const { damageAttribute } = await import("./attribute-damage.js");
+	return [t("spycraft.grapple.ground", { target: loserName, amount: loss, attribute: label }), ...(await damageAttribute(loser, { attribute, amount: loss }))];
 }
 
 /**
@@ -1003,7 +1107,10 @@ async function finishClobber(message, state, { grappler, target, grapplerWon, na
  * @param {ActiveEffect} effect
  */
 async function onEffectDeleted(effect) {
-	if (game.user !== game.users.activeGM || resolving) return;
+	if (game.user !== game.users.activeGM) return;
+	// Out of the pin, a Breathtaking Hold's suffocation ends, even while still held (p190; M110).
+	if (effect.parent instanceof Actor && effect.statuses.has("pinned") && !effect.parent.statuses.has("pinned")) await endPinSuffocation(effect.parent);
+	if (resolving) return;
 	const actor = effect.parent;
 	if (!(actor instanceof Actor) || !(effect.statuses.has("held") || effect.statuses.has("pinned"))) return;
 	if (heldByAnother(actor, effect)) return;
@@ -1091,6 +1198,7 @@ const GRAPPLE_CHECK = {
 /** Called during init. */
 export function registerGrapples() {
 	CONFIG.queries[JOIN_QUERY] = onJoinQuery;
+	CONFIG.queries[COUP_QUERY] = answerCoup;
 	registerContestKind("grapple", {
 		...GRAPPLE_CHECK,
 		tags: (state) => (state.convert ? [t("spycraft.attack.convert")] : []),

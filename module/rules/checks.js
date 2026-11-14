@@ -10,6 +10,7 @@ import { campaignPenalty } from "./campaign-qualities.js";
 import { DEFAULT_TIME_MIN, cutTime } from "./check-time.js";
 import { TRIUMPH_RESULT } from "./core-tables.js";
 import { stackModifiers, synergyBonus, synergyRanges } from "./modifiers.js";
+import { raisedInsight } from "./opponent-facts.js";
 import { BASE_ERROR, BASE_THREAT, UNTRAINED_ERROR } from "./skills.js";
 
 /** Multi-tasking widens the error range by 3 (p100). */
@@ -293,6 +294,7 @@ export const TAKE_REFUSALS = Object.freeze(["check", "error", "concentration", "
  * @property {number} [extraSynergy=0]     Synergy from elsewhere, such as helpers or a directed check.
  * @property {number} [synergyMax]        A synergy maximum a feat raises past +5 (Always Get Your Man, p208).
  * @property {number} [unnamed=0]
+ * @property {number} [insightUp=0]      What Unfair Advantage adds to each insight bonus among the feat modifiers (p203).
  * @property {number} [conflict=0]        A Dramatic Conflict's Strategy and situation modifiers, which are unnamed (p365).
  * @property {number} [organization=0]    The extra investment in an organization's Economy check (Table 2.39, p152).
  * @property {{type?: string, value: number}[]} [campaignModifiers] Campaign qualities' modifiers with the check (p408–410).
@@ -371,8 +373,9 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		{ label: "organization", value: choices.organization ?? 0 },
 		// An Interest shared with the NPC the check would win over (p55).
 		{ label: "interest", value: choices.interest ?? 0 },
-		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js).
-		...(choices.featModifiers ?? [])
+		// Feats' and class abilities' modifiers, each with its source's name (module/rules/feat-rules.js), every insight bonus
+		// among them raised by Unfair Advantage (p203; M111).
+		...raisedInsight(choices.featModifiers ?? [], choices.insightUp)
 	].map(halve), synergyRanges(choices.synergyMax));
 	// Incompetent and baffled act on the whole bonus, after everything else (p342, p344).
 	let bonus = stacked.total;

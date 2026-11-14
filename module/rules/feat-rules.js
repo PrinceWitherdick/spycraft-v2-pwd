@@ -144,7 +144,7 @@ export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pi
  * The hand-written rule data of a Talent or Specialty, beside its grants: an owned copy's grants hold the player's
  * choices, so they're brought up to date apart (module/actions/feat-rules.js rulesUpdate).
  */
-export const ORIGIN_RULE_FIELDS = Object.freeze(["rules", "rulesVersion"]);
+export const ORIGIN_RULE_FIELDS = Object.freeze(["rules", "options", "optionCount", "rulesVersion"]);
 
 /**
  * Where a rule's `uses` are counted: module/rules/feat-uses.js. A Complex Task's are counted on its card (Long Con's
@@ -457,6 +457,11 @@ export const EFFECTS = Object.freeze({
 	scentPerWis: { scope: "actor", merge: "max" },
 	// Low light's vision penalties are ignored except in no light at all (Low-Light Vision, p45, p82), as an NPC's trait.
 	lowLightVision: { scope: "actor", merge: "any" },
+	// M112: NPC qualities an agent has as an NPC does, by key (Test Subject's aquatic, fast healing and improved vision,
+	// p27), which module/data-models/agent.js gives the agent as `traits` for the play code that reads an NPC's; and an
+	// unnerving grade's d4s of stress with each damaging unarmed or melee hit (p453; module/actions/attack/damage.js).
+	npcQualities: { scope: "actor", merge: "set" },
+	unnerving: { scope: "actor", merge: "sum" },
 	// The Decipher DC of codes the character makes rises by this much (Complex Substitution, p38; module/actions/codes.js).
 	codeDcBonus: { scope: "actor", merge: "sum" },
 	// Added to the Lifestyle appearance modifier (The Look, p205). Read by module/rules/agent.js.
@@ -1142,7 +1147,27 @@ export const EFFECTS = Object.freeze({
 	focusEase: { scope: "check", merge: "any" },
 	// The percentage a vehicle the character jumps clears farther (Get Radical!'s 50, p194). Read by
 	// module/actions/wheels.js.
-	vehicleJumpBonus: { scope: "actor", merge: "max" }
+	vehicleJumpBonus: { scope: "actor", merge: "max" },
+	// M109: combat and social class abilities (module/rules/class-abilities.js, module/actions/class-play.js). Each
+	// with uses is read from the rules, never from the effects.
+	// A tactical weapon's damage card offers this many d4 straight to 1 target's wounds (Dead to Rights, p74).
+	deadToRights: { scope: "card", merge: "last" },
+	// First Strike's round: hits leave a flat-footed target so (p72), as the attack card's keepFlatFooted does.
+	flatFootedKept: { scope: "attack", merge: "any" },
+	// A Cool Customer's mellow scene is standard too, and can't turn dramatic, from Level 8 (p70).
+	coolStandard: { scope: "actor", merge: "any" },
+	// An error on the holder's or a teammate's check card may be taken back before it's activated ("Abort!", p50).
+	abortError: { scope: "card", merge: "any" },
+	// The lethal damage from 1 source drops by this much, from the damage card (Spirit Basics' base attack bonus, p189).
+	absorbLethal: { scope: "card", merge: "max" },
+	// A won Taunt's target may be crushed instead: no attacks until attacked or the scene ends (Venomous Dialogue, p207).
+	tauntCrush: { scope: "card", merge: "any" },
+	// M111: answered asks (module/rules/opponent-facts.js, module/actions/opponent-facts.js).
+	// Each insight bonus with a skill check is this much higher: an origin's in the skill's bonus (module/rules/agent.js),
+	// and a rule's as the check is made (module/rules/checks.js assembleCheck) (Unfair Advantage, p203).
+	insightUp: { scope: "actor", merge: "max" },
+	// The checks aimed at the character a contest lets them oppose with Networking, on home turf (Local Hero, p209).
+	homeTurfOppose: { scope: "check", merge: "set" }
 });
 
 /** Every key an effect may use. */
@@ -1512,9 +1537,11 @@ function withOptionPicks(entry, optionPicks, abilityPicks) {
  * @param {Record<string, {ability: string, option: string}[]>} [input.picks] The options chosen, by class id.
  * @param {Set<string>} [input.native] Cross-class option keys (module/rules/cross-class.js crossClassKey) of the
  *   abilities the character holds from those classes' own levels, which a cross-class pick doesn't add again (p42).
+ * @param {Set<string>} [input.folded] Cross-class option keys of legacy abilities held already, whose numeral counts in
+ *   that ability's stage instead (module/rules/cross-class.js foldedCrossClass; p31, M112).
  * @returns {RuleSource[]}
  */
-export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set() }) {
+export function heldAbilities({ classes, sources, legacy = {}, picks = {}, native = new Set(), folded = new Set() }) {
 	const held = [];
 	for (const cls of classes ?? []) {
 		if (!(cls.level > 0)) continue;
@@ -1537,12 +1564,13 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 			}));
 			// The Cross-Class Ability's picks: each another class's ability at the lowest class level that grants it, its
 			// stage and uses as the list gives them, gained as often as it was picked (p42). Its own options are picked
-			// under its key.
+			// under its key. A legacy ability's stage adds its numeral to the same ability from the other classes (p31; M112).
 			for (const entry of definition.crossClass ?? []) {
-				if (!counts[entry.key] || native.has(entry.key)) continue;
+				if (!counts[entry.key] || native.has(entry.key) || folded.has(entry.key)) continue;
 				const own = optionsOf(entry.key);
+				const read = readAbility(entry.cell);
 				held.push(abilitySource(`ability:${cls.id}:${entry.key}`, entry, {
-					options: own, numeral: readAbility(entry.cell).numeral, classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
+					options: own, numeral: read.numeral ? legacy[read.key]?.stage ?? read.numeral : read.numeral, classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
 					cell: readCell(entry.cell), optionCount: countPicks(own)
 				}));
 			}
@@ -1573,20 +1601,25 @@ export function heldFeats(feats) {
  * A character's Talent and Specialty as rule sources (p19–28): their rules
  * only, since their grants are added up with the origin's own
  * (module/rules/grants.js).
- * @param {{id: string, name: string, rules?: object[]}[]} origins
+ * Each option picked (Test Subject's NPC qualities, p27; M112) is a source of its own, with that option's rules alone
+ * and its own pick (camouflaged's terrain) in place of their "@pick".
+ * @param {{id: string, name: string, rules?: object[], options?: {key: string, label: string}[], picks?: {option: string, pick?: string}[]}[]} origins
  * @returns {RuleSource[]}
  */
 export function heldOrigins(origins) {
-	return (origins ?? []).filter((origin) => origin.rules?.length).map((origin) => ({
-		ref: `origin:${origin.id}`,
-		name: origin.name,
-		source: "origin",
-		grants: [],
-		rules: origin.rules,
-		options: [],
-		pick: "",
-		context: {}
-	}));
+	return (origins ?? []).filter((origin) => origin.rules?.length).flatMap((origin) => {
+		const base = { ref: `origin:${origin.id}`, name: origin.name, source: "origin", grants: [], rules: origin.rules, options: [], pick: "", context: {} };
+		const offered = new Map((origin.options ?? []).map((option) => [option.key, option.label]));
+		const picked = [...new Map((origin.picks ?? []).filter((entry) => offered.has(entry.option)).map((entry) => [entry.option, entry])).values()];
+		return [base, ...picked.map(({ option, pick = "" }) => ({
+			...base,
+			ref: `origin:${origin.id}:${option}`,
+			name: `${origin.name} (${offered.get(option) || option})`,
+			rules: origin.rules.filter((rule) => rule.option === option),
+			options: [option],
+			pick
+		}))];
+	});
 }
 
 /**
@@ -1939,12 +1972,54 @@ export function ruleNotes(rules, scope, context = {}) {
 export function derivedModifiers(rules, context) {
 	const totals = {};
 	for (const rule of rules ?? []) {
-		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses) continue;
+		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || rule.apart) continue;
 		if (matchWhen(rule.when, context) !== true) continue;
 		const value = Number(rule.value) || 0;
 		totals[rule.target] = (totals[rule.target] ?? 0) + value;
 	}
 	return totals;
+}
+
+/**
+ * The `derived` modifiers marked `apart`, which don't combine with the same benefit from gear or a class ability: an
+ * NPC quality an agent holds (Test Subject, p27; "no quality benefit may be combined with any identical gear or class
+ * ability benefit", p448). Each target's best one, which the derivation sets against the rest (apartBest) instead of
+ * adding to them.
+ * @param {object[]} rules
+ * @param {object} context
+ * @returns {Record<string, number>}
+ */
+export function apartModifiers(rules, context) {
+	const best = {};
+	for (const rule of rules ?? []) {
+		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || !rule.apart) continue;
+		if (matchWhen(rule.when, context) !== true) continue;
+		const value = Number(rule.value) || 0;
+		best[rule.target] = Math.max(best[rule.target] ?? 0, value);
+	}
+	return best;
+}
+
+/**
+ * A number with an `apart` benefit set against it: the better of the two, not their sum (p448).
+ * @param {number} value What gear and the other rules give.
+ * @param {number|undefined} apart
+ * @returns {number}
+ */
+export const apartBest = (value, apart) => (apart ? Math.max(value, apart) : value);
+
+/**
+ * Resistances with the `apart` ones set against them, each the better of the two (p448); a total one ("all") stays so.
+ * @param {Record<string, number|"all">} resistances
+ * @param {Record<string, number>} apartBy As apartModifiers gives them.
+ * @returns {Record<string, number|"all">}
+ */
+export function withApartResistances(resistances, apartBy) {
+	const result = { ...resistances };
+	for (const [key, type] of Object.entries(RESISTANCE_TARGETS)) {
+		if (apartBy[key] && result[type] !== "all") result[type] = apartBest(result[type] ?? 0, apartBy[key]);
+	}
+	return result;
 }
 
 /**
@@ -2035,7 +2110,8 @@ export function reactionTriggered(reaction, outcome, dc, card = {}) {
 		case "miss": return outcome.success === false;
 		// Falling short by `by` or more (Combat Instincts' 5, p174).
 		case "missBy": return outcome.success === false && dc != null && dc - outcome.result >= (reaction.by ?? 5);
-		case "threat": return Boolean(outcome.threat) && outcome.success !== false;
+		// Misfortune's threat is one left unactivated (p192; M110).
+		case "threat": return Boolean(outcome.threat) && outcome.success !== false && !(reaction.discard && outcome.critical);
 		case "critical": return Boolean(outcome.critical);
 		// Any attack once it's settled, hit or miss (Fend, Circling Stance, p180–181).
 		case "attack": return outcome.success === true || outcome.success === false;
@@ -2065,6 +2141,29 @@ export function hitSaves(onHit, damage) {
 /* -------------------------------------------- */
 /*  Checking the data                           */
 /* -------------------------------------------- */
+
+/** The fields a grapple trick may carry beyond statuses, damage, a save and Tighten the Noose (M110; module/actions/grapple.js). */
+export const GRAPPLE_TRICK_FIELDS = Object.freeze(["coupPinned", "suffocate", "sleeper", "attributeDamage", "jointLock"]);
+
+/**
+ * What's wrong with a grapple trick's own fields (p187–191; M110): a Coup de Grace on the pinned opponent (Death Grip,
+ * Back Breaker, with `time` "free" for Back Breaker's), suffocation until the pin ends (Breathtaking Hold), Sleeper Hold's
+ * growing save, Bone Grind's attribute point and Joint Lock's escape penalty.
+ * @param {object} rule
+ * @returns {string[]}
+ */
+function grappleTrickProblems(rule) {
+	const problems = [];
+	const used = GRAPPLE_TRICK_FIELDS.filter((key) => rule[key] !== undefined);
+	if (used.length && rule.group !== "grapple") problems.push(`only a grapple trick has ${used.join(", ")}`);
+	for (const key of ["coupPinned", "suffocate", "jointLock"]) if (rule[key] !== undefined && rule[key] !== true) problems.push(`${key} is true or left out`);
+	if ((rule.coupPinned || rule.suffocate) && rule.needs !== "opponentPinned") problems.push("a Coup de Grace or suffocation needs a pinned opponent");
+	if (rule.sleeper !== undefined && rule.sleeper !== true) problems.push("sleeper is true or left out");
+	const damage = rule.attributeDamage;
+	if (damage !== undefined && !(Array.isArray(damage?.choose) && damage.choose.length && damage.choose.every((key) => ["str", "dex", "con", "int", "wis", "cha"].includes(key))
+		&& (damage.amount === undefined || (Number.isInteger(damage.amount) && damage.amount > 0)))) problems.push("an attributeDamage chooses attributes and a whole amount");
+	return problems;
+}
 
 /**
  * What's wrong with a trick made with a maneuver (module/rules/maneuvers.js ManeuverTrick): what its win does, what a
@@ -2211,10 +2310,12 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (!rule.text) problems.push(`${rule.kind} needs text`);
 			if (rule.kind === "trick" && rule.group && !TRICK_GROUPS.includes(rule.group)) problems.push(`unknown trick group ${rule.group}`);
 			if (rule.kind === "trick" && rule.needs && !GRAPPLE_NEEDS.includes(rule.needs)) problems.push(`unknown grapple need ${rule.needs}`);
-			if (rule.kind === "trick") problems.push(...maneuverTrickProblems(rule), ...styleTrickProblems(rule));
+			if (rule.kind === "trick") problems.push(...maneuverTrickProblems(rule), ...styleTrickProblems(rule), ...grappleTrickProblems(rule));
 			// The attacks a stance keeps (p178, p185), and what ends it in place of the book's statuses (Prone Stance, p190).
 			if (rule.kind === "stance" && rule.attacks && !["melee", "unarmed"].includes(rule.attacks)) problems.push(`unknown stance attacks ${rule.attacks}`);
 			if (rule.kind === "stance" && rule.endsOn && !Array.isArray(rule.endsOn)) problems.push("a stance's endsOn is a list of statuses");
+			// The mark a round in the stance with no attack check sets for the next round (Intense Stance, p182; M111).
+			if (rule.idleMark !== undefined && (rule.kind !== "stance" || typeof rule.idleMark !== "string" || !rule.idleMark)) problems.push("idleMark is a stance's mark key");
 			// What a stance does to the character's numbers and conditions while held is a rule with a `stance` condition, such
 			// as the sprawlProne effect. What it limits, the movement and checks made in it, are the stance's own fields, read
 			// with the stance by module/rules/style-moves.js: `speedMax`, and since M69 no Run in it (Guard and Open Stance,
@@ -2313,6 +2414,14 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.shift && !SHIFT_KINDS.includes(rule.shift)) problems.push(`unknown shift ${rule.shift}`);
 			if (rule.maneuver && !REACTION_MANEUVERS.includes(rule.maneuver)) problems.push(`unknown maneuver ${rule.maneuver}`);
 			if ((rule.shift || rule.maneuver || rule.turnDamage) && rule.attack !== false) problems.push("a shift, maneuver or turned damage makes no attack");
+			// The Chance feats' reactions (p192; M110; module/actions/chance.js): the hit misses (Lucky Break), a die's odd
+			// roll makes it miss (Peculiar Dodge), or the attacker's die makes the target discard (Misfortune).
+			for (const key of ["forceMiss", "dodgeRoll"]) {
+				if (rule[key] !== undefined && (rule[key] !== true || rule.side !== "target" || rule.attack !== false)) problems.push(`${key} is the target's, and makes no attack`);
+			}
+			if (rule.discard !== undefined && !(Number.isInteger(rule.discard) && rule.discard > 0 && rule.attack === false && rule.trigger === "threat" && (rule.side ?? "attacker") === "attacker")) {
+				problems.push("a discard is whole dice, the attacker's on a threat, and makes no attack");
+			}
 			// Bonus action dice it earns, taking its time (Strut, p68; module/actions/hit-triggers.js).
 			if (rule.gainDice != null && !(Number.isInteger(rule.gainDice) && rule.gainDice > 0 && rule.attack === false)) problems.push("a reaction gains whole dice, and makes no attack");
 			if (rule.time != null && !["free", "half", "full"].includes(rule.time)) problems.push(`odd reaction time ${rule.time}`);

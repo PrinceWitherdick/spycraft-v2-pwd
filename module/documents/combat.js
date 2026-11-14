@@ -3,9 +3,11 @@ import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
 import { advanceHazards, hazardsAtCount } from "../actions/hazards.js";
-import { offerRefresh, rollDying, rollGroupInitiativeCheck } from "../actions/combat-actions.js";
+import { offerRefresh, rollDying, rollGroupInitiativeCheck, spendForfeitedHalves } from "../actions/combat-actions.js";
 import { NOTICE_OPTION, QUIET_OPTION, initiativeBonus, initiativeMode, postInitiativeCheck, rollInitiativeCheck, startRound } from "../actions/initiative.js";
 import { expireSmashDefense } from "../actions/vehicles.js";
+import { expireTumble } from "../actions/body-outcomes.js";
+import { idleStanceMarks } from "../actions/opponent-facts.js";
 import { countInSight } from "../actions/senses.js";
 import { grantStartDice, noteRoundInitiative, roundInitiativeBonuses } from "../actions/team-rules.js";
 import { grantTemporaryVitality } from "../actions/teamwork.js";
@@ -291,6 +293,9 @@ export class SpycraftCombat extends foundry.documents.Combat {
 			// Anyone burning still makes the round's save to act (p339), and anyone whose count was passed over the save against smoke (p351).
 			if (actor) await hazardsAtCount(combatant, { smoke: !system.counted }).catch((error) => console.error(error));
 			if (actor) lines.push(...(await this.#endOfRoundHarm(actor, combatant)));
+			// A round in Intense Stance with no attack check readies its bonus for the next round (p182; M111).
+			const idle = actor ? await idleStanceMarks(actor, combatant, this).catch((error) => console.error(error)) : null;
+			if (idle) lines.push(idle);
 			// Statuses that last until the round ends, such as Ready Stance's −2 (p187).
 			if (actor && ROUND_END_STATUSES.some((id) => actor.statuses.has(id))) await removeStatuses(actor, ROUND_END_STATUSES);
 			const counted = Number.isFinite(combatant.initiative);
@@ -430,11 +435,15 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		const { fields, refresh } = turnStartReset(combatant.system, context.round);
 		if (!foundry.utils.isEmpty(fields)) await combatant.update(systemFields(fields));
 		if (refresh) await offerRefresh(combatant, refresh).catch((error) => console.error(error));
+		// Half actions given up ahead, such as shedding gear against acid (p335), go now.
+		await spendForfeitedHalves(combatant).catch((error) => console.error(error));
 		// A feat's mark for 1 full round, set in an earlier round, ends as the count comes round (Darting Weapon's −2, p180; M74).
 		const marksKept = fullRoundMarksKept(actor.system.marks, context.round);
 		if (marksKept && actor.isOwner) await actor.update({ "system.marks": marksKept });
 		await hazardsAtCount(combatant).catch((error) => console.error(error));
 		await expireSmashDefense(actor, context.round).catch((error) => console.error(error));
+		// A failed Tumble's lost Dex bonus ends now, and a Tumble's movement left from last round (p111; M114).
+		await expireTumble(actor, context.round).catch((error) => console.error(error));
 	}
 
 	/**

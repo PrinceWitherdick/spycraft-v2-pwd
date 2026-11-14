@@ -88,6 +88,8 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		weapon: attack.ammoName ? `${attack.weapon.name} (${attack.ammoName})` : attack.weapon.name,
 		// The weapon's proficiency, for DR against weapons of some proficiencies (Foibles, p51; M80).
 		proficiency: attack.featWeapon?.proficiency ?? "",
+		// And its category, for abilities that read the weapon dealing it (Dead to Rights' tactical weapons, p74; M109).
+		category: attack.featWeapon?.category ?? "",
 		formula,
 		hits,
 		types: damage.types,
@@ -156,6 +158,21 @@ export async function turnDamage(message, state, by) {
 		formula, rolls, target: { uuid: state.actor, name: attacker?.name ?? "" }, criticalDice: 0, source: message.id,
 		as: { formula, types: damage.types, min: damage.min ?? 1, turned: true }
 	});
+}
+
+/**
+ * A critical miss's hit on someone else, or on the attacker (Table 5.4, p332): the attack's damage rolled once and its
+ * damage card posted on the character the GC picked, as a standard hit with no critical.
+ * @param {ChatMessage} message The attack card.
+ * @param {object} state Its state.
+ * @param {{uuid: string, name: string}} target
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function strayHit(message, state, target) {
+	const formula = state.attack?.damage?.formula;
+	if (!formula || state.attack.noDamage) return null;
+	const rolls = [await new Roll(formula).evaluate()];
+	return postHits(state, { formula, rolls, target, criticalDice: 0, source: message.id });
 }
 
 /**

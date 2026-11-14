@@ -159,3 +159,85 @@ export const withoutOrder = (kept, id) => ordersOf(kept).filter((entry) => entry
  */
 export const ordersReaching = (kept, { own, perceives, session }) => ordersOf(kept, session)
 	.filter((order) => own || (perceives && (order.allies ?? []).length > 0));
+
+/* -------------------------------------------- */
+/*  M109: Diplomatic Solution (p79)              */
+/* -------------------------------------------- */
+
+/** The flag on a standard NPC a Politico talked down (Diplomatic Solution, p79): {by, until}. */
+export const PLACATED_FLAG = "placated";
+
+/** The flag on a Politico listing who they may never talk down again, and the scene they last tried (p79). */
+export const DIPLOMACY_FLAG = "diplomacy";
+
+/** Diplomatic Solution's DC before the targets' best Will save (p79). */
+export const DIPLOMACY_DC_BASE = 10;
+
+/**
+ * Whether Diplomatic Solution may target these characters (p79): standard NPCs only, up to the career level × the
+ * Charisma modifier of them, a crowd counting as the people in it.
+ * @param {{special: boolean, crowd?: number}[]} targets
+ * @param {{careerLevel: number, chaMod: number}} holder
+ * @returns {{count: number, limit: number, problem: ""|"none"|"special"|"many"}}
+ */
+export function diplomacyTargets(targets, { careerLevel, chaMod }) {
+	const list = targets ?? [];
+	const limit = Math.max(0, Math.trunc(Number(careerLevel)) || 0) * Math.max(0, Math.trunc(Number(chaMod)) || 0);
+	const count = list.reduce((sum, target) => sum + Math.max(1, Math.trunc(Number(target.crowd)) || 1), 0);
+	if (!list.length) return { count, limit, problem: "none" };
+	if (list.some((target) => target.special)) return { count, limit, problem: "special" };
+	return { count, limit, problem: count > limit ? "many" : "" };
+}
+
+/**
+ * Diplomatic Solution's DC: 10 + the highest Will save among the targets (p79).
+ * @param {number[]} wills Each target's Will save total.
+ * @returns {number}
+ */
+export const diplomacyDc = (wills) => DIPLOMACY_DC_BASE + Math.max(0, ...(wills ?? []).map((will) => Math.trunc(Number(will)) || 0));
+
+/**
+ * How many targets a Diplomatic Solution check talks down (p79): twice the margin it beat the DC by, none on a
+ * failure.
+ * @param {{success: boolean|null, result: number}} outcome
+ * @param {number|null} dc
+ * @returns {number}
+ */
+export function placatedCount(outcome, dc) {
+	if (!outcome?.success || dc == null) return 0;
+	return Math.max(0, 2 * Math.trunc(Number(outcome.result) - Number(dc)) || 0);
+}
+
+/**
+ * Which targets are talked down, in the order they were picked (p79): each whose people still fit in the count.
+ * @param {{uuid: string, crowd?: number}[]} targets
+ * @param {number} count placatedCount's.
+ * @returns {string[]} Their uuids.
+ */
+export function placatedTargets(targets, count) {
+	let left = Math.max(0, Math.trunc(Number(count)) || 0);
+	const picked = [];
+	for (const target of targets ?? []) {
+		const people = Math.max(1, Math.trunc(Number(target.crowd)) || 1);
+		if (people > left) continue;
+		left -= people;
+		picked.push(target.uuid);
+	}
+	return picked;
+}
+
+/**
+ * Whether a character's placated flag still holds at this moment of the game clock (p79): until the class level's
+ * minutes are up, and not broken by an attack.
+ * @param {{until: number, broken?: boolean}|null|undefined} flag
+ * @param {number} now The game clock, in seconds.
+ * @returns {boolean}
+ */
+export const placatedNow = (flag, now) => Boolean(flag) && !flag.broken && Number(flag.until) > Number(now);
+
+/**
+ * Whether every opponent in a fight is talked down, so the combat ends (p79).
+ * @param {boolean[]} opponents Whether each opponent is placated.
+ * @returns {boolean}
+ */
+export const everyonePlacated = (opponents) => (opponents ?? []).length > 0 && opponents.every(Boolean);

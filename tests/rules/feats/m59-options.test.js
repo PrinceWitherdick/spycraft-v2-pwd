@@ -47,7 +47,9 @@ describe("class options as data (M59)", () => {
 		expect(picksOf("Politico", "Executive Decision", null).caliberUpPicks).toContainEqual({ category: "R", picks: 1 });
 		const procure = abilityRules("Intruder", 20, { picks: pick("Intruder", "Criminal Mind", "procure") });
 		expect(effectsOf(procure, "picks", {}).extraReserveItems).toBe(2);
-		expect(effectsOf(procure, "request", {}).requestCaliberUp).toBe(1);
+		// In a city (p30; M111); asked where the map doesn't say.
+		expect(effectsOf(procure, "request", { terrain: "urban" }).requestCaliberUp).toBe(1);
+		expect(effectsOf(procure, "request", { terrain: "forest" }).requestCaliberUp).toBeUndefined();
 	});
 
 	it("Driven costs the GC 1 more die for a Maneuver or Repair error; Low-Light Vision and Keen Senses reach the map (p45, p82)", () => {

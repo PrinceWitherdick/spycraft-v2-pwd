@@ -1,6 +1,8 @@
 import { t } from "../i18n.js";
 import { blastMovement } from "../rules/areas.js";
-import { SURFACES, harmless, surfaceCost } from "../rules/movement.js";
+import { SURFACES, harmless, surfaceCost, walkedSquares } from "../rules/movement.js";
+import { passesBySize, sharesLeftover, squareRoom } from "../rules/combat.js";
+import { deathThreshold } from "../rules/damage.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
 import {
 	AMBIENT_NOISE, ambientLight, coverFromCorners, cornered, lightFor, senseCheck, senseConditions, senseIncrements, sideOdds
@@ -15,6 +17,8 @@ import { safeSetting } from "../settings.js";
 import { tokenCenter, tokenSquares } from "./area.js";
 import { hiddenFrom } from "./conditions.js";
 import { combatantOf } from "./initiative.js";
+import { actorSize } from "./grapple.js";
+import { tumbleFeetLeft } from "./body-outcomes.js";
 import { actorToken, distanceBetween } from "./scene.js";
 import { sideEffect } from "./team-rules.js";
 
@@ -574,9 +578,36 @@ export function isCornered(actor) {
 }
 
 /**
+ * An opponent's square a move passes through on the way (p328), when nothing lets it: the mover isn't Tiny or smaller
+ * nor 3 Size categories apart from them (passesBySize), isn't tumbling (p111), and no feat lets them pass (Equilibrium
+ * Supremacy, p196). Allies' squares may always be passed through.
+ * @param {TokenDocument} doc
+ * @param {object} movement
+ * @param {Map<string, TokenDocument[]>} held The able tokens in each square, by "x,y".
+ * @param {string} size The mover's Size.
+ * @returns {TokenDocument|null}
+ */
+function passedThrough(doc, movement, held, size) {
+	if (doc.actor?.system?.featEffects?.passOpponents || tumbleFeetLeft(doc.actor) > 0) return null;
+	const grid = doc.parent.grid;
+	const points = [movement.origin ?? doc, ...(movement.passed?.waypoints ?? []), ...(movement.pending?.waypoints ?? [])].filter(Boolean);
+	const path = walkedSquares(points.map((point) => ({ x: Math.floor(point.x / grid.size), y: Math.floor(point.y / grid.size) })));
+	for (const square of path.slice(1, -1)) {
+		const through = tokenSquares(doc, { x: square.x * grid.size, y: square.y * grid.size }).map(({ x, y }) => `${x},${y}`);
+		for (const key of through) {
+			const foe = (held.get(key) ?? []).find((other) => other.disposition !== doc.disposition
+				&& other.disposition !== CONST.TOKEN_DISPOSITIONS.NEUTRAL && !passesBySize(size, actorSize(other.actor)));
+			if (foe) return foe;
+		}
+	}
+	return null;
+}
+
+/**
  * Stop a player ending a move in a square someone able already holds (p328), unless their Closed Stance or
- * Equilibrium Supremacy lets them share an opponent's (p186, p196). The GC moves freely. Tokens the GC has hidden don't count, and one the player can't
- * see isn't named.
+ * Equilibrium Supremacy lets them share an opponent's (p186, p196), or there's room for them by Size (squareRoom, p351);
+ * and moving through an opponent's square without a Tumble or the Size to pass (passedThrough). The GC moves freely.
+ * Tokens the GC has hidden don't count, and one the player can't see isn't named.
  * @param {TokenDocument} doc
  * @param {object} movement The pending TokenMovementOperation.
  * @returns {boolean|void}
@@ -585,12 +616,18 @@ function onPreMoveToken(doc, movement) {
 	if (game.user.isGM || !readsMap("occupancy") || !doc.parent?.grid || doc.parent.grid.type !== CONST.GRID_TYPES.SQUARE) return;
 	const end = movement.destination ?? movement.pending?.waypoints?.at(-1);
 	if (!end) return;
-	const mine = new Set(tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`));
 	const sharesOpponents = Boolean(doc.actor?.system?.featEffects?.shareOpponentSquare);
-	const blocker = doc.parent.tokens.find((other) => other !== doc && other.actor && !other.hidden
+	const size = actorSize(doc.actor);
+	// Those able to stop the mover, apart from a feat that lets them share an opponent's square.
+	const others = doc.parent.tokens.filter((other) => other !== doc && other.actor && !other.hidden
 		&& !harmless(other.actor, { hidden: hiddenFrom(other.actor, doc.actor) })
-		&& tokenSquares(other).some(({ x, y }) => mine.has(`${x},${y}`))
 		&& !(sharesOpponents && other.disposition !== doc.disposition));
+	const held = new Map();
+	for (const other of others) for (const { x, y } of tokenSquares(other)) held.set(`${x},${y}`, [...(held.get(`${x},${y}`) ?? []), other]);
+	// A square holds one Medium or bigger character, 2 Small, 4 Tiny and so on (p328, p351).
+	const mine = tokenSquares(doc, end).map(({ x, y }) => `${x},${y}`);
+	const crowded = mine.find((key) => held.has(key) && !squareRoom([size, ...held.get(key).map((other) => actorSize(other.actor))]));
+	const blocker = crowded ? held.get(crowded)[0] : passedThrough(doc, movement, held, size);
 	if (!blocker) return;
 	const seen = blocker.object?.visible ?? false;
 	ui.notifications.warn(seen ? t("spycraft.mapReading.occupied", { name: doc.name, other: blocker.name })
@@ -704,6 +741,30 @@ const addNoiseField = (target, html) => addFlagSelect(target, html, {
 	key: "noise", keys: Object.keys(AMBIENT_NOISE), label: (key) => t(`spycraft.mapReading.noises.${key}`)
 });
 
+/**
+ * When a Small or smaller character is killed, the damage left over goes to another random character in their square
+ * (Table 5.13 ∆∆, p351): a note to the GC names who, and how much when the wounds say (a special character's past
+ * their death threshold). Dealing it is the GC's. The active GC.
+ * @param {ActiveEffect} effect
+ */
+async function onKilled(effect) {
+	const actor = effect.parent;
+	if (!game.user.isActiveGM || !(actor instanceof Actor) || !effect.statuses?.has("dead")) return;
+	const size = actorSize(actor);
+	if (!sharesLeftover(size)) return;
+	const token = actorToken(actor);
+	if (!token?.parent?.grid) return;
+	const squares = new Set(tokenSquares(token).map(({ x, y }) => `${x},${y}`));
+	const others = token.parent.tokens.filter((other) => other !== token && other.actor && other.actor !== actor
+		&& !other.actor.statuses?.has("dead") && tokenSquares(other).some(({ x, y }) => squares.has(`${x},${y}`)));
+	if (!others.length) return;
+	const pick = others[Math.floor(Math.random() * others.length)];
+	const wounds = actor.system.wounds?.value;
+	const leftover = Number.isFinite(wounds) ? Math.max(0, deathThreshold(size) - wounds) : 0;
+	const { postNote } = await import("../chat/cards.js");
+	await postNote(actor, t(leftover ? "spycraft.mapReading.leftover" : "spycraft.mapReading.leftoverAny", { name: token.name, other: pick.name, amount: leftover }), { mode: "gm" });
+}
+
 /** Called during init. */
 export function registerMapReading() {
 	for (const feature of MAP_FEATURES) {
@@ -717,6 +778,7 @@ export function registerMapReading() {
 		});
 	}
 	Hooks.on("preMoveToken", onPreMoveToken);
+	Hooks.on("createActiveEffect", (effect) => onKilled(effect).catch((error) => console.error(error)));
 	Hooks.on("preUpdateWall", onPreUpdateWall);
 	Hooks.on("renderRegionConfig", (app, html) => {
 		addTerrainField(app.document, html);

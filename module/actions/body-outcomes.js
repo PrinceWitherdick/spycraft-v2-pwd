@@ -1,7 +1,9 @@
 import { postDamageCard } from "../chat/damage-card.js";
 import { t } from "../i18n.js";
 import {
+	BALANCE_FALL_FEET,
 	MANEUVER_CHECKS,
+	balanceFailure,
 	maneuverMishap,
 	maneuverSpins,
 	skydiveDeviationDice,
@@ -11,15 +13,18 @@ import {
 	swimSinks,
 	tumbleOutcome
 } from "../rules/athletics.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { opposedSides } from "../rules/combat.js";
 import { damageSaveDc } from "../rules/damage.js";
 import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, chooseOption, registerCheckSituation } from "./check.js";
 import { actorRef, applyOnly, harmTracks, patientOf, postResult, refuse, registerResult } from "./check-results.js";
-import { addStatus, removeStatuses } from "./conditions.js";
+import { addStatus, addStatuses, removeStatuses } from "./conditions.js";
 import { BURIED } from "../rules/condition-play.js";
+import { rubbleMinutes } from "../rules/gear.js";
+import { tumbleLeft } from "../rules/movement.js";
+import { combatantOf } from "./initiative.js";
 import { registerSaveConsequence } from "./damage.js";
 import { tokensAdjacent } from "./grapple.js";
 import { damageCarriedItem } from "./item-damage.js";
@@ -35,10 +40,17 @@ import { vehicleAboard } from "./vehicle-qualities.js";
  * saves against the result; and a Maneuver check failed outside a chase sends the vehicle or animal off course,
  * sprawls a runner, or strains them (p110–170). Jump's skid is in module/actions/body-checks.js.
  *
- * Flag: a smasher's `smashBarred`, the items a critical failure keeps them from breaking (p119).
+ * A failed Balance check loses the round, and a critical one sprawls and may roll a second check that falls (p108); a
+ * Swim critical failure starts the swimmer drowning (p120); and a window's free Tumble gives Speed back or cuts (p327).
+ *
+ * Flags: a smasher's `smashBarred`, the items a critical failure keeps them from breaking (p119); a tumbler's
+ * `tumbling`, the feet their Tumble carries them this round (p111).
  */
 
 const SMASH_BARRED_FLAG = "smashBarred";
+
+/** A Tumble's movement left this round (p111): {feet, round, combat}. */
+const TUMBLING_FLAG = "tumbling";
 const SCENERY = "scenery";
 
 /** A Smash choice that digs out a buried character, followed by their UUID (p342). */
@@ -116,15 +128,27 @@ function adjacentEnemies(actor) {
 		&& opposedSides(token.disposition, own.disposition) && tokensAdjacent(own, token));
 }
 
-/** Go the distance, or stop, sprawl and draw final attacks (p111). */
+/**
+ * Go the distance, or stop, sprawl and draw final attacks (p111). A success in a started fight leaves the tumbler
+ * `tumbling`: that many feet this round that pass through occupied squares and beside enemies without stopping
+ * (module/actions/exertion.js moveLimit), and that the Tumble's half action pays for. A failure loses the Dex bonus to
+ * Defense until the tumbler's next Initiative Count starts (the tumbleFailed status, expireTumble).
+ */
 async function applyTumble(message, state, tier) {
 	const actor = patientOf(state);
 	if (!actor) return;
 	// Equilibrium Mastery tumbles at the full Speed (p196).
 	const result = tumbleOutcome(tier, actor.system.speed ?? 30, { full: Boolean(actor.system.featEffects?.tumbleFull) });
 	const lines = [];
-	if (result.feet !== null) lines.push(t("spycraft.tumble.through", { name: actor.name, feet: result.feet }));
-	else lines.push(t("spycraft.tumble.stopped", { name: actor.name }));
+	const combat = combatantOf(actor)?.combat;
+	const fighting = Boolean(combat?.started);
+	if (result.feet !== null) {
+		lines.push(t("spycraft.tumble.through", { name: actor.name, feet: result.feet }));
+		if (fighting && result.feet > 0) await actor.setFlag(SYSTEM_ID, TUMBLING_FLAG, { feet: result.feet, round: combat.round, combat: combat.id });
+	} else {
+		lines.push(t("spycraft.tumble.stopped", { name: actor.name }));
+		await addStatuses(actor, ["tumbleFailed"], { flags: { round: fighting ? combat.round : 0 } });
+	}
 	if (result.sprawled) {
 		await addStatus(actor, "sprawled");
 		lines.push(t("spycraft.tumble.sprawled", { name: actor.name }));
@@ -141,7 +165,112 @@ async function applyTumble(message, state, tier) {
 /*  Swim (p119)                                  */
 /* -------------------------------------------- */
 
-/** No progress, or 5 ft. under and holding breath (p119, p349). */
+/**
+ * The feet a character has left of a Tumble this round (p111), from their `tumbling` flag.
+ * @param {Actor|null} actor
+ * @param {Combat|null} [combat]
+ * @returns {number}
+ */
+export function tumbleFeetLeft(actor, combat = combatantOf(actor)?.combat ?? null) {
+	if (!actor || !combat?.started) return 0;
+	return tumbleLeft(actor.getFlag(SYSTEM_ID, TUMBLING_FLAG), { combat: combat.id, round: combat.round });
+}
+
+/**
+ * Use up some of a Tumble's feet (p111), and let the flag go once none are left.
+ * @param {Actor} actor
+ * @param {number} feet
+ */
+export async function spendTumble(actor, feet) {
+	const record = actor.getFlag(SYSTEM_ID, TUMBLING_FLAG);
+	if (!record) return;
+	const left = Math.max(0, (Number(record.feet) || 0) - Math.max(0, feet));
+	if (left > 0) await actor.setFlag(SYSTEM_ID, TUMBLING_FLAG, { ...record, feet: left });
+	else await actor.unsetFlag(SYSTEM_ID, TUMBLING_FLAG);
+}
+
+/**
+ * A failed Tumble's lost Dex bonus ends as the tumbler's next Initiative Count starts (p111): one marked in an earlier
+ * round goes, and so does a Tumble's leftover movement.
+ * @param {Actor} actor Whose count it is.
+ * @param {number} round
+ */
+export async function expireTumble(actor, round) {
+	if (!actor?.isOwner) return;
+	const stale = actor.effects.filter((effect) => effect.statuses.has("tumbleFailed") && (effect.getFlag(SYSTEM_ID, "round") ?? 0) < round);
+	if (stale.length) await actor.deleteEmbeddedDocuments("ActiveEffect", stale.map((effect) => effect.id));
+	const record = actor.getFlag(SYSTEM_ID, TUMBLING_FLAG);
+	if (record && record.round < round) await actor.unsetFlag(SYSTEM_ID, TUMBLING_FLAG);
+}
+
+/* -------------------------------------------- */
+/*  Balance (p108)                               */
+/* -------------------------------------------- */
+
+/**
+ * After a critical failure, whether the character could fall 10 ft. or more, which calls for a second Balance check
+ * (p108).
+ */
+async function askBalance(message, state, tier) {
+	if (!balanceFailure(tier)?.secondCheck || state.balanceFall) return { drop: false };
+	const where = await chooseOption({
+		title: t("spycraft.balance.dropTitle", { name: state.apply.patient?.name ?? "" }), label: t("spycraft.balance.drop", { feet: BALANCE_FALL_FEET }),
+		options: [{ value: "yes", label: t("spycraft.balance.dropYes") }, { value: "no", label: t("spycraft.balance.dropNo") }]
+	});
+	return where ? { drop: where === "yes" } : null;
+}
+
+/**
+ * A failed Balance check (p108): the rest of the round goes on regaining the balance; a critical failure sprawls, and
+ * over a drop of 10 ft. or more rolls the second check at the same DC. That check's card, failed, is the fall's: its
+ * Apply rolls the Deviation Diagram's direction and opens the GC's Fall tool.
+ */
+async function applyBalance(message, state, tier, { drop }) {
+	const actor = patientOf(state);
+	if (!actor) return;
+	const lines = [];
+	const rolls = [];
+	if (state.balanceFall) {
+		// The second check failed: the fall, in a random direction (p108, p346).
+		const direction = await new Roll("1d8").evaluate();
+		rolls.push(direction);
+		lines.push(t("spycraft.balance.falls", { name: actor.name, direction: direction.total }));
+		await postResult(actor, t("spycraft.balance.title", { name: actor.name }), lines, rolls);
+		if (game.user.isGM) {
+			const { openFall } = await import("./falling.js");
+			await openFall([actor]);
+		}
+		return;
+	}
+	const failure = balanceFailure(tier);
+	if (!failure) return;
+	const combatant = combatantOf(actor);
+	if (failure.restOfRound && combatant?.combat?.started && combatant.isOwner) {
+		const { combatantBudget } = await import("./combat-actions.js");
+		const halves = combatantBudget(combatant).halves;
+		if (combatant.system.spent < halves) await combatant.update({ "system.spent": halves });
+	}
+	lines.push(t("spycraft.balance.restOfRound", { name: actor.name }));
+	if (failure.sprawled) {
+		await addStatus(actor, "sprawled");
+		lines.push(t("spycraft.balance.sprawled", { name: actor.name }));
+	}
+	await postResult(actor, t("spycraft.balance.title", { name: actor.name }), lines, rolls);
+	if (failure.secondCheck && drop) {
+		const { rollQuickCheck } = await import("./check.js");
+		await rollQuickCheck(actor, {
+			skill: "acrobatics", check: "balance", attribute: state.attribute ?? "dex", dc: state.dc ?? null,
+			reason: t("spycraft.balance.secondReason"),
+			extra: { balanceFall: { from: message.id }, apply: { kind: "balance", by: "gm", onFailure: true, patient: actorRef(actor) } }
+		});
+	}
+}
+
+/* -------------------------------------------- */
+/*  Swim (p119–120)                              */
+/* -------------------------------------------- */
+
+/** No progress, or 5 ft. under and holding breath (p119, p349); a critical failure tangles the swimmer and drowns them (p120). */
 async function applySwim(message, state) {
 	const actor = patientOf(state);
 	if (!actor) return;
@@ -149,6 +278,10 @@ async function applySwim(message, state) {
 	const slip = swimSinks(cardOutcome(state), state.dc, { afloat: Boolean(actor.system.featEffects?.afloat) });
 	if (slip === "sinks") await addStatus(actor, "holdingBreath");
 	if (slip) lines.push(t(`spycraft.swim.${slip}`, { name: actor.name }));
+	if (slip === "drowning") {
+		const { startDrowning } = await import("./hazards.js");
+		lines.push(...await startDrowning(actor));
+	}
 	await postResult(actor, t("spycraft.swim.title", { name: actor.name }), lines);
 }
 
@@ -231,6 +364,10 @@ async function applySmash(message, state, tier) {
 		}
 		if (freed && buried?.statuses?.has("buried")) await removeStatuses(buried, ["buried"]);
 		lines.push(t(freed ? "spycraft.smash.dugOut" : "spycraft.smash.rubbleHolds", { name: who }));
+		// Clearing the square's ton of loose debris instead, by hand or with a shovel (p219).
+		const heavy = actor.system.loadout?.carrying?.capacity?.heavy ?? 0;
+		const hands = rubbleMinutes(heavy);
+		if (!freed && hands) lines.push(t("spycraft.smash.rubbleClearing", { name: actor.name, hands, shovel: rubbleMinutes(heavy, { shovel: true }) }));
 	} else {
 		const dc = damageSaveDc(outcome.damage);
 		if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
@@ -319,6 +456,40 @@ async function applyManeuver(message, state, tier) {
 	await postResult(actor, t("spycraft.maneuverMishap.title", { name: actor.name }), lines, rolls);
 }
 
+/* -------------------------------------------- */
+/*  Table 5.3's surfaces (p327)                  */
+/* -------------------------------------------- */
+
+/**
+ * A window's free Tumble check (p327; module/actions/exertion.js rollSurfaces): a success through a small window gives
+ * back 5 ft. of the round's movement; a failure through a closed one deals 1d2 lethal.
+ */
+async function applyWindow(message, state, tier) {
+	const actor = patientOf(state);
+	if (!actor) return;
+	const { surface, refund = 0, harm = null } = state.apply;
+	const name = t(`spycraft.mapReading.surfaces.${surface}`);
+	const lines = [];
+	const rolls = [];
+	if (succeeded(tier)) {
+		const combatant = combatantOf(actor);
+		if (refund && combatant?.combat?.started && combatant.isOwner) {
+			await combatant.update({ "system.travelled": Math.max(0, combatant.system.travelled - refund) });
+		}
+		lines.push(t(refund ? "spycraft.surfaceRolls.windowQuick" : "spycraft.surfaceRolls.windowSafe", { name: actor.name, surface: name, feet: refund }));
+	} else if (harm) {
+		await harmTracks(actor, harm, name, rolls);
+		lines.push(t("spycraft.surfaceRolls.windowCut", { name: actor.name, surface: name }));
+	} else lines.push(t("spycraft.surfaceRolls.windowSlow", { name: actor.name, surface: name }));
+	await postResult(actor, t("spycraft.surfaceRolls.title", { name: actor.name }), lines, rolls);
+}
+
+/** A failed Reflex save against razor wire: its 1d6 lethal (p327). */
+async function resolveSurfaceHarm(actor, consequence, { lines, rolls }) {
+	await harmTracks(actor, consequence.harm ?? {}, consequence.reason ?? "", rolls);
+	lines.push(t("spycraft.surfaceRolls.wireCut", { name: actor.name }));
+}
+
 /** A failed Fortitude save against a foot Maneuver's strain (p117). */
 async function resolveStrain(actor, consequence, { lines, rolls }) {
 	await harmTracks(actor, consequence.harm ?? {}, t("spycraft.maneuverMishap.reason"), rolls);
@@ -330,11 +501,16 @@ export function registerBodyOutcomes() {
 	for (const key of Object.keys(MANEUVER_CHECKS)) registerCheckSituation(key, maneuverSituation(key));
 	registerResult("maneuver", { label: "spycraft.maneuverMishap.apply", run: applyManeuver });
 	registerSaveConsequence("strain", resolveStrain);
+	registerSaveConsequence("surfaceHarm", resolveSurfaceHarm);
+	registerResult("window", { label: "spycraft.surfaceRolls.apply", run: applyWindow });
 	// Skydiving's landing, from the card's Table 2.12 picks; Tumble's distance or where it ends; Swim's lack of
 	// progress, sinking on a failure by 5 or more.
 	registerCheckSituation("acrobatics.skydiving", applyOnly("skydive"));
 	registerCheckSituation("acrobatics.tumble", applyOnly("tumble"));
 	registerCheckSituation("athletics.swim", applyOnly("swim", { onFailure: true }));
+	// Balance's lost round, a critical failure's sprawl and second check, and that check's fall (p108).
+	registerCheckSituation("acrobatics.balance", applyOnly("balance", { onFailure: true }));
+	registerResult("balance", { label: "spycraft.balance.apply", ask: askBalance, run: applyBalance });
 	registerCheckSituation("athletics.smash", smashSituation);
 	registerResult("skydive", { label: "spycraft.skydive.apply", ask: askSkydive, run: applySkydive });
 	registerResult("tumble", { label: "spycraft.tumble.apply", run: applyTumble });

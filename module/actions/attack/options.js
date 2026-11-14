@@ -83,6 +83,8 @@ export const attackerStanding = (actor) => ({
  * @param {string} [attack.choices.action="standardAttack"]
  * @param {boolean} attack.choices.aim
  * @param {boolean} attack.choices.brace
+ * @param {boolean} [attack.choices.braceArc=true] The target stands in the braced cone (p356; braceCovers), so the brace's +1
+ *   counts; its help with recoil counts whatever the target.
  * @param {boolean} attack.choices.intoMelee
  * @param {boolean} attack.choices.outOfMelee
  * @param {boolean} attack.choices.flanking
@@ -97,7 +99,7 @@ export const attackerStanding = (actor) => ({
 export function attackOptions(actor, {
 	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
 }, standing = attackerStanding(actor)) {
-	const { action = "standardAttack", aim, brace, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
+	const { action = "standardAttack", aim, brace, braceArc = true, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
 	// Tunnel Vision's attacks ignore fatigue's and attribute damage's toll on Strength too, for recoil (p82).
 	const strength = (effects.steadyAttack ? actor.system.attributes.str.steady : null) ?? actor.system.attributes.str.value;
@@ -113,7 +115,8 @@ export function attackOptions(actor, {
 		reachAdjacent: adjacent,
 		strength,
 		aim,
-		brace,
+		// A Brace's +1 counts only against a target in its 90° cone (p356).
+		brace: brace && braceArc,
 		flanking: flanks,
 		// What the target's conditions give attackers (p342–344): helpless gives any attack from Melee Range +4; pinned,
 		// prone and crouched count only adjacent attackers.

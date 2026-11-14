@@ -65,7 +65,8 @@ export const cheapShotDc = (seconds) => Math.max(0, CHEAP_SHOT.dc - CHEAP_SHOT.p
  *   - `fluid`: a fluid Initiative modifier each round (Table 5.2); `speed`: feet added to Speed, before halving;
  *   - `loseDexUnder`: the Dex bonus to Defense is lost unless the character has `ranks` in `skill`, and damage calls
  *     for that skill's `check` again at DC +5 (balancing, climbing, swimming; p108, p115, p120);
- *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`;
+ *   - flags: `vulnerable`, `speedHalf`, `noTake`, `noActions`, `halfSkills`, `noSkills`, `loseDex` (the Dex bonus to
+ *     Defense goes outright, a failed Tumble, p111);
  *   - `diceSurcharge`: extra action dice for any action die benefit (Infinity: none may be spent);
  *   - `noChecks`: skill checks ruled out, by the check's key (enraged's Tumble);
  *   - `barredActions`: combat actions ruled out, by ACTIONS key (enraged's Withdraw);
@@ -243,7 +244,13 @@ export const CONDITIONS = Object.freeze({
 	// p120; module/actions/body.js).
 	balancing: { img: "icons/svg/windmill.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "acrobatics", ranks: 5, check: "balance" }] } },
 	climbing: { img: "icons/svg/mountain.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "climb" }] } },
-	swimming: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "swim" }] } }
+	swimming: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "swim" }] } },
+	// Not conditions the book names (M114; module/actions/freeze-up.js, module/actions/body-outcomes.js). Frozen up on a
+	// ledge, a wall or in the water at the GC's cost of 2 action dice: no action until steadied or a Resolve/Concentration
+	// check succeeds (p108, p116, p120). A failed Tumble's lost Dex bonus to Defense, until the tumbler's next
+	// Initiative Count starts (p111).
+	frozen: { img: "icons/svg/frozen.svg", notCondition: true, effects: { immobile: true, attackLimits: [{ only: [], reason: "frozen" }] } },
+	tumbleFailed: { img: "icons/svg/falling.svg", notCondition: true, effects: { loseDex: true } }
 });
 
 /** Shaken I–IV by numeral (p344). */
@@ -330,6 +337,7 @@ export function expandConditions(statuses, { awake = false } = {}) {
  * @property {number} finalAttacks The most final attacks a round; Infinity for no limit.
  * @property {boolean} noHold      Nothing may be held in the hands (stunned, terrified).
  * @property {boolean} noDice      No action dice may be spent (undermined, p207).
+ * @property {boolean} loseDex     The Dex bonus to Defense is lost outright (a failed Tumble, p111).
  * @property {"opponent"|"character"|null} rage Whom an enraged character must attack.
  * @property {{skill: string, ranks: number, check: string}[]} loseDexUnder The Dex bonus to Defense goes without the
  *   ranks; damage calls for the check again (balancing, climbing, swimming).
@@ -363,7 +371,7 @@ export function conditionModifiers(statuses, adds = [], { awake = false, shrugFa
 		attackers: { all: 0, melee: 0, ranged: 0, adjacentMelee: 0, rangedFar: 0, inMelee: 0 },
 		dodge: 0, defense: 0, vulnerable: false, speedHalf: false, noTake: false, noActions: false, halfSkills: false, noSkills: false,
 		immobile: false, crawl: false, noRun: false, noAttributes: [], noTags: [], attackLimits: [],
-		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, noDice: false, rage: null, loseDexUnder: [], active: [...active]
+		diceSurcharge: 0, noChecks: [], barredActions: [], finalAttacks: Infinity, noHold: false, noDice: false, rage: null, loseDex: false, loseDexUnder: [], active: [...active]
 	};
 	const addAll = (target, source) => {
 		for (const [key, value] of Object.entries(source ?? {})) target[key] = (target[key] ?? 0) + value;
@@ -379,7 +387,7 @@ export function conditionModifiers(statuses, adds = [], { awake = false, shrugFa
 		const effects = CONDITIONS[id]?.effects;
 		if (!effects) continue;
 		if (!(shrugFatigue && id === "fatigued")) addNumbers(effects);
-		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold", "noDice"]) {
+		for (const key of ["vulnerable", "speedHalf", "noTake", "noActions", "halfSkills", "noSkills", "immobile", "crawl", "noRun", "noHold", "noDice", "loseDex"]) {
 			total[key] ||= Boolean(effects[key]);
 		}
 		for (const key of ["noAttributes", "noTags", "noChecks", "barredActions"]) total[key] = [...new Set([...total[key], ...(effects[key] ?? [])])];
@@ -662,7 +670,7 @@ export function roundConditionFluid(seen, { shrugFatigue = false } = {}) {
  * @param {(skill: string) => number} ranksIn
  * @returns {boolean}
  */
-export const losesDexForRanks = (mods, ranksIn) => (mods?.loseDexUnder ?? []).some((entry) => (ranksIn(entry.skill) ?? 0) < entry.ranks);
+export const losesDexForRanks = (mods, ranksIn) => Boolean(mods?.loseDex) || (mods?.loseDexUnder ?? []).some((entry) => (ranksIn(entry.skill) ?? 0) < entry.ranks);
 
 /** The numbers a check or attack that shrugs off stress leaves out: the shaken numerals' (p344). */
 const STEADY_FIELDS = Object.freeze(["skill", "attack", "meleeAttack", "save"]);

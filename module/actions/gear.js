@@ -3,6 +3,7 @@ import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
 import { requestDc } from "../rules/core-tables.js";
+import { matchWhen } from "../rules/feat-conditions.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
 import { REQUEST_POWERS, REQUEST_POWER_CATEGORIES, autoSuccessPrice, codeRequestCaliber, powerCutFor, requestFeatures } from "../rules/gear-feats.js";
 import {
@@ -21,6 +22,7 @@ import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
@@ -240,15 +242,22 @@ export async function requestCheck(actor) {
 	if (!controls(actor) || !hasMissionAccess(actor)) return null;
 	const system = actor.system;
 	const reserve = system.gear.reserve;
-	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
+	const { actorRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
 	const rules = actorRules(actor);
-	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25).
+	// What the character and the map say: a mark such as Local Hero's home turf, and the terrain a city's abilities need
+	// (Behind the Scenes, Procure, p32, p40; M111). Where the map doesn't say, those are boxes.
+	const roller = rollerContext(actor, { rules });
+	// Origins' Requests that cost no action dice, with uses left (Veteran, Contract Professional, Geek, p23–25), and not
+	// known to be out of place (a city's, p30).
 	const left = usesLeftFor(actor);
-	const freeRules = rules.filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0);
-	const gearRules = (context, ticked) => ruleEffects(rules, REQUEST_SCOPES, context, { ticked, usesLeft: left });
+	const freeRules = rules.filter((rule) => rule.kind === "effect" && rule.key === "freeRequest" && left(rule) > 0 && matchWhen(rule.when, roller) !== false);
+	const gearRules = (context, ticked) => ruleEffects(rules, REQUEST_SCOPES, { ...roller, ...context }, { ticked, usesLeft: left });
 	// What feats and abilities do to it before the category's known (module/rules/gear-feats.js requestFeatures): Total
-	// Control's Caliber V (p211) and a code's or software's lower Power Rating (p38, p210).
-	const before = gearRules({}).effects;
+	// Control's Caliber V (p211) and a code's or software's lower Power Rating (p38, p210). A box not yet ticked counts
+	// here, so the dialog offers what it would open (Procure's Caliber, in a city the map doesn't show; p40), and the
+	// Request is held to what the ticked ones open once it's made.
+	const unasked = new Set(gearRules({}).offered.filter((entry) => entry.rule.key !== "freeRequest").map((entry) => entry.ref));
+	const before = gearRules({}, unasked).effects;
 	const known = requestFeatures(before);
 	// The boxes: the rules still undecided once the category's known, whichever it is (Local Hero's home turf, p209;
 	// Technophile's bought success, p77). The free Requests are chosen on their own, one at most.
@@ -348,6 +357,11 @@ export async function requestCheck(actor) {
 	const ticked = tickedRules(form, featToggles);
 	const after = gearRules({ gearCategory: cash ? "" : category }, ticked);
 	const features = requestFeatures(after.effects);
+	// A Caliber only an unticked box opened (Procure's, p40; M111).
+	if (caliber > (requestCaliberList(after.effects).at(-1) ?? 0) && !free?.ignoreCaliber) {
+		warn("spycraft.request.aboveCaliber", { caliber: caliberNumeral(caliber) });
+		return null;
+	}
 	const codeKind = !cash && REQUEST_POWERS[form.codeKind] && powerCutFor(known, form.codeKind) ? String(form.codeKind) : "";
 	if (codeKind && REQUEST_POWER_CATEGORIES[codeKind] !== category) {
 		warn("spycraft.request.codeCategory", { category: categoryLabel(REQUEST_POWER_CATEGORIES[codeKind]) });
@@ -452,8 +466,10 @@ export async function requestCheck(actor) {
  *   naming what changed it, and the rules' effects and those applied (ruleEffects').
  */
 export async function plainRequestRoll(actor, { category = "", bonus = Number(actor.system.request) || 0 } = {}) {
-	const { actorRules, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
-	const after = ruleEffects(actorRules(actor), REQUEST_SCOPES, { gearCategory: category }, { usesLeft: usesLeftFor(actor) });
+	const { actorRules, rollerContext, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	// Only what certainly applies, with what the character and the map say (Local Hero's home turf, p209; M111).
+	const rules = actorRules(actor);
+	const after = ruleEffects(rules, REQUEST_SCOPES, { ...rollerContext(actor, { rules }), gearCategory: category }, { usesLeft: usesLeftFor(actor) });
 	const features = requestFeatures(after.effects);
 	const named = (key) => appliedNames(after.applied, key);
 	const took10 = features.take10 && (await confirm(t("spycraft.request.take10"), t("spycraft.request.take10Ask", { names: named("requestTake10") })));
@@ -568,7 +584,9 @@ const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing", "includedWith"];
  * @returns {{ids: string[], detach: object[]}} Items to delete, and updates for the ones to detach.
  */
 function missionGearOf(actor) {
-	return withAttachments(actor, actor.items.filter((item) => MISSION_SOURCES.includes(item.system.pick?.source)));
+	// 1,000 Faces' personas last until the mission ends (p36; M109).
+	const forMission = (item) => MISSION_SOURCES.includes(item.system.pick?.source) || Boolean(item.flags?.[SYSTEM_ID]?.persona?.untilMission);
+	return withAttachments(actor, actor.items.filter(forMission));
 }
 
 /**

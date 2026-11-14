@@ -16,10 +16,16 @@
 				<th scope="col">{{localize "spycraft.loadout.liftOverHead"}}</th>
 				<th scope="col">{{localize "spycraft.loadout.liftOffGround"}}</th>
 				<th scope="col">{{localize "spycraft.loadout.pushDrag"}}</th>
+				<th scope="col">{{localize "spycraft.loadout.rubble"}}</th>
 			</tr>
 		</thead>
 		<tbody>
-			<tr><td>{{gear.lift.overHead}}</td><td>{{gear.lift.offGround}}</td><td>{{gear.lift.pushDrag}}</td></tr>
+			<tr>
+				<td>{{gear.lift.overHead}}</td>
+				<td data-tooltip="{{localize 'spycraft.loadout.offGroundHint'}}">{{gear.lift.offGround}}</td>
+				<td data-tooltip="{{localize 'spycraft.loadout.pushDragHint' good=gear.lift.pushDragGood poor=gear.lift.pushDragPoor}}">{{gear.lift.pushDrag}}</td>
+				<td data-tooltip="{{localize 'spycraft.loadout.rubbleHint' shovel=gear.lift.rubbleShovel}}">{{gear.lift.rubble}}</td>
+			</tr>
 		</tbody>
 	</table>
 	{{!-- What's carried and what's worn, a column each; the effects and resistances, when there are any, span the row. --}}

@@ -1,10 +1,11 @@
 import { signed } from "../../i18n.js";
 import { scaledIncrement } from "../../rules/ammo.js";
 import { combatProfile } from "../../rules/character.js";
-import { canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
+import { attackKind, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
 import { attackBasics } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { gearEntryOf } from "../../rules/gear-rules.js";
+import { thrownIncrement } from "../../rules/gear.js";
 import { hostModifiers } from "../../rules/vehicle-qualities.js";
 import { rangeStep } from "../../rules/weapon-handling.js";
 import { SQUARE } from "./situation.js";
@@ -120,14 +121,18 @@ export function installedModifiers(actor, weapon) {
  * @param {number} input.thrown    Hands a thrown melee weapon takes; 0 if not thrown.
  * @param {number} input.strMod
  * @param {object} input.effects   The loaded round's effects (ammoProfile).
+ * @param {string} [input.load="light"] The thrower's load: a medium or heavier one shortens a thrown weapon's or
+ *   hurled weapon's increment, to no less than 5 ft. (Table 4.4, p220; thrownIncrement).
  * @returns {{increment: number|null, limit: number, step: number}}
  */
-export function weaponRange(system, category, { thrown, strMod, effects }) {
+export function weaponRange(system, category, { thrown, strMod, effects, load = "light" }) {
 	const range = parseRange(system?.range);
 	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320).
 	const printed = system?.rangeIncrement ?? range.increment;
 	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
-	const increment = base ? base * activeCampaign().rangeIncrements : base;
+	const scaled = base ? base * activeCampaign().rangeIncrements : base;
+	// An overloaded thrower can't throw at all, which the attack refuses before it gets here (throwBlocked).
+	const increment = thrown || attackKind(category) === "hurled" ? thrownIncrement(scaled, load) ?? scaled : scaled;
 	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
 	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }) };
 }

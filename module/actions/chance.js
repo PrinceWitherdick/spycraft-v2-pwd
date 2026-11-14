@@ -1,0 +1,153 @@
+import { postNote, showDice } from "../chat/cards.js";
+import { cardState, commitCheckChange, registerCardNotes } from "../chat/check-card.js";
+import { t, warn } from "../i18n.js";
+import { askOrRun } from "../queries.js";
+import { dodgeMisses, misfortuneDiscard } from "../rules/chance.js";
+import { cardOutcome, changeCard, forceMissDue, forgoCriticalDue } from "../rules/check-card.js";
+import { reactionTriggered } from "../rules/feat-rules.js";
+import { SYSTEM_ID } from "../system-id.js";
+import { adjustAgentDice, adjustGcDice, refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
+import { targetKind } from "./damage.js";
+import { actorRules, spendRuleUses } from "./feat-rules.js";
+import { shownName } from "./scene.js";
+
+/**
+ * M110: the Chance feats' reactions on an attack card (p192; module/rules/chance.js holds the pure parts).
+ * - Lucky Break (`forceMiss`): the target's reaction to a hit by 1 or less; it misses instead.
+ * - Peculiar Dodge (`dodgeRoll`): the target's reaction to a hit, before any threat is activated: 1 action die spent and
+ *   rolled without exploding, and an odd face makes the hit a miss.
+ * - Misfortune (`discard`): the attacker's reaction to a threat left unactivated on a player or special character: 1
+ *   die spent, the threat given up, and the target (or the GC, for an NPC) discards 1.
+ * The card changes are made on the GM's client, since the reactor seldom owns the attack card.
+ */
+
+/** GM query recording a Chance feat's change on an attack card. */
+const CHANCE_QUERY = `${SYSTEM_ID}.chanceReaction`;
+
+/**
+ * Whose pool Misfortune's discard comes out of (module/rules/chance.js misfortuneDiscard).
+ * @param {Actor|null} target
+ * @returns {"agent"|"gc"|null}
+ */
+const discardFrom = (target) => misfortuneDiscard({
+	player: target?.type === "agent" && Boolean(target.hasPlayerOwner),
+	special: targetKind(target) === "special"
+});
+
+/**
+ * Answer an attack card with a Chance feat's reaction (module/actions/feat-rules.js react).
+ * @param {ChatMessage} message
+ * @param {Actor} actor The reactor.
+ * @param {object} rule
+ * @returns {Promise<unknown>}
+ */
+export async function chanceReaction(message, actor, rule) {
+	const state = cardState(message);
+	const outcome = state ? cardOutcome(state) : null;
+	const name = shownName(actor);
+	if (rule.forceMiss) {
+		// Still a hit by 1 or less: a boost since the button was drawn can take it past Lucky Break's reach (p192).
+		if (!forceMissDue(state, outcome) || !reactionTriggered(rule, outcome, state.dc)) return warn("spycraft.chance.tooLate", { rule: rule.name });
+		if (!(await record(message, actor, rule, [{ type: "forceMiss", by: rule.name }]))) return warn("spycraft.check.changeRefused");
+		await spendRuleUses(actor, [rule]);
+		return postNote(actor, t("spycraft.chance.luckyBreak", { name, rule: rule.name }));
+	}
+	if (rule.dodgeRoll) {
+		if (!forceMissDue(state, outcome, { beforeThreat: true })) return warn("spycraft.chance.tooLate", { rule: rule.name });
+		const paid = await spendRollerDice(actor, 1);
+		if (paid === false) return null;
+		const roll = await rollActionDice({ count: 1, die: rollerDice(actor).die, explode: "none" });
+		await showDice(roll, message);
+		const misses = dodgeMisses(roll.total);
+		if (!(await record(message, actor, rule, misses ? [{ type: "forceMiss", by: rule.name, beforeThreat: true }] : []))) {
+			await refundRollerDice(actor, paid);
+			return warn("spycraft.check.changeRefused");
+		}
+		await spendRuleUses(actor, [rule]);
+		return postNote(actor, t(misses ? "spycraft.chance.dodged" : "spycraft.chance.notDodged", { name, rule: rule.name, result: roll.total }));
+	}
+	if (rule.discard) {
+		const target = fromUuidSync(state?.attack?.target?.uuid ?? "");
+		if (!target) return warn("spycraft.check.gone");
+		if (!forgoCriticalDue(state, outcome)) return warn("spycraft.chance.tooLate", { rule: rule.name });
+		const from = discardFrom(target);
+		if (!from) return warn("spycraft.chance.standardTarget", { rule: rule.name, target: shownName(target) });
+		const paid = await spendRollerDice(actor, rule.discard);
+		if (paid === false) return null;
+		if (!(await record(message, actor, rule, [{ type: "forgoCritical" }], rule.discard))) {
+			await refundRollerDice(actor, paid);
+			return warn("spycraft.check.changeRefused");
+		}
+		await spendRuleUses(actor, [rule]);
+		return postNote(actor, t(from === "gc" ? "spycraft.chance.gcDiscards" : "spycraft.chance.discards", {
+			name, rule: rule.name, target: shownName(target), count: rule.discard
+		}));
+	}
+	return null;
+}
+
+/**
+ * Record the reaction on the card, with its changes, on the GM's client.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {object[]} changes
+ * @param {number} [discard=0] Dice the attack's target discards (Misfortune).
+ * @returns {Promise<boolean>}
+ */
+async function record(message, actor, rule, changes, discard = 0) {
+	return Boolean(await askOrRun(CHANCE_QUERY, onChanceQuery, { messageId: message.id, actor: actor.uuid, ref: rule.ref, changes, discard }));
+}
+
+/**
+ * On the GM's client: the reaction, which must be the asking user's character's and on its side of the card, marked
+ * used, its changes made, and Misfortune's die discarded.
+ * @param {{messageId: string, actor: string, ref: string, changes: object[], discard: number}} data
+ * @param {{user: User}} context
+ * @returns {Promise<boolean>}
+ */
+async function onChanceQuery({ messageId, actor: uuid, ref, changes, discard }, { user }) {
+	const message = game.messages.get(messageId);
+	let state = cardState(message);
+	const actor = fromUuidSync(uuid ?? "");
+	if (!state?.attack || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return false;
+	const rule = actorRules(actor).find((entry) => entry.ref === ref && entry.kind === "reaction");
+	if (!rule) return false;
+	const side = rule.side ?? "attacker";
+	if ((side === "target" ? state.attack.target?.uuid : state.actor) !== actor.uuid) return false;
+	// The card as it stands now must still set the reaction off (Lucky Break's hit by 1 or less, p192).
+	if (rule.trigger && !reactionTriggered(rule, cardOutcome(state), state.dc)) return false;
+	const all = [{ type: "featReaction", ref }, ...(changes ?? []).filter((entry) => ["forceMiss", "forgoCritical"].includes(entry?.type))];
+	// Every change must go through before any is made.
+	for (const change of all) {
+		state = changeCard(state, change);
+		if (!state) return false;
+	}
+	for (const change of all) if (!(await commitCheckChange(message, change))) return false;
+	const count = Math.max(0, Math.trunc(Number(discard) || 0));
+	if (count && rule.discard) {
+		const target = fromUuidSync(state.attack.target?.uuid ?? "");
+		const from = discardFrom(target);
+		if (from === "agent") await adjustAgentDice(target, -count);
+		else if (from === "gc") await adjustGcDice(-count);
+	}
+	return true;
+}
+
+/**
+ * The lines an attack card shows for a Chance feat's change.
+ * @param {object} state
+ * @returns {string[]}
+ */
+function chanceNotes(state) {
+	const lines = [];
+	if (state?.attack?.forcedMiss) lines.push(t("spycraft.chance.missedNote", { rule: typeof state.attack.forcedMiss === "string" ? state.attack.forcedMiss : "" }));
+	if (state?.attack?.criticalForgone) lines.push(t("spycraft.chance.forgoneNote"));
+	return lines;
+}
+
+/** Called during init. */
+export function registerChance() {
+	CONFIG.queries[CHANCE_QUERY] = onChanceQuery;
+	registerCardNotes(chanceNotes);
+}

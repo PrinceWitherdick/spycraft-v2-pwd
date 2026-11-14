@@ -31,7 +31,7 @@ import {
 import { cardOutcome } from "../rules/check-card.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
-import { damageSaveDc } from "../rules/damage.js";
+import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
@@ -40,6 +40,7 @@ import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus, swapLines } from "./conditions.js";
 import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
+import { combatantOf } from "./initiative.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
@@ -1051,6 +1052,30 @@ async function deviateMiss(message, { hit = false } = {}) {
 }
 
 /**
+ * A critical miss's explosive dropped in the thrower's own square (Table 5.4, p332): its area goes down there, with no
+ * deviation, and the card offers no other.
+ * @param {ChatMessage} message The attack card.
+ * @returns {Promise<boolean>} Whether it was placed.
+ */
+export async function blastAtThrower(message) {
+	const state = cardState(message);
+	const attack = state?.attack;
+	const area = attack?.damage?.area;
+	const actor = state ? fromUuidSync(state.actor) : null;
+	const from = actorToken(actor);
+	if (!area?.kind || area.kind === "cone" || !from || !canvas.ready) return false;
+	const rolls = [];
+	const amount = await areaAmount(attack, rolls);
+	if (amount === null) return false;
+	if (message.isOwner) await message.setFlag(SYSTEM_ID, "deviated", true);
+	await placeArea({
+		actor, area, damage: attack.damage, amount, name: attack.weapon.name, point: tokenCenter(from), fixed: true, source: message.id,
+		attackBonus: state.bonus ?? 0, rolls
+	});
+	return true;
+}
+
+/**
  * The damage a missed area attack still deals where it lands, or an
  * illumination round's burn.
  * @param {object} attack
@@ -1197,15 +1222,61 @@ async function acidSaves(message, actors) {
 	for (const actor of actors) {
 		const key = keyOf(actor.uuid);
 		if (saves[key] || !actor.system.saves) continue;
+		// First the character may shed their armor or an item for +1 a half action given up (p335). The half actions come
+		// off their next count, so only a character in a started combat has any to give up.
+		const shed = combatantOf(actor)?.combat?.started ? await askAcidShed(actor) : acidShed(0);
+		if (shed.halves) await shedForAcid(actor, shed);
+		const kept = shed.halves ? { shed: shed.what } : {};
 		if (targetKind(actor) === "standard") {
-			saves[key] = { success: (await flatSave(actor, "reflex", amount)).success };
+			saves[key] = { success: (await flatSave(actor, "reflex", amount, shed.bonus)).success, ...kept };
 			continue;
 		}
-		const card = await rollSave(actor, "reflex", { dc: amount, reason: t("spycraft.area.acidReason", { amount }) });
-		saves[key] = { message: card?.id ?? null };
+		const card = await rollSave(actor, "reflex", { dc: amount, reason: t("spycraft.area.acidReason", { amount }), modifiers: { unnamed: shed.bonus } });
+		saves[key] = { message: card?.id ?? null, ...kept };
 	}
 	await message.setFlag(SYSTEM_ID, HALF_FLAG, saves);
 }
+
+/**
+ * Ask whether a character hit by acid sheds their armor or an item before the save (p335), giving up 1 or both half
+ * actions of their next count for +1 each. Armor is offered only to a character wearing some.
+ * @param {Actor} actor
+ * @returns {Promise<ReturnType<typeof acidShed>>}
+ */
+async function askAcidShed(actor) {
+	const armored = Boolean(actor.system.combat?.armorType) || Boolean(actor.system.combat?.armorDr);
+	const options = [{ value: "", label: t("spycraft.area.acidShed.none") }];
+	for (const what of ACID_SHED.what.filter((each) => each !== "armor" || armored)) {
+		for (let halves = 1; halves <= ACID_SHED.maxHalves; halves++) {
+			options.push({ value: `${what}:${halves}`, label: t(`spycraft.area.acidShed.${what}`, { count: halves, bonus: halves * ACID_SHED.perHalf }) });
+		}
+	}
+	const picked = await chooseOption({ title: t("spycraft.area.acidShed.title", { name: actor.name }), options });
+	const [what = "", halves = 0] = String(picked ?? "").split(":");
+	return acidShed(Number(halves), what);
+}
+
+/**
+ * Give up the half actions shed gear costs from the character's next count (p335), and say so.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof acidShed>} shed
+ */
+async function shedForAcid(actor, shed) {
+	const { forfeitNextHalves } = await import("./combat-actions.js");
+	await forfeitNextHalves(actor, shed.halves);
+	await postCard(actor, await renderCard("dice-note", {
+		text: t(`spycraft.area.acidShed.done.${shed.what}`, { name: actor.name, count: shed.halves, bonus: shed.bonus })
+	}));
+}
+
+/**
+ * Whether a character took their armor off against a damage card's acid (p335), so its DR doesn't count, for
+ * module/chat/damage-card.js.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const shedArmor = (message, actor) => message.getFlag(SYSTEM_ID, HALF_FLAG)?.[keyOf(actor.uuid)]?.shed === "armor";
 
 /**
  * Whether an actor's Reflex save against a damage card's acid succeeded, for

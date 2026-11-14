@@ -294,7 +294,7 @@ export async function postTaskCard({
 	// and the rules of the character whose actions it examines may add some, to 10 at most (Traceless, p198). The card
 	// says how many that added, which the cap may cut short.
 	const own = Math.min(CHALLENGES.most, taskChallengesWith(complexChallenges(activeCampaign(), Math.max(1, Math.trunc(challenges) || CHALLENGES.min)),
-		taskChallengeShift(fromUuidSync(actor), { skill, check, attribute })));
+		taskChallengeShift(fromUuidSync(actor), { skill, check, attribute, subject: examined ? fromUuidSync(examined.uuid) : null })));
 	const need = Math.min(CHALLENGES.most, examinedChallenges(own, examined?.more ?? 0));
 	const state = {
 		...(kind ? { kind } : {}),

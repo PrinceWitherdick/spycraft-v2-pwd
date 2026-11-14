@@ -9,6 +9,7 @@ import { registerContests } from "./contest.js";
 import { registerStandOffs } from "./stand-off.js";
 import { registerSuppression } from "./suppression.js";
 import { registerWeaponHandling } from "./weapon-handling.js";
+import { registerCriticalMisses } from "./critical-miss.js";
 import { registerDisarm } from "./disarm.js";
 import { registerExplosives } from "./explosives.js";
 import { adjustFire } from "./attack/guidance.js";
@@ -66,4 +67,6 @@ export function registerAttacks() {
 	registerExplosives();
 	// Nets, bolas, non-lethal rounds, thrown grenades and caltrops (p306–307, p323).
 	registerWeaponHandling();
+	// Table 5.4's critical misses applied, and jammed weapons cleared (p332).
+	registerCriticalMisses();
 }

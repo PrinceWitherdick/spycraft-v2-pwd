@@ -427,6 +427,8 @@
       "originFeats": "From your origin: {feats}",
       "proficiencies": "Weapon proficiencies",
       "proficiencyForteHint": "Give up a new proficiency for +1 with attacks using one you already have.",
+      "proficiencyGranted": "Your origin gives you this proficiency. It doesn't count toward those you pick.",
+      "proficiencyForteGranted": "Your origin names this proficiency twice, so the second gives you a forte in it.",
       "proficient": "Proficient",
       "forte": "Forte",
       "interests": "Interests",
@@ -815,6 +817,12 @@
     "migration": {
       "agentTokensKept": "Agents' tokens are now linked to their sheets. {count} placed agent token(s) hold changes of their own and were left unlinked; link them from the token's configuration once those changes don't matter."
     },
+    "origin": {
+      "picksHeading": "NPC qualities",
+      "picksHint": "Pick from the list, each with the GC's approval. A quality's rules apply once it's picked.",
+      "pick": "Quality {number}",
+      "ownPick": "Terrain or damage type"
+    },
     "builder": {
       "title": "Build {name}",
       "build": "Build",
@@ -1183,6 +1191,9 @@
       "maxFirst": "Unlocked Potential: Career Level(s) {levels} bought other ranks before raising the feat's skill to its maximum.",
       "crossClassRepeated": "Cross-class abilities picked more often than the list allows: {names}.",
       "crossClassHeld": "Cross-class abilities already held from that class's own levels, which give nothing more: {names}. Pick another in their place.",
+      "originFocusLimit": "The origin grants a focus you don't hold yet: {limits}. Tick it in the Focuses panel.",
+      "originPicksOpen": "{name} has {count} NPC quality pick(s) still to make. Open the Specialty to pick, with the GC's approval.",
+      "originPicksBad": "{name} has an NPC quality picked twice, one it doesn't offer, or one still missing its terrain or damage type.",
       "bankedUnspent": "I Can Swim:Career Level(s) {levels} still have skill points to spend, and they had to be spent before the next level.",
       "subplotRequired": "Trouble Magnet: the agent must always have at least 1 Subplot in play.",
       "featContactMissing": "A Contacts feat's contact isn't on the Dossier yet: {names}. The feat's button adds it.",
@@ -1311,6 +1322,8 @@
         "forte": "{amount} forte: {what}",
         "maxRank": "{what} maximum rank {amount}",
         "proficiency": "{amount} weapon proficiency",
+        "proficiencyNamed": "{what} weapon proficiency",
+        "focusNamed": "{what} ({limit}) focus",
         "defense": "{amount} base Defense",
         "speed": "{amount} ft. Speed",
         "wounds": "{amount} wound points",
@@ -1460,6 +1473,7 @@
         "finalAttack": "Final attack",
         "grappleSecond": "Second opponent",
         "grappleMute": "Muting",
+        "jointLock": "Joint Lock",
         "interest": "Interests",
         "consultant": "Consultant",
         "guidance": "Guidance",
@@ -1978,6 +1992,8 @@
         "senseFeet": "+{value} ft. to visual and hearing range increments and the scent range",
         "scentPerWis": "a scent range of Wis × {value} ft., used as eyes and ears",
         "lowLightVision": "low light's vision penalties ignored, except with no light at all",
+        "npcQualities": "has the {value} NPC quality",
+        "unnerving": "{value}d4 stress with each unarmed or melee hit that deals damage",
         "codeDcBonus": "codes you make are {value} harder to decipher",
         "appearanceBonus": "+{value} to the Lifestyle appearance modifier",
         "firstAidLevel": "your Career Level adds to the vitality your First Aid gives back with a first aid kit",
@@ -2389,6 +2405,14 @@
         "oldDebts": "Backup's friends turn up in 1d4 hours and start Helpful",
         "focusEase": "a missing focus costs half the ranks and error range",
         "vehicleJumpBonus": "a vehicle you jump clears {value}% farther",
+        "deadToRights": "a tactical weapon's damage card adds {value} straight to 1 target's wounds",
+        "flatFootedKept": "your hits don't end a target's flat-footed state",
+        "coolStandard": "a scene you make mellow is standard too, and can't turn dramatic",
+        "abortError": "an error of yours or a teammate's may be taken back before it's activated, from its card",
+        "absorbLethal": "take {value} off one source's lethal damage, from its card",
+        "tauntCrush": "a won Taunt's target may make no attacks until attacked or the scene ends, from its card",
+        "insightUp": "each insight bonus with a skill check is {value} higher",
+        "homeTurfOppose": "on home turf, a contest's check against {value} may be opposed with Networking",
         "sweepFor": "May make {value} against every opponent in range at once, as a full action",
         "clobberHits": "Clobber deals the weapon's damage {value} more time(s)",
         "garroteMutes": "Those you take hold of are mute while your garrote is ready",
@@ -3560,7 +3584,11 @@
       "attackUntrained": "{bonus} untrained",
       "cannotAttack": "Trained only",
       "overCaliber": "Above the mission's Caliber",
-      "create": "Add"
+      "create": "Add",
+      "rubble": "Clear rubble",
+      "offGroundHint": "Lifted to the waist, it moves only 5 ft. a full action, and the Dex bonus to Defense goes.",
+      "pushDragHint": "{good} lbs. in good conditions (a waxed floor, a round load); {poor} lbs. in poor ones (uphill, an awkward load).",
+      "rubbleHint": "Pounds cleared a minute by hand; {shovel} lbs. with a shovel. A square holds a ton of loose debris."
     },
     "request": {
       "title": "Request Check",
@@ -3824,7 +3852,11 @@
       "adjusted": "{name} adjusts the fire: +{count} morale on the next indirect attack at this target (up to the attacker's Wis modifier).",
       "adjustedBonus": "Adjusted fire: +{bonus} morale at this target.",
       "chaseRange": "In the chase: Lead {lead}, plus {smash} Smash, at {per} ft. a point, makes {feet} ft. (p367).",
-      "guidanceBlind": "{name} can't be picked out by this weapon's guidance (radar loses ground vehicles in the clutter; only watercraft have a sonar signature)."
+      "guidanceBlind": "{name} can't be picked out by this weapon's guidance (radar loses ground vehicles in the clutter; only watercraft have a sonar signature).",
+      "calledShotAim": "A Called Shot with a ranged weapon needs an Aim at the target first.",
+      "calledShotAdjacent": "A Called Shot unarmed or with a melee weapon needs the target adjacent.",
+      "coverFireMelee": "{name} is engaged in melee: Cover Fire can't target them.",
+      "overloadedThrow": "{name} is overloaded and can't throw anything."
     },
     "contest": {
       "tie": "Tied on results and bonuses: resolving rolls a d20 for each side.",
@@ -3892,6 +3924,9 @@
       "drawWhich": "Which weapon does {name} draw?",
       "drew": "{name} draws {weapon}.",
       "trickUsed": "{name} uses {trick} on {target}.",
+      "jointLocked": "{name} has {target} in a Joint Lock: {penalty} on {target}'s checks to escape them while the hold lasts.",
+      "sleeper": "Sleeper Hold: {target} saves against DC {dc} or sleeps for {minutes} minutes.",
+      "ground": "Bone Grind: {target} takes {amount} temporary {attribute} damage.",
       "join": "{name} joins {side}'s grapple",
       "joined": "{name} joins {side}'s side, and will help with the grapple check.",
       "joinOrAlone": "{target} is already held",
@@ -4178,7 +4213,7 @@
       "diversionResist": "Seeing through {name}'s Diversion",
       "diverted": "{name}'s count drops by {amount}.",
       "divertFailed": "{name} is flat-footed.",
-      "divertBackfired": "{name} gains +2 with their next attack against {target}, until the end of next round.",
+      "divertBackfired": "{name} gains +{value} with their next attack against {target}, until the end of next round.",
       "divertedAlready": "{name} has already been diverted this round.",
       "divertNoTarget": "Target the opponent to divert first.",
       "trigger": "Trigger",
@@ -4243,7 +4278,9 @@
         "stanceRun": "{name}'s stance doesn't let them Run.",
         "runStraight": "{name} can only Run in a straight line: this round's movement would turn.",
         "runTurns": "{name}'s Run can't turn that many times: Combat Mobility allows as many turns as their Dexterity modifier (at least 1).",
-        "runSharp": "{name}'s Run can't turn more than 90 degrees, even with Combat Mobility."
+        "runSharp": "{name}'s Run can't turn more than 90 degrees, even with Combat Mobility.",
+        "totalDefense": "{name} is on Total Defense, which allows one Standard Move.",
+        "withdrawStart": "{name}'s Withdraw can't start beside an opponent: the first 5 ft. (10 ft. between two opponents) must leave every opponent behind."
       },
       "roundShocked": "Knocked out for {minutes} minutes by electricity.",
       "unrolledTitle": "Initiative not rolled",
@@ -4283,7 +4320,21 @@
       "terminalNotHelpless": "{name} isn't helpless or vulnerable, as a terminal situation usually needs.",
       "jointFailed": "The Joint Action falls apart: {names} lose the rest of their actions this round.",
       "routed": "{name} is routed, and spends every action moving toward the nearest total cover.",
-      "surrendered": "{name} has surrendered, and can't attack an opponent or take a move action."
+      "surrendered": "{name} has surrendered, and can't attack an opponent or take a move action.",
+      "untrainedDoubled": "{name} isn't proficient: the {action} takes twice as long, and nothing shortens it (p354).",
+      "totalDefense": "Total Defense",
+      "totalDefenseHint": "A full action: one Standard Move and +4 dodge for 1 full round (p363).",
+      "totalDefenseTaken": "{name} takes Total Defense: +4 dodge for 1 full round, and one Standard Move at most.",
+      "fightDefensively": "Fight Defensively",
+      "fightDefensivelyHint": "Declared at the start of your count, a free action: −4 with attacks and skill checks, +2 dodge, for 1 full round (p359).",
+      "fightDefensivelyTaken": "{name} fights defensively: −4 with attacks and skill checks and +2 dodge for 1 full round.",
+      "fightDefensivelyLate": "{name} has already acted this turn: Fight Defensively is declared at the start of the count.",
+      "divertBackfireLabel": "Diversion backfired",
+      "forfeitedHalves": "{name} gives up {count} half action(s) of this count, as agreed earlier.",
+      "proneBraced": "{name} braces while prone (free action).",
+      "braceFacing": "Which way does the brace face?",
+      "injuryLimb": "{injury} ({limb})",
+      "frozen": "{name} has frozen up, and can't act until steadied or a Resolve/Concentration check succeeds."
     },
     "conditions": {
       "focus": {
@@ -4424,7 +4475,9 @@
       "noFear": "No Fear",
       "fakeIt": "Faking a skill",
       "undermined": "Undermined",
-      "blackCat": "Black Cat"
+      "blackCat": "Black Cat",
+      "frozen": "Frozen up",
+      "tumbleFailed": "Tumbled badly (no Dex to Defense)"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -4571,7 +4624,21 @@
       "itemSavesRoll": "Roll the saves",
       "itemHolds": "{name} saves ({result} against DC {dc}).",
       "itemFails": "{name} fails ({result} against DC {dc}): {condition}.",
-      "noItems": "{name} carries nothing that can save."
+      "noItems": "{name} carries nothing that can save.",
+      "nowConditionRounds": "Now {condition} for {rounds} rounds",
+      "limbTitle": "{injury}: which limb? (the GC picks)",
+      "limbs": {
+        "arm": "arm",
+        "leg": "leg"
+      },
+      "injuryLimb": {
+        "arm": "An arm: it can't hold anything until it heals.",
+        "leg": "A leg: −20 ft. Speed until it heals."
+      },
+      "electricInjury": {
+        "nerve": "{amount} electrical damage: Fortitude save or lose 1 Dex for good",
+        "paralysis": "{amount} electrical damage: Fortitude save or be paralyzed for 2d6 rounds"
+      }
     },
     "area": {
       "kinds": {
@@ -4789,7 +4856,17 @@
       "ricochetTitle": "The shot hits an obstacle",
       "ricochetHint": "An obstacle with a Damage save of +10 or better may make the shot ricochet (p348). Leave it blank if it can't.",
       "ricochetSave": "Obstacle's Damage save",
-      "caughtFrom": "Caught from {name}"
+      "caughtFrom": "Caught from {name}",
+      "acidShed": {
+        "title": "{name}: shed anything before the save?",
+        "none": "Nothing",
+        "armor": "Take the armor off: {count} half action(s), +{bonus}",
+        "item": "Drop 1 item: {count} half action(s), +{bonus}",
+        "done": {
+          "armor": "{name} gives up {count} half action(s) of their next count to take their armor off: +{bonus} with the save, and its DR won't count against this acid.",
+          "item": "{name} gives up {count} half action(s) of their next count to get rid of 1 item: +{bonus} with the save."
+        }
+      }
     },
     "injuries": {
       "bleeding": "Bleeding",
@@ -5333,7 +5410,8 @@
         "featCondition": "the condition",
         "strain": "the strain",
         "converted": "the conversion",
-        "lecture": "fixated on the lecturer"
+        "lecture": "fixated on the lecturer",
+        "condition": "the condition"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -8207,14 +8285,18 @@
         "waterKnee": "Water, knee-deep (5 ft.)",
         "waterWaist": "Water, waist-deep (10 ft.)",
         "windowSmall": "Window, 3 × 3 ft. or smaller (10 ft.)",
-        "windowLarge": "Window, larger than 3 × 3 ft. (5 ft.)"
+        "windowLarge": "Window, larger than 3 × 3 ft. (5 ft.)",
+        "windowSmallClosed": "Window, 3 × 3 ft. or smaller, closed (10 ft.)",
+        "windowLargeClosed": "Window, larger than 3 × 3 ft., closed (5 ft.)"
       },
       "surfaceEffects": {
         "wire": "{name} crossed {surface}: Reflex save (DC 15) or take 1d6 lethal damage.",
         "balance": "{name} crossed {surface}: an Acrobatics/Balance check is needed.",
         "climb": "{name} met {surface}: getting up it takes an Athletics/Climb check.",
-        "tumble": "{name} went through {surface}: an Acrobatics/Tumble check (DC 15, free action) cuts its cost to 5 ft. A closed window deals 1d2 lethal damage unless the same check succeeds.",
-        "diagonal": "{name} used {surface}: going up counts as diagonal movement."
+        "tumble": "{name} went through {surface}: an Acrobatics/Tumble check (DC 15, free action) cuts its cost to 5 ft.",
+        "diagonal": "{name} used {surface}: going up counts as diagonal movement.",
+        "tumbleClosed": "{name} went through {surface}: an Acrobatics/Tumble check (DC 15, free action) cuts its cost to 5 ft. and avoids the glass's 1d2 lethal damage.",
+        "windowClosed": "{name} went through {surface}: 1d2 lethal damage, unless an Acrobatics/Tumble check (DC 15, free action) succeeds."
       },
       "slowedLabel": "Special surface",
       "settings": {
@@ -8298,7 +8380,9 @@
         "heavy": "Heavy (rotors, a passing train)",
         "extreme": "Extreme (an air raid siren)"
       },
-      "outOfSenses": "{name} is beyond {target}'s sight and hearing: {feet} ft. is more than 10 range increments (p352)."
+      "outOfSenses": "{name} is beyond {target}'s sight and hearing: {feet} ft. is more than 10 range increments (p352).",
+      "leftover": "{name} is killed with {amount} damage left over: it goes to {other}, picked at random from those in the same square.",
+      "leftoverAny": "{name} is killed: any damage left over goes to {other}, picked at random from those in the same square."
     },
     "dramatic": {
       "startTitle": "Dramatic scene",
@@ -8536,7 +8620,8 @@
     },
     "climb": {
       "line": "Climbing up, down or across: up to {up} ft.",
-      "lineSpider": "Climbing: up to {up} ft. up, {down} ft. down or {across} ft. across."
+      "lineSpider": "Climbing: up to {up} ft. up, {down} ft. down or {across} ft. across.",
+      "lineRappel": "Rappelling down: up to {down} ft."
     },
     "concentration": {
       "interrupted": "{name}'s concentration is interrupted. A Resolve/Concentration check (DC {dc}) keeps the work going.",
@@ -8878,7 +8963,8 @@
         "stowed": "Stowed: draw it (half action, or free once a round beside a move)",
         "drawn": "In hand: put it away (half action)",
         "dropped": "On the ground: pick it up (half action)"
-      }
+      },
+      "tooSmall": "{name} is too small to use the {weapon}: a Small character can't use a 2-handed weapon."
     },
     "companions": {
       "noSample": "The compendium has no {name} to send.",
@@ -9107,6 +9193,12 @@
       "drop": "Drop the identity",
       "define": "Define it",
       "onlyBrainwashing": "{name} is in this alternate identity: only a successful brainwashing uncovers them.",
+      "coverInUse": "{name} is using this cover identity now.",
+      "coverNotInUse": "{name} isn't using this cover identity now.",
+      "useCover": "Use this cover",
+      "stopCover": "Stop using it",
+      "coverUsed": "{name} is now using the cover identity {cover}.",
+      "coverStopped": "{name} stops using the cover identity {cover}.",
       "cargoName": "{name} (matching {owner}'s)",
       "cargoLine": "Matches a cover identity of {name}, who named this character their cargo. It goes when theirs is blown or they name a new cargo.",
       "cargoGiven": "{name} gets cover identities matching {items}.",
@@ -10987,7 +11079,8 @@
               "holdsNoLedges": "Holds but no ledges",
               "noLedgesNoHolds": "No ledges and no real holds",
               "overhang": "Overhang or ceiling, with holds",
-              "sheer": "Smooth, sheer, nothing to grip"
+              "sheer": "Smooth, sheer, nothing to grip",
+              "rappel": "Rappelling down, with a climbing kit"
             }
           },
           "conditions": {
@@ -10999,7 +11092,8 @@
           }
         },
         "notes": {
-          "sheer": "Impossible only without a climbing kit; the table gives no DC for climbing it with one."
+          "sheer": "Impossible only without a climbing kit; the table gives no DC for climbing it with one.",
+          "rappel": "A rappel only goes down, at up to the full Speed, and needs a climbing kit."
         }
       },
       "sports": {
@@ -11563,6 +11657,27 @@
             }
           }
         }
+      },
+      "jump": {
+        "title": "Table 2.11: Jump",
+        "groups": {
+          "kind": {
+            "label": "Kind of jump",
+            "rows": {
+              "running": "Running jump",
+              "standing": "Standing jump",
+              "runningHigh": "Running high jump",
+              "standingHigh": "Standing high jump",
+              "backward": "Backward jump"
+            }
+          },
+          "conditions": {
+            "label": "Conditions",
+            "rows": {
+              "movingSurfaces": "Between two moving surfaces"
+            }
+          }
+        }
       }
     },
     "origins": {
@@ -12028,7 +12143,8 @@
       "title": "{name} swims",
       "noProgress": "{name} makes no progress (a 5-ft. step toward the surface is still allowed).",
       "sinks": "{name} slips another 5 ft. under and is holding their breath.",
-      "afloat": "{name}'s flotation vest keeps them at the surface."
+      "afloat": "{name}'s flotation vest keeps them at the surface.",
+      "drowning": "{name} is caught on something under the water and begins to drown."
     },
     "quirks": {
       "unwound": "The {weapon}'s spring needs winding since its reload: wind it from its sheet before firing.",
@@ -12164,7 +12280,8 @@
       "rubbleBonus": "Damage save bonus",
       "rubbleHint": "The rubble saves against DC {dc}. Give its Damage save bonus, as for scenery (p224).",
       "dugOut": "{name} is dug out.",
-      "rubbleHolds": "The rubble holds, and {name} is still buried."
+      "rubbleHolds": "The rubble holds, and {name} is still buried.",
+      "rubbleClearing": "Clearing the square's ton of debris instead takes {name} {hands} minutes by hand, or {shovel} with a shovel."
     },
     "maneuverMishap": {
       "apply": "Take the mishap",
@@ -13206,6 +13323,7 @@
       "clobberBarredAttack": "{name} was clobbered this round: no more attack actions against them until the next round.",
       "garroted": "{name}'s garrote keeps {target} mute while held.",
       "noose": "{name} is choking: their breath counts as held for twice their Con score in rounds, until the hold ends.",
+      "breathtaking": "{name} is suffocating, until they're released, escape the pin or die.",
       "heldInstead": "Held instead: {name} takes none of this damage.",
       "shotHold": "Hold instead of damage",
       "shotApplied": "The damage was applied already, so it can't become a hold.",
@@ -13359,8 +13477,38 @@
         "gone": "The vehicle {name} copies is gone, so its replacement can't be made."
       }
     },
+    "opponentFacts": {
+      "idleReady": "{name} made no attack check this round in {stance}, so its bonus holds next round.",
+      "seduced": "{name} has seduced {target} (Long Con).",
+      "homeTurf": {
+        "title": "Local Hero: oppose with Networking",
+        "ask": "You're on your home turf. Oppose this {skill} check with Networking instead?"
+      }
+    },
     "sizingUp": {
       "noTarget": "Target the character to size up first ({action}).",
+      "notSpecial": "{name} isn't a special character ({action}, p48).",
+      "deduction": {
+        "noneHeld": "none",
+        "attributes": "{name}'s attribute scores: {scores}.",
+        "specialty": "{name}'s Specialty: {specialty}.",
+        "talent": "{name}'s Talent: {talent}. The GC tells 1 of their Subplots, if they have any.",
+        "class": "{name}'s next highest class: {className}, {levels} levels.",
+        "noClasses": "{name} has no classes to tell.",
+        "skill": "{name}'s next skill by ranks: {skill}, {ranks} ranks.",
+        "rest": "Every class and skill of {name}'s is known: the GC tells their remaining Subplots and proficiencies, one a round.",
+        "started": "{name} studies {target} with Final Deduction. After 1 round: {line}",
+        "round": "Final Deduction, after {round} rounds: {line}",
+        "over": "{name}'s Final Deduction study isn't this session's: it starts over.",
+        "next": "Study another round"
+      },
+      "search": {
+        "started": "{name} starts a Global Search for {target}: it takes {hours} hours, with only free actions meanwhile.",
+        "scenes": "Their token is in {scenes}.",
+        "region": "Their home region is {region}.",
+        "where": "Global Search: in {hours} hours {name} learns which city, or 20-mile square, {target} is in. {where}",
+        "nowhere": "The system doesn't know where they are: tell the player."
+      },
       "mark": {
         "hint": "Name {count} different skills: you learn {name}'s total bonus with each (p205).",
         "skill": "Skill {number}",
@@ -13399,6 +13547,17 @@
         "none": "{name}'s dossier lists no mission gear for {target}."
       }
     },
+    "chance": {
+      "tooLate": "{rule} can't change this attack any more.",
+      "luckyBreak": "{rule}: the attack on {name} misses instead.",
+      "dodged": "{rule}: {name} rolls {result}, odd, and the hit misses.",
+      "notDodged": "{rule}: {name} rolls {result}, even, and the hit stands.",
+      "standardTarget": "{rule} needs a player or special character as its target, and {target} is neither.",
+      "discards": "{rule}: {name} gives up the threat, and {target} discards {count} action die.",
+      "gcDiscards": "{rule}: {name} gives up the threat, and the GC discards {count} action die for {target}.",
+      "missedNote": "Missed instead ({rule}).",
+      "forgoneNote": "The threat was given up for Misfortune."
+    },
     "classOptions": {
       "bait": {
         "baited": "Bait and Switch: {opponent} took the bait, and takes −{penalty} on attacks and skill checks against {name} until the scene ends.",
@@ -13422,6 +13581,73 @@
         "done": "{name}'s order has been carried out.",
         "name": "{name}'s order",
         "box": "Supports the order “{order}” (+{bonus} synergy)"
+      },
+      "diplomacy": {
+        "npcsOnly": "{name} works only on NPCs: target them alone.",
+        "onceScene": "{name} has been used this scene already (p79).",
+        "burned": "You can never talk {names} down again: your side attacked them after you did (p79).",
+        "none": "Target the standard NPCs to talk down first.",
+        "special": "Diplomatic Solution works only on standard NPCs (p79).",
+        "many": "Only {count} people at a time, your career level × your Charisma modifier (a crowd counts each person in it).",
+        "count": "Diplomatic Solution: twice the margin talks down {count}, for {minutes} minutes.",
+        "placated": "{name} talks down {names}: they halt all hostility toward {name}, their teammates and each other, and start nothing new for {minutes} minutes while {name} keeps talking calmly and nobody threatens them.",
+        "allPlacated": "Every opponent in the fight has been talked down, so the combat ends (p79). A new one may start once the effect ends.",
+        "endCombat": "End the combat",
+        "broken": "{name} was attacked after {politico} talked them down: the team gains a standard surprise round, and {politico} can never use Diplomatic Solution on {name} again (p79).",
+        "barred": "{name} was talked down by {politico} and starts nothing new against them or their teammates (p79)."
+      }
+    },
+    "classAbilities": {
+      "deadToRights": {
+        "button": "Dead to Rights (+{dice} to wounds)",
+        "who": "Whose wounds take it?",
+        "dealt": "Dead to Rights: {amount} damage goes straight to {target}'s wounds."
+      },
+      "absorb": {
+        "button": "{rule}: shrug off {amount}",
+        "done": "{rule}: {name} shrugs off {amount} of the hit's lethal damage."
+      },
+      "battleCry": {
+        "cried": "{name} lets loose a battle cry: until the combat ends, anyone attacking them first makes a Will save (DC {dc}), and on a failure the attack deals subdual damage instead of lethal.",
+        "reason": "{name}'s battle cry"
+      },
+      "firstStrike": {
+        "noCombat": "First Strike needs a combat under way (p72).",
+        "noCount": "{name} has no Initiative Count this round yet.",
+        "cantAct": "{name} can't act this round.",
+        "acted": "First Strike comes at the start of a round, before anyone acts (p72).",
+        "already": "{name} has struck first this round already.",
+        "struck": "{name} strikes first: they take their round before anyone else, rolling attacks and skill checks twice and keeping the better. These leave opponents flat-footed and trigger no Ready actions, and {name} can't act at all next round.",
+        "spent": "{name} struck first last round and can't act in any way this round (p72).",
+        "noReady": "{name} is striking first: nothing they do this round triggers a Ready action (p72)."
+      },
+      "lie": {
+        "noTarget": "Target the NPC you lie to first ({action}).",
+        "told": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes (until {clock} on the game clock). After that they may start to doubt it, as the GC judges.",
+        "toldNoClock": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes. After that they may start to doubt it, as the GC judges.",
+        "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie."
+      },
+      "abort": {
+        "button": "\"Abort!\"",
+        "ask": "Take this action back with {name}? The character takes another action needing at least as long instead, and can't try this one again until it's done.",
+        "done": "\"Abort!\": {name} took this action back before its error came to anything. Another action of at least as long goes in its place, and this one can't be tried again until that's done."
+      },
+      "venomous": {
+        "name": "Venomous Dialogue",
+        "button": "{name}: Venomous Dialogue",
+        "crushed": "Venomous Dialogue: {name}'s remark leaves {target} at a loss. In place of the Taunt's result, {target} makes no attacks until attacked or the scene ends.",
+        "freed": "{name} was attacked, and may attack again.",
+        "barred": "{name} is at a loss after {by}'s Venomous Dialogue, and makes no attacks until attacked or the scene ends (p207)."
+      },
+      "coolCustomer": {
+        "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
+      },
+      "thousandFaces": {
+        "noTarget": "Target the special character you've disguised yourself as first ({action}).",
+        "notSpecial": "{name} isn't a special character, so 1,000 Faces can't make them a persona (p36).",
+        "already": "{name} is one of your personas already.",
+        "title": "{name} as a persona",
+        "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}."
       }
     },
     "running": {
@@ -13484,6 +13710,103 @@
         "noProfession": "Field of Expertise: pick a related Profession focus on the class's Field of Expertise."
       },
       "brainTrustLent": "Brain Trust: {name}'s {bonus} in place of yours ({value})"
+    },
+    "criticalMiss": {
+      "apply": "Apply: {miss}",
+      "short": {
+        "trip": "Sprawled",
+        "scenery1d6": "1d6 subdual",
+        "disoriented": "Disoriented",
+        "scenery2d6": "2d6 subdual",
+        "dropWeapon": "Weapon dropped",
+        "stuck": "Weapon stuck",
+        "broken": "Weapon broken",
+        "destroyedSelf": "Weapon destroyed",
+        "wild": "Wild throw",
+        "hitsAdjacent": "Hit someone adjacent",
+        "hitsNearby": "Hit someone within 30 ft.",
+        "dropExplosive": "Explosive dropped",
+        "dud": "Dud round",
+        "jam": "Jam",
+        "chamberExplosion": "Chamber explosion"
+      },
+      "pickTarget": "Target who the attack hits first (someone within {feet} ft. of the target, or the attacker).",
+      "applied": "Critical miss: {miss}.",
+      "status": "{name} is {condition}.",
+      "aimLost": "{name} loses their Aim and Brace.",
+      "dropped": "{name} drops the {weapon}.",
+      "broken": "The {weapon} is broken until repaired.",
+      "destroyed": "The {weapon} is destroyed.",
+      "hurt": "{name} takes {amount} {type} damage.",
+      "selfHit": "The attack hits {name}.",
+      "strayHit": "The attack hits {name} instead.",
+      "explosiveBlast": "The {weapon} goes down in {name}'s own square.",
+      "explosiveDropped": "The {weapon} lands in {name}'s own square; the GC says when it goes off.",
+      "wild": "The GC moves where it lands by up to {squares} squares.",
+      "jammed": {
+        "dud": "{name}'s {weapon} misfires: clearing it takes a {time}.",
+        "jam": "{name}'s {weapon} jams: clearing it takes a {time}.",
+        "stuck": "{name}'s {weapon} is stuck fast: freeing it takes a {time}."
+      },
+      "clear": "Clear the {weapon}",
+      "cleared": "{name} clears the {weapon} ({time}).",
+      "stillJammed": "The {weapon} must be cleared first, a {time}, from its card in the chat log.",
+      "useless": "The {weapon} is {condition}: it's useless until repaired."
+    },
+    "balance": {
+      "apply": "Lose balance",
+      "title": "{name} loses their balance",
+      "restOfRound": "{name} spends the rest of the round getting their balance back.",
+      "sprawled": "{name} falls and is sprawled.",
+      "dropTitle": "{name} falls",
+      "drop": "Could they fall {feet} ft. or more from here?",
+      "dropYes": "Yes: roll the second Balance check",
+      "dropNo": "No: they only sprawl",
+      "secondReason": "A second Balance check, or fall from the perch.",
+      "falls": "{name} falls from their perch, toward {direction} on the Deviation Diagram."
+    },
+    "freezeUp": {
+      "button": "Freeze them up ({dice} action dice)",
+      "frozen": {
+        "ledge": "The GC spends {dice} action dice: {name} freezes up and can't act until someone beside them helps them to a square with no fall around it, or they pass a Resolve/Concentration check.",
+        "shore": "The GC spends {dice} action dice: {name} freezes up in the water and can't act until someone beside them helps them to solid ground, or they pass a Resolve/Concentration check."
+      },
+      "steady": "Steady them",
+      "concentrate": "Resolve/Concentration",
+      "helper": "Who steadies them",
+      "noHelper": "Nobody of yours stands beside {name} to steady them.",
+      "steadied": {
+        "ledge": "{helper} steadies {name}: both move up to {feet} ft. toward the nearest square with no fall on any side.",
+        "shore": "{helper} steadies {name}: both swim up to {feet} ft. toward the nearest solid ground."
+      },
+      "counts": "Both Initiative Counts drop to {count}.",
+      "thawed": "{name} pulls themselves together and can act again."
+    },
+    "bullRush": {
+      "hitsBlocker": "{blocker} is in the way and takes {amount} damage.",
+      "characterInWay": "{blocker} stands in the way of {target}, with {squares} squares of the push left: an Athletics (Str) check against {result}, or they're knocked aside.",
+      "sceneryInWay": "Something blocks {target}, with {squares} squares of the push left: it makes a Damage save (DC {dc}), or {target} smashes through.",
+      "saveButton": "Damage save (DC {dc})",
+      "sceneryTitle": "What's in the way",
+      "sceneryBonus": "Its Damage save bonus",
+      "sceneryHint": "The obstruction saves against DC {dc}, from the Bull Rush's result.",
+      "smashesThrough": "The obstruction fails its save ({result} against DC {dc}): {target} smashes through.",
+      "sceneryHolds": "The obstruction holds ({result} against DC {dc}).",
+      "standButton": "Stand firm (DC {dc})",
+      "standReason": "Standing firm against a Bull Rush.",
+      "standsFirm": "{blocker} stands firm, and the push stops there.",
+      "knockedAside": "{blocker} is knocked aside and sprawled, and the push goes on.",
+      "knockedDown": "{blocker} is knocked down where they stand, with no room to fall aside; the push stops there.",
+      "pushedOn": "{target} is pushed on {squares} more squares."
+    },
+    "surfaceRolls": {
+      "apply": "Apply",
+      "title": "{name} crosses the surface",
+      "windowQuick": "{name} dives through {surface}, getting {feet} ft. of Speed back.",
+      "windowSafe": "{name} gets through {surface} without a scratch.",
+      "windowCut": "{name} crashes through {surface} and is cut.",
+      "windowSlow": "{name} climbs through {surface} the slow way.",
+      "wireCut": "{name} is cut on the wire."
     }
   }
 }

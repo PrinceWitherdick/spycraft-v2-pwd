@@ -351,14 +351,15 @@ const MOUNT_ONLY = Object.freeze(["hmg"]);
 export const needsMount = (system) => MOUNT_ONLY.includes(system?.category) && !system?.installedIn;
 
 /**
- * What a Brace action costs (p356, p318): a free action with a bipod while prone or with a flat surface to rest it on,
- * otherwise a half action.
+ * What a Brace action costs (p356, p318, p344): a free action while prone, whatever the weapon, or with a bipod rested
+ * on a flat surface; otherwise a half action.
  * @param {object} input
- * @param {boolean} input.bipod A weapon drawn has a bipod.
- * @param {boolean} input.rested The character is prone, or has a flat surface for it.
+ * @param {boolean} [input.bipod=false] A weapon drawn has a bipod.
+ * @param {boolean} [input.rested=false] The character is prone, or has a flat surface for it.
+ * @param {boolean} [input.prone=false] The character is prone, who braces as a free action (p344).
  * @returns {"free"|"half"}
  */
-export const braceCost = ({ bipod, rested }) => (bipod && rested ? "free" : "half");
+export const braceCost = ({ bipod = false, rested = false, prone = false }) => (prone || (bipod && rested) ? "free" : "half");
 
 /**
  * Where a weapon assembled or taken apart a half action at a time stands (p317): the half actions spent so far

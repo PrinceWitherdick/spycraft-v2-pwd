@@ -25,6 +25,8 @@ export const GRAPPLE = Object.freeze({
 	secondOpponent: -4,
 	maxHeld: 2,
 	mute: -2,
+	// Joint Lock's penalty on a held opponent's checks to escape the one who locked them (p190; M110).
+	jointLock: -4,
 	convert: CONVERT_PENALTY,
 	skill: "athletics",
 	attribute: "str",
@@ -128,13 +130,16 @@ export function joinBlock({ canGrapple: allowed, adjacent, sameCount: together =
  * @param {boolean} [input.second=false]     Going for, or holding, a second opponent.
  * @param {boolean} [input.muting=false]     This side is muting its opponent.
  * @param {boolean} [input.convert=false]    Converting Injure or Use Weapon damage (p347).
+ * @param {boolean} [input.jointLocked=false] The opponent holds this side in a Joint Lock, so its checks to escape them
+ *   take −4 (Submission Moves, p190; M110).
  * @returns {{label: string, value: number}[]} Only those that apply.
  */
-export function grappleModifiers({ size = "M", opponentSize = "M", second = false, muting = false, convert = false }) {
+export function grappleModifiers({ size = "M", opponentSize = "M", second = false, muting = false, convert = false, jointLocked = false }) {
 	return [
 		{ label: "size", value: Math.max(0, -sizeSteps(size, opponentSize)) * GRAPPLE.sizeBonus },
 		{ label: "grappleSecond", value: second ? GRAPPLE.secondOpponent : 0 },
 		{ label: "grappleMute", value: muting ? GRAPPLE.mute : 0 },
+		{ label: "jointLock", value: jointLocked ? GRAPPLE.jointLock : 0 },
 		{ label: "convert", value: convert ? GRAPPLE.convert : 0 }
 	].filter((entry) => entry.value);
 }
@@ -386,10 +391,14 @@ export function withModifier(dice, modifier) {
  * @property {string[]} heldBy   Those holding this character.
  * @property {string|null} muting Whom this character is muting.
  * @property {string[]} garroting Those this character's readied garrote keeps mute while held (Garrote Basics, p180; M90).
+ * @property {string[]} jointLockedBy Those holding this character in a Joint Lock, whose escape checks against them take
+ *   −4 (Submission Moves, p190; M110).
+ * @property {{target: string, round: number|null, streak: number}|null} sleeper This character's last Sleeper Hold: on
+ *   whom, in which combat round, and how many rounds in a row came before it (p187; M110; module/rules/holds.js).
  */
 
 /** A character in no grapple. */
-export const NO_GRAPPLE = Object.freeze({ holding: [], heldBy: [], muting: null, garroting: [] });
+export const NO_GRAPPLE = Object.freeze({ holding: [], heldBy: [], muting: null, garroting: [], jointLockedBy: [], sleeper: null });
 
 /**
  * Normalize a stored grapple record.
@@ -401,7 +410,11 @@ export function grappleRecord(record) {
 		holding: [...new Set(record?.holding ?? [])],
 		heldBy: [...new Set(record?.heldBy ?? [])],
 		muting: record?.muting ?? null,
-		garroting: [...new Set(record?.garroting ?? [])]
+		garroting: [...new Set(record?.garroting ?? [])],
+		jointLockedBy: [...new Set(record?.jointLockedBy ?? [])],
+		sleeper: record?.sleeper?.target
+			? { target: record.sleeper.target, round: record.sleeper.round ?? null, streak: Math.max(0, Math.trunc(Number(record.sleeper.streak) || 0)) }
+			: null
 	};
 }
 
@@ -421,7 +434,7 @@ export function takeHold(holder, held, ids) {
 
 /**
  * The records after a hold between two characters ends, whichever way round
- * it was. Muting ends with it, and a garrote's.
+ * it was. Muting ends with it, and a garrote's, a Joint Lock and a run of Sleeper Holds (p187, p190; M110).
  * @param {GrappleRecord} a
  * @param {GrappleRecord} b
  * @param {{a: string, b: string}} ids
@@ -432,7 +445,9 @@ export function releaseHold(a, b, ids) {
 		holding: record.holding.filter((id) => id !== other),
 		heldBy: record.heldBy.filter((id) => id !== other),
 		muting: record.muting === other ? null : record.muting,
-		garroting: (record.garroting ?? []).filter((id) => id !== other)
+		garroting: (record.garroting ?? []).filter((id) => id !== other),
+		jointLockedBy: (record.jointLockedBy ?? []).filter((id) => id !== other),
+		sleeper: record.sleeper?.target === other ? null : record.sleeper ?? null
 	});
 	return { a: free(a, ids.b), b: free(b, ids.a) };
 }

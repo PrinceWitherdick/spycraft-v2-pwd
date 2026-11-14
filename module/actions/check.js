@@ -1102,13 +1102,17 @@ function askDeclare(actor, featRules) {
  * @param {object} [options] As for defaultCheck.
  * @param {Actor|null} [options.aimedAt] Whom the check is aimed at, whose `against` rules count too.
  * @param {boolean} [options.opposed] A contest's opposed check (M108).
+ * @param {Actor|null} [options.opponent] The contest's other side's roller, read as the check's target (M111).
  * @returns {ReturnType<typeof rollRules>}
  */
-function quickRules(actor, skill, row, attribute, { tags = [], action = "", aimedAt = null, opposed = undefined } = {}) {
+function quickRules(actor, skill, row, attribute, { tags = [], action = "", aimedAt = null, opposed = undefined, opponent = null } = {}) {
 	const tagged = row ?? (tags.length ? { tags } : null);
 	// A contest's opposed check, with the ranks in the skill (Master Thief's 4, p40; M108).
 	const contest = opposed ? { opposed: true, ranks: actor.system.skills?.[skill]?.ranks } : {};
-	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action, ...contest },
+	// Whom it's against, the contest's other side among them, as the rules read them (Absolute Certainty, p32; M111).
+	const against = opponent ?? aimedAt;
+	const target = against && against !== actor ? { target: targetContext(against, actor) } : {};
+	return rollRules(actor, "skill", { ...rollerContext(actor), skill, check: row?.key ?? "", attribute, tags: tagged?.tags ?? [], action, ...contest, ...target },
 		{ scope: "check", target: aimedAt });
 }
 
@@ -1192,6 +1196,8 @@ export function defaultCheck(actor, skill, row, attribute, {
 			// The kit's, the NPC's qualities' and the rules' changes to the result cap and the error range add up.
 			capBonus: gear.capBonus + (quality.qualityCap ?? 0) + featRules.cap,
 			featModifiers: featRules.modifiers,
+			// Unfair Advantage's +1 to each insight bonus (p203; M111).
+			insightUp: Number(actor.system.featEffects?.insightUp) || 0,
 			threatIncrease: featRules.threat,
 			errorIncrease: (quality.errorIncrease ?? 0) + featRules.error
 		}
@@ -1235,11 +1241,13 @@ function againstVillain(assembled, aimedAt, actor) {
  *   threat or error against the same character (module/actions/check-tags.js).
  * @param {boolean} [input.senseRange=true] Whether the distance to them counts in sight and hearing increments; not
  *   where the check's own table counts it (Table 2.43's 30 ft. at a time).
+ * @param {Actor|null} [input.opponent] A contest's other side, whom the rules read as the target (M111).
+ * @param {boolean} [input.opposed=false] An opposed check outside a contest, such as a social check's opposition (M111).
  * @returns {Promise<ChatMessage|null>} Null when it isn't rolled.
  */
 export async function rollQuickCheck(actor, {
 	skill, check = null, attribute, tags = [], modifiers = [], dc = null, reason = "", extra = {}, action = "", errorIncrease = 0,
-	aimedAt = null, senseRange = true
+	aimedAt = null, senseRange = true, opponent = null, opposed = false
 }) {
 	if (!actor.system.skills?.[skill]) return warn("spycraft.contest.noSkill", { name: actor.name });
 	const row = check ? findCheck(skill, check) : null;
@@ -1251,7 +1259,7 @@ export async function rollQuickCheck(actor, {
 	const situation = row ? await checkSituation(actor, `${skill}.${check}`, { aimedAt, quick: true }, "quick") : null;
 	if (situation === false) return null;
 	// The rules of the character it's aimed at count too, such as Face in the Crowd's to an observer (p68).
-	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt, opposed: Boolean(extra?.contest) });
+	const featRules = quickRules(actor, skill, row, attribute, { tags, action, aimedAt, opposed: Boolean(extra?.contest) || opposed, opponent });
 	// Crusade and Master Thief set a contest's result to the other side's + 1 (p33, p40; M108). A contest's check has no
 	// dialog, so it's asked here, and the use spent once it's rolled.
 	const declaring = extra?.contest ? await askDeclare(actor, featRules) : null;
@@ -1404,7 +1412,7 @@ export async function rollSkillCheck(actor, skill, {
 	const madeWithChoices = checkItemChoices(actor);
 	const presetItemId = typeof presetItem === "string" ? presetItem : presetItem?.id ?? "";
 	const ruleContext = {
-		...rollerContext(actor), skill, item: null, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt) : undefined,
+		...rollerContext(actor), skill, item: null, target: aimedAt && aimedAt !== actor ? targetContext(aimedAt, actor) : undefined,
 		ranks: actor.system.skills?.[skill]?.ranks,
 		// A focus skill's focus, the dialog's first choice until it says (Field of Expertise, p86; M98).
 		focus: config.focus ? (focuses.includes(preselected?.focus) ? preselected.focus : (focuses[0] ?? NO_FOCUS)) : undefined,
@@ -1691,6 +1699,8 @@ export async function rollSkillCheck(actor, skill, {
 			// Stone Cold's drops this combat and a Backhand on the target (p68, p207; module/actions/hit-triggers.js).
 			...(skill === "intimidate" ? intimidateModifiers(actor, aimedAt) : [])
 		],
+		// Unfair Advantage's +1 to each insight bonus (p203; M111).
+		insightUp: Number(actor.system.featEffects?.insightUp) || 0,
 		// A conflict's Strategy and situation (p365–390).
 		conflict: conflict?.modifier ?? 0,
 		disposition: disposition?.modifier ?? 0,

@@ -39,6 +39,7 @@ import { keyOf } from "./hazards.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, sceneCharacters } from "./scene.js";
 import { armedForIntimidate } from "./hit-triggers.js";
+import { recordCertainty } from "./opponent-facts.js";
 
 /**
  * What social checks do (M27, p121–141): Deception, Influence, Performance,
@@ -419,6 +420,8 @@ async function rollOpposition(message) {
 		modifiers: [{ label: "unnamed", value: state.oppose.modifier ?? 0 }],
 		errorIncrease: state.oppose.error,
 		aimedAt: roller,
+		// It opposes the roller's check, as the rules read it (Absolute Certainty, p32; M111).
+		opposed: true,
 		reason: t("spycraft.social.opposing", { name: roller?.name ?? "" }),
 		// Whom it was against, for a Detect Lie threat or error against the same target (p160).
 		extra: roller ? { against: roller.uuid } : {}
@@ -428,6 +431,8 @@ async function rollOpposition(message) {
 	const ours = cardOutcome(state);
 	const dc = theirs.result + (theirs.bonus > ours.bonus ? 1 : 0);
 	if (!(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
+	// A target whose Resolve check beat the roller's keeps them for Absolute Certainty this scene (p32; M111).
+	else if (ours.result < dc) await recordCertainty(target, roller, skill).catch((error) => console.error(error));
 }
 
 /* -------------------------------------------- */

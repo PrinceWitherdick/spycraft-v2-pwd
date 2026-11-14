@@ -1,4 +1,5 @@
 import { ageYears, contactMerges, mergedContact, sizeForAge } from "../../rules/creation.js";
+import { withOriginPick } from "../../rules/origin-options.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
 import { featShown, gearShown } from "./steps-skills-to-gear.js";
@@ -22,6 +23,7 @@ export async function onInputChange(app, event) {
 	const input = event.target;
 	if (input.dataset.toggleSet) return toggleSet(app, input);
 	if (input.dataset.contactMerge) return mergeContact(app, input);
+	if (input.dataset.originPick !== undefined) return originPick(app, input);
 	const path = input.name;
 	if (!path) return;
 	let value = input.value;
@@ -97,6 +99,22 @@ async function toggleSet(app, input) {
 		if (path === "system.proficiencies" && !input.checked) {
 			draft.system.proficiencyFortes = draft.system.proficiencyFortes.filter((key) => key !== input.value);
 		}
+	});
+}
+
+/**
+ * Pick one of an origin's options, or that option's own pick (Test Subject's NPC qualities, p27; M112): every slot up
+ * to this one is kept, so the list has no gaps, and a new option clears its slot's own pick.
+ * @param {HTMLSelectElement} input
+ */
+async function originPick(app, input) {
+	const kit = internals(app);
+	const id = input.closest("[data-item-id]")?.dataset.itemId;
+	const slot = Number(input.dataset.originPick);
+	await kit.change((draft) => {
+		const item = draft.items.find((entry) => entry._id === id);
+		if (!item || !Number.isInteger(slot) || slot < 0) return;
+		item.system.picks = withOriginPick(item.system, slot, input.dataset.part, input.value);
 	});
 }
 

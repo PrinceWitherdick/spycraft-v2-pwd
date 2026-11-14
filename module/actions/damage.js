@@ -6,6 +6,7 @@ import { cardOutcome, saveResolvable } from "../rules/check-card.js";
 import { COVER_FIRE } from "../rules/combat.js";
 import {
 	DAMAGE_KINDS,
+	LIMBS,
 	SUBDUAL_THRESHOLDS,
 	damageSaveDc,
 	itemCondition,
@@ -24,6 +25,8 @@ import { electricalFluid } from "../rules/initiative.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { activeCampaign } from "./campaign.js";
 import { campaignHit } from "../rules/campaign-qualities.js";
+import { stressScale } from "../rules/class-abilities.js";
+import { coolCustomerScene } from "./cool-customer.js";
 import { addStatus, addStatuses, gainConditionOn, removeStatuses, swapLines } from "./conditions.js";
 import { fluidCostLine, setFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
@@ -90,8 +93,9 @@ function hitTarget(actor) {
 		tough: system.tough,
 		damageSave: system.damageSaveTotal,
 		failedSaves: system.failedSaves ?? 0,
-		// Campaign qualities (p408–410): mellow and tense, bulletproof and gritty.
-		stressScale: activeCampaign().stress,
+		// Campaign qualities (p408–410): mellow and tense, bulletproof and gritty. A Cool Customer's scene is mellow, or a
+		// quarter if the campaign is (p70; M109).
+		stressScale: stressScale(activeCampaign().stress, coolCustomerScene().mellow),
 		massiveDamage: activeCampaign().massiveDamage,
 		// Juggernaut and Must Complete the Mission (p68–69).
 		lethalToSubdual: Boolean(system.featEffects?.lethalToSubdual),
@@ -221,6 +225,20 @@ export function onHitLanded(listener) {
 }
 
 /**
+ * Ask which limb a broken or maimed limb is (Table 5.5, p334): the GC's call, made by whoever applies the hit.
+ * @param {string} key The injury's Table of Ouch key.
+ * @returns {Promise<"arm"|"leg"|null>} Null when the dialog is closed, which leaves the limb unknown.
+ */
+async function chooseLimb(key) {
+	const { chooseOption } = await import("./check.js");
+	const picked = await chooseOption({
+		title: t("spycraft.damage.limbTitle", { injury: t(`spycraft.injuries.${key}`) }),
+		options: LIMBS.map((limb) => ({ value: limb, label: t(`spycraft.damage.limbs.${limb}`) }))
+	});
+	return LIMBS.includes(picked) ? picked : null;
+}
+
+/**
  * Apply a hit to an actor and report what happened.
  * @param {Actor} actor
  * @param {Hit} hit
@@ -265,6 +283,8 @@ export async function applyDamage(actor, hit) {
 		const { lifelineAsker } = await import("./close-combat.js");
 		const asker = lifelineAsker(actor);
 		if (asker) target.lifeline = asker;
+		// The GC picks the limb a broken or maimed limb is (Table 5.5, p334), asked as the injury is planned.
+		target.chooseLimb = chooseLimb;
 	}
 	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
@@ -429,7 +449,7 @@ async function resolveSave(message, state) {
 		case "ouch": {
 			// A critical injury, and for a severe one wounds at −9 and the dying that brings (p333).
 			const dice = foundryDice();
-			const plan = await planInjury(hitTarget(actor), consequence, dice);
+			const plan = await planInjury({ ...hitTarget(actor), chooseLimb }, consequence, dice);
 			await applyPlan(actor, plan, { title: t("spycraft.damage.injuryTitle", { name: actor.name }), rolls: dice.rolls });
 			break;
 		}
@@ -464,9 +484,20 @@ async function resolveSave(message, state) {
 			await gainConditionOn(actor, "bleeding");
 			break;
 		case "attribute":
-			// Attribute damage, such as long exposure's permanent point (p336, p339).
+			// Attribute damage, such as long exposure's permanent point (p336, p339), or electrical nerve damage (p338).
 			lines.push(...(await damageAttribute(actor, consequence)));
 			break;
+		case "condition": {
+			// A condition for the rounds rolled, such as electrical damage's 2d6 rounds of paralysis (p338).
+			const rounds = consequence.rounds ? (await new Roll(String(consequence.rounds)).evaluate()) : null;
+			if (rounds) rolls.push(rounds);
+			const added = await gainConditionOn(actor, consequence.condition, rounds ? { rounds: rounds.total } : undefined);
+			for (const id of added ?? []) {
+				const condition = t(`spycraft.conditions.${id}`);
+				lines.push(rounds ? t("spycraft.damage.nowConditionRounds", { condition, rounds: rounds.total }) : t("spycraft.damage.nowCondition", { condition }));
+			}
+			break;
+		}
 		case "coverFire":
 			// −4 with attacks and skills for a round; failing by 5 or more opens a final attack (p358).
 			await addStatus(actor, "suppressed", { rounds: 1 });

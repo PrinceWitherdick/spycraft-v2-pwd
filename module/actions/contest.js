@@ -9,6 +9,7 @@ import { contestWinner } from "../rules/grapple.js";
 import { declareOpposed, rescueContest } from "../rules/sure-success.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { rollQuickCheck } from "./check.js";
+import { homeTurfSwap, recordCertainty } from "./opponent-facts.js";
 
 /**
  * Contests: opposed checks between two sides in combat, such as a grapple's
@@ -314,7 +315,30 @@ async function rollFor(message, sideKey) {
 	// A kind that rolls something besides a skill check, such as a Disarm's attack checks (module/actions/disarm.js).
 	if (kind.roll) return kind.roll(state, side, actor, contest);
 	const check = kind.check(state, side);
-	await rollQuickCheck(actor, { ...check, modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest } });
+	// The other side's roller, whom the rules read as the check's target (Absolute Certainty, p32; M111).
+	const other = state.sides.find((entry) => entry.key !== sideKey);
+	const opponent = other ? fromUuidSync(kind.roller(state, other) ?? "") : null;
+	// Local Hero may oppose their check with Networking on home turf (p209; M111).
+	const swap = other ? await homeTurfSwap(actor, kind.check(state, other)?.skill) : null;
+	await rollQuickCheck(actor, {
+		...check, ...(swap ?? {}), modifiers: [...(check.modifiers ?? []), ...(side.modifiers ?? [])], extra: { contest }, opponent: opponent ?? null
+	});
+}
+
+/**
+ * Keep whom a contest's winner beat with a Resolve check, for Absolute Certainty (p32; M111): the skill their card was
+ * rolled with, against the other side's roller.
+ * @param {ContestKind} kind
+ * @param {object} state
+ * @param {object[]} sides From sidesOf.
+ * @param {{winner: string|null, loser: string|null}} summary
+ */
+async function keepCertainty(kind, state, sides, summary) {
+	const won = sides.find((side) => side.key === summary.winner);
+	const lost = sides.find((side) => side.key === summary.loser);
+	if (!won?.card || !lost) return;
+	const skill = cardState(game.messages.get(won.card))?.skill ?? "";
+	await recordCertainty(fromUuidSync(kind.roller(state, won) ?? ""), fromUuidSync(kind.roller(state, lost) ?? ""), skill);
 }
 
 /**
@@ -391,7 +415,10 @@ async function resolve(message) {
 		if (summary.needsRollOff) return updateContest(message, { rollOffs });
 	}
 	const change = await kind.resolve(message, state, { ...summary, sides });
-	if (change) await updateContest(message, { rollOffs: {}, ...change });
+	if (change) {
+		await keepCertainty(kind, state, sides, summary).catch((error) => console.error(error));
+		await updateContest(message, { rollOffs: {}, ...change });
+	}
 }
 
 /**

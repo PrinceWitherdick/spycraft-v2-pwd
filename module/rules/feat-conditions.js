@@ -236,6 +236,29 @@ export const CONDITION_READERS = Object.freeze({
 		return gap === undefined ? undefined : gap > 0 && gap <= Number(expected);
 	},
 	marked: (expected, context) => anyIn(expected, context.target?.marks),
+	// M111: what the roller knows about the one the check or attack is against (module/rules/opponent-facts.js), each
+	// unknown, so asked, without a target. Its kind: "animal" for an animal, "character" for any other person, or the
+	// actor's type (Game Hunter, p45).
+	targetType: (expected, context) => oneOf(expected, context.target?.type),
+	// An opponent the roller beat in an opposed Resolve check this scene (Absolute Certainty, p32).
+	targetBeaten: (expected, context) => flag(expected, context.target?.beaten),
+	// Someone the roller targeted with the Mark feat this mission (A Sucker Born Every Minute, p70).
+	targetMarked: (expected, context) => flag(expected, context.target?.conMarked),
+	// Someone the roller has seduced (Long Con, p70).
+	targetSeduced: (expected, context) => flag(expected, context.target?.seduced),
+	// An opponent the roller has Feinted this combat and not attacked since (Side Stance, p180), or with "snake" one
+	// Feinted this round with Snake Strike's free Feint (p177).
+	targetFeinted: (expected, context) => flag(expected !== false, expected === "snake" ? context.target?.snakeFeinted : context.target?.feinted),
+	// An opponent whose Reflex save bonus is lower than the roller's (Coiled Stance, p187).
+	targetReflexBelow: (expected, context) => flag(expected, context.target?.reflexBelow),
+	// The target stands in the roller's square (Closed Stance, p186).
+	sharedSquare: (expected, context) => flag(expected, context.target?.sharedSquare),
+	// A target who shares 1 class ability or 3 feats with the roller (Old School, p211), and whose career level or Threat
+	// Level is at most the mission's Threat Level.
+	sharesTraining: (expected, context) => flag(expected, context.target?.sharesTraining),
+	targetWithinThreat: (expected, context) => flag(expected, context.target?.withinThreat),
+	// The roller is using one of their cover identities (Superior Documentation, p211; module/actions/identities.js).
+	coverIdentity: (expected, context) => flag(expected, context.coverIdentity),
 	// A targeted NPC's disposition toward the roller (module/rules/disposition.js DISPOSITIONS), such as Charmer's
 	// Neutral, Intrigued or Friendly (p204).
 	disposition: (expected, context) => oneOf(expected, context.disposition),
@@ -250,7 +273,8 @@ export const CONDITION_READERS = Object.freeze({
 		if (typeof expected === "boolean") return context.conflict === undefined ? undefined : (context.conflict !== null) === expected;
 		return context.conflict === null ? false : oneOf(expected, context.conflict?.type);
 	},
-	// A Complex Task's check: "challenge" or "pressure", "" outside one (Long Con, p70; module/chat/task-card.js).
+	// A Complex Task's check: "challenge" or "pressure", "" outside one (Long Con, p70; module/chat/task-card.js), and
+	// "start" for the task's Challenges as its card is posted (Long Con against the seduced; M111).
 	complexTask: (expected, context) => (context.complexTask === undefined ? undefined : oneOf(expected, context.complexTask)),
 	role: (expected, context) => (context.conflict === null ? false : oneOf(expected, context.conflict?.role)),
 	// What a conflict check answers: "crisis" for a Crisis Advantage's, "" for the round's opposed check (Lane Dancer, p194).

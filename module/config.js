@@ -180,7 +180,10 @@ export const INSIGHT_TARGETS = ["fortitude", "reflex", "will", "initiative", "kn
  * - `add`: how: "sum" by default; "best" where only the highest counts;
  *   "set" to collect keys; "list" to collect text.
  * - `anyPool`: a key of "any" is a pool of its own rather than a choice.
- * - `limit`: optional text says which part of the skill the grant must go in.
+ * - `limit`: optional text says which part of the skill the grant must go in; `limitInto` is the total that collects
+ *   it ("forteLimits" by default).
+ * - `named`: a key is optional, and names what's held outright (GrantTotals' `namedInto`) rather than adding to
+ *   `into`: a weapon proficiency an origin names (Burly's Unarmed, p20).
  */
 export const GRANT_TYPES = {
 	attribute: { keys: "attribute", value: true, into: "attributes" },
@@ -192,8 +195,9 @@ export const GRANT_TYPES = {
 	classSkill: { keys: "skill", levels: true, into: "classSkills", add: "set" },
 	resultCap: { keys: "skill", value: true, into: "resultCap" },
 	threat: { keys: "skill", value: true, levels: true, into: "threat" },
-	// Focus grants may be spent in any focus skill, so "any" is a pool of its own.
-	focus: { keys: "focusSkill", value: true, into: "focuses", anyPool: true },
+	// Focus grants may be spent in any focus skill, so "any" is a pool of its own. Its text names the focus it must be,
+	// or the vehicles it must cover: Financier's Science (Economy), Pilot's "any air vehicle category" (p24–28; M112).
+	focus: { keys: "focusSkill", value: true, into: "focuses", anyPool: true, limit: true, limitInto: "focusLimits" },
 	// A forte the origin names, such as Authority's in its Profession focus (p23): it takes none of the
 	// skill's focuses. Its text says which part of the skill it must go in, such as Pilot's air vehicles.
 	// "any" is a pool of fortes in any focus held, as a feat gives them (Depth of Study, p202).
@@ -201,7 +205,9 @@ export const GRANT_TYPES = {
 	// One skill's maximum rank rises by the value, not with other rises (Contract Professional, p24). A skill
 	// chosen from a later Career Level is its own grant, with a value of 0 and that level as its breakpoint.
 	maxRank: { keys: "skill", value: true, levels: true, into: "maxRank", add: "best" },
-	proficiency: { value: true, into: "proficiencies" },
+	// With a key, the proficiency named is held outright, beside the allowance (Burly's Unarmed, p20; M112). With none,
+	// the value adds to the allowance (Orphaned's any 1, p22).
+	proficiency: { value: true, into: "proficiencies", named: "proficiency", namedInto: "proficiencyGrants" },
 	defense: { value: true, into: "defense" },
 	speed: { value: true, into: "speed" },
 	wounds: { value: true, levels: true, into: "wounds" },

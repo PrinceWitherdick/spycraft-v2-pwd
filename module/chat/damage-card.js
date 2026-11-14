@@ -1,6 +1,6 @@
 import { forceHitSaves } from "../actions/feat-rules.js";
 import { refundRollerDice, rollBoost, spendRollerDice } from "../actions/action-dice.js";
-import { savedHalf } from "../actions/area.js";
+import { savedHalf, shedArmor } from "../actions/area.js";
 import { applyDamage, targetKind } from "../actions/damage.js";
 import { closeDrAgainst } from "../actions/style-moves.js";
 import { weaponDrAgainst } from "../rules/guarding.js";
@@ -198,6 +198,8 @@ async function applyTo(message, actors, options) {
 		const total = dealt.amounts.reduce((sum, amount) => sum + amount, 0);
 		// Acid hits the armor or the clothes (p335).
 		if (state.types.includes("acid") && (await acidOnArmor(actor, total, state.types))) dealt.ignoreArmorDr = true;
+		// Armor taken off before the Reflex save gives no DR against the acid (p335).
+		if (state.types.includes("acid") && shedArmor(message, actor)) dealt.ignoreArmorDr = true;
 		// DR against an attacker close by: Closed Stance's in a shared square, Sticky Fingers' beside them (p186, p189).
 		const near = state.attacker ? closeDrAgainst(actor, fromUuidSync(state.attacker)) : 0;
 		// And against an attack with a weapon of the proficiencies Foibles names (p51; M80), added the same way.
@@ -494,6 +496,42 @@ function controlsFor(state, message) {
 }
 
 /**
+ * Providers of more buttons on a damage card, each given the card's state and message, returning {action, icon, label,
+ * run} entries: Dead to Rights' wound damage, Spirit Basics' damage shrugged off (M109, module/actions/class-play.js).
+ * @type {Set<(state: object, message: ChatMessage) => {action: string, icon: string, label: string, run: () => Promise<unknown>}[]>}
+ */
+const CONTROL_PROVIDERS = new Set();
+
+/**
+ * Add a provider of damage card buttons.
+ * @param {(state: object, message: ChatMessage) => object[]} provider
+ */
+export function registerDamageControls(provider) {
+	CONTROL_PROVIDERS.add(provider);
+}
+
+/**
+ * The state a damage card holds now, for the modules that add its buttons.
+ * @param {ChatMessage|undefined} message
+ * @returns {object|null}
+ */
+export const damageCardState = damageState;
+
+/**
+ * Change a damage card's state and draw it again, as its owner (the GC for any card). Used for what another module's
+ * button does to the card before it's applied, such as damage shrugged off (M109).
+ * @param {ChatMessage} message
+ * @param {object} change Fields to set on the state.
+ * @returns {Promise<boolean>} Whether it was saved.
+ */
+export async function reviseDamageCard(message, change) {
+	const state = damageState(message);
+	if (!state || !message.isOwner) return false;
+	await saveState(message, { ...state, ...change });
+	return true;
+}
+
+/**
  * Add this user's buttons to a rendered damage card.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -503,6 +541,12 @@ function activateDamageCard(message, html) {
 	if (!state) return;
 	const controls = controlsFor(state, message);
 	if (controls.length) appendControls(html, controls, "damageAction", (button) => onAction(message, button));
+	// A hold took the damage's place (Trick Shot, p185; M90): nothing more is done with it.
+	const extra = state.heldInstead ? [] : [...CONTROL_PROVIDERS].flatMap((provider) => provider(state, message) ?? []);
+	if (extra.length) {
+		appendControls(html, extra.map(({ action, icon, label }) => ({ action, icon, label })), "damageExtra",
+			(button) => extra.find((entry) => entry.action === button.dataset.damageExtra)?.run());
+	}
 }
 
 /**

@@ -13,6 +13,7 @@ import { stackModifiers, synergyRanges } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
 import { cheatDeathDue, convincingDue, declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
 import { whackDue, whackedOutcome } from "./workshop.js";
+import { abortDue } from "./class-abilities.js";
 
 /**
  * @typedef {object} CardState
@@ -180,6 +181,25 @@ export function boostedCap(state) {
  * @param {CardState} state
  */
 export function cardOutcome(state) {
+	const rolled = rolledOutcome(state);
+	// A threat given up for Misfortune is no longer activated (p192; M110).
+	const outcome = state.attack?.criticalForgone && !rolled.critical ? { ...rolled, canActivateThreat: false } : rolled;
+	// A check "Abort!" took back (p50; M109): its error can't be activated, and nothing more is spent on it.
+	if (state.aborted) return { ...outcome, canBoost: false, canActivateThreat: false, canActivateError: false };
+	// A hit a Chance feat turned into a miss (Lucky Break, Peculiar Dodge, p192; M110): no hit, threat or critical, and
+	// nothing more to spend on it.
+	if (!state.attack?.forcedMiss) return outcome;
+	return {
+		...outcome, success: false, threat: false, triumph: false, critical: false, criticalDice: 0, autoCritical: false, canDecline: false,
+		canBoost: false, canActivateThreat: false
+	};
+}
+
+/**
+ * A card's outcome as its roll and what was spent on it make it (cardOutcome).
+ * @param {CardState} state
+ */
+function rolledOutcome(state) {
 	const boost = state.boosts.reduce((sum, value) => sum + value, 0);
 	const { bonus } = cardModifiers(state);
 	// Long Con sets the result to the DC + 1, with no error or threat (p70); against an opposing result, the conflict
@@ -353,8 +373,32 @@ export function threatCutsLeft(state, outcome) {
  */
 export const PLAYER_CHANGES = Object.freeze([
 	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll",
-	"whack", "cheatDeath", "forceReroll"
+	"whack", "cheatDeath", "forceReroll", "abort"
 ]);
+
+/**
+ * Whether a Chance feat may still turn an attack card's hit into a miss (Lucky Break, Peculiar Dodge, p192; M110): it
+ * hit, its damage isn't rolled, and it's not a miss already. Peculiar Dodge also comes before any threat is activated.
+ * @param {CardState|null} state
+ * @param {{success: boolean|null}} outcome
+ * @param {object} [options]
+ * @param {boolean} [options.beforeThreat=false]
+ * @returns {boolean}
+ */
+export function forceMissDue(state, outcome, { beforeThreat = false } = {}) {
+	const attack = state?.attack;
+	if (!attack || attack.forcedMiss || attack.damageMessage || outcome?.success !== true) return false;
+	return !beforeThreat || (!state.threatActivated && !(state.threatDice > 0));
+}
+
+/**
+ * Whether an attack card's threat may still be given up for Misfortune (p192; M110): a threat on a hit, not yet a
+ * critical, nor given up already.
+ * @param {CardState|null} state
+ * @param {{success: boolean|null, threat?: boolean, critical?: boolean}} outcome
+ * @returns {boolean}
+ */
+export const forgoCriticalDue = (state, outcome) => Boolean(state?.attack && !state.attack.criticalForgone && outcome?.threat && outcome.success === true && !outcome.critical);
 
 /**
  * Whether a Flat-Footed-tagged check made in a fight should still leave its maker flat-footed: it failed, erred or
@@ -432,6 +476,9 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	// Convincing: another agent's owner forces a successful check that would see through their disguise or cover to be
 	// re-rolled (p36; M108). The button is the holder's alone (module/actions/sure-success.js); this lets the GC record it.
 	if (state && !ownsRoller && hasOpponent && seesCard && convincingDue(state, outcome)) actions.push("forceReroll");
+	// "Abort!": the roller's error taken back before it's activated, by them or a teammate (p50; M109). The button is the
+	// Snoop's alone (module/actions/class-play.js); this lets the GC record it.
+	if (state && (ownsRoller || hasOpponent) && seesCard && abortDue(state, outcome)) actions.push("abort");
 	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
 	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
@@ -576,6 +623,14 @@ export function changeCard(state, change) {
 			if (!state.attack || !change.ref || used.includes(change.ref)) return null;
 			return { ...state, attack: { ...state.attack, reactionsUsed: [...used, change.ref] } };
 		}
+		// Lucky Break or Peculiar Dodge: the hit misses instead, once (p192; M110).
+		case "forceMiss":
+			if (!forceMissDue(state, outcome, { beforeThreat: Boolean(change.beforeThreat) })) return null;
+			return { ...state, attack: { ...state.attack, forcedMiss: String(change.by ?? "") || true } };
+		// Misfortune: the attacker leaves the threat unactivated, for good (p192; M110).
+		case "forgoCritical":
+			if (!forgoCriticalDue(state, outcome)) return null;
+			return { ...state, attack: { ...state.attack, criticalForgone: true } };
 		// Take the Hit: the attack hits the Transporter in place of its target, once, before its damage (p85; M80).
 		case "takeHit": {
 			const attack = state.attack;
@@ -613,6 +668,10 @@ export function changeCard(state, change) {
 				criticalDeclined: false, forcedReroll: { natural: state.natural, by: String(change.by ?? "") }
 			};
 		}
+		// "Abort!": the error is taken back before anyone activates it, once (p50; M109).
+		case "abort":
+			if (!abortDue(state, outcome)) return null;
+			return { ...state, aborted: { by: String(change.by ?? "") } };
 		// Cheat Death: its result becomes the DC + 1, once (p83; M106).
 		case "cheatDeath":
 			if (!cheatDeathDue(state, outcome)) return null;

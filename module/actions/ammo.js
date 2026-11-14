@@ -176,10 +176,15 @@ export async function reloadWeapon(actor, weapon) {
 	await actor.updateEmbeddedDocuments("Item", [...updates.values()]);
 	// A Reload is a half action, or as many as slow loading says (p304, p361).
 	// The Reload as one action, for the feats that make it cheaper (Quick Draw, p177).
+	// Reload has the Proficiency tag: without the weapon's proficiency each part takes twice as long, and no feat
+	// shortens it (Table 5.15, p354).
 	const halves = reloadHalves(weapon.system.qualityList);
-	if (halves > 0) await takeAction(actor, halves > 1 ? "full" : "half", { action: "reload" });
-	for (let half = 2; half < halves; half++) await takeAction(actor, "half");
+	const { basicsFor } = await import("./attack/weapons.js");
+	const untrained = !basicsFor(actor, weapon).trained;
+	if (halves > 0) await takeAction(actor, halves > 1 ? "full" : "half", { action: "reload", untrained });
+	for (let half = 2; half < halves; half++) await takeAction(actor, "half", { untrained });
 	await postNote(actor, t("spycraft.ammo.reloaded", { name: actor.name, weapon: weapon.name, count: result.loaded, ammo: chosen.name }));
+	if (untrained && halves > 0 && game.combat?.started && game.combat.getCombatantsByActor(actor).length) await postNote(actor, t("spycraft.combat.untrainedDoubled", { name: actor.name, action: t("spycraft.ammo.reload") }));
 }
 
 /**

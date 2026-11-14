@@ -5,7 +5,7 @@ import { PUSH_BLOCKED, dodgeAgainst, plainDefenseAgainst, pushOutcome, shiftSqua
 import { currentStance, epochs, leaveStance, registerActionPart } from "./feat-rules.js";
 import { combatantOf, setFluid } from "./initiative.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
-import { blockedAround, placeTokens, squareOf } from "./token-moves.js";
+import { blockedAround, placeTokens, squareOf, takenSquares } from "./token-moves.js";
 
 /**
  * Stances and tricks, second pass (M62, p178–191): pushes, shifts after an attack, the dodge bonuses a hit gives for
@@ -172,17 +172,21 @@ export async function stanceAfterAttack(actor, kind) {
  * @param {TokenDocument} from
  * @param {number} feet
  * @param {string} [reason="push"] What placeTokens records the move as.
+ * @param {object} [options]
+ * @param {boolean} [options.throughWall=false] The first step goes through a wall in the way, as a Bull Rush's target
+ *   does once it smashes through an obstruction (p356); only a token stops it.
  * @returns {Promise<{moved: number, blocked: boolean, onGrid: boolean, square?: {x: number, y: number}}>} Feet moved,
  *   whether something stopped it short, and on the grid, the square it ends in.
  */
-export async function pushAway(token, from, feet, reason = "push") {
+export async function pushAway(token, from, feet, reason = "push", { throughWall = false } = {}) {
 	if (!onSquares(token) || from?.parent !== token.parent) return { moved: 0, blocked: false, onGrid: false };
 	const scene = token.parent;
 	let square = squareOf(token);
 	let moved = 0;
 	let blocked = false;
 	for (let step = 0; step < feet; step += scene.grid.distance) {
-		const outcome = pushOutcome(squareOf(from), square, blockedAround(scene, square, { except: [token] }));
+		const around = throughWall && !step ? takenSquares(scene, { except: [token] }) : blockedAround(scene, square, { except: [token] });
+		const outcome = pushOutcome(squareOf(from), square, around);
 		if (outcome.blocked) {
 			blocked = true;
 			break;

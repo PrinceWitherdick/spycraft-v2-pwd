@@ -5,12 +5,14 @@ import {
 	combatantBudget,
 	commandRule,
 	divert,
+	fightDefensivelyCombatant,
 	jointAction,
 	jointCandidates,
 	readyCombatant,
 	refreshCombatant,
 	regroupCombatant,
 	setSpent,
+	totalDefenseCombatant,
 	triggerReady,
 	withdrawCombatant
 } from "../actions/combat-actions.js";
@@ -54,7 +56,9 @@ const COMBATANT_ACTIONS = Object.freeze({
 	brace: braceCombatant,
 	anticipate: anticipateCombatant,
 	diversion: divert,
-	withdraw: withdrawCombatant
+	withdraw: withdrawCombatant,
+	totalDefense: totalDefenseCombatant,
+	fightDefensively: fightDefensivelyCombatant
 });
 
 /**

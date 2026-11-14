@@ -165,8 +165,9 @@ function activateFallCard(message, html) {
 }
 
 /**
- * A Fall button for the GC on a Climb check failed by 5 or more or critically failed, and on a Balance or Jump check's
- * critical failure (p108–110, p115).
+ * A Fall button for the GC on a Climb check failed by 5 or more or critically failed, and on a Jump check's critical
+ * failure (p110, p115). A Balance critical failure falls only once its second check fails, whose Apply opens the Fall
+ * tool (p108; module/actions/body-outcomes.js applyBalance).
  * @param {ChatMessage} message
  * @param {object} state
  * @returns {object[]}
@@ -176,7 +177,7 @@ function fallControls(message, state) {
 	const outcome = cardOutcome(state);
 	const climb = state.skill === "athletics" && state.check === "climb"
 		&& (outcome.criticalFailure || (outcome.success === false && state.dc != null && state.dc - outcome.result >= 5));
-	const critical = state.skill === "acrobatics" && ["balance", "jump"].includes(state.check) && outcome.criticalFailure;
+	const critical = state.skill === "acrobatics" && state.check === "jump" && outcome.criticalFailure;
 	if (!climb && !critical) return [];
 	const actor = fromUuidSync(state.actor);
 	return actor ? [{ action: "fall", icon: "fa-solid fa-person-falling", label: t("spycraft.fall.button"), run: () => openFall([actor]) }] : [];
