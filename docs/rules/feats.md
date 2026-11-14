@@ -114,8 +114,11 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Attribute increases from feats (Boxing, Kicking, Spirit and Wrestling Supremacy) raise the score as a rage
   does, so they don't change skill points already spent.
 - Every Berserker feat's rages come from one count per session (the starting action dice).
-- Grapple tricks are picked in place of a grapple benefit (p178). Those the system can't carry out post their
-  text on the grapple card (Bone Grind, Joint Lock, Sleeper Hold, Death Grip, Breathtaking Hold, Back Breaker).
+- Grapple tricks are picked in place of a grapple benefit (p178), and since M110 each does what it says: Death Grip
+  and Back Breaker open a Coup de Grace on the opponent pinned (Back Breaker's free), Breathtaking Hold suffocates
+  them until the pin ends, Sleeper Hold's save grows by 1 each round in a row, Bone Grind takes a temporary Str or
+  Dex point, Joint Lock costs −4 on the opponent's grapple checks against the holder, and a pinned Head Butt hits
+  the grappler.
   Clobber is the exception: it's picked as the Grapple action's trick in the attack dialog, before the check, since
   its penalty is on the check (M90).
 - Tricks on Trip, Bull Rush, Threaten and Feint are picked as the maneuver starts, and do what they say when it's
@@ -169,8 +172,9 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   increment" is the thrown and bow types (TW, BW), which leaves out grenades and thrown bombs (M67).
 - Battle Hardened's "only −1" is +3 against the suppressed status's −4. Cover Fire's and Suppressive Fire's own
   penalty is that status (p358, p363).
-- Feats that work through other characters' rolls (Jinx, Misfortune, Peculiar Dodge, Lucky Break) count their uses
-  from the sheet or the card and post what happens; the dice and penalties are the table's.
+- Lucky Break, Peculiar Dodge and Misfortune are buttons on the attack card (M110): the hit misses, an odd die makes it
+  miss, or the threat is given up and the target (or the GC, for a special NPC) discards a die. Lucky Break on a skill
+  check is the table's. Jinx still only counts its uses; the cheaper error activation is the table's.
 - Black Cat (M68) curses the opponents the player targets, up to the Chance feats held, and the system applies the
   2 more error range to all their checks, attacks and Knowledge checks included, until the scene ends. Whether they're
   in sight is the GC's call. "No more than 1 Black Cat" spares a target someone else has cursed; the same character's

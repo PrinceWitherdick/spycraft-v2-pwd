@@ -1504,7 +1504,8 @@ Class abilities whose notes shared one mechanic across classes. Class abilities 
   add theirs to the Dossier from a button. A contact rule's `max` says how many it brings.
 - The Game is Afoot, The Truth Will Set You Free (p48) and Subvert (p50) are Shortest Way to the Heart's change
   move in a manhunt, an interrogation and a brainwashing: an action rule's `conflict` names where.
-- Left to the GC: an ability "in the Intel Phase" can be used whenever, since the system has no Intel Phase state;
+- Left to the GC: an ability "in the Intel Phase" could be used whenever, since the system had no Intel Phase state
+  (M47 added the mission ledger's flag, M93 the `intelPhase` action field, and M111 put it on the abilities that need it);
   "(city)" options; Security Detail's replacement Request check; the helpers' kits; Friends on the Force leaving
   after a wound or half their vitality, which a standard NPC doesn't track; and the bodyguards' dispositions.
 
@@ -3147,41 +3148,318 @@ Note counts are unchanged.
   - Defensive Driving's Crisis comes between rounds, and the Crisis an Offensive Driver ignores is one they must
     make this round; using either at another moment is the GC's call.
 
-### M109: Combat and social class abilities (planned)
-- Dead to Rights, Battle Cry, First Strike and Diplomatic Solution.
-- Cool Customer, Bald-Faced Lie's save and 1,000 Faces.
-- Final Deduction and Global Search, "Abort!", Spirit Basics' absorb and Venomous Dialogue.
+### M109: Combat and social class abilities (built; smoke-tested in Foundry)
+Twelve keys come off the action-rule guard's `COUNTERS` list, 14 rules with the Pointman's and Schemer's copies of
+1,000 Faces, so M108's 30 counters become 16. Five of the actions became effects (`deadToRights`, `abortError`,
+`absorbLethal`, `tauntCrush`, and Cool Customer's Level 8 `coolStandard` beside its action), each offered on the card
+it acts on. Every rule keeps its id, and its class's or feat's `rulesVersion` went up; the five premade agents holding
+these classes were rebuilt. Note counts are unchanged. Pure rules are in `module/rules/class-abilities.js`, with
+Diplomatic Solution's in `module/rules/class-options.js` and the Sleuth's in `module/rules/sizing-up.js`; the Foundry
+side is `module/actions/class-play.js`.
+- **Dead to Rights** (Grunt p74): a damage card from a tactical weapon offers its attacker's owner the stage in d4
+  (`{@gained}d4`) straight to the wounds of its target, or of one it was applied to. Once a card, the starting action
+  dice a combat.
+- **Battle Cry** (p74): its combat mark keeps the DC, the readied weapon's own maximum damage (the fist's with none).
+  Each attack on the Grunt first rolls the attacker's Will save, and a failure turns its lethal damage to subdual.
+- **First Strike** (Counter-Terrorist p72): only before anyone has acted this round. The GC's client raises the count 1
+  above everyone's for the round and gives the character the turn. Its round mark rolls attacks and checks twice,
+  keeps hits from ending flat-footed, and stops Ready actions triggering in that turn. As the next round starts its
+  actions are all spent. The pack's text said "the rest of that round"; the book says the round after, and now so does
+  the description.
+- **Diplomatic Solution** (Politico p79): once a scene, the targeted standard NPCs, up to career level × Cha modifier
+  people. An Impress check against 10 + their best Will save talks down twice the margin of them, in the order
+  targeted, for the class level's minutes. Their attacks warn. An attack on one breaks it, notes the team's surprise
+  round, and the Politico can't talk that one down again. Once every opponent in the fight is placated, the GC's note
+  offers to end the combat.
+- **Cool Customer** (Con Artist p70): a scene mark. Stress is halved for the scene, or quartered if the campaign is
+  mellow (at least 1). From Level 8 the scene can't be dramatic: `dramaticScene()` reads false and the GC's dramatic
+  toggle refuses.
+- **Bald-Faced Lie** (Faceman p37): the targeted NPC believes the lie for the class level's minutes, and the card gives
+  the time on the game clock. A special character of equal or higher career level gets a Will save request (DC 10 +
+  class level) on the GC's side.
+- **1,000 Faces** (p36): `newPersona: {from: "target"}` makes the targeted special character an extra alternate
+  identity, with their Profession focus and Interests (asked for when missing). It doesn't count against Flawless
+  Identity's limit, and End Mission removes it.
+- **Final Deduction** (Sleuth p48): a whispered card each round of study: attributes, Specialty, Talent, then the
+  classes by levels, the skills by ranks, and then the rest, which is the GC's to tell. The progress is kept for the
+  session. **Global Search**: the hours (the target's level × 8, × 4 from Level 20) to the Sleuth, and where the
+  target's tokens stand, or their home region, to the GC.
+- **"Abort!"** (Snoop p50): an erring check card, not yet activated, offers the Snoop's player the button for their own
+  check or a teammate's who can see or hear them. The card is marked aborted, and nothing can be activated or boosted
+  on it.
+- **Spirit Basics** (p189): a lethal damage card offers its target the base attack bonus (at least 1) off it before it
+  lands, once a combat.
+- **Venomous Dialogue** (p207): a won Taunt's card offers the taunter "Venomous Dialogue", once a scene. The target's
+  attacks are barred (the GC may go on) until someone attacks them or the scene ends, and a critical Taunt's rage goes.
+- Left to the GC:
+  - Cool Customer's "at the beginning of a scene", and First Strike's order when two Counter-Terrorists use it in one
+    round (the later one goes to the top).
+  - First Strike's "can't act in any way": the next round's actions are spent, but free actions aren't tracked.
+  - Diplomatic Solution's "keeps talking calmly" and threats such as a drawn weapon, and the surprise round itself.
+  - Battle Cry's save before each attack: a Strafe or area attack asks only for its first target.
+  - Dead to Rights on an area attack with no damage card for the target, and whether 1,000 Faces' disguise succeeded
+    (Falsify).
+  - What Final Deduction's last rounds tell (Subplots, proficiencies), and the lie's "doubts" once it runs out.
 
-### M110: Grapple tricks and chance feats (planned)
-- Death Grip, Back Breaker, Breathtaking Hold, Sleeper Hold, Bone Grind, Joint Lock and the pinned Head Butt.
-- Lucky Break, Peculiar Dodge and Misfortune.
+### M110: Grapple tricks and chance feats (built; smoke-tested in Foundry)
+Six grapple tricks that only posted their summary now act, and the pinned Head Butt is a trick of its own, so the
+grapple tricks that only post go from 6 to 0. The three Chance reactions that only posted "X used Y" (Lucky Break,
+Peculiar Dodge and Misfortune) now act too, and a new guard in `tests/rules/packs/action-rules.test.js` fails any
+reaction that makes no attack and has no field `react()` acts on. The action-rule guard's `COUNTERS` list is unchanged
+at the M109 count: Jinx stays on it, now naming M126. Note counts are unchanged. Each rule keeps its id, and its feat's
+`rulesVersion` went up (the two sample NPCs and the premade agent with Brawling Basics were refreshed).
+- **Death Grip** (Submission Supremacy, p190) and **Back Breaker** (Wrestling Supremacy, p191), `coupPinned`: picked in
+  place of a benefit against an opponent the winner pins, the trick opens the attack dialog on a Coup de Grace aimed at
+  them, with the grapple's weapon or unarmed. Back Breaker's is a free action (the preset's `time`). The dialog offers a
+  Coup de Grace on a pinned opponent only from the trick, and Armor Mastery still bars it short of helpless (p174).
+- **Breathtaking Hold** (p190), `suffocate`: the pinned opponent's breath runs out as Tighten the Noose's does, and they
+  can't breathe again until the holder lets go, the pin ends (even while still held) or they die.
+- **Sleeper Hold** (Brawling Supremacy, p187), `sleeper`: a Fortitude save at DC 15, +1 for each round in a row the holder
+  used it on that opponent before, or sleeping for Str modifier + 1d6 minutes (at least 1). The run is kept in the
+  holder's grapple record and ends with the hold, after a round without it, or out of a fight.
+- **Bone Grind** (Submission Moves, p190), `attributeDamage`: 1 point of temporary Str or Dex damage, the winner's pick,
+  never below half the score before temporary damage, rounded up.
+- **Joint Lock** (p190), `jointLock`: the opponent's grapple checks against the holder take −4 while the hold lasts.
+- **Head Butt while pinned** (Brawling Basics, p187): a second trick, `headButtPinned`, for a winner who is pinned:
+  twice their unarmed damage as flash, to the grappler.
+- **Lucky Break** (p192), `forceMiss`: the target's button on an attack that hit by 1 or less, before its damage. The hit
+  becomes a miss, once a scene.
+- **Peculiar Dodge** (p192), `dodgeRoll`: the target's button on a hit, before any threat is activated. It spends 1
+  action die and rolls it without exploding; an odd face makes the hit a miss. Once a hit, uses per Chance feat held.
+- **Misfortune** (p192), `discard`: the attacker's button on a threat not activated as a critical, against a player or
+  special character. It spends 1 die and gives the threat up for good; the target discards 1, or the GC does for a
+  special NPC. A standard NPC target is refused.
+- Left to the GC:
+  - Lucky Break on a skill check aimed at the character: only attack cards offer it.
+  - Joint Lock's "checks made to escape": every grapple check the held opponent makes against the holder takes the −4,
+    whatever benefit they then pick.
+  - Death Grip's Coup de Grace takes its usual full action after the grapple check; whether the round allows it is the
+    GC's call.
+  - Breathtaking Hold reads "suffocate" as Tighten the Noose's choke: the saves start next round, not at once.
+  - Jinx's cheaper error activation (M126).
 
-### M111: Ask boxes the system can answer (planned)
-- **Conditions in place of asks:**
-  - Absolute Certainty, Game Hunter, A Sucker Born Every Minute and Long Con against the seduced;
-  - Old School, the Feint-based sneak attacks, Coiled and Closed Stance, Garrote Basics and Intense Stance;
-  - Superior Documentation, Unfair Advantage and Local Hero.
-- **Abilities held to their time and place:** the city-only abilities, and the Intel Phase gating that M61 calls
-  impossible but M47 made possible.
+### M111: Ask boxes the system can answer (built; smoke-tested in Foundry)
+Fourteen asked rules now read their circumstances: 4 of the classes' (asked rules 81 → 77) and 10 of the feats' (65 →
+55). Long Con's and Local Hero's notes became rules, so class abilities go from 14 notes to 13 and feats from 18 to 17.
+Ten new conditions read what the roller knows of the one a roll is against (`targetType`, `targetBeaten`,
+`targetMarked`, `targetSeduced`, `targetFeinted`, `targetReflexBelow`, `sharedSquare`, `sharesTraining`,
+`targetWithinThreat`) and the roller's own cover (`coverIdentity`). Each is unknown, so still asked, with no target.
+Pure rules are in `module/rules/opponent-facts.js`; the Foundry side, with the flags each fact is kept in, is
+`module/actions/opponent-facts.js`. Every rule kept its id, and each class's or feat's `rulesVersion` went up; the
+Pointman's and Schemer's cross-class copies, 8 premade agents and 6 sample NPCs holding them were brought up to date.
+- **Absolute Certainty** (Advocate p32): a contest won with a Resolve check, or a social check's opposing Resolve check
+  that beats the roller, keeps the opponent for the scene. The +2 morale applies to an opposed check against them: a
+  contest's at once, and the dialog's still asks whether it's opposed.
+- **Game Hunter** (Scout p45): +3 threat range against an NPC of the animal category only.
+- **A Sucker Born Every Minute** (Con Artist p70): Mark (p205) keeps its target for the mission. Bluff and Manipulate
+  against them have 1 less error range, and from Level 7 1 more threat range.
+- **Long Con against the seduced** (p70): a seduction the Predator wins leaves a change for the GC to apply, which keeps
+  the Prey as seduced. From Level 8, a Complex Task whose subject (the character whose actions it examines) is someone
+  the Con Artist seduced starts with fewer Challenges, and a conflict the Con Artist rolls for against them starts
+  with a lower Lead, each by the Wis bonus, at least 1. The Lead drops whichever role the Con Artist has, as the book
+  says, even though a lower Lead helps the Predator. The note is gone.
+- **Old School** (p211): +4 with Charisma-based checks against a character who shares 1 class ability or 3 feats (by
+  name), with a career level or Threat Level no higher than the mission's Threat Level.
+- **Side Stance and Snake Strike** (p180, p177): a won Feint is kept on the feinter for the combat. Side Stance's sneak
+  attack die comes on the next attack against that opponent, which uses it up. A Snake Strike Feint's die is offered
+  only in the round it was won.
+- **Coiled Stance** (p187) reads the target's Reflex save bonus against the character's, **Closed Stance** (p186) whether
+  their tokens share a square, and **Garrote Basics** (p180) a readied garrote.
+- **Intense Stance** (Whip Basics, p182): a round that ends with the character in the stance and no attack check made
+  sets the stance's `idleMark` (`intenseReady`) for the next round, and the +2 melee attack and damage read it.
+- **Superior Documentation** (p211): any cover identity's sheet has Use this cover and Stop using it, which set the same
+  flag an alternate identity does. The +1 gear bonus to Bluff applies while one is in use.
+- **Unfair Advantage** (p203): the `insightUp` effect. An origin's insight bonus with a skill is 1 higher on the sheet,
+  and at check time each insight bonus among the rules' modifiers is raised, so the one that counts is 1 higher.
+- **Local Hero** (p209): Home Turf's On home turf action (the `homeTurf` mark). While it holds, the Request bonus applies
+  without a box, and a contest whose other side makes an Investigation, Notice, Sneak, Streetwise or Survival check
+  asks the character's player whether to oppose it with Networking. The note is gone.
+- **The city** (p30): Behind the Scenes (p32) and Procure's Request rules (p40) carry `when: {terrain: "urban"}`. The
+  Request dialog now reads the roller's context: off a city the map shows, they're refused; where it doesn't say,
+  Procure is one box and Behind the Scenes is still offered.
+- **The Intel Phase** (p400, p425): the temporary feat pickers of the Counter-Terrorist, Faceman, Raptor, Snoop and
+  Tactician (p37, p50, p72, p80, p83), War Chest and Security Detail (p79) and Total Control (p211) carry `intelPhase`,
+  and their text starts "In the Intel Phase". A new packs test holds every action rule whose text does to the flag.
+  Custom 'Ware's loading already had it (M93), and Flawless Identity's replacement was already held to the Intel Phase
+  (M86). M61's note about there being no Intel Phase state is corrected.
+- Left to the GC:
+  - Absolute Certainty after a Resolve check the GC compares by hand, and a boost that turns a settled contest around.
+  - Long Con in a Complex Task with no subject.
+  - Snake Strike's "with the weapon drawn" and "next successful attack": still asked, once the round's Feint is won.
+  - Intense Stance's round is the combat's round, not count to count.
+  - Which cover identity is in use, and Local Hero's home turf: the player marks them.
+  - Networking against those checks outside a contest; Cover-Up's city (a note); Procure's 2 extra Reserve items.
 
-### M112: Origins and cross-class picks as named grants (planned)
-- Origin proficiencies and focuses name what they grant.
-- Test Subject's two NPC qualities.
-- Cross-class legacy abilities stack (deferred in M72).
+### M112: Origins and cross-class picks as named grants (built; smoke-tested in Foundry)
+Sixteen origins' grants and rules changed and their `rulesVersion` went up; the sample NPCs holding them were brought
+level, and the premade agents rebuilt. The origins' grant notes go from 3 to 2 (Test Subject's "2 NPC qualities" is
+now its options), and Test Subject's options keep 4 notes of their own. The action-rule guard's `COUNTERS` list is
+unchanged. M40's deferral of Test Subject's qualities and M72's of legacy stacking are done. Pure rules are in
+`module/rules/grants.js`, `module/rules/origin-options.js` and `module/rules/cross-class.js`.
+- **Named weapon proficiencies** (p20–28): a `proficiency` grant with a key holds that proficiency outright, apart
+  from the allowance. Burly and Outdoorsman's Unarmed and Hurled, Criminal's Handgun, Doctor's Edged, Hunter's Rifle,
+  Serviceman's Handgun and Rifle, Soldier of Fortune's Tactical, Special Ops' Explosives and Warrior's Hurled and
+  Unarmed are keyed; Orphaned's any 1 stays a count. A Burly agent can no longer tick Rifle in Unarmed's place. The
+  builder and the sheet show a granted one ticked and locked, and one ticked by hand as well doesn't count. A
+  proficiency two origins name (Burly and Warrior's Unarmed) gives a forte in it, held and locked the same way (p20).
+- **Named focuses** (p24–28): a `focus` grant's text is now a limit, gathered in `focusLimits`. Financier's Science
+  (Economy), Tradesman's Science (Fabrication), Outdoorsman's Drive (Mounts and Animal-Drawn Vehicles) and Hot Rodder's
+  Drive (Standard Ground Vehicles) name the focus, and the builder ticks it when the origin is chosen. Pilot, Sailor
+  and Thrill-Seeker take any Drive focus of air, water or personal vehicles. While no focus held meets a limit, the
+  agent warns (`originFocusLimit`, a skills-step issue in the builder).
+- **Test Subject's NPC qualities** (p27, p448–453): Specialties take `options`, an `optionCount` and the player's
+  `picks`, each option with its own pick where it asks one (a terrain, a damage type). Test Subject offers the 19
+  qualities, 2 to pick, in the builder's origin step and on the Specialty's sheet; the open or doubled picks warn. Each
+  picked quality is a rule source of its own:
+  - fleet: +10 ft. Speed; damage reduction: +2 melee and ranged DR; damage resistance: 4 against the type picked;
+  - low-light vision, improved hearing, scent and vision: the agent's sense effects (Wis × 10, × 10 and × 20 ft.),
+    with the +6 hearing and scent checks asked, and improved vision's smaller range penalties;
+  - aquatic, fast healing and improved vision give the agent NPC `traits`, which the underwater, drowning, healing and
+    attack code already read;
+  - burrow: the Burrow Mechanism's effect, which gives the burrow quality (p280); unnerving I: 1d4 stress on each
+    damaging unarmed or melee hit;
+  - camouflaged: +4 Blend/Stealth and Sneak/Hide in its terrain; fearless: +4 Resolve/Morale; strong-minded: +4 with
+    the Resist checks; seductive: +4 with Disposition checks and in a seduction.
+  - Notes: alternate identity, augmented (Caliber I), hulking (Large) and natural attack (Caliber II).
+  - A quality's benefit doesn't combine with the same benefit from gear or a class ability (p448). Damage reduction's
+    and damage resistance's rules are `apart`: `apartModifiers` keeps them out of the rules' sum, and the agent's DR
+    and resistances take the better of the quality's and the rest's (armor's and the rules' together).
+- **Cross-class legacy abilities** (p31, p42–43): a cross-class pick of a legacy ability counts as a level in the
+  class it emulates, so its numeral adds to the same ability from the agent's classes, up to the highest numeral
+  offered. Real levels in the emulated class never add to the pick, and take over once they give as much. An Explorer
+  4 / Pointman 6 with Intruder: Uncanny Dodge I has Uncanny Dodge II, and its sheet says so.
+- Where the book differs from the brief:
+  - The Explorer's own Uncanny Dodge can't be picked by an Explorer (p42), so the stacking case is the Intruder's.
+  - Burrow isn't left a note: the Burrow Mechanism's effect fits.
+  - Outdoorsman's text says "Animal-Driven" and Table 1.2 a Survival focus; the focus is the Drive skill's
+    "Animal-Drawn" one (p26, p126). Thrill-Seeker's table says Acrobatics; its text says Drive (p27–28).
+  - p20's forte in place of a proficiency already held covers the origins' "1 additional weapon proficiency (X)"
+    grants, so a named one held twice gives the forte, as the book has it.
+- Left to the GC:
+  - Approving Test Subject and each quality, and the 4 notes: the identity, the built-in item and natural attack (add
+    them as gear), and hulking's Size (set it on the sheet).
+  - Aquatic's full Speed underwater; improved hearing's surprise and improved scent's "relying on smell" are asked.
+  - A quality's benefit beside identical gear or a class ability's (p448) past DR and resistances: fleet's Speed,
+    the senses beside sensing gear, and the check bonuses.
+  - A named focus the agent already held: the book gives no forte for it.
 
-### M113: Critical misses, injuries and what actions cost (planned)
-- Table 5.4 applied.
-- Broken and maimed limbs, and the PRF tag's doubled time.
-- Electrical injuries, and Diversion's backfire.
-- The Called Shot and Cover Fire prerequisites.
-- Total Defense and Fight Defensively as actions.
-- Brace while prone and its cone, Withdraw's first step, and shedding gear against acid.
+### M113: Critical misses, injuries and what actions cost (built; smoke-tested in Foundry)
+Ten results the book prints but the system only printed or left to the table are now applied. No pack data changed:
+no class, feat or gear rule needed a new field, so no `rulesVersion` went up and nothing needs re-running. Pure rules
+are in `module/rules/critical-misses.js` and beside their neighbours (action-time, damage, character, readiness,
+movement, areas, field-gear); the Foundry side is `module/actions/critical-miss.js` and the actions they touch.
+- **Table 5.4's critical misses** (p332): once the opponent has spent dice on an attack's error, the GC gets an Apply
+  button on the card for each row the dice and error range reach. `missEffect` says what each row does: sprawled or
+  stunned; 1d6 or 2d6 subdual to the attacker; the weapon dropped (`system.ready`), broken or destroyed (`failedSaves`
+  through `brokenUpdate`/`destroyedUpdate`); a dud, jam or stuck weapon flagged `jammed`; a chamber explosion's 2d6
+  lethal and Fortitude DC 20 save, whose failure blinds for 1d4 rounds; Aim and Brace lost with a dud or jam. A stray
+  hit re-posts the attack's damage card on the token the GC targets; destroyed-and-hits-the-wielder posts it on the
+  attacker. An explosive dropped in the thrower's square puts its area down there. A jammed, misfired or stuck weapon
+  is refused by `readyForAttack` until its owner presses Clear on the card it posted, which charges the half or full
+  action; a broken or destroyed weapon is refused until repaired.
+- **Broken and maimed limbs** (p334): the injury's `limb` (arm or leg) is asked as it's planned (`chooseLimb` on the
+  HitTarget, from `applyDamage` and the massive-damage save's Apply). A leg costs 20 ft. of Speed (`injurySpeed`, in
+  both deriveAgent and deriveNpc); an arm leaves one hand (`handsFor`), so a second weapon can't be drawn and a
+  2-handed one is held one-handed at −4 (`heldOneHanded`). The sheet's injury list names the limb.
+- **Proficiency actions untrained** (p354): `doubledTime` (half to full, full to the round). `takeAction`, Fluid
+  actions and `recordAttack` take an `untrained`/`doubled` option that skips the feats' cheaper times. Reload, Aim
+  (when no weapon the character holds drawn is one they're proficient with), a Disarm and a Grapple pass it.
+- **Electrical critical injuries** (p338): `electricInjurySaves` puts a Fortitude save (DC 15) for 1 permanent Dex in
+  a special character's hit plan at 25+ electrical damage from the attack, and a second for 2d6 rounds of paralysis at
+  50+. The second is a new `condition` save consequence, a condition for the rounds rolled.
+- **Diversion's backfire** (p358): the opponent's critical win or the diverter's critical failure gives the opponent +2
+  on their next attack on the diverter until the following round ends, through Feint's `giveNextAttack`.
+- **Called Shot and Cover Fire** (p357–358): a Called Shot needs the Aim box with a ranged weapon, or the target
+  adjacent unarmed or with a melee weapon; Cover Fire's target may not be engaged in melee (the dialog's box). A player
+  is stopped; the GC is told and may go on.
+- **Total Defense and Fight Defensively** (p359, p363): buttons in the Fluid Initiative window. Total Defense charges a
+  full action, pre-pays its one Standard Move, and a player's move past one Standard Move is refused while it holds.
+  Fight Defensively is a free action refused once the combatant has spent an action, moved or attacked this turn.
+- **Brace** (p344, p356): free while prone, bipod or not (`braceCost({prone})`). A brace faces a 90° cone, toward the
+  target (or the aimed target, for Marksmanship Basics' brace), else the player picks a compass point; it's kept on the
+  braced status (`braceFacing`), and `inCone` keeps the +1 to targets inside it. A brace set by hand counts everywhere.
+- **Withdraw's first step** (p363): on a square grid, a player's Withdraw move whose first 5 ft. (10 ft. between two
+  opponents, `betweenOpponents`) ends beside an opponent is refused (`withdrawStartClear`).
+- **Shedding gear against acid** (p335): the acid button asks each target first whether they give up 1 or 2 half
+  actions to shed their armor or an item, for +1 each on the Reflex save. The halves are charged as their next count
+  starts (`forfeitNextHalves`), and shed armor's DR doesn't count against that acid (`ignoreArmorDr`).
+- Where the book differs from the brief:
+  - Bounce is a free trick, so doubling its time changes nothing.
+  - The disoriented row lasts "until the end of Initiative Count during the following round": the system's 1-round
+    status.
+  - The electrical saves follow electrical damage *suffered*, so DR and resistance count, and come from all of an
+    attack's shots together.
+- Left to the GC:
+  - Standard NPCs' electrical injuries (their Damage saves already settle the hit), and whether an explosive dropped
+    in the thrower's square goes off before someone picks it up.
+  - Moving a wild throw's deviation up to 6 squares, and checking a stray hit's target is within 5 ft. or 30 ft.
+  - An Aim taken with nothing drawn, which isn't doubled since there's no weapon to judge by.
+  - Which item an acid target drops, and taking shed armor off the sheet; Withdraw's first step off a square grid and
+    across separate drags; the limb when the asking dialog is closed.
 
-### M114: Bodies on the map (planned)
-- Tumble past opponents, Balance's failures, the GC's freeze-up and the tangled swimmer.
-- Bull Rush through obstacles, square occupancy by Size, and Small characters with two-handed weapons.
-- Rappelling, jump kinds and Table 5.3's surfaces.
-- Encumbered throws, and lifting and rubble.
+### M114: Bodies on the map (built; smoke-tested in Foundry)
+Twelve rules about moving bodies that only posted, or weren't read at all, now act. No pack data changed: no
+class, feat or gear rule was touched, so note and counter counts are unchanged. Pure rules are in
+`module/rules/athletics.js`, `movement.js`, `combat.js`, `maneuvers.js`, `readiness.js`, `gear.js`, `conditions.js` and
+`dc-tables.js`; the Foundry side is mostly `module/actions/body-outcomes.js`, `exertion.js`, `map-reading.js`, and the
+new `freeze-up.js` and `bull-rush.js`.
+- **Tumble** (p111): a success in a fight gives the tumbler Speed − 10 ft. (− 5 on a threat, the full Speed on a
+  critical or with Equilibrium Mastery) that round, which pass through occupied squares and beside enemies without
+  stopping, and which the Tumble's half action pays for: they don't count toward the round's movement. A failure
+  loses the Dex bonus to Defense (the `tumbleFailed` status) until the tumbler's next Initiative Count starts; the
+  move stops beside the enemy as any move does.
+- **Balance's failures** (p108): the card's Apply spends the rest of the round. A critical failure also sprawls, and
+  asks whether the character could fall 10 ft. or more; if so it rolls the second Balance check at the same DC, whose
+  failure's Apply (the GC's) rolls the Deviation Diagram's direction and opens the Fall tool. The Fall button no longer
+  comes straight on a Balance critical failure.
+- **Freezing up** (p108, p116, p120): on a Balance, Climb or Swim critical failure the GC's card button spends 2 action
+  dice and freezes the character in place of the fall, sinking or drowning (the card's Apply is used up). Frozen, they
+  can't move or attack. The freeze card's Steady them, for someone beside them who isn't their enemy, thaws them and
+  drops both Initiative Counts to the lower; its Resolve/Concentration button rolls at DC 10, and a success thaws them.
+- **The tangled swimmer** (p120): a Swim critical failure puts the swimmer under water, out of breath at the failed
+  save's stage of suffocation (p351), so next round they drown unless freed.
+- **Bull Rush through obstacles** (p356; M64's deferral): a push stopped short with squares left posts a card. A
+  character in the way takes the actor's unarmed damage and rolls Athletics (Str) against the actor's result; failing,
+  they're sprawled in a random free square beside them (the Deviation Diagram, taken squares and the push's path rolled
+  again) and the push goes on past them. Scenery makes a Damage save against the result with the bonus the GC enters;
+  failing, the target smashes through and the push goes on. A rider or driver Bull Rushes with their mount's or
+  vehicle's Maneuver skill, with no Armor Check Penalty.
+- **Square occupancy by Size** (p328, p351): a player's move may end in a square with room for them: 1 Medium or
+  bigger, 2 Small, 4 Tiny, 8 Diminutive, 16 Fine, any number of Nuisance. A move through an opponent's square is
+  refused unless the mover is Tiny or smaller, 3 Size categories apart, tumbling, or has Equilibrium Supremacy. When a
+  Small or smaller character dies, the GC is told who in their square takes the leftover damage, picked at random,
+  and how much when their wounds say.
+- **Small characters' weapons** (p351): a Small (or smaller) character can't draw a 2-handed weapon, and a 1-handed
+  one fills both hands.
+- **Rappelling** (p115): Table 2.19's rappel row, DC 10 with a climbing kit; the card gives the full Speed, down only.
+- **Jump kinds** (p109): Table 2.11 is a picker in the Jump dialog. A backward jump adds +1 error range, two moving
+  surfaces −4, and the card gives only the kind picked.
+- **Table 5.3's surfaces** (p327): crossing razor wire rolls the Reflex save (DC 15) against 1d6 lethal. A small window
+  rolls the free Tumble check (DC 15), whose success gives 5 ft. of the move back. A closed window is a surface of its
+  own (small or large); its Tumble's failure deals 1d2 lethal.
+- **Encumbered throws** (p220): a medium, heavy or extreme load takes 5, 10 or 20 ft. off a thrown or hurled weapon's
+  range increment, to 5 ft. at least. An overloaded character can't throw.
+- **Lifting and rubble** (p219): the sheet's capacity panel shows the push in good and poor conditions, the waist
+  lift's crawl, and the rubble cleared a minute by hand and with a shovel. The buried character's Smash card says how
+  many minutes clearing their square's ton of debris takes.
+- Where the book differs from the brief:
+  - The leftover damage applies to Small characters too, not only Tiny and smaller: Table 5.13's ∆∆ marks Small's
+    row.
+  - A Tumble's failure ends at the start of the tumbler's next Initiative Count, not "the next count" of anyone.
+  - Only Balance's freeze needs a square a 10 ft. fall away; Climb's and Swim's don't ask (p116, p120). The GC judges
+    it on the card.
+  - Swim's steadying makes for solid ground, at the helper's swimming Speed (p120).
+  - The brief's Region flag `windowClosed` became two surfaces, closed small and closed large windows, since the
+    closed window's note covers both window rows.
+  - The brief puts Small characters' rules on Small only; the system holds smaller characters to them as well.
+- Left to the GC:
+  - The Bull Rush's walls and scenery: their Damage save bonus is typed in until M118's scenery table exists.
+  - Freeing a tangled swimmer (taking off the underwater status), and moving the frozen pair toward safety.
+  - The Concentration DC past 10, for damage taken in the last minute (p149).
+  - A Tumble's DC (Table 2.13) is still picked by hand; the system doesn't read the path's occupancy.
+  - The 10 ft. drop that lets Balance's second check fall, and the fall's height and landing.
+  - Lifting to the waist doesn't hold the character to 5 ft. a full action; the sheet says it.
+  - Dealing the leftover damage of a killed small character.
 
 ### M115: Environments on the clock (planned)
 - Vacuum, cold and heat, treading water, and underwater visibility and depth.

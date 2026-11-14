@@ -38,7 +38,11 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
   - **Possessions** (Table 4.2): permanent personal picks, written as count/Caliber, e.g.
     `1/II, 3/I`.
   - **Spending Cash:** $100 × SC × SC at the start of each mission.
-- **Carrying capacity and encumbrance:** Tables 4.3–4.4 (p220).
+- **Carrying capacity and encumbrance:** Tables 4.3–4.4 (p220). A medium, heavy or extreme load also takes 5, 10
+  or 20 ft. off a thrown weapon's range increment; an overloaded character can't throw.
+- **Lifting (p219):** the heavy load over the head, twice it to the waist (5 ft. a full action, no Dex bonus to
+  Defense), 5 × it pushed or dragged (× 2 in good conditions, × ½ in poor ones), and 5 × it of rubble cleared a minute
+  by hand, twice that with a shovel. A square holds 1 ton of loose debris.
 - **Reputation / Net Worth:** Faction characters start with 2 Reputation; Freelance characters start
   with $100,000. 1 Reputation is worth $50,000.
 

@@ -138,8 +138,9 @@ A character has one **Talent** (an adjective) and one **Specialty** (a noun). Ne
 - A bonus feat. Either a named feat, whose prerequisites are waived, or "any feat from tree X",
   which still needs its prerequisites.
 - Plus 2–3 of:
-  - a focus or forte;
-  - a weapon proficiency;
+  - a focus or forte, often a named one (Financier's Science (Economy));
+  - a weapon proficiency, usually named (Criminal's Handgun). One the agent already has gives a forte
+    in it instead (p20);
   - a contact;
   - a skill that is always a class skill;
   - a free gear pick per mission;
@@ -248,7 +249,8 @@ are met:
 - **Core abilities:** a character only ever gets the core ability of their first base class and of
   their first expert class.
 - **Legacy abilities** carry Roman numerals, such as uncanny dodge I and II. The numerals add up
-  across classes.
+  across classes. A Pointman's or Schemer's cross-class pick counts as the class it emulates, and real
+  levels in that class take over once they give as much (p42–43).
 - **Other abilities with the same name** don't stack, and their uses are tracked separately.
 - **"Starting action dice" as a use count:** many abilities get that many uses per session: 3, 4,
   5 or 6 by level band.

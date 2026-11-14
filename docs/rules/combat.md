@@ -58,7 +58,8 @@ what they do.
   round they all act on the leader's count. **Anticipate** (half action, Sense Motive (Wis) DC 10 +
   the opponent's BAB): a dodge bonus against that opponent for a round, and on a critical a smaller
   threat range. **Diversion** (half action, Bluff (Dex) against Sense Motive (Wis)): −(1d4+1) to the
-  loser's count, −(2d4+2) on a critical, once per target a round.
+  loser's count, −(2d4+2) on a critical, once per target a round. The opponent's critical win, or the diverter's
+  critical failure, gives the opponent +2 with their next attack on the diverter, until the following round ends.
 - Electrical damage that would send a character reeling knocks them out for as many minutes as the
   count fell below 0 (p337).
 - **Ties** go to the higher Initiative bonus, then a d20 roll-off.
@@ -72,6 +73,18 @@ what they do.
 - Each action lists its Time, Shots, Fire Modes, error-range modifier and tags (IDL, PRF).
 - **Incidental (IDL, p354):** once a round, a character also taking a movement action may take one IDL action as a
   free action.
+- **Proficiency (PRF, p354):** Aim, Disarm, Grapple, Reload and Bounce. Without the proficiency the action takes twice
+  as long (a half action becomes a full one, a full action the round), nothing may shorten it, and its checks have
+  error range +2. Bounce is a free trick, so it has no time to double.
+- **Brace (p356):** a half action, or a free action while prone (p344) or with a bipod rested. The brace faces a 90°
+  cone: the +1 with Standard Attacks and Autofire counts only against targets inside it, and +2 Str against recoil
+  counts whatever the target.
+- **Total Defense (p363):** a full action with 1 Standard Move in it, +4 dodge for 1 full round. **Fight Defensively
+  (p359):** declared at the start of the count, −4 with attacks and skill checks and +2 dodge for 1 full round.
+- **Withdraw (p363):** a full action, up to twice Speed. Its first 5 ft. may not leave the character beside an
+  opponent, or its first 10 ft. when they start between two.
+- **Called Shot (p357):** only with an Aim and a ranged weapon, or adjacent to the target unarmed or with a readied
+  melee weapon.
 - **Draw/Holster/Pick Up a Weapon (p358):** a half action, IDL, for one 2-handed weapon or two 1-handed ones. A
   weapon must be in the character's square to pick it up. **Drop a Ready Item** is a free action.
 - **One and two hands (p349):** a 1-handed weapon in each hand gives no extra attacks. A Medium or bigger character
@@ -104,6 +117,15 @@ what they do.
     but not its effect. Bulletproof and gritty (p408–409) change only a critical injury's price.
   - The opponent's dice turn an error into a **critical miss**: Table 5.4 by attack kind, dice
     spent and the attack's error range. *Dependable* adds a die to the price, *unreliable* takes one off.
+    One effect per error (p332):
+    - unarmed: sprawled; 1d6 subdual; stunned to the end of the next round's count; 2d6 subdual;
+    - melee: the weapon dropped (a half action to pick up); stuck (a full action to free); broken; destroyed, and
+      the blow lands on the wielder;
+    - hurled: dropped; wild (the GC moves it up to 6 squares); a hit on someone adjacent to the target; broken; a
+      hit on someone within 30 ft. of the target; an explosive dropped in the thrower's own square;
+    - firearm: a dud (a half action to clear) or a jam (a full action), both losing Aim and Brace; a hit adjacent;
+      broken; a hit within 30 ft.; a chamber explosion (destroyed, 2d6 lethal, Fortitude DC 20 or blinded 1d4 rounds).
+    The GC picks who a stray hit lands on, the attacker included.
   - Any negative result counts as an error.
 - **Triumph** (75+): a free 1-die critical hit; each standard opponent who sees it takes 2d10
   stress, each special one 1d10 once a session, and all make a Resolve/Morale check (p333).
@@ -151,7 +173,12 @@ what they do.
 - A single hit of 25 or more calls for a Fortitude save (DC half the damage). A failure rolls
   1d20 + the damage on the **Table of Ouch**; at 50 or more wounds also drop to −9. Those injuries
   take whole missions to heal. The 50+ save applies to a hit "of any type", subdual and stress
-  included.
+  included. A broken or maimed limb (36–40, 46–50) is an arm or a leg, the GC's pick: an arm can't hold anything, so
+  a 2-handed weapon is used one-handed at −4; a leg costs 20 ft. of Speed (p334).
+- Electrical damage's critical injuries (p338): 25 or more from one attack calls for a Fortitude save (DC 15) or 1
+  point of Dex is lost for good; 50 or more calls for a second (DC 15) or paralysis for 2d6 rounds.
+- Acid (p335): before the Reflex save, the character may give up 1 or both half actions of their next count to take
+  off their armor or 1 item, +1 with the save for each. Armor taken off gives no DR against the acid.
 - A dying character rolls d% against Con at the end of each round, in a fight or not (p343).
 - A Small or smaller character dies sooner (−7 when Small, p351).
 
@@ -274,6 +301,15 @@ Points that are easy to miss:
   flat-footed or vulnerable instead, open to attack until they recover.
 - **Grapple:** Athletics against Athletics. The target is *held*, and both sides become
   *vulnerable*.
+- **Bull Rush in the way (p356):** a character the push meets rolls Athletics (Str) against the actor's
+  result, or is sprawled in a random square beside them and the push goes on; scenery makes a Damage
+  save against the result, or the target smashes through. Both the target and a character in the way take
+  the actor's unarmed damage. A rider or driver uses their mount's or vehicle's Maneuver skill.
+- **Square occupancy (p328, Table 5.13 p351):** a square holds 1 Medium or bigger character, 2 Small, 4
+  Tiny, 8 Diminutive, 16 Fine or any number of Nuisance. A mover passes an occupied square if the occupant
+  is an ally or helpless (and so on), the mover is Tiny or smaller or 3 Sizes apart, or by Tumble. A Small or
+  smaller character killed passes its leftover damage to another random character in its square. A Small
+  character can't use a 2-handed weapon, and holds a 1-handed one in both hands.
 - **Vehicle combat:**
   - A vehicle's Defense adds the driver's Dex, plus any Acceleration/Turning advantage over the
     attacker.

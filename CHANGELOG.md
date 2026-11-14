@@ -431,6 +431,77 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Convincing forces a re-roll of an opponent's success, from its card.
   - Defensive Driving puts a Crisis on an opponent, Offensive Driving gets through one, and Baby It holds a critical
     hit off a car until the next scene. One Hand on the Wheel makes a Maneuver check a free action.
+- Combat and social class abilities (M109):
+  - Dead to Rights puts d4s straight onto a target's wounds from a tactical weapon's damage card. Battle Cry makes
+    attackers save or deal subdual damage. First Strike takes the whole round first, rolling twice, and loses the
+    next.
+  - Diplomatic Solution talks down standard NPCs, and the GC can end a combat once every opponent is placated. Cool
+    Customer halves a scene's stress.
+  - Bald-Faced Lie asks for its Will save, 1,000 Faces turns a special character into a persona until the mission
+    ends, and Final Deduction and Global Search read a target round by round or find where they are.
+  - "Abort!" takes back an erring check before its error is activated, Spirit Basics absorbs lethal damage once a
+    combat, and Venomous Dialogue stops a Taunted target attacking.
+- Grapple tricks and chance feats (M110):
+  - Death Grip and Back Breaker open a Coup de Grace on the opponent pinned, Back Breaker's as a free action.
+  - Breathtaking Hold suffocates a pinned opponent until the pin ends, Sleeper Hold's Fortitude save climbs each round
+    in a row, Bone Grind takes a temporary Str or Dex point, and Joint Lock costs the opponent −4 to escape.
+  - Head Butt hits the grappler while its user is pinned.
+  - Lucky Break and Peculiar Dodge turn a hit into a miss from its attack card, and Misfortune gives up a threat to
+    make the target, or the GC, discard an action die.
+- Ask boxes the system can answer (M111):
+  - Absolute Certainty remembers who it beat on Resolve this scene, A Sucker Born Every Minute whom Mark targeted this
+    mission, and Long Con whom a seduction won over, cutting a Complex Task's Challenges or a conflict's Lead against
+    them.
+  - Game Hunter reads an animal, Old School a fellow with the same training, Coiled Stance a slower Reflex, Closed
+    Stance a shared square, and Garrote Basics a readied garrote.
+  - A won Feint gives Side Stance's sneak attack die to the next attack and Snake Strike's to that round, and Intense
+    Stance's +2 follows a round without an attack check.
+  - A cover identity can be marked in use for Superior Documentation, Unfair Advantage raises every insight bonus with
+    a skill check, and Local Hero marks home turf, for its Request bonus and Networking against checks aimed at it.
+  - Behind the Scenes and Procure are refused where the map shows no city, and the temporary feat picks, War Chest,
+    Security Detail and Total Control only work in the Intel Phase.
+- Origins and cross-class picks as named grants (M112):
+  - Origins name the weapon proficiencies they grant, held outright and locked in the builder and on the sheet, apart
+    from the allowance; one named twice gives a forte.
+  - Origins name the focus they grant, or the vehicles it covers: the builder ticks a named one, and the agent warns
+    while none held fits.
+  - Test Subject picks 2 NPC qualities in the builder or on its sheet, each with rules: fleet's Speed, damage
+    reduction and resistance, the improved senses, low-light vision, aquatic, fast healing, burrow, unnerving and the
+    check bonuses. Alternate identity, augmented, hulking and natural attack stay notes. The DR and resistance
+    don't add to armor's: the better one counts.
+  - A cross-class pick of a legacy ability adds its numeral to the same ability from the agent's classes, so an
+    Explorer 4 / Pointman 6 with Intruder: Uncanny Dodge I has Uncanny Dodge II.
+- Critical misses, injuries and what actions cost (M113):
+  - A critical miss is applied from its attack card by the GC: the attacker sprawled, stunned or hurt, the weapon
+    dropped, broken or destroyed, a stray hit's damage on whoever the GC targets, an explosive going down at the
+    thrower's feet, a chamber explosion's damage and Fortitude save. A jammed, misfired or stuck weapon can't attack
+    until its owner clears it from its card, a half or full action.
+  - A broken or maimed limb asks which: a leg costs 20 ft. of Speed, an arm leaves one hand.
+  - Aim, Disarm, Grapple and Reload take twice as long without the proficiency, and no feat shortens them.
+  - 25 or more electrical damage risks a point of Dex for good, 50 or more paralysis for 2d6 rounds.
+  - A Diversion that backfires gives the opponent +2 on their next attack on the diverter.
+  - A Called Shot needs an Aim or an adjacent target, and Cover Fire a target out of melee (the GC may go on).
+  - The Fluid Initiative window has Total Defense, which holds the move to one Standard Move, and Fight Defensively,
+    only before anything else that turn.
+  - A prone character braces for free, and a brace's +1 counts only in the 90° cone it faces.
+  - A Withdraw can't start by staying beside an opponent.
+  - Before acid's Reflex save, a target may shed their armor or an item for +1 a half action given up from their next
+    count; shed armor's DR doesn't count.
+- Bodies on the map (M114):
+  - A successful Tumble carries the tumbler past and through enemies for its distance, and a failed one costs the Dex
+    bonus to Defense until their next count.
+  - A failed Balance check costs the rest of the round; a critical one sprawls and, over a drop, rolls the second
+    check whose failure opens the Fall tool. The GC can spend 2 action dice to freeze a balancer, climber or swimmer up
+    instead, until an ally steadies them or a Concentration check thaws them. A Swim critical failure starts drowning.
+  - A Bull Rush that meets a character knocks them aside on a failed Athletics check and pushes on, and one that meets
+    scenery smashes through when it fails its Damage save. Riders and drivers Bull Rush with their Maneuver skill.
+  - A square holds 2 Small, 4 Tiny or more of the smaller Sizes, a move can't pass through an enemy's square without a
+    Tumble or the Size to, and a small character's death names who takes the leftover damage. A Small character can't
+    draw a 2-handed weapon.
+  - Rappelling and the kinds of jump are rows to pick in the check dialog. Razor wire and windows roll their save or
+    Tumble check, and a closed window is its own surface.
+  - A load shortens a throw's range increment, and an overloaded character can't throw. The sheet shows the pushes in
+    good and poor conditions and the rubble cleared a minute.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

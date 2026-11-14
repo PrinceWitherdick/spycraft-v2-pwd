@@ -3285,6 +3285,229 @@ the Foundry side.
 - The agent model's `lentProficiencies` are read by `basicsFor` and the unarmed damage checks. Lent focuses join
   `focusesInPlay`. Neither counts against an allowance.
 
+**Combat and social class abilities (M109).**
+- Pure rules are in rules/class-abilities.js (`maximumDamage`, `battleCryDc`, `dauntedTypes`, `firstStrikeRefusal`,
+  `firstStrikeRise`, `stressScale`, `lieSaveDue`, `abortDue`, `absorbedHits`, `crushedNow`), rules/class-options.js
+  (`diplomacyTargets`, `diplomacyDc`, `placatedCount`, `placatedTargets`, `placatedNow`) and rules/sizing-up.js
+  (`deductionTier`, `deductionThisSession`, `globalSearchHours`). The Foundry side is actions/class-play.js. (The old
+  actions/class-abilities.js still only loads NPCs' class ability definitions.)
+- actions/class-play.js registers three action parts, `battleCry`, `firstStrike` and `lie`, and one query
+  (`classAbilities`) the GC's client answers for what a player can't change: the damage card, the combat's turn, the
+  Will save request, a crushed target's flag.
+- The damage card takes buttons from other modules (`registerDamageControls`, data key `damageExtra`), and
+  `reviseDamageCard` lets its owner change the state. Dead to Rights records `deadToRights` on the card and applies a
+  `toWounds` hit; Spirit Basics records `absorbed` and lowers the hits. Cards now carry the weapon's `category`.
+- Battle Cry's DC is the value of its `battleCry` mark (`markValues`). attack/roll.js calls `battleCryAgainst` once the
+  dialog closes; "daunted" sets `effects.damageTypes` to `dauntedTypes` of the attack's own types, and a closed save
+  makes no attack.
+- First Strike: the `firstStrike` combat flag `{round, ids}` keeps who used it. An `onRoundStart` listener spends their
+  whole budget in the next round. `flatFootedKept` (attack scope) sets the card's `keepFlatFooted` for any hit, and
+  `triggerReady` refuses while the current combatant holds the mark.
+- "Abort!": the `abort` card change, in `PLAYER_CHANGES` and `allowedActions` for the roller's owner or a teammate.
+  `cardOutcome` returns an aborted card with nothing to activate or boost. The button is a `registerCardControls`
+  provider for a player whose agent holds `abortError`; the GC sees it only on a Snoop's own check.
+- Cool Customer is read by actions/cool-customer.js (`coolCustomerScene`), kept apart so actions/damage.js
+  (`stressScale` in `hitTarget`) and actions/dramatic.js can import it cheaply.
+- Diplomatic Solution's card holds `diplomacy {targets, minutes}`. On the active GC's client, `placateFrom` flags those
+  talked down (`placated {by, byName, until, card}`) and `breakPlacated` breaks the flag on an attack and adds the
+  target to the Politico's `diplomacy.burned`. Attack bars `placated` and `venomous` (`standing`) warn, and the GC may
+  go on.
+- Venomous Dialogue is a maneuver follow-up of kind `venomous` (actions/maneuvers.js), run by `crushTaunted`. The
+  `crushed` flag `{scene, by}` clears when an attack card names its holder as a target.
+- 1,000 Faces' personas carry `untilMission` and `from` in their `persona` flag; `missionGearOf` in actions/gear.js
+  counts them as mission gear.
+- Final Deduction's progress is the Sleuth's `deduction` flag `{session, target, round}`; only the latest card shows
+  "Study another round".
+
+**Grapple tricks and chance feats (M110).**
+- Grapple tricks gain five fields, checked by `grappleTrickProblems` in rules/feat-rules.js (`GRAPPLE_TRICK_FIELDS`) and
+  acted on by `useGrappleTrick` in actions/grapple.js:
+  - `coupPinned` (Death Grip, Back Breaker; `needs: "opponentPinned"`) targets the loser's token and calls `rollAttack`
+    with the preset `{action: "coupDeGrace", coupPinned: <rule ref>, time}`. In attack/roll.js, `coupOnPinned` allows
+    the Coup de Grace only when the preset names a `coupPinned` rule the attacker holds and the attacker pins the
+    target (`pinning`), through `coupAllowed`, so Armor Mastery's `coupNeedsHelpless` still bars it. `preset.time`
+    comes before a trick's own time when the attack is recorded.
+  - `suffocate` (Breathtaking Hold) calls `startSuffocation` in actions/hazards.js: `startNoose`, plus `breath.pin`.
+    `freshBreath` keeps `pin` while a noose stays. Deleting a pinned effect runs `endPinSuffocation` on the active
+    GC's client (`onEffectDeleted`, which now does so even while a grapple resolves), and release ends it through
+    `endNoose` as before.
+  - `sleeper` (Sleeper Hold) works out the DC with `sleeperUse` (rules/holds.js) from the holder's record's `sleeper`
+    `{target, round, streak}`, the combat's round or null out of a fight. It saves the new run, rolls the 1d6 at once
+    (`sleeperMinutes`), and rolls the Fortitude save with a `featCondition` consequence of `sleeping` for minutes × 10
+    rounds.
+  - `attributeDamage: {choose, amount}` (Bone Grind) asks the winner's pick and deals it with `damageAttribute`, capped
+    by `atemiLoss` with the temporary damage as `already`.
+  - `jointLock` adds the winner to the loser's record's `jointLockedBy`. `memberOf` gives the loser's grapple checks
+    against that holder `grappleModifiers`' `jointLock` (−4, `GRAPPLE.jointLock`).
+- The grapple record (`grappleRecord`, `NO_GRAPPLE`) holds `jointLockedBy` and `sleeper`. `releaseHold` drops both for
+  the other character.
+- The pinned Head Butt is a second trick rule, `headButtPinned`, with `needs: "selfPinned"` and the same damage. No
+  code changed for it.
+- The Chance reactions are `forceMiss`, `dodgeRoll` and `discard` fields (`react()` hands them to `chanceReaction` in
+  actions/chance.js). The GC's client records the change (`CHANCE_QUERY`), since the reactor seldom owns the attack
+  card. It checks the reactor is on the rule's side of the card, and applies `featReaction` and the change together,
+  or neither. The reactor's client spends the dice and the use, refunding the dice if the card refuses.
+  - The card changes `forceMiss` and `forgoCritical` are in rules/check-card.js, with `forceMissDue` and
+    `forgoCriticalDue`. They set `attack.forcedMiss` (the feat's name) and `attack.criticalForgone`. `cardOutcome` is
+    now a wrapper over `rolledOutcome`: a forced miss has no success, threat or critical and can't be boosted, and a
+    forgone threat can't be activated. A card note says which.
+  - Peculiar Dodge rolls the reactor's die with `explode: "none"` and reads `dodgeMisses`. Misfortune's
+    `reactionTriggered` "threat" ignores a threat already a critical, and `misfortuneDiscard` (rules/chance.js) picks
+    the target's pool, the GC's for a special character no player owns, or none for a standard NPC.
+- tests/rules/packs/action-rules.test.js also guards reactions now: every `attack: false` reaction in the packs must
+  carry a field `react()` acts on (`REACTION_FIELDS`).
+
+**Answered asks (M111).** What a roller knows of the one a roll is against goes into the context's `target`:
+- `targetContext(actor, roller, rules)` (actions/feat-rules.js) adds `type` ("animal", "character" or the actor's type,
+  `targetTypeOf`) and, given the roller, `relativeFacts` from actions/opponent-facts.js. Each fact is worked out only
+  when one of the roller's rules names its condition (`FACT_CONDITIONS`), so a roll pays only for what it reads. The
+  attack dialog, the attack estimate, the check dialog, useFeatAction and `quickRules` pass the roller; a contest's
+  check reads the other side's roller as its target (`rollQuickCheck`'s `opponent`, set by `rollFor` in
+  actions/contest.js), and a social check's opposition is `opposed: true`.
+- The facts, their conditions in rules/feat-conditions.js and what keeps them, each a flag on the roller:
+  - `beaten` (`targetBeaten`): `resolveWins`, `{uuid, epoch}` entries for the scene (`withKept`). `keepCertainty` in
+    actions/contest.js adds the loser when a contest's winning card was a Resolve check, and `rollOpposition` in
+    actions/social.js adds the roller when the target's opposing Resolve check beat them (`recordCertainty`). Only a
+    character whose rules read the condition keeps anyone.
+  - `conMarked` (`targetMarked`): `conMarked` for the mission, added by Mark's `runSkills` (actions/sizing-up.js).
+  - `seduced` (`targetSeduced`): `seduced`, a uuid list with no period. A seduction the Predator wins adds a `seduced`
+    change (actions/conflict/changes.js `seducedChanges`) for each Predator whose rules read it; applying it calls
+    `recordSeduced`.
+  - `feinted` and `snakeFeinted` (`targetFeinted`, true or "snake"): `feinted`, `{uuid, combat, round, snake, used}`.
+    `resolveManeuver` adds a won Feint (`snake` when the contest's `once` came from Snake Strike's cheaper Feint), and
+    an attack on the opponent marks it `used` (`feintAttackMade`, from attack/roll.js). A snake entry counts only in
+    its round (`feintState`).
+  - `reflexBelow` (`targetReflexBelow`) compares the saves' Reflex totals; `sharedSquare` (`sharedSquare`) the tokens'
+    squares on a square grid (`sharedSquareOf`).
+  - `sharesTraining` and `withinThreat` (`sharesTraining`, `targetWithinThreat`): class ability names from the rules
+    whose `source` is "ability", the working feats' names, and the target's career level or Threat Level against
+    `missionThreatLevel`.
+- `rollerContext` adds `coverIdentity`: `coverIdentityInUse`, the item IN_CHARACTER_FLAG names being a cover identity
+  not blown. A plain cover identity's sheet sets and clears that flag (`markCover` in actions/identities.js), so an
+  alternate identity and a cover are one at a time.
+- A stance's `idleMark` (Intense Stance's `intenseReady`): `idleStanceMarks`, called from the round's end in
+  documents/combat.js before `attacked` resets, sets the mark per round, `until` the next round's epoch, for a
+  character in the stance who made no attack that round (`idleRoundReady`).
+- `insightUp` (actor scope): rules/agent.js adds `originInsightRaise` to a skill's insight where the origin's insight
+  bonus with it is above 0, and `assembleCheck`'s `choices.insightUp` raises each positive insight-typed feat
+  modifier (`raisedInsight`), so the best one counts 1 higher whichever it is.
+- `homeTurfOppose` (check scope, the skills): `homeTurfSwap` in actions/opponent-facts.js, asked from `rollFor` when the
+  other side's check is one of them, rolls Networking with the better of Wis and Cha.
+- Long Con's cut is two effects: `taskChallenges` with `complexTask: "start"`, which only `taskChallengeShift` gives a
+  context (with the task's subject as the target), and `leadShift` for a Predator, which `conflictEffects` now reads
+  with the other side's roller as the target.
+- The Request dialog, `plainRequestRoll` and Sources' Request read `rollerContext` (marks and map terrain). A free
+  Request known to be out of place isn't offered, and the Calibers listed count the boxes not yet ticked; the
+  Request is then refused above what the ticked ones open.
+
+**Origins and cross-class picks as named grants (M112).**
+- `GRANT_TYPES.proficiency` is `named`: a key is optional. With one, `totalGrants` puts it in `proficiencyGrants` and
+  not in the allowance's count. `grantedProficiencies(input.grants)` (rules/grants.js) gives `{held, fortes}`, a key
+  named twice landing in `fortes`. deriveAgent counts the held ones for gear rules and prerequisites, leaves them (and
+  hand ticks of them) out of the allowance's `taken`, and returns `proficiencyGrants`. The agent model adds them to
+  `system.proficiencies` and `proficiencyFortes` from `_source`, so removing the origin takes them away and the sheet's
+  boxes still write only the picked ones. The archetype fill skips them when spending the allowance.
+- `GRANT_TYPES.focus` has `limit` with `limitInto: "focusLimits"`: the grant's text is a focus's name or words for the
+  vehicles it covers ("air", "water", "ground", "personal"; `focusLimitMatches`). `unmetFocusLimits` matches each limit
+  to a focus of its own, named ones first, for the `originFocusLimit` warning. `namedFocus` is what the builder's
+  `onChooseOrigin` ticks.
+- Origins (`OriginModel`) have `options` (optionsField), `optionCount` and the player's `picks` (`{option, pick}`).
+  ORIGIN_RULE_FIELDS syncs the first two; picks stay. `heldOrigins` makes the origin's own rules one source and each
+  option picked another, ref `origin:<id>:<option>`, with that option's rules and its pick as `@pick` (a terrain in
+  `when.terrain`, a resistance key as a derived target). rules/origin-options.js has `ORIGIN_PICK_KINDS` (`terrain`,
+  `resistance`), `originPickSlots`, `withOriginPick` (the builder's `data-origin-pick` selects) and
+  `originPickProblems` (`originPicksOpen`, `originPicksBad`, origin-step issues). A grant with an `option` counts once
+  it's picked. The item sheet lists only the picked options' rules, and a new option clears its slot's pick.
+- Two actor effects: `npcQualities` (set), which the agent model gives as `system.traits` so the NPC code that reads
+  `traits` (underwater penalty, drowning, fast healing, improved vision's range penalty) works for agents; and
+  `unnerving` (sum), read by `unnervingStress` in actions/attack/damage.js, at most 3d4 as an NPC's.
+- A `derived` modifier with `apart: true` doesn't combine with the same benefit from gear or a class ability (p448):
+  `derivedModifiers` skips it, `apartModifiers` (rules/feat-rules.js) gives each target's best, and deriveAgent sets
+  it against the rest with `apartBest` (DR) and `withApartResistances`. Test Subject's damage reduction and damage
+  resistance are `apart`.
+- Legacy stacking: `crossClassLegacy` (rules/cross-class.js) turns each cross-class pick of a numbered ability into a
+  legacyAbilities source named for the emulated class, its table the pick's cell at the level it counts at.
+  `legacyAbilities` now takes each class name's highest numeral before adding across names, so real levels in the
+  emulated class take over rather than stack. `foldedCrossClass` lists picks whose ability a class's own levels (or an
+  earlier pick) already hold; heldAbilities skips those as sources, since the holder's stage includes them, and gives
+  the rest the legacy stage.
+
+**Critical misses, injuries and what actions cost (M113).**
+- `MISS_EFFECTS` (rules/critical-misses.js) maps each Table 5.4 key to its effect: `status`/`rounds`, `selfDamage`,
+  `weapon` ("drop", "jam", "broken", "destroyed"), `clear`, `loseAim`, `selfHit`, `stray`/`feet`, `squares`,
+  `explosive` and `save`. actions/critical-miss.js registers a card control provider: the GC's buttons are
+  `criticalMiss.<key>` for the rows `criticalMissOptions` gives, and `applyMiss` sets the card's `criticalMiss` flag
+  first so a row applies once. Stray and self hits use `strayHit` (actions/attack/damage-roll.js), one roll of the
+  attack's formula through `postHits` with no critical; a dropped explosive uses `blastAtThrower` (actions/area.js),
+  which places the area at the thrower's token and sets the card's `deviated` flag.
+- A jam is the weapon flag `jammed` ({key, clear}). Its note card carries `jamCard` ({actor, weapon}) and a Clear
+  button for owners; `clearJam` charges `takeAction(actor, clear)` and unsets the flag. `readyForAttack` refuses a
+  jammed weapon and one whose `condition` is broken or destroyed.
+- Injuries gain `limb` ("", "arm", "leg"; injuriesField). Table of Ouch rows with `limb: true` ask the HitTarget's
+  `chooseLimb(key)`; with none, or a closed dialog, the limb stays "". `limbsLost(injuries, limb)` (rules/damage.js)
+  feeds `injurySpeed` (rules/character.js, subtracted in deriveAgent and deriveNpc) and `handsFor` (rules/readiness.js),
+  which `handsFree`, `canDraw` and `heldOneHanded` take as an optional `hands` (actions/readiness.js, check-tags.js and
+  the attack dialog's one-hand box pass it).
+- `doubledTime` (rules/action-time.js) and `proficiencyAction` (rules/combat.js). `takeAction({untrained})`,
+  `beginAction({untrained})` and `recordAttack({doubled})` double the time and skip `actionTimeFor`.
+- `electricInjurySaves(amount)` (rules/damage.js) gives the Fortitude saves; planSpecialHit sums the electrical damage
+  past DR and resistance over the hit's shots. Its paralysis save uses the `condition` consequence ({condition,
+  rounds}), which resolveSave rolls and gives through `gainConditionOn`.
+- `giveNextAttack` (actions/maneuvers.js) is exported; resolveDiversion gives `DIVERSION.backfire` with it.
+- Brace keeps its facing in the braced status's `braceFacing` flag (degrees, canvas convention). `braceCovers(actor,
+  token)` reads it with `inCone` (rules/areas.js); attackOptions' `choices.braceArc` gates the +1 and superior
+  accuracy's threat, while recoil still reads the raw brace.
+- `totalDefenseCombatant` and `fightDefensivelyCombatant` (actions/combat-actions.js) are Fluid window actions. The move
+  hook's `moveLimit` refuses `totalDefense` past a Standard Move, and `withdrawStart` when `withdrawStartClear` fails on
+  the round's first move.
+- Acid: `acidShed(halves, what)` (rules/damage.js). acidSaves asks with chooseOption, adds the bonus as an unnamed
+  modifier (or flatSave's bonus), records `shed` in the card's `halfSaves` entry (`shedArmor` sets `ignoreArmorDr` in
+  the damage card's applyTo), and `forfeitNextHalves` keeps a combatant flag `forfeitHalves`, through a GM query for a
+  player; `spendForfeitedHalves` adds it to `spent` in `_onStartTurn`.
+
+**Bodies on the map (M114).**
+- Tumble (p111): `applyTumble`'s success in a started fight sets the actor flag `tumbling` ({feet, round, combat}).
+  `tumbleFeetLeft`/`tumbleLeft` read it for the current round only. `moveLimit` (actions/exertion.js) leaves those feet
+  out of the round's movement and skips the opponents' stops while a move fits in them; `onMoveToken` spends them
+  (`spendTumble`) before adding to `travelled`, since the Tumble's half action pays for them. map-reading's
+  `passedThrough` lets a tumbler through enemies' squares. A failure adds `tumbleFailed`, a not-condition with the new
+  `loseDex` effect flag (`losesDexForRanks` reads it), marked with the round; `expireTumble` (combat.js
+  `_onStartTurn`) drops it and any leftover `tumbling` at the next count.
+- Balance (p108): `acrobatics.balance` has an `applyOnly("balance", {onFailure})`. `balanceFailure(tier)` gives the
+  lost round (the combatant's `spent` raised to its budget), the critical sprawl, and the second check, asked about
+  (`askBalance`: a drop of 10 ft. or more) and rolled with `rollQuickCheck`, its card carrying `balanceFall` and a GC
+  Apply of the same kind that rolls 1d8 for the Deviation Diagram and opens `openFall`. `fallControls` no longer puts a
+  Fall button on a Balance critical failure.
+- Freeze-up (actions/freeze-up.js): `freezeUpOn(skill, check, outcome)` offers the GC's card button on a Balance, Climb
+  or Swim critical failure. It spends 2 of the GC's dice, uses up the card's Apply (`recordCheckChange` applyResult),
+  adds `frozen` (immobile, every attack ruled out with the reason `frozen`) and posts a card (`frozen` flag) with Steady
+  them (an owned, non-enemy token beside them; the GM query `steadyFrozen` lowers both combatants to `steadiedCount`)
+  and Resolve/Concentration (DC 10; the active GC thaws on a success, `unfreeze` in the card's state).
+- Swim (p120): `swimSinks` returns "drowning" on a critical failure; `startDrowning` (actions/hazards.js) adds
+  underwater and holdingBreath and calls `startSuffocating`, the failed-save stage.
+- Bull Rush (p356; actions/bull-rush.js): `pushAndFollow` is the push and the actor's follow that `bullRushPush` used.
+  A push stopped short with squares left posts the `bullRushBlock` card: a character in the next square takes the
+  actor's unarmed damage and rolls Athletics (Str) against the actor's result (`rollQuickCheck`, `bullRushStand`);
+  the active GC settles it, sprawling them by `obstructionSquare` (d8s through `deviationStep` along the push, taken
+  squares and the push's path rolled again) and pushing on. Scenery takes the GC's save bonus against
+  `damageSaveDc(result)`; failing, `pushAway(..., {throughWall: true})` lets the first step cross the wall. A rider (an
+  animal NPC's `rider`) or a vehicle's driver makes the Bull Rush with `bullRushSwap(maneuverCheck(...))`, no ACP.
+- Occupancy (p328, p351): `squareRoom(sizes)` sums `SQUARE_SHARE` (Medium and up 1, Small ½ … Nuisance 0) against one
+  square; map-reading's `onPreMoveToken` refuses an end square without room and, through `passedThrough`, a path
+  through an opponent's square unless `passesBySize` (Tiny or smaller, or 3 Sizes apart), a tumble or passOpponents.
+  `onKilled` (a createActiveEffect hook on dead) whispers the GC who in the square takes a Small-or-smaller
+  character's leftover damage (`sharesLeftover`).
+- Weapons: `tooSmallFor` refuses a 2-handed weapon below Medium (`spycraft.readiness.tooSmall`), and `handsFilled` is 2
+  for any weapon there. `ENCUMBRANCE.throwRange` and `thrownIncrement(base, load)` shorten thrown and hurled
+  increments (5 ft. at least) in `weaponRange`'s new `load`; an overloaded throw is refused in rollAttack.
+- Tables: DC_TABLES gains `jump` (Table 2.11's kinds, a backward jump's +1 error, −4 between moving surfaces; the card
+  then gives only the kind picked) and Table 2.19's `rappel` row (DC 10, kit), which `climbFeet(..., {rappel})` reads
+  as down only at the full Speed. SURFACES gains `windowSmallClosed` and `windowLargeClosed`; `surfaceRoll` gives each
+  effect's roll, which `rollSurfaces` (exertion.js) makes: `rollSave` with the `surfaceHarm` consequence for wire, and a
+  `rollQuickCheck` Tumble whose `window` Apply gives back `refund` feet of `travelled` or deals the closed window's 1d2.
+- Lifting (p219): `liftLimits` adds the good and poor pushes and the rubble rates, shown on the sheet's capacity panel,
+  and `rubbleMinutes` gives a buried character's square (`LIFTING.squareRubble`, 2,000 lbs.) on the Smash card.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite
@@ -3296,7 +3519,8 @@ the Foundry side.
 - `prereqBoost` ({tree, value}) reads a tree's prerequisites with that much more base attack bonus and career
   level (`featChecks`); M66 added `on` for one of them alone.
 - Formula context: `@appearance` (the Lifestyle appearance modifier) and `@actionDice` (the dice held).
-- A reaction may fire on a hit by `by` or less (`hitBy`); with `attack: false` it only spends its use and posts.
+- A reaction may fire on a hit by `by` or less (`hitBy`); with `attack: false` it only spent its use and posted, until
+  M110 gave each such reaction a field to act on.
 - A roll spends a use pool once however many of its rules apply (All or Nothing's threat and error).
 
 **Advanced Skill, Tradecraft, Chase and Terrain (M18).** Every feat is now written; the pack tests check all
@@ -5214,7 +5438,9 @@ Class abilities that share a mechanic across classes, as action parts and one ef
   ability's name for its card.
 
 **Readings of the book to know about:**
-- There's no Intel Phase state, so "during the Intel Phase" abilities work whenever, once a mission.
+- "During the Intel Phase" abilities were read as working whenever, once a mission, while there was no Intel Phase
+  state. The mission ledger has had one since M47; since M111 those abilities' action rules carry `intelPhase` and are
+  refused outside it.
 - "Until the end of the next scene" is read as the scene after the one the helpers were called in.
 - A friendlier start applies before any shift. Once the GC writes an entry, it's the entry that counts.
 
