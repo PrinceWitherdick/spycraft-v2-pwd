@@ -65,9 +65,13 @@ describe("m46-conditions", () => {
 		await addStatuses(agent, ["sleeping", "fixated"]);
 		await applyDamage(agent, { amounts: [2], types: ["lethal"], ignoreDr: true, silent: true });
 		await waitFor(() => !agent.statuses.has("sleeping") && !agent.statuses.has("fixated"), { message: "awake and unfixated" });
-		await addStatus(agent, "sleeping");
-		await withDice([[20, 20]], () => rollQuickCheck(agent, { skill: "notice", check: "awareness", attribute: "wis", dc: 2 }));
-		await waitFor(() => !agent.statuses.has("sleeping"), { message: "woken by the check" });
+		// Asleep, they're blinded: an untrained Awareness check's cap of 15 less 20 would bar it (p90, p342).
+		const sleeper = await agentWithGear([]);
+		await sleeper.update({ "system.skills.notice.bought": [4, 1, 1] });
+		await waitFor(() => sleeper.system.skills.notice.ranks > 0, { message: "Notice ranks" });
+		await addStatus(sleeper, "sleeping");
+		await withDice([[20, 20]], () => rollQuickCheck(sleeper, { skill: "notice", check: "awareness", attribute: "wis", dc: 2 }));
+		await waitFor(() => !sleeper.statuses.has("sleeping"), { message: "woken by the check" });
 	});
 
 	it("a stunned character drops what's drawn, and a terrified one can't draw (p344)", async () => {

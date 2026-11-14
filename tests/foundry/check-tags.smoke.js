@@ -7,7 +7,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, stage, waitFor } from "./harness.js";
-import { clickCard, fight, fillNext, freshAgent, linked, loc, rendered, rollGcCheck, viewScene, withDice } from "./helpers.js";
+import { agentWithGear, clickCard, fight, fillNext, freshAgent, linked, loc, rendered, rollGcCheck, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 describe("check-tags", () => {
@@ -42,8 +42,12 @@ describe("check-tags", () => {
 		const one = await rollGcCheck(agent, "athletics", "climb", { values: { dc: 5, oneHand: true } });
 		expect(cardState(one).bonus - cardState(both).bonus).toBe(-4);
 		expect((await rendered(one)).innerText).toContain(loc("spycraft.checkTags.oneHandLine", { penalty: "−4" }));
-		const spoken = await rollGcCheck(agent, "investigation", "canvassArea", { values: { dc: 10 }, more: [{ place: "Docks" }] });
-		const unspoken = await rollGcCheck(agent, "investigation", "canvassArea", { values: { dc: 10, noLanguage: true }, more: [{ place: "Docks" }] });
+		// Trained, since an untrained check's cap of 15 less 20 bars it (p90).
+		const trained = await agentWithGear([]);
+		await trained.update({ "system.skills.investigation.bought": [4, 1, 1] });
+		await waitFor(() => trained.system.skills.investigation.ranks > 0, { message: "Investigation ranks" });
+		const spoken = await rollGcCheck(trained, "investigation", "canvassArea", { values: { dc: 10 }, more: [{ place: "Docks" }] });
+		const unspoken = await rollGcCheck(trained, "investigation", "canvassArea", { values: { dc: 10, noLanguage: true }, more: [{ place: "Docks" }] });
 		expect(cardState(unspoken).cap).toBe(Math.max(0, cardState(spoken).cap - 20));
 	});
 

@@ -11,7 +11,7 @@ import { mediationDc } from "../../module/rules/talk.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	applyResult, cardWith, change, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rendered, rollGcCheck, setDc, setSetting,
+	agentWithGear, applyResult, cardWith, change, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rendered, rollGcCheck, setDc, setSetting,
 	tokenOf, viewScene, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
@@ -79,7 +79,10 @@ describe("talk", () => {
 	});
 
 	it("a listener from another region is offered a Communication check, and a critical success finds a rhythm (p125–126)", async () => {
-		const agent = await makeActor("agent", { ...linked, system: { actionDice: { value: 3 }, skills: { cultures: { focuses: ["Western Europe"] } } } });
+		// Trained in Impress: with no shared tongue, an untrained plea's cap of 15 less 20 bars it (p90, p103).
+		const agent = await agentWithGear([]);
+		await agent.update({ "system.actionDice.value": 3, "system.skills.cultures.focuses": ["Western Europe"], "system.skills.impress.bought": [4, 1, 1] });
+		await waitFor(() => agent.system.skills.impress.ranks > 0, { message: "Impress ranks" });
 		const listener = await makeActor("npc", { name: "Smoke Listener", ...linked, system: { region: "easternAsia" } });
 		await onScene([agent, listener]);
 		tokenOf(listener).setTarget(true, { releaseOthers: true });
