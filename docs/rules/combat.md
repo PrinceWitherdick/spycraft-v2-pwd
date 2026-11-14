@@ -201,7 +201,8 @@ Otherwise the longer of the two durations applies. Saves against a condition alr
 
 Points that are easy to miss:
 - **Flat-footed** ends when the character acts, or is hit.
-- **Helpless** gives +4 to any attack from Melee Range.
+- **Helpless** gives +4 to any attack from within Melee Range (the attacker's Reach). **Pinned**'s +4 and
+  **prone**'s and **crouched**'s ranged penalties count only adjacent attackers.
 - **Drunk** costs 2 with every Dex- and Wis-based check, attacks included.
 - **Paralyzed** rules out Str and Dex checks, and **bound** checks with the Grasp or Hands-On tags.
 - **Sprawled, held, pinned, bound and buried** characters can't move, and **prone** ones only by the

@@ -63,6 +63,10 @@ Trace, Victory.
   Each item names its conflict and key, and reads its numbers from the table. Its description is a
   short summary in our own words: who may play it, the modifier, the requirements, and the
   Advantages with our effect text. Set Up has an entry in both Chase and Manhunt.
+- **The class abilities' Strategies** (That's Impossible!, Master Cracker, Bald-Faced Lie, "Before I Kill You…" and
+  "Take Him!") spend 1 use of the ability when they win, for any 1 Advantage but Victory plus 1 per 4 of margin. With
+  no use left they can't be chosen (M108). Insane Stunt (p83) and The Getaway (p85, as Prey only) open That's
+  Impossible! too, and a Getaway win gains 2 more Advantages, 3 from Level 8.
 - **The cards' own text** comes only from Import Book, which reads each card from the GC's PDF and
   shows it under "From the book". It's shown as printed, so the five cards below still read as the
   book has them, though the rules use the tables.

@@ -57,6 +57,8 @@ Failure effects.
 - Maximum ranks = Career Level + 3, class or not (`maxSkillRank`).
 - The result cap depends on ranks (`resultCap`, Table 2.4). Gear (+5) and origins (+5, to a maximum
   of 60) can raise it.
+- A cap below 5 bars the check until it's 5 or more again (p90; `capTooLow`). An untrained Language check with no
+  shared tongue (15 − 20) is one.
 
 ## Check rules
 

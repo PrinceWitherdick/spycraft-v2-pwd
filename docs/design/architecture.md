@@ -3174,6 +3174,117 @@ the Foundry side.
   `updateActor` hook withdraws the companion once it loses a wound point or more than half its vitality.
 - Nimble's Feint and Acrobatics action share the `nimble` uses pool.
 
+**Fixes against the book (M105).**
+- `deriveNpc` works out `startingDice` (`actionDice(threatLevel).count`) and a `ranks` map before its rules, and passes
+  both to `sourceGrants` and `sourceRules`. `ranksOf` is the one reading of an NPC's ranks: a crowd's bonus, 0 for a skill
+  an animal can't use, else the better of Competence and the skilled bonus. The skills table uses it too.
+- `snitchKnowledge` reads `KNOWLEDGE_BY_RANK`. `cheatFateCost(villain)` in rules/action-dice.js takes
+  `CHEAT_FATE_DISCOUNT` off `GC_COSTS.cheatFate`.
+- A Strategy requirement term may carry `clues: true` (`cluedWill` in conflict-strategies.js). `termMet` adds
+  `facts.clues` to it, and `sideFacts` gives the interrogation Predator's clues as that fact instead of adding them to
+  Base Will.
+- Conditions' `attackers.inMelee` counts within the attacker's Reach, and `adjacent`/`adjacentMelee`/`rangedFar` an
+  adjacent attacker. `attackOptions` takes `adjacent` (in Reach) and `nextTo` (`inReach` with a 5-ft. reach), and
+  `targetAttackBonus` takes `{adjacent, inMelee, ranged}`.
+- `optimizeOutcome` returns `time`, the share of the usual time.
+- Origin grants: `minLevel` (a Career Level the grant waits for) and `max` (a ceiling an attribute grant won't raise the
+  score past, against the scores before origins) are schema fields. `totalGrants` honours both.
+- `capTooLow(cap)` and `MIN_USABLE_CAP` (rules/checks.js). `rollSkillCheck` and `rollQuickCheck` check the final cap,
+  after `cappedBy` and situations, and refuse before any dice or uses are spent.
+- `lentQualities(rules, weapon)` and `withLentQualities` (rules/feat-rules.js): `addQualities` effects whose `when` the
+  weapon descriptor alone meets. `armedWith` uses them. The attack roll adds them to `qualityList` and the weapon
+  context before the dialog's first rules, and drops a lent `FIN` again when the finesse box is unticked (`declined`).
+- `bullRushSquares(margin, bigger, critical)` and Bull Rush's `critLose`. `pushAway` returns the square the token ends
+  in, and `bullRushPush` moves the actor by the same offset, read from that square because the pushed token's document
+  may not show its new place yet.
+- Covert checks with tier text of their own read `spycraft.detection.checkTiers.<check>.<tier>` (`tierTextKey`).
+
+**Action rules with effects (M106).**
+- `tests/rules/packs/action-rules.test.js` holds every handler-less action rule in `COUNTERS`, with a reason. It
+  finds the registered parts by reading `field:` inside `registerActionPart({…})` calls in `module/`, since most are
+  written over several lines.
+- New effect keys in rules/feat-rules.js:
+  - `threatCutOnUse` (Shill): `threatCutField` in actions/check.js stamps the offer, check-card.js asks as the threat
+    is activated, and `spendThreatCut` refunds a refused use. `threatCutsLeft` is in rules/check-card.js.
+  - `gearCheckSure` (Improvisation).
+  - `jointCommand` (Tactical Commander), with the pure `jointActionPlan` and a `jointCommand` query.
+  - `freeStandOff` (Showdown), read by `offerStandOff` and `answerOffer`.
+  - `checkTimeFree` (Quick Change), with `freeCheckTime` in rules/check-time.js.
+  - `cheatDeath` (Cheat Death): `registerCardFields` in chat/check-card.js stamps a failed card while a use is left,
+    and a `cheatDeath` change sets the result to the DC + 1 (actions/sure-success.js).
+- `freeRequest` takes:
+  - `always`, which needs no roll (`freeRequestSure`);
+  - `noDelay`, which arrives at once;
+  - `ignoreCaliber`, under which `freeRequestCalibers` opens every Caliber in the pick.
+- A hint rule's `hintAs` picks its text (`HINT_KINDS`, `hintKey` in actions/origin-rules.js).
+- A lend may be `per: "combat"` with several trees (`lendableFeats`). Those copies carry `lentInCombat` and go with the
+  combat.
+- `temporaryFeat.count` picks that many feats without repeats.
+- `sourceRules` works out a `rounds` formula that holds `@`. Dice formulas are left to roll.
+- The statuses `noFear` and `fakeIt` are kept with the conditions.
+
+**Sure successes and class-ability Strategies (M108).**
+- `skipCheck` (merge "max", the class level) is an asked check effect. rollSkillCheck works out the card's DC
+  (`cardDc`) before anything is spent and refuses with no DC or one past the class level + `SUCCEED_OVER`
+  (`skipCheckReaches`). The card holds `skipped` (the ability's name) and no die; `cardOutcome` reads `skippedResult`,
+  so the result is the DC and nothing boosts, errs or threatens. Master Cracker on a world code is `crackOutright` in
+  actions/codes.js, before the Complex Task is posted.
+- A class ability's Strategy term is `{ability, uses, onlyAs}` (conflict-strategies.js): `uses` maps each ability key
+  to the id of the rule whose use it spends, and `onlyAs` keeps The Getaway to the Prey (`heldAbilities`). `sideFacts`
+  adds the side's `role` and `ruleUses` (`strategyRuleUses`, by rule id, null for an NPC). `checkStrategy` adds a
+  `{usesLeft}` term that fails when none is left, which `describeTerm` names. The GC's `resolve` spends 1 use of the
+  rule `strategyUseRule` picks (`spendStrategyUse` in conflict/actions-check.js), and a `getawayAdvantages` rule's
+  value adds to the outcome's Advantages. Ids are matched, not keys, since the sure-success abilities' rules now have
+  the key `skipCheck`.
+- Crusade and Master Thief are `declareResult` rules with `when.opposed`. A contest's quick check asks for them
+  (`askDeclare` in actions/check.js) and spends the use as it rolls. contest.js reads a card's `declared` and settles it
+  with `declareOpposed` (`declaredSides`), as a conflict round does. A quick check's context holds `opposed` and
+  `ranks` only in a contest. The condition `minRanks` is new.
+- Convincing: `convincingDue` and the `forceReroll` change in rules/check-card.js. `allowedActions` lets another
+  agent's owner record it; the button comes from a `registerCardControls` provider in actions/sure-success.js, shown
+  only to a player whose own agent holds a `convincing` rule with a use left.
+- `giveCrisis` and `skipCrisis` are conflict moves (`MOVE_CONFLICTS`). The first posts a lone Crisis prompt for the
+  opponent at step "outside" and moves to "prompts"; `resolvePrompts` settles it as any Crisis. The second passes the
+  side's `pendingCrisis`.
+- Baby It: the vehicle damage card's `babyIt` button, for the driver's owner, asks the GC's client (`BABY_QUERY`) to
+  take the result's `added` harm off and keep it in the vehicle's `babied` flag with the scene epoch. On `PERIOD_HOOK`,
+  `landBabied` puts back what `babiedDue` finds from an earlier scene (`harmWith`). The GC's Repaired button drops it.
+  The damage the hit passed on is deleted with it and not dealt again.
+- The set-result lines no longer say "Long Con", since Crusade, Master Thief and Cheat Death post them too.
+
+**Bonus dice, free gear and team marks (M107).**
+- Pure rules are in rules/team-marks.js: `bonusDiceRefusal`, `bonusDiceGains`, `sceneKindThisRound`,
+  `attributeChoices`, `lentTrainingInForce`, `withLentTraining`, `shorterTrip` and `homeCash`. `cutChallenges` and
+  `notebookOpen` are in rules/complex-tasks.js, and `freePickFits`, `freePickSize` and `entrySize` in
+  rules/requested-gear.js.
+- actions/class-dice.js registers seven action parts:
+  - `bonusDice` asks the `classDice` query. The GC's client gives the dice (`gainDice`), the GC's own die
+    (`adjustGcDice`), and the combat's `flippedRound` flag.
+  - `markRoll` rolls the die the rule's `dice` spent and writes the value onto the rule's mark, which formulas read as
+    `@markValue.<mark>`.
+  - `freeCheck` opens a check, `forage` moves the clock through the `classClock` query, `homeCash` pays Well-Funded's
+    cash and `tripCut` shortens Special Ops' trip.
+  - `lendTraining` writes the `lentTraining` flag through the `leadTraining` query. A new session re-derives every
+    actor that holds the flag.
+- `dramaticScene()` in actions/dramatic.js reads the flipped round. The GC's dice (`rollerDice`), `rollerContext` and
+  the side context all read through it. `startDramaticScene` and `endDramaticScene` still read the setting itself.
+- A rule marked `teamScene` reaches every other player's agent while its holder holds the marks its `when` names
+  (`sceneTeamRules` in actions/teamwork.js). The copy drops the mark condition and keeps the rest. Unlike `team`
+  rules, it needs no tokens and no fight.
+- New effect keys:
+  - `keyAttribute` has a scope of its own. A rule with uses is always offered (`splitRules`), so
+    `keyAttributeSubstitutes` in actions/check.js reads the offered rules, `checkChoices` lists their attributes for
+    every check, and `rollSkillCheck` spends the use with the card's other uses when the attribute isn't the check's
+    own.
+  - `notebookCut` has the `complexTask` scope. The task card reads the offered rule, `notebookTask` records
+    `{by, name, count}` in the card's `cuts`, and `taskProgress` counts `need − cut` as the target.
+- COUNT_FIELDS adds `bonusDice.count`, `freePick.stage`, `freePick.maxPower` and `forage.stage`. The stages read
+  `@gained`, how many times the ability was gained.
+- A free pick may name several `packs`, and the gadgets pack is now one of them. `takeFreePick` puts a Mechanism in a
+  Common-Item Housing named for its Size.
+- The agent model's `lentProficiencies` are read by `basicsFor` and the unarmed damage checks. Lent focuses join
+  `focusesInPlay`. Neither counts against an allowance.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite
@@ -4933,7 +5044,7 @@ with gear, NPCs' DR from qualities, helmets; a moved device's Installation check
     it and combat.js already imports conditions.js.
 - **Class tables.** The parse's `splitGear` tries the gear column's dash before the empty run of codes, so a first
   row with no gear no longer starts its abilities with "—" (7 classes).
-- **Not a gap:** the audit listed critical results for Bull Rush, but the book gives it none (p356–357).
+- **Bull Rush criticals:** this milestone said the book has none, but it does (p357). M105 builds them.
 
 ## Combat follow-ups (M57)
 - **Margin damage.** Attack effects `damagePerMargin` (Impale's 2) and `doubleDamageAt` (One-Two's 4) become the

@@ -28,6 +28,8 @@ Dramatic scenes change the math (p426):
   from death there.
 - A dramatic scene scripted ahead is a complication that adds XP (p435). Prompting one in play costs
   4 GC dice and adds none (p400).
+- A Tactician's Seize the Moment (p84) makes one round of a fight count as the other kind of scene. The system's
+  dramatic-scene readers see that round flipped (M107).
 
 **Mission design, in five steps:**
 1. **Plot.**
@@ -115,7 +117,8 @@ designation, but give them generic names if they're ever shipped.
 - In the system, the social checks shift dispositions themselves (M27). Persuasion recruits against the
   Combat DC once a combat for each side (p460).
 - Contacts and snitches build on this system: Table 7.15 caps what a snitch knows by the check's
-  margin and their Competence (grade III for anyone but a villain).
+  margin and their Competence: grade III for anyone but a villain, VII for a minion, X for a henchman or
+  mastermind. Cheating fate costs 4 GC dice, 3 for a henchman and 2 for a mastermind (p400, p449–450).
 
 ## Campaign qualities (p407+)
 

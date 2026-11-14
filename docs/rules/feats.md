@@ -211,6 +211,13 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   of the current Conflict round" is when the GC moves on to the next round, or the chase's end that round.
 - One Hand on the Wheel's "operating a vehicle with only one hand" (M76) drops the Hands-On tag from the Maneuver
   checks that drive a vehicle or ride a mount, so the one-hand box costs nothing. A Maneuver check on foot isn't one.
+  Its free Maneuver checks (M108) are an asked box on every Maneuver check, foot included, as many a scene as the Chase
+  feats held.
+- Defensive Driving's "force 1 opponent to suffer the effects of a Crisis Advantage" (M108) is a lone Crisis check for
+  the opponent between rounds, settled as any Crisis: failing it in a chase crashes them and ends the chase. Offensive
+  Driving's ignored Crisis counts as passed.
+- Baby It's "until the end of the current scene" (M108) holds the result's harm off the vehicle until the scene count
+  moves on. The damage the hit passed on to anyone aboard goes with it and isn't dealt again.
 - Mount Up's "Defense ... become equal to your own" (M76) compares the mount's Defense, with the rider's Dex while it
   moves and its Ratings against the attacker, to the rider's own Defense against the same attack (so a laser ignores
   their dodge bonus), and keeps the higher. A mount's Reflex save stays the GC's, since the system rolls none for a
@@ -437,6 +444,10 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Persistent's "take 10 with a number of Challenges" (M79) lets those Challenges take 10 even when the check's own
   entry doesn't allow it; the rest of what keeps a check from taking 10 still does. The die is rolled from the task's
   card before its first Challenge; pressure checks aren't Challenges.
+- The Notebook's "reduce the number of Challenges remaining" (M107) cuts the task's target, so a later critical failure
+  still takes Challenges back from what's done. It's used from the task card by whoever rolls the task, once a task.
+- All According to Plan's "substitute your Intelligence" (M107) is offered as each check's Int choice in the dialog. The
+  check then reads as Int-based for other rules, such as Bright Idea's.
 - Traceless' "Complex Analysis Task undertaken to examine your actions" (M79) is a task card on an Analysis check
   whose "Examining" is the holder, as the GC sets it.
 - Behind the Scenes' "1 Request check with a DC of 20 or less" (M79) is the Request's DC as the system works it out,

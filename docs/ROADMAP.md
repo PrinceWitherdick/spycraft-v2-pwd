@@ -1363,7 +1363,7 @@ milestones below are in the suggested order. Page numbers are PDF pages; check e
     rolls the save, at most once a minute of game time;
   - a character suffers 1 Cheap Shot a scene. A miss leaves the attacker flat-footed.
 - The 7 class tables whose first row has no gear no longer start its abilities with the gear column's dash.
-- Not a gap after all: the audit gave Bull Rush critical results, but the book has none (p356–357).
+- The audit gave Bull Rush critical results, and this milestone wrongly said the book has none. It does, at the top of p357, and M105 builds them.
 
 ### M57: Combat follow-ups (built; smoke-tested in Foundry)
 - Combat-tree tricks that now do what their notes said:
@@ -2935,6 +2935,336 @@ orders' boxes in `module/actions/check-assist.js`.
 After M104, the notes left are feats 18, class abilities 14, premade agents 14 and sample NPCs 8. What remains is what
 the system has no way to know, so further milestones would need new things modelled (gliding, surface weights,
 seduction, the time checks take) rather than notes turned into rules.
+
+## Planned: the mid-November 2026 gap audit
+A fifth audit, on 2026-11-13, read the whole book (p13–470, and the strategy cards on p478–493) against the code and
+packs.
+
+What it found:
+
+- **Tables and numbers are sound.** Every class table, Tables 2.8–2.49, 4.9–4.62, 5.x, 6.1–6.20 and 7.1–7.16, and
+  about 1,300 gear rows match the book. M105 fixes the few that don't.
+- **Counters the note counts missed.** About 45 class abilities and 20 feats are `kind: "action"` rules with no
+  handler: their button spends a use and posts, and nothing else happens. The note counts above never included them.
+- **Results printed but never applied.** Table 5.4's critical misses, broken limbs and several conflict endings are
+  among them.
+- **Deferred items now in reach.** Several items earlier milestones left to the GC can now be built.
+
+Each milestone's full brief (rules, files, tests and sizes, written for whoever builds it) is in
+`docs/plans/m105-m126.md`. The milestones are in the suggested order. Check every number on its page before encoding
+it.
+
+### M105: Fixes against the book (built; smoke-tested in Foundry)
+The first milestone from the mid-November audit: places where the code disagreed with the book. Origin notes went from
+4 to 3 (Test Subject's ceiling is now the grant's `max`), and the Tactician's Orders, an action that only counted uses,
+now gives its synergy as the Pointman's does.
+- NPC formulas (p454): `deriveNpc` gives its rules and grants `startingDice` (Table 1.3's count at the Threat Level) and
+  `ranks` (the better of Competence and the skilled bonus, or a crowd's bonus). The Giant Brute's rages, the Hunter's
+  uses and the `@ranks.X` formulas on the Assassin, Burglar, Ninja, Hunter and the big animals no longer read 0.
+- Snitching (p461–462, Table 7.15): `snitchKnowledge` takes the villain rank. Anyone who isn't a villain knows grade III
+  at most, a minion VII, and a henchman or mastermind X. Before, every NPC counted as a villain.
+- Cheat fate (p400, p449–450): `cheatFateCost` charges 4 GC dice, 3 for a henchman and 2 for a mastermind, on the
+  button's hint, the confirmation and the note.
+- The Tactician's Orders (p84): the rule has the Pointman's `max` and `orders` fields, so it targets Cha mod + 1 allies
+  and gives +1 synergy, +2 from Level 8.
+- Interrogation clues (p383, Table 6.12 †): each clue raises the Predator's Base Will only for the † requirements (Head
+  Fake, We're Done Here, Bad Cop and Worse Cop). A requirement term flagged `clues` adds the side's `clues` fact.
+  Good Cop's Will 5 counts no clues.
+- Helpless (p344): its +4 counts from anywhere within the attacker's Reach (the new `inMelee` attackers key). Pinned's
+  +4, and prone's and crouched's ranged penalties, now count only adjacent attackers, as the book says. Before, all of
+  them counted any attacker within Reach.
+- Vehicular Instinct (p54): the 1d4 needs the attack within 1 range increment (the existing `increments` condition). A
+  melee attack is always within 1.
+- Optimize (p125): a threat that beats the DC by 10 or more takes half the time as well as its benefit, and the card
+  says so.
+- Test Subject and the Talents' wounds (p20–27): a grant's `minLevel` holds an origin grant back until that Career Level.
+  Burly, Gonzo and Grizzled give their first wound point at Level 1, not 0. A grant's `max` is a ceiling on the score,
+  so Test Subject's +2 never raises the highest attribute past 20.
+- Result caps below 5 (p90): `capTooLow` bars a check whose cap is under 5, from the dialog and from quick rolls, with a
+  warning. Hail Mary and Knowledge checks have no cap and are never barred. This comes up often: an untrained Language
+  check with no shared tongue (15 − 20), or a blinded or sleeping character's untrained Vision check, can't be made.
+- Finesse Basics (p180): the qualities a character's rules lend a weapon whatever the attack (`lentQualities`) count
+  before the attack dialog opens, so a 1-handed melee weapon offers the finesse box. Unticking it leaves the weapon
+  without finesse, which the book's "may gain" allows. Weapons held ready carry it too (`armedWith`), so Fencing Basics'
+  finesse-sword bonuses see it, and Sword Basics' far-side step is lost while the weapon has it.
+- Bull Rush's criticals (p357): a critical win pushes 2 squares, plus 1 per 2 points and the Size squares. A critical
+  loss sends the actor reeling as well as sprawled. After a push the actor follows along the cleared path and ends beside
+  the target. M56's note that the book has no critical results was wrong and is corrected.
+- Covert checks' tier text (p161–164): Conceal Action, Stash Item on a person and Stash Item in the scenery print their
+  own threat, critical, error and critical failure lines, not Stealth and Hide's.
+- Left to the GC:
+  - Stopping a Bull Rush early: the actor's token follows the whole way, and the GC moves both back if the player stops
+    short.
+  - The covert checks' tier results are text only until M116 applies them.
+  - What snitching reveals at each grade, and the GC's "knows nothing" spend (M125).
+
+### M106: The action-rule guard, and actions existing effects can do (built; smoke-tested in Foundry)
+An action rule with no handler spends its use, posts "X used Y" and does nothing else. The audit found about 91 in the
+classes, feats and specialties (cross-class copies included), which no note count had ever included. This milestone
+adds a test that holds the list, and turns 24 of them into rules, leaving 67. Note counts are unchanged. The 4
+"second final attack" feats had a mark but no attack, and now attack.
+- **The guard** (`tests/rules/packs/action-rules.test.js`): it walks `packs/src/**` except agents and NPCs, which only
+  hold copies. Every `kind: "action"` rule, nested ones included, needs one of these:
+  - a generic field;
+  - an action part registered in `module/`;
+  - an entry on the `COUNTERS` allowlist, with a reason and the milestone meant to handle it.
+  A listed key whose rules all have handlers fails the test, so each milestone has to take off the keys it builds.
+  Besides the brief's keys, the list holds five more counters: Special Ops' `trip` and the Pointman's Lead (M107),
+  the Faceman's Convincing (M108), and the Virtuoso's `breakthrough`, the Raptor's `nimbleAcrobatics` and Safe House
+  (M126).
+- **Bright Idea** (Scientist p44, Field Analyst p73): an asked box on Int- and Wis-based checks that rolls twice and
+  keeps the better, spending one of the stage's uses.
+- **Cunning Plan** (p81): an asked box that cuts a check's or an attack's error range by the Int modifier (at least 0).
+  The two copies share one pool, once a scene or twice from Level 7.
+- **Shill** (p70): after a successful cooperative Cha-based check as leader or helper, activating its threat costs 1
+  die fewer. The card asks when the threat is activated and spends the use only then; a refused activation gives it
+  back.
+- **Advanced Skill Mastery** (p201): a re-roll for each chosen Basic Skill feat's skills, once a session, for a failed
+  check that isn't an error.
+- **Office Gossip and the Political feats** (p206, p211): free Requests. Office Gossip has one a mission for each
+  Tradecraft feat held. Political Clout, Favors and Immunity each give an invitation (Security) or a legal Resource
+  (Power Rating 6) once a mission. These need no check and arrive at once.
+- **Executive Decision** (p79): once a mission, a Request that succeeds with no dice and ignores the mission Caliber.
+  The pick offers every Caliber while the use is left, and refuses one above the mission's unless the free Request is
+  taken.
+- **Improvisation** (Intruder p40, Scientist p44): a full-action Gear check that succeeds with no roll and spends no
+  Reserve item, offered even with none left.
+- **Serendipity** (p43): asks the GC for a lucky break, as a Hint asks; the GC may refuse with 4 action dice.
+- **The second final attacks** (Hail of Fire p178, Flashing Weapon p180, Warrior's Grace p184, Two-Weapon Mastery p191):
+  one more final attack of the base feat's kind at −4, while its mark is set.
+- **Fight Club** (p68): once a combat, lends each of the Brawler's teammates one of their Melee or Unarmed Combat feats.
+  The lent feats go when the combat is deleted.
+- **Know It All** (p44): 2 temporary Advanced Skill feats for the mission, picked without repeats.
+- **Tactical Commander** (p72): once a combat, a Joint Action with any number of teammates and no Tactics check. The
+  GC's client settles it, and the fluid initiative window shows no limit.
+- **Showdown** (p52): with a weapon of the picked proficiencies ready, a Stand Off costs a use instead of an action
+  die. The answer to the offer asks which to spend.
+- **No Fear II** (p83): stress damage resistance equal to class level for Wis mod + 1 rounds (at least 1).
+- **Quick Change** (p36): an asked box on Falsify/Disguise and Sneak/Hide makes the check a free action that needs no
+  kit.
+- **Fake It** (p36): a 10-minute status giving +20 to Bluff/Deception.
+- **Cheat Death** (p83): a failed check or save with a DC, made while a use is left, gets a button for its owner. After
+  a confirmation it sets the result to the DC + 1.
+- Left to the GC:
+  - Cheat Death's "death or mission failure": the player decides when it applies.
+  - Serendipity's lucky break, and what Fake It lets the agent pass for.
+  - Quick Change's 2d4-minute limit: the check's time is the player's to judge.
+
+### M107: Bonus dice, free gear and team marks (built; smoke-tested in Foundry)
+Eighteen keys come off the action-rule guard's `COUNTERS` list, 22 rules with the cross-class copies of Trap Door and
+Little Details. M106 left 67 counters, so M107 leaves 45. Two of the actions became effects: All According to Plan's
+`keyAttribute` and The Notebook's `notebookCut`. Note counts are unchanged.
+- **Bonus dice** (`bonusDice` part, module/actions/class-dice.js): the GC's client gives each recipient their dice with
+  M85's `gainDice`, so they're held apart or added to the pool by size and lost when their span ends.
+  - Master Plan (p81): Int modifier d4s for the scene, once a mission.
+  - Fortunate (p191): a d4 for the scene, and the GC gains a die.
+  - Crew Dog (p193–194): a d6 only aboard a vehicle whose crew is 3 or more. The sheet names it as for the vehicle's
+    rolls.
+  - Seize the Moment (p84): 2 d6 for the Tactician and each teammate in the fight on their side who can see or hear
+    them. The combat's `flippedRound` flag makes the round count as the other kind of scene (`sceneKindThisRound`),
+    which every dramatic reader goes through (`dramaticScene`).
+- **Plan of Action** (p73): a scene mark, with `errorCost` and `missCost` +1 effects marked `teamScene`. A new
+  scene-wide team source (module/actions/teamwork.js `sceneTeamRules`) gives the other players' agents a copy while
+  the holder holds the mark, with no map or fight needed.
+- **Eagle Eye** (p82): the action spends 1 die, and the `markRoll` part rolls it and keeps the result × 10 on the
+  scene mark. A `rangeAdd` of `@markValue.eagleEye` applies to 2-handed firearms and hurled weapons.
+- **All According to Plan** (p81): a `keyAttribute` effect. The check dialog offers each check with Int too, labelled
+  with the ability, while a use is left, and spends one only when it's picked (`attributeChoices`).
+- **Little Details** (Sleuth p47, and the cross-class copies): an action that opens the Athletics/Smash check, and an
+  asked `actionTime` making Disarm, Feint and Tire free. Both share one pool with `uses.round: 1`.
+- **The Notebook** (p35): a "Check your notes" button on the task card for its roller with a use left, once a task.
+  The GC records the cut in the card's `cuts`, and `taskProgress` counts it, so a cut past what's left completes the
+  task (`cutChallenges`).
+- **Forage** (p75): an hour on the clock (the GC's client moves it), then a Gear check. A success adds a Reserve
+  Common Item. From the second stage it's 2 of them, or a Caliber I pick chosen from the gear, weapons and armor packs.
+- **Free picks** now read `packs`, `categories`, `names`, `kitGrade`, `maxSize` by stage, `maxPower`, `atMission` and
+  `upToMission` (pure `freePickFits` in module/rules/requested-gear.js). A Mechanism comes in a Common-Item Housing of
+  the allowed Size. The users are:
+  - Tool Shed (p199): a Grade III kit.
+  - Wildcard Gear (p41): a Tiny weapon, Electronic or Tradecraft item or 1-Mechanism gadget at the mission's
+    Caliber or lower, Small from Level 20.
+  - Wildcard Gadget (p78): a Mechanism at the mission's Caliber or lower, in a Tiny Housing, Small from Level 10.
+  - Bag Full of Guns (p86): the pick at the mission's Caliber.
+  - Trap Door (p38): a dossier or cover identity of Power Rating up to ceil(class level / 2).
+  All of them are mission gear that goes at End Mission.
+- **Well-Funded** (p200): `homeCash` writes $200 × Wealth to the ledger, and an NPC's card gives the amount.
+- **Special Ops** (p27): `tripCut` asks for the trip's standard time and posts ¾ of it, rounded down to the minute.
+- **Lead** (p42): `lendTraining` either posts a note that the Pointman picks the team check's roller, or, as a half
+  action, writes a proficiency or focus to a teammate's `lentTraining` flag for the session. The agent model reads it
+  into `lentProficiencies`, which attacks count for training, and adds lent focuses to `focusesInPlay`. A new session
+  works the holders out again.
+- Left to the GC:
+  - Crew Dog's die is for vehicle rolls only, can go to a crewmate, and is lost on leaving the vehicle. The label says
+    so, and the player keeps to it.
+  - Seize the Moment's "at the beginning of a round": the button works any time in the round. A standard scene's
+    flipped round doesn't double the opponents' counts already rolled.
+  - Whether Forage's find suits the terrain, Tool Shed's hour at home, and Well-Funded's "at home".
+  - Wildcard Gear's "Combat" gear is read as the weapons category, since the book has no Combat category. Items with
+    no Size of their own (dossiers, Mechanisms) pass the Size limit.
+  - Special Ops' trip: the card gives the shorter time, and the GC moves the clock.
+  - Lead's choice of who rolls a team check is a note. A lent focus on a skill with no focus of its own doesn't make
+    the teammate trained in it.
+
+### M108: Sure successes and class-ability Strategies (built; smoke-tested in Foundry)
+Twelve keys come off the action-rule guard's `COUNTERS` list, 15 rules with the Pointman's and Schemer's copies of
+Convincing, so M107's 45 counters become 30. Eleven of the actions became effects (`skipCheck`, `getawayAdvantages`,
+`declareResult`, `convincing`, `babyIt` and One Hand on the Wheel's `checkTimeFree`); Defensive and Offensive Driving
+stay actions with a `conflictMove`. M106 had listed six more keys under M108 that grant no Strategy: Cold Read,
+Intercept Communication and True Believer now name M126, and Doppelganger, Crowd Control and The Switcheroo the GC.
+Note counts are unchanged.
+- **Sure successes** (`skipCheck`, the class level): an asked box in the check dialog. With it ticked, a check whose DC
+  is at most the class level + 20 posts a success with no die, its result the DC. One with no DC yet, or a higher one,
+  is refused before any use is spent.
+  - Master Cracker (p38): the Decipher check. Picking one of the world's codes offers to crack it outright, in rounds
+    equal to its Power Rating.
+  - Master Tracker (p46): the Sneak/Hide check.
+  - That's Impossible! (p54): a vehicle's, mount's or crewed vehicle's Maneuver check.
+  - Insane Stunt (p83): a Maneuver check on foot or on a personal vehicle.
+- **Class-ability Strategies** (p369, p374, p377–378, p386; cards p481–489): That's Impossible!, Master Cracker,
+  Bald-Faced Lie, "Before I Kill You…" and "Take Him!" spend 1 use of their ability when they win the round. With none
+  left the Strategy is closed, and its card says why. Insane Stunt opens That's Impossible! too, and The Getaway opens it
+  to a chase's Prey alone (p85). A Getaway win brings 2 more Advantages, 3 from Level 8.
+- **Crusade** (p33) and **Master Thief** (p40): an opposed check with the class's skills (Master Thief's with 4 ranks or
+  more, the new `minRanks` condition) takes the other side's result + 1, with no error or threat. They're asked in the
+  dialog, in a conflict round, and when rolling for a contest card, which now settles a set result as a conflict round
+  does.
+- **Convincing** (Faceman's Masks, p36): another character's successful check that isn't a critical success gets a
+  "Convincing" button for a player whose agent holds it. It spends 1 action die and the session's use, and rolls the
+  d20 again.
+- **Defensive Driving** (p194): between a chase's rounds, the opponent makes a Crisis check as a Crisis Advantage would
+  have them. **Offensive Driving**: a Crisis the side must make passes with no check or save. Each is once a chase.
+- **Baby It** (p193): the vehicle damage card offers "Baby it" to its driver's owner, once a scene. The result's harm
+  comes off the vehicle and lands at the start of the next scene, unless the GC marks it repaired.
+- **One Hand on the Wheel** (p195): an asked box making a Maneuver check a free action, as many times a scene as the
+  Chase feats held.
+- Left to the GC:
+  - Master Tracker's Hide is often opposed; skipping needs a DC, so against a Notice check the GC types the result
+    as the DC.
+  - That's Impossible!, Insane Stunt and Master Cracker in a chase or hack: the box isn't offered on a round's opposed
+    check, where the book has them choose the Strategy instead.
+  - Convincing's "would penetrate your disguise or cover": the player judges it.
+  - Baby It: damage the hit passed on to anyone aboard is taken back with it and isn't dealt when the hit lands.
+  - Defensive Driving's Crisis comes between rounds, and the Crisis an Offensive Driver ignores is one they must
+    make this round; using either at another moment is the GC's call.
+
+### M109: Combat and social class abilities (planned)
+- Dead to Rights, Battle Cry, First Strike and Diplomatic Solution.
+- Cool Customer, Bald-Faced Lie's save and 1,000 Faces.
+- Final Deduction and Global Search, "Abort!", Spirit Basics' absorb and Venomous Dialogue.
+
+### M110: Grapple tricks and chance feats (planned)
+- Death Grip, Back Breaker, Breathtaking Hold, Sleeper Hold, Bone Grind, Joint Lock and the pinned Head Butt.
+- Lucky Break, Peculiar Dodge and Misfortune.
+
+### M111: Ask boxes the system can answer (planned)
+- **Conditions in place of asks:**
+  - Absolute Certainty, Game Hunter, A Sucker Born Every Minute and Long Con against the seduced;
+  - Old School, the Feint-based sneak attacks, Coiled and Closed Stance, Garrote Basics and Intense Stance;
+  - Superior Documentation, Unfair Advantage and Local Hero.
+- **Abilities held to their time and place:** the city-only abilities, and the Intel Phase gating that M61 calls
+  impossible but M47 made possible.
+
+### M112: Origins and cross-class picks as named grants (planned)
+- Origin proficiencies and focuses name what they grant.
+- Test Subject's two NPC qualities.
+- Cross-class legacy abilities stack (deferred in M72).
+
+### M113: Critical misses, injuries and what actions cost (planned)
+- Table 5.4 applied.
+- Broken and maimed limbs, and the PRF tag's doubled time.
+- Electrical injuries, and Diversion's backfire.
+- The Called Shot and Cover Fire prerequisites.
+- Total Defense and Fight Defensively as actions.
+- Brace while prone and its cone, Withdraw's first step, and shedding gear against acid.
+
+### M114: Bodies on the map (planned)
+- Tumble past opponents, Balance's failures, the GC's freeze-up and the tangled swimmer.
+- Bull Rush through obstacles, square occupancy by Size, and Small characters with two-handed weapons.
+- Rappelling, jump kinds and Table 5.3's surfaces.
+- Encumbered throws, and lifting and rubble.
+
+### M115: Environments on the clock (planned)
+- Vacuum, cold and heat, treading water, and underwater visibility and depth.
+- Blinded below a 0-ft. sight range, and fire's AP by temperature.
+- The medical shots, protective gear that reads the contagion, and constructs.
+
+### M116: Results that linger (planned)
+- **Kept results** for six more checks, the Conceal Action and Stash Item tiers, and Forensics' carry-over.
+- **A Resist error** hands the opponent a threat.
+- **Spotting and hiding:** Tracking's lost trail, pointing out the hidden, and escaping while watched.
+- **Limits on checks:**
+  - one Concentration check at a time;
+  - "Small or larger" cooperation;
+  - the Accomplishment check's limits;
+  - Innuendo's Hands-On tag.
+- **What a check tells you:** Canvass Area and Research findings, Detect Search, and Therapy clearing conditioning.
+
+### M117: Fights and devices that read themselves (planned)
+- Morale triggers and the round's prompt, and the mid-combat ambush.
+- Disabling placed devices, the saboteur's dice, and the code maker's boost and activation.
+- An item's Defense, for Grasp checks and attacks, and contagions on weapons.
+
+### M118: Inventions and building leftovers (planned)
+- Invented contagions and codes as team gear, and vaccines.
+- Chemistry builds, Engineering's money, and science retries per Challenge.
+- Growing food, Table 4.8's scenery saves, and R&R with an Interest.
+
+### M119: Weapons in the packs (planned)
+- Built-in upgrades (UPG, about 70 weapons), vehicle weapons' fire modes, and bomb increments.
+- Underbarrel launchers, and missile and rocket reloads.
+- How loud a shot is and how easy a weapon is to spot, tracers, clockwork action and the duckbill.
+- Retractable weapons, flamethrowers and caltrops.
+
+### M120: Gear picks and the loadout (planned)
+- Reputation/Net Worth-only items: bought at their own cost and kept out of ordinary picks.
+- The three-Mechanism split, the armor trade-down's 2 upgrades, trauma plates, mounts, and repeated upgrades.
+- Kit Sizes, the drone's recharge, tractor-trailers, and Lifestyle homes.
+- Common Items with rules, lodging and detention.
+
+### M121: Vehicles (planned)
+- Seats and cargo.
+- The cargo and gear damage results, and blast occupants.
+- Hot, luxury and ornamented lost to criticals.
+- Sensor sweeps, comfort on long trips, wind power, and full-action weapons in a chase.
+
+### M122: Gadget Mechanisms (planned)
+Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and Proteus (deferred in M42).
+
+### M123: Conflict endings and the locks they leave (planned)
+- **Endings the winner picks** for infiltration, manhunt and brainwashing.
+- **Locks:** the spurned seduction, and the manhunt called off for publicity.
+- **Follow-ons:** Conspiracy's second stage, and a failed Trace starting a manhunt.
+- **Leftovers from M50 and M60.**
+- **Small items:** Profile's arrival roll, the manhunt modifiers, performance aircraft, and conflict rounds advancing
+  world time.
+- **Each participant makes the Crisis.**
+
+### M124: Hacking and interrogation (planned)
+- A hack alongside a combat, file transfers, and the GC-played core commands.
+- Interrogation violence and torture thresholds, and incentives that stack.
+
+### M125: GC events and the mission (planned)
+- **Events:** events bring their NPCs, Wanted is followed through, and the event triggers the system can spot.
+- **Snitching and offers:** snitching's GC spend, and Rival Approach's offer.
+- **The mission:** the bundle's items, the worksheet's fields, and Table 7.6's crucial check.
+- **Settings:** the Net Worth scale, NPC gear Calibers, and NPC ammunition (on by default).
+- **A failed critical objective withholds the Caliber reward.**
+
+### M126: The long tail and optional rules (planned)
+- **Variants and new state:** Long-Term Gear, agents' home region, and checks longer than 8 hours.
+- **Class abilities:** Sum Up, Red Herrings, Trade-In and "Put Your Backs Into It!".
+- **Smaller items:** Secret Weapon, Vehicle Familiarity by hours, Subplot pacing, scenery stashes and other small
+  items.
+
+Four readings were settled on 2026-11-13 by following the rules as written (see the Decisions section of
+`docs/plans/m105-m126.md`):
+
+- a failed critical objective withholds the Caliber reward (M125);
+- each participant makes the Crisis (M123);
+- interrogation incentives stack (M124);
+- NPCs count their ammunition by default (M125).
+
+Long-Term Gear stays an optional setting, off by default.
 
 
 ## Before going public

@@ -393,6 +393,44 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Class options (M104): Bait and Switch's Level 9 −2 on a baited opponent's checks and attacks, Status Quo's
   Manipulate (Int) check against the witnesses' best Wisdom, Friends on the Force's officers leaving once wounded,
   Nimble's free Acrobatics check and Orders' synergy until the order is carried out.
+- Fixes against the book (M105):
+  - NPC rules now count their starting action dice and skill ranks, so the Giant Brute rages and the animals' rank
+    formulas work.
+  - A snitch knows what their villain rank allows, and cheating fate costs a henchman 3 dice and a mastermind 2.
+  - The Tactician's Orders give their synergy, and interrogation clues count only toward the † Strategies.
+  - Helpless counts any attacker within Reach, and pinned, prone and crouched only adjacent ones.
+  - Vehicular Instinct keeps to 1 range increment, and Optimize's big threat halves the time.
+  - Burly, Gonzo and Grizzled give their first wound point at Level 1, and Test Subject can't raise an attribute
+    past 20.
+  - A check whose result cap is below 5 can't be made.
+  - Finesse Basics offers finesse in the attack dialog.
+  - A critical Bull Rush pushes further and leaves the loser reeling, and the actor follows the target.
+  - Conceal Action and Stash Item print their own threat, critical and error lines.
+- Action rules that only counted uses now take effect (M106):
+  - Bright Idea, Cunning Plan, Shill, Advanced Skill Mastery, Office Gossip and the Political feats.
+  - Executive Decision, Improvisation, Serendipity, the four second final attacks, Fight Club and Know It All.
+  - Tactical Commander, Showdown's free Stand Off, No Fear II, Quick Change, Fake It and Cheat Death.
+  - A packs test now lists every action that still only counts its uses, so none slips through again.
+- Bonus dice, free gear and team marks (M107):
+  - Master Plan, Fortunate (with the GC's die), Crew Dog and Seize the Moment give their bonus dice. Seize the
+    Moment's round counts as the other kind of scene.
+  - Plan of Action makes the whole team's errors cost a die more for the scene, and Eagle Eye's roll stretches the
+    range of 2-handed firearms and hurled weapons.
+  - All According to Plan offers Intelligence in the check dialog, Little Details makes a Smash, Disarm, Feint or
+    Tire free once a round, and The Notebook cuts a Complex Task's Challenges from its card.
+  - Forage, Tool Shed, Well-Funded, Wildcard Gear and Gadget, Bag Full of Guns and Trap Door hand over their gear or
+    cash, and Special Ops shortens a trip.
+  - Lead shares a focus or weapon proficiency with a teammate for the session.
+- Sure successes and class-ability Strategies (M108):
+  - Master Cracker, Master Tracker, That's Impossible! and Insane Stunt succeed at their checks with no roll, up to
+    DC class level + 20, from a box in the check dialog. Master Cracker cracks one of the world's codes outright.
+  - That's Impossible!, Master Cracker, Bald-Faced Lie, "Before I Kill You…" and "Take Him!" spend a use of their
+    ability when they win, and close once none is left. Insane Stunt and The Getaway open That's Impossible!, and
+    The Getaway's wins bring 2 or 3 more Advantages.
+  - Crusade and Master Thief set an opposed result to 1 more than the other's, in a contest too.
+  - Convincing forces a re-roll of an opponent's success, from its card.
+  - Defensive Driving puts a Crisis on an opponent, Offensive Driving gets through one, and Baby It holds a critical
+    hit off a car until the next scene. One Hand on the Wheel makes a Maneuver check a free action.
 
 ### Checks and conflicts (November 2026 audit)
 - Skill-check side rules (M58): footing while balancing, climbing or swimming; surprise bonuses on surprise checks;

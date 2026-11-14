@@ -326,7 +326,7 @@ How the system reads these:
 - **Optimize (p122, p129, p142):** DC 15 + the original Power Rating × 5 (× 3 for a computer, with Computers). Success
   is +1 Power Rating (at most 10) until the item is shut off, set back or the scene ends; after each check using it
   the item saves, DC 15 + its Power Rating × 3. Beating the DC by 10, or a threat, gives another +1 or no saves after
-  its first; a critical success both. An error makes it save at once; a critical failure costs it 2 Power Rating, and
+  its first; a critical success both. A threat that beats the DC by 10 or more also halves the time (p125). An error makes it save at once; a critical failure costs it 2 Power Rating, and
   it counts as broken though it still works.
 - **Viruses (p279):** a Virus takes its Power Rating, less the Anti-Virus's on the computer, from the computer's.
   Removing it takes hours equal to its Power Rating and a Computers (Int) check, DC 5 × its Power Rating.
