@@ -31,7 +31,29 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-suppressorRifleRemovable-1",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "upg-suppressorRifleRemovable-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
+				},
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7bac17d0aa764f1",

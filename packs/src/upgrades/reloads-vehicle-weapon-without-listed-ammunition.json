@@ -1,0 +1,38 @@
+{
+	"_id": "0f9c410d2d85a14c",
+	"_key": "!items!0f9c410d2d85a14c",
+	"name": "Reloads (vehicle weapon without listed ammunition)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>More shots for a vehicle weapon whose table lists no ammunition of its own, such as a missile launcher or a torpedo. Each extra stockpile costs 1 upgrade, or 10% of the weapon's street value (rounded up) when it's bought with money. Link it to the weapon it's for.</p>",
+		"source": "Spycraft 2.0 Rulebook p251",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": "V"
+		},
+		"carried": true,
+		"availableFor": "special",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "9b38c5f422990806",
+	"sort": 600,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

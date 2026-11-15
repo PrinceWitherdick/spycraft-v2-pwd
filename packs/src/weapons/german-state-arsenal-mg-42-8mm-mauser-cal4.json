@@ -42,9 +42,24 @@
 					"item": true,
 					"braced": false
 				}
+			},
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3b33093b1515fe02",

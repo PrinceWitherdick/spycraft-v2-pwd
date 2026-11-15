@@ -36,13 +36,8 @@
 			{
 				"id": "fuelRange",
 				"kind": "effect",
-				"key": "rangeScale",
-				"value": 0.5,
-				"when": {
-					"item": true,
-					"ask": true
-				},
-				"text": "Loaded with fuel other than napalm (half range increment)"
+				"key": "fieldFuelRange",
+				"value": 0.5
 			},
 			{
 				"kind": "note",
@@ -59,7 +54,7 @@
 				"text": "An attacker who scores a threat against you may spend 4 action dice to have the critical strike this flamethrower instead of you. Destroyed, it explodes for explosive damage equal to the shots left in it (10-ft. blast increment), and its wearer gets no Reflex save."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f70a42b444e1c753",

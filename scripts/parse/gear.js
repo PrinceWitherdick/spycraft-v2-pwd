@@ -126,7 +126,32 @@ export const CELL_FIXES = Object.freeze([
 	{ table: "4.36", name: "Makarov PM, 9x18mm Makarov", field: "streetValue", from: "S180", to: "$180" },
 	// The MP5K's Qualities cell prints "2", which isn't a quality.
 	{ table: "4.42", name: "H&K MP5K, 9mm P", field: "qualities", from: "2", to: "" },
-	{ table: "4.62", name: "81mm illumination", field: "qualities", from: "BLS 7550 ft., special)", to: "BLS (550 ft., special)" }
+	{ table: "4.62", name: "81mm illumination", field: "qualities", from: "BLS 7550 ft., special)", to: "BLS (550 ft., special)" },
+	// p249: the 25mm Gatling gun alone of the three prints no gatling quality, which every Gatling gun has (p303; M119).
+	{ table: "4.29", name: "Gatling gun, 25mm", field: "qualities", from: "IMP, INA (–4)", to: "GAT, IMP, INA (–4)" }
+]);
+
+/**
+ * What a weapon comes with that its row doesn't print (M119): the AI AW Covert's concealment case (p310).
+ */
+export const INCLUDES = Object.freeze({ "AI AW Covert, 7.62×51mm NATO": ["Concealment case"] });
+
+/**
+ * Ammunition the tables give only in footnotes (M119), as Table 4.62 rows of their own:
+ * - each personal missile launcher's missiles, 2 upgrades a stockpile, weighing what its weight column's second figure
+ *   gives for each missile (Table 4.58 ** and †, p273);
+ * - the BS-1's extra grenades, 1 upgrade or R$80 each, 0.4 lbs. each (Table 4.57 ∆∆, p272);
+ * - the reloads of a vehicle weapon that lists no ammunition, such as a missile launcher or torpedo: 1 upgrade and 10%
+ *   of the weapon's street value (rounded up) a stockpile (Table 4.29 *, p251), the cost the loadout gives a blank.
+ * A stockpile's weight is the rounds in one, which the weapon's ammo code gives.
+ */
+export const EXTRA_AMMUNITION = Object.freeze([
+	{ name: "Missiles (Euromissile Milan)", availableFor: "Euromissile Milan", cost: "2", each: 14.8, rounds: 2, page: 273 },
+	{ name: "Missiles (Raytheon FIM-92)", availableFor: "Raytheon FIM-92", cost: "2", each: 23, rounds: 2, page: 273 },
+	{ name: "Missiles (Raytheon Javelin)", availableFor: "Raytheon Javelin", cost: "2", each: 25.1, rounds: 2, page: 273 },
+	{ name: "Missiles (RSA SA-7)", availableFor: "RSA SA-7", cost: "2", each: 22, rounds: 2, page: 273 },
+	{ name: "Extra grenade (RSA BS-1)", availableFor: "RSA BS-1", cost: "1", each: 0.4, rounds: 1, streetValue: "R$80", page: 272 },
+	{ name: "Reloads (vehicle weapon without listed ammunition)", availableFor: "special", cost: "", each: 0, rounds: 0, page: 251, vehicle: true }
 ]);
 
 /**
@@ -526,6 +551,7 @@ export function buildGearEntries(read) {
 			}
 		}
 		for (const note of used) report.footnotes.push(`${config.id} ${note}`);
+		if (config.family === "ammunition") entries.push(...EXTRA_AMMUNITION.map((extra) => extraAmmunition(config, extra)));
 	}
 	return { entries: dedupe(entries, report), report };
 }
@@ -668,6 +694,22 @@ function buildRow(config, row, notes, state) {
 	}
 }
 
+/**
+ * One of EXTRA_AMMUNITION's rows as a Table 4.62 entry, in a group of its own.
+ * @param {object} config The table's.
+ * @param {(typeof EXTRA_AMMUNITION)[number]} extra
+ * @returns {object}
+ */
+function extraAmmunition(config, extra) {
+	const weight = Math.round(extra.each * Math.max(1, extra.rounds) * 10) / 10;
+	const system = ammunitionSystem(baseSystem({ page: extra.page, caliber: 0, weight: extra.rounds ? weight : 0, streetValue: extra.streetValue ?? "" }), {
+		availableFor: extra.availableFor, cost: extra.cost
+	});
+	// Vehicle weapons' reloads are Vehicle gear, as the weapons are (p301).
+	if (extra.vehicle) system.pick = { source: "", category: "V" };
+	return { table: config.id, pack: config.pack, caliberKey: 0, group: "Launcher Reloads", config, name: extra.name, type: "ammunition", icon: config.icon, system };
+}
+
 /** p275 prints no Available For column; its group headings say what each group fits. */
 const GROUP_AVAILABILITY = Object.freeze({
 	"Grenade Launcher Ammunition": "any grenade launcher",
@@ -808,7 +850,7 @@ function weaponEntries(config, row, notes, common, caliber, state) {
 			name = chamber ? `${model}, ${chamber}` : model;
 		}
 	}
-	const includes = notes.some((note) => POISON.test(note.text)) ? ["12 doses of any Caliber I poison"] : [];
+	const includes = notes.some((note) => POISON.test(note.text)) ? ["12 doses of any Caliber I poison"] : [...(INCLUDES[name] ?? [])];
 	const system = weaponSystem(baseSystem({ page: row.page, caliber, weight: weightOf(v.weight), quantity: quantityOf(name), complexity: v.complexity,
 		year: v.year, streetValue: v.streetValue, includes }), {
 		category: config.category,

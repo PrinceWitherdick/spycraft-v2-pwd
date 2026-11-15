@@ -32,8 +32,15 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [],
-		"rulesVersion": 2
+		"rules": [
+			{
+				"id": "roundWeight",
+				"kind": "effect",
+				"key": "roundWeight",
+				"value": 22
+			}
+		],
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "6838aa9cb886d26d",

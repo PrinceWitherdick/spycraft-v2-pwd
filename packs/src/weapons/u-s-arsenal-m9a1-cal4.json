@@ -41,9 +41,15 @@
 					"item": true
 				},
 				"text": "Backblast: firing it can give your position away."
+			},
+			{
+				"id": "roundWeight",
+				"kind": "effect",
+				"key": "roundWeight",
+				"value": 3
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "9a9c75e4eef752b8",

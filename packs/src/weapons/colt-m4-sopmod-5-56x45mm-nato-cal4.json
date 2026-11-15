@@ -31,7 +31,154 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightDayNight15x4x-1",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				]
+			},
+			{
+				"id": "upg-sightDayNight15x4x-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-sightDayNight15x4x-3",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+			},
+			{
+				"id": "upg-sightDayNight15x4x-4",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Day/night sight: swapping between day and night eyepieces takes 2 half actions."
+			},
+			{
+				"id": "upg-laserSightInfrared-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"item": true,
+					"within": 50
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-laserSightStandard-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"item": true,
+					"within": 50
+				}
+			},
+			{
+				"id": "upg-laserSightStandard-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"action": "threaten",
+					"ask": true
+				},
+				"text": "The target is within 50 ft. and can see your laser dot"
+			},
+			{
+				"id": "upg-suppressorRifleRemovable-1",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "upg-suppressorRifleRemovable-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
+				},
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+			},
+			{
+				"id": "upg-tacticalFlashlightVisible-1",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Tactical flashlight: lights 20 ft. ahead; switching it takes 1 free action."
+			},
+			{
+				"id": "upg-slingTactical-1",
+				"kind": "effect",
+				"key": "firstReadyCount",
+				"value": 4
+			},
+			{
+				"id": "upg-slingTactical-2",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Tactical sling: readying from it takes 1 half action; Initiative Count +4 the first time each combat."
+			},
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "cf8ba9d411267c6a",

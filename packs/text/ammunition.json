@@ -29,5 +29,8 @@
 	"Smoke": "<p>Releases smoke for concealment or signaling, with the blast increment given in its qualities (see Gas Spread and Dispersal).</p>",
 	"Standard": "<p>The ordinary ammunition for its weapon, with no special rules.</p>",
 	"Tracer": "<p>When you take an Autofire action, your attack checks gain a +2 gear bonus, but Notice or Search checks to locate you as the shooter succeed automatically.</p>",
-	"WP (White Phosphorus)": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>"
+	"WP (White Phosphorus)": "<p>Burns at about 2,000° C and can't be put out while it's exposed to oxygen. Besides its damage, it also works like smoke ammunition of the same size.</p>",
+	"§ Missile Reloads": "<p>More missiles for a shoulder-fired missile launcher, beyond the ones it comes with. Each extra stockpile costs 2 upgrades. The launcher's weight leaves its missiles out; each one weighs what the launcher's second weight figure says, and a stockpile weighs as much as the missiles in it.</p>",
+	"§ Underbarrel Grenades": "<p>Spare rounds for the BS-1 underbarrel launcher, bought one grenade at a time for 1 upgrade or R$80 each. Each weighs 0.4 lbs.</p>",
+	"§ Vehicle Weapon Reloads": "<p>More shots for a vehicle weapon whose table lists no ammunition of its own, such as a missile launcher or a torpedo. Each extra stockpile costs 1 upgrade, or 10% of the weapon's street value (rounded up) when it's bought with money. Link it to the weapon it's for.</p>"
 }

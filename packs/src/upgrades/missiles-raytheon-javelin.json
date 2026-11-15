@@ -1,0 +1,38 @@
+{
+	"_id": "fe5b63bc684abe99",
+	"_key": "!items!fe5b63bc684abe99",
+	"name": "Missiles (Raytheon Javelin)",
+	"type": "ammunition",
+	"img": "icons/weapons/ammunition/ammunition-bullet.webp",
+	"system": {
+		"description": "<p>More missiles for a shoulder-fired missile launcher, beyond the ones it comes with. Each extra stockpile costs 2 upgrades. The launcher's weight leaves its missiles out; each one weighs what the launcher's second weight figure says, and a stockpile weighs as much as the missiles in it.</p>",
+		"source": "Spycraft 2.0 Rulebook p273",
+		"caliber": 0,
+		"weight": 50.2,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"availableFor": "Raytheon Javelin",
+		"damage": "",
+		"errorThreat": "",
+		"qualities": "",
+		"cost": "2",
+		"firstStockpile": false,
+		"stockpiles": 1,
+		"weapon": ""
+	},
+	"effects": [],
+	"folder": "9b38c5f422990806",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

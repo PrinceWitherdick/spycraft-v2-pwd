@@ -38,7 +38,8 @@
  *
  * Options:
  *   --check        report what would change without writing packs/src
- *   --only <pack>  sync one pack: "strategies", or "npcs" (which reads only its own pages and the item packs)
+ *   --only <pack>  sync one pack: "strategies", "npcs" (which reads only its own pages and the item packs), or "gear"
+ *                  (the gear packs alone, from p215–217 and the gear tables)
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -144,8 +145,13 @@ function unwritten(documents) {
 
 function main() {
 	const { values } = parseArgs({ options: { check: { type: "boolean", default: false }, only: { type: "string" } } });
-	if (values.only && ![STRATEGY_PACK, "npcs"].includes(values.only)) throw new Error(`--only supports "${STRATEGY_PACK}" or "npcs".`);
+	if (values.only && ![STRATEGY_PACK, "npcs", "gear"].includes(values.only)) throw new Error(`--only supports "${STRATEGY_PACK}", "npcs" or "gear".`);
 	if (values.only === "npcs") return void parseNpcs(values);
+	if (values.only === "gear") {
+		const drafts = join(EXTRACT, "drafts");
+		mkdirSync(drafts, { recursive: true });
+		return void parseGear(values, drafts);
+	}
 	// The Strategies come from the rules table, not the pages, so they come first and need no .extract.
 	writePack(STRATEGY_PACK, strategyDocuments(LANG), values);
 	if (values.only) return;

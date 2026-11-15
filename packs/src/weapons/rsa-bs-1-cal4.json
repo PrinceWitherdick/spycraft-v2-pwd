@@ -31,7 +31,22 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "suppressed",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "roundWeight",
+				"kind": "effect",
+				"key": "roundWeight",
+				"value": 0.4
+			}
+		],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "bc06e7a6af9224d4",

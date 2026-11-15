@@ -61,12 +61,12 @@
 				"value": 2,
 				"when": {
 					"save": "fortitude",
-					"ask": true
+					"against": "inhalation"
 				},
 				"text": "Against an inhaled contagion"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

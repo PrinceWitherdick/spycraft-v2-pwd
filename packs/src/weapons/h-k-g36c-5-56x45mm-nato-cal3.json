@@ -31,7 +31,33 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightAdvancedCombat-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7bac17d0aa764f1",

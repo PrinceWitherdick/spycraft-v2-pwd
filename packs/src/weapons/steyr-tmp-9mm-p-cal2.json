@@ -31,7 +31,16 @@
 		"upgrades": 1,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-verticalForegrip-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -1
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e4fc59b771eb2bfe",

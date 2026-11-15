@@ -31,7 +31,52 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-laserSightMultiMode-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 2,
+				"when": {
+					"item": true,
+					"within": 50
+				}
+			},
+			{
+				"id": "upg-laserSightMultiMode-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"action": "threaten",
+					"ask": true
+				},
+				"text": "The target is within 50 ft. and can see your laser dot"
+			},
+			{
+				"id": "upg-suppressorHandgunRemovable-1",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "upg-suppressorHandgunRemovable-2",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
+				"when": {
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
+				},
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "4e661ddd5ca7db99",

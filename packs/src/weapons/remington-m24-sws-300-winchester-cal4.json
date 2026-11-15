@@ -31,7 +31,24 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "967761bcd2a726c4",

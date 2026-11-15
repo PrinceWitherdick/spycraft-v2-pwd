@@ -13,7 +13,9 @@
 		"complexity": "17/+0",
 		"year": "1990",
 		"streetValue": "$5,000",
-		"includes": [],
+		"includes": [
+			"Concealment case"
+		],
 		"pick": {
 			"source": "",
 			"category": ""
@@ -31,7 +33,30 @@
 		"upgrades": 3,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-bipod-1",
+				"kind": "effect",
+				"key": "bipodBrace",
+				"value": true
+			},
+			{
+				"id": "upg-bipod-2",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Bipod: Brace as a free action while prone or with the bipod on a flat surface."
+			},
+			{
+				"id": "upg-concealmentCase-1",
+				"kind": "note",
+				"text": "Breaks down into the concealment case it comes with, which looks like a briefcase and has the composite quality: a metal detector must make a Notice check to spot it."
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "164b1b20eac6d255",

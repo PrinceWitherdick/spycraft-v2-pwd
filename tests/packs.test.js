@@ -203,7 +203,8 @@ describe("gear (p213–323)", () => {
 		expect(count("vehicles", "vehicle")).toBe(209);
 		expect(count("upgrades", "upgrade")).toBe(154);
 		expect(count("upgrades", "weapon")).toBe(62);
-		expect(count("upgrades", "ammunition")).toBe(169);
+		// M119 adds the missile, BS-1 grenade and vehicle-reload rows the footnotes give (scripts/parse/gear.js EXTRA_AMMUNITION).
+		expect(count("upgrades", "ammunition")).toBe(175);
 	});
 
 	it("keep exactly their model's fields", () => {

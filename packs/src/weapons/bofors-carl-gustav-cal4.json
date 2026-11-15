@@ -62,9 +62,21 @@
 				},
 				"text": "Airburst: with an HE rocket loaded, spend 1 extra half action to target any 5-ft. square within maximum range.",
 				"id": "airburstNote"
+			},
+			{
+				"id": "upg-sightTelescopic15x4x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "9a9c75e4eef752b8",

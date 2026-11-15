@@ -55,15 +55,13 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
-				"when": {
-					"item": true
-				},
-				"text": "Clockwork action: on an error, roll 1d6; on an even result the error can't be activated as a critical failure."
+				"id": "errorGuard",
+				"kind": "effect",
+				"key": "errorGuard",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

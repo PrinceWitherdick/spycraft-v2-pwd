@@ -39,12 +39,12 @@
 				"value": 10,
 				"when": {
 					"save": "fortitude",
-					"ask": true
+					"against": "primary"
 				},
 				"text": "Against a contagion's Primary Phase DC"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "754804baf1411fc2",

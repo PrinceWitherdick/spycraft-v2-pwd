@@ -44,11 +44,14 @@
 			},
 			{
 				"id": "note",
-				"kind": "note",
-				"text": "Extreme heat's Fortitude saves come half as often; the system doesn't time them."
+				"kind": "effect",
+				"key": "exposureHalfOften",
+				"value": [
+					"heat"
+				]
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "e71f9cc302ad65b1",

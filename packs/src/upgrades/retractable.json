@@ -55,15 +55,24 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "fold",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "folded"
+				}
+			},
+			{
+				"id": "folded",
+				"kind": "effect",
+				"key": "sizeStep",
+				"value": -1,
 				"when": {
-					"item": true
-				},
-				"text": "Retractable: folds to 1 Size smaller; folding or unfolding takes 1 half action."
+					"switched": true
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "9d7bf5079150f074",

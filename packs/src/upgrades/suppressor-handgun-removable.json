@@ -62,15 +62,26 @@
 				]
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "suppressed",
+				"kind": "effect",
+				"key": "suppressed",
+				"value": true
+			},
+			{
+				"id": "spotted",
+				"kind": "modifier",
+				"roll": "skill",
+				"value": -4,
 				"when": {
-					"item": true
+					"check": [
+						"sleightOfHand.stashItemPerson",
+						"sneak.stashItemScenery"
+					]
 				},
-				"text": "Suppressed: as loud as normal speech (a whisper with subsonic rounds) for detection; Notice and Search DCs to find the weapon −4."
+				"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "f41febdd62042efa",

@@ -31,7 +31,27 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "fold",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "folded"
+				}
+			},
+			{
+				"id": "folded",
+				"kind": "effect",
+				"key": "sizeStep",
+				"value": -1,
+				"when": {
+					"switched": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8313fa1cb974f253",

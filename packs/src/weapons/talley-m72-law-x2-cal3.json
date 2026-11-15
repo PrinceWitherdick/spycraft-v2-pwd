@@ -43,16 +43,35 @@
 				"text": "Backblast: firing it can give your position away."
 			},
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "collapse",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "collapsed"
+				}
+			},
+			{
+				"id": "collapsed",
+				"kind": "effect",
+				"key": "sizeSet",
+				"value": [
+					"M"
+				],
 				"when": {
-					"item": true
-				},
-				"text": "Collapsed, its Size is Medium, and readying it from that state takes 1 half action.",
-				"id": "collapsed"
+					"switched": true
+				}
+			},
+			{
+				"id": "collapsedReady",
+				"kind": "effect",
+				"key": "readyTime",
+				"value": 1,
+				"when": {
+					"switched": true
+				}
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "7ef6abf074f30b8a",

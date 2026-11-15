@@ -31,7 +31,58 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-sightAdvancedCombat-1",
+				"kind": "modifier",
+				"roll": "attack",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"item": true,
+					"increments": 5,
+					"switched": false
+				}
+			},
+			{
+				"id": "upg-sightAdvancedCombat-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true,
+					"switched": false
+				}
+			},
+			{
+				"id": "upg-sightTelescopic41x8x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2,
+					4
+				],
+				"when": {
+					"item": true,
+					"aimed": true,
+					"switched": true
+				}
+			},
+			{
+				"id": "upg-choice-1",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "telescopic",
+					"choice": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "a7bac17d0aa764f1",

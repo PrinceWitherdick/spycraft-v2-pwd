@@ -111,7 +111,11 @@ export const DESCRIPTION_OVERRIDES = Object.freeze({
 	],
 	"4.62": [
 		["Handgun, Rifle, SMG, and Machine Gun Ammunition (Bullets): Sabot", "Sabot, Bullets"],
-		["Shotgun Ammunition (Shells): Sabot", "Sabot, Shells"]
+		["Shotgun Ammunition (Shells): Sabot", "Sabot, Shells"],
+		// The reloads only the launchers' footnotes give (M119; scripts/parse/gear.js EXTRA_AMMUNITION).
+		[/^Launcher Reloads: Missiles\b/, "§ Missile Reloads"],
+		[/^Launcher Reloads: Extra grenade\b/, "§ Underbarrel Grenades"],
+		[/^Launcher Reloads: Reloads\b/, "§ Vehicle Weapon Reloads"]
 	]
 });
 

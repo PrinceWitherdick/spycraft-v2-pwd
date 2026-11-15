@@ -32,8 +32,58 @@
 		"upgradeCost": 0,
 		"time": "",
 		"installedIn": "",
-		"rules": [],
-		"rulesVersion": 2
+		"rules": [
+			{
+				"id": "roundWeight",
+				"kind": "effect",
+				"key": "roundWeight",
+				"value": 25.1
+			},
+			{
+				"id": "upg-sightTelescopic15x4x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					2
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-sightNightVision81x16x-1",
+				"kind": "effect",
+				"key": "sights",
+				"value": [
+					"nightVision"
+				]
+			},
+			{
+				"id": "upg-sightNightVision81x16x-2",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
+				"when": {
+					"item": true,
+					"aimed": true
+				}
+			},
+			{
+				"id": "upg-sightNightVision81x16x-3",
+				"kind": "note",
+				"scope": "attack",
+				"when": {
+					"item": true
+				},
+				"text": "Night vision sight: no low-light vision penalties while there's at least dim light; useless in twilight or brighter."
+			}
+		],
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "6838aa9cb886d26d",

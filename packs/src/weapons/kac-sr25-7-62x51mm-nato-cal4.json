@@ -34,16 +34,30 @@
 		"installedIn": "",
 		"rules": [
 			{
-				"kind": "note",
-				"scope": "attack",
+				"id": "suppressor",
+				"kind": "effect",
+				"key": "reportMuffle",
+				"value": {
+					"normal": -3,
+					"subsonic": -5
+				}
+			},
+			{
+				"id": "upg-sightTelescopic81x16x-1",
+				"kind": "effect",
+				"key": "ignoredIncrements",
+				"value": [
+					3,
+					5,
+					7
+				],
 				"when": {
-					"item": true
-				},
-				"text": "Its suppressor muffles less: Notice and Search checks to hear it fire take only −3, or −5 with subsonic rounds.",
-				"id": "suppressor"
+					"item": true,
+					"aimed": true
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "f97fdf0a83457445",

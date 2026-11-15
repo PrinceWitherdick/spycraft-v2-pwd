@@ -31,7 +31,16 @@
 		"upgrades": 2,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "upg-barrelPorted-1",
+				"kind": "effect",
+				"key": "recoilChange",
+				"value": -3
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "18bc3d17e34d2b7b",
