@@ -197,7 +197,8 @@ describe("m46-conditions", () => {
 		await addStatus(victim, "buried");
 		const dig = await rollGcCheck(agent, "athletics", "smash", { more: [{ choice: `buried:${victim.uuid}` }], natural: 15 });
 		expect(cardState(dig).apply.buried).toBe(victim.uuid);
-		fillNext({ value: "0" });
+		// The rubble's Damage save bonus from Table 4.8 (p226; M118): paper, up to 1 in., +0.
+		fillNext({ material: "paper", measure: "thickness:inch1" });
 		await withDice([[1, 20]], async () => {
 			await applyResult(dig);
 			await waitFor(() => !victim.statuses.has("buried"), { message: "dug out" });

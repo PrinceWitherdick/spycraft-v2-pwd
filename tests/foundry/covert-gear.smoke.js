@@ -12,7 +12,7 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID, packId } from "../../module/system-id.js";
-import { describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { expectClean } from "./sheet-checks.js";
 import {
 	advanceClock, applyResult, clickCard, fillNext, loc, makePlayer, newMessage, releaseTargets, setSetting, tokenOf, tokensDrawn, viewScene,
@@ -186,6 +186,8 @@ describe("covert-gear", () => {
 		target.setTarget(true, { releaseOthers: true });
 		const poison = await own(agent, pick("Basic poison, knockout", "T", { caliber: 2 }));
 		fillNext({ choice: "injury" });
+		// In a wound, a standing target takes a Called Shot with a syringe (p337; M117).
+		answerDialog(() => "yes");
 		await runGearPlay(poison, "dose");
 		const victim = tokenOf(npc).actor;
 		await waitFor(() => hazardsOf(victim).contagions.some((entry) => entry.contagion === "basic.knockoutPoison"), { message: "the poison to start" });

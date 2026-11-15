@@ -84,7 +84,8 @@ describe("apps", () => {
 		const opening = tokenTools().spycraftHazards.onChange(new Event("click"), true);
 		await waitFor(() => seen, { message: "the hazard dialog" });
 		expect(await opening).not.toBeTruthy();
-		expect(seen.kinds, "hazard kinds").toBe(4);
+		// Fire, smoke, gas and light on the map, then M115's vacuum, cold, heat and underwater on tokens.
+		expect(seen.kinds, "hazard kinds").toBe(8);
 		expect(dialogLog).toHaveLength(1);
 	});
 

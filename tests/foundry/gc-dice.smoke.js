@@ -162,4 +162,28 @@ describe("gc-dice", () => {
 		expect(setting("dramaticScene")).toBe(false);
 		await panel.close({ animate: false });
 	});
+
+	it("every GC tool's button fits the panel on one line, its label centred on its icon", async () => {
+		const panel = await game.system.api.openGcDice();
+		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
+		const win = panel.element.getBoundingClientRect();
+		const buttons = [...panel.element.querySelectorAll(".spycraft-gc-dice__tools button")];
+		expect(buttons.length, "the tools").toBeGreaterThan(10);
+		for (const button of buttons) {
+			const name = button.dataset.action;
+			const box = button.getBoundingClientRect();
+			expect(box.left >= win.left && box.right <= win.right, `${name} inside the panel`).toBe(true);
+			expect(button.scrollWidth <= button.clientWidth + 1, `${name} not cut off`).toBe(true);
+			// One line of words, whose middle is the icon's (within the audit's 1.5px for an icon row).
+			const words = [...button.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+			const range = document.createRange();
+			range.selectNodeContents(words);
+			const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+			expect(new Set(rects.map((rect) => Math.round(rect.top))).size, `${name} on one line`).toBe(1);
+			const icon = button.querySelector("i").getBoundingClientRect();
+			const text = rects[0];
+			expect(Math.abs((icon.top + icon.bottom) / 2 - (text.top + text.bottom) / 2), `${name}'s label beside its icon`).toBeLessThan(1.5);
+		}
+		await panel.close({ animate: false });
+	});
 });

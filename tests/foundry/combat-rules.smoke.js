@@ -69,10 +69,11 @@ describe("combat rules", () => {
 	});
 
 	it("underwater, skill checks take the Athletics-based penalty but Swim doesn't (p351)", async () => {
-		const agent = await makeActor("agent", { system: { skills: { notice: { bought: [4] } } } });
+		// A check without the Hearing tag: under the water a Hearing-tagged check's cap is 20 lower too (p353; M115).
+		const agent = await makeActor("agent");
 		await addStatus(agent, "underwater");
 		fillNext({ dc: "10" });
-		const message = await withDice(everyDie(10), () => rollSkillCheck(agent, "notice"));
+		const message = await withDice(everyDie(10), () => rollSkillCheck(agent, "athletics", { check: "climb" }));
 		expect(cardState(message).modifiers.find((modifier) => modifier.label === "conditions")?.value).toBe(-4);
 	});
 

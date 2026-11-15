@@ -21,7 +21,8 @@ import {
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
-const LAUNCHER = "Colt M203, 40mm";
+// The M203PI with its detachable stock fitted, since an underbarrel launcher fires only mounted or so (p272; M119).
+const LAUNCHER = "Colt M203PI, 40mm";
 const FRAG = "Grenade, fragmentation (×3)";
 const SMOKE = "Grenade, smoke (×5)";
 
@@ -169,6 +170,7 @@ describe("areas", () => {
 		const [agentToken, npcToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 7, y: 5, hostile: true }]);
 		npcToken.setTarget(true, { releaseOthers: true });
 		const launcher = agent.items.find((item) => item.name === LAUNCHER);
+		await launcher.update({ "system.standalone": true });
 		const combat = await fight([agentToken, npcToken], [20, 10]);
 		await combat.startCombat();
 		expect(combat.combatant.tokenId).toBe(agentToken.id);
@@ -210,6 +212,7 @@ describe("areas", () => {
 		const [, npcToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 7, y: 5, hostile: true }]);
 		npcToken.setTarget(true, { releaseOthers: true });
 		const launcher = agent.items.find((item) => item.name === LAUNCHER);
+		await launcher.update({ "system.standalone": true });
 		const count = game.messages.size;
 		const note = await attackFromSheet(agent, launcher, { distance: 100 }, (message) => flagOf(message, "hangTime"));
 		expect(flagOf(note, "hangTime").round, "no round outside a combat").toBe(null);
@@ -225,6 +228,7 @@ describe("areas", () => {
 		const [, npcToken] = await battle([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 7, y: 5, hostile: true }]);
 		npcToken.setTarget(true, { releaseOthers: true });
 		const launcher = agent.items.find((item) => item.name === LAUNCHER);
+		await launcher.update({ "system.standalone": true });
 		// Within the first increment, so no hang time: the card posts at once.
 		const card = await attackFromSheet(agent, launcher, { distance: 10, indirect: true, observer: 16 });
 		const state = cardState(card);
