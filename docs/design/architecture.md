@@ -3508,6 +3508,305 @@ the Foundry side.
 - Lifting (p219): `liftLimits` adds the good and poor pushes and the rubble rates, shown on the sheet's capacity panel,
   and `rubbleMinutes` gives a buried character's square (`LIFTING.squareRubble`, 2,000 lbs.) on the Smash card.
 
+**Environments on the clock, and the body's chemistry (M115).** The clock pattern of the needs tracker: the active
+GC's client acts on `updateWorldTime` (`onClockTick`), from flags on each character. The clock work is in
+module/actions/environment.js; vacuum and the bends are a round's harm and live in hazards.js beside acid and burning.
+- The Hazards tool (`openHazardTool`) adds four kinds that fall on the selected (else targeted) tokens rather than a
+  place: vacuum, cold, heat and underwater (`BODY_HAZARDS`, `openEnvironment`, the `hazard-environment` dialog).
+- Vacuum (p342): `startVacuum` writes `hazards.vacuum` ({dice, rounds, total}) and adds holdingBreath unless the
+  character is on an air supply, breathes worn air or is a construct. `vacuumRound` (in `characterRound`, before the
+  breath) rolls the dice; in round 1 a special character's Fortitude save is a card whose `vacuum` consequence
+  (`onSuccess`) deals half or all, a standard NPC's a `flatSave`. `vacuumInjuries` calls `injurySave` (scarSave
+  generalized) at each 25 of the total. A vacuum-proof target (resistance "all", a sealed suit) takes none.
+  `canBreathe` is false in a vacuum without air; the tend dialog's "air" method ends it (`endVacuum`).
+- Fire's AP (Table 5.7): `fireAp(degrees)` and `FIRE_AP_BANDS` in rules/areas.js. The fire dialog picks one
+  (default 12), kept as the fire's `ap`; a character it sets alight keeps it on `hazards.burning.ap` (catchFire,
+  setBurning, the ignite consequence), and `characterRound` burns at the AP of whichever fire deals the damage.
+- Cold and heat (p336, p340): `EXPOSURE_INTERVALS`, `exposureInterval(kind, medium, degrees)` and
+  `nextExposure(last, every, {survived, slower})` in rules/attribute-damage.js. The actor flag `environment` holds
+  {kind, medium, degrees, dice, last, next, doses, checked}. Each dose goes through `applyDamage` with the cold or heat
+  type, so the subdual save, its fatigue and attribute point, heat's armor penalty and the 50-point injuries are the
+  damage pipeline's as before. A card (`environmentCard`) offers the increment's untyped Survival (Wis) check (DC 20,
+  once per dose count) and the GC's Escaped (`endExposure`, which calls `escapeExposure`). The active GC settles a
+  success (`exposureSurvival` in the card's state) by doubling the wait. Firefighter Training's `exposureHalfOften`
+  effect (["heat"]) doubles every interval.
+- Treading and long swims (p120): `LONG_SWIM`, `treadSaveDc`, `treadSavesDue` and `swimFatigueDue` in
+  rules/athletics.js. A new `treading` status (swimming's effects) and the swimming status write the actor flag
+  `swim` ({mode, since, checks, saves}) as they come and go (`followSwim`, active GC), starting over when the mode
+  changes. The clock posts the due Swim checks on a card with a Swim (DC 20) button whose check's GC Apply
+  (`swimTiring`) deals a failure's 1d4 subdual with no DR, and the treading saves (`tread` consequence →
+  `startDrowning`).
+- Depth (p351–352): rules/diving.js. The actor flag `dive` ({depth, since, deepest, pressure, euphoric}) comes from
+  `diveTo` (the tool's underwater kind, which adds the underwater status), and `diveAt` keeps the pressure saves'
+  count while the diver stays below 60 ft. `pressureSavesDue` gives each minute's save at 100 ft. or deeper
+  (`pressure` consequence: `pressureDamage`'s subdual). `euphoriaDue` adds the new `euphoric` status (−4 Int- and
+  Wis-based skills) with an `euphoricUntil` flag the clock clears. The dive card's Ascend asks the minutes taken
+  (`ascentSeconds`); `bendsFrom` sets `hazards.bends` with stunned (`setBends`), whose 1d6 a round is
+  `bendsRound`, until the tend dialog's "decompress".
+- Underwater senses (Table 5.14): `SENSE_WATER` (clarity rows; depth bands keyed to30…past120), `depthBand`,
+  `SURFACE_REACH` and `fromAbove` in rules/map-reading.js. `senseConditions({water})` adds the clarity and depth rows
+  and the weather above at half within 30 ft. (noise doesn't carry). actions/map-reading.js `waterAt` reads the
+  Region's or scene's `water.clarity` and `water.depth` flags (new selects on both sheets), the diver's own depth
+  winning; `lightSeen` halves the light within 30 ft. and drops it deeper (`lightUnderwater`); `weatherDefense` takes
+  the worse of the two sides' water. The underwater status now carries Hearing-tagged caps −20.
+- Sight below 0 ft. (p353 *): `senseIncrements` returns `blinded` when the raw visual increment is below 0 (pitch
+  black's null isn't). `effectsToward` borrows blinded's sense numbers (`sightless`, through `borrowConditions`,
+  which `unfocused` now uses too) when `sightGone(actor)`.
+- Medical shots (p285): FIELD_GEAR_KINDS gain antibiotic, antivenin and stimulant, so the medical gear's In play
+  button gives the patient the shot (`giveShot`): the actor flag `shots` ({antibiotic, antivenin: until;
+  stimulant: {shots, until, crash, waking}}). `rollSave` adds `shotSaveBonus` as a gear modifier ("shot"): against
+  disease or poison while it lasts, and against sleep deprivation (a `needs` sleep consequence) while a stimulant
+  does. The `stimulated` status blocks fatigued and exhausted (`statusBlocked` in `statusEffectChange`, and
+  `gainConditionOn` leaves fatigue as it is rather than worsening it). The clock wears it off into fatigue and the
+  crash saves (`stimulantCrashDue`, `stimulantCrash` consequence: unconscious for 2d4+4 hours, which counts as the
+  sleep that ends the run). A rest with 4 hours' sleep clears the run (a rest part). The shots' pack rules are gone.
+- Contagion reasons (p285–287): `contagionReasons(record)` in rules/contagions.js gives "disease"/"poison", the
+  delivery, the phase, and "radiation"/"radiationPrimary"; `tickContagions` passes them as `against`, which
+  `rollSave` now takes as a list (`saveReasons`). NBC gear reads "primary", the radiation and space suits
+  "radiationPrimary", the respirator "inhalation": none is asked now. Disease Basics' and the like's "disease" and
+  "poison" rules now apply to contagion saves too.
+- Constructs (p449): `damageAttribute` returns at once for `CONSTRUCT_IMMUNE_ATTRIBUTES` (Int, Wis, Cha); `rest` is
+  refused; `breathing`, `canBreathe`, `holdBreath` and `startDrowning` pass them by. First Aid and Surgery on a
+  construct are Mechanics/Repair (Int) checks standing in for them (`standIn`): `registerCheckInstead`
+  (actions/check.js) makes one asked for by name the Mechanics check before its dialog, so no medical kit is needed,
+  and the situations catch one picked in the dialog.
+
+**Results that linger, and checks that read each other (M116).** Most of it rides on the check situations
+(`registerCheckSituation`) and the card's state; the new pieces are module/rules/kept-results.js and
+module/actions/kept-results.js.
+- Kept results (p148–170): `KEPT_RESULTS` names, for each rule, the source checks (`from`), the checks that take the
+  result, its scope ("all" or "target"), its period, and how long: `seconds`, Hide's `perDie` ({moving: 60, still:
+  3600, most: 4}) or Tracking's `miles`. `keptResult(name, cards, {at, target})` takes the latest critical success
+  among the period's source cards (an opposed check's, with no DC, counts once its threat is activated) and keeps it
+  while it lasts; a kept card is never a source. Every source check's card holds `rolledAt` (the world time, from
+  `registerCardFields`). The situation (order −3, quick too) returns `kept`, which `mergeSituations` passes on:
+  rollSkillCheck and rollQuickCheck then post the card with `kept` ({result, at, until}) and no d20, spending no Hail
+  Mary, Interest or rule use. `cardOutcome` treats `kept` as it does a skipped check: `keptOutcome(result, dc)`, no
+  threat, error, Triumph or boost. A Tracking result kept by distance asks the player. A Hide card's `apply.moving`
+  (the detection window's box) chooses minutes or hours. Observers' Awareness and a target's Resist go through
+  rollQuickCheck, so they take kept results too. Awareness and Perception keep apart, as the book words them; one
+  kept Resist result counts for all three Resist checks.
+- Granted threats (p151, p161): `rollOpposition` (actions/social.js) commits `grantedThreat` ({by}) on the roller's
+  card when the opposing Resist check erred and the roller succeeded. `rolledOutcome` then counts the success as a
+  threat, so the usual threat button activates it.
+- Lingering groups: `concealAction` and `stashScenery` use a new "spot" scope (the same 30-ft. × 30-ft. area, asked
+  as the other "same" scopes are), `stashPerson` the target, and `forensics` a new "task" scope, the Complex Task's
+  card id (`complexTask.message`, passed in the situation's context). `LINGERING_BARS` add the critical failures:
+  Conceal Action and the scenery stash with a "movedThirty" confirm, the person stash with "otherArea".
+  `covertResult(key, result, tier)` (rules/detection.js) gives an erred Conceal Action or Stash Item a result of 0,
+  read by `applyDetection` and `markStashed`.
+- Trails (p131, p169–170): `trailStreak(checks)` in rules/hiding.js counts failures in a row, and opposed ones
+  (cards with `trailCover`). `trackingSituation` reads the tracker's mission Tracking cards aimed at the quarry and
+  refuses once three failures, or two opposed ones, lose them. The Cover Up prompt (actions/falsify.js) offers
+  "covering my tracks" beside the open Forensics tasks, which marks the card `coveringTracks`; the quarry's latest such
+  card sets a Tracking check's DC to its result and its `trailCover`. A failure's card reason gives the retry's extra
+  search time (`TRAIL_RETRY_MINUTES`).
+- Pointing out (p120, p163): `applyDetection` flags the covert card with `spotters` when someone spotted a character
+  still hidden from others. The GC's button for each spotter picks tokens of the spotter's disposition from the
+  hidden status's `from` list, and `pointedOut` takes them off (`hideFrom`, or the status removed).
+- Escaping while watched (p116): the Escape card's owner button "Hide the attempt" (knots, zip ties, handcuffs:
+  `WATCHED_ESCAPES`) rolls Sleight of Hand/Conceal Action with `cardExtra.escapeWatch`, whose detection window
+  takes the observers. `watchedEscapeSurprise(tier, watched)` gives the GC's button, which calls `grantSurprise` once
+  (message flag `escapeSurprise`).
+- Concentration (p100, p103): `oneAtATime` (each CNC check, order −1) refuses a multi-tasked CNC check while the
+  `concentrating` status holds, and confirms before a plain one replaces it (onCheckPosted still swaps the status).
+  `multitaskSituation` (every check) asks whether the other check takes a full round when a free or half action is
+  multi-tasked and nothing is held (`multitaskLong`).
+- Cooperation by Size (Table 2.9 †): the Group Check window asks the item's Size for a cooperative check with
+  `cooperativeSize`, refusing helpers below Small (`cooperativeSizeAllows`); the group card keeps `itemSize`, and
+  `summarizeCooperative({size})` gives `maxHelpers` 0 and `tooSmall` under Small.
+- Accomplishment (p148, p442): Table 2.9 rows may carry `criticalMinDice`, which `assembleCheck` makes the threat
+  cost's floor (Accomplishment's 2, with multi-tasking's +1 on top). `GROUP_BARRED_CHECKS` keeps the check out of the
+  Group Check window, a teammate's Assistance and orders (`assistRules`, which now gets the preselected check) and
+  `teamCheckBonuses`. `accomplishmentSituation` notes on the card a check made at the other end of the mission
+  (`accomplishmentWhen`: a freelancer at the start, the Intel Phase; anyone else after it). The active GC's hook writes a
+  settled card's `accomplishmentOf(tier)` into the ledger's agent row.
+- Gained tags (p160): rollSkillCheck's `extraTags` join the row's tags (`tagged`), reach the dialog parts (`applies`
+  and the helpers' `extraTags`) and go on the card. The group card's sender rolls with `["HDO"]`; check-tags.js
+  `GAINS_TAG` registers Hands-On's situation for Innuendo too.
+- Findings (p138–140): `canvassStatements` and `researchClues` (rules/check-dcs.js); Canvass Area's and Research's
+  situation leaves a GC Apply of kind `findings` that whispers the count. Detect Search aimed at a character leaves a
+  `detectSearch` Apply: `detectSearchAnswer` reads every Search/Perception card aimed at them this mission (their
+  `rolledAt`), the latest only, the time since on a critical success, and the wrong answer on an error.
+- Conditioning (p145): `endingChanges` adds a `conditioning` change for a brainwashed Prey and for a seduced Prey,
+  which writes an episode ({id, kind, source, at}) to the actor flag `conditioning` (`CONDITIONING_FLAG`).
+  `therapySituation` offers the recorded episodes first; a success's Apply takes `clearedEpisodes(episodes, id, 1 or
+  2)` off the record. Memories altered by brainwashing are a separate Complex Task (p370) and aren't recorded.
+
+**Fights and devices that read themselves (M117).** The pure parts are `moraleTriggerFrom`, `MORALE_ODDS` and
+`MORALE_DOWN` (rules/social.js), `itemDefense` (rules/combat.js), `disableChallenges` and `deviceDisable`
+(rules/security.js), `CODE_BOOST` and a CodeCheck's `boost` (rules/codes.js), and `weaponExposure`,
+`DOSABLE_STATUSES` and `LOADED_CONTAGION_FLAG` (rules/contagions.js).
+- Morale (Table 2.38, p149–150): `suggestedTrigger(token)` (actions/morale.js) reads the canvas: `oddsFor` for the side,
+  the tokens of the same disposition for the group and how many are out of the fight (`inFight`), and the NPC's
+  `system.leader` (an actor id; `leaderOf` prefers their token's actor). `leaderDisposition` reads the NPC's disposition
+  toward them for the leader row. The dialog (`askMorale`) and `moraleSelected` start from them (the worst of the
+  selected tokens'). `moraleDue(combat)` lists each combatant who makes Morale checks, is in the fight, isn't
+  unflappable and has a trigger; the active GC's `updateCombat` hook (a round change, with the map's `morale` and
+  `odds` read) posts it as a GC card (message flag `moraleDue`) whose "Roll morale" calls `rollMorale` for each, once.
+- Rally (p171): `rallyHearers(actor)` gives every token not of the opposite disposition, not deafened, with no wall
+  stopping sound and within the listener's ten hearing increments when the senses are read. `rallySituation` takes
+  them under a morale effect, and the user's targets on top.
+- Ambush in a fight (p170): `ambushSituation` refuses an unhidden maker in a started fight and keeps the fight's id
+  (`apply.combat`). `applyAmbush` ties the edge to that fight and sets the combat flag `extraSurprise` ({round, ids}).
+  `SpycraftCombat#nextRound` (`#openExtraSurprise`, GC) turns the next round into the surprise round for those ids
+  (`surpriseList` and the `surpriseRound` flag), and a `combatRound` hook opens it on the first of them, as
+  `combatStart` does. `ambushHolds` then gives the edge's sneak attack dice in it.
+- Placed devices (p158–159): `readCheck`'s Security/Disable branch is `disableDevice`. Power Rating 2+ posts a
+  `deviceDisable` Complex Task (`startDisableTask`, once per character while one is open), whose `onError` trips what
+  the device is linked to and `onComplete` disables it. Otherwise `deviceDisable` decides: `tripLinked` (a device naming
+  others, or named by one; a trap named only by a sensor trips the sensor) and, on an error, the card's id in the
+  device's `erred` list. `readCriticalFailure` (updateChatMessage) moves an activated critical failure's roller into
+  `disableBarred` and whispers them `looksDisabled` (`fooledLine`), as does any later attempt of theirs.
+- Error activators (p130, p143, p156): check-card.js `registerErrorActivators(provider)` names characters who may
+  activate a card's error with their own dice though they aren't its opponent: `saboteursOf` (actions/repair.js; the
+  attack's `weapon.id`, the check's `kitItem` or new `madeWithId`, whose `system.sabotage.by` it reads) and
+  `codeMakerOf` (actions/codes.js; a Decipher check whose task's `decipher.maker` it reads, 1 die exactly). An agent
+  activator's owner gets an `errorBy.<uuid>` button (`activateErrorAs`, spendOn with the activator paying); the change
+  carries `activator`, which `onChangeQuery` checks against the provider before naming them as `errorBy`.
+- Codes (p156): the code card keeps `boosts` ({card id: amount}); `boostCode` spends `CODE_BOOST.dice` of the maker's,
+  rolls one of their action dice and stores it, and `progressOf` passes it as the critical success's `boost`, which
+  `codeProgress` adds to the lowest result once that check counts. A `boosts` change resyncs the code, and its world
+  record. `DECIPHER_TASK.onError` whispers the maker.
+- Item Defense (p103, p331): actions/item-defense.js. `graspTouch(actor, item)` rolls 1d20 + `attackBonus(actor,
+  null)` against `carriedDefense` (the holder's `defenseAgainst` + Size) for an item another character holds, and
+  posts it; `itemSituation({grasp})` (repair.js: Disable, Sabotage) and `smashSituation` call it and add the touch's
+  time to the reason. The attack dialog's `aimItems` (`carriedItems` of the target) set `aimItem`; a Standard Attack
+  with one meets `carriedDefense(item, attacker, defenseOf(target))` and keeps `attack.aimItem`, which `postHits`
+  copies to the damage card. Its `aimItem` control (`hitAimedItem` → `damageAimedItem`) replaces Apply: each hit goes
+  through `damageCarriedItem` at `itemSaveBonus` (AP, muscle) with the rugged and fragile qualities, and the failures
+  go on the item.
+- Contagions on weapons (p303, p337): actions/weapon-contagions.js. The Poison pick's dose (`dose`, covert-gear.js)
+  offers "Load it on" each of the owner's weapons (`loadWeapon`: the weapon flag `loadedContagion`, {contagion, name,
+  item, weapon}). `damageFor` copies it to the damage as `contagion`, `postHits` to the card (not for an aimed item),
+  and `hitFrom` to the hit. An `onHitLanded` listener reads `weaponExposure` with the INJ quality, the target's kind,
+  the hit's types and damage, the wounds lost and, for a standard NPC, `lost.savedBy`: the closest lethal Damage save
+  made (`plan.savedBy` in planStandardHit). It exposes (`exposeTo`, delivery "injury"), or rolls the injector's Reflex
+  save with the `weaponContagion` consequence, and clears the weapon's load. A hand dose by injury to a target without
+  a `DOSABLE_STATUSES` status asks whether a Called Shot with a syringe landed it.
+
+**Inventions and building leftovers (M118).** The pure parts are `SCIENCE_RETRY_RISE`/`retryRiseFor`,
+`TEAM_POISON_USES`, `vaccineTask`, `foodGrown`/`FOOD_TIME` and `structureRepair`/`STRUCTURE_REPAIR`
+(rules/inventions.js, which now imports contagions.js for `contagion` and `isDisease`); `taskProgress`'s `retryRise`
+(rules/complex-tasks.js); `pickPoison` (rules/covert-gear.js); `BUILD_CHECKS["science.chemistry"]` and
+`chemistryMishap` (rules/building.js); `chemistryItem` (rules/repair.js); `SCENERY_MATERIALS`, `SCENERY_SIZE`,
+`SCENERY_THICKNESS` and `scenerySaveBonus` (rules/damage.js); and `R_AND_R_INTEREST` (rules/medicine.js).
+- Team gear (p154, p156): actions/team-gear.js `giveTeamGear(maker, data)` makes the maker's copy and, on the GC's
+  client, a world Item (ownership default OBSERVER, flag `teamGear`) in an "Inventions" Item folder (also flagged
+  `teamGear`, found by the flag, made once). `pickCatalog({ world: true })` and the catalog browser already read world
+  items, so a request or swap pick, the builder and the browser offer it with no code of their own. `finishContagion`
+  (actions/inventions.js) and `giveCode` (actions/codes.js) call it. An invented poison's data sets `gearKind: "poison"`
+  and the `poisonStock` flag {doses: 3, antidotes: 0}, which an owned copy keeps, so covert-gear.js plays it as a
+  Poison pick; `poisonFor(item)` reads its `contagion` flag before the name (`pickPoison`). Invented records now keep
+  `challenges`.
+- Retry rise (p154, p157): `postTaskCard({ retryRise })` keeps it on the task's state (only when above 0), and
+  `taskProgress` adds `retryRise ×` the failures since the last successful Challenge to `errorIncrease`, with
+  `progress.retries`. Pharmacology and Genetics inventions and vaccines and Super-Science builds pass 2. Their
+  Challenge situations (`challengeSituation` in actions/inventions.js and actions/building.js) return
+  `retryHandled: true` for any task carrying one, so the roll dialog's own Retry box adds nothing on top. The card
+  shows `complex.retryRise` while the task runs.
+- Vaccines (p156–157): Pharmacology's offer adds "vaccine" (`pickVaccine`: every disease id, Table 4.70's and
+  invented). The task's `invention` is {type: "vaccine", contagion, kind: "disease"}; `makerExposure` answers
+  "exposed" for a vaccine whatever the maker's `labSafe` (actions/sick-bay.js `secondaryOf` reads the disease's
+  secondary effect). `onComplete` (`finishVaccine`) gives the maker a gear item with the `vaccine` flag (its disease's
+  id). The gear-play section "vaccine" (order 72) shows its line and Vaccinate: the target (or the owner) with that
+  disease running is cured through `treatContagion(..., { cured: true })`, by query `vaccinate` (`answerVaccine`, item
+  owner only) when the user can't update the patient. It isn't used up.
+- Growing food (p154): Genetics' offer adds "food", which returns a situation with `apply` kind `food`, `noDc`; the
+  `food` result reads `foodGrown(result, tier)`.
+- A slow structure's money (p153): `challengeSituation` puts `apply` kind `structure` (tiers threat and error, the
+  task's id) on a slow structure's Challenge. The `structure` result writes `threatRefund` in, or `errorCost` out
+  (`errorOwed` when it isn't on hand), from the task's `invention`. `INVENTION_TASK.onFailed` posts the lost materials
+  (a slow structure's cost again; a quick one loses none). `repairStructure()` is the GC's panel button
+  (`repairStructure`, GcDicePanel): `structureRepair`, paid from a chosen agent's cash, or "destroyed" when the squares
+  repaired reach the total.
+- Chemistry (p151–152): `buildChecksFor` gives explosive weapons and acid gear to `science.chemistry` (Build's medium
+  investment and threat/error). `itemSkills` now returns `["chemistry"]` for them alone, so Electronics and Mechanics
+  repair, disable, sabotage and optimize skip them, and `modifySituation` pairs only chemistry items for Chemistry and
+  none for the others. repair.js exports `CHEMISTRY_WORK` (modify, repair, sabotage situations for "chemistry";
+  Sabotage without the Grasp touch, as the check has no Grasp tag), and building.js's Chemistry offer lists them beside
+  "build" and runs the one picked. `BUILD_TASK.onFailed` reads `chemistryMishap` from the item built: `setOffOnMaker`
+  (its damage, `blastIncrement` of its BLS) or `spillOnMaker` (`acidApplication` of its Power Rating). `blowUp` is
+  exported with an `increment`, and `BOMB_TASK.onFailed` (actions/explosives.js) uses it with the bomb's `bombDamage`
+  and `bombBlastFeet` for its units.
+- Scenery saves (p226): actions/scenery.js `askScenery({ title, hint, material, measure })` is one askFields form
+  (material; one select of thicknesses then Sizes, as `thickness:<key>` or `size:<letter>`), returning the bonus and a
+  label. Smash's scenery choice asks it in the situation and refuses a bonus over the Strength score (`smashable`),
+  keeping `apply.scenery` {bonus, label, size}; `applySmash` rolls `scenerySave` (a Size past Medium names its
+  `breakingPoint`). The rubble's save and Bull Rush's obstruction (`sceneryCheck`, a dynamic import) use the form in
+  place of a bare number.
+- R&R (p151): `R_AND_R_BOX`, a check dialog part (template dialogs/r-and-r-interest.hbs) shown for an agent with an
+  Interest in play while R&R is chosen, adds `R_AND_R_INTEREST` to the odds; `rAndRSituation` reads `form.rAndRInterest`
+  for the +1. It doesn't spend the session's Interest uses (p55): the book's +1 is the GC's allowance, apart from them.
+
+**Weapons in the packs (M119).** The pure parts are `factoryUpgrades`, `sightBand`, `factoryRules`,
+`factoryWeaponRules`, `factoryUpdate`, `FACTORY_CHOICES`, `FACTORY_EXTRAS`, `steppedSize`, `FIELD_FUEL` and
+`INTEGRAL_MUFFLE` (rules/gear-rules.js); `QUALITY_ALIASES` (rules/gear-codes.js); `fireModeRow` and the
+`VEHICLE_WEAPON_TYPES` modes (rules/weapons.js); `HOST_FAMILIES`, `UNDERBARREL_LAUNCHERS`, `underbarrelFit`,
+`underbarrelRecoilCut`, `launcherMayFire` and `sharedWithLauncher` (rules/gear-fit.js); `bombIncrement` and
+`parseRange`'s `perMph` (rules/combat.js); `gunfireRow`, `gunfirePicks` and `detectionAuto`'s `revealed`
+(rules/detection.js); `CLOCKWORK`, `clockworkHolds`, `wrongAmmo`, `LAST_FIRED_FLAG`, `firedThisRound`,
+`GUN_PROFICIENCIES`, `FLAMETHROWER_STRIKE` and `flamethrowerBlast` (rules/weapon-quirks.js); `caltropsGathered` and
+`afterGather` (rules/weapon-handling.js); `VEHICLE_RELOAD`, `vehicleReloadValue` and `ammunitionCost`'s `fallback`
+(rules/gear.js).
+- Factory upgrades (p304): `factoryUpgrades(param, {category})` maps each name in a UPG (or ACS) parameter to a Table
+  4.60 entry name. scripts/factory-upgrades.js reads packs/src/upgrades and calls `factoryUpdate` on every weapon: its
+  rules not starting `upg-` are kept and the entries' rules follow, copied by `factoryRules` with ids
+  `upg-<key>-<n>` and no `loseQualities`, and rulesVersion is bumped when they change. A re-parse keeps them
+  (GEAR_RULE_FIELDS). The G36's FACTORY_CHOICES entry joins `switched: false` to the fitted sight's rules and `switched:
+  true` to the other's, with an `operationSwitch` {to: "telescopic", choice: true}. The `switched` condition reads
+  `context.switched ?? context.weapon.switched`, and `weaponDescriptor` carries `switched`, so attack-scope rules see
+  it; `weaponQuirks.switchChoice` makes the switch free and refused in a started fight (actions/weapon-quirks.js).
+  tests/rules/m119-weapons.test.js fails while a weapon lags behind its upgrades.
+- Codes: `parseQualities` maps QUALITY_ALIASES (ACS → UPG, NAP → NUL), so the packs keep the printed text and the
+  report's unknown codes are gone. `upgradeLocations` reads a non-firearm's NUL "N optic"; `upgradeBarred(category,
+  upgrade, qualities)` lets a weapon with NUL take what it lists (the loadout passes them; repair.js's Modify list
+  doesn't yet).
+- Fire modes: `fireModes(category, qualities, subCategory)` and `upgradedWeapon` read `fireModeRow`, the vehicle
+  weapon type's row for a vehicle weapon; `fixedModes` there blocks `addFireModes`, and GAT still leaves Full Auto
+  alone. The 25mm Gatling's GAT is a CELL_FIXES entry (scripts/parse/gear.js).
+- Bombs: `weaponRange(system, category, {…, mph})` gives a "per MPH" range `bombIncrement(mph)`; roll.js passes
+  `carrierMph` (the weapon's vehicle actor's or the aboard vehicle's `currentMph`) and warns `bombNoSpeed`.
+- Underbarrel launchers: WeaponModel `mountedOn` (a weapon id) and `standalone`; derived `launcher`, `mayFire`, the
+  host's `mountedLaunchers`, `launcherRecoilCut` and its `recoilValue` less it. roll.js refuses `mayFire === false`
+  (`underbarrelOnly`). The loadout counts each mounted launcher as an "underbarrel" upgrade on its host. `gearEntryOf`
+  carries an upgrade's `location` and a weapon's `mountedOn`; `heldGear` binds a shared upgrade's `when.item` rules
+  to each launcher mounted on its host as well. The owned weapon sheet's "Mount on" select lists the owner's weapons
+  `underbarrelFit` passes, and a "Detachable stock fitted" box for the M203PI and AG36.
+- Reloads: EXTRA_AMMUNITION rows (scripts/parse/gear.js) join Table 4.62 in an "Ammunition/Launcher Reloads" folder,
+  their text in packs/text/ammunition.json. A launcher's `roundWeight` item effect sets the derived `roundWeight`, and
+  its loaded rounds plus a supply's reloads add to `carriedWeight`. The loadout gives an ammunition item with no cost
+  for a vehicle weapon `fallback: 1`; the ammunition sheet's summary shows `vehicleReloadValue`.
+- Shots: `afterQuirkAttack` (actions/weapon-quirks.js) sets the weapon flag LAST_FIRED_FLAG {combat, round, time,
+  subsonic, suppressed, burst, tracer} for GUN_PROFICIENCIES; `suppressed` is the new `suppressed` item effect (the
+  suppressor entries, a factory one, the BS-1) or a fitted suppressor by name. `rollerContext` gives `fired`
+  (`shotsThisRound`: [{item, subsonic}]), read by the new `fired` condition. `qualityRules`' INS is now two `against`
+  modifiers on Notice/Awareness and Search/Perception, `fired` {item, subsonic}, at INTEGRAL_MUFFLE or the weapon's
+  `reportMuffle` effect (the SR25's {normal: −3, subsonic: −5}). The detection situation (actions/detection.js) starts
+  its picker from `gunfirePicks(shotsFired(actor), nearestObserverFeet(actor))` (Table 2.25 gained a `whisper` row).
+- Tracers: roll.js gives `revealedShooter` (a not-a-condition status with `endsWithRound`) to a tracer's shooter in a
+  fight; `detectionAuto(reading, {revealed})` is "detect" with it or a tracer shot this round.
+- Spotting: the suppressor and extended-barrel entries' `spotted` modifiers on the two Stash Item checks, unasked;
+  `qualityRules`' CLS adds `quality-CLS-spotted`, asked.
+- Clockwork Action: the `errorGuard` item effect; roll.js rolls `clockworkRoll()` when the natural roll is within the
+  error range and keeps `errorGuard` {roll, held} on the card, adding a note; check-card.js's `canActivateError` is false
+  while it's held.
+- The duckbill: the `ammoOnly` item effect; roll.js calls `duckbillMisfire` when `wrongAmmo(only, profile.kind,
+  weapon.name)`: the duckbill upgrades destroyed (`destroyedUpdate`), `damageCarriedItem` against the round's (or gun's)
+  maximized damage, and a result card. No attack card is posted.
+- Retractable and the LAW: the `sizeStep` item effect (summed) after `sizeSet`, under `switched`, with
+  `operationSwitch` {to: "folded"} or {to: "collapsed"}; the LAW's `readyTime` 1 while collapsed.
+- Flamethrowers: WeaponModel `fuel` ("" or "field", a Statistics select); `upgradedWeapon` applies the
+  `fieldFuelError` and `fieldFuelRange` item effects (the weapons' old ask rules, ids kept) with field fuel.
+  item-defense.js's `flamethrowerControls` (registered from `registerWeaponQuirks`) offers a threat card's attacker
+  "Strike the flamethrower": 4 dice (the GC's for a GC character), the `threat` change, and `attack.aimItem`, so
+  M117's damage card damages it. `damageAimedItem` places `flamethrowerBlast`'s explosion (`placeArea`, `noReflex` the
+  wearer) when that destroys it.
+- Caltrops: `dropCaltrops` keeps the attack card's id in the Region flag (area.js passes it) and redraws the card;
+  `gatherControls` gives it "Gather the caltrops", `gatherCaltrops` takes a full action a click in a fight, keeps
+  `gathered` on the flag through the GM query `gatherCaltrops`, and at 5 deletes the Region and returns a set
+  (`afterGather`, or a compendium copy).
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite

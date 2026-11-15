@@ -166,6 +166,9 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
   opposite quality cancels both.
 - **Weapon categories** (Table 4.77): 29 categories. Each has a proficiency (16 in total), a key
   attribute, an untrained penalty, a Damage save, and fire modes (single / burst / full auto).
+- **Table 4.8 (p226):** a Damage save bonus and Complexity for scenery and unlisted items by material (paper +0 to
+  military-grade alloy +15), plus one of Size (Nuisance +0 to Vast +15) or thickness (up to 1 in. +0 to 4+ ft. +15),
+  never both. In the system (M118): the scenery form for Smash, buried rubble and a Bull Rush's obstruction.
 - **Gadgets:** a **housing**, whose Size sets how many mechanisms it holds, plus **mechanisms**.
   Each mechanism costs 1 Gadget pick and has a Power Rating. Table 4.66 (p280): Nuisance and Fine
   hold 1, and every two Sizes after that hold 1 more, up to 6 for Enormous and Vast.
@@ -197,7 +200,7 @@ comes in.
 | Firearms | 292 | weapons |
 | Heavy weapons and explosives | 64 | weapons |
 | Weapon upgrades | 99 | upgrades |
-| Ammunition and detonators | 169 | upgrades |
+| Ammunition and detonators | 175 | upgrades |
 
 That's about 1,500 entries, read from the book's tables by `npm run parse` (see `docs/extraction.md`), not entered by
 hand.
@@ -309,6 +312,14 @@ How the system reads these:
   "all". Losing vitality or wounds to a physical attack breaches it: it loses 1d8 minutes of air as each round
   starts, and its DR is negated against bang, contagion, electric and vacuum damage and halved against the rest,
   until a full-action Resolve (Wis) check against the damage re-seals it.
+- **Medical shots (p285):** each 1 half action on the target. An antibiotic or antivenin gives +2 gear with
+  Fortitude saves against disease, or poison, for 1d4 days. A stimulant: for 4 hours no fatigue or exhaustion and +2
+  gear against sleep deprivation; when it wears off the character is fatigued and saves (Fortitude, DC 15 + 1 per save
+  before) at the start of each 4 hours without sleep, or falls unconscious for 2d4+4 hours. Two shots in a row help; a
+  third before proper sleep does nothing.
+- **Protective gear against contagions (p286–287):** a respirator +2 against inhaled contagions; NBC gear +1, +3, +6
+  or +10 (Levels 1–4) against a contagion's Primary Phase; a radiation suit and a space suit +10 against a radiation
+  contagion's Primary Phase. M115 reads these from the save (its kind, delivery and phase), so none is asked.
 - **Sleep, food and water (p351):** after 24 hours awake a character is fatigued and saves (Fortitude, DC 15 + 1 per
   save before) at the start of each 24 hours without 4 hours' sleep, or falls unconscious for 1d4+4 hours. From the
   start of the 4th day without food, and of each day without fluids, a save (DC 10 + 1 per save before) or 1d6 lethal
@@ -320,7 +331,8 @@ How the system reads these:
   failure means it can't be repaired, or with 3 action dice destroys it.
 - **Sabotage (p130, p143):** a secret check with no DC: the item saves against the result as damage. Failing by up to
   4, it may be left broken; by 5 or more, checks with it take +1 error range for every 2 (at most +10), the saboteur
-  may make its user's errors critical failures, and may pick when it stops working. The result is the DC of Notice
+  may make its user's errors critical failures with their own dice, even away (a button on the user's check and attack
+  cards since M117), and may pick when it stops working. The result is the DC of Notice
   and Search checks to spot it, and Repair reverses it.
 - **Disable (p128, p141):** secret, no DC: the item saves against the result as damage, and failing is disabled,
   though not broken. An error spares it the save.
@@ -390,7 +402,8 @@ How the system reads these:
 - **Skeleton crews:** first Occupancy − 1 (a Possession) or − the team (mission gear), Tier I (p291).
 - **Security Device:** a device whose XP multiplier is at most half the Threat Level, rounded up (p285); an agent's
   device catches NPCs, not the team.
-- **Poison:** 3 doses and 3 antidotes for that poison alone (p290).
+- **Poison:** 3 doses and 3 antidotes for that poison alone (p290). A dose may go on one of the owner's weapons, for
+  the next hit with it (p303, p337; M117).
 - **Cover identity:** unmasked by a Complex Investigation/Research Task, Challenges = Power Rating, DC 10 + 5 × it,
   less a dossier's Power Rating (p288). The book also gives DC 5 × the Power Rating once; the identity's own text wins.
 
@@ -510,7 +523,8 @@ when a hidden hardpoint gives itself away.
 - **Nets and bolas (p307):** a net's hit leaves the target held. A bola's hit deals its damage and the effects of a
   Trip with the attack result as the thrower's check.
 - **Caltrops (p307):** a set attacks a square, deviating on a miss. Entering it is a Reflex save (DC 12), or 1d4
-  lethal and −5 ft. Speed to the end of the scene. A second set in the square adds nothing.
+  lethal and −5 ft. Speed to the end of the scene. A second set in the square adds nothing. Gathering a square's set takes
+  5 full rounds (M119).
 - **Ammunition (p322–323):** low-explosive fails a Damage save once at most; an erring non-lethal attack may be made
   lethal for 2 action dice; shot gives Sharpshooter Basics for the attack; a flash-bang round deals its printed flash
   and bang damage.
@@ -529,7 +543,8 @@ How the system reads these:
   has the feat gains nothing more.
 - **Low-explosive** is read as its hit not being a blast for Damage saves: 1 failure, however badly.
 - **Caltrops'** Speed penalty lasts the story's scene (the GC's End Scene). The square they cover is where the throw
-  lands; the set's count isn't changed.
+  lands. Its attack card gathers it again: a full action of the thrower's a round in a fight, all at once outside one;
+  done, the square is clear and the set is back in their stack (M119).
 - **Backblast** (p317) has no rule beyond giving the position away, so it stays a note on the card.
 
 ## One-off weapon rules (p304, p307, p310–315, M81)
@@ -558,9 +573,63 @@ How the system reads these:
 - **"Nothing can reduce" thermite's fire damage** is read as the fire's damage itself: no water, blanket, extinguisher
   or rolling lowers it, and the 1d4 replaces the fire's Damage save at the round's end, so it neither burns down nor
   spreads. DR still counts against the damage, less its armor-piercing.
-- **Left to the GC:** the Masterkey's mount, the Neostead's two magazines, the Hawk's and Milkor's loading order, the
-  LAW's collapsed Size, the Sten's magazine, the DShK's carriage, the boomerang's return, the combo chain, the SR25's
-  quieter suppressor and white phosphorus' hot casing.
+- **Left to the GC:** the Neostead's two magazines, the Hawk's and Milkor's loading order, the Sten's magazine, the
+  DShK's carriage, the boomerang's return, the combo chain and white phosphorus' hot casing. The Masterkey's mount, the
+  LAW's collapsed Size and the SR25's quieter suppressor are M119's (below).
+
+## Weapons in the packs (p272–323, M119)
+
+- **Factory upgrades (UPG, p304):** a weapon that comes with upgrades already installed has each one's rules as its
+  own: the L85A1's 4× scope, the HK33SG1's 6× scope and bipod, the M4 SOPMOD's kit. A sight's magnification picks its
+  band (p321): 6× is 4.1–8×, 9× and 10× are 8.1–16×. The G36 comes with its buyer's choice of an advanced combat sight
+  or a 6× telescopic sight (p310); the AI AW Covert with a concealment case that has the composite quality (p310).
+  The book's unknown codes ACS (the Javelin's and Carl Gustav's sights) and NAP (the AGS-17's and Mk. 19's "1 optic")
+  are read as UPG and NUL; those two launchers take an optics upgrade.
+- **Vehicle weapons' fire modes (p299–300, p303):** machine guns fire Burst and Full Auto, Gatlings Full Auto only;
+  rocket launchers Single-Shot, Burst or Full Auto; flamethrowers and grenade launchers as the personal ones; artillery,
+  bombs, cannons, missiles and torpedoes Single-Shot only, whatever else allows. A bomb's range increment in feet is the
+  carrying aircraft's current MPH (p299).
+- **Underbarrel launchers (p272, p312, p316):** the M203, M203PI, AG36, BS-1, GP-25 and the Masterkey shotgun fire only
+  mounted on a rifle that takes them (the M16 family, a Large assault rifle, the AKS-74U-UBN, the AK-47 family, any
+  rifle), in its underbarrel location. Mounted, they cut its Recoil by their weight in pounds, rounded up (the
+  Masterkey's 6), and share its grip, stock, recoil pad, sling, optics, rail and underbarrel upgrades. The M203PI and
+  AG36 fire alone with their detachable stock fitted (5 minutes to fit or remove).
+- **Reloads (p251, p272–273):** extra missiles cost 2 upgrades a stockpile; each missile weighs the launcher's second
+  weight (Javelin 25.1, Milan 14.8, FIM-92 23, SA-7 22 lbs.), the PIAT's and M9A1's rockets 3 lbs., the BS-1's grenades
+  0.4 lbs. and 1 upgrade (or R$80) each. A vehicle weapon with no ammunition listed: 1 upgrade and 10% of its street
+  value (rounded up) a stockpile.
+- **How loud a shot is (p121, p303, p311, p321):** a suppressed shot counts as normal speech for detection, or a
+  whisper with subsonic rounds; subsonic rounds alone are a scream. An integral suppressor gives −10 to Notice and
+  Search checks to hear it (−15 subsonic), the SR25's −3 (−5).
+- **How easy a weapon is to spot (p303, p318, p321):** an extended barrel −2 to the Stash Item check, a fitted
+  suppressor −4, an extended collapsible stock −2.
+- **Tracers (p323):** every Notice or Search check to locate the shooter succeeds, that round.
+- **Clockwork Action (p318):** an error with the weapon rolls 1d6; even, it can't be activated as a critical failure.
+- **A duckbill (p318):** any round but shot, flechette or rock salt fails the attack, destroys the duckbill and makes
+  the shotgun save against the round's most damage.
+- **Retractable (p306, p320):** folding or unfolding takes a half action, and folded the weapon is 1 Size smaller. The
+  switchblade is retractable. The LAW collapsed is Medium, and readying it takes a half action (p317).
+- **Flamethrowers (p315–316):** gasoline or another field fuel gives +1 error range (not the Hydroar's) and half the
+  range increment, rounded down to 5 ft. A threat against someone carrying one may spend 4 action dice to put the
+  critical on the flamethrower; destroyed, it explodes for explosive damage equal to the shots in its tank, 10-ft.
+  blast increment, and its wearer gets no Reflex save.
+
+How the system reads these:
+- **A factory upgrade's columns:** the printed Recoil, range and weight stand, and the upgrade's own rules are added on
+  top (a factory ported barrel's −3 Recoil, say). Only "loses a quality" is left out, since it describes taking a part
+  off. An integral suppressor named among them is the weapon's INS quality.
+- **The G36's choice** is its weapon switch, made outside a fight for no action; the G36C and G36K have the advanced
+  combat sight alone.
+- **The Javelin's sights** are the table's 4× telescopic and 9× night vision sight (p273); its description gives the
+  control unit night-vision optics without magnification (p316).
+- **A shot "this round"** is one in the fight's round, or outside a fight one less than a round of world time ago. The
+  Stealth or Hide dialog starts from the loudest shot's row at the nearest other character's distance, and autofire's
+  for a burst, Autofire or Strafe. The integral suppressor's penalty is an `against` modifier on the shooter, so it
+  reaches every check made to hear them.
+- **The spotting penalties** come off every Stash Item check the carrier makes while the barrel or suppressor is
+  fitted, since the check names its item only after it's rolled. The extended stock's is asked, as the extension is.
+- **The duckbill's round fired** isn't counted off the weapon; the attack makes no card.
+- **A flamethrower's tank** is the shots loaded, not the fuel carried for refills.
 
 ## Recordings, taps and listening gear (p113–114, p279–282, p288, M82)
 

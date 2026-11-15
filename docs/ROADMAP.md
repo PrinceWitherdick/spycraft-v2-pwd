@@ -3461,37 +3461,315 @@ new `freeze-up.js` and `bull-rush.js`.
   - Lifting to the waist doesn't hold the character to 5 ft. a full action; the sheet says it.
   - Dealing the leftover damage of a killed small character.
 
-### M115: Environments on the clock (planned)
-- Vacuum, cold and heat, treading water, and underwater visibility and depth.
-- Blinded below a 0-ft. sight range, and fire's AP by temperature.
-- The medical shots, protective gear that reads the contagion, and constructs.
+### M115: Environments on the clock, and the body's chemistry (built; smoke-tested in Foundry)
+Ten environments and bodies the book times or limits now run on the game clock or the round, following the needs
+tracker's pattern: the active GC's client acts as the clock moves, from flags on each character. Pure rules are in
+`module/rules/attribute-damage.js`, `areas.js`, `athletics.js`, the new `diving.js`, `map-reading.js`, `conditions.js`,
+`contagions.js` and `field-gear.js`; the Foundry side is the new `module/actions/environment.js`, with vacuum and the
+bends in `hazards.js`. The Hazards tool gains vacuum, cold, heat and underwater, which fall on the selected tokens.
+Pack data: Firefighter Training's note became an effect (feats' notes 17 → 16, `rulesVersion` 4). The three lasting
+shots lost their rules (the stimulant's note among them: gear's notes 44 → 43), and NBC gear, the radiation and space
+suits and the respirator are keyed on the save rather than asked: 10 ask boxes fewer. No class, premade agent or
+sample NPC holds any of them, so cross-class and premades are unchanged.
+- **Vacuum** (p342): 5d6 lethal a round, or the GC's 1d6–4d6, from the next round on. The first round's Fortitude save
+  (DC 15) halves it, on a card for a special character. Each character holds their breath unless they have air of
+  their own, and suffocates as the breath rules say. Each 25 points of the uninterrupted total calls for a save against
+  1 permanent Wis. A sealed suit that holds keeps it all out. The hazard card's tend button gives them air again.
+- **Cold and heat** (p336, p340): a character exposed takes the GC's dice at the interval the temperature and medium set,
+  through the damage pipeline's cold and heat (the subdual save, fatigue and attribute point, heat's armor penalty, the
+  50-point injury). Each dose's card offers one Survival (Wis) check at DC 20, while not fatigued, whose success
+  doubles the wait for the next. Firefighter Training doubles every interval. The GC's Escaped button ends it.
+- **Treading water and long swims** (p120): a new `treading` status beside swimming. Past Con hours treading, a
+  Fortitude save each hour (DC 10 + 5 a save) or the character starts to drown. Every 30 minutes swimming or hour
+  treading, a card offers the Swim check (DC 20); its Apply deals a failure's 1d4 subdual with no DR.
+- **Underwater senses** (Table 5.14, p353): Regions and scenes take the water's clarity and depth band; a diver's own
+  depth counts over the band. Clarity and depth rows add, and the weather above counts at half within 30 ft. of the
+  surface, not at all deeper; so does the light. The water's Defense bonus counts for attacks, and Hearing-tagged
+  result caps drop by 20 under the water.
+- **Blinded below 0 ft.** (p353 *): a visual range increment that comes to below 0 ft. blinds the character toward
+  everyone, as fixated's `unfocused` does for its focus.
+- **Depth** (p351–352): a dive at 100 ft. or deeper makes a Fortitude save each minute (DC 15 + 1 a save until the
+  diver rises past 60 ft.), or 1d6 subdual + 1d6 per 50 ft. After more than an hour below 50 ft. a new `euphoric`
+  status gives −4 with Int- and Wis-based skill checks for 30 minutes per 50 ft. The dive card's Ascend asks how long
+  the ascent takes; faster than 30 minutes per 50 ft. after more than an hour below 100 ft. brings the bends: stunned
+  and 1d6 lethal a round until the tend button decompresses them.
+- **Fire's AP** (Table 5.7, p339): the fire dialog picks the AP by temperature (4–28, default 12); a character it sets
+  alight burns at the same AP.
+- **Medical shots** (p285): the In play button gives the patient an antibiotic's or antivenin's +2 gear against disease
+  or poison for 1d4 days, or a stimulant's 4 hours. A new `stimulated` status blocks fatigued and exhausted, then the
+  clock wears it off into fatigue and a Fortitude save each 4 hours without sleep (DC 15 + 1 a save), or 2d4+4 hours
+  unconscious. A third shot before sleep does nothing, and 4 hours' sleep ends the run.
+- **Protective gear** (p285–287): a contagion's save names its kind, delivery and phase (`contagionReasons`), and saves
+  take a list of reasons. NBC gear adds its +1/+3/+6/+10 against the Primary Phase, the radiation and space suits +10
+  against radiation's, and the respirator +2 against an inhaled one, unasked. Disease and poison feats now read
+  contagion saves too.
+- **Constructs** (p449): no Int, Wis or Cha damage; no rest; never breathe, so no held breath, smoke, drowning or
+  vacuum suffocation. First Aid or Surgery asked for on a construct is a Mechanics/Repair (Int) check in its place,
+  with the Medicine check's situation and Apply, and no medical kit.
+- Where the book differs from the brief:
+  - Table 5.14's 1–30 ft. depth band is already −20 ft., −2 and +2 (the brief had +0), so 120+ ft. is −100 ft.
+  - Only a visual increment below 0 ft. blinds (Table 5.14 *). Pitch black's missing increment is the light row's own
+    −8 and +8, which match blinded's, so it isn't blinded again.
+  - Desert Training's heat entry is its +5 heat resistance; its note is about water (half a day's), which the needs
+    tracker doesn't measure, so it stays a note.
+  - The brief's `airSupplied` is `breathing` and `canBreathe` in hazards.js.
+- Left to the GC:
+  - The cold or heat damage dice, and the temperature: the book sets only the intervals. A long jump of the clock deals
+    every dose, but offers the Survival check for the last only.
+  - Choosing treading over swimming (the status), and that a long swim's subdual heals only out of the water.
+  - A light source brought into the water reaching half as far.
+  - Blinded underwater's halved Speed (the borrowed numbers leave Speed alone, as fixated's do).
+  - A pressure tank's decompression time, and the euphoria and bends of a dive whose depth changes between ticks.
+  - A second stimulant taken while the first lasts gives 4 hours from the second, not 8 in all.
+  - Stabilize, Treatment and Therapy on a construct, and a Mechanics check picked by hand on one.
 
-### M116: Results that linger (planned)
-- **Kept results** for six more checks, the Conceal Action and Stash Item tiers, and Forensics' carry-over.
-- **A Resist error** hands the opponent a threat.
-- **Spotting and hiding:** Tracking's lost trail, pointing out the hidden, and escaping while watched.
-- **Limits on checks:**
-  - one Concentration check at a time;
-  - "Small or larger" cooperation;
-  - the Accomplishment check's limits;
-  - Innuendo's Hands-On tag.
-- **What a check tells you:** Canvass Area and Research findings, Detect Search, and Therapy clearing conditioning.
+### M116: Results that linger, and checks that read each other (built; smoke-tested in Foundry)
+Fourteen results that were printed but never applied, and limits the roll never read, now act. Pure rules are in the
+new `module/rules/kept-results.js`, and in `check-tags.js`, `check-card.js`, `checks.js`, `check-dcs.js`,
+`detection.js`, `group-checks.js`, `hiding.js`, `athletics.js`, `concentration.js`, `medicine.js` and `mission.js`;
+the Foundry side is the new `module/actions/kept-results.js` and the checks' own situations. No pack data changed: no
+class, feat or gear rule was touched, so note and counter counts are unchanged, and cross-class and the premades
+need nothing.
+- **Kept results** (p148, p151, p158, p160–161, p163, p170): a critical success with Awareness, Perception, Detect
+  Lie, a Resist check or Conceal Action keeps its result for the next minute. The next check of the kind posts a card
+  with that result and no die, from the dialog or without one, so observers' Awareness and a target's Resist keep it
+  too. One kept Resist result counts for all three Resist checks. Hide keeps it 1 minute a die spent moving, or 1 hour
+  a die standing still, 4 dice at most. Tracking keeps it against the same quarry while the player confirms it's
+  within the 10 miles.
+- **Conceal Action and Stash Item** (p161–164): a threat gives −1 error range in the same 30-ft. × 30-ft. area (Stash
+  Item on a person: on the same person) until a failure. An error fails at a result of 0. A critical failure bars
+  Conceal Action and the scenery stash until the character has moved 30 ft., and a person stash in that area, for the
+  scene.
+- **Forensics** (p114): within one inquiry (the Complex Task), a threat's −1 error range lasts until a failure and an
+  error's +5 DC until a success, or the scene's end.
+- **A Resist error** (p151, p161): the opposing Impress, Intimidate or Manipulate check that succeeds counts as a
+  threat, which its roller may activate as usual.
+- **Tracking** (p131, p169–170): three failures in a row against a quarry lose them for good this mission. A Cover
+  Up made to cover one's tracks (a new choice in its prompt) sets its result as later Tracking checks' DC, and two
+  failures in a row against it lose the quarry. A failed tracker's card says a retry needs an hour's more searching
+  outdoors, or 10 minutes indoors.
+- **Pointing out** (p120, p163): after a covert check's Apply, the GC has a button for each observer who spotted the
+  character. It picks who on the observer's side is told, and the character loses hidden against them.
+- **Escaping while watched** (p116): an Escape card from a tied bond, zip ties or handcuffs offers "Hide the
+  attempt", which rolls Sleight of Hand/Conceal Action against the watchers. A critical success while hidden gives the
+  GC's button for the escaper's 1-half-action surprise round.
+- **One Concentration check at a time** (p100, p103): while concentrating, a multi-tasked check with the tag is
+  refused, and a plain one asks before giving the first up. A free or half action multi-tasked asks whether the other
+  check takes a full round.
+- **Cooperation by Size** (Table 2.9 †): Smash, Build, Disable, Modify, Repair, Sabotage and Installation, as a
+  cooperative group check, ask the item's Size. Under Small takes no helpers.
+- **Accomplishment** (p148, p442): its critical success costs 2 dice. No group rule reaches it: the Group Check window
+  refuses it, and Assistance, orders and teammates' team bonuses don't count. A settled card writes its tier into the
+  mission ledger. A check made at the other end of the mission (a freelancer after the Intel Phase, an agency agent
+  during it) says so on its card.
+- **Innuendo's sender** (p160): sending the message adds the Hands-On tag, so the dialog's one-hand box counts.
+- **Canvass Area and Research** (p138–140): the GC's Apply whispers what they gain: 1 statement, +1 a 5 over the DC,
+  or everything available on a critical success; 1 clue, 1 more a die on a critical success (5 at most), or 1
+  inaccurate clue on an error.
+- **Detect Search** (p139): aimed at a character, the GC's Apply reads the Search/Perception checks aimed at them this
+  mission. It tells whether they were searched, names the latest searcher for the GC, and on a critical success how
+  long ago (to the hour within a day, otherwise to the day). An error gives the wrong answer.
+- **Therapy** (p145): a brainwashing or seduction that a Dramatic Conflict ends with is recorded on the Prey. Therapy
+  offers those episodes first, and a success clears 1 (2 on a critical success).
+- Where the book differs from the brief:
+  - Detect Lie's kept result isn't held to the same target: the book says only "the next minute" (p160).
+  - Awareness and Perception keep their results apart, as each entry words it ("your current Awareness result").
+  - Stash Item (Person)'s threat lasts until a failure on the same person, and its critical failure bars the area
+    for the scene, not "until moved 30 ft." (p162); only the scenery stash's lasts until the character moves (p164).
+  - A Conceal Action error loses secrecy as well as the action ("not only secrecy, but also success"), so it meets
+    the observers at 0 like a stash's.
+  - Forensics' error is printed "on the same surface"; it's read as the same inquiry, like its threat.
+  - Research's critical success is 5 clues at most in all, not 1 + 5.
+  - Installation is a "Small or larger" check too (p160).
+- Left to the GC:
+  - Whether a Conceal Action or stash is in the same 30-ft. area, and whether the character has moved 30 ft.
+  - Whether a Hide was made moving: the detection window's box decides minutes or hours.
+  - Squares searched for Detect Search (only a character aimed at is read), and the clues and statements themselves.
+  - Waiting out a Tracking retry's extra search, and a mistaken belief or programmed action, which no rule records.
+  - Memories altered by brainwashing, a separate Complex Task (p370).
+  - When in the mission the Accomplishment check is made: the card notes a check at the other end, but doesn't
+    refuse it.
+  - An item's Size under a cooperative check rolled outside the Group Check window.
 
-### M117: Fights and devices that read themselves (planned)
-- Morale triggers and the round's prompt, and the mid-combat ambush.
-- Disabling placed devices, the saboteur's dice, and the code maker's boost and activation.
-- An item's Defense, for Grasp checks and attacks, and contagions on weapons.
+### M117: Fights and devices that read themselves (built; smoke-tested in Foundry)
+Seven things the GC worked out by hand now come from the fight, the device or the item. Pure rules are in
+`module/rules/social.js`, `combat.js`, `security.js`, `codes.js` and `contagions.js`; the Foundry side is in
+`module/actions/morale.js`, `ambush.js`, `security.js`, `repair.js`, `codes.js`, `body-outcomes.js`, the new
+`item-defense.js` and `weapon-contagions.js`, `module/documents/combat.js` and the check and damage cards. No pack data
+changed: no class, feat or gear rule was touched, so note and counter counts are unchanged, and cross-class, the
+premades and the sample NPCs need nothing.
+- **Morale triggers** (Table 2.38, p149–150): the map gives each token's trigger: how badly their side is outnumbered
+  (the map's odds, so Tactical Advantage and Ten Against Ten Thousand count), the share of their group incapacitated
+  (¼, ½, ¾, rounded down and at least one), and their superior down. Only the worst counts. NPCs gain a Superior
+  (`system.leader`) on the sheet, whose going down is a trigger and toward whom their disposition sets the leader row.
+  The Morale dialog and the GC's Morale button start from both.
+- **The round's prompt** (p149): as each round starts, the GC gets a card listing the combatants due a Morale check
+  and their triggers, with "Roll morale". A new map-reading setting turns it off.
+- **Rally** (p171): everyone in hearing who isn't an opponent and is under a morale effect is a target, all or none;
+  opponents may still be targeted one by one.
+- **An Ambush during a fight** (p170): refused unless its maker is hidden. A success (or an error, for the targets)
+  makes the next round a surprise round for those it favors, opening on the first of them, with the edge's sneak
+  attack dice in it; the round after it is as usual.
+- **Disabling a placed device** (p158–159): a device of Power Rating 2 or more takes a Complex Security/Disable Task
+  with that many Challenges, at its Disable DC, posted once for each character; completing it disables the device. An
+  error leaves the device working and, when it's linked to others, sets them off (the device trips, as a sensor's alert
+  or a trap's spring). A critical failure activated on it bars the character, and whispers them that it looks disabled.
+- **The saboteur's dice** (p130, p143): once sabotage takes, an erred check or attack made with the item (an attack's
+  weapon, a check's kit or "made with" item) carries a button for an agent saboteur's owner: their own dice make it a
+  critical failure, even when they aren't there. An NPC saboteur's dice are the GC's, whose error button spends them.
+- **Codes** (p156): a Mathematics critical success gives its maker "Boost the lowest result": 2 more action dice, and
+  1 action die's result on the lowest result made for the code, once a critical success. A Decipher error on the code's
+  task whispers the maker, and the check card carries their button: 1 die makes it a critical failure.
+- **An item's Defense** (p103, p331): 5 + Size stationary, 10 + Size moving, the holder's Defense + Size carried.
+  Smash, Disable and Sabotage on another's item roll Grasp's unarmed touch attack first (no damage; a miss calls the
+  check off, and its time adds to the check's). The attack dialog's "Aim at" picks an item the target carries; the
+  attack meets its Defense, and the damage card's "Damage the item" makes it save (its bonus doubled against weak
+  muscle and cut by AP, a critical doubling its failures), the holder taking nothing.
+- **Contagions on weapons** (p303, p337): a Poison pick's dose may go on one of the owner's weapons. The next hit with
+  it that lands carries the dose: an injector exposes a target it costs wounds, and otherwise calls for a Reflex save
+  at 10 + the damage before DR (a failure exposes them); any other weapon needs lethal damage that costs a special
+  character a wound after DR, or a standard one's Damage save made by 5 or less. A dose given by hand in a wound to a
+  target who isn't held, pinned, helpless, asleep or unconscious asks whether a Called Shot with a syringe landed it.
+- Where the book differs from the brief:
+  - p331 gives a carried item "its holder's total Defense bonus + its Size modifier", p103 "the holder's Defense + the
+    item's Size modifier". The bonus alone would make a carried item easier to hit than one lying still, so both use
+    the holder's Defense (as the attack reads it, with its modifiers).
+  - A Disable check's critical failure already ends the character's retries (Table 2.9's "no retry after a critical
+    failure"), so the "looks disabled" line comes as it's activated; the bar holds against any other way of trying.
+  - The code boost is "at a cost of 2 additional action dice, … spend 1 die": read as 2 dice in all, 1 of them rolled.
+  - An Ambush error during a fight gives the targets the added surprise round, as it does before one.
+  - The brief's ½ and ¼ time for a device's threat and critical success are the Security check's (p159); placed
+    devices keep no time, so they're only in the pure rule.
+- Left to the GC:
+  - The triggers the map can't see: autofire, tactical weapons, a suicidal order, a Triumph, hopelessness; and judging
+    a trigger that poses no real threat (Table 2.38 *). The prompt lists only those the map reads.
+  - Whether an Ambush's helpers are hidden (the Group Check window doesn't say), and its time in a fight.
+  - Disabling a device as a Complex Task: a Challenge's critical failure, and the task's time.
+  - When a saboteur's device stops working (the existing Shut down button), and the "spotted" sabotage's error.
+  - A coating lasting more than one hit, an unwilling target, a Called Shot with a syringe, and the half action's AP
+    (all) when dosing a helpless target.
+  - Combat modifiers on Grasp's touch attack beyond the standing attack bonus, and a moving or stationary item's
+    Defense (only carried items are aimed at).
 
-### M118: Inventions and building leftovers (planned)
-- Invented contagions and codes as team gear, and vaccines.
-- Chemistry builds, Engineering's money, and science retries per Challenge.
-- Growing food, Table 4.8's scenery saves, and R&R with an Interest.
+### M118: Inventions and building leftovers (built; smoke-tested in Foundry)
+Eight Science and building rules the GC worked out by hand now play. Pure rules are in `module/rules/inventions.js`,
+`complex-tasks.js`, `building.js`, `repair.js`, `covert-gear.js`, `damage.js`, `sick-bay.js` and `medicine.js`; the
+Foundry side is in `module/actions/inventions.js`, `building.js`, `repair.js`, `explosives.js`, `codes.js`,
+`covert-gear.js`, `body-outcomes.js`, `bull-rush.js`, `medicine.js`, the new `team-gear.js` and `scenery.js`, the task
+card and the GC's dice panel. No pack data changed: no class, feat or gear rule was touched, so note and counter counts
+are unchanged, and cross-class, the premades and the sample NPCs need nothing.
+- **Team gear** (p154, p156): a finished disease, poison or code goes to its maker and to the world's "Inventions"
+  folder as a Tradecraft item every player sees, at ½ its Challenges' Caliber. Request and swap picks, the agent
+  builder and the catalog browser list it with the world's items. An invented poison plays as a Poison pick by the
+  contagion it names, with 3 doses and no antidotes.
+- **Vaccines** (p156–157): Pharmacology offers a vaccine against any disease, Table 4.70's or invented, with the
+  disease's Genetics DC, error range and Challenges. An error exposes the maker to the disease's mildest secondary
+  effect. The finished vaccine's Vaccinate cures the disease in the character targeted, or its owner.
+- **Chemistry** (p151–152): builds explosives and acids (Build's investment, threat and error), and modifies, repairs
+  and sabotages them, which Electronics and Mechanics no longer do. A build that fails for good sets the explosive off
+  on its builder, as a blast on the map or straight onto them, or spills the acid; a bomb's build does the same with
+  the bomb's grown damage and blast.
+- **Engineering's money** (p153): a slow structure's Challenge card applies its threat (¼ of the cost back, at least
+  $1,000) or error (¼ more) to the cash ledger, and a task that fails for good posts the lost materials. "Repair a
+  structure" on the GC's dice panel charges $250 and 4 hours a square, with no check, or calls a structure with every
+  square broken destroyed.
+- **Science retries** (p154, p157): Genetics, Pharmacology and Super-Science tasks add 2 to the error range for each
+  failed try until the Challenge is done, rather than for the scene, and the roll's own retry rise doesn't add on top.
+- **Growing food** (p154): Genetics offers it; the card's Apply gives the result in man-days, in a month (2 weeks on a
+  threat, 2 months on an error, double on a critical success, none on a critical failure).
+- **Table 4.8** (p226): smashing scenery asks its material and its Size or thickness, refuses one whose bonus is over
+  the smasher's Strength, and rolls its save. Buried rubble and a Bull Rush's obstruction use the same form.
+- **R&R** (p151): an agent with an Interest gets a box in the roll dialog for the GC's +1.
+- Where the book differs from the brief:
+  - Table 4.8's Size column runs Nuisance +0, Fine +1 … Vast +15, not "+0 Fine".
+  - Only a poison gained with a pick comes with 3 uses (p156); diseases and codes come as plain gear.
+  - Disease Basics guards making or preparing a disease, not a vaccine, so a vaccine's error always exposes its maker.
+  - Mechanics' Build, Repair and the rest leave items "covered by a Science focus" to Science (p139, p141), so acids
+    and explosives are now Chemistry's alone. Mechanics' Disable never reaches them either; disarming a bomb stays
+    Security/Disable.
+  - Chemistry's check has no Grasp tag, so sabotaging another's explosive needs no touch attack.
+  - The structure repair button sits on the GC's dice panel beside Complex Task and the GC's other tools, not the GC
+    Toolkit sheet.
+- Left to the GC:
+  - Who counts as the team: every player sees the "Inventions" folder.
+  - A poison's delivery method (p154, p156), and how many doses a vaccine holds (it isn't used up).
+  - Whether a quick structure can be built from what's at hand, its squares broken, and the time a repair takes.
+  - Whether an R&R Interest applies; it doesn't spend the session's Interest uses.
+  - A big piece of scenery's failed saves before it breaks (the card names the count).
+- Text centring: the new panel button wraps to two lines like End scene and Complex Task; its text block and icon
+  measure 0.00px off the button's middle at 1×, 1.25× and 1.5× (the audit skips two-line labels). The R&R box reuses
+  the roll dialog's tag-box class.
 
-### M119: Weapons in the packs (planned)
-- Built-in upgrades (UPG, about 70 weapons), vehicle weapons' fire modes, and bomb increments.
-- Underbarrel launchers, and missile and rocket reloads.
-- How loud a shot is and how easy a weapon is to spot, tracers, clockwork action and the duckbill.
-- Retractable weapons, flamethrowers and caltrops.
+### M119: Weapons in the packs (built; smoke-tested in Foundry)
+Thirteen weapon rules that sat in the packs as notes, or nowhere, now work. Pure rules are in `module/rules/gear-rules.js`
+(`factoryUpgrades`, `factoryUpdate`), `gear-fit.js` (underbarrel launchers), `gear-codes.js` (`QUALITY_ALIASES`),
+`weapons.js`, `combat.js`, `detection.js`, `weapon-quirks.js`, `weapon-handling.js` and `gear.js`; the Foundry side is in
+the weapon data model, `module/actions/attack/roll.js` and `weapons.js`, `detection.js`, `weapon-quirks.js`,
+`weapon-handling.js`, `item-defense.js`, the gear sheet and the new `scripts/factory-upgrades.js` (`npm run
+factory-upgrades`). Gear pack changes: 65 weapons carry their factory upgrades' rules (`upg-` ids); 12 upgrade notes
+became 10 effects and 9 modifiers (suppressors, extended barrels, the duckbill, Clockwork Action, Retractable); the
+LAW's and SR25's notes and the flamethrowers' fuel asks became effects; 7 launchers gained a round weight. Weapon
+rules went from 40 notes, 70 effects and 64 modifiers to 80, 175 and 75; upgrade rules from 68, 164 and 28 to 56, 174
+and 37. Six ammunition rows were added (175). No class or feat changed, so cross-class needs nothing, and the sample NPCs
+carry no weapons. Of the premades, the deep-cover agent's and retired hitman's switchblades take its folding rules on
+the next `npm run premades`.
+- **Built-in upgrades (UPG, p304):** each weapon's factory scopes, bipods, suppressors, foregrips, sights, slings and
+  ported barrels bring their Table 4.60 entries' rules: a sight's magnification picks its band (6× is 4.1–8×, 9× and
+  10× are 8.1–16×, p321), so the L85A1's 4× scope ignores the 2nd increment aimed. The G36 picks its advanced combat
+  sight or 6× telescopic sight (p310) with its switch, outside a fight; the AI AW Covert comes with its concealment
+  case and its composite note (p310). ACS (Javelin, Carl Gustav) and NAP (AGS-17, Mk. 19) read as UPG and NUL; those
+  launchers take their "1 optic".
+- **Vehicle weapons' fire modes (p299–300, p303):** machine guns Burst and Full Auto, rocket launchers all three,
+  flamethrowers and grenade launchers as the personal ones, and artillery, bombs, cannons, missiles and torpedoes
+  Single-Shot only. The 25mm Gatling gets its GAT. **A bomb's increment** (p299) is the aircraft's current MPH, with a
+  warning when it has none.
+- **Underbarrel launchers (p272, p312, p316):** an M203, M203PI, AG36, BS-1, GP-25 or Masterkey is refused unless it's
+  mounted (the sheet's "Mount on", listing only the rifles of its family with an underbarrel location) or, for the
+  M203PI and AG36, its detachable stock is fitted. Mounted, it takes the rifle's underbarrel location, cuts its Recoil
+  by its weight rounded up (the Masterkey's 6), and shares its grip, stock, recoil pad, sling, optics, rail and
+  underbarrel upgrades' attack rules.
+- **Reloads and their weights (p251, p272–273):** missile stockpiles (2 upgrades, each missile's weight), the BS-1's
+  extra grenades (1 upgrade or R$80, 0.4 lbs.) and a vehicle weapon's unlisted reloads (1 upgrade, 10% of its street
+  value) are ammunition rows; a launcher's loaded and stockpiled rounds add their weight to what's carried (the PIAT's
+  and M9A1's rockets 3 lbs.).
+- **How loud a shot is (p121, p303, p311, p321):** a gun's shot is recorded; a Stealth or Hide check that round starts
+  from its Table 2.25 row (a voice for a suppressor, a whisper with subsonic rounds too, a scream for subsonic rounds
+  alone, else the gunfire row at the nearest character's distance, and autofire's for a burst). An integral suppressor
+  is an `against` modifier, −10 (−15 subsonic) to Notice and Search checks to hear that shot; the SR25's −3 (−5).
+- **How easy a weapon is to spot (p303, p318, p321):** −2 to Stash Item with an extended barrel, −4 with a fitted
+  suppressor, unasked; −2 with an extended collapsible stock, asked.
+- **Tracers (p323):** a tracer shot in a fight gives a 1-round `revealedShooter` status (or, outside one, the shot's
+  record), and detection reads the covert character as found.
+- **Clockwork Action (p318):** an error rolls 1d6 on the attack card; even, the error can't be activated.
+- **The duckbill (p318):** a round but shot, flechette or rock salt (a "(shot)" gun's standard round is shot) makes no
+  attack, destroys the duckbill and rolls the shotgun's Damage save against the round's most damage.
+- **Retractable weapons and the LAW (p306, p317, p320):** the Retractable upgrade and the switchblade fold a Size
+  smaller with the weapon switch (a half action); the LAW collapses to Medium and readies in a half action.
+- **Flamethrowers (p315–316):** a fuel select (napalm or field fuel) on the weapon gives field fuel's +1 error range
+  (not the Hydroar's) and half range increment. A threat against someone carrying a flamethrower offers "Strike the
+  flamethrower" (4 dice): the critical is activated and the attack aimed at it, and destroyed it explodes on the map,
+  shots in its tank as explosive damage, a 10-ft. blast increment, its wearer with no Reflex save.
+- **Caltrops (p307):** the caltrops' attack card gathers its square: a full action a round in a fight, 5 in all, or at
+  once outside one; the Region goes and the set returns to the thrower (from the compendium after their last).
+- Where the book differs from the brief:
+  - The 25mm Gatling's missing GAT is a misprint (every Gatling gun has it, p303) and is fixed in the parse.
+  - The Javelin's table prints a 4× telescopic and a 9× night vision sight (p273), its description night-vision optics
+    without magnification (p316); the table's sights are used.
+  - The AGS-17 and Mk. 19 are grenade launchers, which "cannot receive any of the weapon upgrades" (p317); their NAP
+    (1 optic) is read as a location they have, so they take an optics upgrade alone.
+  - A collapsed LAW is Medium, larger than its printed Small: the book says so (p317).
+  - A flamethrower's "shots remaining in its tank" are those loaded, not the stockpile's refills.
+  - Caltrops are in `module/actions/weapon-handling.js`, where they're dropped, rather than `area.js`.
+  - The integral suppressor's −10 and the suppressor's speaking voice both apply to a BS-1, which prints INS and has
+    the suppressor upgrade's benefits (p316).
+- Left to the GC:
+  - Whether a factory upgrade's printed columns already count it: its Recoil and range changes are added on top.
+  - Spraying unlit flamethrower fuel and lighting it later (p315), still a note.
+  - The spotting penalties fall on every Stash Item check while the barrel or suppressor is fitted; the GC discounts
+    them when another item is hidden.
+  - The BS-1's grenades are bought one at a time, but an ammunition item counts the launcher's 5 reloads a stockpile.
+  - The duckbill's misfired round isn't counted off; extending a collapsed LAW and readying it are one half action.
+  - Vehicle flamethrowers' fuel, and the Modify dialog's install list (module/actions/repair.js) for the AGS-17's optic.
 
 ### M120: Gear picks and the loadout (planned)
 - Reputation/Net Worth-only items: bought at their own cost and kept out of ordinary picks.

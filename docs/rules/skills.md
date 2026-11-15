@@ -78,6 +78,9 @@ Failure effects.
   - Each helper needs DC 15, or the leader's result − 10 if there's no DC.
   - The leader gets +1 per helper who succeeds (maximum +5), plus +1 per helper critical.
   - A helper's critical failure ruins the task.
+  - Smash, Build, Disable, Modify, Repair, Sabotage and Installation take helpers only on an item of Small Size or
+    larger (Table 2.9 †). In the system (M116): the Group Check window asks the item's Size.
+  - No cooperative, team or other group rule may apply to a Profession/Accomplishment check (p442).
 - **Team checks:** one person rolls for the team, using either the highest or the lowest bonus,
   depending on the situation.
 - **Directed checks:** take 10× the time. Watchers get +2 if the tutor has 4 or more ranks more
@@ -86,7 +89,17 @@ Failure effects.
   - +1 for every 5 ranks in the related skill, to a maximum of +5.
   - Only the best synergy applies, and some are conditional.
   - Passive checks never get synergy.
-- **Multi-tasking:** −5, reduced by Resolve ranks, and the error range widens by 3.
+- **Multi-tasking:** −5, reduced by Resolve ranks, and the error range widens by 3. A threat costs 1 more die to
+  activate. One of the two checks must take a full round or more (p100).
+- **Concentration tag (CNC, p103):** no more than one such check at a time, even by multi-tasking. In the system
+  (M116): the roll dialog refuses a multi-tasked one while concentrating, and asks before giving the first up.
+- **Results that linger (p108–170):** many checks' threats, errors and critical failures carry on to later checks of
+  the kind, until a success, a failure or the scene ends (M37–M38, M116). A critical success with Awareness,
+  Perception, Detect Lie, a Resist check or Conceal Action keeps its result for the next minute without a roll; Hide
+  keeps it 1 minute a die moving or 1 hour a die standing still (4 dice at most); Tracking keeps it for 10 miles. A
+  Resist error counts as a threat for the opponent (p151, p161).
+  - In the system: module/rules/kept-results.js and module/rules/check-tags.js; M116 in
+    `docs/design/architecture.md`.
 - **Knowledge checks:**
   - There is no Knowledge skill. The bonus is Career Level + Int.
   - They are passive checks against DC 10/20/30/40/50 (Table 2.6).
@@ -121,13 +134,21 @@ Failure effects.
     scene, a mission or for good. Harassment deals stress. Bribes have minimums (p123).
   - Morale checks (Table 2.38) bring reservation, extraction, retreat, rout or surrender. Rally (Table 2.49)
     gives a bonus Morale check.
-  - In the system: M27 in `docs/design/architecture.md`.
+  - A Morale check is due at the start of each round a trigger applies, and only the worst trigger counts: being
+    outnumbered (under 2 to 1, 2, 3, 4, 5 or more to 1), ¼, ½ or ¾ of the group incapacitated (rounded down), the
+    superior incapacitated, and the rest of Table 2.38 (p149–150). A Rally reaches everyone in hearing who isn't an
+    opponent, all or none; opponents may be picked out (p171).
+  - An Ambush may be made during a fight only by those hidden, and a success adds a surprise round at the start of the
+    next round (p170).
+  - In the system: M27 and M117 in `docs/design/architecture.md`.
 - **The checks' own tables (Tables 2.10–2.48):** most checks set their DC, error range and time from a table of
   situations. Some sides' modifiers go to an observer instead, as with Disguise, Forgery and the detection tables
   (Tables 2.25 and 2.43). Inventions are Complex Tasks: structures (Table 2.40), and new diseases and poisons (Table
   2.41).
   - In the system (M34): the roll dialog's "From the table" button. Stealth, Hide, Conceal Action and Stash Item
-    roll against each observer and set hidden. Engineering, Genetics and Pharmacology post invention tasks. Haggle,
+    roll against each observer and set hidden; a Stealth or Hide dialog starts from the row of a gun the character
+    fired this round, and a shooter who fired tracers is found by every check (M119, p121, p323; `docs/rules/gear.md`).
+    Engineering, Genetics and Pharmacology post invention tasks. Haggle,
     Gambling, Black Market and Bribe checks pay from cash on hand. See M34 in `docs/design/architecture.md`.
   - In the system (M36): bluffing (Bluff/Deception) and cheating (Sleight of Hand/Conceal Action) in place of a
     Gambling check (p166). Gambling's hot and cold streaks last the scene at the table. A Black Market threat,
@@ -137,8 +158,26 @@ Failure effects.
   build an item as a Complex Task of 2 Challenges a Caliber at its Complexity. Each Challenge spends Table 2.8's time
   and money. Super-Science starts at DC 20 and takes its Complexity from the gadget's highest Mechanism (p280).
   Mathematics sets a code's Challenges up with no DC, and Decipher cracks it at the lowest result (p113, p155–156).
+  A Mathematics critical success may also spend 2 more action dice to add 1 action die to the code's lowest result,
+  and the maker may spend 1 die to make a codebreaker's Decipher error a critical failure, even away (p156; M117).
   - In the system (M39): the checks offer to build from the catalog or start a code, and each Challenge pays from
     cash on hand. See M39 in `docs/design/architecture.md`.
+- **Science leftovers (p151–157):**
+  - Chemistry builds, modifies, repairs and sabotages acids and explosives by the Mechanics rules, which leave them to
+    it; a critical failure that takes the Challenges below 0 spills the acid or sets the explosive off on the builder.
+  - A slow structure's threat gives back ¼ of its total cost (at least $1,000), an error costs ¼ more, and a critical
+    failure below 0 loses the materials. A repair takes no check: $250 and 4 hours a broken 5-ft. square; with every
+    square broken, the structure is destroyed.
+  - Genetics, Pharmacology and Super-Science retries add 2 to the error range until that Challenge is done, not for the
+    scene.
+  - Genetics also grows food: a month with no DC, the result in man-days (a threat 2 weeks, an error 2 months, a
+    critical success twice, a critical failure none).
+  - A created disease, poison or code joins the Tradecraft gear of its maker and their team at ½ its Challenges'
+    Caliber, rounded up; a teammate's poison from a pick comes with 3 uses.
+  - A vaccine is a Pharmacology task with its disease's Genetics DC, error range and Challenges. Its error exposes the
+    maker to the disease's mildest secondary effect; using it cures the disease.
+  - R&R: the GC may allow +1 from an Interest on each check (p151).
+  - In the system (M118): see "Inventions and building leftovers (M118)" in `docs/design/architecture.md`.
 
 ## Modifier stacking
 
@@ -162,6 +201,13 @@ Failure effects.
 
 - **Checks aimed at items:** Electronics and Mechanics Repair and Sabotage ask for the item they work on, and read
   its Complexity (p129–130, p143, p226). See `gear.md`, "Electronics and the environment".
+  - Grasp (p103): when the item may be out of reach, such as one another character carries, an unarmed attack that
+    deals no damage must hit it first, against the item's Defense (5 + Size stationary, 10 + Size moving, the holder's
+    Defense + Size carried), and its time adds to the check's. The system makes Smash, Disable and Sabotage on
+    another's item roll it (M117).
+  - Security/Disable on a placed device (p158–159): Power Rating 2 or more makes it a Complex Task of that many
+    Challenges. An error sets off the security system the device is linked to; a critical failure does that too and
+    bars the character from disabling it, though their own tests say they did.
 
 > Extraction warning: Table 2.9's tags wrap across lines and drift away from their row (see
 > `docs/extraction.md`).

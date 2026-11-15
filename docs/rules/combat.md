@@ -106,6 +106,9 @@ what they do.
 
 - **The roll:** d20 + attack bonus against Defense. There are no automatic hits or misses. Threat
   range starts at 20 and error range at 1.
+- **An item's Defense (p331):** 5 + its Size modifier standing still, 10 + it moving, or its holder's total Defense
+  + it carried. An attack at a carried item makes the item save against the damage instead of hurting the holder
+  (M117: the attack dialog's "Aim at").
 - **Criticals:**
   - Spending action dice turns a threat into a **critical hit**: 1 die, one fewer for lasers, more
     against big items and heavy-armored vehicles. A standard NPC needs the *treacherous* quality.
@@ -115,6 +118,9 @@ what they do.
     item's failed saves double.
   - A henchman's or mastermind's extra dice (p449–450) raise the price of activating the critical
     but not its effect. Bulletproof and gritty (p408–409) change only a critical injury's price.
+  - A threat against someone carrying a flamethrower may spend 4 dice to put the critical on the flamethrower
+    instead (p316; M119, `docs/rules/gear.md`). Clockwork Action's even 1d6 keeps an error from being activated
+    (p318).
   - The opponent's dice turn an error into a **critical miss**: Table 5.4 by attack kind, dice
     spent and the attack's error range. *Dependable* adds a die to the price, *unreliable* takes one off.
     One effect per error (p332):
@@ -200,6 +206,10 @@ what they do.
 - **Resistance** applies per damage type, after DR.
 - **Damage types:** lethal, acid, bang, cold, collision, contagion, electrical, explosive, falling,
   fire, flash, heat, laser, sneak attack, stress, subdual, vacuum.
+- **Contaminated weapons (p303, p337):** a contagion delivered by injury exposes a special character whose wounds the
+  lethal damage cuts by 1 or more after DR, and a standard one who makes the Damage save by 5 or less. An injector
+  (INJ) calls for a Reflex save at 10 + the damage before DR, and exposes anyone who loses wounds. A held, helpless,
+  sleeping or unconscious target can be dosed with a half action. M117 loads a Poison pick's dose on a weapon.
   - Against characters, bang, cold, flash, heat, stress and vacuum ignore DR; electrical and laser
     pierce DR equal to their damage.
   - Cold, electrical and heat are subdual. Bang and flash become a Fortitude DC (stun or blind).
@@ -211,6 +221,41 @@ what they do.
   20, 24 or 28 for the highest multiple passed; a critical hit forces one at 16, or the highest
   DC + 4. Failing gives shaken I–IV or drained, or knocks the character out for the multiple's
   unit (a round, a minute, an hour, a day, a week) × half the margin.
+
+## Environments (p120, p336–342, p351–353)
+
+- **Cold and heat** (p336, p340) are persistent subdual damage that comes at an interval set by the temperature:
+  - cold air hourly at 1–30°F, every 10 minutes at 0 to −49°F, every 5 minutes at −50°F or below; freezing liquid
+    each minute at 40–60°F, each round at 39°F or below;
+  - sweltering air hourly at 90–109°F, every 10 minutes at 110–139°F, every 5 minutes at 140°F or above; hot liquid
+    each minute at 110–200°F, each round above 200°F.
+  - Once each increment, a character who isn't fatigued may make a Survival (Wis) check at DC 20, never retried; a
+    success doubles the time to the next dose. The GC sets the damage dice.
+- **Vacuum** (p342): 5d6 lethal a round (1d6–4d6 for very low pressure), halved by a Fortitude save at DC 15 in the
+  first round only. The character suffocates at the same time. Each 25 points of uninterrupted vacuum damage calls for
+  a Fortitude save (DC 15) against 1 permanent Wisdom.
+- **Fire's AP** (Table 5.7, p339) is set by its temperature: 4 up to 500°F, then 8, 12 (burning gasoline), 16, 20,
+  24, and 28 above 6,000°F.
+- **Treading water** (p120) is safe for Con hours; then a Fortitude save each hour at DC 10 + 5 per earlier save, or
+  the character starts to drown. Every 30 minutes swimming, or hour treading, a Swim check at DC 20, or 1d4 subdual
+  that DR doesn't reduce and that heals only out of the water.
+- **Depth** (p351–352):
+  - at 100 ft. or deeper, a Fortitude save each minute (DC 15 + 1 per save until the diver rises past 60 ft.), or 1d6
+    subdual + 1d6 per 50 ft.;
+  - after more than an hour underwater, a diver who has gone below 50 ft. takes −4 with Int- and Wis-based skill
+    checks for 30 minutes per 50 ft.;
+  - after more than an hour, a diver who has gone below 100 ft. must take 30 minutes per 50 ft. to surface, or they
+    are stunned and take 1d6 lethal a round until decompressed over the same time.
+- **Underwater senses** (Table 5.14, p353): the water's clarity (crystal +20 ft. sight; common +0; opaque −10 ft., −1
+  Vision, +1 Defense; murky −20 ft., −2, +2; disturbed −40 ft., −60 ft. hearing, −4, +4; every clarity −20 ft.
+  hearing) adds to its depth (1–30 ft. −20 ft., −2, +2, and each band deeper −20 ft., −2 and +2 more, to 120+ ft. at
+  −100 ft., −10, +10). Within 30 ft. of the surface the light and weather above count at half, deeper not at all, and
+  a light source brought in reaches half as far. Hearing-tagged checks' result cap drops by 20 under the water.
+  - How the system reads it (M115): the diver's own depth (the Hazards tool's) counts over a Region's or scene's
+    depth band. The Defense bonus is the attacker's or target's water, whichever is worse. A check with both the
+    Vision and Hearing tags still possesses the Hearing tag, so its cap drops by 20.
+- **Constructs** (p449) take no Int, Wis or Cha damage, never eat, sleep or breathe, and heal only by a Mechanics
+  (Int) check under the First Aid or Surgery rules.
 
 ## Conditions (p342, ~44)
 
