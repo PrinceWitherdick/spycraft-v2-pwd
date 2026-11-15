@@ -32,6 +32,31 @@ export const COVERT_CHECKS = Object.freeze({
 	"sneak.stashItemScenery": { item: true, page: 163 }
 });
 
+/** The covert checks whose error fails them with a result of 0: Conceal Action's action, and a stash (p161–164; M116). */
+export const ERRED_TO_ZERO = Object.freeze(["sleightOfHand.concealAction", "sleightOfHand.stashItemPerson", "sneak.stashItemScenery"]);
+
+/**
+ * A covert check's result as an observer meets it (p161–164; M116): an error with Conceal Action or Stash Item fails at
+ * a result of 0, and so does its critical failure, which adds to the error.
+ * @param {string} key The covert check's "skill.check".
+ * @param {number} result Its card's result.
+ * @param {string|null} tier
+ * @returns {number}
+ */
+export const covertResult = (key, result, tier) => (ERRED_TO_ZERO.includes(key) && ["error", "criticalFailure"].includes(tier) ? 0 : result);
+
+/**
+ * Who a hidden character is still hidden from once an observer who spotted them has told others where they are, as a
+ * free action (p120, p163; M116): everyone told is left out.
+ * @param {string[]} from The UUIDs the character is hidden from.
+ * @param {Iterable<string>} told The UUIDs of those told.
+ * @returns {string[]}
+ */
+export function pointedOut(from, told) {
+	const gone = new Set(told);
+	return (from ?? []).filter((uuid) => !gone.has(uuid));
+}
+
 /** The Stealth and Hide checks whose threats, errors and critical failures follow the character through the scene (p122, p163). */
 export const BARRABLE_CHECKS = Object.freeze(Object.keys(COVERT_CHECKS).filter((key) => COVERT_CHECKS[key].barrable));
 
@@ -88,6 +113,8 @@ export const CHARACTER_DETECTION = Object.freeze({
 	groups: Object.freeze([
 		{
 			key: "actions", pick: "many", rows: [
+				// A whisper changes nothing, but a suppressed shot with subsonic rounds counts as one (p121, p321; M119).
+				row("whisper", null, null),
 				row("voice", [-4, 1], null),
 				row("scream", [-8, 3], null),
 				row("hurled", [-4, 1], null),
@@ -271,11 +298,58 @@ export function stashedSize(size, steps) {
 }
 
 /**
- * How a detection reading settles the sighting without a check, if it does.
+ * How a detection reading settles the sighting without a check, if it does. A shooter who fired tracers this round is
+ * found by every Notice or Search check made to locate them (p323; M119), whatever the table says.
  * @param {import("./dc-tables.js").TableReading|null} reading As readDetection gives it.
+ * @param {object} [options]
+ * @param {boolean} [options.revealed=false] The covert character has the revealedShooter status.
  * @returns {"detect"|"escape"|null}
  */
-export const detectionAuto = (reading) => SETTLED[reading?.auto] ?? null;
+export const detectionAuto = (reading, { revealed = false } = {}) => (revealed ? "detect" : SETTLED[reading?.auto] ?? null);
+
+/* -------------------------------------------- */
+/*  How loud a shot is (M119)                    */
+/* -------------------------------------------- */
+
+/** Table 2.25's gunfire rows by the distance to the observer, nearest first (p121): within 50 ft. a shot is heard outright. */
+const GUNFIRE_BANDS = Object.freeze([
+	{ feet: 50, row: "gunClose" },
+	{ feet: 500, row: "gunNear" },
+	{ feet: 1000, row: "gunMid" },
+	{ feet: 2500, row: "gunFar" }
+]);
+
+/**
+ * The Table 2.25 action row a covert character's shot this round counts as (p121, p321): a fitted suppressor makes it
+ * as loud as speaking in a normal voice, or a whisper with subsonic rounds; subsonic rounds alone are a scream; any
+ * other shot is a gunshot at the observer's distance. Beyond 2,500 ft. a shot adds no row.
+ * @param {object} shot
+ * @param {boolean} [shot.suppressed=false] Fired through a suppressor upgrade.
+ * @param {boolean} [shot.subsonic=false]   Subsonic rounds (module/rules/weapon-quirks.js subsonicRound).
+ * @param {number} [shot.feet]              The distance to the nearest observer; unknown counts as within 50 ft.
+ * @returns {string|null} A key of the actions group, or null.
+ */
+export function gunfireRow({ suppressed = false, subsonic = false, feet } = {}) {
+	if (suppressed) return subsonic ? "whisper" : "voice";
+	if (subsonic) return "scream";
+	const distance = Number.isFinite(Number(feet)) && feet !== null ? Number(feet) : 0;
+	return GUNFIRE_BANDS.find((band) => distance <= band.feet)?.row ?? null;
+}
+
+/**
+ * The Table 2.25 rows a covert character's shots this round add (p121): each shot's gunfire row, the loudest of them
+ * only, and autofire's when a shot was a burst, Autofire or Strafe.
+ * @param {{suppressed?: boolean, subsonic?: boolean, burst?: boolean}[]} shots
+ * @param {number} [feet] The distance to the nearest observer.
+ * @returns {{group: string, row: string}[]}
+ */
+export function gunfirePicks(shots, feet) {
+	const order = ["gunClose", "gunNear", "gunMid", "gunFar", "scream", "voice", "whisper"];
+	const rows = (shots ?? []).map((shot) => gunfireRow({ ...shot, feet })).filter(Boolean).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+	const picks = rows.length ? [{ group: "actions", row: rows[0] }] : [];
+	if ((shots ?? []).some((shot) => shot.burst)) picks.push({ group: "actions", row: "autofire" });
+	return picks;
+}
 
 /**
  * Whether the covert character (or their action or item) escapes one observer (p120, p161–163): their result must

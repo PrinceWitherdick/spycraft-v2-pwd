@@ -50,22 +50,26 @@ describe("Table 5.14's weather and noise (p353)", () => {
 
 describe("sight and hearing ranges (p352, p450)", () => {
 	it("sees in Wis × 10 ft. increments and hears in Wis × 5 ft. ones", () => {
-		expect(senseIncrements({ wis: 12 })).toEqual({ visual: 120, hearing: 60 });
+		expect(senseIncrements({ wis: 12 })).toEqual({ visual: 120, hearing: 60, blinded: false });
 	});
 
 	it("uses an improved sense's own base", () => {
-		expect(senseIncrements({ wis: 12, vision: 240, hearing: 120 })).toEqual({ visual: 240, hearing: 120 });
+		expect(senseIncrements({ wis: 12, vision: 240, hearing: 120 })).toEqual({ visual: 240, hearing: 120, blinded: false });
 	});
 
 	it("shrinks with the light, weather and noise", () => {
 		const conditions = senseConditions({ weather: { fog: "dense" }, noise: "moderate" });
-		expect(senseIncrements({ wis: 12, light: -30, conditions })).toEqual({ visual: 50, hearing: 55 });
+		expect(senseIncrements({ wis: 12, light: -30, conditions })).toEqual({ visual: 50, hearing: 55, blinded: false });
 	});
 
-	it("reaches nothing at 0 ft. or less, and has no visual increment in pitch black", () => {
+	it("reaches nothing at 0 ft. or less, blinds below 0 ft., and has no visual increment in pitch black (p353 *; M115)", () => {
 		const conditions = senseConditions({ weather: { storm: "hurricane" } });
-		expect(senseIncrements({ wis: 6, conditions })).toEqual({ visual: 0, hearing: 0 });
-		expect(senseIncrements({ wis: 12, light: null }).visual).toBeNull();
+		// 60 ft. − 80 ft. is below 0: blinded until it improves.
+		expect(senseIncrements({ wis: 6, conditions })).toEqual({ visual: 0, hearing: 0, blinded: true });
+		// 80 ft. − 80 ft. is 0, which reaches nothing but doesn't blind.
+		expect(senseIncrements({ wis: 8, conditions }).blinded).toBe(false);
+		// Pitch black leaves no increment at all; its own row's −8 and +8 cover it, not blinded's.
+		expect(senseIncrements({ wis: 12, light: null })).toMatchObject({ visual: null, blinded: false });
 	});
 
 	it("takes −2 an increment past the first, out to 10", () => {

@@ -6,12 +6,15 @@ import { TIME_UNITS } from "../rules/time.js";
 import { TABLE_OF_OUCH } from "../rules/damage.js";
 import {
 	CONDITIONING,
+	CONDITIONING_FLAG,
 	MENTAL_RECOVERY,
 	POISON_DC_BONUS,
+	R_AND_R_INTEREST,
 	STABILIZE_DC,
 	STAVE_LIMIT,
 	THERAPY_RETRY_ERROR,
 	TREATMENT_DC,
+	clearedEpisodes,
 	contagionEffect,
 	firstAidDc,
 	firstAidEffect,
@@ -32,7 +35,7 @@ import { stressAfter } from "../rules/healing.js";
 import { firstAidCareerLevel, hasFirstAidKit, medicineCombatError } from "../rules/sick-bay.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { damageAttribute } from "./attribute-damage.js";
-import { chooseOption, registerCheckSituation } from "./check.js";
+import { chooseOption, registerCheckDialogPart, registerCheckInstead, registerCheckSituation } from "./check.js";
 import {
 	actorRef, harmTracks, healTracks, missionEpoch, patientOf, postResult, refuse, registerResult, rollAmount, sceneEpoch
 } from "./check-results.js";
@@ -122,8 +125,9 @@ async function pickSubject(title, options) {
  * First Aid (p143–144): the patient must be stable, and may be treated once a scene. A bleeding patient already
  * treated may still be helped to stop bleeding (p342), with no healing.
  */
-async function firstAidSituation(actor, { patient }) {
+async function firstAidSituation(actor, { patient, standIn }) {
 	if (!treatable(patient)) return refuse("spycraft.medicine.cantTreat", { name: patient.name });
+	if (patient.system.construct && !standIn) return repairInstead(actor, "medicine.firstAid");
 	if (patient.statuses.has("dying")) return refuse("spycraft.medicine.notStable", { name: patient.name });
 	const standard = targetKind(patient) === "standard";
 	const system = patient.system;
@@ -142,6 +146,28 @@ async function firstAidSituation(actor, { patient }) {
 		// Bandage's healing needs a first aid kit as the check is made (p174).
 		state: { apply: { kind: "firstAid", by: "gm", patient: actorRef(patient), kit: healerKit(actor) } }
 	};
+}
+
+/**
+ * A construct heals only through a Mechanics (Int) check by the First Aid or Surgery rules (p449; M115): the Medicine
+ * check asked for is made as a Mechanics/Repair check in its place, which takes its situation and its Apply.
+ * @param {Actor} actor The healer.
+ * @param {"medicine.firstAid"|"medicine.surgery"} key
+ * @returns {Promise<{rolledInstead: ChatMessage|null}>}
+ */
+async function repairInstead(actor, key) {
+	return { rolledInstead: await repairCheck(actor, key) };
+}
+
+/**
+ * The Mechanics/Repair check made in a Medicine check's place on a construct (p449).
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function repairCheck(actor, key) {
+	const { rollSkillCheck } = await import("./check.js");
+	return rollSkillCheck(actor, "mechanics", { check: "repair", attribute: "int", standIn: { key } });
 }
 
 /** Stabilize (p144): a dying special character, or a poison running in anyone. */
@@ -168,8 +194,9 @@ async function stabilizeSituation(actor, { patient }) {
 }
 
 /** Surgery (p144–145): a special character's attribute damage or critical injury, each once a mission. */
-async function surgerySituation(actor, { patient }) {
+async function surgerySituation(actor, { patient, standIn }) {
 	if (targetKind(patient) !== "special") return refuse("spycraft.medicine.specialOnly", { name: patient.name });
+	if (patient.system.construct && !standIn) return repairInstead(actor, "medicine.surgery");
 	const record = medicineOf(patient).surgery;
 	const done = record?.mission === missionEpoch() ? record.done : [];
 	const options = [];
@@ -207,18 +234,33 @@ async function surgerySituation(actor, { patient }) {
 	};
 }
 
+/**
+ * A character's recorded conditioning episodes, from the Dramatic Conflicts that left them (M116).
+ * @param {Actor} actor
+ * @returns {import("../rules/medicine.js").ConditioningEpisode[]}
+ */
+const episodesOf = (actor) => (actor.getFlag(SYSTEM_ID, CONDITIONING_FLAG) ?? []).filter((episode) => CONDITIONING.includes(episode?.kind));
+
 /** Therapy (p145): another character's stress or a conditioning episode, never in combat, harder with each retry. */
 async function therapySituation(actor, { patient }) {
 	if (patient === actor) return refuse("spycraft.medicine.therapySelf");
 	if (!treatable(patient)) return refuse("spycraft.medicine.cantTreat", { name: patient.name });
 	if (inCombat(actor) || inCombat(patient)) return refuse("spycraft.medicine.notInCombat");
 	const row = stressRow(patient.statuses);
+	// The patient's recorded episodes come first, each by what caused it, then any other the GC knows of (M116).
+	const episodes = episodesOf(patient);
 	const options = [
+		...episodes.map((episode) => ({
+			value: `episode:${episode.id}`,
+			label: t("spycraft.medicine.subjects.episode", { kind: t(`spycraft.medicine.conditioning.${episode.kind}`), source: episode.source || "—", dc: MENTAL_RECOVERY[episode.kind].dc })
+		})),
 		{ value: "stress", label: t("spycraft.medicine.subjects.stress", { dc: MENTAL_RECOVERY[row].dc }) },
 		...CONDITIONING.map((key) => ({ value: key, label: t("spycraft.medicine.subjects.conditioning", { kind: t(`spycraft.medicine.conditioning.${key}`), dc: MENTAL_RECOVERY[key].dc }) }))
 	];
-	const choice = await pickSubject(t("spycraft.medicine.therapyTitle", { name: patient.name }), options);
-	if (!choice) return false;
+	const picked = await pickSubject(t("spycraft.medicine.therapyTitle", { name: patient.name }), options);
+	if (!picked) return false;
+	const episode = picked.startsWith("episode:") ? episodes.find((entry) => `episode:${entry.id}` === picked) : null;
+	const choice = episode?.kind ?? picked;
 	const table = MENTAL_RECOVERY[choice === "stress" ? row : choice];
 	const therapy = medicineOf(patient).therapy;
 	const tries = therapy?.scene === sceneEpoch() ? therapy.tries?.[keyOf(actor.uuid)] ?? 0 : 0;
@@ -228,19 +270,46 @@ async function therapySituation(actor, { patient }) {
 		retryHandled: true,
 		retryError: THERAPY_RETRY_ERROR * tries,
 		reason: t("spycraft.medicine.reasons.therapy", { name: patient.name }),
-		state: { apply: { kind: "therapy", by: "gm", patient: actorRef(patient), subject: { type: choice, row } } }
+		state: { apply: { kind: "therapy", by: "gm", patient: actorRef(patient), subject: { type: choice, row, ...(episode ? { episode: episode.id } : {}) } } }
 	};
 }
 
 /** R&R (p151): the roller's own stress, never in combat. */
-async function rAndRSituation(actor) {
+async function rAndRSituation(actor, { form } = {}) {
 	if (inCombat(actor)) return refuse("spycraft.medicine.notInCombat");
 	const row = stressRow(actor.statuses);
+	// An Interest the GC allows adds 1 (p151), ticked in the roll dialog.
+	const interest = Boolean(form?.rAndRInterest) && hasInterests(actor);
 	return {
-		dc: MENTAL_RECOVERY[row].dc, error: MENTAL_RECOVERY[row].error, reason: t("spycraft.medicine.reasons.rAndR"),
+		...(interest ? { modifier: R_AND_R_INTEREST } : {}),
+		dc: MENTAL_RECOVERY[row].dc, error: MENTAL_RECOVERY[row].error,
+		reason: [t("spycraft.medicine.reasons.rAndR"), ...(interest ? [t("spycraft.medicine.rAndRInterestLine", { bonus: R_AND_R_INTEREST })] : [])].join(" "),
 		state: { apply: { kind: "rAndR", by: "owner", patient: actorRef(actor), subject: { row } } }
 	};
 }
+
+/** @param {Actor} actor @returns {boolean} Whether the character has an Interest in play (p55). */
+const hasInterests = (actor) => actor.type === "agent" && (actor.system.interestsInPlay?.length ?? 0) > 0;
+
+/**
+ * The roll dialog's box for R&R's Interest (p151): the GC may allow +1 from an Interest with each R&R check. Shown for
+ * a character with an Interest while R&R is the check chosen; the player ticks it once the GC says yes.
+ * @type {import("./check.js").CheckDialogPart}
+ */
+const R_AND_R_BOX = {
+	applies: ({ actor, skill, checks }) => skill === "resolve" && checks.some((row) => row.key === "rAndR") && hasInterests(actor),
+	template: "dialogs/r-and-r-interest.hbs",
+	render(root, { field, chosen }) {
+		const box = field("rAndRInterest");
+		const label = box?.closest("label");
+		return {
+			refresh: () => {
+				if (label) label.hidden = chosen().check !== "rAndR";
+			},
+			modifier: () => (box?.checked && chosen().check === "rAndR" ? R_AND_R_INTEREST : 0)
+		};
+	}
+};
 
 /** Treatment (p145): an injured special character's healing, or a disease, never in combat, once an hour each. */
 async function treatmentSituation(actor, { patient }) {
@@ -485,6 +554,16 @@ async function applyTherapy(message, state, tier) {
 	const lines = [];
 	if (effect.recover) lines.push(...(await recoverStress(patient, effect.recover, rolls, true)));
 	if (effect.episodes) lines.push(t("spycraft.medicine.episodes", { count: effect.episodes, kind: t(`spycraft.medicine.conditioning.${subject.type}`) }));
+	// A recorded episode comes off the patient's record, and a second on a critical success (p145; M116).
+	if (effect.episodes && subject.episode) {
+		const { left, cleared } = clearedEpisodes(episodesOf(patient), subject.episode, effect.episodes);
+		if (cleared.length) {
+			await patient.setFlag(SYSTEM_ID, CONDITIONING_FLAG, left);
+			lines.push(...cleared.map((entry) => t("spycraft.medicine.episodeCleared", {
+				name: patient.name, kind: t(`spycraft.medicine.conditioning.${entry.kind}`), source: entry.source || "—"
+			})));
+		}
+	}
 	if (effect.harm) lines.push(await harmPatient(patient, "therapy", { stress: effect.harm }, rolls));
 	await postResult(patient, reportTitle("therapy", patient), lines, rolls);
 }
@@ -520,12 +599,17 @@ async function applyTreatment(message, state, tier) {
 
 /** Called during init. */
 export function registerMedicine() {
+	// On a construct, First Aid and Surgery asked for by name are Mechanics checks from the start, needing no medical kit.
+	for (const key of ["medicine.firstAid", "medicine.surgery"]) {
+		registerCheckInstead(key, async (actor, { patient }) => (patient?.system?.construct ? repairCheck(actor, key) : undefined));
+	}
 	registerCheckSituation("medicine.firstAid", firstAidSituation);
 	registerCheckSituation("medicine.stabilize", stabilizeSituation);
 	registerCheckSituation("medicine.surgery", surgerySituation);
 	registerCheckSituation("medicine.therapy", therapySituation);
 	registerCheckSituation("medicine.treatment", treatmentSituation);
 	registerCheckSituation("resolve.rAndR", rAndRSituation);
+	registerCheckDialogPart(R_AND_R_BOX);
 	registerResult("firstAid", { label: "spycraft.medicine.apply.firstAid", run: applyFirstAid });
 	registerResult("stabilize", { label: "spycraft.medicine.apply.stabilize", run: applyStabilize });
 	registerResult("surgery", { label: "spycraft.medicine.apply.surgery", run: applySurgery });

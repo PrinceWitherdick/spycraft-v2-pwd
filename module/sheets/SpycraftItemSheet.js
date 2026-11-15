@@ -20,7 +20,7 @@ import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots } from "../rules/classes.js";
-import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES } from "../rules/gear.js";
+import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
 import { crossClassSlots } from "../rules/cross-class.js";
@@ -42,7 +42,8 @@ import { gearPlayContext, runGearPlay } from "./gear-play.js";
 import { GEAR_KIND_CHOICES, kindFromName } from "../rules/gear-kinds.js";
 import { mechanismChoices } from "../actions/gadgets.js";
 import { COVER_LAYERS, GOGGLE_OPTICS } from "../rules/field-gear.js";
-import { SCALED_CATEGORIES, WEAPON_SCALES } from "../rules/gear-fit.js";
+import { SCALED_CATEGORIES, WEAPON_SCALES, underbarrelFit } from "../rules/gear-fit.js";
+import { FLAMETHROWER_FUELS } from "../rules/gear-rules.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -195,6 +196,10 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "weapon" && SCALED_CATEGORIES.includes(system.category)) {
 			selects.push({ ...select("scale", "scale", WEAPON_SCALES, (scale) => t(`spycraft.gear.scales.${scale || "none"}`)), hint: "spycraft.gear.scaleHint" });
 		}
+		// A flamethrower's fuel: napalm, or gasoline or another field fuel (p315; M119).
+		if (item.type === "weapon" && system.category === "flamethrower") {
+			selects.push({ ...select("fuel", "fuel", FLAMETHROWER_FUELS, (fuel) => t(`spycraft.gear.fuels.${fuel || "napalm"}`)), hint: "spycraft.gear.fuelHint" });
+		}
 		if (item.type === "armor") {
 			selects.push(select("slot", "slot", ARMOR_SLOTS, (slot) => t(`spycraft.armorSlots.${slot}`)));
 			selects.push(select("armorType", "armorType", ["", ...Object.keys(ARMOR_TYPES)], (type) => (type ? t(`spycraft.armorTypes.${type}`) : "—")));
@@ -238,6 +243,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			includes: system.includes.join(", "),
 			owned: Boolean(actor),
 			wearable: isWearable(item),
+			// An underbarrel launcher with a detachable stock may fire alone with it fitted (p316; M119).
+			launcherStock: Boolean(actor && system.launcher?.stock),
 			// Broken or destroyed by failed Damage saves (p226).
 			condition: system.condition && system.condition !== "intact" ? t(`spycraft.gear.conditions.${system.condition}`) : "",
 			stockpiles: item.type === "ammunition",
@@ -314,6 +321,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			selects.push(entry("system.hardpointReloads", "spycraft.gear.hardpointReloads", String(system.hardpointReloads),
 				Array.from({ length: system.fullReloads + 1 }, (_, count) => String(count)),
 				(count) => t("spycraft.gear.hardpointReloadsOption", { count, hardpoints: Number(count) + 1 }), "spycraft.gear.hardpointReloadsHint"));
+		}
+		// An underbarrel launcher's rifle: the owner's weapons it fits, and the one it's on (p272, p312, p316; M119).
+		if (item.type === "weapon" && system.launcher) {
+			const hosts = item.parent.items.filter((other) => other.type === "weapon" && other.id !== item.id
+				&& (other.id === system.mountedOn || underbarrelFit({ name: item.name }, { name: other.name, ...other.system }).fits));
+			selects.push(entry("system.mountedOn", "spycraft.gear.mountedOn", system.mountedOn, ["", ...hosts.map((host) => host.id)],
+				(id) => (id ? item.parent.items.get(id)?.name ?? id : t("spycraft.gear.notMounted")), "spycraft.gear.mountedOnHint"));
 		}
 		// A custom grip or stock helps the one it was fitted to; anyone else takes a penalty with it (p318).
 		if (item.type === "upgrade" && (system.rules ?? []).some((rule) => rule.fitted)) {
@@ -409,7 +423,15 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 						mount: t(`spycraft.gear.mounts.${system.mount}`), cost: system.mountedCost ?? "—", value: system.mountedStreetValue || "—"
 					}));
 				}
+				// A launcher's missiles, rockets or grenades weigh apart from it (p272–273; M119).
+				if (system.roundWeight > 0) lines.push(t("spycraft.gear.roundWeight", { weight: system.roundWeight }));
 				return lines;
+			}
+			case "ammunition": {
+				// A vehicle weapon's reloads with no listed price: 1 upgrade and 10% of its street value (p251; M119).
+				const weapon = item.parent?.items?.get(system.weapon);
+				if (weapon?.system.category !== "vehicle" || system.costParts?.upgrades !== null) return [];
+				return [t("spycraft.gear.vehicleReload", { upgrades: VEHICLE_RELOAD.upgrades, value: vehicleReloadValue(weapon.system.price)?.toLocaleString("en-US") ?? "—" })];
 			}
 			case "armor": return [t("spycraft.gear.armorSummary", system.dr)];
 			case "kit": return [kitSummary(system.grade)];

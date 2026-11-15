@@ -291,7 +291,9 @@ export async function applyDamage(actor, hit) {
 	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
-		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0))
+		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0)),
+		// A standard character's closest lethal Damage save made, for a contaminated weapon (p337; M117).
+		...(Number.isFinite(plan.savedBy) ? { savedBy: plan.savedBy } : {})
 	};
 	// The damage is dealt already: one listener failing mustn't stop the rest, nor its caller.
 	for (const listener of HIT_LISTENERS) {

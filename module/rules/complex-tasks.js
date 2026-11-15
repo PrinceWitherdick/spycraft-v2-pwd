@@ -69,6 +69,7 @@ export function checkSeconds(time) {
  * @property {number} persistentUsed Challenges taken as 10 through Persistent (p32).
  * @property {boolean} [late]       It failed because its time limit ran out first (p102).
  * @property {number} [busyUntil]   On a timed task, the game clock when the checks so far are done.
+ * @property {number} [retries]     Failed tries at the Challenge under way, with a retry rise (p154, p157).
  */
 
 /**
@@ -108,6 +109,8 @@ export const notebookOpen = (state, progress, uuid) => Boolean(uuid) && !progres
  * @param {number} task.need          Challenges it needs.
  * @param {boolean} [task.pressure=false]
  * @param {number} [task.errorRise=0] What each failed Challenge adds to the error range after it.
+ * @param {number} [task.retryRise=0] What each failed try adds to the error range until a Challenge is done: a Genetics,
+ *   Pharmacology or Super-Science retry's 2 (p154, p157). Unlike `errorRise`, a success clears it.
  * @param {number|null} [task.deadline] The game clock (seconds) its time runs out at; none without a limit.
  * @param {{count: number}[]} [task.cuts] Challenges cut from what's left (The Notebook, p35; M107): the task needs that
  *   many fewer, and with none left it's complete.
@@ -116,7 +119,7 @@ export const notebookOpen = (state, progress, uuid) => Boolean(uuid) && !progres
  * @param {number|null} [options.now] The game clock now, which may pass the deadline with no check rolled.
  * @returns {TaskProgress}
  */
-export function taskProgress({ need, pressure = false, errorRise = 0, deadline = null, cuts = [] }, results, { now = null } = {}) {
+export function taskProgress({ need, pressure = false, errorRise = 0, retryRise = 0, deadline = null, cuts = [] }, results, { now = null } = {}) {
 	const total = Math.max(1, Math.trunc(need) || 1);
 	const cut = (cuts ?? []).reduce((sum, entry) => sum + wholeNumber(entry?.count), 0);
 	// What the Challenges done must reach: the need, less what's been cut.
@@ -126,6 +129,8 @@ export function taskProgress({ need, pressure = false, errorRise = 0, deadline =
 	const timed = Number.isFinite(deadline);
 	let clock = -Infinity;
 	let cleared = false;
+	// Failed tries since the last Challenge done, for the retry rise.
+	let retries = 0;
 	for (const result of results ?? []) {
 		if (progress.complete || progress.failed) break;
 		if (result.kind !== "pressure") {
@@ -153,11 +158,16 @@ export function taskProgress({ need, pressure = false, errorRise = 0, deadline =
 		}
 		progress.done += challengeDelta(result);
 		if (!result.success) progress.errorIncrease += wholeNumber(errorRise);
+		retries = result.success ? 0 : retries + 1;
 		cleared = false;
 		if (progress.done < 0) progress.failed = true;
 		else if (progress.done >= required) progress.complete = true;
 	}
 	progress.done = Math.max(0, Math.min(total, progress.done));
+	if (retries && wholeNumber(retryRise)) {
+		progress.errorIncrease += retries * wholeNumber(retryRise);
+		progress.retries = retries;
+	}
 	// Checks rolled in time but still waiting for a DC may yet finish it (a critical success counts 2), so the clock
 	// passing the limit fails it only once they couldn't.
 	const couldFinish = progress.done + 2 * progress.pending >= required;

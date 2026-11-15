@@ -7,6 +7,8 @@
  * are PDF page indexes (printed page + 2).
  */
 
+import { contagion, isDisease } from "./contagions.js";
+
 /** Each Science focus and what it invents (p153). */
 export const INVENTION_FOCUSES = Object.freeze({ engineering: "structure", genetics: "disease", pharmacology: "poison" });
 
@@ -50,6 +52,27 @@ export const STRUCTURE_MATERIALS = Object.freeze({
  * $1,000 back).
  */
 export const STRUCTURE_COSTS = Object.freeze({ perSquare: 1000, quickMinutesPerSquare: 1, slowWeeksPerChallenge: 1, threatRefundMin: 1000 });
+
+/** Repairing a structure (p153): $250 and 4 hours a broken 5-ft. square, with no check. */
+export const STRUCTURE_REPAIR = Object.freeze({ perSquare: 250, hoursPerSquare: 4 });
+
+/**
+ * Repairing some of a structure's broken squares (p153): no check, $250 and 4 hours a square. A structure with every
+ * square broken is destroyed, and can only be built again.
+ * @param {object} input
+ * @param {number} input.squares The broken squares to repair.
+ * @param {number} [input.broken] Its broken squares in all; at least `squares`.
+ * @param {number} [input.total]  Its squares in all; when every one is broken, it's destroyed.
+ * @returns {{squares: number, cost: number, hours: number}|{refused: "noSquares"|"destroyed"}}
+ */
+export function structureRepair({ squares, broken, total }) {
+	const count = Math.trunc(Number(squares)) || 0;
+	if (count < 1) return { refused: "noSquares" };
+	const down = Math.max(count, Math.trunc(Number(broken)) || 0);
+	const all = Math.trunc(Number(total)) || 0;
+	if (all > 0 && down >= all) return { refused: "destroyed" };
+	return { squares: count, cost: count * STRUCTURE_REPAIR.perSquare, hours: count * STRUCTURE_REPAIR.hoursPerSquare };
+}
 
 /**
  * A structure's Engineering Complex Task (Table 2.40, p153).
@@ -341,6 +364,8 @@ export function inventedContagion(design) {
 		group: design.kind === "disease" ? "disease" : "invented",
 		complexity: `${task.dc}/+${task.error}`,
 		caliber: task.caliber,
+		// The Challenges it took, which a vaccine against it takes too (p156).
+		challenges: task.challenges,
 		contagious: Boolean(design.contagious),
 		once: Boolean(design.immunity),
 		primary: phase(Math.trunc(design.onset), Math.trunc(design.save), design.primary),
@@ -364,4 +389,65 @@ export function knownContagionTask(entry, kind, steps = 0) {
 	const count = Math.max(0, Math.trunc(steps) || 0);
 	const { dc, error } = invest(Number(match[1]), base.error + Number(match[2]), count);
 	return { dc, error, challenges, timeFactor: count + 1, caliber: Math.ceil(challenges / 2) };
+}
+
+/* -------------------------------------------- */
+/*  Science retries, team gear, vaccines, food   */
+/* -------------------------------------------- */
+
+/**
+ * What each failed try at a Challenge adds to the next one's error range, by Science focus (p154, p157): Genetics,
+ * Pharmacology and Super-Science add 2 a try, lingering until that Challenge is done rather than for the scene.
+ */
+export const SCIENCE_RETRY_RISE = Object.freeze({ genetics: 2, pharmacology: 2, superScience: 2 });
+
+/**
+ * The retry rise a Science focus's Complex Task takes (SCIENCE_RETRY_RISE).
+ * @param {string} focus
+ * @returns {number}
+ */
+export const retryRiseFor = (focus) => SCIENCE_RETRY_RISE[focus] ?? 0;
+
+/** A teammate's invented poison gained with a gear pick comes with 3 uses (p156). */
+export const TEAM_POISON_USES = 3;
+
+/**
+ * A vaccine's Pharmacology Complex Task (p156–157): the same DC, error range and Challenges as the Genetics task that
+ * makes the disease. An invented disease keeps its own; one from Table 4.70 is cultured as knownContagionTask works
+ * it out. Spending more works as for a disease.
+ * @param {string} id The disease's contagion id.
+ * @param {number} [steps=0]
+ * @returns {{dc: number, error: number, challenges: number, timeFactor: number, caliber: number}|null} Null for anything
+ *   but a disease.
+ */
+export function vaccineTask(id, steps = 0) {
+	const entry = contagion(id);
+	if (!entry || !isDisease(id)) return null;
+	if (!String(id).startsWith("invented.")) return knownContagionTask(entry, "disease", steps);
+	const match = /^(\d+)\/\+(\d+)$/.exec(String(entry.complexity ?? ""));
+	if (!match) return null;
+	// One invented before its Challenges were kept took twice its Caliber, near enough.
+	const challenges = Math.min(MAX_CHALLENGES, Math.max(2, Math.trunc(entry.challenges) || 2 * (Math.trunc(entry.caliber) || 1)));
+	const count = Math.max(0, Math.trunc(steps) || 0);
+	const { dc, error } = invest(Number(match[1]), Number(match[2]), count);
+	return { dc, error, challenges, timeFactor: count + 1, caliber: Math.ceil(challenges / 2) };
+}
+
+/** Growing food (p154): a 1-month Genetics check with no DC or cost. */
+export const FOOD_TIME = Object.freeze({ count: 1, unit: "month" });
+
+/**
+ * The food a Genetics check grows (p154): man-days equal to its result, in 1 month. A threat takes 2 weeks and an error
+ * 2 months; a critical success grows twice the result, and a critical failure nothing.
+ * @param {number} result
+ * @param {string} tier The card's resultTier.
+ * @returns {{manDays: number, time: {count: number, unit: string}}}
+ */
+export function foodGrown(result, tier) {
+	const value = Math.max(0, Math.trunc(Number(result)) || 0);
+	if (tier === "criticalFailure") return { manDays: 0, time: FOOD_TIME };
+	if (tier === "criticalSuccess") return { manDays: value * 2, time: FOOD_TIME };
+	if (tier === "threat") return { manDays: value, time: { count: 2, unit: "week" } };
+	if (tier === "error") return { manDays: value, time: { count: 2, unit: "month" } };
+	return { manDays: value, time: FOOD_TIME };
 }

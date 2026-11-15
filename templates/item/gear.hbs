@@ -132,6 +132,7 @@
 		{{else if system.shoddyError}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.gear.shoddyError" error=system.shoddyError}}</p>{{/if}}
 		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
+		{{#if gear.launcherStock}}<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.gear.launcherStockHint'}}"><input type="checkbox" name="system.standalone" {{checked system.standalone}}> {{localize "spycraft.gear.launcherStock"}}</label>{{/if}}
 		{{#if gear.under}}
 		<label data-tooltip="{{localize 'spycraft.fieldGear.underHint'}}">
 			<span>{{localize "spycraft.fieldGear.under"}}</span>

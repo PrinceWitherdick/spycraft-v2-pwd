@@ -43,9 +43,9 @@ export function remotePenalty(softer) {
 /**
  * @typedef {object} LingeringGroup Checks whose threats and errors carry on to each other.
  * @property {string[]} checks  "skill.check" keys.
- * @property {"all"|"target"|"surface"|"water"|"vehicle"|"animal"|"code"|"area"} scope Which earlier checks count: all
- *   of them, those against the same character, or those on the same surface, body of water, vehicle, animal, code or
- *   area.
+ * @property {"all"|"target"|"surface"|"water"|"vehicle"|"animal"|"code"|"area"|"spot"|"task"} scope Which earlier checks
+ *   count: all of them, those against the same character, those on the same surface, body of water, vehicle, animal,
+ *   code or area, those in the same 30-ft. × 30-ft. spot, or those of the same Complex Task.
  * @property {"scene"|"mission"} period When every effect ends.
  * @property {number[]} pages
  * @property {Partial<Record<"threat"|"criticalSuccess"|"error"|"criticalFailure", LingeringEffect>>} tiers
@@ -93,6 +93,15 @@ export const LINGERING_GROUPS = Object.freeze({
 		tiers: { threat: FOCUSED, error: RATTLED } },
 	detectSearch: { checks: ["investigation.detectSearch"], scope: "all", period: "scene", pages: [139],
 		tiers: { criticalFailure: { barred: true } } },
+	// A threat in the same 30-ft. × 30-ft. spot; an error fails the action itself, and a critical failure's bar is
+	// LINGERING_BARS' (p161; M116).
+	concealAction: { checks: ["sleightOfHand.concealAction"], scope: "spot", period: "scene", pages: [161], tiers: { threat: FOCUSED } },
+	// A threat on the same person, or in the same spot of scenery; an error stashes at a result of 0 (p162, p164; M116).
+	stashPerson: { checks: ["sleightOfHand.stashItemPerson"], scope: "target", period: "scene", pages: [162], tiers: { threat: FOCUSED } },
+	stashScenery: { checks: ["sneak.stashItemScenery"], scope: "spot", period: "scene", pages: [164], tiers: { threat: FOCUSED } },
+	// Within one inquiry: a threat's −1 until a failure, an error's +5 DC until a success (p114; M116).
+	forensics: { checks: ["analysis.forensics"], scope: "task", period: "scene", pages: [114],
+		tiers: { threat: FOCUSED, error: { dc: 5, ends: "success" } } },
 	tracking: { checks: ["survival.tracking"], scope: "target", period: "scene", pages: [170],
 		tiers: { threat: FOCUSED, error: RATTLED } },
 	endorsement: { checks: ["networking.endorsement"], scope: "target", period: "scene", pages: [147],
@@ -136,6 +145,8 @@ export const mediationBarPeriod = (tableModifier) => (tableModifier <= MEDIATION
  * within 10 miles for the scene, whoever the target (p170); a Mediation or Endorsement critical failure bars the
  * target for the mission, or Mediation's only for the scene when Table 2.36's modifier was −4 or less (p147); a
  * Stealth or Hide critical failure bars both until the character is out of everyone's sight and hearing (p122, p163);
+ * a Conceal Action or scenery Stash Item critical failure bars it until the character moves 30 ft., and a Stash Item
+ * (Person) one bars stashing in that 30-ft. × 30-ft. area, for the scene (p161–164);
  * a Black Market critical failure bars searching within 100 miles for the mission (p165).
  * @type {Readonly<Record<string, LingeringBar>>}
  */
@@ -144,6 +155,11 @@ export const LINGERING_BARS = Object.freeze({
 	endorsement: { scope: "target", period: "mission" },
 	mediation: { scope: "target", period: "mission", lasts: (state) => mediationBarPeriod(cardReading(state, "mediation")?.modifier ?? 0) },
 	stealth: { scope: "all", period: "scene", confirm: "outOfSight" },
+	// No more Conceal Action, or stashing in the scenery, until the character moves 30 ft. or the scene ends; no more
+	// stashing on anyone in the same 30-ft. × 30-ft. area this scene (p161–164; M116).
+	concealAction: { scope: "all", period: "scene", confirm: "movedThirty" },
+	stashScenery: { scope: "all", period: "scene", confirm: "movedThirty" },
+	stashPerson: { scope: "all", period: "scene", confirm: "otherArea" },
 	blackMarket: { scope: "all", period: "mission", confirm: "hundredMiles" }
 });
 

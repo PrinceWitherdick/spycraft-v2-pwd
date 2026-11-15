@@ -121,16 +121,17 @@ async function pushOn(message, state, { throughWall = false } = {}) {
 }
 
 /**
- * The GC's Damage save for scenery in the way (p356): its bonus asked, against the actor's result.
+ * The GC's Damage save for scenery in the way (p356): its bonus from Table 4.8's material and thickness (p226; M118),
+ * against the actor's result.
  * @param {ChatMessage} message
  * @param {object} state
  */
 async function sceneryCheck(message, state) {
-	const { askNumber } = await import("./check.js");
+	const { askScenery } = await import("./scenery.js");
 	const dc = damageSaveDc(state.result);
-	const bonus = await askNumber({ title: t("spycraft.bullRush.sceneryTitle"), label: t("spycraft.bullRush.sceneryBonus"), hint: t("spycraft.bullRush.sceneryHint", { dc }), value: 0 });
-	if (bonus === null) return;
-	const roll = await new Roll(`1d20 + ${Math.trunc(bonus) || 0}`).evaluate();
+	const scenery = await askScenery({ title: t("spycraft.bullRush.sceneryTitle"), hint: t("spycraft.bullRush.sceneryHint", { dc }), material: "drywall", measure: "thickness:inch4" });
+	if (!scenery) return;
+	const roll = await new Roll(`1d20 + ${scenery.bonus}`).evaluate();
 	const actor = fromUuidSync(state.actor);
 	const target = fromUuidSync(state.target);
 	const broke = roll.total < dc;

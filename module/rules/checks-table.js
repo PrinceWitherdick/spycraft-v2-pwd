@@ -28,6 +28,7 @@
  * - `cooperative`: false, true (any number of helpers), a helper cap, "cha"
  *   (cap = leader's Charisma bonus, min 0) or "special". `cooperativeSize`
  *   limits cooperation to targets of Small Size or bigger.
+ * - `criticalMinDice`: the fewest action dice that activate its critical success, when more than 1.
  * - `retry`: false, true, "gc" (GC approval) or "special" (a condition the
  *   flags below can't express). `retryRules`: "noRetryAfterCriticalFailure",
  *   "errorGrows" (+2 error range per retry), "payAgain" (costs paid again),
@@ -613,7 +614,9 @@ const ROWS = [
 		time: { count: 1, unit: "free" }, take10: false, take20: false, error: 2,
 		tags: [],
 		cooperative: false, retry: false, synergy: ["bureaucracy", "streetwise"],
-		synergyWhen: { bureaucracy: "agency-backed agent", streetwise: "freelance agent" }, page: 148
+		synergyWhen: { bureaucracy: "agency-backed agent", streetwise: "freelance agent" },
+		// Its critical success can't be activated with 1 die (p148).
+		criticalMinDice: 2, page: 148
 	},
 
 	// Resolve (p149–151)

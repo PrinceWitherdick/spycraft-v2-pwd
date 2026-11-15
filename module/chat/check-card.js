@@ -77,6 +77,41 @@ export function registerCardControls(provider) {
 }
 
 /**
+ * Providers of characters other than an opponent who may activate a card's error with their own dice, even when they
+ * aren't there (M117): a saboteur, on a check or attack made with the item they sabotaged (p130, p143), and a code's
+ * maker, on a Decipher check cracking it (p156). Each is given the card's state and roller, and returns
+ * {actor, label, min?, max?} entries.
+ * @type {Set<(state: object, roller: Actor) => {actor: Actor|null, label: string, min?: number, max?: number}[]>}
+ */
+const ERROR_ACTIVATORS = new Set();
+
+/**
+ * Add a provider of those who may activate a card's error.
+ * @param {(state: object, roller: Actor) => object[]} provider
+ */
+export function registerErrorActivators(provider) {
+	ERROR_ACTIVATORS.add(provider);
+}
+
+/**
+ * Who besides an opponent may activate a card's error, other than its roller.
+ * @param {object} state
+ * @param {Actor} roller
+ * @returns {{actor: Actor, label: string, min?: number, max?: number}[]}
+ */
+export function errorActivatorsOf(state, roller) {
+	const entries = [...ERROR_ACTIVATORS].flatMap((provider) => {
+		try {
+			return provider(state, roller) ?? [];
+		} catch (error) {
+			console.error(error);
+			return [];
+		}
+	});
+	return entries.filter((entry, index) => entry.actor && entry.actor !== roller && entries.findIndex((other) => other.actor === entry.actor) === index);
+}
+
+/**
  * Providers of fields a new card holds, each given the roller and the state rolled, returning fields to add (Cheat
  * Death's use, module/actions/sure-success.js; M106).
  * @type {Set<(actor: Actor, state: object) => object>}
@@ -363,8 +398,8 @@ function renderCheckCard(state) {
 		doubled: (state.perDie ?? 1) > 1,
 		interests: state.interestBoost ? t("spycraft.check.interestBoostTag", { bonus: signed(state.interestBoost) }) : "",
 		ruined: outcome.ruined,
-		// A skipped check rolled no die (M108).
-		natural: state.skipped ? "—" : state.take ? t("spycraft.check.took", { take: state.take }) : state.natural,
+		// A skipped check rolled no die (M108), nor a kept one (M116).
+		natural: state.skipped || state.kept ? "—" : state.take ? t("spycraft.check.took", { take: state.take }) : state.natural,
 		bonus: signed(outcome.bonus),
 		modifiers,
 		boosts: state.boosts.map((value) => signed(value)),
@@ -567,9 +602,13 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	// As the button does: an agent's roll the helper can see, by a roller who can see or hear the helper.
 	const helping = change.type === "boost" && Boolean(change.helper) && helper?.uuid === change.helper && helper !== actor
 		&& Boolean(helper.system?.featEffects?.boostOthers) && actor.type === "agent" && !message.blind && perceivesActor(actor, helper);
-	if (!actions.includes(change.type) && !helping) return false;
+	// A saboteur or a code's maker the user owns, activating the error with their own dice (M117).
+	const activator = change.type === "error" && change.activator && cardOutcome(state).canActivateError
+		? errorActivatorsOf(state, actor).find((entry) => entry.actor.uuid === change.from && entry.actor.testUserPermission(user, "OWNER")) : null;
+	if (!actions.includes(change.type) && !helping && !activator) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
-	return commitCheckChange(message, change.type === "error" ? { ...change, by: opponent?.name ?? t("spycraft.dice.gc"), from: opponent?.uuid ?? "" } : change);
+	const by = activator?.actor ?? opponent;
+	return commitCheckChange(message, change.type === "error" ? { ...change, by: by?.name ?? t("spycraft.dice.gc"), from: by?.uuid ?? "" } : change);
 }
 
 /**
@@ -698,6 +737,24 @@ async function spendThreatCut(message, actor, cut, dice) {
 }
 
 /**
+ * Activate a card's error with the dice of a saboteur or code maker this user owns (M117): they pay, even away.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {Actor} roller
+ * @param {string} uuid The activator's UUID.
+ */
+async function activateErrorAs(message, state, roller, uuid) {
+	const entry = errorActivatorsOf(state, roller).find((each) => each.actor.uuid === uuid && each.actor.isOwner);
+	const outcome = cardOutcome(state);
+	if (!entry || !outcome.canActivateError) return warn("spycraft.check.changeRefused");
+	const min = Math.max(entry.min ?? 0, outcome.criticalFailure ? 1 : state.errorCost ?? 1);
+	const max = Math.min(entry.max ?? Infinity, errorDiceLeft(state));
+	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max });
+	if (dice === null) return;
+	await spendOn(message, { payer: entry.actor, count: dice, change: { type: "error", dice, by: entry.actor.name, from: entry.actor.uuid, activator: true } });
+}
+
+/**
  * Handle one of the card's buttons.
  * @param {ChatMessage} message
  * @param {HTMLElement} button
@@ -747,6 +804,8 @@ async function onAction(message, button) {
 			return;
 		}
 		default: {
+			// A saboteur or a code's maker activating the error with their own dice (M117).
+			if (action?.startsWith("errorBy.")) return activateErrorAs(message, state, actor, action.slice("errorBy.".length));
 			// A boost paid from dice set aside for this card, or held apart from the pool, with their own size.
 			const held = action?.startsWith("reserve.") ? reserveEntries(state, actor).find((each) => each.action === action) : null;
 			if (held) return boost(message, actor, reservePayment(state, held));
@@ -792,10 +851,16 @@ function controlsFor(state, actor, seesCard) {
 	const reserved = actions.includes("boost") ? reserveEntries(state, actor).filter(({ entry }) => !entry.threatOnly).map(({ action, reserve, entry }) => ({
 		action, icon: "fa-solid fa-dice-d6", label: reserve.label(state, entry.count, entry)
 	})) : [];
+	// A saboteur's or code maker's own dice on the error, for whoever owns them (M117): an agent's, as their pool isn't the
+	// GC's; an NPC's dice are the GC's, whose error button already spends them.
+	const opponent = opposingAgent(actor);
+	const activators = seesCard && cardOutcome(state).canActivateError
+		? errorActivatorsOf(state, actor).filter((entry) => entry.actor.isOwner && entry.actor.type === "agent" && !(entry.actor === opponent && actions.includes("error")))
+			.map((entry) => ({ action: `errorBy.${entry.actor.uuid}`, icon: "fa-solid fa-skull", label: entry.label })) : [];
 	return [...actions.flatMap((action) => {
 		const control = controls[action] ?? EXTRA_ACTIONS.get(action);
 		return control ? [{ action, icon: control.icon, label: control.label(state) }] : [];
-	}), ...reserved];
+	}), ...activators, ...reserved];
 }
 
 /**

@@ -9,6 +9,7 @@
 
 import { LOADS } from "./gear.js";
 import { AMBIENT_LIGHT, ambientLight } from "./map-reading.js";
+import { TIME_UNITS } from "./time.js";
 
 /* -------------------------------------------- */
 /*  What a gear item is                          */
@@ -18,15 +19,20 @@ import { AMBIENT_LIGHT, ambientLight } from "./map-reading.js";
  * The field gear kinds a gear item may be set to (module/rules/gear-kinds.js):
  * - goggles, worn hands-free with their optics (p279). Field glasses and cameras take the same optics, but they're
  *   looked through, not worn, so they don't change what the character sees;
- * - the medical gear that changes a character at once, and acid (p285);
+ * - the medical gear that changes a character at once or for a time, and acid (p285);
  * - the grapple gun, its winch model, and the flare gun (p285).
  */
-export const FIELD_GEAR_KINDS = Object.freeze(["goggles", "atropine", "bloodExpander", "liquidSkin", "acid", "grappleGun", "grappleWinch", "flareGun"]);
+export const FIELD_GEAR_KINDS = Object.freeze([
+	"goggles", "atropine", "antibiotic", "antivenin", "stimulant", "bloodExpander", "liquidSkin", "acid", "grappleGun", "grappleWinch", "flareGun"
+]);
 
 /** Each field gear kind's name as the packs print it, the winch model ahead of the standard grapple gun. */
 const FIELD_GEAR_NAMES = Object.freeze([
 	["goggles", /^goggles\b/i],
 	["atropine", /atropine/i],
+	["antibiotic", /antibiotic shot/i],
+	["antivenin", /antivenin shot/i],
+	["stimulant", /stimulant shot/i],
 	["bloodExpander", /blood expander/i],
 	["liquidSkin", /liquid skin/i],
 	["acid", /^acid\b/i],
@@ -212,6 +218,10 @@ export const spottable = (concealment) => ["hidden", "disguised"].includes(conce
  */
 export const MEDICAL_GEAR = Object.freeze({
 	atropine: Object.freeze({}),
+	// The shots that last (SHOTS, M115).
+	antibiotic: Object.freeze({}),
+	antivenin: Object.freeze({}),
+	stimulant: Object.freeze({}),
 	bloodExpander: Object.freeze({}),
 	liquidSkin: Object.freeze({ first: "1d6", later: "1d4" })
 });
@@ -222,6 +232,81 @@ export const MEDICAL_GEAR = Object.freeze({
  * @returns {keyof MEDICAL_GEAR|null}
  */
 export const medicalKind = (kind) => (Object.hasOwn(MEDICAL_GEAR, kind ?? "") ? kind : null);
+
+/* -------------------------------------------- */
+/*  Shots that last (p285; M115)                 */
+/* -------------------------------------------- */
+
+/**
+ * The medical shots that last (p285), each 1 half action on the target:
+ * - antibiotic and antivenin: +2 gear with Fortitude saves against disease, or poison, for 1d4 days;
+ * - stimulant: for 4 hours the target can't become fatigued or exhausted and has +2 gear with Fortitude saves against
+ *   sleep deprivation; when it wears off they're fatigued, and at the start of each 4 hours without sleep they make a
+ *   Fortitude save (DC 15 + 1 per earlier save) or fall unconscious for 2d4+4 hours. Two shots in a row help; a third
+ *   or later one before proper sleep does nothing.
+ */
+export const SHOTS = Object.freeze({
+	antibiotic: Object.freeze({ against: "disease", lasts: "1d4", unit: "day", bonus: 2 }),
+	antivenin: Object.freeze({ against: "poison", lasts: "1d4", unit: "day", bonus: 2 }),
+	stimulant: Object.freeze({ lasts: 4 * TIME_UNITS.hour, bonus: 2, most: 2, crashEvery: 4 * TIME_UNITS.hour, crashDc: 15, out: "2d4+4" })
+});
+
+/**
+ * A character's shots as stored: when each antibiotic or antivenin wears off (world time), and the stimulant's run.
+ * @typedef {object} ShotRecord
+ * @property {number} [antibiotic]
+ * @property {number} [antivenin]
+ * @property {{shots: number, until: number, crash: {since: number, saves: number}|null, waking?: number|null}} [stimulant]
+ *   Shots since proper sleep, when the last wears off, and the crash after it: when its 4-hour periods began and the
+ *   saves made; `waking`, when the crash's knockout ends.
+ */
+
+/**
+ * What a character's shots add to a save (p285): +2 gear with a Fortitude save against disease (antibiotic) or poison
+ * (antivenin) while it lasts, and against sleep deprivation while a stimulant does.
+ * @param {ShotRecord|null|undefined} shots
+ * @param {object} save
+ * @param {string} save.key The save.
+ * @param {string[]} [save.against] What it's against (module/rules/contagions.js contagionReasons, a damage type, …).
+ * @param {boolean} [save.sleep=false] It's sleep deprivation's save (module/rules/needs.js).
+ * @param {number} save.now
+ * @returns {number}
+ */
+export function shotSaveBonus(shots, { key, against = [], sleep = false, now }) {
+	if (key !== "fortitude" || !shots) return 0;
+	const lasting = (id) => Number.isFinite(shots[id]) && shots[id] > now && against.includes(SHOTS[id].against);
+	if (lasting("antibiotic") || lasting("antivenin")) return SHOTS.antibiotic.bonus;
+	if (sleep && shots.stimulant?.until > now) return SHOTS.stimulant.bonus;
+	return 0;
+}
+
+/**
+ * A stimulant shot (p285): the first two in a row each give 4 hours from the shot; a third or later one before proper
+ * sleep does nothing. A shot taken as a crash runs ends it, the 4 hours starting again.
+ * @param {ShotRecord["stimulant"]|null|undefined} record
+ * @param {number} now
+ * @returns {{record: ShotRecord["stimulant"], works: boolean}}
+ */
+export function stimulantShot(record, now) {
+	const shots = record?.shots ?? 0;
+	if (shots >= SHOTS.stimulant.most) return { record: { crash: null, until: 0, ...record, shots: shots + 1 }, works: false };
+	return { record: { shots: shots + 1, until: now + SHOTS.stimulant.lasts, crash: null, waking: null }, works: true };
+}
+
+/**
+ * The crash's Fortitude saves due by now (p285): once the stimulant wears off, one at the start of each 4-hour period
+ * without sleep, the first as it wears off, at DC 15 + 1 per earlier save.
+ * @param {{since: number, saves: number}|null|undefined} crash
+ * @param {number} now
+ * @returns {{dc: number, at: number}[]}
+ */
+export function stimulantCrashDue(crash, now) {
+	if (!crash || !Number.isFinite(crash.since) || now < crash.since) return [];
+	const periods = Math.floor((now - crash.since) / SHOTS.stimulant.crashEvery) + 1;
+	const due = [];
+	for (let made = crash.saves ?? 0; made < periods; made++) due.push({ dc: SHOTS.stimulant.crashDc + made, at: crash.since + made * SHOTS.stimulant.crashEvery });
+	return due;
+}
 
 /**
  * The vitality a liquid skin patch heals (p285).

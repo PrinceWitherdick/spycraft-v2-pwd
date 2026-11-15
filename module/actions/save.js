@@ -7,6 +7,8 @@ import { COVER } from "../rules/combat.js";
 import { raisedCover } from "../rules/cover-feats.js";
 import { REPEAT_RESIST, repeatResistBonus } from "../rules/conditions.js";
 import { hitSaves } from "../rules/feat-rules.js";
+import { shotSaveBonus } from "../rules/field-gear.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { MODIFIER_TYPES, stackModifiers } from "../rules/modifiers.js";
 import { coverOptions, formDialog, num, requestClosed, requestDc, requestDiscretionary, requestNote, shakenBarsTake, underwaterOf } from "./check.js";
 import { rollRules, rollerContext, ruleToggles, spendRuleUses, tickedRules, firstRound } from "./feat-rules.js";
@@ -56,7 +58,9 @@ export async function rollHitSaves(target, onHit, damage) {
  * @param {object} [options]
  * @param {number|null} [options.dc]
  * @param {string} [options.reason]       What the save is against, in words.
- * @param {""|"stress"|"explosive"} [options.against] Failing these costs more Initiative (Table 5.2).
+ * @param {string|string[]} [options.against] What the save is against, for the rules that read it: failing "stress" or
+ *   "explosive" costs more Initiative (Table 5.2); a contagion's save gives its kind, delivery and phase (M115,
+ *   module/rules/contagions.js contagionReasons).
  * @param {object|null} [options.consequence] What failing does, for the GM to apply.
  * @param {number} [options.cover=0]      Quarters of cover between the character and the effect (Reflex only, p347).
  * @param {boolean} [options.raiseCover=false] Make that cover ¼ better by each rise the character's rules give, as they
@@ -85,6 +89,10 @@ export async function rollSave(actor, key, {
 		...featRules.modifiers,
 		// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
 		{ label: "cargo", value: key === "reflex" ? cargoReflexRaise(actor, saveParts(actor, key).reduce((sum, part) => sum + (part.value ?? 0), 0)) : 0 },
+		// A shot that lasts: an antibiotic or antivenin against disease or poison, a stimulant against sleep deprivation (p285; M115).
+		{ label: "shot", type: "gear", value: shotSaveBonus(actor.getFlag(SYSTEM_ID, "shots"), {
+			key, against: saveReasons(against, consequence), sleep: consequence?.type === "needs" && consequence.need === "sleep", now: game.time.worldTime
+		}) },
 		// Underwater, Reflex saves take the Athletics-based penalty (p351).
 		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
 		// Cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
@@ -188,6 +196,13 @@ const saveScope = (key, raiseCover) => (key === "reflex" && raiseCover ? ["save"
  * @returns {object}
  */
 function saveContext(actor, key, { against = "", consequence = null, resists = [] } = {}) {
-	const reasons = [against, consequence?.type, consequence?.condition, ...(resists ?? [])].filter(Boolean);
-	return { ...rollerContext(actor), save: key, against: reasons };
+	return { ...rollerContext(actor), save: key, against: [...saveReasons(against, consequence), ...(resists ?? [])].filter(Boolean) };
 }
+
+/**
+ * What a save is against, as a list: what the caller names (one or several), its consequence's type and condition.
+ * @param {string|string[]} against
+ * @param {object|null} consequence
+ * @returns {string[]}
+ */
+const saveReasons = (against, consequence) => [...[against].flat(), consequence?.type, consequence?.condition].filter(Boolean);

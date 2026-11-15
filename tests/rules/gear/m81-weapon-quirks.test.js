@@ -31,7 +31,8 @@ describe("one-off weapon rules (M81)", () => {
 		expect(windProgress(1, 1).done).toBe(true);
 		for (const file of ["reutech-striker-12-gauge-shot-cal3", "reutech-striker-12-gauge-slug-cal3"]) {
 			expect(quirksOf(file).spring, file).toBe(true);
-			expect(notesOf(file), file).toEqual([]);
+			// Its factory bipod's reminder is the only note (M119's factory upgrades, p304).
+			expect(notesOf(file).filter((text) => !text.startsWith("Bipod:")), file).toEqual([]);
 		}
 		expect(quirksOf("franchi-spas-12-12-gauge-shot-cal3").spring).toBe(false);
 	});
@@ -40,7 +41,8 @@ describe("one-off weapon rules (M81)", () => {
 		for (const file of ["franchi-spas-12-12-gauge-shot-cal3", "franchi-spas-12-12-gauge-slug-cal3", "franchi-spas-15-12-gauge-shot-cal3", "franchi-spas-15-12-gauge-slug-cal3"]) {
 			const doc = WEAPONS.get(`${file}.json`);
 			expect(quirksOf(file).switchTo, file).toBe("pump");
-			expect(notesOf(file), file).toEqual([]);
+			// Its factory bipod's reminder is the only note (M119's factory upgrades, p304).
+			expect(notesOf(file).filter((text) => !text.startsWith("Bipod:")), file).toEqual([]);
 			const columns = (switched) => upgradedWeapon({
 				category: doc.system.category, qualityList: parseQualities(doc.system.qualities), recoil: Number(doc.system.recoil),
 				errorRange: parseErrorThreat(doc.system.errorThreat).error, increment: 30, sizeCategory: "S"
@@ -89,7 +91,8 @@ describe("one-off weapon rules (M81)", () => {
 	it("the Hecate II's suppressor is destroyed by a round that isn't subsonic (p310)", () => {
 		for (const file of ["fn-hecate-ii-50-bmg-cal5", "fn-hecate-ii-50-bmg-subsonic-cal5"]) {
 			expect(quirksOf(file).subsonicSuppressor, file).toBe(true);
-			expect(notesOf(file), file).toEqual([]);
+			// Its factory bipod's reminder is the only note (M119's factory upgrades, p304).
+			expect(notesOf(file).filter((text) => !text.startsWith("Bipod:")), file).toEqual([]);
 		}
 		expect(isSuppressor("Suppressor, rifle (removable)")).toBe(true);
 		expect(isSuppressor("Bipod")).toBe(false);
@@ -110,7 +113,8 @@ describe("one-off weapon rules (M81)", () => {
 		expect(thermiteFade(0, 4)).toBe(0);
 		for (const file of ["grenade-thermite-x2-cal3", "thermite-1-lb-x4-cal2"]) {
 			expect(quirksOf(file).lastingFire, file).toBe("thermite");
-			expect(notesOf(file), file).toEqual([]);
+			// Its factory bipod's reminder is the only note (M119's factory upgrades, p304).
+			expect(notesOf(file).filter((text) => !text.startsWith("Bipod:")), file).toEqual([]);
 		}
 		expect(quirksOf("grenade-white-phosphorus-x2-cal3").lastingFire).toBe("phosphorus");
 		// The hot casing stays a note.

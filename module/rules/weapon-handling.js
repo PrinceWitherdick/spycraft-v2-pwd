@@ -90,6 +90,28 @@ export function afterThrow({ name, quantity }) {
  */
 export const CALTROPS = Object.freeze({ save: "reflex", dc: 12, damage: "1d4", types: Object.freeze(["lethal"]), speed: 5, clearRounds: 5 });
 
+/**
+ * Where gathering a square's caltrops stands (p307; M119): a full round at a time in a fight, all 5 at once outside one.
+ * @param {number} spent The full rounds spent so far, this one included.
+ * @returns {{spent: number, done: boolean, left: number}}
+ */
+export function caltropsGathered(spent) {
+	const sofar = Math.max(0, Math.trunc(Number(spent) || 0));
+	return sofar >= CALTROPS.clearRounds ? { spent: 0, done: true, left: 0 } : { spent: sofar, done: false, left: CALTROPS.clearRounds - sofar };
+}
+
+/**
+ * A stack of thrown weapons with one more back in it (caltrops picked up, p307; M119): its count and name, as afterThrow
+ * writes them.
+ * @param {{name: string, quantity: number}} item
+ * @returns {{quantity: number, name: string}}
+ */
+export function afterGather({ name, quantity }) {
+	const count = Math.max(0, Math.trunc(Number(quantity)) || 0) + 1;
+	const bare = bareName(name);
+	return { quantity: count, name: count > 1 ? `${bare} (×${count})` : bare };
+}
+
 /** Actor flag: the scene count a character failed a save against caltrops in, which slows them to its end. */
 export const CALTROPS_SPEED_FLAG = "caltropsSpeed";
 

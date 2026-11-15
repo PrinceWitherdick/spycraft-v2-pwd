@@ -1040,7 +1040,7 @@ async function deviateMiss(message, { hit = false } = {}) {
 	// Caltrops cover the square they come down in, and hurt only whoever steps in (p307).
 	if (area.kind === "caltrops") {
 		const { dropCaltrops } = await import("./weapon-handling.js");
-		await dropCaltrops({ actor, point, name: attack.weapon.name });
+		await dropCaltrops({ actor, point, name: attack.weapon.name, message: message.id });
 		return;
 	}
 	amount ??= await areaAmount(attack, rolls);

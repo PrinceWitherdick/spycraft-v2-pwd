@@ -1,13 +1,13 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
-import { t } from "../i18n.js";
-import { findCheck } from "../rules/checks-table.js";
-import { CONCENTRATION_ERROR_GROWTH, concentrationDc, concentrationRounds, interrupts, recentDamage } from "../rules/concentration.js";
+import { checkName, checkTitle, t } from "../i18n.js";
+import { CHECKS, findCheck } from "../rules/checks-table.js";
+import { CONCENTRATION_ERROR_GROWTH, concentrationDc, concentrationRounds, interrupts, multitaskLong, recentDamage } from "../rules/concentration.js";
 import { succeeded } from "../rules/check-card.js";
 import { CONCENTRATION_TAG } from "../rules/checks.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { registerCheckSituation, rollSkillCheck } from "./check.js";
-import { actorRef, postResult, registerResult, sceneEpoch } from "./check-results.js";
+import { ANY_CHECK, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { actorRef, postResult, refuse, registerResult, sceneEpoch } from "./check-results.js";
 import { addStatus, removeStatuses } from "./conditions.js";
 import { onDamaged } from "./damage.js";
 import { combatantOf, inCombat } from "./initiative.js";
@@ -177,8 +177,52 @@ async function onCombatEnds(combat) {
 	}
 }
 
+/**
+ * The check a character is concentrating on, by its card, for the words.
+ * @param {ActiveEffect} effect
+ * @returns {string}
+ */
+function ongoingName(effect) {
+	const state = cardState(game.messages.get(recordOf(effect).message ?? ""));
+	return state?.skill ? checkTitle(state.skill, state.check) : t("spycraft.concentration.ongoingUnknown");
+}
+
+/**
+ * One Concentration check at a time (p103; M116): while concentrating, another check with the tag can't be made by
+ * multi-tasking, and making one otherwise gives up the first, which the player confirms.
+ * @param {Actor} actor
+ * @param {import("./check.js").SituationContext} context
+ * @param {string} key
+ * @returns {Promise<false|null>}
+ */
+async function oneAtATime(actor, { form, tags }, key) {
+	const effect = concentrationOf(actor);
+	if (!effect || !(tags ?? findCheck(...key.split("."))?.tags ?? []).includes(CONCENTRATION_TAG)) return null;
+	const data = { name: actor.name, check: checkName(key), ongoing: ongoingName(effect) };
+	if (form?.multitasking) return refuse("spycraft.concentration.oneAtATime", data);
+	return (await confirm(t("spycraft.concentration.dropTitle", data), t("spycraft.concentration.drop", data))) ? null : false;
+}
+
+/**
+ * Multi-tasking needs one of the two checks to take a full round or more (p100; M116): a shorter check made by
+ * multi-tasking asks whether the other one does, unless the character is concentrating on one that long.
+ * @param {Actor} actor
+ * @param {import("./check.js").SituationContext} context
+ * @param {string} key
+ * @returns {Promise<false|null>}
+ */
+async function multitaskSituation(actor, { form }, key) {
+	if (!form?.multitasking || multitaskLong(findCheck(...key.split("."))?.time) || concentrationOf(actor)) return null;
+	const data = { name: actor.name, check: checkName(key) };
+	return (await confirm(t("spycraft.concentration.multitaskTitle", data), t("spycraft.concentration.multitask", data))) ? null : false;
+}
+
 /** Called during init. */
 export function registerConcentration() {
+	for (const row of CHECKS.filter((entry) => entry.tags.includes(CONCENTRATION_TAG))) {
+		registerCheckSituation(`${row.skill}.${row.key}`, oneAtATime, { order: -1 });
+	}
+	registerCheckSituation(ANY_CHECK, multitaskSituation, { order: -1 });
 	registerCheckSituation("resolve.concentration", concentrationSituation);
 	registerResult("concentration", { label: "spycraft.concentration.apply", run: applyConcentration });
 	onDamaged(onHurt);

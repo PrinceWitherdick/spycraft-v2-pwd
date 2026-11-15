@@ -237,6 +237,10 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			tierLabel: t(`spycraft.npc.tiers.${system.tier}`),
 			hasCommander: system.qualities.some((entry) => entry.key === "commander"),
 			squadName: system.squad ? game.actors.get(system.squad)?.name ?? "" : "",
+			// Their superior, for Morale (Table 2.38, p150; M117): any other agent or NPC. Only the unlocked sheet offers them.
+			leaderName: system.leader ? game.actors.get(system.leader)?.name ?? "" : "",
+			leaderOptions: this.editMode ? Object.fromEntries(game.actors
+				.filter((other) => ["agent", "npc"].includes(other.type) && other !== actor).map((other) => [other.id, other.name])) : {},
 			// The squads a commander may lead: the world's NPC groups (p449). Only the unlocked sheet offers them.
 			squadOptions: system.commander && this.editMode ? Object.fromEntries(game.actors
 				.filter((other) => other.type === "npc" && other !== actor && other.system.group && !other.system.commander)

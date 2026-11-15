@@ -58,8 +58,9 @@ export const taskState = (message) => flagState(message, FLAG);
  *   each time a complete task changes; returns changes to the task's state, which must keep it from acting twice.
  * @property {(state: object, actor: Actor|null, result: object) => Promise<void>} [onError] Called once for each Challenge
  *   whose check scored an error, on the active GC's client (M95: a contagion's maker exposed, p154, p157).
- * @property {(state: object) => Promise<void>} [onFailed] Called once, on the active GC's client, when the task fails
- *   for good.
+ * @property {(state: object, progress: import("../rules/complex-tasks.js").TaskProgress) => Promise<void>} [onFailed]
+ *   Called once, on the active GC's client, when the task fails for good. `progress.late` tells a task that ran out of
+ *   time from one a critical failure took below 0 Challenges.
  * @property {(state: object) => string[]} [tags] The skill tags its untyped Challenge checks carry, as a streamlined
  *   manhunt's Investigation checks do (p384).
  */
@@ -208,6 +209,8 @@ function renderTaskCard(state, progress) {
 	if (limit) lines.push({ ...toneLine(limit.text, limit.tone), countdown: limit.countdown });
 	for (const { text, tone } of handlerOf(state).lines?.(state) ?? []) line(text, tone);
 	if (progress.errorIncrease) line(t("spycraft.complex.errorUp", { value: progress.errorIncrease }), "bad");
+	// A Science retry's rise lingers until the Challenge is done (p154, p157).
+	if (state.retryRise && !progress.complete && !progress.failed) line(t("spycraft.complex.retryRise", { rise: state.retryRise }));
 	for (const part of partsOf(state)) for (const { text, tone } of part.lines?.(state) ?? []) line(text, tone);
 	if (progress.pending) line(t("spycraft.complex.pending", { count: progress.pending }));
 	if (state.dcStep) line(t("spycraft.complex.dcStep", { step: state.dcStep }));
@@ -268,6 +271,8 @@ function subjectOf(uuid, { skill, check = null, attribute }) {
  * @param {number} input.challenges Before the campaign's change (speed-frame, thriller; p410).
  * @param {boolean} [input.pressure=false]
  * @param {number} [input.errorRise=0]
+ * @param {number} [input.retryRise=0] What each failed try adds to the error range until its Challenge is done
+ *   (module/rules/complex-tasks.js taskProgress): a Genetics, Pharmacology or Super-Science task's 2 (p154, p157).
  * @param {string} [input.name]
  * @param {object|null} [input.bomb] A bomb being built (module/actions/explosives.js buildBomb): its builder may post
  *   the task, each Challenge takes the complexity's error range, and the bomb is made once it's complete (p315).
@@ -285,7 +290,7 @@ function subjectOf(uuid, { skill, check = null, attribute }) {
  * @returns {Promise<ChatMessage|null>}
  */
 export async function postTaskCard({
-	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, name = "", bomb = null, dcStep = 0, team = false,
+	actor, skill, check = null, attribute, dc = null, challenges, pressure = false, errorRise = 0, retryRise = 0, name = "", bomb = null, dcStep = 0, team = false,
 	anyCheck = false, event = null, kind: named = null, data = null, limit = 0, subject = null
 }) {
 	const kind = named ?? (bomb ? "bomb" : event ? "event" : null);
@@ -304,6 +309,7 @@ export async function postTaskCard({
 		actor, skill, check, attribute, dc, name, pressure: Boolean(pressure),
 		...(dcStep ? { dcStep } : {}), ...(team ? { team: true } : {}), ...(anyCheck ? { anyCheck: true } : {}), ...(event ? { event } : {}),
 		errorRise: ERROR_RISES.includes(errorRise) ? errorRise : 0,
+		...(retryRise > 0 ? { retryRise: Math.trunc(retryRise) } : {}),
 		need,
 		...(examined ? { subject: { ...examined, more: need - own } } : {}),
 		stressed: [],
@@ -414,7 +420,7 @@ async function syncTaskNow(message) {
 	}
 	// What the task's kind brings once, when it fails for good, such as an event's fallout (p402, p406).
 	if (handler.onFailed && progress.failed && !state.fallout) {
-		await handler.onFailed(state);
+		await handler.onFailed(state, progress);
 		update[`flags.${SYSTEM_ID}.${FLAG}.fallout`] = true;
 	}
 	const content = await renderTaskCard(state, progress);

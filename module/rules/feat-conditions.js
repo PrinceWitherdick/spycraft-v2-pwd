@@ -299,7 +299,15 @@ export const CONDITION_READERS = Object.freeze({
 	ammo: (expected, context) => oneOf(expected, context.ammo),
 	// The weapon is switched to its other way of working (a SPAS-12's pump action, p312; module/rules/weapon-quirks.js,
 	// M81), as the weapon's data model reads its own rules.
-	switched: (expected, context) => flag(expected, context.switched),
+	// The character fired the weapon this round, with subsonic rounds or not (an integral suppressor, p303; M119): read
+	// from `context.fired`, each shot's {item, subsonic}.
+	fired: (expected, context) => {
+		if (!Array.isArray(context.fired)) return undefined;
+		const { item, subsonic } = expected ?? {};
+		return context.fired.some((shot) => (item === undefined || shot.item === item) && (subsonic === undefined || Boolean(shot.subsonic) === Boolean(subsonic)));
+	},
+	// An attack or check made with it reads the weapon's own switch (the G36's choice of sight, p310; M119).
+	switched: (expected, context) => flag(expected, context.switched ?? context.weapon?.switched),
 	within: (expected, context) => (context.feet > 0 ? context.feet <= Number(expected) : undefined),
 	increments: (expected, context) => (context.increments === undefined ? undefined : context.increments <= Number(expected)),
 	// The character doesn't hold a feat, by name: a lesser feat's rules give way to a greater one's that covers them

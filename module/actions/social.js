@@ -23,6 +23,7 @@ import {
 	socialEffect
 } from "../rules/social.js";
 import { sizeSteps } from "../rules/grapple.js";
+import { RESIST_CHECKS } from "../rules/kept-results.js";
 import { conflictHeldStress } from "../rules/conflict-endings.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -431,6 +432,10 @@ async function rollOpposition(message) {
 	const ours = cardOutcome(state);
 	const dc = theirs.result + (theirs.bonus > ours.bonus ? 1 : 0);
 	if (!(await commitCheckChange(message, { type: "dc", dc }))) warn("spycraft.check.changeRefused");
+	// A Resist check's error counts as a threat for the roller, who may activate it as usual (p151, p161; M116).
+	else if (theirs.error && RESIST_CHECKS.includes(state.oppose.check) && cardOutcome(cardState(message)).success) {
+		if (await commitCheckChange(message, { type: "grantedThreat", by: target.name })) ui.notifications.info(t("spycraft.social.resistErred", { name: target.name, roller: roller?.name ?? "" }));
+	}
 	// A target whose Resolve check beat the roller's keeps them for Absolute Certainty this scene (p32; M111).
 	else if (ours.result < dc) await recordCertainty(target, roller, skill).catch((error) => console.error(error));
 }

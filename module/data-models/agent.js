@@ -690,7 +690,9 @@ function inventoryEntry(item) {
 			weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null,
 			// What Available For and Table 4.80 read (module/rules/gear-fit.js), and a melee weapon's scale (p302, p317).
 			subCategory: system.subCategory ?? "", hands: system.hands ?? null, fireModes: system.fireModes ?? [], ammoOptions: system.ammoOptions ?? [],
-			errorRange: system.errorRange ?? null, locations: system.locations ?? null, scale: system.weaponScale ?? ""
+			errorRange: system.errorRange ?? null, locations: system.locations ?? null, scale: system.weaponScale ?? "",
+			// The rifle an underbarrel launcher is mounted on, whose underbarrel location it takes (p272; M119).
+			mountedOn: system.mountedOn ?? ""
 		} : {}),
 		// An upgrade's fit, and what it's made for, such as "any firearm with the TBR quality" (Table 4.60), and where it goes.
 		...(item.type === "upgrade" ? {

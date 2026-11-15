@@ -29,6 +29,16 @@
 		{{#if grappling}}<p class="hint">{{localize "spycraft.grapple.dialogHint"}}</p>{{/if}}
 	</div>
 
+	{{#if aimItems.length}}
+	<div class="form-group" data-show-action="standardAttack">
+		<label for="spycraft-attack-aim-item">{{localize "spycraft.itemDefense.aimAt"}}</label>
+		<div class="form-fields">
+			<select id="spycraft-attack-aim-item" name="aimItem"><option value="">{{localize "spycraft.itemDefense.aimHolder"}}</option>{{selectOptions aimItems valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.itemDefense.aimHint"}}</p>
+	</div>
+	{{/if}}
+
 	{{!-- Fields marked data-show-action / data-show-trick appear only for those choices (attack.js toggleAttackFields). --}}
 	<div class="form-group" data-show-action="coupDeGrace">
 		<label for="spycraft-attack-coup">{{localize "spycraft.attack.coupMode"}}</label>

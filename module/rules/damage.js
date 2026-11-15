@@ -644,3 +644,56 @@ export function knockoutTime(row, dc, result) {
 export function failedSaveFluid(against) {
 	return against === "stress" || against === "explosive" ? -5 : -2;
 }
+
+/* -------------------------------------------- */
+/*  Scenery's Damage saves (Table 4.8)           */
+/* -------------------------------------------- */
+
+/**
+ * Table 4.8's materials (p226): each one's Damage save bonus and its Complexity, for scenery and items the tables
+ * don't give a save.
+ */
+export const SCENERY_MATERIALS = Object.freeze({
+	paper: { save: 0, complexity: "5/-1" },
+	pottery: { save: 0, complexity: "10/+0" },
+	cloth: { save: 1, complexity: "10/+0" },
+	ice: { save: 2, complexity: "20/+1" },
+	dirt: { save: 3, complexity: "10/+0" },
+	clay: { save: 4, complexity: "10/+0" },
+	glass: { save: 4, complexity: "25/+1" },
+	leather: { save: 5, complexity: "15/+0" },
+	drywall: { save: 6, complexity: "15/+0" },
+	wood: { save: 7, complexity: "20/+1" },
+	bone: { save: 8, complexity: "25/+1" },
+	asphalt: { save: 10, complexity: "15/+0" },
+	concrete: { save: 12, complexity: "25/+1" },
+	stone: { save: 13, complexity: "20/+1" },
+	iron: { save: 13, complexity: "25/+1" },
+	reinforcedConcrete: { save: 14, complexity: "25/+1" },
+	steel: { save: 14, complexity: "30/+2" },
+	militaryAlloy: { save: 15, complexity: "50/+4" }
+});
+
+/** Table 4.8's Size bonuses (p226), Nuisance to Vast. */
+export const SCENERY_SIZE = Object.freeze({ N: 0, F: 1, D: 2, T: 3, S: 4, M: 5, L: 6, H: 7, G: 8, C: 10, E: 12, V: 15 });
+
+/** Table 4.8's thickness bonuses (p226), thinnest first: up to 1 in., 2 in., 3 in., 4–7 in., 8–11 in., 1, 2, 3 and 4+ ft. */
+export const SCENERY_THICKNESS = Object.freeze({
+	inch1: 0, inch2: 1, inch3: 2, inch4: 4, inch8: 6, foot1: 8, foot2: 10, foot3: 12, foot4: 15
+});
+
+/**
+ * A piece of scenery's Damage save bonus from Table 4.8 (p226): its material's, plus one of its Size's or its
+ * thickness's, never both (Size for a thing blown up, thickness for a surface punched through).
+ * @param {object} input
+ * @param {string} input.material A key of SCENERY_MATERIALS.
+ * @param {string|null} [input.size]      A key of SCENERY_SIZE.
+ * @param {string|null} [input.thickness] A key of SCENERY_THICKNESS, taken over the Size when both are given.
+ * @returns {number|null} Null for a material the table doesn't list.
+ */
+export function scenerySaveBonus({ material, size = null, thickness = null }) {
+	const stuff = SCENERY_MATERIALS[material];
+	if (!stuff) return null;
+	const measure = thickness != null && thickness in SCENERY_THICKNESS ? SCENERY_THICKNESS[thickness] : SCENERY_SIZE[size] ?? 0;
+	return stuff.save + measure;
+}

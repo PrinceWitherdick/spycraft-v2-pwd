@@ -1,6 +1,6 @@
 import { ATTRIBUTES } from "../config.js";
 import { t } from "../i18n.js";
-import { EXPOSURE_TYPES, WIS_ZERO, attributeLossOverflow, wisZeroSeconds, zeroAttributeConditions } from "../rules/attribute-damage.js";
+import { CONSTRUCT_IMMUNE_ATTRIBUTES, EXPOSURE_TYPES, WIS_ZERO, attributeLossOverflow, wisZeroSeconds, zeroAttributeConditions } from "../rules/attribute-damage.js";
 import { resistedAttributeDamage } from "../rules/guarding.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postNote } from "../chat/cards.js";
@@ -26,6 +26,8 @@ import { onClockTick } from "./scene.js";
  */
 export async function damageAttribute(actor, { attribute, amount = 1, permanent = false }) {
 	const system = actor.system;
+	// A construct is immune to Int, Wis and Cha damage (p449; M115).
+	if (system?.construct && CONSTRUCT_IMMUNE_ATTRIBUTES.includes(attribute)) return [t("spycraft.damage.constructImmune", { name: actor.name, attribute: t(`spycraft.attributes.${attribute}`) })];
 	const stored = system.attributeDamage?.[attribute];
 	// "Not the Face!": damage resistance against Charisma damage under Total Defense or Fighting Defensively (p206; M80).
 	const resisted = attribute === "cha" ? Math.min(amount, Math.max(0, Number(system.featEffects?.chaDamageDr) || 0)) : 0;

@@ -104,6 +104,10 @@ function postHits(state, { formula, rolls, target, criticalDice, source, as = nu
 		area: damage.area ?? null,
 		// Where a hit thrown at a square goes off.
 		aim: attack.aim ?? null,
+		// A carried item it was aimed at, which saves against it in place of its holder (p331; M117).
+		...(attack.aimItem && !as ? { aimItem: attack.aimItem } : {}),
+		// The contagion its weapon carried, which may expose the target (p303, p337; M117).
+		...(damage.contagion && !as && !attack.aimItem ? { contagion: damage.contagion } : {}),
 		qualities: [...damage.qualities, ...(takedown ? ["TKD"] : [])],
 		keen: damage.keen,
 		subdualDcBonus: damage.subdualDcBonus,

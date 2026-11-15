@@ -425,6 +425,56 @@ export function swimSinks(outcome, dc, { afloat = false } = {}) {
 	return afloat ? "afloat" : "sinks";
 }
 
+/**
+ * Treading water and long swims (p120): a character treads water safely for hours equal to their Con score, then makes
+ * a Fortitude save at the start of each hour after (DC 10 + 5 per earlier save), and begins to drown on a failure.
+ * After every 30 minutes swimming, or every hour treading water, a Swim check at DC 20 or 1d4 subdual that damage
+ * reduction doesn't lessen and that heals only out of the water.
+ */
+export const LONG_SWIM = Object.freeze({
+	treadDc: 10, treadStep: 5, checkDc: 20, subdual: "1d4",
+	every: Object.freeze({ swim: 30 * TIME_UNITS.minute, tread: TIME_UNITS.hour })
+});
+
+/**
+ * The Fortitude save's DC to keep treading water (p120).
+ * @param {number} previous Saves already made.
+ * @returns {number}
+ */
+export const treadSaveDc = (previous) => LONG_SWIM.treadDc + LONG_SWIM.treadStep * Math.max(0, Math.trunc(previous) || 0);
+
+/**
+ * The Fortitude saves treading water has called for by now (p120): one at the start of each hour after the first Con
+ * score's worth of hours.
+ * @param {{since: number|null, saves?: number}} state When the treading began (world time, seconds) and the saves made.
+ * @param {number} con The Con score.
+ * @param {number} now
+ * @returns {{dc: number, at: number}[]} Each save due, oldest first.
+ */
+export function treadSavesDue(state, con, now) {
+	if (state?.since == null) return [];
+	const free = Math.max(0, Math.trunc(con) || 0);
+	const hours = Math.floor(Math.max(0, now - state.since) / TIME_UNITS.hour);
+	const due = [];
+	for (let made = state.saves ?? 0; made < hours - free + 1 && hours >= free; made++) {
+		due.push({ dc: treadSaveDc(made), at: state.since + (free + made) * TIME_UNITS.hour });
+	}
+	return due;
+}
+
+/**
+ * The Swim checks a long swim has called for by now (p120): one each 30 minutes swimming or hour treading water.
+ * @param {{since: number|null, checks?: number}} state When this stretch began and the checks it has called for.
+ * @param {"swim"|"tread"} mode
+ * @param {number} now
+ * @returns {number} How many more are due.
+ */
+export function swimFatigueDue(state, mode, now) {
+	if (state?.since == null) return 0;
+	const every = LONG_SWIM.every[mode] ?? LONG_SWIM.every.swim;
+	return Math.max(0, Math.floor(Math.max(0, now - state.since) / every) - (state.checks ?? 0));
+}
+
 /* -------------------------------------------- */
 /*  Balance and freezing up (p108, p116, p120)   */
 /* -------------------------------------------- */
@@ -557,3 +607,18 @@ export const maneuverSpins = (roll) => SPIN_ROLLS.includes(Math.trunc(roll));
  * @returns {boolean}
  */
 export const smashable = (saveBonus, strength) => saveBonus <= strength;
+
+/**
+ * The restraints an escape may be hidden from watchers with Sleight of Hand/Conceal Action: tied bonds and static
+ * restraints, not a net (p116; M116).
+ */
+export const WATCHED_ESCAPES = Object.freeze(["knots", "zipTies", "handcuffs"]);
+
+/**
+ * Whether an escape under observation earns its surprise round (p116; M116): a critical success while hiding the
+ * attempt gives 1 half action before the observers.
+ * @param {string|null} tier The Escape check's tier.
+ * @param {boolean} watched The attempt was hidden with Conceal Action.
+ * @returns {boolean}
+ */
+export const watchedEscapeSurprise = (tier, watched) => tier === "criticalSuccess" && Boolean(watched);

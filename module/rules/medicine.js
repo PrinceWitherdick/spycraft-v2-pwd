@@ -234,6 +234,36 @@ export const MENTAL_RECOVERY = Object.freeze({
 /** The mental conditioning episodes Therapy can treat (Table 2.34). */
 export const CONDITIONING = Object.freeze(["mistakenBelief", "seduction", "brainwashing", "programmedAction"]);
 
+/** The actor flag holding a character's recorded conditioning episodes (M116). */
+export const CONDITIONING_FLAG = "conditioning";
+
+/**
+ * @typedef {object} ConditioningEpisode One recorded episode of mental conditioning.
+ * @property {string} id
+ * @property {string} kind One of CONDITIONING.
+ * @property {string} [source] What caused it, such as the Dramatic Conflict's name.
+ * @property {number} [at] The world time it was recorded.
+ */
+
+/**
+ * The episodes a Therapy success clears (p145; M116): the one treated, and on a critical success a second, the oldest
+ * of the same kind first, then the oldest of any.
+ * @param {ConditioningEpisode[]} episodes
+ * @param {string} treated The treated episode's id.
+ * @param {number} count How many go: 1, or 2 on a critical success.
+ * @returns {{left: ConditioningEpisode[], cleared: ConditioningEpisode[]}}
+ */
+export function clearedEpisodes(episodes, treated, count) {
+	const list = [...(episodes ?? [])];
+	const first = list.find((episode) => episode.id === treated);
+	if (!first || count < 1) return { left: list, cleared: [] };
+	const rest = list.filter((episode) => episode !== first);
+	const more = [...rest.filter((episode) => episode.kind === first.kind), ...rest.filter((episode) => episode.kind !== first.kind)]
+		.slice(0, Math.max(0, count - 1));
+	const cleared = [first, ...more];
+	return { left: list.filter((episode) => !cleared.includes(episode)), cleared };
+}
+
 /** The stress conditions, worst last: Table 2.34's rows for them. */
 const STRESS_ROWS = Object.freeze(["shaken1", "shaken2", "shaken3", "shaken4", "drained"]);
 
@@ -269,6 +299,9 @@ export function therapyEffect(tier, { wisMod, conditioning = false }) {
 	if (tier === "criticalFailure") return { harm: "2d6" };
 	return {};
 }
+
+/** What an Interest may add to each R&R check, when the GC allows it (p151). */
+export const R_AND_R_INTEREST = 1;
 
 /**
  * What R&R does (p151): 1d4 stress recovered, 2d4 on a critical success; an

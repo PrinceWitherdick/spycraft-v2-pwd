@@ -26,12 +26,14 @@ import { contagionEffect, contagionName } from "./hazards.js";
 /* -------------------------------------------- */
 
 /**
- * The secondary effect of the contagion an invention task makes: a known one's from Table 4.70, or an invented design's.
+ * The secondary effect of the contagion an invention task makes: a known one's from Table 4.70, or an invented design's;
+ * for a vaccine, the disease's.
  * @param {object} data The task's `invention`.
  * @returns {import("../rules/contagions.js").ContagionEffect|null}
  */
 function secondaryOf(data) {
-	if (data.type === "known") return contagion(data.contagion)?.secondary?.effect ?? null;
+	// A vaccine's maker is exposed to the disease it fights (p157).
+	if (data.type === "known" || data.type === "vaccine") return contagion(data.contagion)?.secondary?.effect ?? null;
 	return inventedContagion(data.design)?.secondary?.effect ?? null;
 }
 

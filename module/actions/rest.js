@@ -70,6 +70,8 @@ function hasFastHealing(actor) {
 export async function rest(actor) {
 	if (!actor?.isOwner) return warn("spycraft.dice.notOwner", { name: actor?.name ?? "" });
 	if (targetKind(actor) !== "special") return warn("spycraft.rest.standard", { name: actor.name });
+	// A construct heals only by a Mechanics (Int) check, never by rest (p449; M115).
+	if (actor.system.construct) return warn("spycraft.rest.construct", { name: actor.name });
 	// Nothing wears off, and nobody rests, during combat (p335, p341–342).
 	if (inCombat(actor)) return warn("spycraft.rest.inCombat", { name: actor.name });
 	// A Treatment check today sets the day's healing rate itself (p145).

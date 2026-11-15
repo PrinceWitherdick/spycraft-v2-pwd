@@ -7,14 +7,18 @@ import {
 	buildChecksFor,
 	buildOutcome,
 	buildTask,
+	chemistryMishap,
 	fabricationMishap,
 	gadgetBuild,
 	investmentSize,
 	itemSize
 } from "../rules/building.js";
+import { blastIncrement } from "../rules/areas.js";
 import { INVESTMENT_SIZE_MULTIPLIERS } from "../rules/check-fields.js";
 import { findCheck } from "../rules/checks-table.js";
 import { parseDamage } from "../rules/damage.js";
+import { acidApplication } from "../rules/field-gear.js";
+import { retryRiseFor } from "../rules/inventions.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { placeBlast } from "./area.js";
@@ -23,18 +27,22 @@ import { formDialog, formValues, liveSummary, offerInstead, registerCheckSituati
 import { investmentTimeText } from "./check-fields.js";
 import { actorRef, patientOf, postResult, refuse, registerResult } from "./check-results.js";
 import { applyDamage } from "./damage.js";
+import { CHEMISTRY_WORK } from "./repair.js";
 import { actorToken } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { weaponFocusDc } from "./workshop.js";
 
 /**
- * Building items (module/rules/building.js): an Electronics or Mechanics Build check, or a Science (Fabrication),
- * (Programming) or (Super-Science) check, made outside a Complex Task offers to build something from the catalog,
- * and posts its task card at the item's Complexity, 2 Challenges a Caliber (p128, p141, p154, p157). Each Challenge
- * pays its Project Investment from cash on hand as it's rolled, and its card's Apply gives money back on a threat or
- * costs more on an error (Build, Fabrication), changes the time (Programming, Super-Science) or blows up (a
- * Super-Science error). Once the task is complete the item joins the builder's gear; a Fabrication that fails for good
- * turns a weapon on its maker (p154).
+ * Building items (module/rules/building.js): an Electronics or Mechanics Build check, or a Science (Chemistry),
+ * (Fabrication), (Programming) or (Super-Science) check, made outside a Complex Task offers to build something from the
+ * catalog, and posts its task card at the item's Complexity, 2 Challenges a Caliber (p128, p141, p151, p154, p157).
+ * Each Challenge pays its Project Investment from cash on hand as it's rolled, and its card's Apply gives money back on
+ * a threat or costs more on an error (Build, Chemistry, Fabrication), changes the time (Programming, Super-Science) or
+ * blows up (a Super-Science error). Once the task is complete the item joins the builder's gear; a Fabrication that
+ * fails for good turns a weapon on its maker (p154), and a Chemistry one spills its acid or sets its explosive off on
+ * them (p152). Chemistry's check also modifies, repairs and sabotages acids and explosives (module/actions/repair.js),
+ * so its offer lists those too. A Super-Science task's retries add 2 to the error range until each Challenge is done
+ * (p157).
  */
 
 /** The compendiums an item may be built from, with the types each holds. */
@@ -189,11 +197,14 @@ async function planBuild(actor, key) {
  */
 async function challengeSituation(actor, complexTask) {
 	const task = game.messages.get(complexTask.message);
+	// A task with a retry rise counts its own retries, so the roll adds none for the scene (p157).
+	const retries = taskState(task)?.retryRise ? { retryHandled: true } : {};
 	const data = taskState(task)?.build;
-	if (!data) return null;
+	if (!data) return Object.keys(retries).length ? retries : null;
 	const paid = data.cost && actor.type === "agent" ? data.cost : 0;
 	if (paid && !hasCash(actor, paid)) return false;
 	return {
+		...retries,
 		reason: paid ? t("spycraft.building.paid", { cost: money(paid) }) : "",
 		state: { apply: { kind: "build", by: "owner", tiers: APPLIED_TIERS, task: task.id, invested: paid, patient: actorRef(actor) } },
 		...(paid ? { commit: () => recordCash(actor, -paid, t("spycraft.building.ledger", { name: data.name })) } : {})
@@ -207,22 +218,29 @@ async function challengeSituation(actor, complexTask) {
  */
 function buildSituation(key) {
 	const [skill, check] = key.split(".");
-	return async (actor, { complexTask }) => {
+	return async (actor, context) => {
+		const { complexTask } = context;
 		if (complexTask?.message) return challengeSituation(actor, complexTask);
 		if (complexTask) return null;
+		// Chemistry also modifies, repairs and sabotages acids and explosives by the Mechanics rules (p151).
+		const work = key === "science.chemistry" ? CHEMISTRY_WORK : {};
 		const choice = await offerInstead({
 			title: t("spycraft.building.offerTitle", { check: checkTitle(skill, check) }),
 			label: t("spycraft.building.offer"),
-			options: [{ value: "build", label: t(`spycraft.building.offers.${check}`) }],
+			options: [
+				{ value: "build", label: t(`spycraft.building.offers.${check}`) },
+				...Object.keys(work).map((value) => ({ value, label: t(`spycraft.building.offers.${value}`) }))
+			],
 			roll: t("spycraft.building.offers.roll")
 		});
 		if (!choice) return choice;
+		if (work[choice]) return work[choice](actor, context);
 		const planned = await planBuild(actor, key);
 		if (!planned) return false;
 		const { task } = planned;
 		await postTaskCard({
 			actor: actor.uuid, skill, check, attribute: findCheck(skill, check)?.attributes[0] ?? "int", dc: task.dc, challenges: task.challenges,
-			name: t("spycraft.building.taskName", { name: planned.name }), kind: "build",
+			name: t("spycraft.building.taskName", { name: planned.name }), kind: "build", retryRise: retryRiseFor(check),
 			data: {
 				check: key, name: planned.name, items: planned.picked.map((entry) => entry.uuid), types: planned.picked.map((entry) => entry.type),
 				size: planned.size, error: task.error, cost: task.cost, time: task.time, level: task.level, tableDc: task.tableDc,
@@ -284,14 +302,16 @@ const BUILD_TASK = {
 		await postResult(actor, t("spycraft.building.doneTitle", { name: data.name }), [t("spycraft.building.joins", { name: data.name, actor: actor.name })]);
 		return { build: { ...data, done: true, made } };
 	},
-	async onFailed(state) {
+	async onFailed(state, progress) {
 		const data = state.build;
 		const actor = fromUuidSync(state.actor);
 		if (!data || !actor) return;
 		const lines = [];
 		const rolls = [];
+		// The mishaps below come of a critical failure taking the Challenges below 0, not of running out of time.
+		const critical = !progress?.late;
 		// A Fabrication critical failure below 0 turns a weapon on its maker (p154).
-		if (fabricationMishap(data.check, data.types?.[0])) {
+		if (critical && fabricationMishap(data.check, data.types?.[0])) {
 			const weapon = await fromUuid(data.items[0]);
 			const damage = parseDamage(weapon?.system.damageText ?? weapon?.system.damage);
 			if (damage.formula && Roll.validate(damage.formula)) {
@@ -301,6 +321,13 @@ const BUILD_TASK = {
 				lines.push(t("spycraft.building.mishap", { name: actor.name, weapon: data.name, damage: roll.total }));
 			}
 		}
+		// A Chemistry critical failure below 0 spills the acid or sets the explosive off on its maker (p152).
+		if (critical && data.check === "science.chemistry") {
+			const source = await fromUuid(data.items[0]);
+			const mishap = source ? chemistryMishap(data.check, source) : null;
+			if (mishap === "blast") lines.push(await setOffOnMaker(actor, source, data.name, rolls));
+			if (mishap === "acid") lines.push(await spillOnMaker(actor, source, data.name, rolls));
+		}
 		// Super-Science loses its materials, which a retry buys again (p157).
 		if (data.check === "science.superScience") lines.push(t("spycraft.building.materialsLost"));
 		if (lines.length) await postResult(actor, t("spycraft.building.failedTitle", { name: data.name }), lines, rolls);
@@ -308,20 +335,53 @@ const BUILD_TASK = {
 };
 
 /**
- * Blow a Super-Science error up at its maker (p157): on the map as a blast when the GC applies it and the maker's
- * token is on the scene being viewed, otherwise straight onto the maker.
+ * An explosive being built goes off on its maker (p152), with its own damage and blast increment.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {string} name
+ * @param {Roll[]} rolls
+ * @returns {Promise<string>}
+ */
+async function setOffOnMaker(actor, weapon, name, rolls) {
+	const damage = parseDamage(weapon.system.damageText ?? weapon.system.damage);
+	if (!damage.formula || !Roll.validate(damage.formula)) return t("spycraft.building.blastNothing");
+	const blast = (weapon.system.qualityList ?? []).find((quality) => quality.code === "BLS");
+	return blowUp(actor, damage.formula, name, rolls, blastIncrement(blast?.param ?? ""));
+}
+
+/**
+ * An acid being made spills on its maker (p152): one application, 1d6 acid damage a Power Rating (p285).
+ * @param {Actor} actor
+ * @param {Item} item
+ * @param {string} name
+ * @param {Roll[]} rolls
+ * @returns {Promise<string>}
+ */
+async function spillOnMaker(actor, item, name, rolls) {
+	const acid = acidApplication(item.system.powerValue ?? item.system.basePower ?? 0);
+	if (!acid) return t("spycraft.building.blastNothing");
+	const roll = await new Roll(acid.formula).evaluate();
+	rolls.push(roll);
+	await applyDamage(actor, { amounts: [roll.total], types: acid.types, ap: acid.ap, reason: t("spycraft.building.spillReason", { name }) });
+	return t("spycraft.building.spilled", { name: actor.name, item: name, damage: roll.total, formula: acid.formula });
+}
+
+/**
+ * Blow something up at its maker: a Super-Science error (p157), or a Chemistry build gone wrong (p152). On the map as
+ * a blast when the GC applies it and the maker's token is on the scene being viewed, otherwise straight onto the maker.
  * @param {Actor} actor
  * @param {string} formula
  * @param {string} name
  * @param {Roll[]} rolls
+ * @param {number} [increment=1] The blast increment, in squares.
  * @returns {Promise<string>} A line for the report.
  */
-async function blowUp(actor, formula, name, rolls) {
+export async function blowUp(actor, formula, name, rolls, increment = 1) {
 	const token = actorToken(actor);
 	const center = game.user.isGM && canvas.ready && token?.parent === canvas.scene ? token.object?.center : null;
 	if (center) {
-		await placeBlast({ name: t("spycraft.building.blastName", { name }), point: center, formula, increment: 1 });
-		return t("spycraft.building.blastPlaced", { formula });
+		await placeBlast({ name: t("spycraft.building.blastName", { name }), point: center, formula, increment });
+		return t("spycraft.building.blastPlacedAt", { formula, increment });
 	}
 	const roll = await new Roll(formula).evaluate();
 	rolls.push(roll);

@@ -15,10 +15,12 @@ import { registerElectronics } from "./module/actions/electronics.js";
 import { registerCoreCommands } from "./module/actions/core-commands.js";
 import { registerSealed } from "./module/actions/sealed.js";
 import { registerNeeds } from "./module/actions/needs.js";
+import { registerEnvironment } from "./module/actions/environment.js";
 import { registerRepair } from "./module/actions/repair.js";
 import { registerResources } from "./module/actions/resources.js";
 import { registerResourcePicks } from "./module/actions/resource-picks.js";
 import { registerCovertGear } from "./module/actions/covert-gear.js";
+import { registerWeaponContagions } from "./module/actions/weapon-contagions.js";
 import { registerFieldGear } from "./module/actions/field-gear.js";
 import { registerGearArrivals } from "./module/actions/gear-arrivals.js";
 import { registerPickItems } from "./module/actions/pick-items.js";
@@ -142,6 +144,7 @@ import { registerSkillBank } from "./module/actions/skill-bank.js";
 import { registerEndurance } from "./module/actions/endurance.js";
 import { registerStrikes } from "./module/actions/strikes.js";
 import { registerHiding } from "./module/actions/hiding.js";
+import { registerKeptResults } from "./module/actions/kept-results.js";
 import { registerSureSuccess } from "./module/actions/sure-success.js";
 import { registerGuarding } from "./module/actions/guarding.js";
 import { registerWeaponQuirks } from "./module/actions/weapon-quirks.js";
@@ -320,6 +323,7 @@ Hooks.once("init", () => {
 	registerStrikes();
 	// Hiding things and finding them (M78).
 	registerHiding();
+	registerKeptResults();
 	// Sure successes and Complex Tasks (M79).
 	registerSureSuccess();
 	// Guarding others, Defense and cover (M80).
@@ -416,10 +420,12 @@ Hooks.once("init", () => {
 	registerCoreCommands();
 	registerSealed();
 	registerNeeds();
+	registerEnvironment();
 	registerRepair();
 	registerResources();
 	registerResourcePicks();
 	registerCovertGear();
+	registerWeaponContagions();
 	// M49: medical gear, acid, the grapple and flare guns, mortars that come apart, and armor under clothes.
 	registerFieldGear();
 	registerGearArrivals();

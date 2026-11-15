@@ -2,14 +2,17 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { qualityValue } from "../rules/gear-codes.js";
 import {
-	SPRING, SWITCH_TIME, isSuppressor, manualActionCost, singleShot, singleShotBarred, subsonicRound, suppressorBurns, windActions, windProgress
+	CLOCKWORK, GUN_PROFICIENCIES, LAST_FIRED_FLAG, SPRING, SWITCH_TIME, clockworkHolds, isSuppressor, manualActionCost, singleShot, singleShotBarred,
+	subsonicRound, suppressorBurns, windActions, windProgress
 } from "../rules/weapon-quirks.js";
+import { parseDamage } from "../rules/damage.js";
 import { button, registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { postResult } from "./check-results.js";
-import { combatantOf } from "./initiative.js";
+import { combatantOf, shotClock } from "./initiative.js";
 import { readyToUse } from "./readiness.js";
 import { destroyedUpdate } from "./repair.js";
+import { registerItemDefense } from "./item-defense.js";
 
 /**
  * M81: one-off weapon rules, the Foundry side (module/rules/weapon-quirks.js).
@@ -98,7 +101,7 @@ export const reloadQuirks = (weapon) => (weapon?.system?.quirks?.spring ? { "sys
  * @param {string} attack.action
  * @param {string} [attack.load] The round loaded's load (module/actions/ammo.js ammoProfile).
  */
-export async function afterQuirkAttack(actor, weapon, { mode, action, load = "" }) {
+export async function afterQuirkAttack(actor, weapon, { mode, action, load = "", kind = "" }) {
 	if (!weapon?.isOwner || weapon.type !== "weapon") return;
 	const quirks = weapon.system.quirks ?? {};
 	const flags = {};
@@ -107,14 +110,64 @@ export async function afterQuirkAttack(actor, weapon, { mode, action, load = "" 
 	}
 	const now = roundOf(actor);
 	if (quirks.slowSingle && now && singleShot(mode, action)) flags[SINGLE_FLAG] = now;
+	// A gun's shot, for how loud it was and whether its tracers gave the shooter away (p121, p303, p321, p323; M119).
+	const subsonic = subsonicRound({ load, weaponName: weapon.name });
+	if (GUN_PROFICIENCIES.includes(weapon.system.proficiency)) {
+		const fitted = (actor.items ?? []).some((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
+			&& item.system.condition === "intact" && isSuppressor(item.name));
+		flags[LAST_FIRED_FLAG] = {
+			...shotClock(actor), subsonic,
+			suppressed: Boolean(quirks.suppressed || fitted), burst: mode === "B" || ["autofire", "strafe"].includes(action), tracer: kind === "tracer"
+		};
+	}
 	if (Object.keys(flags).length) await weapon.update({ [`flags.${SYSTEM_ID}`]: flags });
 	if (!quirks.subsonicSuppressor) return;
 	const fitted = (actor.items ?? []).filter((item) => item.type === "upgrade" && item.system.installedIn === weapon.id
 		&& item.system.condition === "intact" && isSuppressor(item.name));
-	const subsonic = subsonicRound({ load, weaponName: weapon.name });
 	if (!suppressorBurns({ subsonicSuppressor: true, suppressed: fitted.length > 0, subsonic })) return;
 	await actor.updateEmbeddedDocuments("Item", fitted.map((item) => ({ _id: item.id, ...destroyedUpdate(item) })));
 	await postNote(actor, t("spycraft.quirks.suppressorDestroyed", { weapon: weapon.name, suppressor: fitted.map((item) => item.name).join(", ") }));
+}
+
+/* -------------------------------------------- */
+/*  M119: Clockwork Action and the duckbill      */
+/* -------------------------------------------- */
+
+/**
+ * Clockwork Action's die on an error (p318): 1d6, whose even result keeps the error from being activated as a critical
+ * failure. The card keeps it (`errorGuard`), which module/rules/check-card.js reads.
+ * @returns {Promise<{roll: number, held: boolean}>}
+ */
+export async function clockworkRoll() {
+	const roll = await new Roll(CLOCKWORK.die).evaluate();
+	return { roll: roll.total, held: clockworkHolds(roll.total) };
+}
+
+/**
+ * A round a duckbill can't take fired through it (p318): the attack fails, the duckbill is destroyed, and the shotgun
+ * makes a Damage save against the round's most damage. The round fired isn't counted off here.
+ * @param {Actor} actor
+ * @param {Item} weapon
+ * @param {{damage?: string|null, kind: string, item?: Item|null}} profile module/actions/ammo.js ammoProfile's.
+ * @returns {Promise<null>} No attack card.
+ */
+export async function duckbillMisfire(actor, weapon, profile) {
+	const lines = [t("spycraft.quirks.duckbill.misfire", { name: actor.name, weapon: weapon.name, ammo: profile.item?.name ?? t(`spycraft.ammo.kinds.${profile.kind}`) })];
+	if (weapon.isOwner) {
+		const bills = (actor.items ?? []).filter((item) => item.type === "upgrade" && item.system.installedIn === weapon.id && item.system.condition === "intact"
+			&& [item.system.rules ?? []].flat().some((rule) => rule.kind === "effect" && rule.key === "ammoOnly"));
+		if (bills.length) await actor.updateEmbeddedDocuments("Item", bills.map((item) => ({ _id: item.id, ...destroyedUpdate(item) })));
+		// The round's own damage when it prints one, otherwise the gun's.
+		const own = parseDamage(profile.damage ?? "");
+		const formula = own.formula && !own.modifier ? own.formula : parseDamage(weapon.system.damageText ?? weapon.system.damage ?? "").formula;
+		const most = formula && Roll.validate(formula) ? (await new Roll(formula).evaluate({ maximize: true })).total : 0;
+		const { damageCarriedItem } = await import("./item-damage.js");
+		const saved = await damageCarriedItem(weapon, most);
+		if (saved.failures) await weapon.update({ "system.failedSaves": (weapon.system.failedSaves ?? 0) + saved.failures });
+		lines.push(t(saved.failed ? "spycraft.quirks.duckbill.failed" : "spycraft.quirks.duckbill.saved", { weapon: weapon.name, damage: most, dc: saved.dc, total: saved.total ?? "—" }));
+	}
+	await postResult(actor, weapon.name, lines);
+	return null;
 }
 
 /* -------------------------------------------- */
@@ -149,8 +202,13 @@ async function switchOperation(weapon) {
 	const actor = weapon.parent;
 	const way = weapon.system.quirks?.switchTo;
 	if (!actor?.isOwner || !way) return;
-	if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });
-	await spend(actor, SWITCH_TIME);
+	// A choice made as it's bought (the G36's sight, p310; M119) is changed outside a fight, for no action.
+	if (weapon.system.quirks.switchChoice) {
+		if (combatantOf(actor)?.combat?.started) return warn("spycraft.quirks.choiceInFight", { weapon: weapon.name });
+	} else {
+		if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });
+		await spend(actor, SWITCH_TIME);
+	}
 	const switched = !weapon.system.switched;
 	await weapon.update({ "system.switched": switched });
 	return postResult(actor, weapon.name, [t(switched ? `spycraft.quirks.switched.${way}` : `spycraft.quirks.switchedBack.${way}`, { name: actor.name, weapon: weapon.name })]);
@@ -180,10 +238,21 @@ function quirksPlay(item, { actor, editable }) {
 	if (quirks.slowSingle) lines.push(t("spycraft.quirks.slowLine"));
 	if (quirks.subsonicSuppressor) lines.push(t("spycraft.quirks.suppressorLine"));
 	if (quirks.lastingFire) lines.push(t(`spycraft.quirks.lastingLine.${quirks.lastingFire}`));
+	// M119: Clockwork Action, a duckbill, and an underbarrel launcher and the rifle it's mounted on (p272, p318).
+	if (quirks.errorGuard) lines.push(t("spycraft.quirks.clockworkLine"));
+	if (quirks.ammoOnly?.length) lines.push(t("spycraft.quirks.duckbill.line"));
+	if (item.system.launcher) {
+		const host = item.system.mountedHost ? actor?.items?.get(item.system.mountedHost) : null;
+		lines.push(host ? t("spycraft.quirks.launcher.mounted", { host: host.name })
+			: t(item.system.mayFire ? "spycraft.quirks.launcher.standalone" : "spycraft.quirks.launcher.unmounted"));
+	}
+	if (item.system.launcherRecoilCut) lines.push(t("spycraft.quirks.launcher.recoil", { cut: item.system.launcherRecoilCut }));
 	return lines.length || buttons.length ? { lines, buttons } : null;
 }
 
 /** Called during init. */
 export function registerWeaponQuirks() {
 	registerGearPlay("weaponQuirks", { order: 85, context: quirksPlay, actions: { windSpring, switchOperation } });
+	// A threat may strike a target's flamethrower instead (p316; M119).
+	registerItemDefense();
 }

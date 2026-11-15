@@ -113,7 +113,10 @@ describe("medical gear, acid, the grapple gun and the flare gun (p285)", () => {
 		expect(fieldGearKind("Medical gear, atropine shot (×3)")).toBe("atropine");
 		expect(fieldGearKind("Medical gear, blood expander (×3)")).toBe("bloodExpander");
 		expect(fieldGearKind("Medical gear, liquid skin patch (×3)")).toBe("liquidSkin");
-		expect(fieldGearKind("Medical gear, stimulant shot (×3)")).toBe(null);
+		// The shots that last (M115).
+		expect(fieldGearKind("Medical gear, stimulant shot (×3)")).toBe("stimulant");
+		expect(fieldGearKind("Medical gear, antibiotic shot (×3)")).toBe("antibiotic");
+		expect(fieldGearKind("Medical gear, antivenin shot (×3)")).toBe("antivenin");
 		expect(fieldGearKind("Acid, concentrated")).toBe("acid");
 		expect(fieldGearKind("Grapple gun, standard")).toBe("grappleGun");
 		expect(fieldGearKind("Grapple gun, winch")).toBe("grappleWinch");

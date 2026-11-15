@@ -1,9 +1,10 @@
 import { appendControls, flagState, postCard, postNote, renderCard, toneLine } from "../chat/cards.js";
-import { cardState, cardsLinkedTo, watchLinkedChecks } from "../chat/check-card.js";
-import { postTaskCard, registerTaskKind } from "../chat/task-card.js";
+import { cardState, cardsLinkedTo, registerErrorActivators, watchLinkedChecks } from "../chat/check-card.js";
+import { postTaskCard, registerTaskKind, taskState } from "../chat/task-card.js";
 import { checkLabel, t, warn } from "../i18n.js";
 import { cardOutcome, resultTier } from "../rules/check-card.js";
-import { codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
+import { CODE_ACTIVATION_DICE, CODE_BOOST, codeProgress, decipherTime, finishedCode } from "../rules/codes.js";
+import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { cipherComputer, codePowerFor } from "../rules/gear-feats.js";
 import { codeWriteLimit } from "../rules/workbench.js";
 import { BASE_ERROR } from "../rules/skills.js";
@@ -15,6 +16,7 @@ import { actorRules, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
 import { postResult, sceneEpoch } from "./check-results.js";
 import { encryptedRadios, encryptionDc, runningComputers } from "./electronics.js";
+import { giveTeamGear } from "./team-gear.js";
 
 /**
  * Codes (module/rules/codes.js, p113, p155–156). A Science (Mathematics) check made outside a code offers to start
@@ -66,7 +68,8 @@ function progressOf(message, state = codeState(message)) {
 	const checks = cardsLinkedTo(message.id, FLAG).reverse().map((card) => {
 		const cardData = cardState(card);
 		const outcome = cardOutcome(cardData);
-		return { kind: cardData[FLAG].kind, result: outcome.result, tier: resultTier(outcome, { noDc: true }), scene: cardData[FLAG].scene };
+		const boost = state?.boosts?.[card.id];
+		return { kind: cardData[FLAG].kind, result: outcome.result, tier: resultTier(outcome, { noDc: true }), scene: cardData[FLAG].scene, ...(boost ? { boost } : {}) };
 	});
 	return codeProgress(checks, { power: writeLimit(state), closed: Boolean(state.closed), scene: sceneEpoch() });
 }
@@ -90,6 +93,7 @@ function renderCodeCard(state, progress) {
 		line(t(progress.results.length ? "spycraft.code.next" : "spycraft.code.first", { error: progress.errorIncrease }));
 		if (code) line(t("spycraft.code.sofar", { ...code }));
 	}
+	for (const amount of Object.values(state.boosts ?? {})) line(t("spycraft.code.boosted", { amount }), "good");
 	if (progress.threat) line(t("spycraft.code.threatLine"), "good");
 	if (progress.rattled) line(t("spycraft.code.errorLine"), "bad");
 	return renderCard("code-card", {
@@ -159,14 +163,15 @@ async function syncCode(message) {
 }
 
 /**
- * Give a finished code's maker it as Tradecraft gear (p156).
+ * Give a finished code to its maker and their team as Tradecraft gear (p156).
  * @param {Actor|null} actor
  * @param {string} id
  * @param {object} record
  */
 async function giveCode(actor, id, record) {
 	if (!actor) return;
-	await actor.createEmbeddedDocuments("Item", [{
+	// It joins the Tradecraft gear of its maker and their team (p156; module/actions/team-gear.js).
+	await giveTeamGear(actor, {
 		type: "gear", name: record.name,
 		system: {
 			category: "T", caliber: record.caliber,
@@ -174,7 +179,7 @@ async function giveCode(actor, id, record) {
 			source: t("spycraft.code.source")
 		},
 		flags: { [SYSTEM_ID]: { code: id } }
-	}]);
+	});
 	await postResult(actor, t("spycraft.code.doneTitle", { name: record.name }), [t("spycraft.code.finished", { ...record })]);
 }
 
@@ -200,16 +205,56 @@ async function rollCode(message, kind) {
  */
 function activateCodeCard(message, html) {
 	const state = codeState(message);
-	if (!state || state.progress?.ended || !fromUuidSync(state.actor)?.isOwner) return;
+	if (!state || !fromUuidSync(state.actor)?.isOwner) return;
 	const started = (state.progress?.results ?? []).length > 0;
-	const controls = [{ action: "new", icon: "fa-solid fa-dice-d20", label: t(started ? "spycraft.code.newChallenge" : "spycraft.code.firstChallenge") }];
-	if (started) controls.push({ action: "retry", icon: "fa-solid fa-rotate-right", label: t("spycraft.code.retry") });
-	if (started && message.isOwner) controls.push({ action: "close", icon: "fa-solid fa-lock", label: t("spycraft.code.close") });
+	const controls = [];
+	if (!state.progress?.ended) {
+		controls.push({ action: "new", icon: "fa-solid fa-dice-d20", label: t(started ? "spycraft.code.newChallenge" : "spycraft.code.firstChallenge") });
+		if (started) controls.push({ action: "retry", icon: "fa-solid fa-rotate-right", label: t("spycraft.code.retry") });
+		if (started && message.isOwner) controls.push({ action: "close", icon: "fa-solid fa-lock", label: t("spycraft.code.close") });
+	}
+	// A critical success's boost, once each (p156; M117), while its maker may change the card.
+	if (message.isOwner && boostable(message, state).length) controls.push({ action: "boost", icon: "fa-solid fa-dice", label: t("spycraft.code.boost", { dice: CODE_BOOST.dice }) });
+	if (!controls.length) return;
 	appendControls(html, controls, "codeAction", async (button) => {
 		const action = button.dataset.codeAction;
 		if (action === "close") return message.update({ [`flags.${SYSTEM_ID}.${FLAG}.closed`]: true });
+		if (action === "boost") return boostCode(message);
 		return rollCode(message, action);
 	});
+}
+
+/**
+ * The code's Mathematics critical successes not boosted yet (p156).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {ChatMessage[]}
+ */
+function boostable(message, state) {
+	return cardsLinkedTo(message.id, FLAG).filter((card) => !state.boosts?.[card.id] && resultTier(cardOutcome(cardState(card)), { noDc: true }) === "criticalSuccess");
+}
+
+/**
+ * Boost a code's lowest result (p156; M117): its maker pays 2 more action dice and rolls 1 action die, whose result
+ * goes on the lowest Mathematics result made for it. Once for each critical success.
+ * @param {ChatMessage} message
+ */
+export async function boostCode(message) {
+	const state = codeState(message);
+	const actor = fromUuidSync(state?.actor ?? "");
+	const card = state ? boostable(message, state)[0] : null;
+	if (!actor || !card) return warn("spycraft.code.noBoost");
+	const spent = await spendRollerDice(actor, CODE_BOOST.dice);
+	if (spent === false) return null;
+	try {
+		const roll = await rollRollerDice(actor, CODE_BOOST.rolled);
+		await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.boosts.${card.id}`]: roll.total });
+		await postResult(actor, state.name || t("spycraft.code.title"), [t("spycraft.code.boosted", { amount: roll.total })], [roll]);
+		return roll.total;
+	} catch (error) {
+		await refundRollerDice(actor, spent);
+		throw error;
+	}
 }
 
 /**
@@ -374,6 +419,13 @@ const DECIPHER_TASK = {
 	},
 	error: (state) => (state.decipher ? state.decipher.error - BASE_ERROR : 0),
 	mayPost: (state, actor) => Boolean(actor?.isOwner),
+	// The code's maker may make a Decipher error a critical failure for 1 action die, even away (p156; M117): they hear of it.
+	async onError(state, actor) {
+		const maker = fromUuidSync(state.decipher?.maker ?? "");
+		if (!maker || maker === actor) return;
+		const whisper = game.users.filter((user) => user.isGM || maker.testUserPermission(user, "OWNER")).map((user) => user.id);
+		await postNote(maker, t("spycraft.code.makerHears", { name: actor?.name ?? "—", code: state.decipher.name, maker: maker.name, dice: CODE_ACTIVATION_DICE }), { mode: "gm", whisper });
+	},
 	async onComplete(state) {
 		const data = state.decipher;
 		if (!data || data.done) return null;
@@ -381,15 +433,30 @@ const DECIPHER_TASK = {
 	}
 };
 
+/**
+ * A code's maker, on a Decipher check cracking it (p156; M117): they may make its error a critical failure for 1 die.
+ * @param {object} state A check card's state.
+ * @param {Actor} roller
+ * @returns {{actor: Actor, label: string, min: number, max: number}[]}
+ */
+export function codeMakerOf(state, roller) {
+	if (state.skill !== "analysis" || state.check !== "decipher" || !state.complexTask?.message) return [];
+	const task = taskState(game.messages.get(state.complexTask.message));
+	const maker = task?.decipher?.maker ? fromUuidSync(task.decipher.maker) : null;
+	if (!maker || maker === roller) return [];
+	return [{ actor: maker, label: t("spycraft.code.makerActivate", { name: maker.name, dice: CODE_ACTIVATION_DICE }), min: CODE_ACTIVATION_DICE, max: CODE_ACTIVATION_DICE }];
+}
+
 /** Called during init. */
 export function registerCodes() {
 	registerCheckSituation("science.mathematics", mathematicsSituation);
 	registerCheckSituation("analysis.decipher", decipherSituation);
 	registerTaskKind("decipher", DECIPHER_TASK);
+	registerErrorActivators(codeMakerOf);
 	Hooks.on("renderChatMessageHTML", activateCodeCard);
 	watchLinkedChecks(FLAG, syncCode);
-	// Stopping the code changes the card itself.
+	// Stopping the code, or boosting its lowest result, changes the card itself.
 	Hooks.on("updateChatMessage", (message, changes) => {
-		if (foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}.${FLAG}.closed`)) syncCode(message);
+		if (["closed", "boosts"].some((key) => foundry.utils.hasProperty(changes, `flags.${SYSTEM_ID}.${FLAG}.${key}`))) syncCode(message);
 	});
 }

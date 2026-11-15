@@ -592,6 +592,25 @@ export const accomplishmentDc = (threatLevel) => 15 + 2 * threatLevel;
  * @returns {number} The most it may rise.
  */
 export const pushLimit = (chaMod) => Math.max(1, Math.trunc(chaMod) || 0);
+
+/**
+ * The ledger's Accomplishment entry a settled check's tier gives (p148; M116): a failure earns nothing, and an error,
+ * activated or not, costs the error's penalty (its critical failure adds nothing more).
+ * @param {string|null} tier
+ * @returns {keyof typeof ACCOMPLISHMENT|null} Null while the check is unsettled.
+ */
+export function accomplishmentOf(tier) {
+	const keys = { criticalSuccess: "critical", threat: "threat", success: "success", failure: "none", error: "error", criticalFailure: "error" };
+	return keys[tier] ?? null;
+}
+
+/**
+ * When a character makes the Accomplishment check (p148; M116): a freelancer at the mission's start, to negotiate the
+ * contract, and anyone else at its end. The Intel Phase stands for the start.
+ * @param {string} allegiance
+ * @returns {"start"|"end"}
+ */
+export const accomplishmentWhen = (allegiance) => (allegiance === "freelance" ? "start" : "end");
 /**
  * Which standing a character's rewards and penalties go to: a freelancer's Net Worth, anyone else's Reputation (p441–442).
  * @param {string} allegiance

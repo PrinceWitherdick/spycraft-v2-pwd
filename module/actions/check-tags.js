@@ -34,13 +34,16 @@ import { needsCommunication } from "./talk.js";
  */
 
 /** The "skill.check" keys of the checks carrying a tag. */
-const taggedKeys = (tag) => CHECKS.filter((row) => row.tags.includes(tag)).map((row) => `${row.skill}.${row.key}`);
+const taggedKeys = (tag) => [...CHECKS.filter((row) => row.tags.includes(tag)).map((row) => `${row.skill}.${row.key}`), ...(GAINS_TAG[tag] ?? [])];
+
+/** Checks that gain a tag as they're made: sending an Innuendo message is Hands-On, receiving it isn't (p160; M116). */
+const GAINS_TAG = Object.freeze({ HDO: ["senseMotive.innuendo"] });
 
 /** Scopes asked about with a yes or no when something lingers. */
-const SAME_SCOPES = new Set(["surface", "water", "vehicle", "animal", "code"]);
+const SAME_SCOPES = new Set(["surface", "water", "vehicle", "animal", "code", "spot"]);
 
 /** Scopes the system can tell alone, which count on a check rolled without a dialog. */
-const QUICK_SCOPES = new Set(["all", "target"]);
+const QUICK_SCOPES = new Set(["all", "target", "task"]);
 
 /**
  * A card test for a group's checks.
@@ -66,12 +69,16 @@ const periodCards = (actor, period, matches) => (period === "mission" ? missionC
  * @param {string} scope.scope
  * @param {"scene"|"mission"} scope.period
  * @param {string} [scope.target] The target's UUID, or "" for none.
+ * @param {string} [scope.task] The Complex Task's card id, or "" for none, for the "task" scope.
  * @returns {object[]}
  */
-function groupCards(actor, checks, { scope, period, target = "" }) {
+function groupCards(actor, checks, { scope, period, target = "", task = "" }) {
 	const inGroup = ofGroup(checks);
 	// A check rolled against someone without targeting them, such as an opposing Detect Lie, names them `against`.
-	return periodCards(actor, period, (state) => inGroup(state) && (scope !== "target" || (state.target?.uuid ?? state.against ?? "") === target));
+	return periodCards(actor, period, (state) => inGroup(state)
+		&& (scope !== "target" || (state.target?.uuid ?? state.against ?? "") === target)
+		// The same inquiry: the same Complex Task's checks (Forensics, p114; M116).
+		&& (scope !== "task" || (state.complexTask?.message ?? "") === task));
 }
 
 /**
@@ -142,9 +149,10 @@ async function barredByCard(actor, name, key, { target, place }) {
  */
 function lingeringSituation(name, key) {
 	const group = LINGERING_GROUPS[name];
-	return async (actor, { aimedAt, quick = false }) => {
+	return async (actor, { aimedAt, quick = false, complexTask = null }) => {
 		if (quick && !QUICK_SCOPES.has(group.scope)) return null;
 		const target = aimedAt && aimedAt !== actor ? aimedAt.uuid : "";
+		const task = complexTask?.message ?? "";
 		let cards;
 		let place = null;
 		// An area's threats and errors last the mission there: a Canvass Area's or a Black Market search's (p139, p165).
@@ -163,7 +171,7 @@ function lingeringSituation(name, key) {
 			if (!form) return false;
 			place = placeName(form.place) || t("spycraft.lingering.here");
 			cards = all.filter((state) => placeKey(state.lingering?.place) === placeKey(place));
-		} else cards = groupCards(actor, group.checks, { scope: group.scope, period: group.period, target });
+		} else cards = groupCards(actor, group.checks, { scope: group.scope, period: group.period, target, task });
 		if (quick ? barringCards(actor, name, target).length : await barredByCard(actor, name, key, { target, place })) return false;
 		const effects = lingeringEffects(group, cards.map(tierOf));
 		const data = { name: actor.name, check: checkName(key), target: aimedAt?.name ?? "", period: t(`spycraft.lingering.periods.${group.period}`) };
@@ -225,9 +233,9 @@ function handsOnPenalty(actor) {
  * they talk to their targets directly (p103).
  */
 const TAG_BOXES = {
-	applies: ({ checks }) => checks.some((row) => ["HDO", "LNG", "RMT"].some((tag) => row.tags.includes(tag))),
+	applies: ({ checks, extraTags = [] }) => [...checks.flatMap((row) => row.tags), ...extraTags].some((tag) => ["HDO", "LNG", "RMT"].includes(tag)),
 	template: "dialogs/check-tags.hbs",
-	render(root, { actor, skill, field, chosen, effects }) {
+	render(root, { actor, skill, field, chosen, effects, extraTags = [] }) {
 		const boxes = [...root.querySelectorAll("[data-check-tag]")];
 		const oneHand = field("oneHand");
 		const remote = field("remote");
@@ -243,7 +251,8 @@ const TAG_BOXES = {
 			// and no Communication rhythm found with them this scene (p125–126).
 			noLanguage.checked = needsCommunication(actor, targetedActor());
 		}
-		const tags = () => findCheck(skill, chosen().check)?.tags ?? [];
+		// The check's tags and those it gains as it's made (an Innuendo sender's Hands-On, p160).
+		const tags = () => [...(findCheck(skill, chosen().check)?.tags ?? []), ...extraTags];
 		return {
 			refresh: () => {
 				for (const box of boxes) box.hidden = !tags().includes(box.dataset.checkTag);

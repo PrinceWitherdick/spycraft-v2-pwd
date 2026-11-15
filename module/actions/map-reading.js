@@ -5,7 +5,8 @@ import { passesBySize, sharesLeftover, squareRoom } from "../rules/combat.js";
 import { deathThreshold } from "../rules/damage.js";
 import { TERRAINS, canOpenDoors } from "../rules/npc-qualities.js";
 import {
-	AMBIENT_NOISE, ambientLight, coverFromCorners, cornered, lightFor, senseCheck, senseConditions, senseIncrements, sideOdds
+	AMBIENT_NOISE, SENSE_WATER, SURFACE_REACH, ambientLight, coverFromCorners, cornered, depthBand, fromAbove, lightFor, senseCheck, senseConditions,
+	senseIncrements, sideOdds
 } from "../rules/map-reading.js";
 import { SIGHTS, bestLight } from "../rules/field-gear.js";
 import { nightVisual } from "../rules/senses.js";
@@ -29,7 +30,8 @@ import { sideEffect } from "./team-rules.js";
  * numerical advantage, squares taken by others, whether a terrified
  * character has anywhere to flee, where grapples put their tokens
  * (module/actions/grapple.js), how a flier flies (module/actions/exertion.js),
- * and the doors an animal can't open. Each is a world setting the GC may turn
+ * the doors an animal can't open, and who owes a Morale check as a round starts
+ * (module/actions/morale.js; M117). Each is a world setting the GC may turn
  * off, and each only starts the dialogs off: the player or GC may change
  * what the map says. The pure parts are in module/rules/map-reading.js.
  */
@@ -37,7 +39,7 @@ import { sideEffect } from "./team-rules.js";
 /** The parts of the map the system reads, each with its world setting. */
 export const MAP_FEATURES = Object.freeze([
 	"cover", "blastWalls", "blastMoves", "terrain", "surfaces", "light", "occupancy", "odds", "fleeing", "grapples", "flight", "doors", "sight",
-	"senses"
+	"senses", "morale"
 ]);
 
 /** @param {string} feature @returns {string} */
@@ -259,8 +261,48 @@ function senseConditionsAt(actor, token) {
 		weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow",
 		noise: noiseAt(scene, token ? tokenCenter(token) : null), smoke: actor?.system?.conditionEffects?.smoke ?? 0,
 		// Firefighter Training: smoke's visual range penalty at half (p208).
-		halveSmoke: halvesSense(actor, "smoke")
+		halveSmoke: halvesSense(actor, "smoke"),
+		// Under the water, its clarity and depth (Table 5.14, p353; M115).
+		water: waterAt(actor, token)
 	});
+}
+
+/**
+ * The water a character underwater is in (Table 5.14, p353; M115): the clarity the first Region there names, else the
+ * scene's, else common water; and the depth of the character's dive (module/actions/environment.js), else the Region's
+ * or scene's band, else 1–30 ft. Null for a character not underwater.
+ * @param {Actor|null} actor
+ * @param {Token|null} token
+ * @returns {{clarity: string, depth: string|number}|null}
+ */
+export function waterAt(actor, token) {
+	if (!actor?.statuses?.has("underwater")) return null;
+	const scene = canvas.scene;
+	const point = token ? tokenCenter(token) : null;
+	const read = (key) => (point ? regionFlagAt(scene, point, key) : "") || (scene?.getFlag(SYSTEM_ID, key) ?? "");
+	const clarity = read("water.clarity");
+	const band = read("water.depth");
+	const dived = actor.getFlag(SYSTEM_ID, "dive")?.depth;
+	return {
+		clarity: clarity in SENSE_WATER.clarity ? clarity : "common",
+		depth: Number(dived) > 0 ? Number(dived) : SENSE_WATER.depth.some((row) => row.key === band) ? band : "to30"
+	};
+}
+
+/**
+ * The light a character under the water sees by (p353 †): within 30 ft. of the surface the light above counts at half,
+ * deeper not at all, its row's numbers halved toward nothing. Pitch black stays pitch black within reach of the surface.
+ * @param {{check: number, defense: number, visual: number|null}} entry
+ * @param {{depth: string|number}|null} water
+ * @returns {{check: number, defense: number, visual: number|null}}
+ */
+function lightUnderwater(entry, water) {
+	if (!water) return entry;
+	const near = depthBand(water.depth).upTo <= SURFACE_REACH;
+	return {
+		check: fromAbove(entry.check, near), defense: fromAbove(entry.defense, near),
+		visual: entry.visual === null && near ? null : fromAbove(entry.visual ?? 0, near)
+	};
 }
 
 /**
@@ -455,7 +497,9 @@ function lightSeen(actor, token, aimedAt) {
 	const light = bestLight(lightAtPoint(tokenCenter(token)), sightsOf(actor), { warm: Boolean(aimedAt?.system?.isCharacter) });
 	const entry = lightFor(light);
 	// Night Training: the visual range penalty at dawn, dusk and night at half (p209).
-	return { ...entry, visual: nightVisual(entry.visual, light, halvesSense(actor, "nightLight")) };
+	const seen = { ...entry, visual: nightVisual(entry.visual, light, halvesSense(actor, "nightLight")) };
+	// Under the water the light above counts at half near the surface, not at all deeper (p353 †; M115).
+	return readsMap("senses") ? lightUnderwater(seen, waterAt(actor, token)) : seen;
 }
 
 /**
@@ -526,7 +570,22 @@ export function weatherDefense(attacker, target) {
 	if (!readsMap("senses") || !canvas.ready) return 0;
 	const smoke = Math.max(attacker?.system?.conditionEffects?.smoke ?? 0, target?.system?.conditionEffects?.smoke ?? 0);
 	const scene = canvas.scene;
-	return senseConditions({ weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow", smoke }).defense;
+	// The water either side is under counts instead, at the murkier and deeper of the two (Table 5.14, p353; M115).
+	const conditions = (actor) => senseConditions({
+		weather: sceneWeather(scene), snow: scene?.getFlag(SYSTEM_ID, "weather.fall") === "snow", smoke, water: actor ? waterAt(actor, tokenFor(actor)) : null
+	}).defense;
+	return Math.max(conditions(null), ...[attacker, target].filter((actor) => actor?.statuses?.has("underwater")).map(conditions));
+}
+
+/**
+ * Whether a character's visual range increment has fallen below 0 ft. where they stand, which blinds them until it
+ * improves (Table 5.14 *, p353; M115). Only with the senses read, and a token on the canvas.
+ * @param {Actor|null} actor
+ * @returns {boolean}
+ */
+export function sightGone(actor) {
+	if (!actor || !canvas?.ready) return false;
+	return Boolean(rangeIncrements(actor)?.blinded);
 }
 
 /** Whether a token is able to fight: not dead, helpless, unconscious or the like. */
@@ -733,6 +792,17 @@ function addWeatherFields(scene, html) {
 }
 
 /**
+ * The water's clarity and depth band for a Region's or scene's sheet (Table 5.14, p353; M115), for a character under
+ * the water there. A diver's own depth (the Hazards tool's) counts over the band.
+ * @param {Scene|RegionDocument} target
+ * @param {HTMLElement} html
+ */
+function addWaterFields(target, html) {
+	addFlagSelect(target, html, { key: "water.clarity", keys: Object.keys(SENSE_WATER.clarity), label: (key) => t(`spycraft.mapReading.waterClarity.${key}`), hint: "spycraft.mapReading.water.clarityHint" });
+	addFlagSelect(target, html, { key: "water.depth", keys: SENSE_WATER.depth.map((row) => row.key), label: (key) => t(`spycraft.mapReading.waterDepths.${key}`), hint: "spycraft.mapReading.water.depthHint" });
+}
+
+/**
  * An ambient noise select for a Region's or scene's sheet (Table 5.14, p353), for Hearing-tagged checks made there.
  * @param {Scene|RegionDocument} target
  * @param {HTMLElement} html
@@ -785,6 +855,7 @@ export function registerMapReading() {
 		addSurfaceField(app.document, html);
 		addVehicleGroundField(app.document, html);
 		addNoiseField(app.document, html);
+		addWaterFields(app.document, html);
 	});
 	Hooks.on("renderSceneConfig", (app, html) => {
 		addTerrainField(app.document, html);
@@ -792,5 +863,6 @@ export function registerMapReading() {
 		addVehicleGroundField(app.document, html);
 		addWeatherFields(app.document, html);
 		addNoiseField(app.document, html);
+		addWaterFields(app.document, html);
 	});
 }

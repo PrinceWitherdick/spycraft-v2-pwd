@@ -373,6 +373,19 @@ export function picksUsed(items) {
 	return items.length - split + Math.ceil(split / 2);
 }
 
+/**
+ * A vehicle weapon that lists no ammunition (missile launchers, torpedoes): each extra stockpile costs 1 upgrade and
+ * 10% of the weapon's street value, rounded up (Table 4.29 *, p251; M119).
+ */
+export const VEHICLE_RELOAD = Object.freeze({ upgrades: 1, percent: 10 });
+
+/**
+ * The street value of one extra stockpile for such a weapon: 10% of its own, rounded up (p251).
+ * @param {number|null} price The weapon's street value in dollars.
+ * @returns {number|null}
+ */
+export const vehicleReloadValue = (price) => (Number.isFinite(Number(price)) && price !== null ? Math.ceil((Number(price) * VEHICLE_RELOAD.percent) / 100) : null);
+
 /** What ammunition can be paid for with in the Intel Phase (p322). */
 export const AMMO_PAYMENTS = Object.freeze(["upgrades", "commonItems"]);
 
@@ -388,12 +401,14 @@ export const AMMO_PAYMENTS = Object.freeze(["upgrades", "commonItems"]);
  * @param {number} [input.conversions=0]      Weapons whose first stockpile it replaces.
  * @param {boolean} [input.firstStockpile=false]
  * @param {"upgrades"|"commonItems"} [input.paidWith="upgrades"]
+ * @param {number} [input.fallback=0] The upgrades a stockpile costs when none is listed: 1 for a vehicle weapon that
+ *   lists no ammunition, such as a missile launcher or torpedo (Table 4.29 *, p251; M119).
  * @returns {{upgrades: number, commonItems: number, stockpiles: number, conversion: number}}
  *   The total in each currency, and the part of it for extra stockpiles and for conversions.
  */
-export function ammunitionCost({ cost, stockpiles, conversions = 0, firstStockpile = false, paidWith = "upgrades" }) {
+export function ammunitionCost({ cost, stockpiles, conversions = 0, firstStockpile = false, paidWith = "upgrades", fallback = 0 }) {
 	const items = paidWith === "commonItems" && cost.commonItems !== null;
-	const price = (items ? cost.commonItems : cost.upgrades) ?? 0;
+	const price = (items ? cost.commonItems : cost.upgrades) ?? fallback;
 	const discount = items ? 3 : 1;
 	const extra = Math.max(0, stockpiles) * price;
 	const conversion = firstStockpile ? 0 : Math.max(0, conversions) * Math.max(0, price - discount);
@@ -1165,9 +1180,11 @@ export function deriveLoadout({
 	// What came with another item costs nothing of its own here either: a motorcycle's racing helmet takes no upgrade.
 	for (const item of counted) {
 		if (item.type === "ammunition") {
+			// A vehicle weapon's reloads with no listed cost are 1 upgrade a stockpile (Table 4.29 *, p251; M119).
+			const vehicleWeapon = byId.get(item.weapon ?? "")?.weaponCategory === "vehicle";
 			const price = (stockpiles, conversions) => ammunitionCost({
 				cost: item.ammoCost ?? { upgrades: null, commonItems: null }, stockpiles, conversions,
-				firstStockpile: Boolean(item.firstStockpile), paidWith: item.paidWith
+				firstStockpile: Boolean(item.firstStockpile), paidWith: item.paidWith, fallback: vehicleWeapon ? VEHICLE_RELOAD.upgrades : 0
 			});
 			const extra = price(item.stockpiles ?? 0, 0);
 			ammoItems += extra.commonItems;
@@ -1251,7 +1268,7 @@ export function deriveLoadout({
 		const host = hostId ? byId.get(hostId) : null;
 		if (host?.type !== "weapon") continue;
 		const data = { upgrade: item.name ?? "", weapon: host.name ?? "" };
-		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item)) {
+		if (item.type === "upgrade" && upgradeBarred(host.weaponCategory, item, host.qualityList)) {
 			warning("spycraft.warnings.upgradeBarred", data);
 			continue;
 		}
@@ -1264,6 +1281,9 @@ export function deriveLoadout({
 	// Each firearm location takes 1 upgrade (Table 4.80, p317).
 	for (const weapon of inventory.filter((item) => item.type === "weapon" && item.locations)) {
 		const placed = inventory.filter((item) => item.type === "upgrade" && item.installedIn === weapon.id).map((item) => item.location ?? "");
+		// An underbarrel launcher mounted on it takes its underbarrel location (p272; M119).
+		const mounted = inventory.filter((item) => item.type === "weapon" && item.mountedOn === weapon.id).length;
+		placed.push(...Array(mounted).fill("underbarrel"));
 		const flexibleUnderbarrel = (weapon.qualityList ?? []).some((quality) => quality.code === "NUL" && /U/i.test(quality.param ?? ""));
 		for (const entry of locationsOverfilled(weapon.locations, placed, { flexibleUnderbarrel })) {
 			warning("spycraft.warnings.upgradeLocation", { weapon: weapon.name ?? "", location: entry.location, used: entry.used, allowed: entry.allowed });

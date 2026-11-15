@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { registerCardNotes } from "../chat/check-card.js";
+import { cardState, cardsLinkedTo, registerCardControls, registerCardNotes } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import {
 	BINDINGS,
@@ -10,6 +10,7 @@ import {
 	JUMPS,
 	JUMP_DC,
 	RESTRAINTS,
+	WATCHED_ESCAPES,
 	bindingFrom,
 	climbFeet,
 	escapeTime,
@@ -19,12 +20,14 @@ import {
 	jumpDistance,
 	jumpMishap,
 	overlandRates,
-	overlandTravel
+	overlandTravel,
+	watchedEscapeSurprise
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { askNumber, chooseMany, chooseOption, registerCheckSituation } from "./check.js";
+import { askNumber, chooseMany, chooseOption, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { grantSurprise } from "./ambush.js";
 import { actorRef, harmTracks, patientOf, postResult, refuse, registerResult, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatuses, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
@@ -457,8 +460,52 @@ async function onStatusLost(effect) {
 	await actor.unsetFlag(SYSTEM_ID, BINDING_FLAG);
 }
 
+/** The flag on an Escape card once its surprise round is given (p116; M116). */
+const ESCAPE_SURPRISE_FLAG = "escapeSurprise";
+
+/**
+ * The Conceal Action check hiding an escape from its watchers, if one was made (p116; M116).
+ * @param {ChatMessage} message The Escape card.
+ * @returns {ChatMessage|null}
+ */
+const hidingCard = (message) => cardsLinkedTo(message.id, "escapeWatch")[0] ?? null;
+
+/**
+ * The Escape card's buttons (p116; M116): the escaper's owner may hide the attempt from watchers with a Sleight of
+ * Hand/Conceal Action check, whose detection window takes the observers; a critical success while hiding it gives the
+ * GC's button for the escaper's 1-half-action surprise round before them.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {object[]}
+ */
+function escapeControls(message, state) {
+	if (state?.apply?.kind !== "escape" || !WATCHED_ESCAPES.includes(state.apply.restraint)) return [];
+	const actor = fromUuidSync(state.actor);
+	if (!actor) return [];
+	const hidden = hidingCard(message);
+	const controls = [];
+	if (!hidden && !state.apply.applied && actor.isOwner) {
+		controls.push({
+			action: "hideEscape", icon: "fa-solid fa-hand-sparkles", label: t("spycraft.escape.hide"),
+			run: () => rollSkillCheck(actor, "sleightOfHand", { check: "concealAction", cardExtra: { escapeWatch: { message: message.id } } })
+		});
+	}
+	if (game.user.isGM && !message.getFlag(SYSTEM_ID, ESCAPE_SURPRISE_FLAG) && watchedEscapeSurprise(tierOf(state), Boolean(hidden && cardState(hidden)))) {
+		controls.push({
+			action: "escapeSurprise", icon: "fa-solid fa-bolt", label: t("spycraft.escape.surprise"),
+			run: async () => {
+				await grantSurprise([actor]);
+				await message.setFlag(SYSTEM_ID, ESCAPE_SURPRISE_FLAG, true);
+				await postResult(actor, t("spycraft.escape.surpriseTitle", { name: actor.name }), [t("spycraft.escape.surpriseDone", { name: actor.name })], [], { mode: "gm" });
+			}
+		});
+	}
+	return controls;
+}
+
 /** Called during init. */
 export function registerBodyChecks() {
+	registerCardControls(escapeControls);
 	registerCheckSituation("athletics.bind", bindSituation);
 	registerCheckSituation("athletics.escape", escapeSituation);
 	for (const kind of Object.keys(EXERTION)) registerCheckSituation(`athletics.${kind}`, exertionSituation(kind));

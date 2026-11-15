@@ -1,12 +1,12 @@
 import { flagState, postNote } from "../chat/cards.js";
 import { cardState, postCheckCard, registerCardControls } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { PLAIN_CHECK, cardOutcome } from "../rules/check-card.js";
 import { MANEUVERS, sizeModifiers } from "../rules/maneuvers.js";
-import { CALTROPS, CALTROPS_SPEED_FLAG, afterThrow, bareName, readiedSingly } from "../rules/weapon-handling.js";
+import { CALTROPS, CALTROPS_SPEED_FLAG, afterGather, afterThrow, bareName, caltropsGathered, readiedSingly } from "../rules/weapon-handling.js";
 import { PERIOD_HOOK } from "../settings.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { SYSTEM_ID, packId } from "../system-id.js";
 import { addStatuses } from "./conditions.js";
 import { postContest } from "./contest.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
@@ -14,6 +14,7 @@ import { characterMoved } from "./exertion.js";
 import { sceneEpoch } from "./check-results.js";
 import { actorSize } from "./grapple.js";
 import { actorsInPlay, rederiveActors, regionHolds, shownName } from "./scene.js";
+import { combatantOf, inCombat } from "./initiative.js";
 
 /**
  * Weapons handled beyond their columns, in play (module/rules/weapon-handling.js):
@@ -212,9 +213,10 @@ const caltropsOn = (scene) => scene?.regions?.filter((region) => region.getFlag(
  * @param {Actor} input.actor
  * @param {{x: number, y: number}} input.point In pixels.
  * @param {string} input.name The weapon's.
+ * @param {string} [input.message] The attack card's id, whose button picks them up again (M119).
  * @returns {Promise<RegionDocument|null>}
  */
-export async function dropCaltrops({ actor, point, name: weapon }) {
+export async function dropCaltrops({ actor, point, name: weapon, message = "" }) {
 	const scene = canvas.scene;
 	// "Caltrops, 1 set (×3)" reads as "Caltrops, 1 set".
 	const name = bareName(weapon);
@@ -233,9 +235,11 @@ export async function dropCaltrops({ actor, point, name: weapon }) {
 		shapes: [{ type: "rectangle", x: square.x * size, y: square.y * size, width: size, height: size }],
 		displayMeasurements: false,
 		visibility: CONST.REGION_VISIBILITY.ALWAYS,
-		flags: { [SYSTEM_ID]: { [CALTROPS_FLAG]: { name, actor: actor?.uuid ?? "" } } }
+		flags: { [SYSTEM_ID]: { [CALTROPS_FLAG]: { name, actor: actor?.uuid ?? "", message, gathered: 0 } } }
 	});
 	await postNote(actor, t("spycraft.weaponHandling.caltropsDropped", { weapon: name, rounds: CALTROPS.clearRounds }));
+	// Its attack card now offers to gather them (M119).
+	rerender(message);
 	return uuid ? fromUuidSync(uuid) : null;
 }
 
@@ -281,6 +285,140 @@ async function resolveCaltrops(actor, consequence, { message, lines, rolls }) {
 	lines.push(t("spycraft.weaponHandling.caltropsHurt", { amount: roll.total, speed: CALTROPS.speed }));
 }
 
+/**
+ * Draw a card again so its buttons follow the map (a caltrops square dropped or gathered, M119).
+ * @param {string} id The message's.
+ */
+const rerender = (id) => {
+	const message = id ? game.messages.get(id) : null;
+	if (message) ui.chat?.updateMessage?.(message);
+};
+
+/**
+ * Each attack card's square of caltrops, by the card's id, as region uuids; built when a card first asks, so every
+ * card drawn doesn't search every scene, and dropped whenever a region or scene changes.
+ * @type {Map<string, string>|null}
+ */
+let caltropsIndex = null;
+
+/**
+ * The square of caltrops an attack card dropped, still on its scene (M119).
+ * @param {ChatMessage} message
+ * @returns {RegionDocument|null}
+ */
+function caltropsFrom(message) {
+	if (!caltropsIndex) {
+		caltropsIndex = new Map();
+		for (const scene of game.scenes) {
+			for (const region of caltropsOn(scene)) {
+				const id = region.getFlag(SYSTEM_ID, CALTROPS_FLAG)?.message;
+				if (id) caltropsIndex.set(id, region.uuid);
+			}
+		}
+	}
+	const uuid = caltropsIndex.get(message.id);
+	const region = uuid ? fromUuidSync(uuid) : null;
+	return region?.getFlag(SYSTEM_ID, CALTROPS_FLAG)?.message === message.id ? region : null;
+}
+
+/**
+ * The fight and round a character's gathering counts against (one full round's work a round, p307), "" outside one.
+ * @param {Actor} actor
+ * @returns {string}
+ */
+function gatherRound(actor) {
+	const combat = combatantOf(actor)?.combat;
+	return combat?.started ? `${combat.id}:${combat.round}` : "";
+}
+
+/**
+ * Gather a square's caltrops (p307; M119): 5 full rounds, a full action of the character's at a time in a fight, all at
+ * once outside one. Done, the square is clear and the set goes back to the character's caltrops, or comes from the
+ * compendium when they've thrown their last.
+ * @param {Actor} actor
+ * @param {RegionDocument} region
+ * @param {ChatMessage} message The attack card that dropped them.
+ */
+async function gatherCaltrops(actor, region, message) {
+	const flag = region.getFlag(SYSTEM_ID, CALTROPS_FLAG) ?? {};
+	const fighting = inCombat(actor);
+	// Each of the 5 is a full round, so a fight's round gathers once (p307).
+	const round = fighting ? gatherRound(actor) : "";
+	if (round && flag.round === round) return warn("spycraft.weaponHandling.caltropsThisRound", { name: actor.name, weapon: flag.name ?? "" });
+	if (fighting) {
+		const { takeAction } = await import("./combat-actions.js");
+		await takeAction(actor, "full");
+	}
+	const progress = caltropsGathered(fighting ? (flag.gathered ?? 0) + 1 : CALTROPS.clearRounds);
+	if (!progress.done) {
+		await askOrRun(GATHER_QUERY, answerGather, { region: region.uuid, gathered: progress.spent, round }, { local: region.isOwner });
+		rerender(message.id);
+		return postNote(actor, t("spycraft.weaponHandling.caltropsGathering", { name: actor.name, weapon: flag.name ?? "", spent: progress.spent, needed: CALTROPS.clearRounds }));
+	}
+	await askOrRun(GATHER_QUERY, answerGather, { region: region.uuid, remove: true }, { local: region.isOwner });
+	const bare = bareName(flag.name ?? "");
+	const held = actor.items.find((item) => item.type === "weapon" && bareName(item.name) === bare);
+	if (held) {
+		const back = afterGather({ name: held.name, quantity: held.system.quantity });
+		await held.update({ name: back.name, "system.quantity": back.quantity });
+	} else if (actor.type === "agent") {
+		const pack = game.packs.get(packId("weapons"));
+		const entry = pack?.index.find((index) => bareName(index.name).startsWith(bare));
+		const source = entry ? await pack.getDocument(entry._id) : null;
+		if (source) {
+			const data = source.toObject();
+			data.name = bare || source.name;
+			data.system.quantity = 1;
+			data._stats = { compendiumSource: source.uuid };
+			await actor.createEmbeddedDocuments("Item", [data]);
+		}
+	}
+	rerender(message.id);
+	return postNote(actor, t("spycraft.weaponHandling.caltropsGathered", { name: actor.name, weapon: flag.name ?? "" }));
+}
+
+/**
+ * The attack card's button for its caltrops: the attacker's owner (or the GC) gathers them again (p307; M119).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {object[]}
+ */
+function gatherControls(message, state) {
+	if (state?.attack?.purpose !== "attack") return [];
+	const actor = fromUuidSync(state.actor ?? "");
+	if (!actor || !(actor.isOwner || game.user.isGM)) return [];
+	const region = caltropsFrom(message);
+	if (!region) return [];
+	const flag = region.getFlag(SYSTEM_ID, CALTROPS_FLAG) ?? {};
+	return [{
+		action: "gatherCaltrops", icon: "fa-solid fa-hand",
+		label: t("spycraft.weaponHandling.gather", { spent: flag.gathered ?? 0, needed: CALTROPS.clearRounds }),
+		run: () => gatherCaltrops(actor, region, message)
+	}];
+}
+
+/** GM query that records a caltrops square's gathering, or clears it (M119). */
+const GATHER_QUERY = `${SYSTEM_ID}.gatherCaltrops`;
+
+/**
+ * Record how far a square's caltrops are gathered, or remove the square once they are: the query a player sends the
+ * GM, and run directly for a region the user owns.
+ * @param {{region: string, gathered?: number, round?: string, remove?: boolean}} data `round` the fight's round the
+ *   gathering was done in (gatherRound).
+ * @returns {Promise<boolean>}
+ */
+async function answerGather(data) {
+	const region = data?.region ? fromUuidSync(data.region) : null;
+	if (!region?.getFlag(SYSTEM_ID, CALTROPS_FLAG)) return false;
+	if (data.remove) await region.delete();
+	else {
+		await region.setFlag(SYSTEM_ID, CALTROPS_FLAG, {
+			...region.getFlag(SYSTEM_ID, CALTROPS_FLAG), gathered: Math.max(0, Math.trunc(Number(data.gathered) || 0)), round: String(data.round ?? "")
+		});
+	}
+	return true;
+}
+
 /* -------------------------------------------- */
 
 /**
@@ -299,9 +437,16 @@ async function answerQuery(data) {
 /** Called during init. */
 export function registerWeaponHandling() {
 	CONFIG.queries[QUERY] = answerQuery;
+	CONFIG.queries[GATHER_QUERY] = answerGather;
 	registerCardControls(hitControls);
+	registerCardControls(gatherControls);
 	registerSaveConsequence("caltrops", resolveCaltrops);
 	Hooks.on("moveToken", onTokenMove);
+	for (const hook of ["createRegion", "updateRegion", "deleteRegion", "createScene", "deleteScene"]) {
+		Hooks.on(hook, () => {
+			caltropsIndex = null;
+		});
+	}
 	// Caltrops slow a character to the end of the scene, so those slowed are worked out again as a period ends.
 	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG] !== undefined)));
 }

@@ -1721,7 +1721,8 @@
       "untreatableToday": "A Treatment error stops natural healing for the rest of today.",
       "slept": "Slept an hour or more",
       "sleptHint": "Sleep heals the subdual damage that Speed Push, Power Lifting and Forced March checks cost (p116–119). Without it, that subdual stays.",
-      "unslept": "{amount} subdual from pushing the body heals only after an hour's sleep."
+      "unslept": "{amount} subdual from pushing the body heals only after an hour's sleep.",
+      "construct": "{name} is a construct: only a Mechanics (Int) check by the First Aid or Surgery rules heals it."
     },
     "dice": {
       "intelPhase": "Intel Phase",
@@ -2429,7 +2430,16 @@
         "mechanismSizeCut": "each Mechanism of your gadgets counts {value} Size smaller",
         "assemblyHalfTime": "Assembly takes half the time",
         "expertField": "Your field of expertise: the key skill, its focus and a related Profession focus",
-        "brainTrust": "Your bonus with your field lends itself to directed checks and stands in for team checks"
+        "brainTrust": "Your bonus with your field lends itself to directed checks and stands in for team checks",
+        "exposureHalfOften": "saves against an exposure half as often",
+        "errorGuard": "an error rolls 1d6, and an even result keeps it from being activated",
+        "suppressed": "as loud as normal speech when it fires, a whisper with subsonic rounds",
+        "ammoOnly": "fires only {value}; any other round fails and wrecks the part",
+        "reportMuffle": "its integral suppressor gives checks to hear it a smaller penalty",
+        "fieldFuelError": "error range +{value} with field fuel",
+        "fieldFuelRange": "range increment ×{value} with field fuel",
+        "sizeStep": "Size {value} step(s)",
+        "roundWeight": "each round it fires weighs {value} lbs."
       },
       "cheaperAction": "{name} takes it for less: {text}",
       "cheaperTitle": "{name}",
@@ -2521,7 +2531,8 @@
       "timeLeft": "Time left: {time}.",
       "subject": "Examining",
       "subjectHint": "Whose actions the task looks into, if anyone's. Their abilities may make it longer, as Traceless does.",
-      "noSubject": "Nobody in particular"
+      "noSubject": "Nobody in particular",
+      "retryRise": "Each failed try adds {rise} to the error range until the Challenge is done."
     },
     "group": {
       "appTitle": "Group Check",
@@ -2615,7 +2626,15 @@
       "rollOff": "Roll off",
       "rolledOff": "Roll-off: {results}.",
       "gcRolled": "{name} rolls {total}.",
-      "notYourTurn": "It isn't this character's turn to roll."
+      "notYourTurn": "It isn't this character's turn to roll.",
+      "barredCheck": "No cooperative, team or other group rules apply to {check}.",
+      "itemSize": {
+        "title": "The item's Size",
+        "label": "Size of the item worked on",
+        "hint": "This check is cooperative only on an item of Small Size or larger.",
+        "tooSmall": "An item of {size} Size is too small for helpers: this check is cooperative only on one of Small Size or larger.",
+        "noHelpers": "The item is smaller than Small: no helpers may join."
+      }
     },
     "rollRequest": {
       "appTitle": "Request a Roll",
@@ -3228,7 +3247,8 @@
       "target": "For",
       "ammoKind": "Ammunition",
       "ammoLoad": "Load",
-      "scale": "Scale"
+      "scale": "Scale",
+      "fuel": "Fuel"
     },
     "gearKinds": {
       "none": "None of these",
@@ -3269,7 +3289,10 @@
       "acid": "Acid",
       "grappleGun": "Grapple gun",
       "grappleWinch": "Grapple gun, winch",
-      "flareGun": "Flare gun"
+      "flareGun": "Flare gun",
+      "antibiotic": "Medical gear, antibiotic shot",
+      "antivenin": "Medical gear, antivenin shot",
+      "stimulant": "Medical gear, stimulant shot"
     },
     "gear": {
       "statistics": "Statistics",
@@ -3370,7 +3393,19 @@
       "fittedTo": "Fitted to",
       "fittedNobody": "No one yet: whoever installs it",
       "fittedOther": "Someone else ({name})",
-      "fittedToHint": "A custom grip or stock helps only the character it was fitted to. Anyone else using the weapon takes its penalty (p318). Installing it fits it to whoever has it."
+      "fittedToHint": "A custom grip or stock helps only the character it was fitted to. Anyone else using the weapon takes its penalty (p318). Installing it fits it to whoever has it.",
+      "mountedOn": "Mount on",
+      "mountedOnHint": "The rifle this underbarrel launcher is attached to: only those it fits are listed. Mounted, it lowers the rifle's Recoil by its weight in pounds, and fires.",
+      "notMounted": "Not mounted",
+      "launcherStock": "Detachable stock fitted",
+      "launcherStockHint": "With its stock fitted it fires as a standalone launcher. Fitting or removing the stock takes 5 minutes.",
+      "fuelHint": "Gasoline or another field fuel in place of napalm: error range +1, and the range increment halves (rounded down to 5 ft.), unless the weapon is built for it.",
+      "fuels": {
+        "napalm": "Napalm",
+        "field": "Gasoline or other field fuel"
+      },
+      "roundWeight": "Each round it fires weighs {weight} lbs. on its own: those loaded and in its stockpile count toward what's carried.",
+      "vehicleReload": "The weapon lists no ammunition: each extra stockpile costs {upgrades} upgrade, or ${value} of street value."
     },
     "gadgets": {
       "choice": "Chosen when requested",
@@ -3856,7 +3891,9 @@
       "calledShotAim": "A Called Shot with a ranged weapon needs an Aim at the target first.",
       "calledShotAdjacent": "A Called Shot unarmed or with a melee weapon needs the target adjacent.",
       "coverFireMelee": "{name} is engaged in melee: Cover Fire can't target them.",
-      "overloadedThrow": "{name} is overloaded and can't throw anything."
+      "overloadedThrow": "{name} is overloaded and can't throw anything.",
+      "underbarrelOnly": "The {weapon} fires only mounted under a rifle (Mount on, on its sheet), or alone with its detachable stock fitted.",
+      "bombNoSpeed": "The {weapon}'s range increment is the current speed of the aircraft that drops it, and it has none. Set the aircraft moving, or the GC rules the range."
     },
     "contest": {
       "tie": "Tied on results and bonuses: resolving rolls a d20 for each side.",
@@ -4477,7 +4514,11 @@
       "undermined": "Undermined",
       "blackCat": "Black Cat",
       "frozen": "Frozen up",
-      "tumbleFailed": "Tumbled badly (no Dex to Defense)"
+      "tumbleFailed": "Tumbled badly (no Dex to Defense)",
+      "treading": "Treading water",
+      "stimulated": "Stimulated",
+      "euphoric": "Euphoric",
+      "revealedShooter": "Revealed by tracers"
     },
     "appraise": {
       "apply": "Give the actual value",
@@ -4638,7 +4679,8 @@
       "electricInjury": {
         "nerve": "{amount} electrical damage: Fortitude save or lose 1 Dex for good",
         "paralysis": "{amount} electrical damage: Fortitude save or be paralyzed for 2d6 rounds"
-      }
+      },
+      "constructImmune": "{name} is a construct and takes no {attribute} damage."
     },
     "area": {
       "kinds": {
@@ -4784,7 +4826,9 @@
         "blanket": "Blanket (−1d4)",
         "extinguisher": "Extinguisher (−2d6)",
         "roll": "Rolling on the ground (halves)",
-        "wash": "Washing off acid (halves)"
+        "wash": "Washing off acid (halves)",
+        "air": "Air again (ends the vacuum)",
+        "decompress": "Decompressed in a pressure tank (ends the bends)"
       },
       "tended": "{name} is down to {damage}.",
       "washed": "{name} washes the acid off.",
@@ -4794,7 +4838,11 @@
         "fire": "A fire",
         "smoke": "A smoke cloud",
         "gas": "A cloud of gas",
-        "light": "A light"
+        "light": "A light",
+        "vacuum": "Vacuum (selected tokens)",
+        "cold": "Cold (selected tokens)",
+        "heat": "Heat (selected tokens)",
+        "underwater": "Underwater at a depth (selected tokens)"
       },
       "feet": "Increment or radius (ft.)",
       "rounds": "Rounds lit",
@@ -4866,6 +4914,17 @@
           "armor": "{name} gives up {count} half action(s) of their next count to take their armor off: +{bonus} with the save, and its DR won't count against this acid.",
           "item": "{name} gives up {count} half action(s) of their next count to get rid of 1 item: +{bonus} with the save."
         }
+      },
+      "fireApLabel": "Armor-piercing",
+      "fireApHint": "Set by how hot it burns (Table 5.7, p339). Burning gasoline is AP 12.",
+      "fireAp": {
+        "0": "AP {ap}: up to 500°F (an oven, burning paper)",
+        "1": "AP {ap}: 501–750°F (a steam turbine)",
+        "2": "AP {ap}: 751–1,000°F (burning gasoline)",
+        "3": "AP {ap}: 1,001–1,500°F (a house fire, rocket exhaust)",
+        "4": "AP {ap}: 1,501–3,000°F (napalm, diesel, a blowtorch)",
+        "5": "AP {ap}: 3,001–6,000°F (molten steel, thermite)",
+        "6": "AP {ap}: over 6,000°F (plasma)"
       }
     },
     "injuries": {
@@ -5377,7 +5436,10 @@
       "carries": "Carries",
       "carriesHint": "Its loads by Strength and Size, with 4 or more legs adding 50% (p219, p349).",
       "carriesLoads": "{light} / {medium} / {heavy} / {extreme} lb.",
-      "partnerTag": "animal partner"
+      "partnerTag": "animal partner",
+      "leader": "Superior",
+      "leaderHint": "Who this NPC answers to. Their superior going down is a Morale trigger, and the NPC's disposition toward them counts (Table 2.38, p150).",
+      "noLeader": "None"
     },
     "save": {
       "title": "{save} save",
@@ -5411,7 +5473,8 @@
         "strain": "the strain",
         "converted": "the conversion",
         "lecture": "fixated on the lecturer",
-        "condition": "the condition"
+        "condition": "the condition",
+        "weaponContagion": "exposure"
       },
       "resists": "Resisting",
       "resistsHint": "A save against a condition the character already has gains +8 against baffled or enraged and +6 against fatigued or exhausted.",
@@ -6011,7 +6074,8 @@
         "brainwashed": "{name} remembers nothing of the brainwashing ({conflict}).",
         "relocate": "{name} moves up to {count} Site(s) somewhere {from} doesn't know.",
         "raid": "{name} loses 1 Site's benefit to the raid.",
-        "conspiracy": "{name} turned {count} of {organization}'s standard characters or squads. Pick who."
+        "conspiracy": "{name} turned {count} of {organization}'s standard characters or squads. Pick who.",
+        "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict})."
       },
       "coverName": "Cover identity",
       "siteToLose": "Site that loses its benefit",
@@ -8355,6 +8419,10 @@
         "senses": {
           "name": "Map reading: weather, noise and distance",
           "hint": "The scene's weather and the noise a Region or the scene sets change Vision- and Hearing-tagged checks, sight and hearing ranges, and targets' Defense. A check aimed at someone takes −2 for each range increment past the first (Table 5.14, p352–353)."
+        },
+        "morale": {
+          "name": "Map reading: morale triggers",
+          "hint": "As each round starts, the GC is told who is outnumbered, has lost part of their group or their superior, and owes a Morale check (Table 2.38, p150)."
         }
       },
       "vehicleGround": "Ground for vehicles",
@@ -8382,7 +8450,27 @@
       },
       "outOfSenses": "{name} is beyond {target}'s sight and hearing: {feet} ft. is more than 10 range increments (p352).",
       "leftover": "{name} is killed with {amount} damage left over: it goes to {other}, picked at random from those in the same square.",
-      "leftoverAny": "{name} is killed: any damage left over goes to {other}, picked at random from those in the same square."
+      "leftoverAny": "{name} is killed: any damage left over goes to {other}, picked at random from those in the same square.",
+      "water": {
+        "clarity": "Water clarity",
+        "clarityHint": "How clear the water is, for characters underwater here (Table 5.14, p353). Common water is the usual.",
+        "depth": "Water depth",
+        "depthHint": "How deep the water is, for the senses of characters underwater here (Table 5.14, p353). A diver sent down with the Hazards tool counts their own depth."
+      },
+      "waterClarity": {
+        "crystal": "Crystal clear",
+        "common": "Common",
+        "opaque": "Opaque",
+        "murky": "Murky",
+        "disturbed": "Disturbed (a fight, a wake)"
+      },
+      "waterDepths": {
+        "to30": "1–30 ft.",
+        "to60": "31–60 ft.",
+        "to90": "61–90 ft.",
+        "to120": "91–120 ft.",
+        "past120": "Deeper than 120 ft."
+      }
     },
     "dramatic": {
       "startTitle": "Dramatic scene",
@@ -8433,7 +8521,8 @@
         "injury": "{injury} (DC {dc})",
         "stress": "Stress (DC {dc})",
         "conditioning": "{kind} (DC {dc})",
-        "injured": "Injuries: the day's natural healing (DC {dc})"
+        "injured": "Injuries: the day's natural healing (DC {dc})",
+        "episode": "{kind} from {source} (DC {dc})"
       },
       "conditioning": {
         "mistakenBelief": "Mistaken belief",
@@ -8479,7 +8568,11 @@
       "noHealingToday": "No natural healing for the rest of today.",
       "held": "{contagion} is held back for {count} {unit}.",
       "dcLowered": "{contagion}'s save DC drops to {dc}.",
-      "runOut": "{contagion}'s onset runs out now."
+      "runOut": "{contagion}'s onset runs out now.",
+      "episodeCleared": "{name} is free of the {kind} from {source}.",
+      "rAndRInterest": "An Interest helps (+1)",
+      "rAndRInterestHint": "The GC may allow +1 from one of your Interests with each R&R check (p151). Tick it once they do.",
+      "rAndRInterestLine": "An Interest helps: +{bonus}."
     },
     "bind": {
       "title": "Tie up {name}",
@@ -8526,7 +8619,11 @@
         "half": "1 half action",
         "free": "a free action"
       },
-      "apply": "Apply the escape"
+      "apply": "Apply the escape",
+      "hide": "Hide the attempt",
+      "surprise": "Surprise half action",
+      "surpriseTitle": "Escaped unseen: {name}",
+      "surpriseDone": "{name} slipped free under their watchers' noses and gets a 1-half-action surprise round before them."
     },
     "exertion": {
       "kinds": {
@@ -8636,7 +8733,13 @@
         "failure": "{name} must begin the check again.",
         "error": "{name} must begin the check again, and their attention is shaky: +2 error range with Concentration checks until a success or the scene ends.",
         "criticalFailure": "{name} is completely distracted and can't continue this check. Someone else must start it over."
-      }
+      },
+      "ongoingUnknown": "another Concentration check",
+      "oneAtATime": "{name} is concentrating on {ongoing}, and can't make {check} alongside it: only one Concentration check at a time, even by multi-tasking.",
+      "dropTitle": "One Concentration check at a time",
+      "drop": "{name} is concentrating on {ongoing}. Starting {check} gives that check up. Go on?",
+      "multitaskTitle": "Multi-tasking",
+      "multitask": "Multi-tasking needs one of the two checks to take at least a full round. {check} takes less: does the other check {name} is making take a full round or more?"
     },
     "crowd": {
       "size": "Crowd of",
@@ -8866,7 +8969,8 @@
         "noSecond": "Target or name someone for the first target to like: another targeted token, an agent, or an NPC on the scene.",
         "title": "Endorsement to {name}",
         "second": "Get them to like"
-      }
+      },
+      "resistErred": "{name}'s Resist check erred: it counts as a threat for {roller}, who may activate it as a critical success."
     },
     "morale": {
       "title": "Morale check",
@@ -8942,6 +9046,11 @@
         "shrugOff": "{name} shrugs off their morale effect.",
         "error": "{name}'s Morale checks take 2 more error range until the scene ends or one succeeds.",
         "none": "{name} isn't rallied."
+      },
+      "due": {
+        "title": "Round {round}: Morale checks due",
+        "line": "{name}: {trigger} (DC {dc})",
+        "roll": "Roll morale"
       }
     },
     "readiness": {
@@ -9368,7 +9477,8 @@
       "bombTask": "Bomb: {weapon} ×{units}",
       "bombName": "Bomb ({weapon} ×{units})",
       "bombMade": "The bomb is built and in the builder's gear.",
-      "bombError": "Each Challenge takes +{error} error range from the parts' complexity."
+      "bombError": "Each Challenge takes +{error} error range from the parts' complexity.",
+      "bombFailed": "{weapon} Goes Off"
     },
     "improvised": {
       "find": "Find an improvised weapon",
@@ -9899,7 +10009,13 @@
         "label": "Push by",
         "hint": "Before an Accomplishment check you may widen the threat range by up to {max}, and the error range widens as much (p148).",
         "line": "Pushing your luck: threat and error range +{range}"
-      }
+      },
+      "accomplishmentWhen": {
+        "start": "A freelance agent makes this check as the mission starts, and the Intel Phase is over",
+        "end": "An agency agent makes this check as the mission ends, and it's still the Intel Phase"
+      },
+      "accomplishmentRecorded": "{name}'s Accomplishment check is on the mission ledger: {result}.",
+      "accomplishmentFailed": "{name}'s Accomplishment check failed: it doesn't change the mission's reward."
     },
     "security": {
       "button": "Security",
@@ -10013,7 +10129,14 @@
         "show": "Show",
         "move": "Move",
         "remove": "Remove"
-      }
+      },
+      "disableErred": "{name}'s Disable check erred: the device keeps working.",
+      "disableTripped": "{name}'s failed attempt on {device} sets off its security system.",
+      "looksDisabled": "As far as {name} can tell, {device} is disabled.",
+      "disableBarred": "{name} can't disable this device this scene, though their tests say otherwise.",
+      "disableTaskName": "Disable {device}",
+      "disableTaskLine": "{device} has a Power Rating of {pr}: one Challenge for each point (p158).",
+      "disabledTask": "{device} is disabled."
     },
     "exposureFlags": {
       "title": "Exposure? {name}",
@@ -10267,7 +10390,8 @@
       "restore": "Set Back",
       "faultLine": "Faulty: +{error} error range, −{power} Power Rating. It counts as broken until repaired.",
       "modifyReasonTime": "Installing {upgrade} on {item} ({time})",
-      "installTime": "Installing it takes {time}."
+      "installTime": "Installing it takes {time}.",
+      "saboteurActivate": "{name}'s sabotage of {item}: critical failure"
     },
     "training": {
       "tooManySkills": "Skill training's ranks go into 3 skills at most (p284).",
@@ -10462,7 +10586,8 @@
           "gunMid": "Firing a gun 501–1,000 ft. away",
           "gunNear": "Firing a gun 51–500 ft. away",
           "gunClose": "Firing a gun within 50 ft.",
-          "autofire": "Autofire, strafe or burst"
+          "autofire": "Autofire, strafe or burst",
+          "whisper": "Whispering"
         },
         "movement": {
           "halfSpeed": "Up to half Speed",
@@ -10529,6 +10654,16 @@
         "distance": {
           "per30": "Each 30 ft. away"
         }
+      },
+      "pointOut": {
+        "button": "{name} points them out",
+        "title": "{name} points them out",
+        "hint": "{name} spends a free action telling others where {target} is. {target} loses hidden against everyone told.",
+        "ok": "Tell them",
+        "notHidden": "{name} isn't hidden from anyone now.",
+        "nobody": "Nobody on {name}'s side is left for {target} to be hidden from.",
+        "cardTitle": "Pointed out: {name}",
+        "done": "{name} points {target} out to {told}, who now know where {target} is."
       }
     },
     "cash": {
@@ -10697,7 +10832,9 @@
           "disease": "Culture a known disease (Complex Task)",
           "poison": "Brew a known poison (Complex Task)"
         },
-        "roll": "Just roll the check"
+        "roll": "Just roll the check",
+        "food": "Grow food (a month, no DC)",
+        "vaccine": "Make a vaccine (Complex Task)"
       },
       "titles": {
         "structure": "Build a structure",
@@ -10791,11 +10928,53 @@
       "done": {
         "structure": "{name} is built.",
         "contagion": "{name} is ready, and joins the Tradecraft gear.",
-        "known": "{name} is ready."
+        "known": "{name} is ready.",
+        "vaccine": "A vaccine against {name} is ready."
       },
       "knownDone": "It's ready to use.",
       "phaseLine": "{phase}: onset {onset}, Fortitude DC {dc}, {effect}.",
-      "source": "Invented (Spycraft 2.0 Rulebook p154–156)"
+      "source": "Invented (Spycraft 2.0 Rulebook p154–156)",
+      "folder": "Inventions",
+      "foodReason": "Growing food: the result is the man-days grown.",
+      "applyFood": "See what grew",
+      "foodTitle": "{name}'s Harvest",
+      "foodGrown": "{days} man-days of food grow, in {time}.",
+      "foodNone": "Nothing grows: {time} wasted.",
+      "vaccineTitle": "Make a vaccine",
+      "vaccineHint": "A vaccine takes the same DC, error range and Challenges as the Genetics task that makes its disease, made with Pharmacology instead. An error exposes you to the disease's mildest secondary effect (p156–157).",
+      "vaccineDisease": "Against",
+      "vaccineName": "Vaccine against {name}",
+      "vaccineItem": "Vaccine ({name})",
+      "vaccineText": "Cures {name}.",
+      "vaccineSource": "Invented (Spycraft 2.0 Rulebook p156–157)",
+      "vaccineJoins": "{item} joins {name}'s gear.",
+      "vaccineLine": "Cures {disease}.",
+      "vaccinate": "Vaccinate",
+      "notSick": "{name} doesn't have {disease}.",
+      "materialsLost": "The materials are lost. Trying again means replacing them first.",
+      "materialsLostCost": "The materials are lost. Trying again means paying {cost} for them again first.",
+      "failedTitle": "{name}: Failed",
+      "applyStructure": "Apply the threat or error",
+      "structureResult": "{name}: Challenge",
+      "refundLedger": "Saved on {name}",
+      "refund": "A cost-cutting measure gives back {cost}.",
+      "errorLedger": "Materials lost building {name}",
+      "errorPaid": "Lost materials cost {cost} more.",
+      "errorOwed": "Lost materials cost {cost} more, which isn't on hand. The construction can't go on until it's paid.",
+      "repairButton": "Repair a structure",
+      "repairButtonHint": "Repair broken squares of a structure: no check, $250 and 4 hours a 5-ft. square (p153).",
+      "repairTitle": "Repair a structure",
+      "repairHint": "No check is needed: each broken 5-ft. square costs $250 and takes 4 hours. A structure with every square broken is destroyed and has to be built again (p153).",
+      "repairSquares": "Broken squares to repair",
+      "repairTotal": "Squares in the structure (0 if not all are broken)",
+      "repairPayer": "Paid by",
+      "repairNoPayer": "No one (the GC's)",
+      "repair": "Repair",
+      "repairCard": "Repairing {name}",
+      "repaired": "{squares} square(s) of {name} are repaired: {cost} and {hours} hours, with no check.",
+      "repairPaid": "{name} pays {cost}.",
+      "repairLedger": "Repairing {name}",
+      "destroyed": "Every square of {name} is broken, so it's destroyed. It can't be repaired, only built again."
     },
     "encounter": {
       "button": "Encounter",
@@ -12086,7 +12265,8 @@
         "vehicle": "Is this check in the same vehicle?",
         "animal": "Is this check on the same animal?",
         "code": "Is this check on the same code?",
-        "water": "Is this check in the same body of water?"
+        "water": "Is this check in the same body of water?",
+        "spot": "Is this check in the same 30-ft. × 30-ft. area?"
       },
       "areas": {
         "canvassArea": {
@@ -12110,7 +12290,9 @@
       "confirm": {
         "tenMiles": "{name} critically failed a Tracking check this scene, and can't track within 10 miles of where it happened. Are they more than 10 miles from there now?",
         "outOfSight": "{name} critically failed a Stealth or Hide check this scene, and can't try again until they're out of everyone's sight and hearing. Are they?",
-        "hundredMiles": "{name} critically failed a Black Market check this mission, and can't search within 100 miles of {places}. Is {place} that far away?"
+        "hundredMiles": "{name} critically failed a Black Market check this mission, and can't search within 100 miles of {places}. Is {place} that far away?",
+        "movedThirty": "{name} critically failed a {check} check this scene, and can't try again until they move at least 30 ft. from where it happened. Have they?",
+        "otherArea": "{name} critically failed a Stash Item check this scene, and can't stash anything on anyone in that 30-ft. × 30-ft. area again this scene. Is this a different area?"
       },
       "oblivious": "{name} is oblivious this scene and makes no {check} check.",
       "unopposed": "{name} can't make another {check} check against {target} this scene, so the check goes unopposed."
@@ -12154,22 +12336,40 @@
       "winding": "{name} winds the {weapon}'s spring: {spent} of {needed} full actions.",
       "switchReady": "Hold the {weapon} ready (drawn) to switch how it works.",
       "switched": {
-        "pump": "{name} switches the {weapon} to pump action: manual action (−2), and 1 less error range."
+        "pump": "{name} switches the {weapon} to pump action: manual action (−2), and 1 less error range.",
+        "telescopic": "{name} takes the {weapon}'s 6× telescopic sight in place of its advanced combat sight.",
+        "folded": "{name} folds the {weapon}: it's 1 Size smaller.",
+        "collapsed": "{name} collapses the {weapon}: it's Medium, and readying it takes a half action."
       },
       "switchedBack": {
-        "pump": "{name} switches the {weapon} back to semi-automatic."
+        "pump": "{name} switches the {weapon} back to semi-automatic.",
+        "telescopic": "{name} takes the {weapon}'s advanced combat sight again.",
+        "folded": "{name} unfolds the {weapon}.",
+        "collapsed": "{name} extends the {weapon}."
       },
       "switchedLine": {
-        "pump": "Switched to pump action: manual action (−2), error range 1 less."
+        "pump": "Switched to pump action: manual action (−2), error range 1 less.",
+        "telescopic": "Factory sight: the 6× telescopic sight.",
+        "folded": "Folded: 1 Size smaller. Unfolding takes a half action with it held ready.",
+        "collapsed": "Collapsed: Medium, and readying it takes a half action."
       },
       "unswitchedLine": {
-        "pump": "Semi-automatic. Switching to pump action takes a half action with it held ready."
+        "pump": "Semi-automatic. Switching to pump action takes a half action with it held ready.",
+        "telescopic": "Factory sight: the advanced combat sight. Its buyer may take a 6× telescopic sight instead, at no cost.",
+        "folded": "Unfolded. Folding it, 1 Size smaller, takes a half action with it held ready.",
+        "collapsed": "Extended. Collapsing it takes a half action with it held ready."
       },
       "switchTo": {
-        "pump": "Switch to pump action"
+        "pump": "Switch to pump action",
+        "telescopic": "Take the 6× telescopic sight",
+        "folded": "Fold it",
+        "collapsed": "Collapse it"
       },
       "switchBack": {
-        "pump": "Switch back to semi-automatic"
+        "pump": "Switch back to semi-automatic",
+        "telescopic": "Take the advanced combat sight",
+        "folded": "Unfold it",
+        "collapsed": "Extend it"
       },
       "unwoundLine": "The spring needs winding before it fires: {needed} full action(s) (2 below Strength {strength}).",
       "woundLine": "The spring is wound. Each reload unwinds it.",
@@ -12183,7 +12383,23 @@
       },
       "suppressorDestroyed": "The {weapon} fired a round that isn't subsonic: its {suppressor} is destroyed.",
       "thermiteFades": "The thermite on {name} burns lower: {damage} fire damage.",
-      "cantPutOut": "Nothing puts out the thermite on {name}. It burns down by itself."
+      "cantPutOut": "Nothing puts out the thermite on {name}. It burns down by itself.",
+      "duckbill": {
+        "misfire": "{name} fires {ammo} through the {weapon}'s duckbill: the attack fails, and the duckbill is destroyed.",
+        "saved": "The {weapon} holds against {damage} damage ({total} against DC {dc}).",
+        "failed": "The {weapon} fails its Damage save against {damage} damage ({total} against DC {dc}).",
+        "line": "Duckbill fitted: only shot, flechette or rock salt. Any other round fails, wrecks the duckbill and makes the gun save."
+      },
+      "clockworkLine": "Clockwork action: an error rolls 1d6, and on an even result it can't be activated.",
+      "clockworkHeld": "Clockwork action: rolled {roll}, even, so this error can't be activated as a critical failure.",
+      "clockworkOpen": "Clockwork action: rolled {roll}, odd, so this error may still be activated.",
+      "choiceInFight": "The {weapon}'s factory sight is picked when it's bought: change it outside a fight.",
+      "launcher": {
+        "mounted": "Mounted under the {host}, whose Recoil it lowers.",
+        "standalone": "Its detachable stock is fitted: it fires on its own.",
+        "unmounted": "An underbarrel launcher: it fires only mounted on a rifle that takes it (Mount on, below).",
+        "recoil": "The underbarrel launcher mounted on it lowers its Recoil by {cut}."
+      }
     },
     "fieldGear": {
       "mountFirst": "The {weapon} fires only set on its tripod: Brace first, or mount it on a vehicle.",
@@ -12253,7 +12469,8 @@
       "assembled": "{name} has the {weapon} assembled.",
       "takenApart": "{name} has the {weapon} taken apart.",
       "assembling": "{name} works on assembling the {weapon}: {spent} of {needed} half actions.",
-      "takingApart": "{name} works on taking the {weapon} apart: {spent} of {needed} half actions."
+      "takingApart": "{name} works on taking the {weapon} apart: {spent} of {needed} half actions.",
+      "noBody": "{item} does nothing for {name}."
     },
     "smash": {
       "apply": "Smash",
@@ -12278,10 +12495,15 @@
       "rubble": "The rubble",
       "rubbleTitle": "The rubble's Damage save",
       "rubbleBonus": "Damage save bonus",
-      "rubbleHint": "The rubble saves against DC {dc}. Give its Damage save bonus, as for scenery (p224).",
+      "rubbleHint": "The rubble saves against DC {dc}. Pick what it's made of and how deep it lies (Table 4.8, p226).",
       "dugOut": "{name} is dug out.",
       "rubbleHolds": "The rubble holds, and {name} is still buried.",
-      "rubbleClearing": "Clearing the square's ton of debris instead takes {name} {hands} minutes by hand, or {shovel} with a shovel."
+      "rubbleClearing": "Clearing the square's ton of debris instead takes {name} {hands} minutes by hand, or {shovel} with a shovel.",
+      "sceneryTitle": "The scenery's Damage save",
+      "sceneryHint": "Only scenery with a Damage save bonus of {strength} or less (your Strength score) can be smashed. Pick its material, and its Size or thickness (Table 4.8, p226).",
+      "tooTough": "That scenery's Damage save bonus is +{bonus}, more than {name}'s Strength of {strength}. It has to be attacked.",
+      "sceneryBroken": "{target} fails: it's broken, or a hole opens for one person to pass each half action.",
+      "sceneryBig": "{target} fails one save. Something its Size breaks only after {saves} failed saves; a 5-ft. piece gets a hole for one person to pass each half action."
     },
     "maneuverMishap": {
       "apply": "Take the mishap",
@@ -12328,12 +12550,26 @@
       },
       "initiative": "+{bonus} Initiative.",
       "sneak": "{dice}d6 sneak attack damage on each attack in the surprise round.",
-      "actions": "{actions} free or half actions each in the surprise round."
+      "actions": "{actions} free or half actions each in the surprise round.",
+      "notHidden": "{name} must be hidden to prepare an ambush during a fight (p170).",
+      "midCombat": "During the fight: a success adds a surprise round at the next round's start.",
+      "extraRound": "Round {round} opens with a surprise round for them."
     },
     "detectSearch": {
       "title": "Detect Search",
       "count": "Squares or characters inspected",
-      "reason": "{count} square(s) or character(s): DC 15 + 5 for each beyond the first"
+      "reason": "{count} square(s) or character(s): DC 15 + 5 for each beyond the first",
+      "apply": "What the search shows",
+      "cardTitle": "Detect Search: {target}",
+      "nothing": "{name} can't tell whether {target} was searched.",
+      "searched": "{name} finds that {target} was searched.",
+      "unsearched": "{name} finds no sign that {target} was searched.",
+      "since": {
+        "hour": "The latest search was about {count} hour(s) ago.",
+        "day": "The latest search was about {count} day(s) ago."
+      },
+      "wrong": "That's wrong: the check erred.",
+      "latest": "The latest search was {by}'s; only it shows."
     },
     "forecast": {
       "apply": "Take the forecast",
@@ -12468,7 +12704,10 @@
       "nothing": "The scene is no harder to read.",
       "limits": "Cover-ups add at most {challenges} Challenges (10 in all), DC +{dc} and error range +{error}.",
       "cardTitle": "{name} covers up",
-      "taskLine": "Covered up: Challenges {challenges}, DC {dc}, error range {error}"
+      "taskLine": "Covered up: Challenges {challenges}, DC {dc}, error range {error}",
+      "tracks": "Covering my tracks (opposes Tracking)",
+      "other": "Other tampering (the GC settles it)",
+      "tracksReason": "Covering tracks: the result opposes later Tracking checks"
     },
     "foraging": {
       "apply": "Apply",
@@ -12492,14 +12731,19 @@
         "fabrication": "Make a weapon, upgrade, armor or ammunition",
         "programming": "Write software",
         "superScience": "Develop a gadget",
-        "roll": "Just roll the check"
+        "roll": "Just roll the check",
+        "chemistry": "Make an acid or explosive",
+        "modify": "Modify an acid or explosive",
+        "repair": "Repair an acid or explosive",
+        "sabotage": "Sabotage an acid or explosive"
       },
       "title": "{check}: what to build",
       "hints": {
         "build": "Building an item is a Complex Task of 2 Challenges a Caliber, each at the item's Complexity. Each Challenge spends Table 2.8's time and money from cash on hand (p128, p141).",
         "fabrication": "Weapons, weapon and armor upgrades, armor and ammunition are built with the Mechanics Build check's rules. Explosives and acids are Chemistry's (p151, p154).",
         "programming": "Software is written with the Build check's rules, but takes no money, only time (p157).",
-        "superScience": "A gadget's Complexity is the highest of its Mechanisms', at DC 20 or more, and each Mechanism adds 2 Challenges a Caliber, 10 at most (p157, p280)."
+        "superScience": "A gadget's Complexity is the highest of its Mechanisms', at DC 20 or more, and each Mechanism adds 2 Challenges a Caliber, 10 at most (p157, p280).",
+        "chemistry": "Acids and explosives are built with the Mechanics Build check's rules. A critical failure that takes the Challenges below 0 spills the acid or sets the explosive off on you (p151–152)."
       },
       "filter": "Find",
       "filterPlaceholder": "Type part of a name",
@@ -12563,7 +12807,10 @@
         "week": "week",
         "month": "month",
         "year": "year"
-      }
+      },
+      "blastPlacedAt": "The work blows up: {formula} explosive damage, blast increment {increment}, at the builder.",
+      "spillReason": "The acid spilled making {name}",
+      "spilled": "{name} spills the {item} and takes {damage} acid damage ({formula})."
     },
     "code": {
       "title": "Code",
@@ -12619,7 +12866,12 @@
       "crackLine": "The code's error range is 1–{error}. Each Challenge takes {time} (Table 2.16).",
       "makerLine": "When a Decipher check errs, {name} may spend 1 action die to make it a critical failure, even when not there.",
       "maker": "the code's maker",
-      "cracked": "Cracked: {name}."
+      "cracked": "Cracked: {name}.",
+      "boost": "Boost the lowest result ({dice} dice)",
+      "boosted": "A critical success's boost: +{amount} on the lowest result.",
+      "noBoost": "No critical success is left to boost.",
+      "makerHears": "{name} erred cracking {code}. {maker} may spend {dice} action die to make it a critical failure, from its card.",
+      "makerActivate": "{name}'s code: critical failure ({dice} die)"
     },
     "coreCommand": {
       "open": "Core commands",
@@ -12696,10 +12948,14 @@
       "madeLethal": "An opponent spent {dice} action dice: the {weapon}'s non-lethal round deals lethal damage.",
       "squareOnly": "{weapon} attacks a square, never a character. Clear your target and throw at a square.",
       "caltropsRegion": "{weapon}",
-      "caltropsDropped": "{weapon}: the square is strewn with caltrops. Picking them up takes {rounds} full rounds; the GC deletes the Region.",
+      "caltropsDropped": "{weapon}: the square is strewn with caltrops. Gathering them takes {rounds} full rounds, from the attack card.",
       "caltropsAgain": "{weapon}: this square already has caltrops, so these add nothing.",
       "caltropsSave": "{weapon}: stepped into caltrops",
-      "caltropsHurt": "Takes {amount} lethal damage, and −{speed} ft. Speed to the end of the scene."
+      "caltropsHurt": "Takes {amount} lethal damage, and −{speed} ft. Speed to the end of the scene.",
+      "gather": "Gather the caltrops ({spent} of {needed} rounds)",
+      "caltropsGathering": "{name} gathers the {weapon}: {spent} of {needed} full rounds.",
+      "caltropsThisRound": "{name} has already spent this round gathering the {weapon}; each of the full rounds it takes is a round of its own.",
+      "caltropsGathered": "{name} gathers up the {weapon}: the square is clear, and the set is back with them."
     },
     "talk": {
       "time": {
@@ -13143,7 +13399,10 @@
       "zeroedHidden": "Zeroed: public records say {name} is dead, and only a threat or critical success turns up proof otherwise.",
       "bugArea": "{name} bugs an area of up to {volume} cubic ft. Everything seen, heard or sent in or out of it is recorded and relayed.",
       "bugSetup": "Placing the bugs takes {inside} minute for each {zone}-ft. by {zone}-ft. zone inside the area, or {outside} minutes for each from outside it. Taking them out takes as long.",
-      "bugDc": "The Notice or Search DC to find the bugs is {dc}."
+      "bugDc": "The Notice or Search DC to find the bugs is {dc}.",
+      "trailLost": "{name} has lost {target}'s trail for good and can't track them again.",
+      "trailCovered": "{target} covered their tracks: their Cover Up result of {result} opposes the check",
+      "trailRetry": "{count} failure(s) in a row: a retry needs {outdoors} minutes more searching outdoors, or {indoors} minutes indoors"
     },
     "workshop": {
       "whack": "Whack it (half action)",
@@ -13789,7 +14048,7 @@
       "saveButton": "Damage save (DC {dc})",
       "sceneryTitle": "What's in the way",
       "sceneryBonus": "Its Damage save bonus",
-      "sceneryHint": "The obstruction saves against DC {dc}, from the Bull Rush's result.",
+      "sceneryHint": "The obstruction saves against DC {dc}, from the Bull Rush's result. Pick its material and thickness (Table 4.8, p226).",
       "smashesThrough": "The obstruction fails its save ({result} against DC {dc}): {target} smashes through.",
       "sceneryHolds": "The obstruction holds ({result} against DC {dc}).",
       "standButton": "Stand firm (DC {dc})",
@@ -13807,6 +14066,172 @@
       "windowCut": "{name} crashes through {surface} and is cut.",
       "windowSlow": "{name} climbs through {surface} the slow way.",
       "wireCut": "{name} is cut on the wire."
+    },
+    "environment": {
+      "noTokens": "Select (or target) the tokens of the characters it falls on first.",
+      "every": "every {count} {unit}",
+      "start": {
+        "vacuum": "Vacuum",
+        "cold": "Cold",
+        "heat": "Heat",
+        "underwater": "Underwater",
+        "ok": "Start",
+        "who": "On: {names}",
+        "vacuumDice": "Damage each round",
+        "vacuumHint": "5d6 for vacuum; 1d6 to 4d6 for very low pressure (p342). A Fortitude save (DC 15) in the first round halves it, and the characters suffocate as they hold their breath.",
+        "medium": "Carried by",
+        "degrees": "Temperature (°F)",
+        "damage": "Damage each time",
+        "exposureHint": "The temperature sets how often it strikes (p336, p340). Each time, a Survival (Wis) check (DC 20) doubles the wait for the next.",
+        "depth": "Depth (ft.)",
+        "depthHint": "Pressure saves come each minute at 100 ft. or deeper; a long dive below 50 ft. brings euphoria, and below 100 ft. the bends for surfacing too fast (p351–352). Send them again to change the depth."
+      },
+      "vacuum": {
+        "title": "Vacuum",
+        "started": "{name} is in a vacuum: {dice} a round, and no air to breathe.",
+        "proof": "{name}'s suit holds against the vacuum.",
+        "saveReason": "Vacuum's first round: half damage on a success (p342)",
+        "saveRolled": "{name} saves against the vacuum's first round of {damage}.",
+        "damage": "{name} suffers {damage} vacuum damage."
+      },
+      "exposure": {
+        "title": {
+          "cold": "Cold",
+          "heat": "Heat"
+        },
+        "mediums": {
+          "air": "Air",
+          "liquid": "Liquid"
+        },
+        "tooMild": "{degrees}°F is too mild to harm {name}.",
+        "started": "{name} is exposed: {degrees}°F, carried by {medium}, {dice} {every}.",
+        "dose": "{name} suffers {damage} {type} damage ({doses} at once).",
+        "escaped": "{name} escapes the exposure; its fatigue and attribute damage may now heal.",
+        "survival": "Survival (DC {dc})",
+        "survivalReason": "Waiting out the exposure: a success doubles the time to the next dose (p336, p340)",
+        "survived": "{name} rides it out: the next dose waits twice as long.",
+        "noCheck": "{name} can't make a Survival check against this dose: it's made already, or they're fatigued.",
+        "escape": "Escaped"
+      },
+      "swim": {
+        "title": "In the water",
+        "tiring": {
+          "swim": "{name} has swum long enough for {count} Swim check(s) (DC {dc}), or {damage} subdual each.",
+          "tread": "{name} has trodden water long enough for {count} Swim check(s) (DC {dc}), or {damage} subdual each."
+        },
+        "tiringReason": "Tiring in the water: failing costs 1d4 subdual, not lessened by DR (p120)",
+        "check": "Swim (DC {dc})",
+        "apply": "Apply the subdual",
+        "treadReason": "Keeping afloat (p120)",
+        "sinks": "{name} can't keep afloat, and begins to drown."
+      },
+      "dive": {
+        "title": "Diving",
+        "depth": "{name} is {depth} ft. down.",
+        "pressure": "Pressure",
+        "pressureReason": "Pressure at {depth} ft. (p352)",
+        "squeezed": "The pressure squeezes {name} for {damage} subdual.",
+        "euphoric": "{name} grows euphoric: {penalty} with Int- and Wis-based skill checks for {minutes} minutes.",
+        "ascend": "Ascend",
+        "ascendTitle": "{name} surfaces",
+        "ascendMinutes": "Minutes taken",
+        "ascendHint": "This dive needs {minutes} minutes to come up safely; any faster brings the bends.",
+        "ascendFree": "This dive may come up as fast as it likes.",
+        "surfaced": "{name} surfaces in {minutes} minutes.",
+        "bent": "{name} surfaces in {minutes} minutes, faster than the {needed} the dive needed: the bends. Stunned, 1d6 lethal a round until decompressed.",
+        "bends": "The bends",
+        "bendsDamage": "The bends cost {name} {damage} lethal."
+      },
+      "tended": {
+        "air": "{name} has air again.",
+        "decompress": "{name} is decompressed."
+      },
+      "shots": {
+        "antibiotic": "{name} has +{bonus} with Fortitude saves against disease for {days} days.",
+        "antivenin": "{name} has +{bonus} with Fortitude saves against poison for {days} days.",
+        "stimulated": "{name} can't become fatigued or exhausted for {hours} hours.",
+        "noEffect": "{name} has had two stimulant shots since sleeping; this one does nothing.",
+        "wornOff": "{name}'s stimulant wears off: fatigued, and saving every 4 hours without sleep.",
+        "crashReason": "Staying awake after a stimulant (p285)",
+        "crashed": "{name} falls unconscious for {hours} hours.",
+        "woke": "{name} wakes, slept off the stimulant.",
+        "slept": "{name}'s sleep ends the stimulant's run."
+      }
+    },
+    "kept": {
+      "title": "A kept {check} result",
+      "miles": "{name} keeps a Tracking result of {result} for {miles} miles of the trail. Is this check still within those {miles} miles?",
+      "line": "Kept from an earlier critical success: {result}, without rolling",
+      "note": "A kept result: {result}, with no roll."
+    },
+    "findings": {
+      "apply": "What it turns up",
+      "title": {
+        "canvassArea": "Canvass Area: {name}",
+        "research": "Research: {name}"
+      },
+      "canvass": "{name} gains {count} statement(s) from the people in the area.",
+      "canvassAll": "{name} finds all the information available.",
+      "research": "{name} gleans {count} clue(s) from the source.",
+      "researchWrong": "{name} gleans {count} inaccurate clue(s) from the source."
+    },
+    "itemDefense": {
+      "touchHit": "{name}'s touch attack reaches {holder}'s {item} ({result} against Defense {defense}).",
+      "touchMiss": "{name}'s touch attack misses {holder}'s {item} ({result} against Defense {defense}): no check.",
+      "touchTime": "The touch attack's time is added.",
+      "hitItem": "The hit lands on {holder}'s {item}, which saves against it instead of {holder}.",
+      "aimAt": "Aim at",
+      "aimHolder": "The target",
+      "aimHint": "A carried item's Defense is its holder's Defense plus its Size modifier. The item saves against the damage, and its holder takes none (p331).",
+      "applyItem": "Damage the {item}",
+      "flamethrowerStrike": "Strike the {item} instead ({dice} dice)",
+      "flamethrowerStruck": "{name} spends {dice} action dice to put the critical on {holder}'s {item}: the attack's damage goes to it.",
+      "flamethrowerExplodes": "The {item} explodes: {damage} explosive damage, {feet}-ft. blast increment, and {holder} gets no Reflex save."
+    },
+    "weaponContagion": {
+      "injectorReason": "Injector: {contagion}",
+      "notExposed": "{name} isn't exposed to {contagion}.",
+      "loadOn": "Load it on: {weapon}",
+      "loaded": "A dose of {contagion} is on the {weapon}. The next hit with it that lands carries the dose.",
+      "calledShotAsk": "{name} isn't held, helpless, asleep or unconscious. Did a Called Shot with a syringe land the dose (p337)?"
+    },
+    "scenery": {
+      "hint": "Pick what it's made of, and its Size (a thing smashed or blown up whole) or its thickness (a surface punched through), never both (Table 4.8, p226).",
+      "material": "Material",
+      "measure": "Size or thickness",
+      "ok": "Roll the save",
+      "label": "{material}, {measure} (+{bonus})",
+      "materials": {
+        "paper": "Paper",
+        "pottery": "Pottery",
+        "cloth": "Cloth",
+        "ice": "Ice",
+        "dirt": "Dirt",
+        "clay": "Clay",
+        "glass": "Glass",
+        "leather": "Leather or rope",
+        "drywall": "Drywall or rubber",
+        "wood": "Hard plastic or wood",
+        "bone": "Bone or ivory",
+        "asphalt": "Asphalt",
+        "concrete": "Concrete",
+        "stone": "Stone",
+        "iron": "Iron",
+        "reinforcedConcrete": "Reinforced concrete",
+        "steel": "Steel",
+        "militaryAlloy": "Military-grade alloy"
+      },
+      "thickness": {
+        "inch1": "Up to 1 in. thick",
+        "inch2": "2 in. thick",
+        "inch3": "3 in. thick",
+        "inch4": "4–7 in. thick",
+        "inch8": "8–11 in. thick",
+        "foot1": "1 ft. thick",
+        "foot2": "2 ft. thick",
+        "foot3": "3 ft. thick",
+        "foot4": "4 ft. or more thick"
+      }
     }
   }
 }

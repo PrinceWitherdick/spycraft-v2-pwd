@@ -1,4 +1,4 @@
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { TERRAIN_AMBUSH_PENALTY, ambushEdge, ambushExtended, ambushHolds, ambushSpeedOptions, ambushTerms } from "../rules/ambush.js";
 import { dispositionSide } from "../rules/combat.js";
 import { sourceRules } from "../rules/feat-rules.js";
@@ -110,6 +110,13 @@ export async function claimAmbush(combat) {
  * −2 to determine surprise (p208–209), which lowers the DC the GC sets by as much.
  */
 async function ambushSituation(actor, { ruleEffects = {} } = {}) {
+	// During a fight it may be made only while hidden, and a success adds a surprise round at the next round's start
+	// (p170; M117).
+	const fight = fightOf(actor);
+	if (fight && !actor.statuses?.has("hidden")) {
+		warn("spycraft.ambush.notHidden", { name: actor.name });
+		return false;
+	}
 	const option = await chooseOption({
 		title: t("spycraft.ambush.title"), label: t("spycraft.ambush.speed"),
 		options: ambushSpeedOptions(ruleEffects.ambushRush ?? []).map((key) => ({ value: key, label: t(`spycraft.ambush.speeds.${key}`) }))
@@ -122,11 +129,29 @@ async function ambushSituation(actor, { ruleEffects = {} } = {}) {
 		...(terrain ? { addedDc: -terrain } : {}),
 		reason: [
 			t("spycraft.ambush.reason", { speed: t(`spycraft.ambush.speeds.${option}`) }),
-			...(terrain ? [t("spycraft.ambush.terrain", { penalty: terrain })] : [])
+			...(terrain ? [t("spycraft.ambush.terrain", { penalty: terrain })] : []),
+			...(fight ? [t("spycraft.ambush.midCombat")] : [])
 		].join(" "),
-		state: { apply: { kind: "ambush", by: "gm", speed, patient: actorRef(actor) } }
+		state: { apply: { kind: "ambush", by: "gm", speed, patient: actorRef(actor), ...(fight ? { combat: fight.id } : {}) } }
 	};
 }
+
+/**
+ * The started fight a character is in, if any.
+ * @param {Actor} actor
+ * @returns {Combat|null}
+ */
+function fightOf(actor) {
+	try {
+		const combat = combatantOf(actor)?.combat ?? null;
+		return combat?.started ? combat : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Combat flag: a surprise round an Ambush made during the fight adds at the next round's start (p170; M117). */
+export const EXTRA_SURPRISE_FLAG = "extraSurprise";
 
 /**
  * Who the ambush favors, the GC ticking who's on each side: the ambusher's side by default for a success, the others
@@ -154,10 +179,18 @@ async function applyAmbush(message, state, tier, { picked }) {
 	const own = picked.own;
 	// A token not on the map (the roller's own actor, with none placed) still benefits for a success.
 	if (edge.side === "ambushers" && !own) favored.add(actor);
-	const record = { scene: sceneEpoch(), combat: null, ...edge };
+	// Made during a fight, the edge is that fight's, and its surprise round comes as the next round starts (p170; M117).
+	const combat = state.apply.combat ? game.combats.get(state.apply.combat) : null;
+	const fight = combat?.started ? combat : null;
+	const record = { scene: sceneEpoch(), combat: fight?.id ?? null, ...edge };
 	await Promise.all([...favored].map((each) => each.setFlag(SYSTEM_ID, FLAG, record)));
 	const names = [...favored].map((each) => each.name).join(", ") || "—";
 	const lines = [t(`spycraft.ambush.edge.${edge.side}`, { names })];
+	if (fight) {
+		const ids = fight.combatants.filter((combatant) => favored.has(combatant.actor)).map((combatant) => combatant.id);
+		await fight.setFlag(SYSTEM_ID, EXTRA_SURPRISE_FLAG, { round: fight.round + 1, ids });
+		lines.push(t("spycraft.ambush.extraRound", { round: fight.round + 1 }));
+	}
 	if (edge.initiative) lines.push(t("spycraft.ambush.initiative", { bonus: edge.initiative }));
 	if (edge.sneak) lines.push(t("spycraft.ambush.sneak", { dice: edge.sneak }));
 	if (edge.actions > 1) lines.push(t("spycraft.ambush.actions", { actions: edge.actions }));

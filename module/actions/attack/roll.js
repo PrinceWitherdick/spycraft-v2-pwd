@@ -52,7 +52,7 @@ import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
 import { coverOptions, formDialog, modifierFields, num, steadyAttributeMod } from "../check.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
-import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
+import { addStatus, hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
 import { convertsToSubdual } from "../../rules/condition-play.js";
 import { sneakCounts } from "../../rules/close-combat.js";
@@ -84,7 +84,8 @@ import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readi
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { readiedSingly, weaponAttackTime } from "../../rules/weapon-handling.js";
 import { afterThrown } from "../weapon-handling.js";
-import { afterQuirkAttack, manualCost, quirkBlock } from "../weapon-quirks.js";
+import { afterQuirkAttack, clockworkRoll, duckbillMisfire, manualCost, quirkBlock } from "../weapon-quirks.js";
+import { wrongAmmo } from "../../rules/weapon-quirks.js";
 import { startDisarm } from "../disarm.js";
 import { disarmInRange } from "../../rules/disarm.js";
 import { COMPASS, SETTING } from "../../rules/explosives.js";
@@ -92,11 +93,12 @@ import { inReach, targetSituation, weaponSituation } from "./situation.js";
 import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
-import { combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
+import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
 import { attackOptions, attackerStanding, barredUnderwater, sightedRange } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { dauntedTypes } from "../../rules/class-abilities.js";
+import { carriedDefense, carriedItems } from "../item-defense.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -307,6 +309,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	// A mortar has no direct fire to choose (p302, p316).
 	const indirectOnly = indirectCapable && (!sighted.allowed || firesOnlyIndirect(category));
 	if (!allowed) return warn("spycraft.attack.trainedOnly", { weapon: weapon.name });
+	// An underbarrel launcher fires only mounted on its rifle, or alone with its detachable stock fitted (p272, p312; M119).
+	if (system?.mayFire === false) return warn("spycraft.attack.underbarrelOnly", { weapon: weapon.name });
+	// A duckbill fed anything but shot, flechette or rock salt: the attack fails, it's destroyed and the gun saves (p318; M119).
+	if (wrongAmmo(system?.quirks?.ammoOnly, profile.kind, weapon?.name)) return duckbillMisfire(actor, weapon, profile);
 	const ammoRanges = profile.errorThreat ? parseErrorThreat(profile.errorThreat) : { error: null, threat: null };
 	// An agent's shots are counted (p225, p356); an empty weapon can't Autofire, Strafe or burst.
 	const ammo = tracksAmmo(actor, weapon) ? system.ammoState : null;
@@ -538,6 +544,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		// Each Strafe target keeps its own distance and cover (p347, p349).
 		chain: chain.map((entry) => ({ id: entry.token.id, name: entry.token.name, square: entry.square, distance: entry.distance || "" })),
 		finalOptions: Object.keys(FINAL_ATTACK).map((key) => ({ value: key, label: t(`spycraft.attack.finalFrom.${key}`) })),
+		// An item the target carries, which a Standard Attack may aim at instead (p331; M117).
+		aimItems: target && !opposed && !charge ? carriedItems(target.actor).map((item) => ({ value: item.id, label: item.name })) : [],
 		actionSelected: actions.includes(preset?.action) ? preset.action : fixedAction ?? "standardAttack",
 		finalSelected: preset?.finalFrom ?? "",
 		// A trick chosen already, such as one whose move was made first (module/actions/style-moves.js, M69).
@@ -747,7 +755,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const ticked = tickedRules(form, featToggles);
 	// The range as the round alone leaves it, for gear that works within so many feet or increments (a laser or red dot
 	// sight, p319–320), and the round's kind (a duckbill's shot, p318).
-	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects, load });
+	// A bomb's increment is the carrying aircraft's MPH (p299; M119).
+	const mph = carrierMph(actor, weapon);
+	const early = weaponRange(system, category, { thrown, strMod: actor.system.attributes.str.mod, effects: profile.effects, load, mph });
+	if (early.perMph && !early.increment) warn("spycraft.attack.bombNoSpeed", { weapon: weapon?.name ?? "" });
 	// The flanking box, which a target that can't be flanked never lets count (p84, p86).
 	const flanked = Boolean(form.flanking) && !situation.unflankable;
 	// A weapon only "may gain" Finesse Basics' finesse (p180): with its box unticked, it goes without, and so keeps
@@ -840,7 +851,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 
 	const strMod = actor.system.attributes.str.mod;
 	const campaign = activeCampaign();
-	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load });
+	const { increment, limit: reachLimit, step } = weaponRange(system, category, { thrown, strMod, effects, load, mph });
 	const incrementsTo = (distance) => (ranged && distance > 0 ? rangePenalty(distance, increment, step) : { penalty: 0, increments: 1 });
 	const reachRange = incrementsTo(feet);
 	if (ranged && outOfRange(reachRange.increments, increment, reachLimit)) warn("spycraft.attack.outOfRange");
@@ -998,9 +1009,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			...(own ? { damage: own } : {})
 		};
 	});
+	// A Standard Attack aimed at an item the target carries meets the item's Defense: the holder's + its Size (p331; M117).
+	const aimItem = purpose === "attack" && action === "standardAttack" && target && form.aimItem ? target.actor.items.get(form.aimItem) ?? null : null;
 	// A Strafe's card shows each target's own DC; its overall DC is the easiest of them.
 	// A Disarm's opposed checks and a charge's setting check meet no Defense (p314, p358).
-	const defense = purpose !== "attack" ? null : action === "strafe"
+	const defense = purpose !== "attack" ? null : aimItem ? carriedDefense(aimItem, actor, defenseOf(target.actor)) : action === "strafe"
 		? Math.min(...strafeHits(-Infinity, strafeTargets, { step: effects.strafeStep ?? undefined }).map((entry) => entry.dc)) - cover
 		// An indirect attack, or an area attack thrown or fired at an empty square, meets the square's Defense of 15 (p302, p331).
 		: indirect ? SQUARE_DEFENSE : lockCheck && guide?.defense ? guide.defense
@@ -1111,6 +1124,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			targets: action === "strafe" ? strafeTargets : null,
 			// The spot on the map it was aimed at, with no one targeted (module/actions/area.js).
 			...(aimSpot ? { aim: aimSpot } : {}),
+			// The carried item it's aimed at, whose Damage save the hit calls for instead (p331; M117).
+			...(aimItem ? { aimItem: { uuid: aimItem.uuid, name: aimItem.name } } : {}),
 			finalFrom,
 			band,
 			// The weapon as feats read it, for reactions offered on the card (module/actions/feat-rules.js).
@@ -1195,7 +1210,10 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
 	else {
 		const { natural, roll, rolledTwice } = await rollAttackD20(attackRules.effects);
-		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}) }, roll);
+		// Clockwork Action: an error rolls 1d6, and an even result keeps it from becoming a critical failure (p318; M119).
+		const guard = system?.quirks?.errorGuard && natural <= card.error ? await clockworkRoll() : null;
+		if (guard) card.attack.notes.push(t(guard.held ? "spycraft.quirks.clockworkHeld" : "spycraft.quirks.clockworkOpen", { roll: guard.roll }));
+		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...(guard ? { errorGuard: guard } : {}) }, roll);
 		for (let extra = 1; extra < Math.max(1, featTrick?.attacks ?? 1, flurry); extra++) {
 			const again = await new Roll("1d20").evaluate();
 			// A Hurricane Kick at another opponent meets their own Defense and critical range (p188; M74).
@@ -1247,7 +1265,9 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	}
 	// The magazine fired from, for manual action, an M2hB's Single-Shot round, and a Hecate II's suppressor (p304, p310,
 	// p313; M81).
-	if (purpose === "attack" && message && weapon) await afterQuirkAttack(actor, weapon, { mode, action, load: profile.load });
+	if (purpose === "attack" && message && weapon) await afterQuirkAttack(actor, weapon, { mode, action, load: profile.load, kind: profile.kind });
+	// Tracers give the shooter away: every Notice or Search check to locate them this round succeeds (p323; M119).
+	if (purpose === "attack" && message && profile.kind === "tracer" && inCombat(actor)) await addStatus(actor, "revealedShooter");
 	// A grenade, molotov cocktail or thrown bomb is used up, and the next isn't in hand (p306).
 	if (purpose === "attack" && message && readiedSingly(system)) await afterThrown(actor, weapon);
 	// An attacker is no longer hidden from their target once the attack is made (p344).

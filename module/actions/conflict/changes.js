@@ -18,6 +18,7 @@ import {
 	intelKinds,
 	intelPieces
 } from "../../rules/intel.js";
+import { CONDITIONING_FLAG } from "../../rules/medicine.js";
 import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
 import { SYSTEM_ID } from "../../system-id.js";
 import { damageAttribute } from "../attribute-damage.js";
@@ -47,7 +48,7 @@ export function coverItemsOf(side) {
 
 /**
  * A change waiting for the GM.
- * @param {string} kind "cover", "disposition", "note", "site", "intel", "intelNote" or "relocate".
+ * @param {string} kind "cover", "disposition", "note", "site", "intel", "intelNote", "relocate" or "conditioning".
  * @param {string} text What it does, in words.
  * @param {object} data What applying it needs.
  * @returns {object}
@@ -102,6 +103,20 @@ function dispositionChanges(conflict, { from, toward, steps = 0, limit = null, g
 			name: npc.name, agent: agent.name, from: t(`spycraft.disposition.grades.${current}`), to: t(`spycraft.disposition.grades.${to}`)
 		}), { npc: npc.uuid, agent: agent.id, to, force: Boolean(grade), lasts })];
 	}));
+}
+
+/**
+ * A conditioning episode for a character's record, which Therapy may later clear (Table 2.34, p145; M116).
+ * @param {Actor|null} actor
+ * @param {"brainwashing"|"seduction"} kind
+ * @param {object} conflict
+ * @returns {object[]}
+ */
+function conditioningChange(actor, kind, conflict) {
+	if (!actor) return [];
+	return [change("conditioning", t("spycraft.conflict.changes.conditioning", {
+		name: actor.name, kind: t(`spycraft.medicine.conditioning.${kind}`), conflict: conflict.name
+	}), { actor: actor.uuid, conditioning: kind, source: conflict.name })];
 }
 
 /**
@@ -411,7 +426,13 @@ export function endingChanges(conflict, winnerSide) {
 	const grade = endingDisposition(conflict.type, winner);
 	if (grade) entries.push(...dispositionChanges(conflict, { from: "prey", toward: "predator", grade }));
 	if (conflict.type === "brainwashing" && winner === "predator") {
-		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) entries.push(...noteChange(actor, "brainwashed", { conflict: conflict.name }));
+		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) {
+			entries.push(...noteChange(actor, "brainwashed", { conflict: conflict.name }), ...conditioningChange(actor, "brainwashing", conflict));
+		}
+	}
+	// A seduced Prey carries the seduction as conditioning Therapy may clear (Table 2.34, p145; M116).
+	if (conflict.type === "seduction" && winner === "predator") {
+		for (const actor of charactersOf(conflict.sides[sideOf(conflict, "prey")])) entries.push(...conditioningChange(actor, "seduction", conflict));
 	}
 	if (conflict.type === "infiltration" && winner === "prey") entries.push(...coverChanges(conflict.sides[sideOf(conflict, "predator")], { blowAll: true }));
 	if (conflict.type === "seduction") entries.push(...seductionTolls(conflict, winnerSide));
@@ -535,6 +556,16 @@ export async function applyChange(entry) {
 			if (!actor) return false;
 			const amount = flooredLoss(actor.system.attributes?.[entry.attribute]?.value ?? 0, entry.amount, entry.floor ?? 0);
 			if (amount > 0) await damageAttribute(actor, { attribute: entry.attribute, amount });
+			return true;
+		}
+		// A conditioning episode on the character's record, for Therapy (p145; M116).
+		case "conditioning": {
+			const actor = actorOf(entry.actor);
+			if (!actor) return false;
+			const episodes = actor.getFlag(SYSTEM_ID, CONDITIONING_FLAG) ?? [];
+			await actor.setFlag(SYSTEM_ID, CONDITIONING_FLAG, [
+				...episodes, { id: foundry.utils.randomID(), kind: entry.conditioning, source: entry.source ?? "", at: game.time.worldTime }
+			]);
 			return true;
 		}
 		// Someone a Con Artist has seduced, for Long Con (p70; M111).

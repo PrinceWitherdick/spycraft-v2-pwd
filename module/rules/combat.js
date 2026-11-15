@@ -132,6 +132,24 @@ export function sizeModifier(size = "M") {
 	return SIZE_MODIFIERS[size]?.combat ?? 0;
 }
 
+/** An item's Defense before its Size, standing still or moving (p103, p331). */
+export const ITEM_DEFENSE = Object.freeze({ stationary: 5, moving: 10 });
+
+/**
+ * An item's Defense (p103, p331): 5 + its Size modifier standing still, 10 + it moving, or its holder's Defense + it
+ * carried. Grasp's touch attack and an attack aimed at a carried item meet it.
+ * @param {object} input
+ * @param {string} [input.size="M"] The item's Size letter; "" counts as Medium.
+ * @param {"stationary"|"moving"|"carried"} [input.state="stationary"]
+ * @param {number} [input.holderDefense=10] The holder's Defense, for a carried item.
+ * @returns {number}
+ */
+export function itemDefense({ size = "M", state = "stationary", holderDefense = 10 } = {}) {
+	const modifier = sizeModifier(size || "M");
+	if (state === "carried") return (Math.trunc(holderDefense) || 0) + modifier;
+	return (ITEM_DEFENSE[state] ?? ITEM_DEFENSE.stationary) + modifier;
+}
+
 /**
  * Table 5.13: Size (p351). Each Size's Reach in squares: Tiny and smaller
  * reach only their own square (0), Small and Medium 1, Large and Huge 2,
@@ -397,14 +415,26 @@ export function attributeDamage({ strength, dexMod = 0, twoHands = false, finess
 /**
  * A range increment, as the tables print it: "25 ft." for firearms, or "10
  * ft. × 4" for hurled weapons with the increments they may be thrown (p227).
+ * A vehicle bomb's "per MPH" has no increment of its own (`perMph`): bombIncrement gives it from the aircraft's speed.
  * @param {string} text
- * @returns {{increment: number|null, thrown: number|null}}
+ * @returns {{increment: number|null, thrown: number|null, perMph: boolean}}
  */
 export function parseRange(text) {
 	const value = String(text ?? "").replace(/,/g, "");
 	const increment = value.match(/(\d+(?:\.\d+)?)\s*ft/i);
 	const thrown = value.match(/[×x]\s*(\d+)/i);
-	return { increment: increment ? Number(increment[1]) : null, thrown: thrown ? Number(thrown[1]) : null };
+	return { increment: increment ? Number(increment[1]) : null, thrown: thrown ? Number(thrown[1]) : null, perMph: /\bper\s+mph\b/i.test(value) };
+}
+
+/**
+ * A vehicle bomb's range increment (p299; M119): in feet, the carrying aircraft's current MPH (600 MPH, 600 ft.). Null
+ * while the aircraft has no speed to give it.
+ * @param {number|null|undefined} mph
+ * @returns {number|null}
+ */
+export function bombIncrement(mph) {
+	const speed = Math.round(Number(mph) || 0);
+	return speed > 0 ? speed : null;
 }
 
 /** Firearms that reach only 5 increments (p227); every other firearm reaches 10. */

@@ -37,7 +37,7 @@
 	<p class="spycraft-muted" data-tooltip="{{localize 'spycraft.campaign.inPlayHint'}}"><i class="fa-solid fa-masks-theater" inert></i> {{campaign}}</p>
 	{{/if}}
 
-	<section class="spycraft-gc-dice__row">
+	<section class="spycraft-gc-dice__row spycraft-gc-dice__tools">
 		<button type="button" data-action="endScene" data-tooltip="{{localize 'spycraft.combat.endSceneHint'}}">
 			<i class="fa-solid fa-clapperboard" inert></i> {{localize "spycraft.combat.endScene"}}
 		</button>
@@ -70,6 +70,9 @@
 		</button>
 		<button type="button" data-action="possessions" data-tooltip="{{localize 'spycraft.possessions.buttonHint'}}">
 			<i class="fa-solid fa-wallet" inert></i> {{localize "spycraft.possessions.button"}}
+		</button>
+		<button type="button" data-action="repairStructure" data-tooltip="{{localize 'spycraft.invention.repairButtonHint'}}">
+			<i class="fa-solid fa-trowel-bricks" inert></i> {{localize "spycraft.invention.repairButton"}}
 		</button>
 	</section>
 

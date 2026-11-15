@@ -21,7 +21,7 @@ import {
 import { WEAPON_CATEGORIES } from "../rules/weapons.js";
 import { WEAPON_MOUNTS, fullReloads, hardpointsNeeded, mountedPrice, mountedStreetValue, mountsFor } from "../rules/weapon-handling.js";
 import { countField, htmlField, rulesField, textField } from "./fields.js";
-import { fittedRules, qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
+import { FLAMETHROWER_FUELS, fittedRules, qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
 import { parseRange } from "../rules/combat.js";
 import { itemCondition, qualitySaveBonus } from "../rules/damage.js";
 import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rules/explosives.js";
@@ -44,7 +44,9 @@ import { sealedSuit } from "../rules/sealed.js";
 import { unbuckledDr } from "../rules/grapple.js";
 import { mechanismKind, miniatureChanges, miniatureRecoil, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
 import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
-import { SCALED_CATEGORIES, WEAPON_SCALES, scaledDamage, scaledWeapon, upgradedWeight } from "../rules/gear-fit.js";
+import {
+	SCALED_CATEGORIES, WEAPON_SCALES, launcherMayFire, scaledDamage, scaledWeapon, underbarrelLauncher, underbarrelRecoilCut, upgradedWeight
+} from "../rules/gear-fit.js";
 
 const fields = foundry.data.fields;
 
@@ -633,8 +635,25 @@ export class WeaponModel extends GearItemModel {
 			unwound: new fields.BooleanField({ required: true, initial: false }),
 			windSpent: countField(),
 			// A melee weapon scaled for a Small or Large character (p302): Size, threat range and damage change.
-			scale: new fields.StringField({ required: true, blank: true, initial: "", choices: WEAPON_SCALES })
+			scale: new fields.StringField({ required: true, blank: true, initial: "", choices: WEAPON_SCALES }),
+			// On an agent or NPC (M119): the rifle an underbarrel launcher is mounted on, and whether its detachable stock is
+			// fitted so it fires alone (p272, p316).
+			mountedOn: textField(),
+			standalone: new fields.BooleanField({ required: true, initial: false }),
+			// A flamethrower's fuel: napalm, or gasoline or another field fuel (p315).
+			fuel: new fields.StringField({ required: true, blank: true, initial: "", choices: FLAMETHROWER_FUELS })
 		};
+	}
+
+	/**
+	 * The underbarrel launchers mounted on this weapon on its owner (p272; M119).
+	 * @returns {Item[]}
+	 */
+	get mountedLaunchers() {
+		const id = this.parent?.id;
+		const items = this.parent?.parent?.items;
+		if (!id || !items) return [];
+		return items.filter((item) => item.type === "weapon" && item.system.mountedOn === id && underbarrelLauncher(item.name));
 	}
 
 	/**
@@ -682,14 +701,26 @@ export class WeaponModel extends GearItemModel {
 		const printed = parseQualities(this.qualities);
 		const effects = upgradeEffects(this.installedUpgrades, { caliber: this.caliber, own: this.rules, context: { switched: this.switched } });
 		const upgraded = upgradedWeapon({
-			category: this.category, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
-			increment: parseRange(this.range).increment, sizeCategory: size
+			category: this.category, subCategory: this.subCategory, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
+			increment: parseRange(this.range).increment, sizeCategory: size, fuel: this.category === "flamethrower" ? this.fuel : ""
 		}, effects);
 		this.qualityList = upgraded.qualityList;
 		this.upgradedQualities = upgraded.qualities;
 		this.qualitiesChanged = upgraded.qualities !== qualitiesText(printed);
 		this.errorRange = upgraded.errorRange;
-		this.recoilValue = upgraded.recoil;
+		// An underbarrel launcher mounted on it cuts its Recoil by the launcher's weight, rounded up, or the Masterkey's 6
+		// (p272, p312; M119).
+		const launchers = this.mountedLaunchers;
+		const launcherCut = launchers.reduce((sum, item) => sum + underbarrelRecoilCut({ name: item.name, weight: item.system.weight }), 0);
+		this.recoilValue = upgraded.recoil == null || !launcherCut ? upgraded.recoil : Math.max(0, upgraded.recoil - launcherCut);
+		this.launcherRecoilCut = launcherCut;
+		// An underbarrel launcher, and whether it may fire: mounted, or with its detachable stock fitted (p272, p316).
+		const launcher = underbarrelLauncher(this.parent?.name);
+		this.launcher = launcher ? { hosts: launcher.hosts, stock: Boolean(launcher.stock) } : null;
+		// The rifle it's mounted on, while its owner still has it: a host deleted or given away leaves the id behind.
+		const host = launcher && this.mountedOn ? this.parent?.parent?.items?.get(this.mountedOn) : null;
+		this.mountedHost = host?.type === "weapon" && host.id !== this.parent?.id ? host.id : "";
+		this.mayFire = launcherMayFire({ name: this.parent?.name, mountedOn: this.mountedHost, standalone: this.standalone });
 		this.rangeIncrement = upgraded.increment;
 		this.sizeCategory = upgraded.sizeCategory;
 		this.fireModes = upgraded.fireModes;
@@ -700,6 +731,11 @@ export class WeaponModel extends GearItemModel {
 		// Its one-off rules: a spring to wind, a pump action, slow Single-Shot fire, a suppressor, a lasting fire (M81).
 		this.quirks = weaponQuirks(effects);
 		applyUpgradeWeight(this, effects);
+		// A launcher's missiles, rockets or grenades weigh apart from it, as its own rules say (its roundWeight effect): those
+		// loaded and in the stockpile it came with (p272–273; M119).
+		this.roundWeight = Math.max(0, Number(effects.roundWeight) || 0);
+		const rounds = this.roundWeight > 0 && this.ammoState ? (this.ammoState.loaded ?? 0) + (this.ammoState.feed === "supply" ? this.ammoState.reloads ?? 0 : 0) : 0;
+		if (rounds) this.carriedWeight = Math.round((this.carriedWeight + rounds * this.roundWeight) * 10) / 10;
 		// Rugged and fragile change the weapon's Damage saves (p304).
 		if (this.save != null) this.save += qualitySaveBonus(this.qualityList, this.sizeCategory);
 		// Towed costs 25% more, a tripod 10%, rounded up, for a weapon with the quality that allows it (p304).

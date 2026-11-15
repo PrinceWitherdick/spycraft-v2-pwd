@@ -4,7 +4,7 @@
  * cover identity. Pure functions with no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { CONTAGIONS } from "./contagions.js";
+import { CONTAGIONS, contagion, isDisease } from "./contagions.js";
 import { SECURITY_DEVICES } from "./security.js";
 import { SAMPLE_PREFIX } from "./sick-bay.js";
 
@@ -93,6 +93,17 @@ export function poisonOf(name) {
 		const [rowGroup, key] = id.split(".");
 		return rowGroup === group && words(key).every((word) => value.includes(word));
 	}) ?? null;
+}
+
+/**
+ * The poison a pick holds (p290, p156): the contagion its item names, an invented poison's, before the one its name gives.
+ * @param {string} name
+ * @param {string|null|undefined} flagged The item's `contagion` flag.
+ * @returns {string|null} A contagion id, never a disease.
+ */
+export function pickPoison(name, flagged) {
+	if (flagged && contagion(flagged) && !isDisease(flagged)) return flagged;
+	return poisonOf(name);
 }
 
 /**

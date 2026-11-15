@@ -10,20 +10,33 @@ import { GEAR_TYPES } from "../config.js";
 import { succeeded } from "./check-card.js";
 import { damageSaveDc } from "./damage.js";
 import { parseNumber } from "./gear-codes.js";
+import { gearKindOf } from "./gear-kinds.js";
 
 /**
  * Whether an item is electronic or mechanical, for which skill works on it
  * (p129, p143): gear picks and gadget Mechanisms are electronic; weapons, armor,
  * vehicles, upgrades and ammunition mechanical; a kit either. Security gear is
- * the Security skill's, so neither.
- * @param {{type: string, system: {category?: string}}} item
- * @returns {string[]} "electronics", "mechanics", or both.
+ * the Security skill's, so neither. Acids and explosives are Science (Chemistry)'s alone, which Mechanics leaves to it
+ * (p139, p151), so they're "chemistry".
+ * @param {{type: string, name?: string, system: {category?: string, gearKind?: string}}} item
+ * @returns {string[]} "electronics", "mechanics", both, or "chemistry".
  */
 export function itemSkills(item) {
+	if (chemistryItem(item)) return ["chemistry"];
 	if (item.type === "kit") return ["electronics", "mechanics"];
 	if (item.type === "gear") return item.system.category === "S" ? [] : ["electronics"];
 	if (item.type === "mechanism") return ["electronics"];
 	return GEAR_TYPES.includes(item.type) ? ["mechanics"] : [];
+}
+
+/**
+ * Whether Science (Chemistry) works on an item (p151): an explosive weapon or an acid.
+ * @param {{type: string, name?: string, system: {category?: string, gearKind?: string}}} item
+ * @returns {boolean}
+ */
+export function chemistryItem({ type, name = "", system = {} }) {
+	if (type === "weapon") return system.category === "explosive";
+	return type === "gear" && gearKindOf(system.gearKind ?? "", name).itemKind === "acid";
 }
 
 /** How far a Notice or Search check reaches to spot sabotage on someone's gear, in feet: the system's own reading. */

@@ -1,7 +1,7 @@
 import { signed } from "../../i18n.js";
 import { scaledIncrement } from "../../rules/ammo.js";
 import { combatProfile } from "../../rules/character.js";
-import { attackKind, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
+import { attackKind, bombIncrement, canFireIndirect, maxIncrements, parseRange } from "../../rules/combat.js";
 import { attackBasics } from "../../rules/weapons.js";
 import { activeCampaign } from "../campaign.js";
 import { gearEntryOf } from "../../rules/gear-rules.js";
@@ -9,6 +9,7 @@ import { thrownIncrement } from "../../rules/gear.js";
 import { hostModifiers } from "../../rules/vehicle-qualities.js";
 import { rangeStep } from "../../rules/weapon-handling.js";
 import { SQUARE } from "./situation.js";
+import { vehicleAboard } from "../vehicle-qualities.js";
 
 /** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
 
@@ -123,18 +124,32 @@ export function installedModifiers(actor, weapon) {
  * @param {object} input.effects   The loaded round's effects (ammoProfile).
  * @param {string} [input.load="light"] The thrower's load: a medium or heavier one shortens a thrown weapon's or
  *   hurled weapon's increment, to no less than 5 ft. (Table 4.4, p220; thrownIncrement).
- * @returns {{increment: number|null, limit: number, step: number}}
+ * @param {number|null} [input.mph] The current MPH of the aircraft a bomb drops from, its increment in feet (p299; M119).
+ * @returns {{increment: number|null, limit: number, step: number, perMph: boolean}}
  */
-export function weaponRange(system, category, { thrown, strMod, effects, load = "light" }) {
+export function weaponRange(system, category, { thrown, strMod, effects, load = "light", mph = null }) {
 	const range = parseRange(system?.range);
-	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320).
-	const printed = system?.rangeIncrement ?? range.increment;
+	// The increment as the weapon's upgrades leave it (a heavy or extended barrel, a sawed-off shotgun, p317–320); a
+	// bomb's is the aircraft's speed.
+	const printed = range.perMph ? bombIncrement(mph) : system?.rangeIncrement ?? range.increment;
 	const base = thrown ? SQUARE * Math.max(2, strMod + 1) : scaledIncrement(printed, effects.rangeScale ?? 1) + (printed ? effects.rangeAdd ?? 0 : 0);
 	const scaled = base ? base * activeCampaign().rangeIncrements : base;
 	// An overloaded thrower can't throw at all, which the attack refuses before it gets here (throwBlocked).
 	const increment = thrown || attackKind(category) === "hurled" ? thrownIncrement(scaled, load) ?? scaled : scaled;
 	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
-	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }) };
+	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
+}
+
+/**
+ * The current MPH of the aircraft a weapon drops from (p299; M119): the vehicle the weapon belongs to, or the one its
+ * attacker is aboard. Null when there's none.
+ * @param {Actor} actor
+ * @param {Item|null} weapon
+ * @returns {number|null}
+ */
+export function carrierMph(actor, weapon) {
+	const carrier = weapon?.parent?.type === "vehicle" ? weapon.parent : vehicleAboard(actor)?.vehicle;
+	return carrier?.system?.moving === false ? 0 : carrier?.system?.currentMph ?? null;
 }
 
 /**

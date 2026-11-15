@@ -325,6 +325,20 @@ export const EFFECTS = Object.freeze({
 	slowSingleShot: { scope: "item", merge: "any" },
 	subsonicSuppressor: { scope: "item", merge: "any" },
 	lastingFire: { scope: "item", merge: "last" },
+	// M119: an error the 1d6 may keep from becoming a critical failure (Clockwork Action, p318); the rounds a duckbill takes
+	// (p318); how much an integral suppressor muffles, {normal, subsonic} (the SR25's −3 and −5, p311); a flamethrower's
+	// field fuel, its error range and range increment (p315; the Hydroar has no error, p316); a step in Size (a retractable
+	// weapon folded, p320).
+	errorGuard: { scope: "item", merge: "any" },
+	// A suppressor fitted or built in: as loud as a normal voice, or a whisper with subsonic rounds (p321; M119).
+	suppressed: { scope: "item", merge: "any" },
+	ammoOnly: { scope: "item", merge: "set" },
+	reportMuffle: { scope: "item", merge: "last" },
+	fieldFuelError: { scope: "item", merge: "sum" },
+	fieldFuelRange: { scope: "item", merge: "product" },
+	sizeStep: { scope: "item", merge: "sum" },
+	// The weight of each missile, rocket or grenade a launcher fires, apart from its own (p272–273; M119).
+	roundWeight: { scope: "item", merge: "max" },
 	// Recordings, taps and listening gear (module/rules/surveillance.js, M82): a recording device's grade and media
 	// (p288), a voice modulator (p280), a Media-safe Mechanism (p282), a tap on a line and its DC to hear it click,
 	// and a tap detector's cut to that DC (p280). A fiberscope's visual range increment, in feet, while it's ticked (p288).
@@ -1018,6 +1032,9 @@ export const EFFECTS = Object.freeze({
 	// Damage types whose stress the character takes at half (Firefighter Training's fire, p208). Read by
 	// module/actions/damage.js.
 	halfStressFrom: { scope: "actor", merge: "set" },
+	// Exposures whose damage, and so whose Fortitude saves, come half as often (Firefighter Training's heat, p208; M115).
+	// Read by module/actions/environment.js.
+	exposureHalfOften: { scope: "actor", merge: "set" },
 	// Opponents in the character's line of sight move at half Speed (Containment Supremacy, p176) and raise their
 	// Initiative Counts by only half (Horde Supremacy, p176): with a 2-to-1 advantage, as the rule's `when` says. Read
 	// by module/actions/senses.js.
@@ -1236,7 +1253,7 @@ export function doubledDiceOf(rules) {
  */
 export function weaponDescriptor(weapon, name = "", id = null, { category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
 	// Destructured, not spread: underTest and assembled are the gear model's getters.
-	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "" } = weapon ?? {};
+	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false } = weapon ?? {};
 	const kind = attackKind(category);
 	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
 	const possession = pick?.source === "possession";
@@ -1247,6 +1264,8 @@ export function weaponDescriptor(weapon, name = "", id = null, { category = weap
 		// M93: built with Assembly or under test (p77), and its Size letter, which a condition's `maxSize` reads (Smartgun,
 		// p78).
 		assembled: Boolean(assembled), underTest: (Number(underTest) || 0) > 0, size: sizeCategory ?? "",
+		// Switched to its other way of working, or its other factory sight (the `switched` condition, M81, M119).
+		switched: Boolean(switched),
 		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: kind !== "melee" && kind !== "unarmed", melee: kind === "melee" || kind === "unarmed"
 	};
 }

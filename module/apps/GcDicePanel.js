@@ -33,6 +33,7 @@ import { setIntelPhase } from "../actions/mission.js";
 import { startComplexTask } from "../chat/task-card.js";
 import { promptEvent } from "../actions/events.js";
 import { placeDevice } from "../actions/security.js";
+import { repairStructure } from "../actions/inventions.js";
 import { rollEncounterDistance, showOdds } from "../actions/encounters.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { TERMINAL } from "../rules/combat.js";
@@ -74,6 +75,7 @@ export class GcDicePanel extends SingletonApp {
 			encounter: () => rollEncounterDistance(),
 			odds: () => showOdds(),
 			possessions: () => rollSelectedPossessions(),
+			repairStructure: () => repairStructure(),
 			terminal: GcDicePanel.#onTerminal
 		}
 	};

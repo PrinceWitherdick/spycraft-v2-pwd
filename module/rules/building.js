@@ -15,11 +15,13 @@ import { complexityOf } from "./repair.js";
 /**
  * The checks that build items, by "skill.check": the Project Investment each pays (Table 2.8, p104), whether it
  * spends money, and its page. Fabrication builds by the Mechanics Build check's rules (p154), so its investment is
- * Build's; Programming follows Build too but costs nothing but time (p157).
+ * Build's; Programming follows Build too but costs nothing but time (p157). Chemistry builds acids and explosives by the
+ * same Mechanics rules (p151), so its investment is Build's as well.
  */
 export const BUILD_CHECKS = Object.freeze({
 	"electronics.build": { level: "medium", money: true, page: 128 },
 	"mechanics.build": { level: "medium", money: true, page: 141 },
+	"science.chemistry": { level: "medium", money: true, page: 151 },
 	"science.fabrication": { level: "medium", money: true, page: 154 },
 	"science.programming": { level: "medium", money: false, page: 157 },
 	"science.superScience": { level: "high", money: true, page: 157, gadget: true }
@@ -59,7 +61,7 @@ export const SUPER_SCIENCE_BLAST = Object.freeze({ die: "d6", increment: 1 });
 export function buildChecksFor({ type, name = "", system = {} }) {
 	switch (type) {
 		case "mechanism": return ["science.superScience"];
-		case "weapon": return system.category === "explosive" ? [] : ["science.fabrication"];
+		case "weapon": return system.category === "explosive" ? ["science.chemistry"] : ["science.fabrication"];
 		case "armor":
 		case "ammunition": return ["science.fabrication"];
 		case "upgrade": return ["weapon", "armor"].includes(system.target || "weapon") ? ["science.fabrication"] : [];
@@ -68,7 +70,8 @@ export function buildChecksFor({ type, name = "", system = {} }) {
 		case "gear": {
 			const kind = gearKindOf(system.gearKind ?? "", name);
 			if (kind.software) return ["science.programming"];
-			if (system.category === "R" || kind.resourceKind || kind.itemKind === "acid") return [];
+			if (kind.itemKind === "acid") return ["science.chemistry"];
+			if (system.category === "R" || kind.resourceKind) return [];
 			if (system.category === "E" || kind.computer || kind.jammer) return ["electronics.build"];
 			return ["electronics.build", "mechanics.build"];
 		}
@@ -261,3 +264,17 @@ export function buildOutcome(check, tier, { invested = 0, done = 0 } = {}) {
  * @returns {boolean}
  */
 export const fabricationMishap = (check, type) => check === "science.fabrication" && type === "weapon";
+
+/**
+ * What a failed Chemistry build does to its maker (p151–152): a critical failure that undoes the count below 0 spills
+ * the acid or sets the explosive off on them, with its full effect.
+ * @param {string} check
+ * @param {BuildEntry} entry The item being built.
+ * @returns {"blast"|"acid"|null}
+ */
+export function chemistryMishap(check, { type, name = "", system = {} } = {}) {
+	if (check !== "science.chemistry") return null;
+	if (type === "weapon" && system.category === "explosive") return "blast";
+	if (type === "gear" && gearKindOf(system.gearKind ?? "", name).itemKind === "acid") return "acid";
+	return null;
+}

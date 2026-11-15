@@ -172,6 +172,53 @@ export const SENSE_WEATHER = Object.freeze({
 });
 
 /**
+ * Table 5.14's water (p353), for a character underwater: each clarity row's change to the visual and hearing range
+ * increments, in feet, to Vision-tagged (`vision`) and Hearing-tagged (`hear`) checks, and to a target's Defense;
+ * then the depth bands, each by its deepest foot, whose rows add to the clarity's. Under the water a character's
+ * Hearing-tagged result cap also drops by 20 (the underwater status, module/rules/conditions.js).
+ */
+export const SENSE_WATER = Object.freeze({
+	clarity: Object.freeze({
+		crystal: Object.freeze({ visual: 20, hearing: -20, vision: 0, hear: 0, defense: 0 }),
+		common: Object.freeze({ visual: 0, hearing: -20, vision: 0, hear: 0, defense: 0 }),
+		opaque: Object.freeze({ visual: -10, hearing: -20, vision: -1, hear: 0, defense: 1 }),
+		murky: Object.freeze({ visual: -20, hearing: -20, vision: -2, hear: 0, defense: 2 }),
+		disturbed: Object.freeze({ visual: -40, hearing: -60, vision: -4, hear: 0, defense: 4 })
+	}),
+	depth: Object.freeze([
+		Object.freeze({ key: "to30", upTo: 30, visual: -20, hearing: 0, vision: -2, hear: 0, defense: 2 }),
+		Object.freeze({ key: "to60", upTo: 60, visual: -40, hearing: 0, vision: -4, hear: 0, defense: 4 }),
+		Object.freeze({ key: "to90", upTo: 90, visual: -60, hearing: 0, vision: -6, hear: 0, defense: 6 }),
+		Object.freeze({ key: "to120", upTo: 120, visual: -80, hearing: 0, vision: -8, hear: 0, defense: 8 }),
+		Object.freeze({ key: "past120", upTo: Infinity, visual: -100, hearing: 0, vision: -10, hear: 0, defense: 10 })
+	])
+});
+
+/** Within this many feet of the surface, the light and weather above still count underwater, at half (p353 †). */
+export const SURFACE_REACH = 30;
+
+/**
+ * The depth band for a depth: a band's key, or a number of feet.
+ * @param {string|number} depth
+ * @returns {object} A row of SENSE_WATER.depth; the shallowest for anything unknown.
+ */
+export function depthBand(depth) {
+	const named = SENSE_WATER.depth.find((band) => band.key === depth);
+	if (named) return named;
+	const feet = Number(depth);
+	return SENSE_WATER.depth.find((band) => Number.isFinite(feet) && feet <= band.upTo) ?? SENSE_WATER.depth[0];
+}
+
+/**
+ * What the light or weather above counts for under the water (p353 †): half within 30 ft. of the surface, each number
+ * halved toward nothing; nothing deeper.
+ * @param {number} value
+ * @param {boolean} near Within 30 ft. of the surface.
+ * @returns {number}
+ */
+export const fromAbove = (value, near) => (near ? Math.trunc((Number(value) || 0) / 2) : 0);
+
+/**
  * @typedef {object} SenseConditions
  * @property {number} visual  The change to the visual range increment, in feet.
  * @property {number} hearing The change to the hearing range increment, in feet.
@@ -193,9 +240,13 @@ export const SENSE_WEATHER = Object.freeze({
  * @param {string} [input.noise] An AMBIENT_NOISE key; "" or unknown is light, Table 5.14's baseline.
  * @param {number} [input.smoke=0] The smoke status's Defense bonus where the character stands (1, 2 or 4).
  * @param {boolean} [input.halveSmoke=false] Smoke's visual range penalty falls to half (Firefighter Training, p208).
+ * @param {{clarity?: string, depth?: string|number}|null} [input.water] The water a character underwater is in
+ *   (SENSE_WATER, M115): its clarity and depth rows add on, and the weather above counts at half within 30 ft. of the
+ *   surface, not at all deeper (p353 †).
  * @returns {SenseConditions}
  */
-export function senseConditions({ weather = {}, snow = false, noise = "", smoke = 0, halveSmoke = false } = {}) {
+export function senseConditions({ weather = {}, snow = false, noise = "", smoke = 0, halveSmoke = false, water = null } = {}) {
+	if (water) return underwaterConditions({ weather, snow, noise, smoke, halveSmoke }, water);
 	const rows = [];
 	const smokeRow = SENSE_WEATHER.fog[SMOKE_ROWS[smoke]];
 	if (smokeRow) rows.push({ visual: halveSmoke ? halvedPenalty(smokeRow.visual) : smokeRow.visual, hearing: 0, vision: 0, hear: 0, defense: 0 });
@@ -221,6 +272,22 @@ export function senseConditions({ weather = {}, snow = false, noise = "", smoke 
 }
 
 /**
+ * Table 5.14 for a character underwater (p353): the clarity's row and the depth's add up, with what the weather above
+ * leaves added on at half within 30 ft. of the surface. The noise above doesn't carry under the water.
+ * @param {object} above senseConditions' input, without the water.
+ * @param {{clarity?: string, depth?: string|number}} water
+ * @returns {SenseConditions}
+ */
+function underwaterConditions(above, { clarity = "common", depth = "to30" }) {
+	const band = depthBand(depth);
+	const near = band.upTo <= SURFACE_REACH;
+	const weather = senseConditions({ ...above, noise: "light" });
+	const rows = [SENSE_WATER.clarity[clarity] ?? SENSE_WATER.clarity.common, band];
+	const sum = (key) => rows.reduce((total, row) => total + row[key], 0) + fromAbove(weather[key], near);
+	return { visual: sum("visual"), hearing: sum("hearing"), vision: sum("vision"), hear: sum("hear"), defense: sum("defense") };
+}
+
+/**
  * A character's visual and hearing range increments (p352, p450): Wis × 10 ft. and Wis × 5 ft., or an improved
  * sense's own base, changed by the light, weather and noise. One that comes to 0 ft. or less is 0: it reaches nothing,
  * as below 0 a character is blinded until it improves (Table 5.14's footnote). Pitch black leaves no visual increment
@@ -232,13 +299,15 @@ export function senseConditions({ weather = {}, snow = false, noise = "", smoke 
  * @param {number} [input.extra=0]   Feet added to both (Keen Senses, p45).
  * @param {number|null} [input.light=0] The light's change to the visual increment; null when it leaves none.
  * @param {SenseConditions} [input.conditions]
- * @returns {{visual: number|null, hearing: number}} In feet; 0 for a sense shrunk to nothing, null in pitch black.
+ * @returns {{visual: number|null, hearing: number, blinded: boolean}} In feet; 0 for a sense shrunk to nothing, null in
+ *   pitch black. `blinded`: the visual increment came to below 0 ft., which blinds until it improves (Table 5.14 *;
+ *   M115). Pitch black's missing increment isn't below 0: the light's own row covers it.
  */
 export function senseIncrements({ wis, vision = 0, hearing = 0, extra = 0, light = 0, conditions = senseConditions() }) {
 	const score = Math.max(0, Number(wis) || 0);
 	const reach = (feet) => Math.max(0, feet);
-	const visual = light === null ? null : reach((vision || score * SENSE_BASE.vision) + extra + light + conditions.visual);
-	return { visual, hearing: reach((hearing || score * SENSE_BASE.hearing) + extra + conditions.hearing) };
+	const raw = light === null ? null : (vision || score * SENSE_BASE.vision) + extra + light + conditions.visual;
+	return { visual: raw === null ? null : reach(raw), hearing: reach((hearing || score * SENSE_BASE.hearing) + extra + conditions.hearing), blinded: raw !== null && raw < 0 };
 }
 
 /**

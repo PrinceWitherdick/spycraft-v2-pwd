@@ -326,16 +326,29 @@ const openForensics = () => flaggedMessages("complexTask").filter((message) => {
 	return task && task.skill === "analysis" && task.check === "forensics" && task.progress?.next;
 }).reverse();
 
-/** Cover Up: against an open Forensics task's Challenge DC; with none, it's the GC's to settle. */
+/** The Cover Up prompt's choices besides a Forensics task: covering tracks, and anything else. */
+const TRACKS = "tracks";
+const OTHER = "other";
+
+/**
+ * Cover Up: against an open Forensics task's Challenge DC, or covering the character's own tracks, whose result then
+ * opposes the Tracking checks after them (p131, p169; M116); otherwise it's the GC's to settle.
+ */
 async function coverUpSituation() {
 	const tasks = openForensics();
-	if (!tasks.length) return null;
 	const label = (message) => taskState(message).name || t("spycraft.complex.title");
-	const id = tasks.length === 1 ? tasks[0].id : await chooseOption({
+	const id = await chooseOption({
 		title: t("spycraft.coverUp.title"), label: t("spycraft.coverUp.task"),
-		options: tasks.map((message) => ({ value: message.id, label: label(message) }))
+		// The first is the default: the first open task, or with none, tampering the GC settles.
+		options: [
+			...tasks.map((message) => ({ value: message.id, label: label(message) })),
+			...(tasks.length ? [] : [{ value: OTHER, label: t("spycraft.coverUp.other") }]),
+			{ value: TRACKS, label: t("spycraft.coverUp.tracks") }
+		]
 	});
 	if (!id) return false;
+	if (id === TRACKS) return { reason: t("spycraft.coverUp.tracksReason"), state: { coveringTracks: true } };
+	if (id === OTHER) return null;
 	const task = taskState(game.messages.get(id));
 	return {
 		...(task.dc != null ? { dc: task.dc } : {}),

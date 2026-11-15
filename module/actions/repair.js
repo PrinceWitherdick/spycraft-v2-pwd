@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
-import { cardState } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { cardState, registerErrorActivators } from "../chat/check-card.js";
+import { checkTitle, t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { breakingPoint, damageSaveDc } from "../rules/damage.js";
 import { ARMOR_SAVES } from "../rules/gear.js";
@@ -8,6 +8,7 @@ import { unbreakableItem } from "../rules/gear-feats.js";
 import {
 	SPOT_CHECKS,
 	SPOT_REACH,
+	chemistryItem,
 	complexityOf,
 	disableOutcome,
 	itemSkills,
@@ -30,6 +31,7 @@ import { postResult, refuse, registerResult, sceneEpoch } from "./check-results.
 import { actorToken, actorsInPlay, distanceBetween, rederiveActors } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { weaponFocusDc } from "./workshop.js";
+import { graspTouch } from "./item-defense.js";
 
 /**
  * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
@@ -64,6 +66,13 @@ function itemsFor(actor, aimedAt, skill, wanted) {
 }
 
 /**
+ * A skill's name for a picker's title: Science (Chemistry) works on acids and explosives (p151) as "chemistry".
+ * @param {string} skill
+ * @returns {string}
+ */
+const skillName = (skill) => (skill === "chemistry" ? checkTitle("science", "chemistry") : t(`spycraft.skills.${skill}`));
+
+/**
  * Ask which item a check works on, or take the only one.
  * @param {string} title
  * @param {Item[]} items
@@ -80,13 +89,19 @@ const pickItem = (title, items, actor) => chooseItem({ title, label: t("spycraft
  * @param {string} input.nothing  The warning when there's none.
  * @param {string} input.title    The picker's title.
  * @param {(item: Item, actor: Actor) => object} input.situation
+ * @param {boolean} [input.grasp=false] The check has the Grasp tag: another's item needs a touch attack first (p103).
  */
-function itemSituation({ skill, items, nothing, title, situation }) {
+function itemSituation({ skill, items, nothing, title, situation, grasp = false }) {
 	return async (actor, { aimedAt = null } = {}) => {
 		const choices = items(actor, aimedAt);
 		if (!choices.length) return refuse(nothing, { name: actor.name });
-		const item = await pickItem(t(title, { skill: t(`spycraft.skills.${skill}`) }), choices, actor);
-		return item ? situation(item, actor) : false;
+		const item = await pickItem(t(title, { skill: skillName(skill) }), choices, actor);
+		if (!item) return false;
+		// Grasp: another's item needs a touch attack first, whose time adds to the check's (p103; M117).
+		const touched = grasp && item.parent !== actor;
+		if (touched && !(await graspTouch(actor, item))) return false;
+		const part = situation(item, actor);
+		return touched && part ? { ...part, reason: [part.reason, t("spycraft.itemDefense.touchTime")].filter(Boolean).join(" ") } : part;
 	};
 }
 
@@ -152,12 +167,12 @@ function repairSituation(skill) {
 /**
  * Sabotage (p130, p143): any item of the skill's kind not already sabotaged,
  * at its Complexity's error range. There's no DC; the result is the damage it
- * saves against, which the GC's Apply rolls.
- * @param {"electronics"|"mechanics"} skill
+ * saves against, which the GC's Apply rolls. Chemistry's check has no Grasp tag (p151), so it needs no touch first.
+ * @param {"electronics"|"mechanics"|"chemistry"} skill
  */
 function sabotageSituation(skill) {
 	return itemSituation({
-		skill, nothing: "spycraft.repair.nothingToSabotage", title: "spycraft.repair.sabotageTitle",
+		skill, nothing: "spycraft.repair.nothingToSabotage", title: "spycraft.repair.sabotageTitle", grasp: skill !== "chemistry",
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.sabotage),
 		situation: (item, actor) => ({
 			error: complexityParts(item.system.complexity).error,
@@ -351,7 +366,7 @@ async function spotSabotage(message) {
  */
 function disableSituation(skill) {
 	return itemSituation({
-		skill, nothing: "spycraft.repair.nothingToDisable", title: "spycraft.repair.disableCheckTitle",
+		skill, nothing: "spycraft.repair.nothingToDisable", title: "spycraft.repair.disableCheckTitle", grasp: true,
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => item.system.condition !== "destroyed" && !item.system.disabled),
 		situation: (item) => ({
 			error: complexityParts(item.system.complexity).error,
@@ -433,16 +448,18 @@ function upgradeComplexity(upgrade, item) {
 /**
  * Modify (p129, p142): attach one of the roller's upgrades not yet installed to one of their items it fits, at the
  * higher of the two Complexities' DCs and error ranges. Electronics and Mechanics may each work on either kind, since
- * a character mixing the two uses the better skill.
- * @param {"electronics"|"mechanics"} skill
+ * a character mixing the two uses the better skill. Acids and explosives are Science (Chemistry)'s alone (p139, p151).
+ * @param {"electronics"|"mechanics"|"chemistry"} skill
  */
 function modifySituation(skill) {
 	return async (actor) => {
 		const upgrades = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
-		const pairs = upgrades.flatMap((upgrade) => actor.items.filter((item) => fitsOn(upgrade, item)).map((item) => ({ upgrade, item })));
+		const chemistry = skill === "chemistry";
+		const pairs = upgrades.flatMap((upgrade) => actor.items.filter((item) => chemistryItem(item) === chemistry && fitsOn(upgrade, item))
+			.map((item) => ({ upgrade, item })));
 		if (!pairs.length) return refuse("spycraft.repair.nothingToModify", { name: actor.name });
 		const value = pairs.length === 1 ? "0" : await chooseOption({
-			title: t("spycraft.repair.modifyTitle", { skill: t(`spycraft.skills.${skill}`) }), label: t("spycraft.repair.upgrade"),
+			title: t("spycraft.repair.modifyTitle", { skill: skillName(skill) }), label: t("spycraft.repair.upgrade"),
 			options: pairs.map(({ upgrade, item }, index) => ({ value: String(index), label: t("spycraft.repair.upgradeOn", { upgrade: upgrade.name, item: item.name }) }))
 		});
 		if (value == null) return false;
@@ -616,8 +633,38 @@ function repairPlay(item, { editable, button }) {
 	return { lines, buttons };
 }
 
+/**
+ * The saboteur of the item a check or attack was made with (p130, p143; M117): once sabotage takes, any error its user
+ * rolls with it may be made a critical failure with the saboteur's own dice, even when they aren't there. The item is the
+ * attack's weapon, or the check's kit or the item it was made with.
+ * @param {object} state A check or attack card's state.
+ * @param {Actor} roller
+ * @returns {{actor: Actor, label: string}[]}
+ */
+export function saboteursOf(state, roller) {
+	const ids = [state.attack?.weapon?.id, state.kitItem, state.madeWithId].filter(Boolean);
+	return [...new Set(ids)].flatMap((id) => {
+		const item = roller?.items?.get(id);
+		const saboteur = item?.system?.sabotage?.by ? fromUuidSync(item.system.sabotage.by) : null;
+		return saboteur ? [{ actor: saboteur, label: t("spycraft.repair.saboteurActivate", { name: saboteur.name, item: item.name }) }] : [];
+	});
+}
+
+/**
+ * What Science (Chemistry) does to an acid or explosive besides building it (p151): Modify, Repair and Sabotage by the
+ * Mechanics checks' rules. Chemistry is one check, so module/actions/building.js's Chemistry offer lists these beside
+ * building and runs the one picked.
+ * @type {Record<string, (actor: Actor, context: object) => Promise<object|false|null>>}
+ */
+export const CHEMISTRY_WORK = Object.freeze({
+	modify: modifySituation("chemistry"),
+	repair: repairSituation("chemistry"),
+	sabotage: sabotageSituation("chemistry")
+});
+
 /** Called during init. */
 export function registerRepair() {
+	registerErrorActivators(saboteursOf);
 	registerGearPlay("repair", {
 		order: 50, context: repairPlay,
 		actions: {

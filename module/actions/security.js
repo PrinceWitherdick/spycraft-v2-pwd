@@ -2,12 +2,13 @@ import { appendControls, flagState, flaggedMessages, postCard, postNote, renderC
 import { cardState } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { checkTitle, signed, skillLabel, t, warn } from "../i18n.js";
-import { cardOutcome } from "../rules/check-card.js";
+import { cardOutcome, resultTier } from "../rules/check-card.js";
+import { postTaskCard, registerTaskKind, taskState } from "../chat/task-card.js";
 import { attackDefense } from "../rules/combat.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { damageSaveDc } from "../rules/damage.js";
 import {
-	DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceNumbers, doorBound, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage,
+	DELAY, DETECT_CHECKS, DISABLE_CHECK, SECURITY_DEVICES, deviceDisable, deviceNumbers, disableChallenges, doorBound, findDevice, lockDamage, sensorContest, trapAttack, trapSaveDamage,
 	turnsArea
 } from "../rules/security.js";
 import { deviceCatches } from "../rules/covert-gear.js";
@@ -713,11 +714,147 @@ async function readCheck(message) {
 	}
 	if (!is(DISABLE_CHECK)) return;
 	const device = near.find(({ state: other }) => numbersOf(other).group !== "locks" && (other.found?.length || numbersOf(other).detect == null));
-	if (device && outcome.result >= numbersOf(device.state).disable) {
-		const next = await updateDevice(device.card, { status: "disabled" }, t("spycraft.security.disabledBy", { name: actor.name }));
+	if (device) await disableDevice(message, outcome, actor, device);
+}
+
+/**
+ * A Security/Disable check at a placed device (p158–159; M117). A device of Power Rating 2 or more takes a Complex Task
+ * of that many Challenges, so the check posts its card instead. Otherwise it disables at the Disable DC; an error sets
+ * off the security system the device is linked to, and a critical failure (activated later, readCriticalFailure) bars
+ * the character from disabling it, while their own tests say they did. Active GC's client.
+ * @param {ChatMessage} check The check's card.
+ * @param {object} outcome
+ * @param {Actor} actor
+ * @param {{card: ChatMessage, state: object}} device
+ */
+async function disableDevice(check, outcome, actor, { card, state: device }) {
+	const numbers = numbersOf(device);
+	const barred = (device.disableBarred ?? []).includes(actor.uuid);
+	if (disableChallenges(device.pr) && !barred) return startDisableTask(card, device, actor, numbers);
+	const tier = resultTier(outcome, { noDc: true });
+	const result = deviceDisable({ tier, result: outcome.result, dc: numbers.disable, barred });
+	if (result.trips) await tripLinked(card, actor);
+	if (result.disabled) {
+		const next = await updateDevice(card, { status: "disabled" }, t("spycraft.security.disabledBy", { name: actor.name }));
 		await regionFor(next, "found");
+	} else if (result.fooled) await fooledLine(actor, device);
+	else if (tier === "error") {
+		// A critical failure may still be activated on it.
+		await updateDevice(card, { erred: [...(device.erred ?? []), check.id] }, t("spycraft.security.disableErred", { name: actor.name }));
 	}
 }
+
+/**
+ * Whether a device is linked to a security system (p159): it names other devices, or another names it.
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+function linkedDevice(message) {
+	const state = deviceState(message);
+	if (state.links?.length) return true;
+	return placedDevices(state.scene).some((other) => other.id !== message.id && (deviceState(other).links ?? []).includes(message.id));
+}
+
+/**
+ * A failed disarming sets off what the device is linked to (p159): the device trips, raising a sensor's alert or
+ * springing a trap, and whatever it's linked to with it. A device linked to nothing stays as it was.
+ * @param {ChatMessage} message
+ * @param {Actor} actor
+ */
+async function tripLinked(message, actor) {
+	if (!linkedDevice(message)) return null;
+	await postNote(null, t("spycraft.security.disableTripped", { name: actor.name, device: deviceName(deviceState(message)) }), { mode: "gm" });
+	const state = deviceState(message);
+	if (numbersOf(state).group === "traps" && !state.links?.length) {
+		// A trap named by a sensor: the sensor's system goes off, and the trap with it.
+		const sensor = placedDevices(state.scene).find((other) => (deviceState(other).links ?? []).includes(message.id) && numbersOf(deviceState(other)).group === "sensors");
+		if (sensor) return tripDevice(sensor, actor);
+	}
+	return tripDevice(message, actor);
+}
+
+/**
+ * A character a critical failure barred from disabling a device (p159): their own tests say it's disabled. Whispered
+ * to their owners, and the GC.
+ * @param {Actor} actor
+ * @param {object} device
+ */
+async function fooledLine(actor, device) {
+	const whisper = [...game.users.filter((user) => user.isGM || actor.testUserPermission(user, "OWNER")).map((user) => user.id)];
+	await postNote(actor, t("spycraft.security.looksDisabled", { name: actor.name, device: deviceName(device) }), { mode: "gm", whisper });
+}
+
+/**
+ * An erred Disable check made critical bars its character from disabling the device this scene (p159), and fools them.
+ * Active GC's client.
+ * @param {ChatMessage} message A check card.
+ */
+async function readCriticalFailure(message) {
+	if (game.user !== game.users.activeGM) return;
+	const state = cardState(message);
+	if (!state?.skill || !state.errorDice) return;
+	const card = placedDevices().find((other) => (deviceState(other).erred ?? []).includes(message.id));
+	if (!card) return;
+	const device = deviceState(card);
+	const actor = fromUuidSync(state.actor ?? "");
+	if (!actor) return;
+	await updateDevice(card, {
+		erred: (device.erred ?? []).filter((id) => id !== message.id),
+		disableBarred: [...new Set([...(device.disableBarred ?? []), actor.uuid])]
+	}, t("spycraft.security.disableBarred", { name: actor.name }));
+	await fooledLine(actor, device);
+}
+
+/**
+ * Disabling a device of Power Rating 2 or more (p158): a Complex Security/Disable Task with Challenges equal to its
+ * Power Rating, at its Disable DC, posted once for each character while one is open.
+ * @param {ChatMessage} card The device's card.
+ * @param {object} device
+ * @param {Actor} actor
+ * @param {object} numbers
+ */
+async function startDisableTask(card, device, actor, numbers) {
+	const open = flaggedMessages("complexTask").some((message) => {
+		const task = taskState(message);
+		return task?.deviceDisable?.device === card.id && task.actor === actor.uuid && !task.deviceDisable.done && !task.progress?.failed;
+	});
+	if (open) return null;
+	return postTaskCard({
+		actor: actor.uuid, skill: DISABLE_CHECK.skill, check: DISABLE_CHECK.check, attribute: DISABLE_CHECK.attribute, dc: numbers.disable,
+		challenges: disableChallenges(device.pr), name: t("spycraft.security.disableTaskName", { device: deviceName(device) }), kind: "deviceDisable",
+		data: { device: card.id, name: deviceName(device), pr: device.pr, done: false }
+	});
+}
+
+/**
+ * The Complex Task that disables a device (p158–159): each Challenge's error sets off the system it's linked to, and
+ * completing the task disables it.
+ * @type {import("../chat/task-card.js").TaskKind}
+ */
+const DISABLE_TASK = {
+	lines: (state) => {
+		const data = state.deviceDisable;
+		if (!data) return [];
+		return [
+			{ text: t("spycraft.security.disableTaskLine", { device: data.name, pr: data.pr }) },
+			...(data.done ? [{ text: t("spycraft.security.disabledTask", { device: data.name }), tone: "good" }] : [])
+		];
+	},
+	async onError(state, actor) {
+		const card = game.messages.get(state.deviceDisable?.device ?? "");
+		if (card && actor) await tripLinked(card, actor);
+	},
+	async onComplete(state, actor) {
+		const data = state.deviceDisable;
+		if (!data || data.done) return null;
+		const card = game.messages.get(data.device);
+		if (card && deviceState(card) && working(deviceState(card))) {
+			const next = await updateDevice(card, { status: "disabled", pending: null }, t("spycraft.security.disabledBy", { name: actor?.name ?? "—" }));
+			await regionFor(next, "found");
+		}
+		return { deviceDisable: { ...data, done: true } };
+	}
+};
 
 /* -------------------------------------------- */
 /*  Moving tokens and opening doors               */
@@ -858,4 +995,6 @@ export function registerSecurity() {
 	Hooks.on("updateWall", onWallUpdate);
 	Hooks.on("updateCombat", onCombatRound);
 	Hooks.on("createChatMessage", readCheck);
+	Hooks.on("updateChatMessage", (message) => readCriticalFailure(message).catch((error) => console.error(error)));
+	registerTaskKind("deviceDisable", DISABLE_TASK);
 }

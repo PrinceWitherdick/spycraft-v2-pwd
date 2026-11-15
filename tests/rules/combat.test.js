@@ -216,10 +216,12 @@ describe("damage from attributes", () => {
 
 describe("range", () => {
 	it("reads firearm and hurled increments", () => {
-		expect(parseRange("25 ft.")).toEqual({ increment: 25, thrown: null });
-		expect(parseRange("10 ft. × 4")).toEqual({ increment: 10, thrown: 4 });
-		expect(parseRange("1,200 ft.")).toEqual({ increment: 1200, thrown: null });
-		expect(parseRange("")).toEqual({ increment: null, thrown: null });
+		expect(parseRange("25 ft.")).toEqual({ increment: 25, thrown: null, perMph: false });
+		expect(parseRange("10 ft. × 4")).toEqual({ increment: 10, thrown: 4, perMph: false });
+		expect(parseRange("1,200 ft.")).toEqual({ increment: 1200, thrown: null, perMph: false });
+		expect(parseRange("")).toEqual({ increment: null, thrown: null, perMph: false });
+		// A vehicle bomb has no increment of its own: the aircraft's current MPH gives it (p299; M119).
+		expect(parseRange("per MPH")).toEqual({ increment: null, thrown: null, perMph: true });
 	});
 
 	it("penalizes −2 per increment past the first (p349's Colt M1911)", () => {

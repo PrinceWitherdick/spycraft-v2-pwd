@@ -16,6 +16,7 @@ import { appendControls, flagState, postCard, postNote, renderCard, showDice } f
 import { wholeNumber } from "../rules/modifiers.js";
 import { saveUnits } from "../actions/gadgets.js";
 import { damageCarriedItem } from "../actions/item-damage.js";
+import { damageAimedItem } from "../actions/item-defense.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
 import { hurtPrior, noteHurt } from "../actions/standing.js";
 
@@ -148,6 +149,8 @@ function hitFrom(message, state, { half = false, critical = "wounds", amounts = 
 		keen: state.keen,
 		subdualDcBonus: state.subdualDcBonus,
 		saveDcBonus: state.saveDcBonus ?? 0,
+		// A contaminated weapon's contagion (p303, p337; M117).
+		...(state.contagion ? { contagion: state.contagion } : {}),
 		takedownDcBonus: state.takedownDcBonus ?? 0,
 		sneak: state.sneak,
 		strength: state.strength,
@@ -307,6 +310,20 @@ async function itemSaves(message) {
 }
 
 /**
+ * A hit aimed at an item its target carries (p331; M117): the item saves against it, and the holder takes nothing.
+ * @param {ChatMessage} message
+ */
+async function hitAimedItem(message) {
+	const state = damageState(message);
+	const item = state?.aimItem ? fromUuidSync(state.aimItem.uuid) : null;
+	if (!item) return warn("spycraft.check.gone");
+	if (!item.isOwner) return warn("spycraft.damage.notOwner", { name: item.name });
+	await damageAimedItem(item, state);
+	state.applied.push({ uuid: item.uuid, name: item.name });
+	await saveState(message, state);
+}
+
+/**
  * A hit that lands on the target's cover (p347): the cover makes a Damage
  * save against each shot, as an item does (p224), and only the shots that
  * get through reach the target. A selected token is the cover instead, such
@@ -431,6 +448,8 @@ async function onAction(message, button) {
 			return applyThroughCover(message);
 		case "itemSaves":
 			return itemSaves(message);
+		case "aimItem":
+			return hitAimedItem(message);
 		case "selected":
 			return applyTo(message, canvas.tokens?.controlled.map((token) => token.actor).filter(Boolean) ?? []);
 		case "half":
@@ -469,7 +488,13 @@ function controlsFor(state, message) {
 	const hitAlready = (actor) => state.applied.some((entry) => entry.uuid === actor?.uuid);
 	// A blast, cone or cluster hits its target through the area card (module/actions/area.js), with everyone else caught.
 	const open = target && targetKind(target) && !hitAlready(target) && !AREA_DAMAGE.has(state.area?.kind);
-	if (open && state.cover) {
+	const aimed = state.aimItem ? fromUuidSync(state.aimItem.uuid) : null;
+	if (state.aimItem) {
+		// A hit aimed at a carried item makes the item save, not its holder (p331; M117).
+		if (aimed && !state.applied.length && (game.user.isGM || aimed.isOwner)) {
+			controls.push({ action: "aimItem", icon: "fa-solid fa-hammer", label: t("spycraft.itemDefense.applyItem", { item: state.aimItem.name }) });
+		}
+	} else if (open && state.cover) {
 		// A hit on the cover has to get through it first (p347).
 		if (game.user.isGM) controls.push({ action: "cover", icon: "fa-solid fa-shield-halved", label: t("spycraft.damage.throughCover", { name: state.targetName || target.name }) });
 	} else if (open && canApply(target)) {

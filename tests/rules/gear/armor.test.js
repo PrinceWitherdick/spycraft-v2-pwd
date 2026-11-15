@@ -38,16 +38,28 @@ describe("armor and protective gear as data (Tables 4.13–4.14, p234–235)", (
 		expect(roll(rulesOf([{ pack: "upgrades", file: "gas-mask", changes: { worn: false } }]), "save", contagionSave).total).toBe(0);
 	});
 
-	it("NBC gear asks about a contagion's Primary Phase, by Level (p287)", () => {
-		const fortitude = { save: "fortitude", against: [] };
-		const level = (file) => roll(rulesOf([{ pack: "armor", file, changes: { worn: true } }]), "save", fortitude, { ticked: new Set([`gear:${file}/primaryPhase`]) }).total;
+	it("NBC gear adds to saves against a contagion's Primary Phase, by Level, read from the save (p287; M115)", () => {
+		// A contagion's save names its phase (module/rules/contagions.js contagionReasons).
+		const primary = { save: "fortitude", against: ["contagion", "poison", "primary"] };
+		const level = (file) => roll(rulesOf([{ pack: "armor", file, changes: { worn: true } }]), "save", primary).total;
 		expect(level("nbc-gear-level-1-cal1")).toBe(1);
 		expect(level("nbc-gear-level-2-cal2")).toBe(3);
 		expect(level("nbc-gear-level-3-cal3")).toBe(6);
 		expect(level("nbc-gear-level-4-cal4")).toBe(10);
-		const unticked = roll(rulesOf([{ pack: "armor", file: "nbc-gear-level-4-cal4", changes: { worn: true } }]), "save", fortitude);
-		expect(unticked).toEqual({ total: 0, asked: ["Against a contagion's Primary Phase DC"] });
-		expect(roll(rulesOf([{ pack: "armor", file: "nbc-gear-level-4-cal4", changes: { worn: true } }]), "save", { save: "will" }).asked).toEqual([]);
+		const worn = rulesOf([{ pack: "armor", file: "nbc-gear-level-4-cal4", changes: { worn: true } }]);
+		// Nothing against the secondary phase, nor any other save, and nothing asked.
+		expect(roll(worn, "save", { save: "fortitude", against: ["contagion", "poison", "secondary"] })).toEqual({ total: 0, asked: [] });
+		expect(roll(worn, "save", { save: "will" }).asked).toEqual([]);
+	});
+
+	it("a radiation suit and a space suit read radiation's Primary Phase, a respirator an inhaled contagion (p287; M115)", () => {
+		const radiation = { save: "fortitude", against: ["contagion", "poison", "primary", "radiation", "radiationPrimary"] };
+		const otherPoison = { save: "fortitude", against: ["contagion", "poison", "primary"] };
+		for (const file of ["radiation-suit-sealed-cal1", "space-suit-sealed-cal5"]) {
+			const worn = rulesOf([{ pack: "armor", file, changes: { worn: true } }]);
+			expect(roll(worn, "save", radiation).total, file).toBe(10);
+			expect(roll(worn, "save", otherPoison), file).toEqual({ total: 0, asked: [] });
+		}
 	});
 
 	it("a ballistic helmet adds 1 to Defense against a Called Shot, worn (p286)", () => {

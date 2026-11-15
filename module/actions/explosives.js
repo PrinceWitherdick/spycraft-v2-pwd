@@ -12,9 +12,10 @@ import {
 } from "../rules/explosives.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { createRegion, pickPoint, placeArea, snapToZero, tokenCenter } from "./area.js";
+import { blowUp } from "./building.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseMany, rollSkillCheck } from "./check.js";
-import { rollAmount } from "./check-results.js";
+import { postResult, rollAmount } from "./check-results.js";
 import { onHitLanded } from "./damage.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { actingActor, actorToken, panToPoint, regionHolds } from "./scene.js";
@@ -629,6 +630,24 @@ const BOMB_TASK = {
 		if (!state.bomb || state.bomb.made || !actor) return null;
 		const made = await makeBomb(actor, state.bomb);
 		return made ? { bomb: { ...state.bomb, made } } : null;
+	},
+	// A critical failure that takes the Challenges below 0 sets the explosive off on its builder, with its full effect
+	// (p152): the bomb's damage and blast, grown by its units as a finished one's would be. Running out of time isn't one.
+	async onFailed(state, progress) {
+		if (progress?.late) return;
+		const actor = fromUuidSync(state.actor);
+		const explosive = actor?.items.get(state.bomb?.explosive ?? "");
+		if (!explosive || state.bomb.made) return;
+		const units = state.bomb.units ?? 1;
+		const printed = String(explosive.system.damage ?? "").match(/^\s*\d+d\d+(?:\s*\+\s*\d+)?/)?.[0]?.trim() ?? "";
+		const formula = printed ? bombDamage(printed, units) : "";
+		const blast = (explosive.system.qualityList ?? []).find((quality) => quality.code === "BLS");
+		const feet = blast ? bombBlastFeet(blast.param, units) : null;
+		const rolls = [];
+		const line = formula && Roll.validate(formula)
+			? await blowUp(actor, formula, state.name || explosive.name, rolls, blastIncrement(feet ? `${feet} ft.` : blast?.param ?? ""))
+			: t("spycraft.building.blastNothing");
+		await postResult(actor, t("spycraft.explosives.bombFailed", { weapon: explosive.name }), [line], rolls);
 	}
 };
 

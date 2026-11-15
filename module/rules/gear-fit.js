@@ -251,12 +251,105 @@ export function weaponFit(availableFor, weapon) {
  * Whether an upgrade may go on a weapon at all: the book's weapon upgrades never go on an explosive or a grenade,
  * missile or rocket launcher (p317), though what those fire is ammunition, and detonators go on explosives (Table 4.61).
  * @param {string} category The weapon's.
+ * A launcher whose own quality names locations for it (the AGS-17's and Mk. 19's "1 optic", read as NUL, M119) takes
+ * upgrades there.
  * @param {{availableFor?: string, detonator?: boolean}} upgrade
+ * @param {{code: string}[]} [qualities] The weapon's.
  * @returns {boolean}
  */
-export function upgradeBarred(category, upgrade) {
+export function upgradeBarred(category, upgrade, qualities = []) {
+	if ((qualities ?? []).some((quality) => quality.code === "NUL")) return false;
 	return NO_UPGRADE_CATEGORIES.includes(category) && !upgrade.detonator && Boolean(String(upgrade.availableFor ?? "").trim());
 }
+
+/* -------------------------------------------- */
+/*  Underbarrel launchers (p272, p312, p316)     */
+/* -------------------------------------------- */
+
+/**
+ * The rifles each underbarrel launcher may be mounted on (M119): the M203 and M203PI on the Colt M16 family (the M4 is
+ * its carbine, p309), the AG36 on a Large assault rifle, the BS-1 on the AKS-74U-UBN alone, the GP-25 on the RSA AK-47
+ * family, and the Masterkey shotgun on any rifle (p312, p316). Each is read from the host's category, name and Size.
+ */
+export const HOST_FAMILIES = Object.freeze({
+	m16: (host) => host.category === "assaultRifle" && /^colt m(?:16|4)(?:a\d|\b)/i.test(host.name ?? ""),
+	largeAssault: (host) => host.category === "assaultRifle" && host.sizeCategory === "L",
+	aks74uUbn: (host) => /^rsa aks-74u-ubn\b/i.test(host.name ?? ""),
+	ak47: (host) => host.category === "assaultRifle" && /^rsa aks?-/i.test(host.name ?? ""),
+	rifle: (host) => RIFLES.includes(host.category)
+});
+
+/**
+ * The underbarrel launchers (Table 4.57 †, ††, p272; the Masterkey, p312), by the start of their names: the rifles they
+ * fit (HOST_FAMILIES), whether a detachable stock lets them fire alone (††: the M203PI and AG36, 5 minutes to fit or
+ * remove), and what they take off the rifle's Recoil when it isn't their weight in pounds, rounded up (the Masterkey's 6).
+ */
+export const UNDERBARREL_LAUNCHERS = Object.freeze([
+	{ match: /^colt m203pi\b/i, hosts: "m16", stock: true },
+	{ match: /^colt m203\b/i, hosts: "m16" },
+	{ match: /^h&k ag36\b/i, hosts: "largeAssault", stock: true },
+	{ match: /^rsa bs-1\b/i, hosts: "aks74uUbn" },
+	{ match: /^rsa gp-25\b/i, hosts: "ak47" },
+	{ match: /^kac masterkey\b/i, hosts: "rifle", recoilCut: 6 }
+]);
+
+/** Fitting or removing a detachable stock takes 5 minutes (p316). */
+export const LAUNCHER_STOCK_TIME = "5 minutes";
+
+/**
+ * The underbarrel launcher a weapon is, from its name; null for any other weapon.
+ * @param {string} name
+ * @returns {{match: RegExp, hosts: string, stock?: boolean, recoilCut?: number}|null}
+ */
+export const underbarrelLauncher = (name) => UNDERBARREL_LAUNCHERS.find((entry) => entry.match.test(String(name ?? "").trim())) ?? null;
+
+/**
+ * Whether an underbarrel launcher may be mounted on a weapon (p272, p312, p316): a rifle of its family with an
+ * underbarrel location to take it (Table 4.80; NUL's U, p304).
+ * @param {{name: string}} launcher
+ * @param {{name: string, category: string, sizeCategory?: string, locations?: {underbarrel: number}|null}} host
+ * @returns {{fits: boolean, reason?: "notLauncher"|"family"|"noUnderbarrel"}}
+ */
+export function underbarrelFit(launcher, host) {
+	const entry = underbarrelLauncher(launcher?.name);
+	if (!entry) return { fits: false, reason: "notLauncher" };
+	if (!host || !HOST_FAMILIES[entry.hosts](host)) return { fits: false, reason: "family" };
+	if (!((host.locations?.underbarrel ?? 0) > 0)) return { fits: false, reason: "noUnderbarrel" };
+	return { fits: true };
+}
+
+/**
+ * What a mounted launcher takes off its rifle's Recoil (p272, p312): its weight in pounds, rounded up, or the
+ * Masterkey's 6.
+ * @param {{name: string, weight?: number}} launcher
+ * @returns {number}
+ */
+export function underbarrelRecoilCut(launcher) {
+	const entry = underbarrelLauncher(launcher?.name);
+	if (!entry) return 0;
+	return entry.recoilCut ?? Math.ceil(Math.max(0, Number(launcher.weight) || 0));
+}
+
+/**
+ * Whether an underbarrel launcher may fire now (p272, p312): mounted on a rifle, or with its detachable stock fitted.
+ * Any other weapon may.
+ * @param {{name: string, mountedOn?: string, standalone?: boolean}} launcher
+ * @returns {boolean}
+ */
+export function launcherMayFire(launcher) {
+	const entry = underbarrelLauncher(launcher?.name);
+	if (!entry) return true;
+	return Boolean(launcher.mountedOn) || Boolean(entry.stock && launcher.standalone);
+}
+
+/**
+ * The host's upgrades a mounted launcher benefits from (Table 4.80 *, p317): its custom grip, ergonomic stock, recoil
+ * pad, sling, and its optics, rail and underbarrel upgrades. The rest go on the launcher separately.
+ * @param {{name: string, location?: string}} upgrade
+ * @returns {boolean}
+ */
+export const sharedWithLauncher = (upgrade) => ["optics", "rail", "underbarrel"].includes(String(upgrade?.location ?? "").toLowerCase())
+	|| /\b(?:custom grip|ergonomic stock|recoil pad|sling)\b/i.test(upgrade?.name ?? "");
 
 /* -------------------------------------------- */
 /*  Upgrade locations (Table 4.80, p317)         */

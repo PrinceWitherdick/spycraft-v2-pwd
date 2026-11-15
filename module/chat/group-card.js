@@ -156,13 +156,15 @@ const MODE_VIEWS = {
 	},
 	cooperative: {
 		summarize: (state, participants) => summarizeCooperative({
-			participants: withSynergyBoosts(participants), dc: state.dc, cooperative: state.cooperative, leaderChaMod: state.leaderChaMod
+			participants: withSynergyBoosts(participants), dc: state.dc, cooperative: state.cooperative, leaderChaMod: state.leaderChaMod,
+			size: state.itemSize ?? null
 		}),
 		lines({ summary, line }) {
 			if (summary.helperDc != null) line(t("spycraft.group.helperDc", { dc: summary.helperDc }));
 			line(t("spycraft.group.helpTotal", { synergy: signed(summary.synergy), criticals: signed(summary.unnamed) }));
 			if (summary.maxHelpers != null && Number.isFinite(summary.maxHelpers)) line(t("spycraft.group.maxHelpers", { max: summary.maxHelpers }));
-			if (summary.tooMany) line(t("spycraft.group.tooManyHelpers"), "bad");
+			if (summary.tooSmall) line(t("spycraft.group.itemSize.noHelpers"), "bad");
+			else if (summary.tooMany) line(t("spycraft.group.tooManyHelpers"), "bad");
 			if (summary.ruined) line(t("spycraft.group.ruined"), "bad");
 		}
 	},
@@ -441,7 +443,9 @@ async function rollFor(message, actorUuid) {
 		attribute: participant.attribute,
 		dc: participantDc(state, participant, participants),
 		// Innuendo's takers share the table's error range as well as its DC (p160).
-		group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}), ...(crossCheck ? { crossCheck } : {}) }
+		group: { message: message.id, role: participant.role, ...(state.error ? { error: state.error } : {}), ...(crossCheck ? { crossCheck } : {}) },
+		// Sending an Innuendo message adds the Hands-On tag; receiving it doesn't (p160; M116).
+		...(participant.role === "sender" ? { extraTags: ["HDO"] } : {})
 	});
 }
 

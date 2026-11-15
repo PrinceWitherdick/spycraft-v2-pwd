@@ -14,6 +14,7 @@ import { honorablePenalized } from "./standing.js";
 import { cheatDeathDue, convincingDue, declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
 import { whackDue, whackedOutcome } from "./workshop.js";
 import { abortDue } from "./class-abilities.js";
+import { keptOutcome } from "./kept-results.js";
 
 /**
  * @typedef {object} CardState
@@ -51,6 +52,11 @@ import { abortDue } from "./class-abilities.js";
  * @property {{natural: number, name: string}} [rerolled] The roll a re-roll replaced, and whose it was.
  * @property {boolean} [threatActivated] A threat activated for no dice (a laser, p340).
  * @property {boolean} [errorActivated]  An error activated for no dice (an unreliable weapon, p304).
+ * @property {{roll: number, held: boolean}} [errorGuard] Clockwork Action's 1d6 on an error; held (even), the error can't
+ *   be activated (p318; M119).
+ * @property {{result: number, from: string, until: number}} [kept] An earlier critical success's result, kept without
+ *   rolling (p148–170; module/rules/kept-results.js).
+ * @property {{by: string}} [grantedThreat] A threat an opponent's Resist error handed this check (p151, p161).
  * @property {object} [attack]        An attack's weapon, target and damage (module/actions/attack.js).
  * @property {object} [save]          A saving throw's save, reason and what failing it does (module/actions/damage.js).
  * @property {object} [initiative]    An Initiative check's combat and combatant.
@@ -207,9 +213,13 @@ function rolledOutcome(state) {
 	// Its result can't be an error or a threat, even before the round sets it, and boosting it does nothing.
 	// A skipped check succeeds with its result counted as the DC, and no die (Master Cracker and its kin; M108).
 	const skipped = state.skipped && !state.attack ? skippedResult(state.dc) : null;
-	const longCon = Boolean((state.declared || skipped) && !state.attack);
-	const declared = skipped ?? (longCon ? declaredResult(state.dc) : null);
-	const resolved = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
+	// A kept result stands as it was, with no die (an earlier critical success, p148–170; M116).
+	const kept = state.kept && !state.attack && !skipped ? keptOutcome(state.kept.result, state.dc) : null;
+	const longCon = Boolean((state.declared || skipped || kept) && !state.attack);
+	const declared = skipped ?? kept ?? (longCon ? declaredResult(state.dc) : null);
+	const rolled = declared ?? resolveCheck({ ...state, cap: boostedCap(state), bonus, boost });
+	// An opponent's Resist error counts as a threat on this check (p151, p161; M116).
+	const resolved = state.grantedThreat && !longCon && rolled.success !== false ? { ...rolled, threat: true } : rolled;
 	// All or Nothing: a roll in the error range errs even when the result succeeds (p191), though not a set result.
 	const erred = !longCon && state.anyError && !state.take && state.natural <= state.error ? { ...resolved, error: true } : resolved;
 	// Saves and Initiative checks never threaten or err (p325, p349).
@@ -252,7 +262,9 @@ function rolledOutcome(state) {
 		// standard NPC's threats stay threats unless it's treacherous (p331).
 		canActivateThreat: (outcome.threat || freeDice > 0) && !criticalFailure && !state.noCritical,
 		// The opponent decides on an error before the roller boosts (p64), and may add more after, up to any limit.
-		canActivateError: criticalFailure ? errorDiceLeft(state) > 0 : outcome.error && !critical && !state.boosts.length && errorDiceLeft(state) >= (state.errorCost ?? 1)
+		// Clockwork Action's even die keeps an error from being activated at all (p318; M119).
+		canActivateError: criticalFailure ? errorDiceLeft(state) > 0
+			: outcome.error && !critical && !state.boosts.length && errorDiceLeft(state) >= (state.errorCost ?? 1) && !state.errorGuard?.held
 	};
 }
 
@@ -506,6 +518,7 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "reroll", ref: string, natural: number}
  *   | {type: "takeHit", target: {uuid: string, name: string}}
  *   | {type: "whack"}
+ *   | {type: "grantedThreat", by?: string}
  *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
  */
 
@@ -668,6 +681,10 @@ export function changeCard(state, change) {
 				criticalDeclined: false, forcedReroll: { natural: state.natural, by: String(change.by ?? "") }
 			};
 		}
+		// A Resist check's error hands this check a threat, which its roller may activate as usual (p151, p161; M116).
+		case "grantedThreat":
+			if (state.grantedThreat || state.attack || state.save || outcome.criticalFailure) return null;
+			return { ...state, grantedThreat: { by: String(change.by ?? "") } };
 		// "Abort!": the error is taken back before anyone activates it, once (p50; M109).
 		case "abort":
 			if (!abortDue(state, outcome)) return null;

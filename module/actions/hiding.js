@@ -1,9 +1,13 @@
 import { registerCardNotes } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { featCountByTree } from "../rules/feat-rules.js";
-import { BIG_BROTHER, TRACELESS_DC, ZEROED_CHECKS, bugArea, trailReading, tracelessBars, zeroedProof } from "../rules/hiding.js";
+import { cardOutcome } from "../rules/check-card.js";
+import {
+	BIG_BROTHER, TRACELESS_DC, TRAIL_RETRY_MINUTES, ZEROED_CHECKS, bugArea, trailReading, trailStreak, tracelessBars, zeroedProof
+} from "../rules/hiding.js";
 import { registerCheckSituation } from "./check.js";
-import { postResult } from "./check-results.js";
+import { missionCards } from "./check-fields.js";
+import { postResult, refuse, tierOf } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
 
 /**
@@ -44,8 +48,23 @@ function conditionNames(actor) {
  */
 async function trackingSituation(actor, { aimedAt, typedDc }) {
 	if (!aimedAt || aimedAt === actor) return null;
+	// Three failures in a row, or two against covered tracks, lose the quarry for good (p169–170; M116).
+	const tracked = missionCards(actor, (state) => state.skill === "survival" && state.check === "tracking" && (state.target?.uuid ?? "") === aimedAt.uuid);
+	const streak = trailStreak(tracked.map((state) => ({ tier: tierOf(state), opposed: Boolean(state.trailCover) })));
+	if (streak.lost) return refuse("spycraft.hiding.trailLost", { name: actor.name, target: aimedAt.name });
 	const follower = Boolean(actor.system?.featEffects?.readsTrail);
 	const situation = {};
+	const reasons = [];
+	// Tracks the quarry covered with Falsify/Cover Up: its result opposes the check, standing as the DC (p131, p169).
+	const cover = coveredTracks(aimedAt);
+	if (cover) {
+		situation.dc = cover.result;
+		situation.state = { trailCover: cover };
+		reasons.push(t("spycraft.hiding.trailCovered", { name: aimedAt.name, result: cover.result }));
+	}
+	// A retry needs more searching first (p169).
+	if (streak.failures) reasons.push(t("spycraft.hiding.trailRetry", { outdoors: TRAIL_RETRY_MINUTES.outdoors, indoors: TRAIL_RETRY_MINUTES.indoors, count: streak.failures }));
+	if (reasons.length) situation.reason = reasons.join(" · ");
 	if (aimedAt.system?.featEffects?.tracelessTrail && !follower) {
 		let dc = typedDc ?? null;
 		situation.adjustDc = (typed) => {
@@ -64,9 +83,20 @@ async function trackingSituation(actor, { aimedAt, typedDc }) {
 			kind: system.damageKind ?? null, vitality: system.vitality, wounds: system.wounds, damage: system.sceneDamage ?? 0,
 			conditions: conditionNames(aimedAt)
 		});
-		situation.state = { trailRead: { name: aimedAt.name, ...reading } };
+		situation.state = { ...(situation.state ?? {}), trailRead: { name: aimedAt.name, ...reading } };
 	}
 	return Object.keys(situation).length ? situation : null;
+}
+
+/**
+ * The latest settled Cover Up a character made this mission to cover their tracks (p131; M116).
+ * @param {Actor} quarry
+ * @returns {{result: number}|null}
+ */
+function coveredTracks(quarry) {
+	const card = missionCards(quarry, (state) => state.skill === "falsify" && state.check === "coverUp" && state.coveringTracks).at(-1);
+	const result = card ? cardOutcome(card).result : null;
+	return Number.isFinite(result) ? { result } : null;
 }
 
 /**

@@ -29,6 +29,8 @@ import { dramaticScene } from "./dramatic.js";
 import { isSecondHit } from "./hit-triggers.js";
 import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
+import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
+import { shotClock } from "./initiative.js";
 
 /**
  * Feats' and class abilities' rules in play (module/rules/feat-rules.js):
@@ -383,8 +385,21 @@ export function rollerContext(actor, { rules = actorRules(actor) } = {}) {
 		// (Field of Expertise, p86; M98). None for a character without one.
 		fields: [...(actor?.system?.featEffects?.expertField ?? [])],
 		// Using one of their cover identities, an alternate identity among them (Superior Documentation, p211; M111).
-		coverIdentity: coverIdentityInUse(actor)
+		coverIdentity: coverIdentityInUse(actor),
+		// The guns they fired this round, which an integral suppressor's `against` rule reads (p303; M119).
+		fired: shotsThisRound(actor)
 	};
+}
+
+/**
+ * The shots a character fired this round, each {item, subsonic}, from their weapons' last shots (M119).
+ * @param {Actor|null|undefined} actor
+ * @returns {{item: string, subsonic: boolean}[]}
+ */
+export function shotsThisRound(actor) {
+	const now = shotClock(actor);
+	return (actor?.items ?? []).filter((item) => item.type === "weapon" && firedThisRound(item.flags?.[SYSTEM_ID]?.[LAST_FIRED_FLAG], now))
+		.map((item) => ({ item: item.id, subsonic: Boolean(item.flags[SYSTEM_ID][LAST_FIRED_FLAG].subsonic) }));
 }
 
 /**

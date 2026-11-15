@@ -178,6 +178,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: hit by an unarmed attack from someone in Ready Stance, −2 with attack checks
 	// until the round ends (p187). The end of the round takes it off (module/documents/combat.js).
 	readyStanceHit: { img: "icons/svg/downgrade.svg", notCondition: true, endsWithRound: true, effects: { attack: -2 } },
+	// Not a condition the book names: fired tracers this round, so every Notice or Search check to locate them succeeds
+	// (p323; M119; module/rules/detection.js detectionAuto). The end of the round takes it off.
+	revealedShooter: { img: "icons/svg/sun.svg", notCondition: true, endsWithRound: true },
 	// Not a condition the book names: a construct that fails its Damage saves as an item is broken, out of action
 	// until repaired with Mechanics, and destroyed at twice as many failures (p449, p226).
 	broken: { img: "icons/svg/clockwork.svg", implies: ["helpless"], effects: { noActions: true } },
@@ -203,8 +206,9 @@ export const CONDITIONS = Object.freeze({
 	burning: { img: "icons/svg/fire.svg" },
 	holdingBreath: { img: "icons/svg/windmill.svg", notCondition: true },
 	airSupply: { img: "icons/svg/oak.svg", notCondition: true },
-	// Underwater (p351): its penalties depend on Athletics ranks, so the rolls work them out (underwaterPenalty).
-	underwater: { img: "icons/svg/waterfall.svg", notCondition: true },
+	// Underwater (p351): its penalties depend on Athletics ranks, so the rolls work them out (underwaterPenalty). The
+	// Hearing-tagged result cap drops by 20 under the water (Table 5.14 †, p353; M115).
+	underwater: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { caps: { HER: -20 } } },
 	// Not a condition the book names: bracing a firearm, which costs 4 with Reflex saves until the character moves (p356).
 	braced: { img: "icons/svg/wall-direction.svg", notCondition: true, effects: { saves: { reflex: -4 } } },
 	// Not a condition the book names: working at a check with the Concentration tag, flat-footed the whole time, and
@@ -245,6 +249,13 @@ export const CONDITIONS = Object.freeze({
 	balancing: { img: "icons/svg/windmill.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "acrobatics", ranks: 5, check: "balance" }] } },
 	climbing: { img: "icons/svg/mountain.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "climb" }] } },
 	swimming: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "swim" }] } },
+	// Not conditions the book names (M115; module/actions/environment.js). Treading water: swimming in place, safe for
+	// Con hours before the Fortitude saves start, with a Swim check each hour (p120). A stimulant shot's 4 hours, when
+	// fatigued and exhausted can't be gained (p285). Euphoria after a long dive below 50 ft.: −4 with Int- and Wis-based
+	// skill checks (p352).
+	treading: { img: "icons/svg/waterfall.svg", notCondition: true, effects: { attackers: { all: 2 }, loseDexUnder: [{ skill: "athletics", ranks: 5, check: "swim" }] } },
+	stimulated: { img: "icons/svg/lightning.svg", notCondition: true },
+	euphoric: { img: "icons/svg/daze.svg", notCondition: true, effects: { skillAttributes: { int: -4, wis: -4 } } },
 	// Not conditions the book names (M114; module/actions/freeze-up.js, module/actions/body-outcomes.js). Frozen up on a
 	// ledge, a wall or in the water at the GC's cost of 2 action dice: no action until steadied or a Resolve/Concentration
 	// check succeeds (p108, p116, p120). A failed Tumble's lost Dex bonus to Defense, until the tumbler's next
@@ -417,6 +428,18 @@ export function vulnerableOnlyFlatFooted(statuses) {
 	return !conditionModifiers(held.filter((id) => id !== "flatFooted" && id !== "concentrating")).vulnerable;
 }
 
+/** What a stimulant shot keeps a character from becoming while it lasts (p285). */
+export const STIMULANT_BLOCKS = Object.freeze(["fatigued", "exhausted"]);
+
+/**
+ * Whether a status can't come to a character for the statuses they hold: fatigued or exhausted while a stimulant shot
+ * lasts (p285; M115).
+ * @param {Iterable<string>} statuses
+ * @param {string} id
+ * @returns {boolean}
+ */
+export const statusBlocked = (statuses, id) => new Set(statuses ?? []).has("stimulated") && STIMULANT_BLOCKS.includes(id);
+
 /** What a fixated character is to all but the source of their fixation (p343). */
 export const FIXATED_SENSES = Object.freeze(["blinded", "deafened"]);
 
@@ -432,7 +455,21 @@ export const FIXATED_SENSES = Object.freeze(["blinded", "deafened"]);
  */
 export function unfocused(mods) {
 	if (!mods?.active?.includes("fixated")) return mods;
-	const missing = FIXATED_SENSES.filter((id) => !mods.active.includes(id));
+	return borrowConditions(mods, FIXATED_SENSES);
+}
+
+/**
+ * A character's conditions with the sense conditions of some they don't hold added on, as a fixated character's
+ * (unfocused) or one whose visual range has fallen below 0 ft. (sightless): their tag modifiers and caps, aimed caps,
+ * attackers' bonuses and being vulnerable. The targets' Defense and the halved Speed are left out, since what borrows
+ * them reads those itself.
+ * @param {ConditionModifiers|null} mods
+ * @param {string[]} ids
+ * @returns {ConditionModifiers|null} The same mods when it holds them all already.
+ */
+export function borrowConditions(mods, ids) {
+	if (!mods) return mods;
+	const missing = ids.filter((id) => !mods.active.includes(id));
 	if (!missing.length) return mods;
 	const borrowed = conditionModifiers(missing);
 	const add = (own, more) => {
@@ -448,6 +485,17 @@ export function unfocused(mods) {
 		attackers: add(mods.attackers, borrowed.attackers),
 		vulnerable: mods.vulnerable || borrowed.vulnerable
 	};
+}
+
+/**
+ * A character whose visual range increment has fallen below 0 ft. is blinded until it improves (Table 5.14 *, p353;
+ * M115): blinded's sense numbers, as borrowConditions gives them.
+ * @param {ConditionModifiers|null} mods
+ * @param {boolean} blind
+ * @returns {ConditionModifiers|null}
+ */
+export function sightless(mods, blind) {
+	return blind ? borrowConditions(mods, ["blinded"]) : mods;
 }
 
 /**

@@ -1,9 +1,12 @@
-import { checkGroups, parseCheck, previewCheck } from "../actions/check.js";
+import { checkGroups, chooseOption, parseCheck, previewCheck } from "../actions/check.js";
 import { activeAgents } from "../actions/action-dice.js";
 import { postGroupCard } from "../chat/group-card.js";
-import { parseDc, t, warn } from "../i18n.js";
+import { checkName, parseDc, t, warn } from "../i18n.js";
 import { findCheck } from "../rules/checks-table.js";
-import { GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, npcGroupBarred, npcTeamNeed, withCommanders } from "../rules/group-checks.js";
+import { SIZE_ORDER } from "../rules/gear-codes.js";
+import {
+	GROUP_BARRED_CHECKS, GROUP_MODES, GROUP_MODE_RULES, TEAM_NEEDS, assignRoles, cooperativeSizeAllows, npcGroupBarred, npcTeamNeed, withCommanders
+} from "../rules/group-checks.js";
 import { INNUENDO_GRADES, innuendoMessage } from "../rules/talk.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
@@ -141,6 +144,8 @@ export class GroupCheckApp extends SingletonApp {
 		const innuendo = mode === "innuendo" ? innuendoMessage(data.grade) : null;
 		const groupCheck = rules.check ? { ...rules.check } : parseCheck(data.check);
 		if (!groupCheck) return warn("spycraft.group.noCheck");
+		// No group rule may apply to a Profession/Accomplishment check (p442; M116).
+		if (GROUP_BARRED_CHECKS.includes(`${groupCheck.skill}.${groupCheck.check}`)) return warn("spycraft.group.barredCheck", { check: checkName(`${groupCheck.skill}.${groupCheck.check}`) });
 
 		// Agents are keyed by actor, NPCs by their token, since a squad's tokens share an actor.
 		const npcRow = (key, row) => ({ key, row, actor: fromUuidSync(this.#npcTokens.get(key) ?? "")?.actor });
@@ -175,6 +180,19 @@ export class GroupCheckApp extends SingletonApp {
 			? npcTeamNeed(data.need, chosen.flatMap(({ actor }) => actor.system.commander ? [] : [...(actor.system.traits ?? [])]))
 			: { need: TEAM_NEEDS.includes(data.need) ? data.need : "best", rule: null };
 
+		// Smash, Build, Disable, Modify, Repair, Sabotage and Installation take helpers only on an item of Small Size or more
+		// (Table 2.9 †; M116): the GC says how big it is.
+		const row = groupCheck.check ? findCheck(groupCheck.skill, groupCheck.check) : null;
+		let itemSize = null;
+		if (mode === "cooperative" && row?.cooperativeSize) {
+			itemSize = await chooseOption({
+				title: t("spycraft.group.itemSize.title"), label: t("spycraft.group.itemSize.label"), hint: t("spycraft.group.itemSize.hint"),
+				options: ["M", ...SIZE_ORDER.filter((size) => size !== "M")].map((size) => ({ value: size, label: t(`spycraft.sizes.${size}`) }))
+			});
+			if (itemSize === null) return;
+			if (!cooperativeSizeAllows(itemSize) && chosen.length > 1) return warn("spycraft.group.itemSize.tooSmall", { size: t(`spycraft.sizes.${itemSize}`) });
+		}
+
 		const roles = assignRoles(mode, chosen.map(({ key }) => key), lead?.key ?? null);
 		const participants = chosen.map(({ key, actor, row }) => {
 			// Each side of an opposed check may use its own check (p93).
@@ -194,7 +212,8 @@ export class GroupCheckApp extends SingletonApp {
 			dc: innuendo ? innuendo.dc : parseDc(data.dc),
 			...(innuendo ? { grade: innuendo.grade, error: innuendo.error } : {}),
 			breakTies: Boolean(data.breakTies),
-			cooperative: groupCheck.check ? findCheck(groupCheck.skill, groupCheck.check)?.cooperative ?? true : true,
+			cooperative: row?.cooperative ?? true,
+			...(itemSize ? { itemSize } : {}),
 			leaderChaMod: lead?.actor.system.attributes.cha.mod ?? 0,
 			participants,
 			gcSide,

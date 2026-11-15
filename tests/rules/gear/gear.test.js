@@ -116,12 +116,12 @@ describe("gear pack rules (packs/src/gear)", () => {
 		expect(asked(rules, "skill", { skill: "bluff" }, "cap")).toEqual([]);
 	});
 
-	it("medical shots help Fortitude saves against disease or poison, asked (p285)", () => {
-		const rules = carrying(["medical-gear-antivenin-shot-x3-cal1"]);
-		const poison = { save: "fortitude", against: ["poison"] };
-		expect(asked(rules, "save", poison)).toEqual(["An antivenin shot in the last 1d4 days"]);
-		expect(total(rules, "save", poison, { ticked: ["An antivenin shot in the last 1d4 days"] })).toBe(2);
-		expect(asked(rules, "save", { save: "fortitude", against: ["disease"] })).toEqual([]);
+	it("carrying medical shots asks nothing: the patient's shot flag gives the bonus (p285; M115)", () => {
+		const rules = carrying(["medical-gear-antivenin-shot-x3-cal1", "medical-gear-antibiotic-shot-x3-cal1", "medical-gear-stimulant-shot-x3-cal1"]);
+		for (const against of [["poison"], ["disease"], ["needs"]]) {
+			expect(asked(rules, "save", { save: "fortitude", against })).toEqual([]);
+			expect(total(rules, "save", { save: "fortitude", against })).toBe(0);
+		}
 	});
 
 	it("an item the system can't apply shows its notes on the sheet", () => {

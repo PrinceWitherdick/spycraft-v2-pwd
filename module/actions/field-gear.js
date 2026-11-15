@@ -34,7 +34,8 @@ const kindOf = (item) => (item.type === "gear" ? item.system.itemKind ?? "" : ""
 /**
  * Gear in the field (M49, module/rules/field-gear.js), from the gear sheet's "In play" part:
  * - medical gear on the character targeted, or the owner: an atropine shot stabilizes the dying, a blood expander
- *   stops bleeding, a liquid skin patch heals vitality (p285), each 1 half action;
+ *   stops bleeding, a liquid skin patch heals vitality, and the antibiotic, antivenin and stimulant shots last on the
+ *   patient (module/actions/environment.js; M115) (p285), each 1 half action;
  * - an application of acid makes a damage card for the character targeted (p285);
  * - the grapple gun fires at DC 20, is reeled in, and the winch model hauls (p285);
  * - the flare gun lights the night sky where it's aimed for a minute, and signals (p285);
@@ -85,6 +86,11 @@ async function useOne(item) {
  * @returns {Promise<string[]>} The report's lines.
  */
 async function treat(patient, kind) {
+	// The shots that last: an antibiotic's or antivenin's days, a stimulant's hours (p285; M115).
+	if (["antibiotic", "antivenin", "stimulant"].includes(kind)) {
+		const { giveShot } = await import("./environment.js");
+		return giveShot(patient, kind);
+	}
 	if (kind === "atropine") {
 		// Stabilized as by a successful Stabilize check: unconscious at 0 wounds (p144).
 		await stabilize(patient, 0);
@@ -114,6 +120,8 @@ function useless(patient, kind) {
 	if (kind === "atropine" && !patient.statuses.has("dying")) return "spycraft.fieldGear.notDying";
 	if (kind === "bloodExpander" && !patient.statuses.has("bleeding")) return "spycraft.fieldGear.notBleeding";
 	if (kind === "liquidSkin" && !patient.system.vitality) return "spycraft.fieldGear.noVitality";
+	// A shot works on a body: not a construct's, nor anything without saves (p285, p449; M115).
+	if (["antibiotic", "antivenin", "stimulant"].includes(kind) && (patient.system.construct || !patient.system.saves)) return "spycraft.fieldGear.noBody";
 	return null;
 }
 

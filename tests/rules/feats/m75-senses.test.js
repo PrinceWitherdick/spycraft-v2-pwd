@@ -165,7 +165,9 @@ describe("M75 senses the feats sharpen (p195, p208–209, p353)", () => {
 		const effects = effectsOf(rules, "actor", {});
 		expect(effects.senseHalved).toEqual(["smoke"]);
 		expect(effects.halfStressFrom).toEqual(["fire"]);
-		expect(notes(rules)).toEqual(["Extreme heat's Fortitude saves come half as often; the system doesn't time them."]);
+		// Extreme heat's saves half as often, which the exposure clock times (M115).
+		expect(effects.exposureHalfOften).toEqual(["heat"]);
+		expect(notes(rules)).toEqual([]);
 	});
 
 	it("Firefighter Training halves fire's stress, rounded down (p208, p339)", async () => {

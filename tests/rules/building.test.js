@@ -21,9 +21,9 @@ describe("which check builds an item (p128, p141, p151, p154, p157)", () => {
 		}
 	});
 
-	it("gives weapons, weapon and armor upgrades, armor and ammunition to Fabrication, but not explosives", () => {
+	it("gives weapons, weapon and armor upgrades, armor and ammunition to Fabrication, and explosives to Chemistry (p151)", () => {
 		expect(buildChecksFor({ type: "weapon", system: { category: "rifle" } })).toEqual(["science.fabrication"]);
-		expect(buildChecksFor({ type: "weapon", system: { category: "explosive" } })).toEqual([]);
+		expect(buildChecksFor({ type: "weapon", system: { category: "explosive" } })).toEqual(["science.chemistry"]);
 		expect(buildChecksFor({ type: "armor" })).toEqual(["science.fabrication"]);
 		expect(buildChecksFor({ type: "ammunition" })).toEqual(["science.fabrication"]);
 		expect(buildChecksFor({ type: "upgrade", system: { target: "weapon" } })).toEqual(["science.fabrication"]);
@@ -43,9 +43,9 @@ describe("which check builds an item (p128, p141, p151, p154, p157)", () => {
 		expect(buildChecksFor({ type: "kit", name: "Smoke kit" })).toEqual(["electronics.build", "mechanics.build"]);
 	});
 
-	it("never builds resource picks or acids", () => {
+	it("never builds resource picks, and gives acids to Chemistry (p151)", () => {
 		expect(buildChecksFor({ type: "gear", name: "Animal, trained", system: { category: "R" } })).toEqual([]);
-		expect(buildChecksFor({ type: "gear", name: "Acid, mild", system: { category: "S" } })).toEqual([]);
+		expect(buildChecksFor({ type: "gear", name: "Acid, mild", system: { category: "S" } })).toEqual(["science.chemistry"]);
 		expect(buildChecksFor({ type: "feat" })).toEqual([]);
 	});
 
@@ -87,7 +87,8 @@ describe("a build's Complex Task (p101, p103–104)", () => {
 	it("refuses an item with no Complexity, or more than 10 Challenges", () => {
 		expect(buildTask({ check: "electronics.build", complexity: "", caliber: 1 })).toEqual({ refused: "noComplexity" });
 		expect(buildTask({ check: "electronics.build", complexity: "20/+1", challenges: 12 })).toEqual({ refused: "tooMany" });
-		expect(buildTask({ check: "science.chemistry", complexity: "20/+1", caliber: 1 })).toEqual({ refused: "check" });
+		expect(buildTask({ check: "science.fabrication", complexity: "20/+1", caliber: 1, challenges: 11 })).toEqual({ refused: "tooMany" });
+		expect(buildTask({ check: "athletics.smash", complexity: "20/+1", caliber: 1 })).toEqual({ refused: "check" });
 	});
 });
 

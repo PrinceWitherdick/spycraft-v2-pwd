@@ -536,6 +536,62 @@ export const FIRE_DOUSING = Object.freeze({ water: "1d6", blanket: "1d4", exting
 export const SCARRING = Object.freeze({ threshold: 25, dc: 15, attribute: "cha", loss: 1 });
 
 /**
+ * Table 5.7 (p339): fire's armor-piercing by temperature, each band's hottest °F and its AP. The table's coolest band
+ * starts at 250°F; anything cooler that still burns is read as that band.
+ */
+export const FIRE_AP_BANDS = Object.freeze([
+	Object.freeze({ upTo: 500, ap: 4 }),
+	Object.freeze({ upTo: 750, ap: 8 }),
+	Object.freeze({ upTo: 1000, ap: 12 }),
+	Object.freeze({ upTo: 1500, ap: 16 }),
+	Object.freeze({ upTo: 3000, ap: 20 }),
+	Object.freeze({ upTo: 6000, ap: 24 }),
+	Object.freeze({ upTo: Infinity, ap: 28 })
+]);
+
+/** The AP a fire burns at when no temperature is given: burning gasoline's (Table 5.7, p339). */
+export const FIRE_AP_DEFAULT = 12;
+
+/**
+ * A fire's armor-piercing at a temperature (Table 5.7, p339).
+ * @param {number} degrees °F.
+ * @returns {number}
+ */
+export function fireAp(degrees) {
+	const value = Number(degrees);
+	if (!Number.isFinite(value)) return FIRE_AP_DEFAULT;
+	return FIRE_AP_BANDS.find((band) => value <= band.upTo).ap;
+}
+
+/** The APs Table 5.7 lists, for a picker. */
+export const FIRE_AP_VALUES = Object.freeze(FIRE_AP_BANDS.map((band) => band.ap));
+
+/**
+ * Vacuum (p342): 5d6 lethal a round (the GC may set 1d6–4d6 for very low pressure); a Fortitude save at DC 15 in the
+ * first round only halves it (rounded down); and each time 25 points of uninterrupted vacuum damage from one source
+ * build up, a Fortitude save (DC 15) against 1 permanent point of Wisdom.
+ */
+export const VACUUM = Object.freeze({ dice: "5d6", lowPressure: Object.freeze(["1d6", "2d6", "3d6", "4d6"]), dc: 15, injury: Object.freeze({ threshold: 25, dc: 15, attribute: "wis", loss: 1 }) });
+
+/**
+ * The vacuum damage dice the GC may pick (p342): full vacuum's 5d6, or 1d6–4d6 of very low pressure.
+ * @param {string} dice
+ * @returns {string} One of them; full vacuum for anything else.
+ */
+export const vacuumDice = (dice) => (VACUUM.lowPressure.includes(dice) ? dice : VACUUM.dice);
+
+/**
+ * Whether uninterrupted vacuum damage has just passed another 25 points (p342): one save each time it does.
+ * @param {number} before Total suffered before.
+ * @param {number} after  Total suffered now.
+ * @returns {number} The saves called for.
+ */
+export function vacuumInjuries(before, after) {
+	const every = VACUUM.injury.threshold;
+	return Math.max(0, Math.floor(Math.max(0, after) / every) - Math.floor(Math.max(0, before) / every));
+}
+
+/**
  * Whether fire damage in a square sets the characters in it alight, unless
  * they make a Reflex save against it (p339).
  * @param {number} damage

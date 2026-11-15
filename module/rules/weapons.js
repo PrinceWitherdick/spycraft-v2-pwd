@@ -62,19 +62,35 @@ const OUT_OF_SIGHT = (untrained) => ({ proficiency: "indirectFire", attribute: "
  * Vehicle weapons by type (p299–300): the proficiency, key attribute and
  * untrained penalty. Flamethrowers, grenade launchers and machine guns (Gatling
  * guns among them) otherwise follow the personal weapon's rules, its untrained
- * penalty included. `indirect` is what applies out of the line of sight.
+ * penalty and fire modes included. `indirect` is what applies out of the line of sight.
+ * - `modes` (M119): artillery, bombs, cannons and torpedoes fire Single-Shot only "regardless of character abilities
+ *   and other effects" (`fixedModes`), as missile launchers do by the personal rules (p316); rocket launchers fire
+ *   Single-Shot, Burst or Full Auto (p300); machine guns follow the heavy machine gun's Burst and Full Auto (p300), a
+ *   Gatling's Full Auto only (p303).
  */
 export const VEHICLE_WEAPON_TYPES = Object.freeze({
-	artillery: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
-	bomb: { proficiency: "indirectFire", attribute: "int", untrained: -14 },
-	cannon: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
-	flamethrower: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.flamethrower.untrained },
-	grenadeLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.grenadeLauncher.untrained },
-	machineGun: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.hmg.untrained },
-	missileLauncher: { proficiency: "guided", attribute: "int", untrained: -14 },
-	rocketLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12) },
-	torpedo: { proficiency: "guided", attribute: "int", untrained: -14 }
+	artillery: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12), modes: ["S"], fixedModes: true },
+	bomb: { proficiency: "indirectFire", attribute: "int", untrained: -14, modes: ["S"], fixedModes: true },
+	cannon: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12), modes: ["S"], fixedModes: true },
+	flamethrower: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.flamethrower.untrained, modes: WEAPON_CATEGORIES.flamethrower.modes },
+	grenadeLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.grenadeLauncher.untrained, modes: WEAPON_CATEGORIES.grenadeLauncher.modes },
+	machineGun: { proficiency: "vehicleWeapon", attribute: "dex", untrained: WEAPON_CATEGORIES.hmg.untrained, modes: WEAPON_CATEGORIES.hmg.modes },
+	missileLauncher: { proficiency: "guided", attribute: "int", untrained: -14, modes: ["S"], fixedModes: true },
+	rocketLauncher: { proficiency: "vehicleWeapon", attribute: "dex", untrained: -12, indirect: OUT_OF_SIGHT(-12), modes: ["S", "B", "F"] },
+	torpedo: { proficiency: "guided", attribute: "int", untrained: -14, modes: ["S"], fixedModes: true }
 });
+
+/**
+ * The row whose fire modes a weapon follows: its vehicle weapon type's for a vehicle weapon (M119, p299–300), its
+ * category's otherwise.
+ * @param {string} category
+ * @param {string} [subCategory]
+ * @returns {{modes?: string[], fixedModes?: boolean}}
+ */
+export function fireModeRow(category, subCategory = "") {
+	if (category === "vehicle") return VEHICLE_WEAPON_TYPES[subCategory] ?? WEAPON_CATEGORIES.vehicle;
+	return WEAPON_CATEGORIES[category] ?? {};
+}
 
 /** The type each of Table 4.29's name prefixes stands for (p246–249). */
 const VEHICLE_WEAPON_NAMES = Object.freeze({
@@ -245,16 +261,17 @@ export const OPPOSED_VEHICLE_QUALITIES = Object.freeze([
 ]);
 
 /**
- * A weapon's fire modes: its category's, unless the non-standard fire modes
+ * A weapon's fire modes: its category's (a vehicle weapon's type's, M119), unless the non-standard fire modes
  * quality lists others, e.g. NFM (B/F) (p304).
  * @param {string} category A key of WEAPON_CATEGORIES.
  * @param {{code: string, param?: string}[]} [qualities] As parseQualities returns them.
+ * @param {string} [subCategory] A vehicle weapon's type, a key of VEHICLE_WEAPON_TYPES.
  * @returns {string[]} Letters of FIRE_MODES.
  */
-export function fireModes(category, qualities = []) {
+export function fireModes(category, qualities = [], subCategory = "") {
 	const nfm = qualities.find((quality) => quality.code === "NFM");
 	if (nfm?.param) return [...new Set(nfm.param.toUpperCase().split(/[^SBF]+/).filter(Boolean))];
-	return [...(WEAPON_CATEGORIES[category]?.modes ?? [])];
+	return [...(fireModeRow(category, subCategory).modes ?? [])];
 }
 
 /**
@@ -266,11 +283,16 @@ export function fireModes(category, qualities = []) {
  * @returns {{optics: number, rail: number, underbarrel: number}|null} Null for non-firearms.
  */
 export function upgradeLocations(category, qualities = []) {
-	if (!FIREARM_CATEGORIES.includes(category)) return null;
 	const nul = qualities.find((quality) => quality.code === "NUL");
+	// A launcher the book prints "NAP (1 optic)" on (Table 4.57, read as NUL, M119) has the optics it names and nothing else.
+	if (!FIREARM_CATEGORIES.includes(category)) {
+		const optics = Number(String(nul?.param ?? "").match(/(\d+)\s*optic/i)?.[1] ?? 0);
+		return optics ? { optics, rail: 0, underbarrel: 0 } : null;
+	}
 	if (nul?.param) {
-		const count = (letter) => Number(nul.param.toUpperCase().match(new RegExp(`(\\d+)\\s*${letter}`))?.[1] ?? 0);
-		return { optics: 1, rail: count("R"), underbarrel: count("U") };
+		const count = (letter) => Number(nul.param.toUpperCase().match(new RegExp(`(\\d+)\\s*${letter}\\b`))?.[1] ?? 0);
+		const optics = Number(nul.param.match(/(\d+)\s*optic/i)?.[1] ?? 1);
+		return { optics, rail: count("R"), underbarrel: count("U") };
 	}
 	return { optics: 1, ...UPGRADE_LOCATIONS[category] };
 }

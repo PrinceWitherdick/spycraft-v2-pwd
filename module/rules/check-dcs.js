@@ -1,6 +1,7 @@
 /**
  * Checks whose DC comes from what they're aimed at, and what they do once they settle (p139, p159–160, p167–168):
- * Detect Search, Forecast Weather, Hotwire, Installation and Animal Training. Pure: module/actions/check-dcs.js reads
+ * Detect Search, Forecast Weather, Hotwire, Installation and Animal Training; and what Canvass Area, Research and Detect
+ * Search tell once they settle (M116). Pure: module/actions/check-dcs.js reads
  * the target and applies these.
  */
 
@@ -61,4 +62,66 @@ export const MAX_POWER_RATING = 10;
 export function trainingTerms({ wild, tier = null }) {
 	const weeks = wild ? 4 : 2;
 	return { error: wild ? 2 : 0, weeks: tier === "criticalSuccess" ? Math.max(1, Math.floor(weeks / 2)) : weeks };
+}
+
+/** Canvass Area (p138): a statement more for each 5 the result beats the DC by. */
+export const CANVASS_STEP = 5;
+
+/** Research (p139–140): a critical success's clues, one a die spent on top of the first, 5 at most in all. */
+export const RESEARCH_MOST_CLUES = 5;
+
+/**
+ * How many statements a Canvass Area check gains (p138–139; M116): 1 on a success, +1 for each 5 the result beats
+ * the DC by; a critical success finds everything available (as safe as the topic allows); otherwise none.
+ * @param {string|null} tier
+ * @param {{result: number, dc: number|null}} input
+ * @returns {{count: number, all?: true}|null} Null while unsettled.
+ */
+export function canvassStatements(tier, { result, dc }) {
+	if (!tier) return null;
+	if (tier === "criticalSuccess") return { count: 0, all: true };
+	if (!succeeded(tier)) return { count: 0 };
+	const over = Number.isFinite(Number(dc)) ? Math.max(0, Number(result) - Number(dc)) : 0;
+	return { count: 1 + Math.floor(over / CANVASS_STEP) };
+}
+
+/**
+ * How many clues a Research check gleans (p139–140; M116): 1 on a success; a critical success 1 more a die spent
+ * activating it, 5 at most; an error or critical failure 1 inaccurate clue.
+ * @param {string|null} tier
+ * @param {{dice?: number}} [input] The dice spent activating a critical success.
+ * @returns {{count: number, inaccurate?: number}|null} Null while unsettled.
+ */
+export function researchClues(tier, { dice = 0 } = {}) {
+	if (!tier) return null;
+	if (tier === "criticalSuccess") return { count: Math.min(RESEARCH_MOST_CLUES, 1 + Math.max(0, Math.trunc(Number(dice) || 0))) };
+	if (succeeded(tier)) return { count: 1 };
+	if (tier === "error" || tier === "criticalFailure") return { count: 0, inaccurate: 1 };
+	return { count: 0 };
+}
+
+/** A day, in seconds of world time. */
+const DAY = 86400;
+
+/**
+ * What a Detect Search check tells about one character (p139; M116): whether they were searched (only the latest
+ * search counts), and on a critical success how long ago, to the hour within a day and to the day beyond. An error,
+ * or the critical failure that adds to one, gives the wrong answer; a failure tells nothing.
+ * @param {string|null} tier
+ * @param {object} input
+ * @param {number[]} input.searches The world times of earlier searches of the character.
+ * @param {number} input.now The world time.
+ * @returns {{searched: boolean, latest: number|null, since?: {unit: "hour"|"day", count: number}}|null} Null when the
+ *   check tells nothing. `latest` is the real latest search, for the GC; `searched` is what the searcher learns.
+ */
+export function detectSearchAnswer(tier, { searches = [], now }) {
+	if (!tier || tier === "failure") return null;
+	const earlier = searches.filter((at) => Number.isFinite(at) && at <= now);
+	const latest = earlier.length ? Math.max(...earlier) : null;
+	const wasSearched = latest !== null;
+	if (tier === "error" || tier === "criticalFailure") return { searched: !wasSearched, latest };
+	if (tier !== "criticalSuccess" || !wasSearched) return { searched: wasSearched, latest };
+	const elapsed = now - latest;
+	const since = elapsed < DAY ? { unit: "hour", count: Math.floor(elapsed / 3600) } : { unit: "day", count: Math.floor(elapsed / DAY) };
+	return { searched: true, latest, since };
 }

@@ -20,9 +20,10 @@
  */
 
 import { EFFECTS, ruleEffects, sourceRules } from "./feat-rules.js";
-import { hasQuality, parseQualities, qualityValue } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality, parseQualities, qualityValue } from "./gear-codes.js";
 import { readyWeapon } from "./readiness.js";
-import { OPPOSED_WEAPON_QUALITIES, WEAPON_CATEGORIES, fireModes, upgradeLocations } from "./weapons.js";
+import { sharedWithLauncher } from "./gear-fit.js";
+import { OPPOSED_WEAPON_QUALITIES, fireModeRow, fireModes, upgradeLocations } from "./weapons.js";
 
 /** The hand-written rule data of a gear item, which the parse keeps and owned copies take from the compendium. */
 export const GEAR_RULE_FIELDS = Object.freeze(["rules", "rulesVersion"]);
@@ -46,7 +47,13 @@ export const IMPRECISE_EFFECTS = Object.freeze({ coverStep: 0, noIntoMeleePenalt
 const DISCREET_BONUS = Object.freeze({ holdoutPistol: 6, backupPistol: 4 });
 
 /** The checks that conceal an item: Stash Item on the person and in the scenery (p161). */
-const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.stashItemScenery"]);
+export const CONCEAL_CHECKS = Object.freeze(["sleightOfHand.stashItemPerson", "sneak.stashItemScenery"]);
+
+/** The checks that hear a shot: Notice/Awareness and Search/Perception (p303). */
+const HEARING_CHECKS = Object.freeze(["notice.awareness", "search.perception"]);
+
+/** An integral suppressor's penalty to them, with standard and subsonic rounds (p303). */
+export const INTEGRAL_MUFFLE = Object.freeze({ normal: -10, subsonic: -15 });
 
 /**
  * @typedef {object} GearEntry An owned gear item as the rules read it.
@@ -92,6 +99,9 @@ export function gearEntryOf(item) {
 		id: item.id, type: item.type, name: item.name, rules: fittedRules(system.rules, system.foreign), carried: system.carried, worn: system.worn, slot: system.slot ?? "",
 		installedIn: system.installedIn || system.runsOn || "", condition: system.condition ?? "intact", idle: Boolean(system.idle), caliber: system.caliber ?? 0,
 		category: system.category ?? "", proficiency: system.proficiency ?? "", qualityList: system.qualityList ?? [], ready: system.ready,
+		// An upgrade's location, and the rifle an underbarrel launcher is mounted on, which shares some of its upgrades (M119).
+		...(item.type === "upgrade" ? { location: system.location ?? "" } : {}),
+		...(item.type === "weapon" && system.mountedOn ? { mountedOn: system.mountedOn } : {}),
 		// A Mechanism's Housing, and what was chosen when it was requested, which its rules read as @pick (p280–283).
 		...(item.type === "mechanism" ? { housedIn: system.housing ?? "", pick: system.choice ?? "" } : {})
 	};
@@ -172,10 +182,28 @@ export function qualityRules(weapon, { trained = false } = {}) {
 	if (has("HOK") && ready && value("HOK")) add("HOK", { kind: "modifier", roll: "attack", type: "gear", value: value("HOK"), when: { item: weapon.id, action: ["disarm", "disarmResist"] } });
 	if (has("SUR") && ready) add("SUR", { kind: "modifier", roll: "attack", type: "gear", value: SURE_GRIP, when: { item: weapon.id, action: "disarmResist" } });
 	if (has("ORN")) add("ORN", { kind: "modifier", roll: "skill", type: "gear", value: 1, when: { skill: "impress", ask: true }, text: `The ${weapon.name} in plain sight` });
-	if (has("CLS")) add("CLS", { kind: "effect", key: "recoilCut", value: 2, when: { item: weapon.id, ask: true }, text: "Stock extended (easier to spot)" });
+	if (has("CLS")) {
+		add("CLS", { kind: "effect", key: "recoilCut", value: 2, when: { item: weapon.id, ask: true }, text: "Stock extended (easier to spot)" });
+		// Extended, it's easier to spot: +2 to Notice and Search checks to find it, −2 to the Stash Item check (p303; M119).
+		rules.push({
+			id: "quality-CLS-spotted", quality: "CLS", kind: "modifier", roll: "skill", value: -2, when: { check: CONCEAL_CHECKS, ask: true },
+			text: `Concealing the ${weapon.name} with its stock extended`
+		});
+	}
 	if (has("AIR")) add("AIR", { kind: "effect", key: "antiAircraft", value: true, when: { item: weapon.id } });
 	if (has("CMP")) add("CMP", { kind: "note", text: "Composite: a metal detector must make a Notice check (bonus = its Power Rating × 2) against Sleight of Hand/Stash Item to spot it." });
-	if (has("INS")) add("INS", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Integral suppressor: −10 to Notice and Search checks to hear it fire (−15 with subsonic rounds)." });
+	// An integral suppressor (p303; M119): Notice and Search checks to hear the shot fired this round take −10, −15 with
+	// subsonic rounds, or what the weapon's own rules say (the SR25's −3 and −5, p311).
+	if (has("INS")) {
+		const muffle = (weapon.rules ?? []).find((rule) => rule.kind === "effect" && rule.key === "reportMuffle")?.value ?? INTEGRAL_MUFFLE;
+		for (const subsonic of [false, true]) {
+			rules.push({
+				id: subsonic ? "quality-INS-subsonic" : "quality-INS", quality: "INS", kind: "modifier", roll: "against",
+				value: Number(subsonic ? muffle.subsonic ?? muffle.normal : muffle.normal) || 0,
+				when: { check: HEARING_CHECKS, fired: { item: weapon.id, subsonic } }, text: `${weapon.name} fired this round`
+			});
+		}
+	}
 	if (has("SAF")) add("SAF", { kind: "note", scope: "attack", when: { item: weapon.id }, text: "Safe action: a critical failure can't make it explode." });
 	return rules;
 }
@@ -203,6 +231,27 @@ export function heldGear(items, { proficiencies = [] } = {}) {
 			// What an upgrade does to its weapon is the weapon's now (upgradedWeapon), not the character's.
 			.filter((rule) => rule.kind !== "effect" || !ITEM_EFFECTS.has(rule.key));
 		const qualities = entry.type === "weapon" ? qualityRules(entry, { trained: proficiencies.includes(entry.proficiency) }) : [];
+		// A launcher mounted under the rifle benefits from its grip, stock, recoil pad, sling, optics, rail and underbarrel
+		// upgrades (Table 4.80 *, p317; M119): their attack rules hold for its attacks too.
+		// Each copy gets its own id, so its ref (sourceRules) doesn't collide with the host's; a limited use stays one count
+		// for the upgrade, shared through a pool.
+		const launchers = entry.type === "upgrade" && host?.type === "weapon" && sharedWithLauncher(entry)
+			? (items ?? []).filter((other) => other.type === "weapon" && other.mountedOn === host.id && gearInUse(other, byId)) : [];
+		if (launchers.length) {
+			const shared = (entry.rules ?? []).filter((rule) => rule.when?.item === true && (rule.kind !== "effect" || !ITEM_EFFECTS.has(rule.key))
+				&& (!rule.drawn || entry.ready === "drawn"));
+			const pooled = (rule) => (rule.uses && !rule.uses.pool && rule.id ? { ...rule, uses: { ...rule.uses, pool: `gear:${entry.id}/${rule.id}` } } : rule);
+			const sharedIds = new Set(shared.map((rule) => rule.id).filter(Boolean));
+			own.forEach((rule, index) => {
+				if (sharedIds.has(rule.id)) own[index] = pooled(rule);
+			});
+			for (const launcher of launchers) {
+				own.push(...shared.map((rule) => {
+					const copy = pooled(bindItem(rule, launcher.id));
+					return rule.id ? { ...copy, id: `${rule.id}@${launcher.id}` } : copy;
+				}));
+			}
+		}
 		if (!own.length && !qualities.length) continue;
 		sources.push({
 			ref: `gear:${entry.id}`, name: entry.name, source: "gear", grants: [], rules: [...own, ...qualities], options: [],
@@ -307,13 +356,32 @@ function precise(list) {
 const scaleIncrement = (feet, scale) => (scale >= 1 ? Math.round((feet * scale) / 5) * 5 : Math.floor((feet * scale) / 5) * 5);
 
 /**
+ * A Size moved so many categories, never past the smallest or largest; a blank Size stays blank.
+ * @param {string} size A SIZES letter.
+ * @param {number} steps Negative for smaller.
+ * @returns {string}
+ */
+export function steppedSize(size, steps) {
+	const index = SIZE_ORDER.indexOf(size);
+	if (index < 0 || !steps) return size;
+	return SIZE_ORDER[Math.max(0, Math.min(SIZE_ORDER.length - 1, index + Math.trunc(steps)))];
+}
+
+/** A flamethrower's fuel (p315; M119): napalm as standard (""), or gasoline or another field fuel. */
+export const FIELD_FUEL = "field";
+export const FLAMETHROWER_FUELS = Object.freeze(["", FIELD_FUEL]);
+
+/**
  * @typedef {object} WeaponColumns
  * @property {string} category
+ * @property {string} [subCategory]   A vehicle weapon's type, whose fire modes it follows (M119).
  * @property {{code: string, param: string}[]} qualityList
  * @property {number|null} recoil
  * @property {number|null} errorRange
  * @property {number|null} increment  The range increment in feet.
  * @property {string} sizeCategory
+ * @property {string} [fuel]          A flamethrower's FLAMETHROWER_FUELS: field fuel takes its `fieldFuelError` and
+ *   `fieldFuelRange` effects (p315; M119).
  */
 
 /**
@@ -348,7 +416,10 @@ export function upgradedWeapon(weapon, effects = {}) {
 	if (effects.ruggedUpgrade) {
 		list = list.some((quality) => quality.code === "FRG") ? list.filter((quality) => quality.code !== "FRG") : gainQuality(list, { code: "RGD", param: "" });
 	}
-	if (error != null) error = Math.max(1, error + (effects.errorChange ?? 0));
+	// A flamethrower filled with gasoline or another field fuel errs on 1 more, unless its own rules spare it (the Hydroar,
+	// p316; M119).
+	const fieldFuel = weapon.fuel === FIELD_FUEL;
+	if (error != null) error = Math.max(1, error + (effects.errorChange ?? 0) + (fieldFuel ? effects.fieldFuelError ?? 0 : 0));
 
 	let recoil = weapon.recoil;
 	if (recoil != null) {
@@ -362,10 +433,13 @@ export function upgradedWeapon(weapon, effects = {}) {
 		if (effects.incrementSet !== undefined) increment = Number(effects.incrementSet) || increment;
 		else if (effects.incrementScale && effects.incrementScale !== 1) increment = scaleIncrement(increment, effects.incrementScale);
 		increment = Math.max(effects.incrementMin ?? 5, 5, increment + (effects.incrementAdd ?? 0));
+		// Field fuel halves a flamethrower's range increment, rounded down to the nearest 5 ft. (p315; M119).
+		if (fieldFuel && effects.fieldFuelRange && effects.fieldFuelRange !== 1) increment = Math.max(5, scaleIncrement(increment, effects.fieldFuelRange));
 	}
 
-	const category = WEAPON_CATEGORIES[weapon.category] ?? {};
-	let modes = fireModes(weapon.category, list);
+	// A vehicle weapon fires as its type does (M119, p299–300).
+	const category = fireModeRow(weapon.category, weapon.subCategory ?? "");
+	let modes = fireModes(weapon.category, list, weapon.subCategory ?? "");
 	if (!category.fixedModes) modes = [...new Set([...modes, ...(effects.addFireModes ?? []).map((mode) => String(mode).toUpperCase())])];
 	// A gatling fires in Full Auto only, whatever lets other weapons fire otherwise (p303).
 	if (list.some((quality) => quality.code === "GAT")) modes = modes.filter((mode) => mode === "F");
@@ -387,8 +461,9 @@ export function upgradedWeapon(weapon, effects = {}) {
 		recoil,
 		errorRange: error,
 		increment,
-		// A Size set is written as a list, so it passes resolveValue as it is.
-		sizeCategory: [effects.sizeSet ?? []].flat()[0] || weapon.sizeCategory,
+		// A Size set is written as a list, so it passes resolveValue as it is; a step then moves it (a retractable weapon
+		// folded, p320; M119).
+		sizeCategory: steppedSize([effects.sizeSet ?? []].flat()[0] || weapon.sizeCategory, effects.sizeStep ?? 0),
 		fireModes: modes,
 		locations,
 		speedloader: Boolean(effects.speedloader)
@@ -408,6 +483,174 @@ export function scopedPenalty({ penalty, increments }, ignored = []) {
 	const per = penalty / (increments - 1);
 	const skipped = new Set(ignored.map(Number).filter((step) => step >= 2 && step <= increments)).size;
 	return penalty - per * skipped;
+}
+
+/* -------------------------------------------- */
+/*  Factory upgrades (UPG, p304; M119)           */
+/* -------------------------------------------- */
+
+/** The magnification bands Table 4.60's sights come in, as their entries name them (p272, p321). */
+const SIGHT_BANDS = Object.freeze([
+	{ max: 4, band: "1.5×–4×" },
+	{ max: 8, band: "4.1×–8×" },
+	{ max: 16, band: "8.1×–16×" },
+	{ max: Infinity, band: "16.1+×" }
+]);
+
+/**
+ * The band a sight's magnification falls in: 6× and 9× land in the 4.1–8× and 8.1–16× rows (p321).
+ * @param {number} power
+ * @returns {string}
+ */
+export const sightBand = (power) => SIGHT_BANDS.find((entry) => Number(power) <= entry.max).band;
+
+/** The handgun and submachine gun categories, whose removable suppressor is the handgun's or the SMG's (Table 4.60). */
+const HANDGUNS = Object.freeze(["backupPistol", "holdoutPistol", "servicePistol", "serviceRevolver", "backupRevolver", "huntingRevolver"]);
+const SUBMACHINE_GUNS = Object.freeze(["lightSmg", "heavySmg"]);
+
+/**
+ * The upgrades a weapon's UPG quality names (p304), as the entries of Table 4.60 that hold their rules. Each name in
+ * the quality's parentheses maps to one entry; a sight's magnification picks its band, and a removable suppressor is
+ * the one for the weapon's kind. An integral suppressor is the weapon's own INS quality, so it maps to nothing.
+ * @param {string} param The quality's parameter, e.g. "6× telescopic sight, bipod".
+ * @param {object} [options]
+ * @param {string} [options.category] The weapon's category (WEAPON_CATEGORIES).
+ * @returns {{mapped: {phrase: string, name: string, key: string}[], skipped: string[], unknown: string[]}}
+ *   `key` names the entry in a rule id (`upg-<key>-<n>`).
+ */
+export function factoryUpgrades(param, { category = "" } = {}) {
+	const mapped = [];
+	const skipped = [];
+	const unknown = [];
+	const add = (phrase, name) => mapped.push({ phrase, name, key: upgradeKey(name) });
+	for (const raw of String(param ?? "").split(",")) {
+		const phrase = raw.trim();
+		if (!phrase) continue;
+		const text = phrase.toLowerCase();
+		const power = Number(text.match(/(\d+(?:\.\d+)?)\s*[x×]/)?.[1] ?? NaN);
+		const band = Number.isFinite(power) ? sightBand(power) : "";
+		if (/integral suppressor/.test(text)) skipped.push(phrase);
+		else if (/day\/night sight/.test(text) && band) add(phrase, `Sight, day/night (${band})`);
+		else if (/night vision sight/.test(text)) add(phrase, `Sight, night vision (${band || "no magnification"})`);
+		else if (/thermal sight/.test(text)) add(phrase, `Sight, thermal (${band || "no magnification"})`);
+		else if (/telescopic sight/.test(text) && band) add(phrase, `Sight, telescopic (${band})`);
+		else if (/advanced combat sight/.test(text)) add(phrase, "Sight, Advanced Combat");
+		else if (/red dot sight/.test(text)) add(phrase, "Sight, red dot");
+		else if (/infrared laser sight/.test(text)) add(phrase, "Laser sight, infrared");
+		else if (/multi-mode laser sight/.test(text)) add(phrase, "Laser sight, multi-mode");
+		else if (/laser sight/.test(text)) add(phrase, "Laser sight, standard");
+		else if (/removable suppressor/.test(text)) {
+			const kind = HANDGUNS.includes(category) ? "handgun" : SUBMACHINE_GUNS.includes(category) ? "SMG" : "rifle";
+			add(phrase, `Suppressor, ${kind} (removable)`);
+		} else if (/tactical flashlight/.test(text)) add(phrase, "Tactical flashlight, visible");
+		else if (/tactical sling/.test(text)) add(phrase, "Sling, tactical");
+		else if (/patrol sling/.test(text)) add(phrase, "Sling, patrol");
+		else if (/vertical foregrip/.test(text)) add(phrase, "Vertical foregrip");
+		else if (/^bipod$/.test(text)) add(phrase, "Bipod");
+		else if (/^tripod$/.test(text)) add(phrase, "Tripod");
+		else if (/ported barrel/.test(text)) add(phrase, "Barrel, ported");
+		else unknown.push(phrase);
+	}
+	return { mapped, skipped, unknown };
+}
+
+/** An entry's name as a rule id's key: "Sight, telescopic (4.1×–8×)" is "sightTelescopic41x8x". */
+function upgradeKey(name) {
+	const words = String(name).toLowerCase().replace(/×/g, "x").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/);
+	return words.map((word, index) => (index ? word[0].toUpperCase() + word.slice(1) : word)).join("");
+}
+
+/**
+ * The effects an upgrade has that make no sense built in at the factory: losing a quality (a replacement barrel's INS,
+ * Table 4.60) describes taking the old part off.
+ */
+const NOT_FACTORY = new Set(["loseQualities"]);
+
+/**
+ * A factory upgrade's rules as the weapon's own (M119): each of the entry's rules, with the id `upg-<key>-<n>`, less those
+ * NOT_FACTORY names. `extraWhen` joins each rule's circumstances (the G36's choice of sight, `switched`).
+ * @param {{key: string}} upgrade factoryUpgrades' entry.
+ * @param {object[]|object} rules The entry's rules.
+ * @param {object} [extraWhen]
+ * @returns {object[]}
+ */
+export function factoryRules(upgrade, rules, extraWhen = null) {
+	const list = [rules ?? []].flat().filter((rule) => !(rule.kind === "effect" && NOT_FACTORY.has(rule.key)));
+	return list.map((rule, index) => {
+		const { id: _id, ...rest } = rule;
+		const copy = { id: `upg-${upgrade.key}-${index + 1}`, ...structuredClone(rest) };
+		if (extraWhen) copy.when = { ...(copy.when ?? {}), ...extraWhen };
+		return copy;
+	});
+}
+
+/**
+ * Weapons whose buyer picks one of two factory upgrades at no cost (M119): the G36 comes with an advanced combat sight
+ * or a 6× telescopic sight (p310). The first is fitted unless the weapon is switched to the other (`switched`, on its
+ * sheet: a choice made as it's bought, so outside a fight and for no action).
+ */
+export const FACTORY_CHOICES = Object.freeze({
+	"H&K G36, 5.56x45mm NATO": Object.freeze({ fitted: "advanced combat sight", other: "6× telescopic sight", to: "telescopic" })
+});
+
+/**
+ * What else a weapon's factory fit brings, written as its own rules (M119): the AI AW Covert's concealment case, which
+ * comes with it and has the composite quality (p310). The case itself comes with the rifle (its `includes`).
+ */
+export const FACTORY_EXTRAS = Object.freeze({
+	"AI AW Covert, 7.62×51mm NATO": Object.freeze([
+		Object.freeze({
+			id: "upg-concealmentCase-1", kind: "note",
+			text: "Breaks down into the concealment case it comes with, which looks like a briefcase and has the composite quality: a metal detector must make a Notice check to spot it."
+		})
+	])
+});
+
+/**
+ * A weapon's factory upgrades as rules of its own (M119, p304): each UPG upgrade's entry, copied with `upg-` ids, and
+ * a factory choice's switch.
+ * @param {{name: string, system: {qualities?: string, category?: string}}} weapon A weapon document's data.
+ * @param {(name: string) => {system: {rules?: object[]|object}}|null} entryNamed Table 4.60's entry of a name.
+ * @returns {{rules: object[], missing: string[], unknown: string[]}} Entries not found, and phrases that map to none.
+ */
+export function factoryWeaponRules(weapon, entryNamed) {
+	const upg = parseQualities(weapon.system?.qualities ?? "").find((quality) => quality.code === "UPG");
+	const choice = FACTORY_CHOICES[weapon.name] ?? null;
+	const param = [upg?.param, choice?.other].filter(Boolean).join(", ");
+	const { mapped, unknown } = factoryUpgrades(param, { category: weapon.system?.category ?? "" });
+	const rules = [];
+	const missing = [];
+	const seen = new Set();
+	for (const upgrade of mapped) {
+		if (seen.has(upgrade.key)) continue;
+		seen.add(upgrade.key);
+		const entry = entryNamed(upgrade.name);
+		if (!entry) {
+			missing.push(upgrade.name);
+			continue;
+		}
+		const phrase = upgrade.phrase.toLowerCase();
+		const when = choice && phrase === choice.other.toLowerCase() ? { switched: true } : choice && phrase === choice.fitted ? { switched: false } : null;
+		rules.push(...factoryRules(upgrade, entry.system?.rules, when));
+	}
+	if (choice) rules.push({ id: "upg-choice-1", kind: "effect", key: "operationSwitch", value: { to: choice.to, choice: true } });
+	rules.push(...(FACTORY_EXTRAS[weapon.name] ?? []).map((rule) => structuredClone(rule)));
+	return { rules, missing, unknown };
+}
+
+/**
+ * A weapon document with its factory upgrades' rules brought up to date, its own rules kept and its rulesVersion
+ * bumped; null when it's current. scripts/factory-upgrades.js writes these.
+ * @param {object} doc
+ * @param {(name: string) => object|null} entryNamed
+ * @returns {object|null}
+ */
+export function factoryUpdate(doc, entryNamed) {
+	const current = [doc.system?.rules ?? []].flat();
+	const { rules } = factoryWeaponRules(doc, entryNamed);
+	const next = [...current.filter((rule) => !String(rule.id ?? "").startsWith("upg-")), ...rules];
+	if (JSON.stringify(next) === JSON.stringify(current)) return null;
+	return { ...doc, system: { ...doc.system, rules: next, rulesVersion: (doc.system.rulesVersion ?? 0) + 1 } };
 }
 
 /** Overheat (p304): the most error range it may reach, and the rounds a weapon must lie unused to cool (10 minutes). */

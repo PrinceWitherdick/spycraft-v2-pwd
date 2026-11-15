@@ -3,11 +3,11 @@ import { GEAR_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { stashFinds } from "../rules/detection.js";
+import { covertResult, stashFinds } from "../rules/detection.js";
 import { smallStashable } from "../rules/hiding.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption, registerCheckSituation } from "./check.js";
-import { postResult } from "./check-results.js";
+import { postResult, tierOf } from "./check-results.js";
 
 /**
  * Stashed items as a standing DC (p161–162). A Sleight of Hand/Stash Item (Person) card's roller marks the item they
@@ -60,14 +60,15 @@ async function hideSituation(actor, { aimedAt, ruleEffects }) {
 }
 
 /**
- * Mark which item a Stash Item (Person) check stashed, keeping the check's result as its DC.
+ * Mark which item a Stash Item (Person) check stashed, keeping the check's result as its DC: 0 after an error (p162; M116).
  * @param {ChatMessage} message
  * @param {object} state
  */
 async function markStashed(message, state) {
 	const actor = fromUuidSync(state.actor);
-	const result = cardOutcome(state).result;
-	if (!actor?.isOwner || result == null) return;
+	const rolled = cardOutcome(state).result;
+	if (!actor?.isOwner || rolled == null) return;
+	const result = covertResult(`${state.skill}.${state.check}`, rolled, tierOf(state));
 	const hide = state.stashHide ?? null;
 	// Stash It and Wired for Sound hide 1 object of 1 lb. or less as it's carried, never a vehicle (p41, p50).
 	const options = actor.items.filter((item) => item.system.carried !== false && GEAR_TYPES.includes(item.type)

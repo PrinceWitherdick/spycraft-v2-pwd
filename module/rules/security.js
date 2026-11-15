@@ -392,3 +392,33 @@ export function lockDamage({ result, dc, breakOnly }) {
 	const broken = result < dc;
 	return { broken, opens: broken && !breakOnly };
 }
+
+/** A Disable check against a device of this Power Rating or more is a Complex Task, a Challenge a point (p158). */
+export const DISABLE_TASK_POWER = 2;
+
+/**
+ * The Challenges a Disable check against a device takes as a Complex Task (p158): its Power Rating, from 2 up.
+ * @param {number} pr
+ * @returns {number} 0 when a single check does.
+ */
+export const disableChallenges = (pr) => (rating(pr) >= DISABLE_TASK_POWER ? rating(pr) : 0);
+
+/**
+ * What a Security/Disable check does to a placed device (p158–159). It disables at the device's Disable DC. An error
+ * leaves it working and, when it's linked to a security system, sets the system off. A critical failure does that
+ * too, and the character can't disable it at all, though their own tests say they did, until an opponent uses it or
+ * the scene ends. A threat takes ½ the time, a critical success ¼. A character barred already only fools themself.
+ * @param {object} input
+ * @param {string|null} input.tier The check's resultTier.
+ * @param {number} input.result
+ * @param {number} input.dc
+ * @param {boolean} [input.barred=false] A critical failure barred this character this scene.
+ * @returns {{disabled: boolean, trips: boolean, bars: boolean, fooled: boolean, time: number}}
+ */
+export function deviceDisable({ tier, result, dc, barred = false }) {
+	const none = { disabled: false, trips: false, bars: false, fooled: false, time: 1 };
+	if (barred) return { ...none, fooled: true };
+	if (tier === "criticalFailure") return { ...none, trips: true, bars: true, fooled: true };
+	if (tier === "error") return { ...none, trips: true };
+	return { ...none, disabled: result >= dc, time: tier === "criticalSuccess" ? 1 / 4 : tier === "threat" ? 1 / 2 : 1 };
+}

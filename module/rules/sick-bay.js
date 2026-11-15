@@ -104,14 +104,18 @@ export function lowestEffect(effect) {
 
 /**
  * Whether a Challenge's error exposes the maker of a contagion (p154, p157): culturing, brewing or inventing a disease
- * or a poison, unless Disease Basics or Poison Basics keeps them safe from that kind (p210–211). Asked only of errors.
+ * or a poison, unless Disease Basics or Poison Basics keeps them safe from that kind (p210–211). A vaccine's error
+ * exposes its maker to the disease it's against (p157), which the feats don't cover: they guard making a disease or
+ * preparing one for use. Asked only of errors.
  * @param {object} input
- * @param {string} [input.type] The invention's type: "contagion" or "known" make one; "structure" doesn't.
+ * @param {string} [input.type] The invention's type: "contagion" or "known" make one, and "vaccine" fights one;
+ *   "structure" doesn't.
  * @param {"disease"|"poison"|string} [input.kind]
  * @param {string[]} [input.safe=[]] The maker's `labSafe` kinds.
  * @returns {"exposed"|"safe"|null} Null when the error exposes nobody.
  */
 export function makerExposure({ type, kind, safe = [] }) {
+	if (type === "vaccine") return "exposed";
 	if (!["contagion", "known"].includes(type) || !["disease", "poison"].includes(kind)) return null;
 	return (safe ?? []).includes(kind) ? "safe" : "exposed";
 }

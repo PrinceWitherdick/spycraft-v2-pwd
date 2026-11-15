@@ -8,6 +8,7 @@ import {
 	milderMorale,
 	moraleDc,
 	moraleEffect,
+	moraleTriggerFrom,
 	rallyDc,
 	rallyEffect,
 	worsenMorale
@@ -19,6 +20,13 @@ import { actorRef, postResult, registerResult, rollAmount, sceneEpoch } from "./
 import { addStatus, removeStatuses } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { askAnswerer } from "../queries.js";
+import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { SENSE_INCREMENTS } from "../rules/map-reading.js";
+import { inFight } from "../rules/team.js";
+import { feetBetween, tokenCenter } from "./area.js";
+import { inHearing, oddsFor, rangeIncrements, readsMap } from "./map-reading.js";
+import { actorToken } from "./scene.js";
+import { onRoundStart } from "./initiative.js";
 
 /**
  * Morale and Rally (p149–150, p171). A Resolve/Morale check reads Table
@@ -46,6 +54,9 @@ const BUY_OFF_QUERY = `${SYSTEM_ID}.moraleBuyOff`;
 
 /** How long the GC waits for the answer. */
 const BUY_OFF_TIMEOUT = 60_000;
+
+/** Message flag holding a round's Morale card: the combat, the round and who's due. */
+const DUE_FLAG = "moraleDue";
 
 /**
  * A character's morale record for the scene now; an earlier scene's counts for nothing but the last DC.
@@ -78,6 +89,64 @@ export const moraleEffectOf = (actor) => [...MORALE_STATUSES].reverse().find((id
 
 /** Whether a character makes Morale checks at all: not a construct (p449). */
 const makesMorale = (actor) => Boolean(actor?.system?.skills?.resolve) && !actor.system.noMorale;
+
+/**
+ * An NPC's superior (`system.leader`, an actor id), as they stand on the canvas when their token is there.
+ * @param {Actor} actor
+ * @returns {Actor|null}
+ */
+export function leaderOf(actor) {
+	const id = actor?.system?.leader;
+	if (!id) return null;
+	const token = canvas.ready ? canvas.tokens.placeables.find((other) => other.actor && (other.document.actorId === id || other.actor.id === id)) : null;
+	return token?.actor ?? game.actors.get(id) ?? null;
+}
+
+/**
+ * An NPC's disposition toward their superior, Table 2.38's leader row (p150), or null with none set.
+ * @param {Actor} actor
+ * @returns {string|null}
+ */
+export function leaderDisposition(actor) {
+	const leader = leaderOf(actor);
+	if (!leader || actor?.type !== "npc" || typeof actor.system.dispositionToward !== "function") return null;
+	return actor.system.dispositionToward(leader.id) ?? null;
+}
+
+/**
+ * The trigger event the fight on the canvas brings for a token's character (Table 2.38, p150; M117): how badly their
+ * side is outnumbered (oddsFor, which Tactical Advantage and Ten Against Ten Thousand already count), the share of their
+ * group (the tokens of their disposition) incapacitated, and whether their superior is down. Null when nothing calls
+ * for a check, or the map's odds aren't read.
+ * @param {Token|TokenDocument|null} token
+ * @returns {string|null}
+ */
+export function suggestedTrigger(token) {
+	const placed = token?.object ?? token;
+	const actor = placed?.actor;
+	if (!actor || !readsMap("odds") || !canvas.ready || placed.document?.parent !== canvas.scene) return null;
+	const side = placed.document.disposition;
+	const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+	if (side !== FRIENDLY && side !== HOSTILE) return null;
+	const group = canvas.tokens.placeables.filter((other) => other.actor && other.document.disposition === side);
+	const leader = leaderOf(actor);
+	return moraleTriggerFrom({
+		odds: oddsFor(placed),
+		groupSize: group.length,
+		downCount: group.filter((other) => !inFight(other.actor.statuses)).length,
+		superiorDown: Boolean(leader) && !inFight(leader.statuses)
+	});
+}
+
+/**
+ * The worst trigger among some characters' tokens, for one dialog for them all.
+ * @param {Actor[]} actors
+ * @returns {string|null}
+ */
+function worstTrigger(actors) {
+	const keys = actors.map((actor) => suggestedTrigger(actorToken(actor))).filter(Boolean);
+	return keys.length ? keys.reduce((worst, key) => (MORALE_TRIGGERS[key].dc > MORALE_TRIGGERS[worst].dc ? key : worst)) : null;
+}
 
 /**
  * Table 2.38's DC and error range for a character, and what its card's Apply part needs.
@@ -137,14 +206,14 @@ const leaderOptions = () => DISPOSITION_ORDER.map((grade) => ({ value: grade, la
  * @param {boolean} [input.together] Offer one check for all.
  * @returns {Promise<{trigger: string, leader: string|null, together: boolean}|null>}
  */
-async function askMorale({ npcs, together = false }) {
+async function askMorale({ npcs, together = false, trigger = null, leader = null }) {
 	const form = await askFields({
 		title: t("spycraft.morale.title"),
 		icon: "fa-solid fa-person-running",
 		hint: t("spycraft.morale.hint"),
 		fields: [
-			{ name: "trigger", label: t("spycraft.morale.trigger"), options: triggerOptions(), value: "outnumbered" },
-			...(npcs ? [{ name: "leader", label: t("spycraft.morale.leader"), options: leaderOptions(), value: "neutral" }] : []),
+			{ name: "trigger", label: t("spycraft.morale.trigger"), options: triggerOptions(), value: trigger ?? "outnumbered" },
+			...(npcs ? [{ name: "leader", label: t("spycraft.morale.leader"), options: leaderOptions(), value: leader ?? "neutral" }] : []),
 			...(together ? [{ name: "together", label: t("spycraft.morale.together"), value: "each", options: [
 				{ value: "each", label: t("spycraft.morale.each") }, { value: "one", label: t("spycraft.morale.one") }
 			] }] : [])
@@ -161,7 +230,8 @@ async function moraleSituation(actor) {
 		warn("spycraft.morale.unflappable", { name: actor.name });
 		return false;
 	}
-	const asked = await askMorale({ npcs: actor.type === "npc" });
+	// The fight on the map picks the trigger, and an NPC's superior their disposition; the dialog may change both (M117).
+	const asked = await askMorale({ npcs: actor.type === "npc", trigger: suggestedTrigger(actorToken(actor)), leader: leaderDisposition(actor) });
 	if (!asked) return false;
 	const setup = moraleSetup(actor, asked);
 	return { dc: setup.dc, error: setup.error, reason: setup.reason, state: { apply: setup.apply } };
@@ -176,7 +246,8 @@ export async function moraleSelected() {
 	const actors = [...new Set((canvas.tokens?.controlled ?? []).map((token) => token.actor))].filter(makesMorale);
 	if (!actors.length) return warn("spycraft.morale.selectTokens");
 	const npcs = actors.every((actor) => actor.type === "npc");
-	const asked = await askMorale({ npcs, together: npcs && actors.length > 1 });
+	const leaders = [...new Set(actors.map(leaderDisposition).filter(Boolean))];
+	const asked = await askMorale({ npcs, together: npcs && actors.length > 1, trigger: worstTrigger(actors), leader: leaders.length === 1 ? leaders[0] : null });
 	if (!asked) return;
 	const steady = actors.filter((actor) => !moraleOf(actor).unflappable);
 	if (asked.together && steady.length) return rollMorale(steady[0], { ...asked, patients: steady });
@@ -311,7 +382,9 @@ async function rallySituation(actor) {
 		warn("spycraft.morale.rallyShaken", { name: actor.name });
 		return false;
 	}
-	const targets = [...game.user.targets].map((token) => token.actor).filter((target) => target && target !== actor && moraleEffectOf(target));
+	// Everyone but opponents within hearing is targeted, all or none; opponents may be picked out (p171; M117).
+	const targets = [...new Set([...rallyHearers(actor), ...[...game.user.targets].map((token) => token.actor)])]
+		.filter((target) => target && target !== actor && moraleEffectOf(target));
 	if (!targets.length) {
 		warn("spycraft.morale.rallyNoTargets");
 		return false;
@@ -327,6 +400,25 @@ async function rallySituation(actor) {
 		reason: t("spycraft.morale.reasons.rally", { targets: rows.map((row) => `${row.name} (DC ${row.dc})`).join(", ") }),
 		state: { apply: { kind: "rally", by: "gm", targets: rows } }
 	};
+}
+
+/**
+ * Whoever hears a rallier on the canvas who isn't their opponent (p171): no wall that stops sound between them, within
+ * the listener's ten hearing range increments when the senses are read, and not deafened. Empty off the map.
+ * @param {Actor} actor
+ * @returns {Actor[]}
+ */
+export function rallyHearers(actor) {
+	const token = actorToken(actor);
+	if (!token || !canvas.ready || token.parent !== canvas.scene) return [];
+	const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+	const opposite = token.disposition === FRIENDLY ? HOSTILE : token.disposition === HOSTILE ? FRIENDLY : null;
+	return canvas.tokens.placeables.filter((other) => {
+		if (!other.actor || other.document === token || other.document.disposition === opposite) return false;
+		if (other.actor.statuses?.has("deafened") || !inHearing(token, other)) return false;
+		const hearing = rangeIncrements(other.actor)?.hearing;
+		return !Number.isFinite(hearing) || feetBetween(canvas.scene, tokenCenter(token), tokenCenter(other.document)) <= hearing * SENSE_INCREMENTS;
+	}).map((other) => other.actor);
 }
 
 /**
@@ -369,6 +461,77 @@ async function applyRally(message, state, tier) {
 	await postResult(null, t("spycraft.morale.rally.title"), lines);
 }
 
+/* -------------------------------------------- */
+/*  The round's Morale checks (p149; M117)        */
+/* -------------------------------------------- */
+
+/**
+ * Who in a fight is due a Morale check as a round starts (p149): each combatant who makes them, is still in the fight,
+ * isn't unflappable this scene and whose token's fight brings a trigger (suggestedTrigger), with an NPC's disposition
+ * toward their superior.
+ * @param {Combat} combat
+ * @returns {{uuid: string, name: string, trigger: string, leader: string|null}[]}
+ */
+export function moraleDue(combat) {
+	if (!canvas.ready || combat.scene !== canvas.scene) return [];
+	const rows = [];
+	const seen = new Set();
+	for (const combatant of combat.combatants) {
+		const actor = combatant.actor;
+		if (!actor || seen.has(actor.uuid) || combatant.defeated || !makesMorale(actor) || !inFight(actor.statuses) || moraleOf(actor).unflappable) continue;
+		seen.add(actor.uuid);
+		const trigger = suggestedTrigger(combatant.token);
+		if (trigger) rows.push({ uuid: actor.uuid, name: combatant.name, trigger, leader: leaderDisposition(actor) });
+	}
+	return rows;
+}
+
+/**
+ * Whether a fight's round already has its Morale card: stepping a round back and on again starts it a second time.
+ * @param {Combat} combat
+ * @returns {boolean}
+ */
+const dueCardPosted = (combat) => game.messages.contents.some((message) => {
+	const state = message.flags?.[SYSTEM_ID]?.[DUE_FLAG];
+	return state?.combat === combat.id && state.round === combat.round;
+});
+
+/**
+ * As a round starts (initiative.js onRoundStart: moving on, not stepping back), the GC's card listing who's due a
+ * Morale check, with a button to roll them (p149; M117), while the map's morale triggers and odds are read. Once a
+ * round. The active GC's client.
+ * @param {Combat} combat
+ */
+async function onRoundStarts(combat) {
+	if (game.users.activeGM?.isSelf !== true || !combat.started || !readsMap("morale") || !readsMap("odds") || dueCardPosted(combat)) return;
+	const rows = moraleDue(combat);
+	if (!rows.length) return;
+	const lines = rows.map((row) => t("spycraft.morale.due.line", { name: row.name, trigger: t(`spycraft.morale.triggers.${row.trigger}`), dc: MORALE_TRIGGERS[row.trigger].dc }));
+	const content = await renderCard("round-summary", { title: t("spycraft.morale.due.title", { round: combat.round }), lines });
+	await postCard(null, content, { mode: "gm", flags: { [DUE_FLAG]: { combat: combat.id, round: combat.round, rows, rolled: false } } });
+}
+
+/**
+ * The round card's "Roll morale" button: each character due rolls against their own trigger. GM only.
+ * @param {ChatMessage} message
+ */
+async function rollDue(message) {
+	const state = flagState(message, DUE_FLAG);
+	if (!state || state.rolled || !game.user.isGM) return;
+	await message.setFlag(SYSTEM_ID, DUE_FLAG, { ...state, rolled: true });
+	for (const row of state.rows) {
+		const actor = fromUuidSync(row.uuid);
+		if (actor) await rollMorale(actor, { trigger: row.trigger, leader: row.leader });
+	}
+}
+
+/** The round card's button, for the GC. */
+function activateDueCard(message, html) {
+	const state = flagState(message, DUE_FLAG);
+	if (!state || state.rolled || !game.user.isGM) return;
+	appendControls(html, [{ action: "roll", icon: "fa-solid fa-person-running", label: t("spycraft.morale.due.roll") }], "moraleDue", () => rollDue(message));
+}
+
 /**
  * The combat's end ends its morale effects (p150). The active GC's client.
  * @param {Combat} combat
@@ -387,4 +550,6 @@ export function registerMorale() {
 	registerResult("rally", { label: "spycraft.morale.rally.apply", run: applyRally });
 	CONFIG.queries[BUY_OFF_QUERY] = answerBuyOff;
 	Hooks.on("deleteCombat", (combat) => onCombatEnds(combat).catch((error) => console.error(error)));
+	onRoundStart(onRoundStarts);
+	Hooks.on("renderChatMessageHTML", activateDueCard);
 }

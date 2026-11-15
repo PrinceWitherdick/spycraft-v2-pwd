@@ -128,16 +128,25 @@ function splitTopLevel(text) {
 }
 
 /**
+ * Codes the tables print that p303–304 never define, read as the qualities they stand for (M119): "ACS (…)" on the
+ * Javelin and Carl Gustav lists their factory sights, as UPG does (p273); "NAP (1 optic)" on the AGS-17 and Mk. 19 gives
+ * their upgrade locations, as NUL does (p272).
+ */
+export const QUALITY_ALIASES = Object.freeze({ ACS: "UPG", NAP: "NUL" });
+
+/**
  * Weapon or vehicle qualities: three-letter codes (AP is two), each with an
  * optional parameter in parentheses, e.g. "AP (2), TRP (+2), NUL (2R/1U)"
- * (p303, p294).
+ * (p303, p294). An alias the tables print is read as its quality (QUALITY_ALIASES).
  * @param {string} text
  * @returns {{code: string, param: string}[]} Codes in upper case; `param` is "" when there's none.
  */
 export function parseQualities(text) {
 	return splitTopLevel(plain(text)).flatMap((part) => {
 		const match = part.match(/^([A-Za-z]{2,3})\b\s*(?:\((.*)\))?$/);
-		return match ? [{ code: match[1].toUpperCase(), param: (match[2] ?? "").trim() }] : [];
+		if (!match) return [];
+		const code = match[1].toUpperCase();
+		return [{ code: QUALITY_ALIASES[code] ?? code, param: (match[2] ?? "").trim() }];
 	});
 }
 

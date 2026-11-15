@@ -77,6 +77,18 @@ export function combatantOf(actor) {
 }
 
 /**
+ * When it is for a character's shots (M119, module/rules/weapon-quirks.js firedThisRound): their own started fight
+ * and its round, which isn't always the one a client is viewing, or "" outside one; and the world and real clocks.
+ * @param {Actor|null|undefined} actor
+ * @returns {{combat: string, round: number, time: number, at: number}}
+ */
+export function shotClock(actor) {
+	const combat = combatantOf(actor)?.combat;
+	const started = Boolean(combat?.started);
+	return { combat: started ? combat.id : "", round: started ? combat.round : 0, time: game.time?.worldTime ?? 0, at: Date.now() };
+}
+
+/**
  * The round of a combatant's combat once it has started, or 0.
  * @param {Combatant|null|undefined} combatant
  * @returns {number}

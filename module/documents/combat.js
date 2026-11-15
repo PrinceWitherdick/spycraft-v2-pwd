@@ -1,4 +1,4 @@
-import { claimAmbush } from "../actions/ambush.js";
+import { EXTRA_SURPRISE_FLAG, claimAmbush } from "../actions/ambush.js";
 import { addStatus, addStatuses, removeStatuses } from "../actions/conditions.js";
 import { applyDamage } from "../actions/damage.js";
 import { registerExertion } from "../actions/exertion.js";
@@ -272,7 +272,23 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		}
 		// The new counts mustn't move the turn off whoever went last, or their turn's end lands on someone else.
 		await this.keepTurn(() => this.#endRound());
+		await this.#openExtraSurprise();
 		return super.nextRound();
+	}
+
+	/**
+	 * An Ambush made during the fight adds a surprise round at the start of the next round (p170; M117): that round
+	 * becomes the surprise round for those it favors, and the one after it is as usual. GM only.
+	 */
+	async #openExtraSurprise() {
+		const extra = this.getFlag(SYSTEM_ID, EXTRA_SURPRISE_FLAG);
+		if (!extra) return;
+		await this.unsetFlag(SYSTEM_ID, EXTRA_SURPRISE_FLAG);
+		const next = (this.round ?? 0) + 1;
+		const ids = (extra.ids ?? []).filter((id) => this.combatants.has(id));
+		if (extra.round !== next || !ids.length) return;
+		await this.setSurpriseList(ids);
+		await this.setFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG, next);
 	}
 
 	/**
@@ -535,12 +551,25 @@ function onCombatStart(combat, updateData) {
 	if (opening !== null) updateData.turn = opening;
 }
 
+/**
+ * A round an Ambush made during the fight turned into a surprise round opens on its first eligible combatant (p170;
+ * M117). Foundry passes the round's update through this hook.
+ * @param {Combat} combat
+ * @param {{round: number, turn: number}} updateData
+ */
+function onCombatRound(combat, updateData) {
+	if (!(combat instanceof SpycraftCombat) || combat.getFlag(SYSTEM_ID, SURPRISE_ROUND_FLAG) !== updateData.round) return;
+	const opening = combat.surpriseOpening;
+	if (opening !== null) updateData.turn = opening;
+}
+
 /** Called during init. */
 export function registerCombat() {
 	CONFIG.Combat.documentClass = SpycraftCombat;
 	CONFIG.Combatant.documentClass = SpycraftCombatant;
 	CONFIG.queries[ROUND_QUERY] = onRoundQuery;
 	Hooks.on("combatStart", onCombatStart);
+	Hooks.on("combatRound", onCombatRound);
 	Hooks.on("combatTurnChange", noticeMustPress);
 	registerExertion();
 }

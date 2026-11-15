@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readPack } from "../../../scripts/files.js";
-import { gearEntryOf, heldGear } from "../../../module/rules/gear-rules.js";
+import { gearEntryOf, heldGear, upgradeEffects, upgradedWeapon } from "../../../module/rules/gear-rules.js";
 import { rollModifiers, ruleEffects, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
 
 const WEAPONS = readPack("weapons");
@@ -92,7 +92,8 @@ describe("weapons as data (p305–317)", () => {
 		const id = "bofors-carl-gustav-cal4";
 		const rules = rulesOf([id]);
 		expect(effects(rules, withWeapon(id, { ammo: "highExplosive" }), all(rules)).reduceDcBonus).toBe(5);
-		expect(ruleEffects(rules, "attack", withWeapon(id, { ammo: "heat" })).offered).toEqual([]);
+		// Only its factory 2× sight is asked about (aimed or not, M119); the airburst isn't, with a HEAT rocket.
+		expect(ruleEffects(rules, "attack", withWeapon(id, { ammo: "heat" })).offered.filter((entry) => !String(entry.rule.id).startsWith("upg-"))).toEqual([]);
 	});
 
 	it("error ranges: a Minimi with M16 magazines +1 (p313)", () => {
@@ -110,13 +111,15 @@ describe("weapons as data (p305–317)", () => {
 	});
 
 	it("flamethrower fuel other than napalm: error +1 and half the increment, but not for the Hydroar (p315–316)", () => {
-		const m2 = rulesOf(["u-s-arsenal-m2a1-cal3"]);
-		const context = withWeapon("u-s-arsenal-m2a1-cal3");
-		expect(roll(m2, "attack", context, { ticked: all(m2), field: "error" }).total).toBe(1);
-		expect(effects(m2, context, all(m2)).rangeScale).toBe(0.5);
-		const hydroar = rulesOf(["hydroar-lc-t1-m1-cal3"]);
-		expect(roll(hydroar, "attack", withWeapon("hydroar-lc-t1-m1-cal3"), { ticked: all(hydroar), field: "error" }).total).toBe(0);
-		expect(effects(hydroar, withWeapon("hydroar-lc-t1-m1-cal3"), all(hydroar)).rangeScale).toBe(0.5);
+		// M119: the fuel is a choice on the weapon (`fuel`), whose own rules give field fuel's error and increment.
+		const fuelled = (file, fuel) => {
+			const doc = WEAPONS.get(`${file}.json`);
+			return upgradedWeapon({ category: "flamethrower", qualityList: [], recoil: null, errorRange: 2, increment: 45, sizeCategory: "M", fuel },
+				upgradeEffects([], { own: doc.system.rules }));
+		};
+		expect(fuelled("u-s-arsenal-m2a1-cal3", "field")).toMatchObject({ errorRange: 3, increment: 20 });
+		expect(fuelled("u-s-arsenal-m2a1-cal3", "")).toMatchObject({ errorRange: 2, increment: 45 });
+		expect(fuelled("hydroar-lc-t1-m1-cal3", "field"), "the Hydroar's error range stays").toMatchObject({ errorRange: 2, increment: 20 });
 	});
 
 	it("leave setting, disarming and building explosives to module/actions/explosives.js (p314–315)", () => {

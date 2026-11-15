@@ -410,7 +410,8 @@ export function assembleCheck({ skill, attributeMod, check = {}, ranksBySkill = 
 		hailMaryCost,
 		// Passive checks and taking 10 or 20 can't be boosted (p91, p99–100).
 		boostable: mode !== "passive" && !choices.take,
-		threatCost: THREAT_COST + (choices.multitasking ? MULTITASKING_THREAT_COST : 0)
+		// A check whose critical success needs more dice (Accomplishment's 2, p148; M116), and multi-tasking's one more (p100).
+		threatCost: Math.max(THREAT_COST, check.criticalMinDice ?? 0) + (choices.multitasking ? MULTITASKING_THREAT_COST : 0)
 	};
 }
 

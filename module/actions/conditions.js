@@ -1,6 +1,7 @@
 import { t } from "../i18n.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, swappedCondition, unfocused } from "../rules/conditions.js";
+import { CONDITIONS, conditionModifiers, expandConditions, gainCondition, sightless, statusBlocked, swappedCondition, unfocused } from "../rules/conditions.js";
+import { sightGone } from "./map-reading.js";
 import { CONSTRUCT_IMMUNITIES } from "../rules/npc-qualities.js";
 import { sumAdds } from "../rules/hit-triggers.js";
 import { smellsActor } from "./senses.js";
@@ -137,6 +138,8 @@ async function statusEffectChange(actor, id, rounds, flags = null) {
 	// A construct never gains some conditions (p449), nor one with Uncanny Dodge V flat-footed (p86).
 	if (actor.system?.construct && CONSTRUCT_IMMUNITIES.includes(id)) return null;
 	if (id === "flatFooted" && actor.system?.featEffects?.neverFlatFooted) return null;
+	// Nor fatigued or exhausted while a stimulant shot lasts (p285; M115).
+	if (statusBlocked(actor.statuses ?? [], id)) return null;
 	const ActiveEffect = foundry.documents.ActiveEffect.implementation;
 	if (held.length) {
 		// Lengthened where it is, so the status never goes and comes back (p342).
@@ -324,6 +327,8 @@ export async function stabilize(actor, wounds, { conscious = false } = {}) {
  */
 export async function gainConditionOn(actor, id, options) {
 	const { add, remove } = gainCondition(ownStatuses(actor), id);
+	// One that can't come now (fatigue worsening to exhausted under a stimulant, p285) leaves the one held as it is.
+	if (add.some((each) => statusBlocked(actor.statuses ?? [], each))) return [];
 	if (remove.length) await removeStatuses(actor, remove);
 	return addStatuses(actor, add, options);
 }
@@ -343,13 +348,15 @@ export function statusFocus(actor, id, key) {
 
 /**
  * A character's conditions toward someone else (p343): a fixated character is blinded and deafened to all but their
- * focus, and to everyone when the status names none.
+ * focus, and to everyone when the status names none. A character whose visual range has fallen below 0 ft. is blinded
+ * to everyone until it improves (Table 5.14 *, p353; M115).
  * @param {Actor|null} actor
  * @param {Actor|null} other The one the roll or attack concerns; null for no one in particular.
  * @returns {import("../rules/conditions.js").ConditionModifiers|null}
  */
 export function effectsToward(actor, other) {
-	const mods = actor?.system?.conditionEffects ?? null;
+	const own = actor?.system?.conditionEffects ?? null;
+	const mods = own && !own.active?.includes("blinded") ? sightless(own, sightGone(actor)) : own;
 	if (!mods?.active?.includes("fixated")) return mods;
 	const source = statusFocus(actor, "fixated", "source");
 	return source && other?.uuid === source ? mods : unfocused(mods);

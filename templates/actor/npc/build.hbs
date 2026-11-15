@@ -39,6 +39,9 @@
 			</label>
 			{{/if}}
 			{{/if}}
+			<label data-tooltip="{{localize 'spycraft.npc.leaderHint'}}">{{localize "spycraft.npc.leader"}}
+				<select name="system.leader"><option value="">{{localize "spycraft.npc.noLeader"}}</option>{{selectOptions leaderOptions selected=system.leader}}</select>
+			</label>
 		</div>
 		{{else}}
 		<dl class="spycraft-npc__facts">
@@ -57,6 +60,7 @@
 			{{#if hasCommander}}{{#if system.commander}}
 			<dt data-tooltip="{{localize 'spycraft.npc.commanderHint'}}">{{localize "spycraft.npc.commander"}}</dt><dd>{{#if squadName}}{{squadName}}{{else}}{{localize "spycraft.npc.ownSquad"}}{{/if}}</dd>
 			{{/if}}{{/if}}
+			{{#if leaderName}}<dt data-tooltip="{{localize 'spycraft.npc.leaderHint'}}">{{localize "spycraft.npc.leader"}}</dt><dd>{{leaderName}}</dd>{{/if}}
 		</dl>
 		{{/if}}
 	</section>

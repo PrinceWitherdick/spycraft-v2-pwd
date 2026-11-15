@@ -1,13 +1,15 @@
 import { registerTaskKind, postTaskCard } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
-import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, POISON_FLAG, poisonOf, poisonStock, unmaskTask } from "../rules/covert-gear.js";
+import { COVERT_KINDS, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, POISON_FLAG, pickPoison, poisonStock, unmaskTask } from "../rules/covert-gear.js";
 import { dossierCut } from "../rules/gear-feats.js";
 import { BLOWN_FLAG } from "../rules/identities.js";
 import { ALTERNATE_IDENTITY } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { askOrRun } from "../queries.js";
-import { askFields, chooseOption, registerCheckSituation } from "./check.js";
+import { askFields, chooseOption, confirm, registerCheckSituation } from "./check.js";
+import { loadWeapon } from "./weapon-contagions.js";
+import { DOSABLE_STATUSES } from "../rules/contagions.js";
 import { postResult } from "./check-results.js";
 import { sendFor, sentBy } from "./companions.js";
 import { contagionName, exposeTo, runningContagions, treatContagion } from "./hazards.js";
@@ -39,6 +41,9 @@ const QUERY = `${SYSTEM_ID}.covertGear`;
 
 /** How a dose may go in (p337). */
 const DELIVERIES = Object.freeze(["ingestion", "injury", "contact", "inhalation"]);
+
+/** A dose choice that loads a weapon, followed by its id (M117). */
+const WEAPON_CHOICE = "weapon:";
 
 /** @param {Item} item @returns {string} The pick's kind, as entered or from its name. */
 const kindOf = (item) => (COVERT_KINDS.includes(item?.system?.pickKind) ? item.system.pickKind : "");
@@ -99,6 +104,13 @@ async function moveOwnDevice(item) {
 /*  Poison                                       */
 /* -------------------------------------------- */
 
+/**
+ * The poison a pick holds: an invented poison's from its `contagion` flag (p156), else the one its name gives.
+ * @param {Item} item
+ * @returns {string|null}
+ */
+const poisonFor = (item) => pickPoison(item.name, item.getFlag(SYSTEM_ID, "contagion"));
+
 /** @param {Item} item @returns {{doses: number, antidotes: number}} */
 const stockOf = (item) => poisonStock(item.getFlag(SYSTEM_ID, POISON_FLAG));
 
@@ -109,17 +121,33 @@ const stockOf = (item) => poisonStock(item.getFlag(SYSTEM_ID, POISON_FLAG));
  */
 async function dose(item) {
 	const actor = item.parent;
-	const poison = poisonOf(item.name);
+	const poison = poisonFor(item);
 	const stock = stockOf(item);
 	if (!poison) return warn("spycraft.covert.unknownPoison", { item: item.name });
 	if (!stock.doses) return warn("spycraft.covert.noDoses", { item: item.name });
+	// A dose may go on one of the owner's weapons instead, for the next hit with it to carry (p303, p337; M117).
+	const weapons = actor?.items.filter((other) => other.type === "weapon") ?? [];
 	const target = targetedActor();
-	if (!target) return warn("spycraft.covert.pickTarget");
+	if (!target && !weapons.length) return warn("spycraft.covert.pickTarget");
 	const delivery = await chooseOption({
 		title: item.name, label: t("spycraft.covert.delivery"),
-		options: DELIVERIES.map((value) => ({ value, label: t(`spycraft.covert.deliveries.${value}`) }))
+		options: [
+			...(target ? DELIVERIES.map((value) => ({ value, label: t(`spycraft.covert.deliveries.${value}`) })) : []),
+			...weapons.map((weapon) => ({ value: `${WEAPON_CHOICE}${weapon.id}`, label: t("spycraft.weaponContagion.loadOn", { weapon: weapon.name }) }))
+		]
 	});
 	if (!delivery) return null;
+	if (delivery.startsWith(WEAPON_CHOICE)) {
+		const weapon = actor.items.get(delivery.slice(WEAPON_CHOICE.length));
+		if (!weapon) return null;
+		await loadWeapon(weapon, { contagion: poison, name: item.name, item: item.uuid });
+		await item.setFlag(SYSTEM_ID, POISON_FLAG, { ...stock, doses: stock.doses - 1 });
+		return postResult(actor, item.name, [t("spycraft.weaponContagion.loaded", { weapon: weapon.name, contagion: contagionName(poison) }), t("spycraft.covert.left", { ...stockOf(item) })]);
+	}
+	// In a wound, a dose needs a held, helpless, sleeping or unconscious target (1 half action), or a Called Shot with
+	// a syringe (p337).
+	if (delivery === "injury" && !DOSABLE_STATUSES.some((id) => target.statuses?.has(id))
+		&& !(await confirm(item.name, t("spycraft.weaponContagion.calledShotAsk", { name: target.name })))) return null;
 	const request = { action: "dose", item: item.uuid, target: target.uuid, delivery };
 	const line = await askOrRun(QUERY, answer, request, { local: target.isOwner });
 	if (line === null || line === undefined) return null;
@@ -133,7 +161,7 @@ async function dose(item) {
  */
 async function antidote(item) {
 	const actor = item.parent;
-	const poison = poisonOf(item.name);
+	const poison = poisonFor(item);
 	const stock = stockOf(item);
 	if (!stock.antidotes) return warn("spycraft.covert.noAntidotes", { item: item.name });
 	const patient = targetedActor() ?? actor;
@@ -219,7 +247,7 @@ async function answer(request, { user }) {
 		case "dose": {
 			const target = await fromUuid(request.target);
 			if (!target) return null;
-			return exposeTo(target, poisonOf(item.name), item.name, DELIVERIES.includes(request.delivery) ? request.delivery : "");
+			return exposeTo(target, poisonFor(item), item.name, DELIVERIES.includes(request.delivery) ? request.delivery : "");
 		}
 		case "antidote": {
 			const target = await fromUuid(request.target);
@@ -280,7 +308,7 @@ function covertPlay(item, { editable, button }) {
 		if (editable && !sent.length) buttons.push(button("deployDrone", "spycraft.covert.deploy", "fa-solid fa-robot"));
 	}
 	if (kind === "poison") {
-		const poison = poisonOf(item.name);
+		const poison = poisonFor(item);
 		const stock = stockOf(item);
 		lines.push(poison ? t("spycraft.covert.poisonLine", { poison: contagionName(poison), ...stock }) : t("spycraft.covert.unknownPoison", { item: item.name }));
 		if (editable && poison && stock.doses) buttons.push(button("dose", "spycraft.covert.dose", "fa-solid fa-syringe"));

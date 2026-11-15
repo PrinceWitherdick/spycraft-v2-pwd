@@ -22,6 +22,8 @@ import { sneakCounts } from "../../rules/close-combat.js";
 import { NPC_QUALITIES } from "../../rules/npc-qualities.js";
 import { SQUARE } from "./situation.js";
 import { basicsFor, heldProficiencies } from "./weapons.js";
+import { SYSTEM_ID } from "../../system-id.js";
+import { LOADED_CONTAGION_FLAG } from "../../rules/contagions.js";
 
 /** The damage a hit will deal, worked out when the attack is made (p331, p341, p349, p357, p360, p322–323). */
 
@@ -145,6 +147,8 @@ export function damageFor(actor, {
 		// The area it fills on the map, if any (module/actions/area.js).
 		area: attackArea({ weapon, qualities, profile, types, formula: spec.formula, effects }),
 		qualities: qualities.map((quality) => quality.code).filter((code) => ["TKD", "BLD", "INJ"].includes(code)),
+		// A contagion loaded on or smeared on the weapon (p303, p337; M117): module/actions/weapon-contagions.js.
+		...(weapon?.getFlag?.(SYSTEM_ID, LOADED_CONTAGION_FLAG) ? { contagion: weapon.getFlag(SYSTEM_ID, LOADED_CONTAGION_FLAG) } : {}),
 		keen,
 		subdualDcBonus: action === "pummel" ? Math.max(1, strMod) : 0,
 		// Feats that make the hit's Damage and Fortitude saves harder, or its blast's Reflex save (This… is my Boom Stick!,

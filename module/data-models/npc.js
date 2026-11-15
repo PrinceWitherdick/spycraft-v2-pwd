@@ -64,6 +64,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			commander: new fields.BooleanField({ initial: false }),
 			// The squad a commander leads, by actor id; empty when the commander is one of the squad's own tokens.
 			squad: textField(),
+			// Their superior, by actor id, whose incapacitation is a Morale trigger and toward whom their disposition counts (Table 2.38, p150; M117).
+			leader: textField(),
 			// How many people a standard NPC stands for: 10 or more are a crowd, with Table 2.7's one skill bonus (p103–104).
 			crowd: countField(),
 			// An animal's legs: 4 or more carry 50% more at each load (p349).

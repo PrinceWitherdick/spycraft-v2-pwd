@@ -459,6 +459,17 @@ the border instead. */
 	flex: 1;
 }
 
+/* The GC's tools, too many for one row of the panel: two to a row, each label on one line. */
+.spycraft-gc-dice .spycraft-gc-dice__tools {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.spycraft-gc-dice .spycraft-gc-dice__tools button {
+	white-space: nowrap;
+	overflow: hidden;
+}
+
 .spycraft-gc-dice .spycraft-gc-dice__agents {
 	display: flex;
 	flex-direction: column;

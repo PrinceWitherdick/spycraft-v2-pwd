@@ -352,3 +352,60 @@ export function spreadsBy(record) {
 	if (!contagion(record?.contagion ?? "")?.contagious) return null;
 	return record.delivery === "inhalation" ? "air" : "touch";
 }
+
+/**
+ * What a contagion's save is against, for the rules that read it (p285–287; M115): "disease" or "poison" (every poison
+ * of Table 4.70's grades, and any contagion not a disease, invented or a feat's); how it was delivered ("inhalation",
+ * "injury" and so on), when that's known; the phase, "primary" or "secondary"; and for radiation poisoning,
+ * "radiation" with "radiationPrimary" in its primary phase, which a radiation suit's and a space suit's bonus read.
+ * @param {{contagion: string, stage?: string, delivery?: string}} record A running contagion.
+ * @returns {string[]}
+ */
+export function contagionReasons(record) {
+	const entry = contagion(record?.contagion ?? "");
+	if (!entry) return [];
+	const stage = record.stage === "secondary" ? "secondary" : "primary";
+	const radiation = entry.key === "radiationPoison";
+	return [
+		entry.group === "disease" ? "disease" : "poison",
+		...(record.delivery ? [record.delivery] : []),
+		stage,
+		...(radiation ? ["radiation", ...(stage === "primary" ? ["radiationPrimary"] : [])] : [])
+	];
+}
+
+/** The injector quality's Reflex save: 10 + the damage before DR (p303). */
+export const INJECTOR_SAVE_BASE = 10;
+
+/** A standard character's successful Damage save against a contaminated weapon exposes them by this much or less (p337). */
+export const CONTAMINATED_SAVE_MARGIN = 5;
+
+/** The conditions under which a character may be dosed with 1 half action, with no attack (p337). */
+export const DOSABLE_STATUSES = Object.freeze(["held", "pinned", "helpless", "sleeping", "unconscious"]);
+
+/**
+ * Whether a hit with a weapon carrying a contagion exposes its target (p303, p337). An injector (INJ) exposes anyone
+ * whose wounds the hit costs, and otherwise calls for a Reflex save at 10 + the damage before DR. Any other
+ * contaminated weapon needs lethal damage: it exposes a special character it costs a wound or more after DR and
+ * resistance, and a standard one who makes the Damage save by 5 or less.
+ * @param {object} input
+ * @param {boolean} [input.injector=false] The weapon has the INJ quality.
+ * @param {boolean} [input.special=true]   A special character, rather than a standard NPC.
+ * @param {boolean} [input.lethal=true]    The hit dealt lethal damage.
+ * @param {number} [input.wounds=0]        Wound points the hit cost.
+ * @param {number|null} [input.savedBy=null] A standard character's Damage save result less its DC, when it was made.
+ * @param {number} [input.damage=0]        The hit's damage before DR.
+ * @returns {{exposed: boolean, save: {key: "reflex", dc: number}|null}}
+ */
+export function weaponExposure({ injector = false, special = true, lethal = true, wounds = 0, savedBy = null, damage = 0 } = {}) {
+	if (injector) {
+		if (wounds > 0) return { exposed: true, save: null };
+		return damage > 0 ? { exposed: false, save: { key: "reflex", dc: INJECTOR_SAVE_BASE + Math.trunc(damage) } } : { exposed: false, save: null };
+	}
+	if (!lethal) return { exposed: false, save: null };
+	if (special) return { exposed: wounds >= 1, save: null };
+	return { exposed: savedBy !== null && savedBy >= 0 && savedBy <= CONTAMINATED_SAVE_MARGIN, save: null };
+}
+
+/** Weapon flag: the contagion a weapon carries, {contagion, name, item}, loaded from a Poison pick (p303, p337; M117). */
+export const LOADED_CONTAGION_FLAG = "loadedContagion";

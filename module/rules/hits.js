@@ -798,6 +798,8 @@ export async function planStandardHit(target, hit, { roll }) {
 		plan.lines.push(message("spycraft.damage.damageSaveLine", {
 			amount: added, total: sceneDamage, result, dc, failures: saved.failures, absorbed: saved.absorbed
 		}));
+		// How well a lethal save was made, for a contaminated weapon's exposure (p337; M117): the closest margin.
+		if (!saved.failures && type === "lethal") plan.savedBy = Math.min(plan.savedBy ?? Infinity, result - dc);
 		// The scene's damage clears once a save fails (p334).
 		if (saved.failures > 0) sceneDamage = 0;
 		if (saved.outcome) outcome = saved.outcome === "dead" || outcome === "dead" ? "dead" : "unconscious";

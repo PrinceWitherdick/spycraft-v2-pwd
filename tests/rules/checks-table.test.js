@@ -15,7 +15,7 @@ const SKILL_KEYS = Object.keys(SKILLS);
 const FIELDS = new Set([
 	"key", "skill", "attributes", "modes", "time", "take10", "take20", "error", "errorFrom", "tags", "gear",
 	"gearRequired", "gearBonus", "pji", "pjiFree", "cooperative", "cooperativeSize", "retry", "retryRules", "synergy",
-	"synergyWhen", "synergyFocus", "complex", "focus", "optional", "page"
+	"synergyWhen", "synergyFocus", "complex", "focus", "optional", "criticalMinDice", "page"
 ]);
 const label = check => `${check.skill}/${check.key}`;
 

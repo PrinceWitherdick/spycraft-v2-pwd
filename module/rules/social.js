@@ -565,6 +565,54 @@ export const MORALE_TRIGGERS = Object.freeze({
 	hopeless: { dc: 50, error: 5 }
 });
 
+/** Table 2.38's outnumbered rows (p150), worst first: opponents for each of the character's side, at least. */
+export const MORALE_ODDS = Object.freeze([
+	{ at: 5, key: "outnumbered5" },
+	{ at: 4, key: "outnumbered4" },
+	{ at: 3, key: "outnumbered3" },
+	{ at: 2, key: "outnumbered2" }
+]);
+
+/** Table 2.38's incapacitated rows (p150): the share of the group down, rounded down, worst first. */
+export const MORALE_DOWN = Object.freeze([
+	{ share: 3 / 4, key: "threeQuartersDown" },
+	{ share: 1 / 2, key: "halfDown" },
+	{ share: 1 / 4, key: "quarterDown" }
+]);
+
+/**
+ * The trigger event a fight's numbers bring for one character (Table 2.38, p150): how badly they're outnumbered, how
+ * much of their group is incapacitated (its share rounded down, and at least one), and whether their superior is
+ * down. Only the most severe counts, so it's the one with the highest DC (the first such in the table on a tie).
+ * @param {object} input
+ * @param {number} input.odds  Their side's able characters for each able opponent (oddsFor): 0.5 is outnumbered 2 to 1,
+ *   Infinity none against them.
+ * @param {number} [input.groupSize=0] Everyone in their group, them included, down or not.
+ * @param {number} [input.downCount=0] How many of those are incapacitated.
+ * @param {boolean} [input.superiorDown=false]
+ * @returns {string|null} A MORALE_TRIGGERS key, or null when nothing calls for a Morale check.
+ */
+export function moraleTriggerFrom({ odds, groupSize = 0, downCount = 0, superiorDown = false }) {
+	const found = [];
+	// Outnumbered is opponents against them: the inverse of their own side's advantage.
+	const against = odds > 0 ? 1 / odds : odds === 0 ? Infinity : 0;
+	if (against > 1) found.push(MORALE_ODDS.find((row) => against >= row.at - 1e-9)?.key ?? "outnumbered");
+	const down = Math.max(0, Math.trunc(downCount) || 0);
+	const size = Math.max(0, Math.trunc(groupSize) || 0);
+	if (down > 0 && size > 0) {
+		const row = MORALE_DOWN.find((entry) => down >= Math.max(1, Math.floor(size * entry.share)));
+		if (row) found.push(row.key);
+	}
+	if (superiorDown) found.push("superiorDown");
+	if (!found.length) return null;
+	const order = Object.keys(MORALE_TRIGGERS);
+	return found.reduce((worst, key) => {
+		const a = MORALE_TRIGGERS[worst];
+		const b = MORALE_TRIGGERS[key];
+		return b.dc > a.dc || (b.dc === a.dc && order.indexOf(key) < order.indexOf(worst)) ? key : worst;
+	});
+}
+
 /**
  * Table 2.38's most recent morale effect in the same combat or scene. The table's "withdrawal" is the two mildest
  * effects, reservation and extraction (Rally's example turns a withdrawal into a retreat, p171).

@@ -42,7 +42,7 @@ import {
 	wantedIncident,
 	wantedWave
 } from "../rules/events.js";
-import { accomplishmentDc, pushLimit, standingKey } from "../rules/mission.js";
+import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey } from "../rules/mission.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
@@ -51,7 +51,7 @@ import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./a
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
 import { activeCampaign, currentMission, currentReview, inIntelPhase } from "./campaign.js";
 import { askNumber, chooseOption, formDialog, registerCheckSituation } from "./check.js";
-import { missionEpoch, sceneEpoch } from "./check-results.js";
+import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatus } from "./conditions.js";
 import { applyDamage } from "./damage.js";
 import { contagionName, exposeTo } from "./hazards.js";
@@ -795,6 +795,10 @@ function activateBudget(message, html) {
  * @returns {Promise<import("./check.js").CheckSituation>}
  */
 async function accomplishmentSituation(actor, { typedDc }) {
+	// A freelancer makes it as the mission starts, anyone else as it ends (p148; M116): the Intel Phase stands for the
+	// start. Made at the other end, the card says so for the GC.
+	const when = accomplishmentWhen(actor.system.allegiance);
+	const offTime = (when === "start") !== inIntelPhase();
 	const review = currentReview();
 	const penalty = reviewAccomplishment(review.dice);
 	// Pushing Your Luck: as much more threat range as error range, up to the Charisma bonus (p148).
@@ -807,7 +811,8 @@ async function accomplishmentSituation(actor, { typedDc }) {
 	const push = Math.min(most, Math.max(0, Math.trunc(asked)));
 	const reasons = [
 		...(review.dice ? [t("spycraft.events.reviewCheck", { dice: review.dice })] : []),
-		...(push ? [t("spycraft.events.pushLuck.line", { range: push })] : [])
+		...(push ? [t("spycraft.events.pushLuck.line", { range: push })] : []),
+		...(offTime ? [t(`spycraft.events.accomplishmentWhen.${when}`)] : [])
 	];
 	return {
 		dc: typedDc ?? accomplishmentDc(threatLevel()),
@@ -816,6 +821,27 @@ async function accomplishmentSituation(actor, { typedDc }) {
 		threat: push,
 		...(reasons.length ? { reason: reasons.join(" · ") } : {})
 	};
+}
+
+/**
+ * A settled Accomplishment check writes its tier into the mission ledger, for the reward (p148; M116). Active GC's
+ * client, as the card posts or changes.
+ * @param {ChatMessage} message
+ */
+async function recordAccomplishment(message) {
+	if (game.user !== game.users.activeGM) return;
+	const state = cardState(message);
+	if (state?.skill !== "profession" || state.check !== "accomplishment" || state.missionCount !== missionEpoch()) return;
+	const actor = fromUuidSync(state.actor);
+	if (actor?.type !== "agent") return;
+	const entry = accomplishmentOf(tierOf(state));
+	if (!entry || (currentMission().agents[actor.id]?.accomplishment ?? "none") === entry) return;
+	const { changeMission } = await import("./mission.js");
+	await changeMission((ledger) => {
+		ledger.agents[actor.id] = { ...(ledger.agents[actor.id] ?? {}), accomplishment: entry };
+	});
+	await postNote(actor, entry === "none" ? t("spycraft.events.accomplishmentFailed", { name: actor.name })
+		: t("spycraft.events.accomplishmentRecorded", { name: actor.name, result: t(`spycraft.mission.accomplishment.${entry}`) }), { mode: "gm" });
 }
 
 /**
@@ -878,5 +904,8 @@ export function registerEvents() {
 	Hooks.on("renderChatMessageHTML", activateBudget);
 	Hooks.on("createChatMessage", recordError);
 	registerCheckSituation("profession.accomplishment", accomplishmentSituation);
+	for (const hook of ["createChatMessage", "updateChatMessage"]) {
+		Hooks.on(hook, (message) => recordAccomplishment(message).catch((error) => console.error(error)));
+	}
 	registerTaskKind("event", { onFailed: eventTaskFailed });
 }

@@ -15,6 +15,7 @@ import {
 	rankOpposed,
 	teamRollers
 } from "./checks.js";
+import { SIZE_ORDER } from "./gear-codes.js";
 
 /**
  * How each kind of group check is set up (p93–94): the role of the one
@@ -65,6 +66,23 @@ export const TEAM_NEEDS = Object.freeze(["best", "worst"]);
 
 /** A directed check takes 10 times as long (p94). */
 export const DIRECTED_TIME = 10;
+
+/**
+ * Whether an item is big enough for a check that's cooperative only on one of Small Size or larger (Table 2.9 †;
+ * p105–107, p118, p128–130, p160): Small or more. An unknown Size doesn't bar it.
+ * @param {string|null|undefined} size A Size code (N, F, D, T, S, M…).
+ * @returns {boolean}
+ */
+export function cooperativeSizeAllows(size) {
+	const index = SIZE_ORDER.indexOf(String(size ?? ""));
+	return index < 0 || index >= SIZE_ORDER.indexOf("S");
+}
+
+/**
+ * Checks no group rule may apply to: a Profession/Accomplishment check takes no cooperative, team or other non-standard
+ * rules (p442). The Group Check window refuses them, and a teammate's Assistance and orders don't reach them.
+ */
+export const GROUP_BARRED_CHECKS = Object.freeze(["profession.accomplishment"]);
 
 /** Kinds of group check an uncoordinated NPC group may not attempt (p453). */
 export const UNCOORDINATED_BARRED = Object.freeze(["cooperative", "directed"]);
@@ -196,8 +214,10 @@ export function mayRoll({ mode, need = "best", participants }) {
  * @param {number|null} options.dc          The task's DC, if it has one.
  * @param {boolean|number|string} [options.cooperative=true] The check's Table 2.9 entry.
  * @param {number} [options.leaderChaMod=0]
+ * @param {string|null} [options.size=null] The Size of the item worked on, for a check that's cooperative only on one
+ *   of Small Size or larger (`cooperativeSize`, Table 2.9 †); null when the check doesn't care.
  */
-export function summarizeCooperative({ participants, dc, cooperative = true, leaderChaMod = 0 }) {
+export function summarizeCooperative({ participants, dc, cooperative = true, leaderChaMod = 0, size = null }) {
 	const leader = participants.find((p) => p.role === "leader") ?? null;
 	const helpers = participants.filter((p) => p.role === "helper");
 	const rolled = helpers.filter((p) => p.outcome);
@@ -207,11 +227,15 @@ export function summarizeCooperative({ participants, dc, cooperative = true, lea
 		criticalFailure: Boolean(p.outcome.criticalFailure)
 	})));
 	if (bonus.synergy > 0) bonus.synergy += leader?.synergyBoost ?? 0;
+	// Smash, Build, Disable, Modify, Repair, Sabotage and Installation take helpers only on an item of Small Size or more.
+	const sizeBarred = size != null && !cooperativeSizeAllows(size);
+	const most = sizeBarred ? 0 : maxHelpers(cooperative, leaderChaMod);
 	return {
 		leader,
 		helperDc: leader?.outcome ? helperDc({ dc, leaderResult: leader.outcome.baseResult ?? leader.outcome.result }) : null,
-		maxHelpers: maxHelpers(cooperative, leaderChaMod),
-		tooMany: helpers.length > (maxHelpers(cooperative, leaderChaMod) ?? Infinity),
+		maxHelpers: most,
+		tooMany: helpers.length > (most ?? Infinity),
+		...(sizeBarred ? { tooSmall: true } : {}),
 		...bonus
 	};
 }

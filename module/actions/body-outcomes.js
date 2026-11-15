@@ -1,4 +1,5 @@
 import { postDamageCard } from "../chat/damage-card.js";
+import { graspTouch } from "./item-defense.js";
 import { t } from "../i18n.js";
 import {
 	BALANCE_FALL_FEET,
@@ -15,7 +16,7 @@ import {
 } from "../rules/athletics.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { opposedSides } from "../rules/combat.js";
-import { damageSaveDc } from "../rules/damage.js";
+import { breakingPoint, damageSaveDc } from "../rules/damage.js";
 import { cardReading } from "../rules/dc-tables.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, chooseOption, registerCheckSituation } from "./check.js";
@@ -30,6 +31,7 @@ import { tokensAdjacent } from "./grapple.js";
 import { damageCarriedItem } from "./item-damage.js";
 import { failedSaveUpdate, saveBonusOf } from "./repair.js";
 import { rollSave } from "./save.js";
+import { askScenery } from "./scenery.js";
 import { actorsInPlay, actorToken, shownName } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 
@@ -327,12 +329,45 @@ async function smashSituation(actor, { aimedAt }) {
 			state: { apply: { kind: "smash", by: "gm", noDc: true, item: null, buried: other.uuid, patient: actorRef(actor) } }
 		};
 	}
-	const item = choice === SCENERY ? null : fromUuidSync(choice);
-	if (choice !== SCENERY && !item) return refuse("spycraft.check.gone");
+	// Scenery's Damage save bonus comes from Table 4.8 (p226), and as for an item, only one no higher than the smasher's
+	// Strength can be smashed (p118).
+	if (choice === SCENERY) {
+		const scenery = await askScenery({ title: t("spycraft.smash.sceneryTitle"), hint: t("spycraft.smash.sceneryHint", { strength }) });
+		if (!scenery) return false;
+		if (!smashable(scenery.bonus, strength)) return refuse("spycraft.smash.tooTough", { name: actor.name, bonus: scenery.bonus, strength });
+		return {
+			reason: t("spycraft.smash.reason", { target: scenery.label }),
+			state: { apply: { kind: "smash", by: "owner", noDc: true, item: null, scenery: { bonus: scenery.bonus, label: scenery.label, size: scenery.size }, patient: actorRef(actor) } }
+		};
+	}
+	const item = fromUuidSync(choice);
+	if (!item) return refuse("spycraft.check.gone");
+	// Grasp: another's item needs a touch attack first, whose time adds to the check's (p103; M117).
+	const touched = item && item.parent !== actor;
+	if (touched && !(await graspTouch(actor, item))) return false;
 	return {
-		reason: t("spycraft.smash.reason", { target: item?.name ?? t("spycraft.smash.scenery") }),
+		reason: [t("spycraft.smash.reason", { target: item?.name ?? t("spycraft.smash.scenery") }), ...(touched ? [t("spycraft.itemDefense.touchTime")] : [])].join(" "),
 		state: { apply: { kind: "smash", by: !item || item.isOwner ? "owner" : "gm", noDc: true, item: item?.uuid ?? null, patient: actorRef(actor) } }
 	};
+}
+
+/**
+ * Smashed scenery's Damage save (p118, p226): its Table 4.8 bonus against the result's DC. Failing breaks a thing of
+ * Medium Size or smaller, or punches a hole through a 5-ft. piece; a bigger thing takes more failed saves to break.
+ * @param {{bonus: number, label: string, size: string|null}} scenery
+ * @param {number} dc
+ * @param {boolean} autoFail A critical success breaks it with no save.
+ * @param {Roll[]} rolls
+ * @returns {Promise<string[]>}
+ */
+async function scenerySave(scenery, dc, autoFail, rolls) {
+	if (autoFail) return [t("spycraft.smash.sceneryBreaks")];
+	const save = await new Roll(`1d20 + ${Math.trunc(scenery.bonus) || 0}`).evaluate();
+	rolls.push(save);
+	const lines = [t("spycraft.smash.save", { target: scenery.label, dc, result: save.total })];
+	if (save.total >= dc) return [...lines, t("spycraft.smash.holds", { target: scenery.label })];
+	const point = breakingPoint(scenery.size ?? "");
+	return [...lines, t(point > 1 ? "spycraft.smash.sceneryBig" : "spycraft.smash.sceneryBroken", { target: scenery.label, saves: point })];
 }
 
 /** The item saves against the result, or the smasher hurts themselves (p118–119). */
@@ -355,9 +390,10 @@ async function applySmash(message, state, tier) {
 		const who = buried ? shownName(buried) : "";
 		let freed = outcome.autoFail;
 		if (!freed) {
-			const bonus = await askNumber({ title: t("spycraft.smash.rubbleTitle"), label: t("spycraft.smash.rubbleBonus"), hint: t("spycraft.smash.rubbleHint", { dc }), value: 0 });
-			if (bonus === null) return;
-			const save = await new Roll(`1d20 + ${Math.trunc(bonus) || 0}`).evaluate();
+			// The rubble's Damage save bonus from Table 4.8 (p226).
+			const rubble = await askScenery({ title: t("spycraft.smash.rubbleTitle"), hint: t("spycraft.smash.rubbleHint", { dc }), material: "stone", measure: "thickness:foot1" });
+			if (!rubble) return;
+			const save = await new Roll(`1d20 + ${rubble.bonus}`).evaluate();
 			rolls.push(save);
 			freed = save.total < dc;
 			lines.push(t("spycraft.smash.save", { target: t("spycraft.smash.rubble"), dc, result: save.total }));
@@ -370,7 +406,9 @@ async function applySmash(message, state, tier) {
 		if (!freed && hands) lines.push(t("spycraft.smash.rubbleClearing", { name: actor.name, hands, shovel: rubbleMinutes(heavy, { shovel: true }) }));
 	} else {
 		const dc = damageSaveDc(outcome.damage);
-		if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
+		const scenery = state.apply.scenery ?? null;
+		if (!item && scenery) lines.push(...await scenerySave(scenery, dc, outcome.autoFail, rolls));
+		else if (!item) lines.push(t(outcome.autoFail ? "spycraft.smash.sceneryBreaks" : "spycraft.smash.scenerySaves", { dc }));
 		else {
 			// Its owner may take half the damage with Mother Hen, and the item saves against the rest (p199; M92).
 			const save = await damageCarriedItem(item, outcome.damage, { autoFail: outcome.autoFail });

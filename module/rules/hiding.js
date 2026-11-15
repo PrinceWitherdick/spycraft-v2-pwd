@@ -135,3 +135,32 @@ export const ZEROED_CHECKS = Object.freeze(["analysis.examineMedia", "analysis.f
  * @returns {boolean}
  */
 export const zeroedProof = (outcome) => outcome?.success !== false && Boolean(outcome?.threat || outcome?.critical || outcome?.triumph);
+
+/** Tracking failures in a row that lose the quarry for good, and opposed ones against covered tracks (p169–170; M116). */
+export const TRAIL_LOST = Object.freeze({ failures: 3, opposedFailures: 2 });
+
+/** The extra searching a Tracking retry needs, in minutes: outdoors and indoors (p169; M116). */
+export const TRAIL_RETRY_MINUTES = Object.freeze({ outdoors: 60, indoors: 10 });
+
+/**
+ * A tracker's run of failures against one quarry (p169–170; M116): three Tracking failures in a row lose the quarry for
+ * good, and so do two failed checks in a row against tracks covered with Falsify/Cover Up. A success ends a run.
+ * @param {{tier: string|null, opposed?: boolean}[]} checks The tracker's checks against the quarry, oldest first; an
+ *   unsettled one (null tier) doesn't count.
+ * @returns {{failures: number, opposedFailures: number, lost: boolean}}
+ */
+export function trailStreak(checks) {
+	let failures = 0;
+	let opposedFailures = 0;
+	for (const { tier, opposed = false } of checks ?? []) {
+		if (!tier) continue;
+		if (["success", "threat", "criticalSuccess"].includes(tier)) {
+			failures = 0;
+			opposedFailures = 0;
+			continue;
+		}
+		failures += 1;
+		opposedFailures = opposed ? opposedFailures + 1 : 0;
+	}
+	return { failures, opposedFailures, lost: failures >= TRAIL_LOST.failures || opposedFailures >= TRAIL_LOST.opposedFailures };
+}

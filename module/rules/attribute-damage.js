@@ -20,6 +20,9 @@ export const EXPOSURE = Object.freeze({
 	heat: Object.freeze({ attribute: "str" })
 });
 
+/** The attributes a construct takes no damage to (p449; M115). */
+export const CONSTRUCT_IMMUNE_ATTRIBUTES = Object.freeze(["int", "wis", "cha"]);
+
 /** The damage types that are exposures. */
 export const EXPOSURE_TYPES = Object.freeze(Object.keys(EXPOSURE));
 
@@ -176,4 +179,67 @@ export function exposureInjuries(exposure, gained) {
 		}
 	}
 	return { exposure: after, changed: EXPOSURE_TYPES.some((type) => after[type] !== before[type]), saves };
+}
+
+/* -------------------------------------------- */
+/*  Exposure on the clock (p336, p340; M115)     */
+/* -------------------------------------------- */
+
+/**
+ * How often cold and heat deal their damage, by what carries it and how far the temperature goes (p336, p340). Each
+ * row is a band of °F, coldest or hottest last, and its interval in seconds. Cold air: hourly from 1° to 30°, every
+ * 10 minutes from 0° to −49°, every 5 minutes at −50° or below. Freezing liquid: each minute from 40° to 60°, each
+ * round at 39° or below. Sweltering air: hourly from 90° to 109°, every 10 minutes from 110° to 139°, every 5 minutes
+ * at 140° or above. Hot liquid: each minute from 110° to 200°, each round above 200°. `from` is where a band starts
+ * (the mildest temperature in it), so a temperature milder than a kind's first band does no damage at all.
+ */
+export const EXPOSURE_INTERVALS = Object.freeze({
+	cold: Object.freeze({
+		air: Object.freeze([{ from: 30, every: 3600 }, { from: 0, every: 600 }, { from: -50, every: 300 }]),
+		liquid: Object.freeze([{ from: 60, every: 60 }, { from: 39, every: 6 }])
+	}),
+	heat: Object.freeze({
+		air: Object.freeze([{ from: 90, every: 3600 }, { from: 110, every: 600 }, { from: 140, every: 300 }]),
+		liquid: Object.freeze([{ from: 110, every: 60 }, { from: 201, every: 6 }])
+	})
+});
+
+/** The mediums exposure comes through. */
+export const EXPOSURE_MEDIUMS = Object.freeze(["air", "liquid"]);
+
+/**
+ * The Survival (Wis) check against exposure (p336, p340): once each damage increment, while not fatigued, DC 20; a
+ * success doubles the time before the next damage. It's never retried.
+ */
+export const EXPOSURE_SURVIVAL = Object.freeze({ dc: 20, factor: 2 });
+
+/**
+ * How often cold or heat deals its damage at a temperature (p336, p340), or null when it's too mild to harm. Between
+ * whole degrees a band runs until the next one starts: 0.5°F in cold air is still hourly.
+ * @param {"cold"|"heat"} kind
+ * @param {"air"|"liquid"} medium
+ * @param {number} degrees °F.
+ * @returns {number|null} Seconds between doses.
+ */
+export function exposureInterval(kind, medium, degrees) {
+	const bands = EXPOSURE_INTERVALS[kind]?.[medium];
+	const value = Number(degrees);
+	if (!bands || !Number.isFinite(value)) return null;
+	// Cold bands run downward from their start, heat bands upward.
+	const reaches = kind === "cold" ? (band) => value <= band.from : (band) => value >= band.from;
+	return bands.filter(reaches).at(-1)?.every ?? null;
+}
+
+/**
+ * When an exposure's next dose comes (p336, p340): one interval after the last, twice that after a successful Survival
+ * check, and twice again for a character who saves against it half as often (Firefighter Training against heat, p208).
+ * @param {number} last The world time of the last dose (or of the exposure's start).
+ * @param {number} every exposureInterval's seconds.
+ * @param {object} [options]
+ * @param {boolean} [options.survived=false] This increment's Survival check succeeded.
+ * @param {boolean} [options.slower=false] The character's saves come half as often.
+ * @returns {number}
+ */
+export function nextExposure(last, every, { survived = false, slower = false } = {}) {
+	return last + every * (survived ? EXPOSURE_SURVIVAL.factor : 1) * (slower ? 2 : 1);
 }

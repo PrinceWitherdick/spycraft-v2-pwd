@@ -2,6 +2,7 @@ import { t } from "../i18n.js";
 import { assistanceRules } from "../rules/check-time.js";
 import { playerAgents } from "./action-dice.js";
 import { ORDERS_FLAG, ordersReaching } from "../rules/class-options.js";
+import { GROUP_BARRED_CHECKS } from "../rules/group-checks.js";
 import { teamCheckModifiers } from "../rules/standing.js";
 import { SETTINGS, safeSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -32,12 +33,35 @@ function teammatesOf(actor) {
 }
 
 /**
+ * Whether no group rule may reach a check (a Profession/Accomplishment check, p442; M116).
+ * @param {string|undefined} skill
+ * @param {string|undefined} check The check's key within its skill.
+ * @returns {boolean}
+ */
+export const assistBarred = (skill, check) => GROUP_BARRED_CHECKS.includes(`${skill}.${check}`);
+
+/** The sources of the boxes assistRules offers. */
+const ASSIST_SOURCES = new Set(["assistance", "orders"]);
+
+/**
+ * A check's rules without the boxes assistRules offered, once the dialog's choice turns out to be a check no group
+ * rule may reach: the dialog offers them before the player picks the check.
+ * @param {object[]} rules
+ * @param {string} skill
+ * @param {string|undefined} check
+ * @returns {object[]}
+ */
+export const withoutBarredAssist = (rules, skill, check) => (assistBarred(skill, check) ? rules.filter((rule) => !ASSIST_SOURCES.has(rule.source)) : rules);
+
+/**
  * The rules a teammate's Assistance brings a check (assistanceRules), or none: the best stage on the roller's side.
  * @param {Actor} actor The roller.
- * @param {{conflict?: object|null}} context The check's rule context; a conflict's check takes none.
+ * @param {{conflict?: object|null, skill?: string, check?: string}} context The check's rule context; a conflict's check
+ *   takes none, nor one no group rule may reach (a Profession/Accomplishment check, p442; M116).
  * @returns {object[]}
  */
 export function assistRules(actor, context) {
+	if (assistBarred(context?.skill, context?.check)) return [];
 	const orders = orderRules(actor);
 	if (context?.conflict) return orders;
 	const holders = holdersOf(teammatesOf(actor), "assistance").filter((entry) => Number(entry.value) > 0);
@@ -89,6 +113,8 @@ export function orderRules(actor) {
  * @returns {{label: string, name: string, type: string, value: number}[]}
  */
 export function teamCheckBonuses(actor, skill, check) {
+	// No team rule reaches a Profession/Accomplishment check (p442; M116).
+	if (GROUP_BARRED_CHECKS.includes(check)) return [];
 	const offers = [];
 	const own = canvas?.ready ? actorToken(actor) : null;
 	for (const member of teammatesOf(actor)) {

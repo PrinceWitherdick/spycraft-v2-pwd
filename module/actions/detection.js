@@ -8,11 +8,14 @@ import {
 	COVERT_CHECKS,
 	ITEM_DETECTION,
 	OBSERVER_CHECKS,
+	covertResult,
 	detectionAuto,
 	detectionGroups,
 	detectionTable,
 	escapesNotice,
+	gunfirePicks,
 	modeRow,
+	pointedOut,
 	readDetection,
 	sizeHideModifier,
 	stashedSize,
@@ -20,12 +23,15 @@ import {
 	successStreak
 } from "../rules/detection.js";
 import { crowdRow } from "../rules/social.js";
-import { registerCheckSituation, rollQuickCheck } from "./check.js";
+import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
+import { chooseMany, registerCheckSituation, rollQuickCheck } from "./check.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { lingeringBarred } from "./check-tags.js";
 import { sceneTiers } from "./check-fields.js";
 import { actorRef, postResult, registerResult } from "./check-results.js";
 import { addStatus, hideFrom, removeStatuses, statusFocus } from "./conditions.js";
-import { actorToken, sceneCharacters } from "./scene.js";
+import { actorToken, distanceBetween, sceneCharacters } from "./scene.js";
+import { shotClock } from "./initiative.js";
 import { camouflageReady, noteCamouflaged } from "./close-combat.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
@@ -48,6 +54,32 @@ const escape = (text) => foundry.utils.escapeHTML(String(text));
  */
 function possibleObservers(actor) {
 	return sceneCharacters((token) => token.actor !== actor);
+}
+
+/**
+ * The gun shots a character fired this round, each with what made it quieter or gave them away (M119; the weapon's
+ * LAST_FIRED_FLAG, module/actions/weapon-quirks.js).
+ * @param {Actor} actor
+ * @returns {{suppressed: boolean, subsonic: boolean, burst: boolean, tracer: boolean}[]}
+ */
+export function shotsFired(actor) {
+	const now = shotClock(actor);
+	return (actor?.items ?? []).filter((item) => item.type === "weapon").map((item) => item.getFlag(SYSTEM_ID, LAST_FIRED_FLAG))
+		.filter((record) => firedThisRound(record, now))
+		.map((record) => ({ suppressed: Boolean(record.suppressed), subsonic: Boolean(record.subsonic), burst: Boolean(record.burst), tracer: Boolean(record.tracer) }));
+}
+
+/**
+ * The distance in feet from a character's token to the nearest other character's on the scene, null with none.
+ * @param {Actor} actor
+ * @returns {number|null}
+ */
+function nearestObserverFeet(actor) {
+	const own = actorToken(actor)?.object;
+	const others = possibleObservers(actor).map((token) => token.object).filter(Boolean);
+	if (!own || !others.length) return null;
+	const distances = others.map((token) => distanceBetween(own, token)).filter((feet) => feet !== null);
+	return distances.length ? Math.min(...distances) : null;
 }
 
 /**
@@ -96,9 +128,14 @@ function detectionSituation(key) {
 		// The covert character's feats: rows they change, a crowd they melt into (Ghost and Mingling feats, p197).
 		const changes = ruleEffects.tableRows ?? [];
 		const crowd = covert.character && Boolean(ruleEffects.crowdSynergy || ruleEffects.crowdInvisible);
+		// The shots fired this round start the picks: the loudest at the nearest other token, and autofire's (p121, p321;
+		// M119). A tracer gives the shooter away to every check made to locate them (p323).
+		const shots = covert.character ? shotsFired(actor) : [];
+		const revealed = covert.character && (actor.statuses?.has("revealedShooter") || shots.some((shot) => shot.tracer));
 		const result = await pickTableRows({
 			title: t("spycraft.detection.title", { check: checkName(key), table: detectionTable(key).table }),
 			groups: detectionPickerGroups(key),
+			picked: shots.length ? gunfirePicks(shots, nearestObserverFeet(actor)) : [],
 			hint: t(covert.character ? "spycraft.detection.hintCharacter" : "spycraft.detection.hintItem"),
 			extra: `${covert.character ? `<label class="checkbox"><input type="checkbox" name="moving"> ${escape(t("spycraft.detection.moving"))}</label>` : ""}`
 				+ `${covert.item ? `<div class="form-group"><label>${escape(t("spycraft.detection.itemSize"))}</label><div class="form-fields"><select name="itemSize">`
@@ -109,7 +146,7 @@ function detectionSituation(key) {
 				+ observersHtml(actor),
 			summary: (picks, root) => {
 				const reading = readDetection(key, picks, { moving: Boolean(root.querySelector("[name=moving]")?.checked), changes });
-				const auto = detectionAuto(reading);
+				const auto = detectionAuto(reading, { revealed });
 				if (auto) return t(`spycraft.detection.auto.${auto}`);
 				return t("spycraft.detection.summary", {
 					covert: signed(reading.modifier), covertError: signed(reading.error),
@@ -160,7 +197,9 @@ function detectionSituation(key) {
 			reason: lines.join(" · "),
 			state: {
 				apply: {
-					kind: "detection", by: "gm", noDc: true, covert: key, auto: detectionAuto(reading), observers,
+					kind: "detection", by: "gm", noDc: true, covert: key, auto: detectionAuto(reading, { revealed }), observers,
+					// A Hide made moving keeps a critical success's result minutes, not hours (p163; module/actions/kept-results.js).
+					...(result.form.moving ? { moving: true } : {}),
 					streak: covert.barrable ? successStreak(sceneTiers(actor, BARRABLE_CHECKS)) : 0,
 					...(invisible ? { invisible: true } : {}),
 					// Only Master of Camouflage's, which a move, an attack or a drawn weapon takes away (p75).
@@ -230,7 +269,8 @@ async function applyDetection(message, state, tier) {
 	if (!roller) return warn("spycraft.check.gone");
 	if (!apply.auto) await rollObservers(message);
 	const cards = linkedCheckCards(message.id, "detection");
-	const ours = cardOutcome(state).result;
+	// An error with Conceal Action or Stash Item fails at a result of 0 (p161–164; M116).
+	const ours = covertResult(apply.covert, cardOutcome(state).result, tier);
 	// A critical failure tells everyone in sight or hearing where the character is (p122, p163).
 	const exposed = tier === "criticalFailure";
 	const escaped = [];
@@ -256,6 +296,8 @@ async function applyDetection(message, state, tier) {
 			.filter((uuid) => !spotted.some((observer) => observer.uuid === uuid));
 		if (from.length) await hideFrom(roller, from);
 		else await removeStatuses(roller, ["hidden"]);
+		// Those who spotted them may tell others where they are (p120, p163; M116): the card's GC buttons.
+		if (spotted.length && from.length) await message.setFlag(SYSTEM_ID, SPOTTERS_FLAG, spotted.map((observer) => observer.uuid));
 		if (escaped.length) lines.push(t("spycraft.detection.hiddenFrom", { name: roller.name, observers: escaped.map((observer) => observer.name).join(", ") }));
 		if (spotted.length) lines.push(t("spycraft.detection.spottedBy", { name: roller.name, observers: spotted.map((observer) => observer.name).join(", ") }));
 		if (invisible) lines.push(t("spycraft.detection.invisible", { name: roller.name }));
@@ -269,6 +311,37 @@ async function applyDetection(message, state, tier) {
 	// Each check's own threat, critical success, error and critical failure (p122, p161–164); Stealth and Hide share theirs.
 	if (["threat", "criticalSuccess", "error", "criticalFailure"].includes(tier)) lines.push(t(tierTextKey(state.check, tier)));
 	await postResult(roller, t("spycraft.detection.resultTitle", { check: checkTitle(state.skill, state.check), name: roller.name }), lines, [], { mode: "gm" });
+}
+
+/** The flag on a covert card that lists the observers who spotted its character, who may point them out (M116). */
+const SPOTTERS_FLAG = "spotters";
+
+/**
+ * An observer who spotted a covert character tells others where they are, as a free action (p120, p163; M116): the GC
+ * picks who on the observer's side hears it, and the character loses hidden against each of them. GM only.
+ * @param {Actor} roller The covert character.
+ * @param {Actor} spotter
+ */
+async function pointOut(roller, spotter) {
+	const from = roller.statuses?.has("hidden") ? statusFocus(roller, "hidden", "from") : null;
+	if (!Array.isArray(from) || !from.length) return warn("spycraft.detection.pointOut.notHidden", { name: roller.name });
+	const side = actorToken(spotter)?.disposition;
+	const tokens = possibleObservers(roller).filter((token) => token.actor !== spotter && from.includes(token.actor.uuid)
+		&& (side === undefined || token.disposition === side));
+	if (!tokens.length) return warn("spycraft.detection.pointOut.nobody", { name: spotter.name, target: roller.name });
+	const picked = await chooseMany({
+		title: t("spycraft.detection.pointOut.title", { name: spotter.name }), icon: "fa-solid fa-hand-point-right",
+		hint: t("spycraft.detection.pointOut.hint", { name: spotter.name, target: roller.name }),
+		entries: tokens.map((token) => ({ id: token.id, label: token.name, checked: true })), ok: t("spycraft.detection.pointOut.ok")
+	});
+	if (!picked?.size) return;
+	const told = tokens.filter((token) => picked.has(token.id));
+	const left = pointedOut(from, told.map((token) => token.actor.uuid));
+	if (left.length) await hideFrom(roller, left);
+	else await removeStatuses(roller, ["hidden"]);
+	await postResult(roller, t("spycraft.detection.pointOut.cardTitle", { name: roller.name }), [
+		t("spycraft.detection.pointOut.done", { name: spotter.name, target: roller.name, told: told.map((token) => token.name).join(", ") })
+	], [], { mode: "gm" });
 }
 
 /** The checks with tier text of their own (p161–164); others read the Stealth and Hide lines. */
@@ -286,6 +359,19 @@ export const tierTextKey = (check, tier) => (OWN_TIER_TEXT.includes(check) ? `sp
 export function registerDetection() {
 	for (const key of Object.keys(COVERT_CHECKS)) registerCheckSituation(key, detectionSituation(key));
 	registerResult("detection", { label: "spycraft.detection.apply", run: applyDetection });
+	// After the Apply, a button for each observer who spotted the character, to point them out to others (M116).
+	registerCardControls((message, state) => {
+		const apply = state?.apply;
+		const spotters = message.getFlag(SYSTEM_ID, SPOTTERS_FLAG);
+		if (!game.user.isGM || apply?.kind !== "detection" || !apply.applied || !spotters?.length) return [];
+		const roller = fromUuidSync(state.actor);
+		if (!roller?.statuses?.has("hidden")) return [];
+		return spotters.map((uuid) => fromUuidSync(uuid)).filter(Boolean).map((spotter) => ({
+			action: `pointOut-${spotter.id}`, icon: "fa-solid fa-hand-point-right",
+			label: t("spycraft.detection.pointOut.button", { name: spotter.name }),
+			run: () => pointOut(roller, spotter)
+		}));
+	});
 	registerCardControls((message, state) => {
 		const apply = state?.apply;
 		if (!game.user.isGM || apply?.kind !== "detection" || apply.applied || apply.auto || !apply.observers?.length) return [];

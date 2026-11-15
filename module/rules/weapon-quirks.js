@@ -15,6 +15,8 @@
  * Manual action's first attack after a reload is free here too (p304).
  */
 
+import { ROUNDS_PER_MINUTE } from "./areas.js";
+
 /** Winding a Striker's spring (p312): 1 full action, or 2 for a character whose Strength is below 11. */
 export const SPRING = Object.freeze({ actions: 1, weakActions: 2, strength: 11 });
 
@@ -37,6 +39,13 @@ const LAY_DOWN = Object.freeze(["coverFire", "suppressiveFire"]);
  * @property {boolean} slowSingle Single-Shot once every other round.
  * @property {boolean} subsonicSuppressor A round that isn't subsonic destroys its suppressor.
  * @property {string} lastingFire One of LASTING_FIRES, or "".
+ * @property {boolean} switchChoice The switch is a choice made as it's bought, made outside a fight for no action (the
+ *   G36's sight, p310; M119).
+ * @property {boolean} errorGuard An error rolls 1d6, and on an even result can't become a critical failure (p318; M119).
+ * @property {boolean} suppressed A suppressor upgrade is fitted or built in (p321; M119).
+ * @property {string[]} ammoOnly The only ammunition kinds it may fire (a duckbill's, p318; M119); [] for any.
+ * @property {{normal: number, subsonic: number}|null} reportMuffle What its integral suppressor takes off checks to hear it,
+ *   in place of the standard −10/−15 (the SR25, p311; M119).
  */
 
 /**
@@ -45,13 +54,103 @@ const LAY_DOWN = Object.freeze(["coverFire", "suppressiveFire"]);
  * @returns {WeaponQuirks}
  */
 export function weaponQuirks(effects = {}) {
+	const muffle = effects.reportMuffle;
 	return {
 		spring: Boolean(effects.springWind),
 		switchTo: typeof effects.operationSwitch?.to === "string" ? effects.operationSwitch.to : "",
+		switchChoice: Boolean(effects.operationSwitch?.choice),
 		slowSingle: Boolean(effects.slowSingleShot),
 		subsonicSuppressor: Boolean(effects.subsonicSuppressor),
-		lastingFire: LASTING_FIRES.includes(effects.lastingFire?.fire) ? effects.lastingFire.fire : ""
+		lastingFire: LASTING_FIRES.includes(effects.lastingFire?.fire) ? effects.lastingFire.fire : "",
+		errorGuard: Boolean(effects.errorGuard),
+		suppressed: Boolean(effects.suppressed),
+		ammoOnly: [...(effects.ammoOnly ?? [])].map(String),
+		reportMuffle: muffle && Number.isFinite(Number(muffle.normal)) ? { normal: Number(muffle.normal), subsonic: Number(muffle.subsonic ?? muffle.normal) } : null
 	};
+}
+
+/* -------------------------------------------- */
+/*  M119                                         */
+/* -------------------------------------------- */
+
+/**
+ * Weapon flag: its last shot, {combat, round, time, at, subsonic, suppressed, burst, tracer}, which detection reads
+ * (p121, p303). `time` is the world time, `at` the real time in ms.
+ */
+export const LAST_FIRED_FLAG = "lastFired";
+
+/** A round's seconds, for a shot outside a fight: world time a round on and it's no longer "this round". */
+const ROUND_SECONDS = 60 / ROUNDS_PER_MINUTE;
+
+/**
+ * Outside a fight the GC may not move the clock at all, so a shot also stops being "this round" after this much real
+ * time: about how long a round takes at the table.
+ */
+export const SHOT_REAL_MS = 60_000;
+
+/**
+ * Whether a weapon's last shot was this round (M119): in a started fight, its round; outside one, a shot made outside
+ * a fight less than a round of world time and less than SHOT_REAL_MS of real time ago.
+ * @param {{combat?: string, round?: number, time?: number, at?: number}|null|undefined} record LAST_FIRED_FLAG's.
+ * @param {{combat: string, round: number, time: number, at?: number}} now `combat` "" outside the shooter's started
+ *   fight; `at` the real time in ms.
+ * @returns {boolean}
+ */
+export function firedThisRound(record, now) {
+	if (!record) return false;
+	if (now.combat) return record.combat === now.combat && Number(record.round) === Number(now.round);
+	if (record.combat || Math.abs((Number(now.time) || 0) - (Number(record.time) || 0)) >= ROUND_SECONDS) return false;
+	const real = Number(now.at);
+	const shot = Number(record.at);
+	return !Number.isFinite(real) || (Number.isFinite(shot) && Math.abs(real - shot) < SHOT_REAL_MS);
+}
+
+/**
+ * A flamethrower struck in place of its wearer (p316): on a threat, the attacker may spend 4 action dice to put the
+ * critical on the flamethrower, which takes all the damage. Destroyed, it explodes: explosive damage equal to the shots
+ * left in its tank, a 10-ft. blast increment, and no Reflex save for whoever wears it.
+ */
+export const FLAMETHROWER_STRIKE = Object.freeze({ dice: 4, blastFeet: 10 });
+
+/**
+ * A destroyed flamethrower's explosion (p316): the shots left in its tank, the ones loaded, as its damage. The fuel
+ * for refills isn't in the tank.
+ * @param {{loaded?: number}|null} ammoState The weapon's (module/rules/ammo.js ammoState).
+ * @returns {{damage: number, feet: number}|null} Null when its tank is empty.
+ */
+export function flamethrowerBlast(ammoState) {
+	const shots = Math.max(0, Math.trunc(Number(ammoState?.loaded) || 0));
+	return shots > 0 ? { damage: shots, feet: FLAMETHROWER_STRIKE.blastFeet } : null;
+}
+
+/** The proficiencies of the guns and tactical weapons whose shots Table 2.25 counts (p121). */
+export const GUN_PROFICIENCIES = Object.freeze(["handgun", "rifle", "shotgun", "submachineGun", "tactical", "vehicleWeapon"]);
+
+/** Clockwork Action (p318): on an error, 1d6; an even result keeps the error from being activated as a critical failure. */
+export const CLOCKWORK = Object.freeze({ die: "1d6" });
+
+/**
+ * Whether Clockwork Action's die holds an error back from a critical failure (p318).
+ * @param {number} roll The 1d6.
+ * @returns {boolean}
+ */
+export const clockworkHolds = (roll) => Number.isInteger(Number(roll)) && Number(roll) % 2 === 0;
+
+/**
+ * What firing a round through a weapon that takes only some does (a duckbill, p318): nothing when the round's kind is
+ * one of them, or the weapon takes any; otherwise the attack fails, the duckbill is destroyed and the gun saves against
+ * the round's most damage.
+ * A shotgun's standard stockpile is what its name says it fires: a "12 gauge (shot)" gun's standard round is shot.
+ * @param {string[]} only The weapon's ammoOnly kinds.
+ * @param {string} kind The loaded round's kind (module/rules/ammo.js ammoKind), "" for standard.
+ * @param {string} [weaponName]
+ * @returns {boolean} Whether the round misfires this way.
+ */
+export function wrongAmmo(only, kind, weaponName = "") {
+	if (!only?.length) return false;
+	const standard = !kind || kind === "standard";
+	const named = /\(shot\)/i.test(weaponName) ? "shot" : /\(flechette\)/i.test(weaponName) ? "flechette" : "standard";
+	return !only.includes(standard ? named : kind);
 }
 
 /**

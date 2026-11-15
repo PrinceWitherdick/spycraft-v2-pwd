@@ -3,11 +3,16 @@ import {
 	FORECAST,
 	HOTWIRE,
 	MAX_POWER_RATING,
+	canvassStatements,
+	detectSearchAnswer,
 	detectSearchDc,
 	hotwireOutcome,
 	installationOutcome,
+	researchClues,
 	trainingTerms
 } from "../rules/check-dcs.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { missionCards } from "./check-fields.js";
 import { projectInvestment } from "../rules/check-fields.js";
 import { ENTRY_QUALITIES, NPC_QUALITIES, qualityRestriction } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -38,11 +43,64 @@ const FORECAST_FLAG = "forecastError";
 /*  Detect Search and Forecast Weather           */
 /* -------------------------------------------- */
 
-/** Detect Search (p139): how many squares or characters, for the DC. */
-async function detectSearchSituation() {
+/**
+ * Detect Search (p139): how many squares or characters, for the DC. Aimed at a character, the GC's Apply reads the
+ * earlier Search/Perception checks aimed at them this mission and whispers what the check tells (M116).
+ */
+async function detectSearchSituation(actor, { aimedAt = null } = {}) {
 	const count = await askNumber({ title: t("spycraft.detectSearch.title"), label: t("spycraft.detectSearch.count"), value: 1, min: 1 });
 	if (count === null) return false;
-	return { dc: detectSearchDc(count), reason: t("spycraft.detectSearch.reason", { count }) };
+	const person = aimedAt && aimedAt !== actor ? aimedAt : null;
+	return {
+		dc: detectSearchDc(count), reason: t("spycraft.detectSearch.reason", { count }),
+		...(person ? { state: { apply: { kind: "detectSearch", by: "gm", patient: actorRef(person), at: game.time.worldTime } } } : {})
+	};
+}
+
+/**
+ * What a Detect Search check aimed at a character tells (p139; M116): whether they were searched, the latest search
+ * only, and on a critical success how long ago. An error gives the wrong answer. Whispered to the GC.
+ */
+async function applyDetectSearch(message, state, tier) {
+	const person = patientOf(state);
+	if (!person) return;
+	const now = Number.isFinite(state.apply.at) ? state.apply.at : game.time.worldTime;
+	// Searches of them: Perception checks aimed at them, a frisk among them, before this check (p158).
+	const searches = missionCards(null, (card) => card.skill === "search" && card.check === "perception" && card.target?.uuid === person.uuid
+		&& Number.isFinite(card.rolledAt));
+	const answer = detectSearchAnswer(tier, { searches: searches.map((card) => card.rolledAt), now });
+	const data = { name: fromUuidSync(state.actor)?.name ?? "", target: person.name };
+	const lines = [];
+	if (!answer) lines.push(t("spycraft.detectSearch.nothing", data));
+	else {
+		lines.push(t(answer.searched ? "spycraft.detectSearch.searched" : "spycraft.detectSearch.unsearched", data));
+		if (answer.since) lines.push(t(`spycraft.detectSearch.since.${answer.since.unit}`, { ...data, count: answer.since.count }));
+		if (tier === "error" || tier === "criticalFailure") lines.push(t("spycraft.detectSearch.wrong", data));
+		const latest = searches.filter((card) => card.rolledAt === answer.latest).at(-1);
+		if (latest) lines.push(t("spycraft.detectSearch.latest", { ...data, by: fromUuidSync(latest.actor)?.name ?? "" }));
+	}
+	await postResult(person, t("spycraft.detectSearch.cardTitle", data), lines, [], { mode: "gm" });
+}
+
+/** Canvass Area and Research leave their findings for the GC's Apply (p138–140; M116). */
+const findingsSituation = (check) => async () => ({ state: { apply: { kind: "findings", by: "gm", check } } });
+
+/**
+ * How much a Canvass Area or Research check learns (p138–140; M116): the statements or clues the GC gives, whispered.
+ */
+async function applyFindings(message, state, tier) {
+	const roller = fromUuidSync(state.actor);
+	const name = roller?.name ?? "";
+	const outcome = cardOutcome(state);
+	let line;
+	if (state.apply.check === "canvassArea") {
+		const found = canvassStatements(tier, { result: outcome.result, dc: state.dc });
+		line = found.all ? t("spycraft.findings.canvassAll", { name }) : t("spycraft.findings.canvass", { name, count: found.count });
+	} else {
+		const found = researchClues(tier, { dice: state.threatDice ?? 0 });
+		line = found.inaccurate ? t("spycraft.findings.researchWrong", { name, count: found.inaccurate }) : t("spycraft.findings.research", { name, count: found.count });
+	}
+	await postResult(roller, t(`spycraft.findings.title.${state.apply.check}`, { name }), [line], [], { mode: "gm" });
 }
 
 /** Forecast Weather (p168): DC 20. Its critical failure is applied from the card. */
@@ -246,6 +304,9 @@ export function registerCheckDcs() {
 	registerCheckSituation("security.installation", installationSituation);
 	registerCheckSituation("survival.animalTraining", animalTrainingSituation);
 	registerResult("forecast", { label: "spycraft.forecast.apply", run: applyForecast });
+	registerResult("detectSearch", { label: "spycraft.detectSearch.apply", run: applyDetectSearch });
+	registerResult("findings", { label: "spycraft.findings.apply", run: applyFindings });
+	for (const check of ["canvassArea", "research"]) registerCheckSituation(`investigation.${check}`, findingsSituation(check));
 	registerResult("hotwire", { label: "spycraft.hotwire.apply", run: applyHotwire });
 	registerResult("installation", { label: "spycraft.installation.apply", run: applyInstallation });
 	registerResult("animalTraining", { label: "spycraft.animalTraining.apply", ask: askAnimalTraining, run: applyAnimalTraining });

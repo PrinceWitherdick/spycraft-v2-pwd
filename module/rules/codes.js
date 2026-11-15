@@ -17,11 +17,19 @@ export const CODE_THREAT_ERROR = -1;
 export const CODE_ERROR_ERROR = 2;
 
 /**
+ * A Mathematics critical success's boost (p156): for 2 more action dice, 1 action die's result is added to the lowest
+ * result made for the code. A Decipher error's critical failure costs the maker 1 die, even when they aren't there.
+ */
+export const CODE_BOOST = Object.freeze({ dice: 2, rolled: 1 });
+export const CODE_ACTIVATION_DICE = 1;
+
+/**
  * @typedef {object} CodeCheck One Mathematics check made for a code, in the order they were made.
  * @property {"new"|"retry"} kind A new Challenge, or the last one tried again for a higher result.
  * @property {number} result
  * @property {string|null} tier The card's resultTier with no DC; null while unknown.
  * @property {number|string} [scene] The scene it was made in.
+ * @property {number} [boost] A critical success's boost (CODE_BOOST): added to the lowest result set up once it counts.
  */
 
 /**
@@ -68,6 +76,11 @@ export function codeProgress(checks, { power = null, closed = false, scene = nul
 		if (check.kind === "retry" && results.length) results[results.length - 1] = check.result;
 		else results.push(check.result);
 		if (check.tier === "criticalSuccess" && results.length < doubleLimit) results.push(check.result);
+		// The boost goes on the lowest result so far, this one's included (p156).
+		if (check.tier === "criticalSuccess" && check.boost > 0) {
+			const lowest = results.indexOf(Math.min(...results));
+			results[lowest] += check.boost;
+		}
 		if (check.result <= CODE_LOW_RESULT) ended = "low";
 		else if (results.length >= MAX_CHALLENGES) ended = "most";
 	}

@@ -92,6 +92,17 @@ export function concentrationRounds(time) {
 }
 
 /**
+ * Whether a check takes a full round or more, so that another may be made alongside it by multi-tasking (p100; M116):
+ * a full action or longer, or a time that varies (the GC's to judge).
+ * @param {{count: number|null, unit: string}|null|undefined} time A Table 2.9 row's time.
+ * @returns {boolean}
+ */
+export function multitaskLong(time) {
+	if (!time) return true;
+	return !["free", "half"].includes(time.unit);
+}
+
+/**
  * The damage counted from a list of recent hits: what fell in the last
  * minute, or only the latest after a threat put blinders on (p149).
  * @param {{time: number, amount: number}[]} hits Oldest first.
