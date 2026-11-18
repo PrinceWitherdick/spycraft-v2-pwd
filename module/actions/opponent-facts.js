@@ -2,7 +2,7 @@ import { confirm } from "./check.js";
 import { t } from "../i18n.js";
 import { squareKey } from "../rules/grapple.js";
 import {
-	certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, networkingOpposes, reflexBelow, sharesTraining, withFeint, withKept,
+	HOME_TURF_SKILL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, networkingOpposes, reflexBelow, sharesTraining, withFeint, withKept,
 	withSeduced, withinThreat
 } from "../rules/opponent-facts.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -28,16 +28,16 @@ import { actorToken } from "./scene.js";
  */
 
 /** The flag on a character keeping whom they beat in an opposed Resolve check, and in which scene (p32). */
-export const CERTAINTY_FLAG = "resolveWins";
+const CERTAINTY_FLAG = "resolveWins";
 
 /** The flag on a character keeping whom they targeted with Mark, and in which mission (p70, p205). */
-export const CON_MARK_FLAG = "conMarked";
+const CON_MARK_FLAG = "conMarked";
 
 /** The flag on a character keeping whom they've seduced (p70). */
-export const SEDUCED_FLAG = "seduced";
+const SEDUCED_FLAG = "seduced";
 
 /** The flag on a character keeping whom they've Feinted, in which combat and round (p177, p180). */
-export const FEINT_FLAG = "feinted";
+const FEINT_FLAG = "feinted";
 
 /** The conditions each fact answers, by fact. */
 const FACT_CONDITIONS = Object.freeze({
@@ -80,11 +80,12 @@ const abilityNames = (actor) => [...new Set(actorRules(actor).filter((rule) => r
 /**
  * A character's career level, or an NPC's Threat Level (p211).
  * @param {Actor} actor
+ * @param {number} mission The mission's Threat Level, an NPC's when it has none of its own.
  * @returns {number|undefined}
  */
-function levelOf(actor) {
+function levelOf(actor, mission) {
 	if (actor?.type === "agent") return Number(actor.system?.careerLevel);
-	if (actor?.type === "npc") return Number(actor.system?.threatLevel) || missionThreat();
+	if (actor?.type === "npc") return Number(actor.system?.threatLevel) || mission;
 	return undefined;
 }
 
@@ -97,7 +98,7 @@ const missionThreat = () => missionThreatLevel(playerAgents()).value;
  * @param {Actor} b
  * @returns {boolean|undefined}
  */
-export function sharedSquareOf(a, b) {
+function sharedSquareOf(a, b) {
 	const own = actorToken(a);
 	const theirs = actorToken(b);
 	if (!own || theirs?.parent !== own.parent || own.parent?.grid?.type !== CONST.GRID_TYPES.SQUARE) return undefined;
@@ -139,7 +140,8 @@ export function relativeFacts(roller, target, rules = actorRules(roller)) {
 	if (read.has("training")) {
 		facts.sharesTraining = sharesTraining({ abilities: abilityNames(roller), feats: workingFeatNames(roller) },
 			{ abilities: abilityNames(target), feats: workingFeatNames(target) });
-		facts.withinThreat = withinThreat(levelOf(target), missionThreat());
+		const mission = missionThreat();
+		facts.withinThreat = withinThreat(levelOf(target, mission), mission);
 	}
 	return facts;
 }
@@ -264,7 +266,7 @@ export async function idleStanceMarks(actor, combatant, combat) {
  * @returns {Promise<{skill: string, check: null, attribute: string, tags: string[]}|null>}
  */
 export async function homeTurfSwap(actor, otherSkill) {
-	if (!otherSkill || !actor?.system?.skills?.networking) return null;
+	if (!otherSkill || !actor?.system?.skills?.[HOME_TURF_SKILL]) return null;
 	const rules = actorRules(actor);
 	if (!rules.some((rule) => rule.key === "homeTurfOppose")) return null;
 	const effects = ruleEffects(rules, "check", rollerContext(actor, { rules })).effects;
@@ -273,5 +275,5 @@ export async function homeTurfSwap(actor, otherSkill) {
 	if (!yes) return null;
 	// Networking's better key attribute (Wis or Cha, Table 2.1).
 	const mod = (key) => Number(actor.system.attributes?.[key]?.mod) || 0;
-	return { skill: "networking", check: null, attribute: mod("cha") > mod("wis") ? "cha" : "wis", tags: [] };
+	return { skill: HOME_TURF_SKILL, check: null, attribute: mod("cha") > mod("wis") ? "cha" : "wis", tags: [] };
 }

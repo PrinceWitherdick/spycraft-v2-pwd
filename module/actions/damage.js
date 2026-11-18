@@ -61,6 +61,13 @@ import { vehicleCrewEffects } from "./vehicle-feats.js";
 export const targetKind = (actor) => actor?.system?.damageKind ?? null;
 
 /**
+ * Whether an actor takes damage as a character (a special or standard one), not as an item or not at all.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export const isCharacter = (actor) => ["special", "standard"].includes(targetKind(actor));
+
+/**
  * What a hit needs to know about an agent or NPC.
  * @param {Actor} actor
  * @returns {import("../rules/hits.js").HitTarget}

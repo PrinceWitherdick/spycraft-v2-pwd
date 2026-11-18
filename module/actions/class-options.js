@@ -16,6 +16,7 @@ import { BAITED_FLAG, epochs, refundRuleUses, registerActionPart } from "./feat-
 import { registerAttackBar } from "./attack-bars.js";
 import { isOpponent } from "./dramatic.js";
 import { shownName } from "./scene.js";
+import { documentOf as resolved } from "./vehicle-feats.js";
 
 /**
  * M104: class ability options that were notes, the Foundry side (module/rules/class-options.js).
@@ -45,20 +46,6 @@ const DIPLOMACY_END = "diplomacyEnd";
 
 /** The flag on an order's card: {holder, id}. */
 const ORDER_CARD = "orderCard";
-
-/**
- * The document a UUID names, if it can be had at once.
- * @param {unknown} uuid
- * @returns {foundry.abstract.Document|null}
- */
-function resolved(uuid) {
-	if (typeof uuid !== "string" || !uuid) return null;
-	try {
-		return fromUuidSync(uuid);
-	} catch {
-		return null;
-	}
-}
 
 /* -------------------------------------------- */
 /*  Bait and Switch (p70)                        */

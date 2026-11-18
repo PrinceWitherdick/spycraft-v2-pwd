@@ -1,5 +1,5 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
-import { cardState, recordCheckChange, registerCardControls } from "../chat/check-card.js";
+import { recordCheckChange, registerCardControls, settleCheckOnce } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { FREEZE_UP, freezeUpOn, steadiedCount } from "../rules/athletics.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -101,7 +101,7 @@ async function steady({ frozen, helper, safety }) {
 		const combat = theirs.combat;
 		const updates = [theirs, mine].filter((entry) => entry.initiative !== count).map((entry) => ({ _id: entry.id, initiative: count }));
 		const save = () => combat.updateEmbeddedDocuments("Combatant", updates, { turnEvents: false });
-		if (updates.length) await (combat.keepTurn ? combat.keepTurn(save) : save());
+		if (updates.length) await combat.keepTurn(save);
 		lines.push(t("spycraft.freezeUp.counts", { count }));
 	}
 	await postNote(actor, lines.join(" "));
@@ -146,14 +146,11 @@ function activateCard(message, html) {
 
 /**
  * A Concentration check made to thaw: its success ends the freeze. The active GC, once the outcome is a success (a
- * boost may make it one later).
- * @param {ChatMessage} message
+ * boost may make it one later), through settleCheckOnce.
+ * @param {ChatMessage} _message
+ * @param {object} state
  */
-async function settleConcentration(message) {
-	if (!game.user.isActiveGM || message.getFlag(SYSTEM_ID, SETTLED_FLAG)) return;
-	const state = cardState(message);
-	if (!state?.unfreeze || cardOutcome(state).success !== true) return;
-	await message.setFlag(SYSTEM_ID, SETTLED_FLAG, true);
+async function settleConcentration(_message, state) {
 	const actor = fromUuidSync(state.unfreeze.actor);
 	if (!actor?.statuses?.has("frozen")) return;
 	await removeStatuses(actor, ["frozen"]);
@@ -165,6 +162,5 @@ export function registerFreezeUp() {
 	CONFIG.queries[QUERY] = steady;
 	registerCardControls(freezeControls);
 	Hooks.on("renderChatMessageHTML", activateCard);
-	Hooks.on("createChatMessage", (message) => settleConcentration(message).catch((error) => console.error(error)));
-	Hooks.on("updateChatMessage", (message) => settleConcentration(message).catch((error) => console.error(error)));
+	settleCheckOnce("unfreeze", SETTLED_FLAG, settleConcentration, { successOnly: true });
 }

@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { formDialog, num, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { postResult } from "./check-results.js";
-import { applyDamage, targetKind } from "./damage.js";
+import { applyDamage, isCharacter } from "./damage.js";
 
 /**
  * Falls (p108–109, p338). The GC's Fall tool (the Action Dice panel, or a
@@ -30,7 +30,7 @@ const FLAG = "fall";
  */
 export async function openFall(actors) {
 	if (!game.user.isGM) return null;
-	const fallers = [...new Set(actors.filter((actor) => ["special", "standard"].includes(targetKind(actor))))];
+	const fallers = [...new Set(actors.filter(isCharacter))];
 	if (!fallers.length) return warn("spycraft.fall.noFallers");
 	const form = await formDialog("fall", {
 		names: fallers.map((actor) => actor.name).join(", "),

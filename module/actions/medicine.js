@@ -40,7 +40,7 @@ import {
 	actorRef, harmTracks, healTracks, missionEpoch, patientOf, postResult, refuse, registerResult, rollAmount, sceneEpoch
 } from "./check-results.js";
 import { addStatus, addStatuses, removeStatuses, stabilize } from "./conditions.js";
-import { applyDamage, targetKind } from "./damage.js";
+import { applyDamage, isCharacter, targetKind } from "./damage.js";
 import { keyOf, runningContagions, treatContagion } from "./hazards.js";
 import { inCombat } from "./initiative.js";
 import { heldStress } from "./social.js";
@@ -89,7 +89,7 @@ export function treatmentRate(actor) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-const treatable = (actor) => ["special", "standard"].includes(targetKind(actor));
+const treatable = isCharacter;
 
 /**
  * What a Medicine check's error range rises by in combat (p143–145), half as much with Bandage (p174).

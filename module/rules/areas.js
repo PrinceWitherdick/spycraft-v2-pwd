@@ -567,6 +567,13 @@ export function fireAp(degrees) {
 export const FIRE_AP_VALUES = Object.freeze(FIRE_AP_BANDS.map((band) => band.ap));
 
 /**
+ * A fire's AP as picked or stored: one of Table 5.7's (p339), else burning gasoline's.
+ * @param {unknown} value
+ * @returns {number}
+ */
+export const fireApOf = (value) => (FIRE_AP_VALUES.includes(Number(value)) ? Number(value) : FIRE_AP_DEFAULT);
+
+/**
  * Vacuum (p342): 5d6 lethal a round (the GC may set 1d6–4d6 for very low pressure); a Fortitude save at DC 15 in the
  * first round only halves it (rounded down); and each time 25 points of uninterrupted vacuum damage from one source
  * build up, a Fortitude save (DC 15) against 1 permanent point of Wisdom.

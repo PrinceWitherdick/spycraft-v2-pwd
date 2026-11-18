@@ -149,46 +149,46 @@ async function designContagion(kind) {
 }
 
 /**
- * Ask which known contagion to culture or brew (Table 4.70), and how much more to spend.
- * @param {"disease"|"poison"} kind
+ * Ask which contagion of a list to work on, and how much more to spend.
+ * @param {string[]} ids
+ * @param {{title: string, icon: string, hint?: string, label: string}} dialog
+ * @param {(id: string, steps: number) => object|null} taskFor
  * @returns {Promise<{name: string, id: string, task: object}|null>}
  */
-async function pickKnownContagion(kind) {
-	const ids = contagionIds().filter((id) => CONTAGIONS[id] && (kind === "disease") === isDisease(id));
+async function pickContagion(ids, { title, icon, hint, label }, taskFor) {
 	const form = await askFields({
-		title: t(`spycraft.invention.knownTitles.${kind}`),
-		icon: "fa-solid fa-vial",
+		title, icon, hint,
 		fields: [
-			{ name: "id", label: t("spycraft.invention.known"), options: ids.map((id) => ({ value: id, label: contagionName(id) })) },
-			{ name: "steps", label: t("spycraft.invention.steps"), value: 0, min: 0 }
-		],
-		ok: t("spycraft.invention.start")
-	});
-	if (!form || !CONTAGIONS[form.id]) return null;
-	const task = knownContagionTask(CONTAGIONS[form.id], kind, Number(form.steps) || 0);
-	return task ? { name: contagionName(form.id), id: form.id, task } : null;
-}
-
-/**
- * Ask which disease a vaccine fights (p156): any of Table 4.70's or the world's invented ones, and how much more to spend.
- * @returns {Promise<{name: string, id: string, task: object}|null>}
- */
-async function pickVaccine() {
-	const ids = contagionIds().filter((id) => isDisease(id));
-	const form = await askFields({
-		title: t("spycraft.invention.vaccineTitle"),
-		icon: "fa-solid fa-syringe",
-		hint: t("spycraft.invention.vaccineHint"),
-		fields: [
-			{ name: "id", label: t("spycraft.invention.vaccineDisease"), options: ids.map((id) => ({ value: id, label: contagionName(id) })) },
+			{ name: "id", label, options: ids.map((id) => ({ value: id, label: contagionName(id) })) },
 			{ name: "steps", label: t("spycraft.invention.steps"), value: 0, min: 0 }
 		],
 		ok: t("spycraft.invention.start")
 	});
 	if (!form || !ids.includes(form.id)) return null;
-	const task = vaccineTask(form.id, Number(form.steps) || 0);
+	const task = taskFor(form.id, Number(form.steps) || 0);
 	return task ? { name: contagionName(form.id), id: form.id, task } : null;
 }
+
+/**
+ * Ask which known contagion to culture or brew (Table 4.70), and how much more to spend.
+ * @param {"disease"|"poison"} kind
+ * @returns {Promise<{name: string, id: string, task: object}|null>}
+ */
+const pickKnownContagion = (kind) => pickContagion(
+	contagionIds().filter((id) => CONTAGIONS[id] && (kind === "disease") === isDisease(id)),
+	{ title: t(`spycraft.invention.knownTitles.${kind}`), icon: "fa-solid fa-vial", label: t("spycraft.invention.known") },
+	(id, steps) => knownContagionTask(CONTAGIONS[id], kind, steps)
+);
+
+/**
+ * Ask which disease a vaccine fights (p156): any of Table 4.70's or the world's invented ones, and how much more to spend.
+ * @returns {Promise<{name: string, id: string, task: object}|null>}
+ */
+const pickVaccine = () => pickContagion(
+	contagionIds().filter((id) => isDisease(id)),
+	{ title: t("spycraft.invention.vaccineTitle"), icon: "fa-solid fa-syringe", hint: t("spycraft.invention.vaccineHint"), label: t("spycraft.invention.vaccineDisease") },
+	vaccineTask
+);
 
 /**
  * Ask for a structure (Table 2.40), and pay a slow one's cost.

@@ -1,6 +1,6 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
-import { cardState } from "../chat/check-card.js";
-import { t, warn } from "../i18n.js";
+import { settleCheckOnce } from "../chat/check-card.js";
+import { t, unitText, warn } from "../i18n.js";
 import { EXPOSURE_MEDIUMS, EXPOSURE_SURVIVAL, exposureInterval, nextExposure } from "../rules/attribute-damage.js";
 import { VACUUM } from "../rules/areas.js";
 import { LONG_SWIM, swimFatigueDue, treadSavesDue } from "../rules/athletics.js";
@@ -14,8 +14,8 @@ import { escapeExposure } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
 import { registerResult } from "./check-results.js";
 import { addStatus, gainConditionOn, removeStatuses } from "./conditions.js";
-import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
-import { setBends, startDrowning, startVacuum } from "./hazards.js";
+import { applyDamage, isCharacter, registerSaveConsequence } from "./damage.js";
+import { onCard, setBends, startDrowning, startVacuum } from "./hazards.js";
 import { registerRestPart } from "./rest.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
@@ -40,6 +40,8 @@ const EXPOSURE_FLAG = "environment";
 const SWIM_FLAG = "swim";
 const DIVE_FLAG = "dive";
 const SHOTS_FLAG = "shots";
+/** Actor flag: when a diver's euphoria wears off, on the game clock. */
+const EUPHORIC_FLAG = "euphoricUntil";
 
 /** Chat flag on an environment card: whose it is and what it offers. */
 const CARD_FLAG = "environmentCard";
@@ -53,11 +55,35 @@ const MOST_DOSES = 100;
 /** @param {Actor} actor @param {string} flag @returns {object|null} */
 const flagOf = (actor, flag) => actor?.getFlag(SYSTEM_ID, flag) ?? null;
 
-/** @param {Actor} actor @returns {boolean} Whether the character can be harmed as a character. */
-const harmable = (actor) => ["special", "standard"].includes(targetKind(actor));
-
-/** @param {Actor} actor @returns {boolean} A special character's saves go on cards; a standard NPC's are rolled. */
-const onCard = (actor) => targetKind(actor) === "special";
+/**
+ * Fortitude saves come due against a hazard: a special character's on cards, whose Apply the GC settles through the
+ * save consequence; a standard NPC's rolled at once, a failure carried out by the same consequence's handler.
+ * @param {Actor} actor
+ * @param {{dc: number}[]} saves
+ * @param {object} options
+ * @param {string} options.reason
+ * @param {(save: object) => object} options.consequence The consequence a save's card carries.
+ * @param {(actor: Actor, consequence: object, context: {lines: string[], rolls: Roll[]}) => Promise<void>} options.fail
+ *   Its handler (registerSaveConsequence).
+ * @param {boolean} [options.stopOnFail=false] A rolled failure ends the run (no more saves are owed).
+ * @returns {Promise<{lines: string[], rolls: Roll[]}>} The rolled saves' failures' lines, and the rolls, saves included.
+ */
+async function hazardSaves(actor, saves, { reason, consequence, fail, stopOnFail = false }) {
+	const lines = [];
+	const rolls = [];
+	for (const save of saves) {
+		if (onCard(actor)) {
+			await rollSave(actor, "fortitude", { dc: save.dc, reason, consequence: consequence(save) });
+			continue;
+		}
+		const result = await flatSave(actor, "fortitude", save.dc);
+		rolls.push(result.roll);
+		if (result.success) continue;
+		await fail(actor, consequence(save), { lines, rolls });
+		if (stopOnFail) break;
+	}
+	return { lines, rolls };
+}
 
 /**
  * The characters the GC has selected, else those targeted.
@@ -65,7 +91,7 @@ const onCard = (actor) => targetKind(actor) === "special";
  */
 function chosenActors() {
 	const tokens = canvas.tokens?.controlled?.length ? canvas.tokens.controlled : [...(game.user.targets ?? [])];
-	return [...new Set(tokens.map((token) => token.actor).filter((actor) => actor && harmable(actor)))];
+	return [...new Set(tokens.map((token) => token.actor).filter(isCharacter))];
 }
 
 /**
@@ -129,13 +155,14 @@ export async function startExposure(actors, { kind, medium, degrees, dice }) {
 }
 
 /**
- * An interval in words: "1 hour", "10 minutes", "1 round".
+ * An interval in words: "every hour", "every 10 minutes", "every round".
  * @param {number} seconds
  * @returns {string}
  */
 function intervalLabel(seconds) {
 	const unit = ["hour", "minute", "round"].find((key) => seconds % TIME_UNITS[key] === 0) ?? "round";
-	return t("spycraft.environment.every", { count: seconds / TIME_UNITS[unit], unit: t(`spycraft.time.${unit}`) });
+	const count = seconds / TIME_UNITS[unit];
+	return t("spycraft.environment.every", { time: count === 1 ? t(`spycraft.building.unitOne.${unit}`) : unitText(count, unit) });
 }
 
 /**
@@ -210,14 +237,11 @@ async function rollSurvival(actor) {
 
 /**
  * A Survival check against the cold or heat that succeeds (a boost may make it one later): the next dose waits twice
- * as long. The active GC.
- * @param {ChatMessage} message
+ * as long. The active GC, through settleCheckOnce.
+ * @param {ChatMessage} _message
+ * @param {object} state
  */
-async function settleSurvival(message) {
-	if (!game.user.isActiveGM || message.getFlag(SYSTEM_ID, SETTLED_FLAG)) return;
-	const state = cardState(message);
-	if (!state?.exposureSurvival || cardOutcome(state).success !== true) return;
-	await message.setFlag(SYSTEM_ID, SETTLED_FLAG, true);
+async function settleSurvival(_message, state) {
 	const actor = fromUuidSync(state.exposureSurvival.actor);
 	const exposure = flagOf(actor, EXPOSURE_FLAG);
 	if (!exposure || exposure.doses !== state.exposureSurvival.doses) return;
@@ -232,15 +256,15 @@ async function settleSurvival(message) {
 /*  Treading water and long swims (p120)         */
 /* -------------------------------------------- */
 
-/** The statuses of a character in the water, and the mode each is. */
-const SWIM_MODES = Object.freeze({ swimming: "swim", treading: "tread" });
+/** The statuses of a character in the water, and the mode each is, treading water first. */
+const SWIM_MODES = Object.freeze({ treading: "tread", swimming: "swim" });
 
 /**
  * The swim a character's statuses say they're on: treading water over swimming.
  * @param {Actor} actor
  * @returns {"swim"|"tread"|null}
  */
-const swimMode = (actor) => (actor.statuses.has("treading") ? "tread" : actor.statuses.has("swimming") ? "swim" : null);
+const swimMode = (actor) => Object.entries(SWIM_MODES).find(([status]) => actor.statuses.has(status))?.[1] ?? null;
 
 /**
  * The swimming or treading status came or went: the swim's record starts over as the mode changes, and goes once out
@@ -278,16 +302,10 @@ async function tickSwim(actor, now) {
 			name: actor.name, count: checks, dc: LONG_SWIM.checkDc, damage: LONG_SWIM.subdual
 		})], { kind: "swim", checks });
 	}
-	for (const save of saves) {
-		const reason = t("spycraft.environment.swim.treadReason");
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", { dc: save.dc, reason, consequence: { type: "tread" } });
-			continue;
-		}
-		if ((await flatSave(actor, "fortitude", save.dc)).success) continue;
-		await postEnvironmentCard(actor, t("spycraft.environment.swim.title"), [t("spycraft.environment.swim.sinks", { name: actor.name }), ...(await startDrowning(actor))]);
-		break;
-	}
+	const { lines } = await hazardSaves(actor, saves, {
+		reason: t("spycraft.environment.swim.treadReason"), consequence: () => ({ type: "tread" }), fail: resolveTread, stopOnFail: true
+	});
+	await postEnvironmentCard(actor, t("spycraft.environment.swim.title"), lines);
 }
 
 /**
@@ -351,9 +369,9 @@ export async function diveTo(actors, depth) {
  * @param {number} now
  */
 async function tickDive(actor, now) {
-	const until = actor.getFlag(SYSTEM_ID, "euphoricUntil");
+	const until = actor.getFlag(SYSTEM_ID, EUPHORIC_FLAG);
 	if (Number.isFinite(until) && until <= now) {
-		await actor.unsetFlag(SYSTEM_ID, "euphoricUntil");
+		await actor.unsetFlag(SYSTEM_ID, EUPHORIC_FLAG);
 		if (actor.statuses.has("euphoric")) await removeStatuses(actor, ["euphoric"]);
 	}
 	const dive = flagOf(actor, DIVE_FLAG);
@@ -363,48 +381,30 @@ async function tickDive(actor, now) {
 	if (euphoriaDue(dive, now)) {
 		dive.euphoric = true;
 		const seconds = euphoriaSeconds(dive.deepest);
-		await actor.setFlag(SYSTEM_ID, "euphoricUntil", now + seconds);
+		await actor.setFlag(SYSTEM_ID, EUPHORIC_FLAG, now + seconds);
 		await addStatus(actor, "euphoric");
 		lines.push(t("spycraft.environment.dive.euphoric", { name: actor.name, minutes: seconds / TIME_UNITS.minute, penalty: DEPTH.euphoria.penalty }));
 	}
 	if (due.length) dive.pressure = { ...dive.pressure, saves: (dive.pressure.saves ?? 0) + due.length, counted: (dive.pressure.counted ?? 0) + due.length };
 	if (due.length || lines.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, dive);
-	const rolls = [];
-	for (const save of due) {
-		const consequence = { type: "pressure", damage: save.damage };
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", { dc: save.dc, reason: t("spycraft.environment.dive.pressureReason", { depth: dive.depth }), consequence });
-			continue;
-		}
-		const result = await flatSave(actor, "fortitude", save.dc);
-		rolls.push(result.roll);
-		if (!result.success) lines.push(...(await pressureDamage(actor, save.damage, rolls)));
-	}
-	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), lines, { kind: "dive" }, rolls);
+	const pressed = await hazardSaves(actor, due, {
+		reason: t("spycraft.environment.dive.pressureReason", { depth: dive.depth }),
+		consequence: (save) => ({ type: "pressure", damage: save.damage }), fail: resolvePressure
+	});
+	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), [...lines, ...pressed.lines], { kind: "dive" }, pressed.rolls);
 }
 
 /**
- * A failed pressure save's subdual (p352).
- * @param {Actor} actor
- * @param {string} formula
- * @param {Roll[]} rolls
- * @returns {Promise<string[]>}
- */
-async function pressureDamage(actor, formula, rolls) {
-	const roll = await new Roll(formula).evaluate();
-	rolls.push(roll);
-	await applyDamage(actor, { amounts: [roll.total], types: ["subdual"], reason: t("spycraft.environment.dive.pressure") });
-	return [t("spycraft.environment.dive.squeezed", { name: actor.name, damage: roll.total })];
-}
-
-/**
- * The pressure save's card, settled by the GC: the failure's subdual.
+ * A failed pressure save's subdual (p352): rolled at once, or from the save card's Apply.
  * @param {Actor} actor
  * @param {{damage: string}} consequence
  * @param {{lines: string[], rolls: Roll[]}} context
  */
 async function resolvePressure(actor, consequence, { lines, rolls }) {
-	lines.push(...(await pressureDamage(actor, consequence.damage, rolls)));
+	const roll = await new Roll(consequence.damage).evaluate();
+	rolls.push(roll);
+	await applyDamage(actor, { amounts: [roll.total], types: ["subdual"], reason: t("spycraft.environment.dive.pressure") });
+	lines.push(t("spycraft.environment.dive.squeezed", { name: actor.name, damage: roll.total }));
 }
 
 /**
@@ -504,43 +504,26 @@ async function tickShots(actor, now) {
 		}
 	}
 	if (lines.length) await postNote(actor, lines.join(" "));
-	for (const save of saves) {
-		const reason = t("spycraft.environment.shots.crashReason");
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", { dc: save.dc, reason, consequence: { type: "stimulantCrash" } });
-			continue;
-		}
-		if ((await flatSave(actor, "fortitude", save.dc)).success) continue;
-		const outcome = [];
-		await crash(actor, outcome, []);
-		await postNote(actor, outcome.join(" "));
-		break;
-	}
+	const crashed = await hazardSaves(actor, saves, {
+		reason: t("spycraft.environment.shots.crashReason"), consequence: () => ({ type: "stimulantCrash" }), fail: resolveCrash, stopOnFail: true
+	});
+	if (crashed.lines.length) await postNote(actor, crashed.lines.join(" "));
 }
 
 /**
- * A failed save against the stimulant's crash (p285): unconscious for 2d4+4 hours.
+ * A failed save against the stimulant's crash (p285): unconscious for 2d4+4 hours. Rolled at once, or from the save
+ * card's Apply.
  * @param {Actor} actor
- * @param {string[]} lines
- * @param {Roll[]} rolls
+ * @param {object} _consequence
+ * @param {{lines: string[], rolls: Roll[]}} context
  */
-async function crash(actor, lines, rolls) {
+async function resolveCrash(actor, _consequence, { lines, rolls }) {
 	const roll = await new Roll(SHOTS.stimulant.out).evaluate();
 	rolls.push(roll);
 	const shots = shotsOf(actor);
 	await actor.setFlag(SYSTEM_ID, SHOTS_FLAG, { ...shots, stimulant: { ...(shots.stimulant ?? {}), waking: game.time.worldTime + roll.total * TIME_UNITS.hour } });
 	await addStatus(actor, "unconscious");
 	lines.push(t("spycraft.environment.shots.crashed", { name: actor.name, hours: roll.total }));
-}
-
-/**
- * The crash's save card, settled by the GC.
- * @param {Actor} actor
- * @param {object} _consequence
- * @param {{lines: string[], rolls: Roll[]}} context
- */
-async function resolveCrash(actor, _consequence, { lines, rolls }) {
-	await crash(actor, lines, rolls);
 }
 
 /* -------------------------------------------- */
@@ -555,8 +538,8 @@ async function tickEnvironment({ inPlay }) {
 	const now = game.time.worldTime;
 	for (const actor of inPlay()) {
 		const flags = actor.flags?.[SYSTEM_ID] ?? {};
-		if (!flags[EXPOSURE_FLAG] && !flags[SWIM_FLAG] && !flags[DIVE_FLAG] && !flags[SHOTS_FLAG] && !Number.isFinite(flags.euphoricUntil)) continue;
-		if (!harmable(actor) || actor.statuses.has("dead")) continue;
+		if (!flags[EXPOSURE_FLAG] && !flags[SWIM_FLAG] && !flags[DIVE_FLAG] && !flags[SHOTS_FLAG] && !Number.isFinite(flags[EUPHORIC_FLAG])) continue;
+		if (!isCharacter(actor) || actor.statuses.has("dead")) continue;
 		await tickExposure(actor, now);
 		await tickSwim(actor, now);
 		await tickDive(actor, now);
@@ -641,5 +624,5 @@ export function registerEnvironment() {
 	Hooks.on("renderChatMessageHTML", activateCard);
 	Hooks.on("createActiveEffect", (effect) => followSwim(effect).catch((error) => console.error(error)));
 	Hooks.on("deleteActiveEffect", (effect) => followSwim(effect).catch((error) => console.error(error)));
-	for (const hook of ["createChatMessage", "updateChatMessage"]) Hooks.on(hook, (message) => settleSurvival(message).catch((error) => console.error(error)));
+	settleCheckOnce("exposureSurvival", SETTLED_FLAG, settleSurvival, { successOnly: true });
 }

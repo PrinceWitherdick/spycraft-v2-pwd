@@ -1,5 +1,5 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
-import { cardState } from "../chat/check-card.js";
+import { cardState, cardsLinkedTo, watchLinkedChecks } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { deviationStep } from "../rules/areas.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -33,6 +33,13 @@ const FLAG = "bullRushBlock";
 
 /** The obstruction card's flag once the obstructing character has rolled. */
 const ROLLED_FLAG = "bullRushRolled";
+
+/**
+ * Mark an obstruction card settled.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+const settle = (message, state) => message.setFlag(SYSTEM_ID, FLAG, { ...state, settled: true });
 
 /**
  * Push a token away from the actor's and bring the actor's after it, side by side as they began (p357).
@@ -83,12 +90,12 @@ export async function obstructed(actor, target, { remaining, result, source }) {
 	if (!token || !from || !(remaining > 0)) return [];
 	const blocker = nextOccupant(token, from);
 	const lines = [];
-	if (blocker?.actor) {
+	if (blocker) {
 		const { dealTrickDamage } = await import("./grapple.js");
 		const dealt = await dealTrickDamage(actor, blocker.actor, { title: t("spycraft.maneuvers.names.bullRush"), source: `${source}-obstruction-${blocker.id}` });
 		lines.push(t("spycraft.bullRush.hitsBlocker", { blocker: blocker.name, amount: dealt }));
 	}
-	const state = { actor: actor.uuid, target: target.uuid, blocker: blocker?.actor?.uuid ?? null, blockerName: blocker?.name ?? "", remaining, result, source };
+	const state = { actor: actor.uuid, target: target.uuid, blocker: blocker?.actor.uuid ?? null, blockerName: blocker?.name ?? "", remaining, result, source };
 	const text = blocker
 		? t("spycraft.bullRush.characterInWay", { target: shownName(target), blocker: blocker.name, result, squares: remaining })
 		: t("spycraft.bullRush.sceneryInWay", { target: shownName(target), dc: damageSaveDc(result), squares: remaining });
@@ -103,7 +110,7 @@ export async function obstructed(actor, target, { remaining, result, source }) {
  * @param {{throughWall?: boolean}} [options]
  */
 async function pushOn(message, state, { throughWall = false } = {}) {
-	await message.setFlag(SYSTEM_ID, FLAG, { ...state, settled: true });
+	await settle(message, state);
 	const actor = fromUuidSync(state.actor);
 	const target = fromUuidSync(state.target);
 	const token = actorToken(target);
@@ -137,7 +144,7 @@ async function sceneryCheck(message, state) {
 	const broke = roll.total < dc;
 	await postNote(actor, t(broke ? "spycraft.bullRush.smashesThrough" : "spycraft.bullRush.sceneryHolds", { target: target ? shownName(target) : "", dc, result: roll.total }), { rolls: [roll] });
 	if (broke) await pushOn(message, state, { throughWall: true });
-	else await message.setFlag(SYSTEM_ID, FLAG, { ...state, settled: true });
+	else await settle(message, state);
 }
 
 /**
@@ -147,7 +154,7 @@ async function sceneryCheck(message, state) {
  * @returns {boolean}
  */
 const standRolled = (message) => Boolean(message.getFlag(SYSTEM_ID, ROLLED_FLAG))
-	|| game.messages.contents.some((each) => cardState(each)?.bullRushStand?.message === message.id);
+	|| cardsLinkedTo(message.id, "bullRushStand").length > 0;
 
 /**
  * The obstruction card's button: the GC's Damage save for scenery, or the obstructing character's Athletics (Str)
@@ -179,16 +186,14 @@ function activateCard(message, html) {
 }
 
 /**
- * Settle an obstructing character's check once it's known (p356): failing, they're sprawled aside and the push goes
- * on; succeeding, they stand their ground. The active GC.
- * @param {ChatMessage} check
+ * Settle an obstruction card once its character's check is known (p356): failing, they're sprawled aside and the push
+ * goes on; succeeding, they stand their ground. The active GC, through watchLinkedChecks.
+ * @param {ChatMessage} message The obstruction card.
  */
-async function settleStand(check) {
-	if (!game.user.isActiveGM) return;
-	const link = cardState(check)?.bullRushStand;
-	const message = link ? game.messages.get(link.message) : null;
-	const state = message ? flagState(message, FLAG) : null;
-	if (!state || state.settled) return;
+async function settleStand(message) {
+	const state = flagState(message, FLAG);
+	const [check] = cardsLinkedTo(message.id, "bullRushStand");
+	if (!state || state.settled || !check) return;
 	// The check is rolled: the GC marks the card, so its button goes for a player who doesn't own it too.
 	if (!message.getFlag(SYSTEM_ID, ROLLED_FLAG)) await message.setFlag(SYSTEM_ID, ROLLED_FLAG, true);
 	const outcome = cardOutcome(cardState(check));
@@ -201,7 +206,7 @@ async function settleStand(check) {
 	}
 }
 
-/** Obstruction cards being settled on this client, so a create and an update don't settle one twice. */
+/** Obstruction cards being settled on this client, so a later change to the check doesn't settle one twice. */
 const SETTLING = new Set();
 
 /**
@@ -215,19 +220,21 @@ async function settleBlock(message, state, outcome) {
 	const blocker = fromUuidSync(state.blocker);
 	const blockerToken = actorToken(blocker);
 	if (outcome.success || !blockerToken) {
-		await message.setFlag(SYSTEM_ID, FLAG, { ...state, settled: true });
+		await settle(message, state);
 		return postNote(actor, t("spycraft.bullRush.standsFirm", { blocker: state.blockerName }));
 	}
 	// Sprawled in a random square beside them, rolled again onto a taken one or the push's path (p356, p346).
 	const target = actorToken(fromUuidSync(state.target));
 	const from = actorToken(actor);
 	const at = squareOf(blockerToken);
+	const targetAt = target ? squareOf(target) : null;
+	const fromAt = from ? squareOf(from) : null;
 	const blocked = blockedAround(blockerToken.parent, at, { except: [blockerToken] });
-	if (target) blocked.add(squareKey(squareOf(target)));
-	const ahead = target && from ? pushSquare(squareOf(from), squareOf(target)) : null;
-	const along = ahead ? pushSquare(squareOf(target), ahead) : null;
+	if (targetAt) blocked.add(squareKey(targetAt));
+	const ahead = targetAt && fromAt ? pushSquare(fromAt, targetAt) : null;
+	const along = ahead ? pushSquare(targetAt, ahead) : null;
 	if (along) blocked.add(squareKey(along));
-	const angle = target && from ? Math.atan2(squareOf(target).y - squareOf(from).y, squareOf(target).x - squareOf(from).x) * 180 / Math.PI : -90;
+	const angle = targetAt && fromAt ? Math.atan2(targetAt.y - fromAt.y, targetAt.x - fromAt.x) * 180 / Math.PI : -90;
 	const rolls = [];
 	for (let index = 0; index < 16; index++) rolls.push((await new Roll("1d8").evaluate()).total);
 	const square = obstructionSquare(at, rolls, { stepFor: (roll) => deviationStep(roll, angle), blocked });
@@ -235,12 +242,11 @@ async function settleBlock(message, state, outcome) {
 	await addStatus(blocker, "sprawled");
 	await postNote(actor, t(square ? "spycraft.bullRush.knockedAside" : "spycraft.bullRush.knockedDown", { blocker: state.blockerName }));
 	if (square) await pushOn(message, state);
-	else await message.setFlag(SYSTEM_ID, FLAG, { ...state, settled: true });
+	else await settle(message, state);
 }
 
 /** Called during init. */
 export function registerBullRush() {
 	Hooks.on("renderChatMessageHTML", activateCard);
-	Hooks.on("createChatMessage", (message) => settleStand(message).catch((error) => console.error(error)));
-	Hooks.on("updateChatMessage", (message) => settleStand(message).catch((error) => console.error(error)));
+	watchLinkedChecks("bullRushStand", (message) => settleStand(message).catch((error) => console.error(error)));
 }

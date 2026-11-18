@@ -39,7 +39,7 @@ import { TRAIL_FLAG, registerAreaTrails } from "./area-trail.js";
 import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.js";
 import { addStatus, swapLines } from "./conditions.js";
-import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
+import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
 import { combatantOf } from "./initiative.js";
 import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
@@ -653,7 +653,7 @@ async function askBlast(name, smotherer = null, underwater = false) {
  * @returns {Token|null}
  */
 function selectedSmotherer() {
-	return canvas.tokens?.controlled.find((token) => token.actor && ["special", "standard"].includes(targetKind(token.actor))) ?? null;
+	return canvas.tokens?.controlled.find((token) => isCharacter(token.actor)) ?? null;
 }
 
 /**

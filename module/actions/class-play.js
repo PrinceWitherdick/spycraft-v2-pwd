@@ -19,12 +19,13 @@ import { chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
 import { canAct, combatantBudget } from "./combat-actions.js";
 import { removeStatuses } from "./conditions.js";
-import { applyDamage, targetKind } from "./damage.js";
+import { applyDamage, isCharacter } from "./damage.js";
 import { actorRules, armedOf, epochs, refundRuleUses, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
 import { perceivesToken } from "./senses.js";
+import { documentOf as resolved } from "./vehicle-feats.js";
 
 /**
  * M109: combat and social class abilities, the Foundry side (module/rules/class-abilities.js).
@@ -56,7 +57,7 @@ import { perceivesToken } from "./senses.js";
 const QUERY = `${SYSTEM_ID}.classAbilities`;
 
 /** The flag on a character a Venomous Dialogue crushed: {scene, by, byName} (p207). */
-export const CRUSHED_FLAG = "crushed";
+const CRUSHED_FLAG = "crushed";
 
 /** The combat flag naming who used First Strike, and in which round: {round, ids} (p72). */
 const FIRST_STRIKE_FLAG = "firstStrike";
@@ -70,22 +71,26 @@ const FIRST_STRIKE_FLAG = "firstStrike";
  */
 function ruleWithUse(actor, key, kind = "effect") {
 	if (!actor) return null;
+	const rules = actorRules(actor).filter((rule) => rule.kind === kind && rule.key === key);
+	if (!rules.some((rule) => rule.uses)) return rules[0] ?? null;
 	const left = usesLeftFor(actor);
-	return actorRules(actor).find((rule) => rule.kind === kind && rule.key === key && (!rule.uses || left(rule) > 0)) ?? null;
+	return rules.find((rule) => !rule.uses || left(rule) > 0) ?? null;
 }
 
 /**
- * The document a UUID names, if it can be had at once.
- * @param {unknown} uuid
- * @returns {foundry.abstract.Document|null}
+ * Spend a rule's use on something; the use goes back, with a warning, if that's refused (another press got there
+ * first, or the card no longer allows it).
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {() => Promise<unknown>} act
+ * @returns {Promise<boolean>} Whether it went through.
  */
-function resolved(uuid) {
-	if (typeof uuid !== "string" || !uuid) return null;
-	try {
-		return fromUuidSync(uuid);
-	} catch {
-		return null;
-	}
+async function spendFor(actor, rule, act) {
+	const spent = await spendRuleUses(actor, [rule]);
+	if (await act()) return true;
+	await refundRuleUses(actor, spent);
+	warn("spycraft.check.changeRefused");
+	return false;
 }
 
 /**
@@ -116,8 +121,7 @@ function woundTargets(state) {
 	return entries.filter((entry) => {
 		if (!entry?.uuid || seen.has(entry.uuid)) return false;
 		seen.add(entry.uuid);
-		const actor = resolved(entry.uuid);
-		return Boolean(actor) && ["special", "standard"].includes(targetKind(actor));
+		return isCharacter(resolved(entry.uuid));
 	});
 }
 
@@ -155,13 +159,8 @@ async function dealDeadToRights(message, attacker) {
 		? await chooseOption({ title: rule.name, label: t("spycraft.classAbilities.deadToRights.who"), options: targets.map((entry) => ({ value: entry.uuid, label: entry.name })) })
 		: targets[0]?.uuid;
 	if (!picked) return;
-	const spent = await spendRuleUses(attacker, [rule]);
 	const roll = await new Roll(String(rule.value)).evaluate();
-	const done = await askOrRun(QUERY, answer, { op: "deadToRights", message: message.id, target: picked, amount: roll.total, name: rule.name });
-	if (!done) {
-		await refundRuleUses(attacker, spent);
-		return warn("spycraft.check.changeRefused");
-	}
+	if (!(await spendFor(attacker, rule, () => askOrRun(QUERY, answer, { op: "deadToRights", message: message.id, target: picked, amount: roll.total, name: rule.name })))) return;
 	await postNote(attacker, t("spycraft.classAbilities.deadToRights.dealt", { name: attacker.name, amount: roll.total, target: resolved(picked)?.name ?? "" }), { rolls: [roll] });
 }
 
@@ -197,12 +196,7 @@ function absorbControls(state, message) {
 async function absorbHit(message, target) {
 	const rule = ruleWithUse(target, "absorbLethal");
 	if (!rule) return;
-	const spent = await spendRuleUses(target, [rule]);
-	const done = await askOrRun(QUERY, answer, { op: "absorb", message: message.id, target: target.uuid, amount: absorbAmount(rule.value), name: rule.name });
-	if (!done) {
-		await refundRuleUses(target, spent);
-		warn("spycraft.check.changeRefused");
-	}
+	await spendFor(target, rule, () => askOrRun(QUERY, answer, { op: "absorb", message: message.id, target: target.uuid, amount: absorbAmount(rule.value), name: rule.name }));
 }
 
 /* -------------------------------------------- */
@@ -370,11 +364,7 @@ function abortHolder(roller) {
  */
 async function abortCheck(message, actor, rule) {
 	if (!(await confirm(rule.name, t("spycraft.classAbilities.abort.ask", { name: rule.name })))) return false;
-	const spent = await spendRuleUses(actor, [rule]);
-	if (await recordCheckChange(message, { type: "abort", by: actor.name })) return true;
-	await refundRuleUses(actor, spent);
-	warn("spycraft.check.changeRefused");
-	return false;
+	return spendFor(actor, rule, () => recordCheckChange(message, { type: "abort", by: actor.name }));
 }
 
 /**
@@ -408,12 +398,7 @@ export async function crushTaunted(by, target) {
 		warn("spycraft.featRules.noUses", { name: t("spycraft.classAbilities.venomous.name") });
 		return false;
 	}
-	const spent = await spendRuleUses(by, [rule]);
-	const done = await askOrRun(QUERY, answer, { op: "crush", by: by.uuid, target: target.uuid });
-	if (done) return true;
-	await refundRuleUses(by, spent);
-	warn("spycraft.check.changeRefused");
-	return false;
+	return spendFor(by, rule, () => askOrRun(QUERY, answer, { op: "crush", by: by.uuid, target: target.uuid }));
 }
 
 /**
@@ -477,10 +462,12 @@ async function answer(data) {
 				}], { turnEvents: false });
 			}
 			const turn = combat.turns.findIndex((entry) => entry.id === combatant.id);
-			if (turn >= 0 && turn !== combat.turn) await combat.update({ turn });
 			const kept = combat.getFlag(SYSTEM_ID, FIRST_STRIKE_FLAG);
 			const ids = kept?.round === combat.round ? [...new Set([...(kept.ids ?? []), combatant.id])] : [combatant.id];
-			await combat.setFlag(SYSTEM_ID, FIRST_STRIKE_FLAG, { round: combat.round, ids });
+			await combat.update({
+				...(turn >= 0 && turn !== combat.turn ? { turn } : {}),
+				[`flags.${SYSTEM_ID}.${FIRST_STRIKE_FLAG}`]: { round: combat.round, ids }
+			});
 			return true;
 		}
 		case "lieSave": {

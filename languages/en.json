@@ -14069,7 +14069,7 @@
     },
     "environment": {
       "noTokens": "Select (or target) the tokens of the characters it falls on first.",
-      "every": "every {count} {unit}",
+      "every": "every {time}",
       "start": {
         "vacuum": "Vacuum",
         "cold": "Cold",

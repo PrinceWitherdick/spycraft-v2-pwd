@@ -3,7 +3,7 @@ import { cardState, commitCheckChange, registerCardNotes } from "../chat/check-c
 import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { dodgeMisses, misfortuneDiscard } from "../rules/chance.js";
-import { cardOutcome, changeCard, forceMissDue, forgoCriticalDue } from "../rules/check-card.js";
+import { cardOutcome, forceMissDue, forgoCriticalDue } from "../rules/check-card.js";
 import { reactionTriggered } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustAgentDice, adjustGcDice, refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
@@ -74,7 +74,7 @@ export async function chanceReaction(message, actor, rule) {
 		if (!from) return warn("spycraft.chance.standardTarget", { rule: rule.name, target: shownName(target) });
 		const paid = await spendRollerDice(actor, rule.discard);
 		if (paid === false) return null;
-		if (!(await record(message, actor, rule, [{ type: "forgoCritical" }], rule.discard))) {
+		if (!(await record(message, actor, rule, [{ type: "forgoCritical" }]))) {
 			await refundRollerDice(actor, paid);
 			return warn("spycraft.check.changeRefused");
 		}
@@ -92,23 +92,22 @@ export async function chanceReaction(message, actor, rule) {
  * @param {Actor} actor
  * @param {object} rule
  * @param {object[]} changes
- * @param {number} [discard=0] Dice the attack's target discards (Misfortune).
  * @returns {Promise<boolean>}
  */
-async function record(message, actor, rule, changes, discard = 0) {
-	return Boolean(await askOrRun(CHANCE_QUERY, onChanceQuery, { messageId: message.id, actor: actor.uuid, ref: rule.ref, changes, discard }));
+async function record(message, actor, rule, changes) {
+	return Boolean(await askOrRun(CHANCE_QUERY, onChanceQuery, { messageId: message.id, actor: actor.uuid, ref: rule.ref, changes }));
 }
 
 /**
  * On the GM's client: the reaction, which must be the asking user's character's and on its side of the card, marked
- * used, its changes made, and Misfortune's die discarded.
- * @param {{messageId: string, actor: string, ref: string, changes: object[], discard: number}} data
+ * used, its changes made in one update, and Misfortune's dice discarded.
+ * @param {{messageId: string, actor: string, ref: string, changes: object[]}} data
  * @param {{user: User}} context
  * @returns {Promise<boolean>}
  */
-async function onChanceQuery({ messageId, actor: uuid, ref, changes, discard }, { user }) {
+async function onChanceQuery({ messageId, actor: uuid, ref, changes }, { user }) {
 	const message = game.messages.get(messageId);
-	let state = cardState(message);
+	const state = cardState(message);
 	const actor = fromUuidSync(uuid ?? "");
 	if (!state?.attack || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return false;
 	const rule = actorRules(actor).find((entry) => entry.ref === ref && entry.kind === "reaction");
@@ -118,14 +117,10 @@ async function onChanceQuery({ messageId, actor: uuid, ref, changes, discard }, 
 	// The card as it stands now must still set the reaction off (Lucky Break's hit by 1 or less, p192).
 	if (rule.trigger && !reactionTriggered(rule, cardOutcome(state), state.dc)) return false;
 	const all = [{ type: "featReaction", ref }, ...(changes ?? []).filter((entry) => ["forceMiss", "forgoCritical"].includes(entry?.type))];
-	// Every change must go through before any is made.
-	for (const change of all) {
-		state = changeCard(state, change);
-		if (!state) return false;
-	}
-	for (const change of all) if (!(await commitCheckChange(message, change))) return false;
-	const count = Math.max(0, Math.trunc(Number(discard) || 0));
-	if (count && rule.discard) {
+	// Every change must go through, or none is made.
+	if (!(await commitCheckChange(message, all))) return false;
+	const count = all.some((entry) => entry.type === "forgoCritical") ? Math.max(0, Math.trunc(Number(rule.discard) || 0)) : 0;
+	if (count) {
 		const target = fromUuidSync(state.attack.target?.uuid ?? "");
 		const from = discardFrom(target);
 		if (from === "agent") await adjustAgentDice(target, -count);

@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState, registerCardControls } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -59,7 +59,7 @@ async function jamWeapon(actor, weapon, key) {
 	const jam = jamOf(key);
 	await weapon.setFlag(SYSTEM_ID, JAM_FLAG, jam);
 	const text = t(`spycraft.criticalMiss.jammed.${key}`, { name: shownName(actor), weapon: weapon.name, time: t(`spycraft.readiness.times.${jam.clear}`) });
-	await postCard(actor, await renderCard("dice-note", { text }), { flags: { [JAM_CARD_FLAG]: { actor: actor.uuid, weapon: weapon.id } } });
+	await postNote(actor, text, { flags: { [JAM_CARD_FLAG]: { actor: actor.uuid, weapon: weapon.id } } });
 	return text;
 }
 
@@ -115,13 +115,12 @@ export async function applyMiss(message, key) {
 				lines.push(await jamWeapon(actor, weapon, key));
 				break;
 			case "broken":
-				if (weapon.isOwner) await weapon.update(brokenUpdate(weapon));
-				lines.push(t("spycraft.criticalMiss.broken", { weapon: weapon.name }));
+			case "destroyed": {
+				const broken = effect.weapon === "broken";
+				if (weapon.isOwner) await weapon.update((broken ? brokenUpdate : destroyedUpdate)(weapon));
+				lines.push(t(broken ? "spycraft.criticalMiss.broken" : "spycraft.criticalMiss.destroyed", { weapon: weapon.name }));
 				break;
-			case "destroyed":
-				if (weapon.isOwner) await weapon.update(destroyedUpdate(weapon));
-				lines.push(t("spycraft.criticalMiss.destroyed", { weapon: weapon.name }));
-				break;
+			}
 		}
 	}
 	if (effect.selfDamage) {
@@ -179,7 +178,7 @@ function missControls(message, state) {
  * @param {Item} weapon
  * @returns {Promise<boolean>} Whether it was cleared.
  */
-export async function clearJam(actor, weapon) {
+async function clearJam(actor, weapon) {
 	const jam = weapon?.flags?.[SYSTEM_ID]?.[JAM_FLAG];
 	if (!actor?.isOwner || !weapon?.isOwner || !isJammed(jam)) return false;
 	const { canAct, takeAction } = await import("./combat-actions.js");

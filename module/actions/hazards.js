@@ -6,6 +6,7 @@ import {
 	FIRE,
 	FIRE_AP_BANDS,
 	FIRE_AP_DEFAULT,
+	fireApOf,
 	FIRE_DOUSING,
 	GAS_LINGER,
 	SCARRING,
@@ -41,7 +42,7 @@ import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquar
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
 import { addStatus, addStatuses, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
-import { applyDamage, registerSaveConsequence, targetKind } from "./damage.js";
+import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
@@ -133,7 +134,7 @@ const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.stat
  * @param {Actor} actor
  * @returns {boolean}
  */
-const onCard = (actor) => targetKind(actor) === "special";
+export const onCard = (actor) => targetKind(actor) === "special";
 
 /**
  * Hand a hazard to the active GM when this user can't place it.
@@ -257,13 +258,6 @@ export async function startFire({ scene, name, squares, damage, lasting = "" }) 
 }
 
 /**
- * A fire's AP as picked or stored: one of Table 5.7's (p339), else burning gasoline's 12.
- * @param {unknown} value
- * @returns {number}
- */
-export const fireApOf = (value) => (FIRE_AP_BANDS.some((band) => band.ap === Number(value)) ? Number(value) : FIRE_AP_DEFAULT);
-
-/**
  * Region data for a fire's squares.
  * @param {Scene} scene
  * @param {string} name
@@ -333,7 +327,7 @@ export async function afterHit(actor, hit, landed) {
 		const hazards = hazardsOf(actor);
 		hazards.acid.push({ id: foundry.utils.randomID(), damage: acid, total: acid, ap: hit.ap ?? null, reason: hit.reason ?? "" });
 		await saveHazards(actor, hazards);
-		if (acid >= SCARRING.threshold) await scarSave(actor, "acid");
+		if (acid >= SCARRING.threshold) await injurySave(actor, "acid", SCARRING);
 	}
 	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
@@ -388,15 +382,6 @@ async function setBurning(actor, damage, reason, lasting = "", ap = null) {
 	hazards.burning = { damage, total: hazards.burning?.total ?? 0, reason, ...(lasting ? { lasting } : {}), ...(Number.isFinite(ap) ? { ap } : {}) };
 	await saveHazards(actor, hazards);
 	await addStatus(actor, "burning");
-}
-
-/**
- * The Fortitude save against scarring from 25 acid or fire (p336, p339).
- * @param {Actor} actor
- * @param {"acid"|"fire"} type
- */
-async function scarSave(actor, type) {
-	await injurySave(actor, type, SCARRING);
 }
 
 /**
@@ -987,7 +972,7 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 		await applyDamage(actor, { amounts: [entry.damage], types: ["acid"], ap: entry.ap, reason: entry.reason || t("spycraft.damageTypes.acid") });
 		const before = entry.total;
 		entry.total += entry.damage;
-		if (scars(before, entry.total)) await scarSave(actor, "acid");
+		if (scars(before, entry.total)) await injurySave(actor, "acid", SCARRING);
 		lines.push(t("spycraft.area.acidEats", { name: actor.name, damage: entry.damage }));
 	}
 
@@ -1008,7 +993,7 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 			changed = true;
 			const before = hazards.burning.total;
 			hazards.burning.total += damage;
-			if (scars(before, hazards.burning.total)) await scarSave(actor, "fire");
+			if (scars(before, hazards.burning.total)) await injurySave(actor, "fire", SCARRING);
 			// A burning character must save to do anything but flee, drop and roll, as their Initiative Count starts (p339–340).
 			if (atCount) hazards.burning.panic = damage;
 			else lines.push(...(await panicSave(actor, damage)));
@@ -1080,7 +1065,7 @@ const vacuumProof = (actor) => resistanceTo(actor.system?.combat?.resistances, "
 export async function startVacuum(actors, dice = VACUUM.dice) {
 	const lines = [];
 	const shown = [];
-	for (const actor of actors.filter((entry) => entry?.isOwner && ["special", "standard"].includes(targetKind(entry)))) {
+	for (const actor of actors.filter((entry) => entry?.isOwner && isCharacter(entry))) {
 		const hazards = hazardsOf(actor);
 		hazards.vacuum = { dice: vacuumDice(dice), rounds: 0, total: hazards.vacuum?.total ?? 0 };
 		await saveHazards(actor, hazards);
@@ -1103,35 +1088,38 @@ async function vacuumRound(actor) {
 	const vacuum = hazards.vacuum;
 	if (!vacuum) return [];
 	vacuum.rounds += 1;
-	await saveHazards(actor, hazards);
-	if (vacuumProof(actor)) return [t("spycraft.environment.vacuum.proof", { name: actor.name })];
-	const roll = await new Roll(vacuum.dice).evaluate();
-	if (vacuum.rounds === 1) {
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", {
-				dc: VACUUM.dc, reason: t("spycraft.environment.vacuum.saveReason"), against: "vacuum",
-				consequence: { type: "vacuum", damage: roll.total, onSuccess: true }
-			});
-			return [t("spycraft.environment.vacuum.saveRolled", { name: actor.name, damage: roll.total })];
-		}
-		const save = await flatSave(actor, "fortitude", VACUUM.dc);
-		return vacuumDamage(actor, save.success ? halve(roll.total) : roll.total);
+	if (vacuumProof(actor)) {
+		await saveHazards(actor, hazards);
+		return [t("spycraft.environment.vacuum.proof", { name: actor.name })];
 	}
-	return vacuumDamage(actor, roll.total);
+	const roll = await new Roll(vacuum.dice).evaluate();
+	if (vacuum.rounds === 1 && onCard(actor)) {
+		await saveHazards(actor, hazards);
+		await rollSave(actor, "fortitude", {
+			dc: VACUUM.dc, reason: t("spycraft.environment.vacuum.saveReason"), against: "vacuum",
+			consequence: { type: "vacuum", damage: roll.total, onSuccess: true }
+		});
+		return [t("spycraft.environment.vacuum.saveRolled", { name: actor.name, damage: roll.total })];
+	}
+	const saved = vacuum.rounds === 1 && (await flatSave(actor, "fortitude", VACUUM.dc)).success;
+	return vacuumDamage(actor, saved ? halve(roll.total) : roll.total, { rounds: vacuum.rounds });
 }
 
 /**
  * Vacuum damage dealt, and the uninterrupted total's saves (p342).
  * @param {Actor} actor
  * @param {number} damage
+ * @param {{rounds?: number}} [count] The vacuum's rounds, written with its total.
  * @returns {Promise<string[]>}
  */
-async function vacuumDamage(actor, damage) {
+async function vacuumDamage(actor, damage, { rounds } = {}) {
 	if (damage > 0) await applyDamage(actor, { amounts: [damage], types: ["vacuum"], reason: t("spycraft.damageTypes.vacuum") });
+	// Read again: the damage may have ended the vacuum (or the GC took it off).
 	const hazards = hazardsOf(actor);
 	if (!hazards.vacuum) return [];
 	const before = hazards.vacuum.total;
 	hazards.vacuum.total = before + damage;
+	if (rounds !== undefined) hazards.vacuum.rounds = rounds;
 	await saveHazards(actor, hazards);
 	for (let index = 0; index < vacuumInjuries(before, hazards.vacuum.total); index++) await injurySave(actor, "vacuum", VACUUM.injury);
 	return [t("spycraft.environment.vacuum.damage", { name: actor.name, damage })];
@@ -1523,15 +1511,16 @@ async function suffocationRound(actor) {
  * @param {Actor} actor The one choked.
  * @param {string} holder The UUID of the one choking them.
  * @param {string} [name] The name the card shows.
+ * @param {{pin?: boolean}} [options] `pin`: the choke is a pin's (startSuffocation).
  * @returns {Promise<string[]>} Lines for the card.
  */
-export async function startNoose(actor, holder, name = actor?.name ?? "") {
+export async function startNoose(actor, holder, name = actor?.name ?? "", { pin = false } = {}) {
 	if (!actor || hasCondition(actor, "dead")) return [];
 	await addStatus(actor, "holdingBreath");
 	const hazards = hazardsOf(actor);
 	// Wave Runner's Con counts as the breath rules count it (holdBreath).
 	const con = (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0);
-	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(con)), saves: hazards.breath.saves ?? 0, noose: holder };
+	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(con)), saves: hazards.breath.saves ?? 0, noose: holder, ...(pin ? { pin: true } : {}) };
 	await saveHazards(actor, hazards);
 	return [t("spycraft.holds.noose", { name })];
 }
@@ -1546,10 +1535,7 @@ export async function startNoose(actor, holder, name = actor?.name ?? "") {
  * @returns {Promise<string[]>} Lines for the card.
  */
 export async function startSuffocation(actor, holder, name = actor?.name ?? "") {
-	if (!(await startNoose(actor, holder, name)).length) return [];
-	const hazards = hazardsOf(actor);
-	hazards.breath = { ...hazards.breath, pin: true };
-	await saveHazards(actor, hazards);
+	if (!(await startNoose(actor, holder, name, { pin: true })).length) return [];
 	return [t("spycraft.holds.breathtaking", { name })];
 }
 

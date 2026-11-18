@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { CONSTRUCT_IMMUNE_ATTRIBUTES, exposureInterval, nextExposure } from "../../module/rules/attribute-damage.js";
-import { FIRE_AP_DEFAULT, VACUUM, fireAp, vacuumDice, vacuumInjuries } from "../../module/rules/areas.js";
+import { FIRE_AP_DEFAULT, VACUUM, fireAp, fireApOf, vacuumDice, vacuumInjuries } from "../../module/rules/areas.js";
 import { swimFatigueDue, treadSaveDc, treadSavesDue } from "../../module/rules/athletics.js";
 import { CONDITIONS, conditionModifiers, sightless, statusBlocked } from "../../module/rules/conditions.js";
 import { contagionReasons } from "../../module/rules/contagions.js";
@@ -85,6 +85,11 @@ describe("fire's AP by temperature (Table 5.7, p339)", () => {
 	it("burns at gasoline's 12 without a temperature", () => {
 		expect(FIRE_AP_DEFAULT).toBe(12);
 		expect(fireAp(undefined)).toBe(12);
+	});
+
+	it("keeps a picked or stored AP only when it's one of the table's", () => {
+		expect([4, "16", 28].map(fireApOf)).toEqual([4, 16, 28]);
+		expect([5, undefined, null, "hot"].map(fireApOf)).toEqual([12, 12, 12, 12]);
 	});
 });
 

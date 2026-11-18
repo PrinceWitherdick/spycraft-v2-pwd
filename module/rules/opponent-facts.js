@@ -84,14 +84,6 @@ export const certaintyWin = ({ skill, winner, loser }) => skill === CERTAINTY_SK
  */
 export const withSeduced = (kept, uuid) => [...(Array.isArray(kept) ? kept : []).filter((entry) => typeof entry === "string" && entry !== uuid), uuid];
 
-/**
- * How much Long Con cuts a Complex Task's Challenges or a conflict's starting Lead against someone the Con Artist has
- * seduced (p70): their Wisdom bonus, at least 1.
- * @param {number} wisMod
- * @returns {number}
- */
-export const longConCut = (wisMod) => Math.max(1, Math.trunc(Number(wisMod)) || 0);
-
 /* -------------------------------------------- */
 /*  Feints (p177, p180, p359)                   */
 /* -------------------------------------------- */
@@ -249,14 +241,3 @@ export const HOME_TURF_SKILL = "networking";
  * @returns {boolean}
  */
 export const networkingOpposes = (skill, skills = HOME_TURF_OPPOSED) => (Array.isArray(skills) && skills.length ? skills : HOME_TURF_OPPOSED).includes(skill);
-
-/* -------------------------------------------- */
-/*  The Intel Phase (p400, p425)                */
-/* -------------------------------------------- */
-
-/**
- * Whether an action rule's text says it's taken in the Intel Phase, so it must carry `intelPhase` (the packs test).
- * @param {{kind?: string, text?: string}} rule
- * @returns {boolean}
- */
-export const saysIntelPhase = (rule) => rule?.kind === "action" && /^In the Intel Phase\b/.test(String(rule.text ?? ""));

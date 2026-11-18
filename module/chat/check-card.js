@@ -265,6 +265,37 @@ export function watchLinkedChecks(link, sync) {
 }
 
 /**
+ * Settle a check card once, on the active GC's client, as its outcome becomes known: posted with one, or changed into
+ * one later (a boost can make a failure a success). The card's settled flag goes on before anything is done.
+ * @param {string} key The part of a check card's state that marks it for this.
+ * @param {string} settledFlag The message flag that marks it settled.
+ * @param {(message: ChatMessage, state: object, outcome: ReturnType<typeof cardOutcome>) => Promise<unknown>} settle
+ * @param {object} [options]
+ * @param {boolean} [options.successOnly=false] Only a success settles it; a failure waits, as a boost may change it.
+ */
+export function settleCheckOnce(key, settledFlag, settle, { successOnly = false } = {}) {
+	// Cards being settled on this client, so a create and an update arriving together settle one only once.
+	const settling = new Set();
+	const run = async (message) => {
+		if (!game.user.isActiveGM || settling.has(message.id) || message.getFlag(SYSTEM_ID, settledFlag)) return;
+		const state = cardState(message);
+		if (!state?.[key]) return;
+		const outcome = cardOutcome(state);
+		if (successOnly ? outcome.success !== true : outcome.success == null) return;
+		settling.add(message.id);
+		try {
+			await message.setFlag(SYSTEM_ID, settledFlag, true);
+			await settle(message, state, outcome);
+		} finally {
+			settling.delete(message.id);
+		}
+	};
+	const hook = (message) => run(message).catch((error) => console.error(error));
+	Hooks.on("createChatMessage", hook);
+	Hooks.on("updateChatMessage", hook);
+}
+
+/**
  * The card's heading: the skill and check, a Knowledge check, a save, an
  * Initiative check, or an attack.
  * @param {object} state
@@ -462,22 +493,25 @@ export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
 }
 
 /**
- * The update that applies a change to a card, for batching with others.
+ * The update that applies a change, or several in order, to a card, for batching with others.
  * @param {ChatMessage} message
- * @param {object} change
- * @returns {Promise<object|null>} Null if the card no longer allows it.
+ * @param {object|object[]} change
+ * @returns {Promise<object|null>} Null if the card no longer allows it (any of them).
  */
 export async function checkCardUpdate(message, change) {
-	const state = changeCard(cardState(message), change);
-	if (!state) return null;
+	let state = cardState(message);
+	for (const each of [change].flat()) {
+		state = changeCard(state, each);
+		if (!state) return null;
+	}
 	return { _id: message.id, content: await renderCheckCard(state), [`flags.${SYSTEM_ID}.${CHECK_FLAG}`]: state };
 }
 
 /**
- * Apply a change to the message this user may update.
+ * Apply a change, or several in one update, to the message this user may update.
  * @param {ChatMessage} message
- * @param {object} change
- * @returns {Promise<boolean>} False if the card no longer allows it.
+ * @param {object|object[]} change
+ * @returns {Promise<boolean>} False if the card no longer allows it (any of them).
  */
 export async function commitCheckChange(message, change) {
 	const update = await checkCardUpdate(message, change);

@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { cardState, registerCardControls } from "../chat/check-card.js";
+import { registerCardControls, settleCheckOnce } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { FALL_CATCH, fallCatch } from "../rules/falling.js";
@@ -44,16 +44,12 @@ function catchControls(message, state) {
 
 /**
  * Settle a catching check once its outcome is known: the subdual for a catch, or a note sending the fall to the
- * Fall tool. The active GC.
- * @param {ChatMessage} message
+ * Fall tool. The active GC, through settleCheckOnce.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {{success: boolean}} outcome
  */
-async function settleCatch(message) {
-	if (!game.user.isActiveGM || message.getFlag(SYSTEM_ID, SETTLED_FLAG)) return;
-	const state = cardState(message);
-	if (!state?.catchFall) return;
-	const outcome = cardOutcome(state);
-	if (outcome.success == null) return;
-	await message.setFlag(SYSTEM_ID, SETTLED_FLAG, true);
+async function settleCatch(_message, state, outcome) {
 	const actor = fromUuidSync(state.actor);
 	if (!actor) return;
 	if (!outcome.success) return postNote(actor, t("spycraft.fallCatch.missed", { name: shownName(actor) }));
@@ -65,6 +61,5 @@ async function settleCatch(message) {
 /** Hook up the button and the settling. */
 export function registerFallCatch() {
 	registerCardControls(catchControls);
-	Hooks.on("createChatMessage", (message) => settleCatch(message).catch((error) => console.error(error)));
-	Hooks.on("updateChatMessage", (message) => settleCatch(message).catch((error) => console.error(error)));
+	settleCheckOnce("catchFall", SETTLED_FLAG, settleCatch);
 }

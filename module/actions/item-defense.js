@@ -1,5 +1,6 @@
-import { postCard, postNote, renderCard } from "../chat/cards.js";
-import { commitCheckChange, registerCardControls } from "../chat/check-card.js";
+import { postNote } from "../chat/cards.js";
+import { postResult } from "./check-results.js";
+import { checkCardUpdate, registerCardControls } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { SQUARE_FEET, blastArea } from "../rules/areas.js";
 import { FLAMETHROWER_STRIKE, flamethrowerBlast } from "../rules/weapon-quirks.js";
@@ -95,8 +96,7 @@ export async function damageAimedItem(item, state) {
 	const blast = item.type === "weapon" && item.system.category === "flamethrower" && before !== "destroyed" && item.system.condition === "destroyed"
 		? flamethrowerBlast(item.system.ammoState) : null;
 	if (blast) lines.push(t("spycraft.itemDefense.flamethrowerExplodes", { item: item.name, damage: blast.damage, feet: blast.feet, holder: item.parent?.name ?? "—" }));
-	const content = await renderCard("round-summary", { title: t("spycraft.damage.reportTitle", { name: item.name }), lines });
-	await postCard(item.parent, content, { rolls: saves.map((save) => save.roll).filter(Boolean) });
+	await postResult(item.parent, t("spycraft.damage.reportTitle", { name: item.name }), lines, saves.map((save) => save.roll).filter(Boolean));
 	const point = blast ? actorToken(item.parent)?.object?.center : null;
 	if (point) {
 		const { placeArea } = await import("./area.js");
@@ -132,14 +132,16 @@ async function strikeFlamethrower(message, actor, flamethrower) {
 	const dice = FLAMETHROWER_STRIKE.dice;
 	const { adjustGcDice, refundRollerDice, spendGcDice, spendRollerDice } = await import("./action-dice.js");
 	const gc = actor.type === "npc" || (actor.type === "agent" && !actor.hasPlayerOwner);
-	const paid = gc ? await spendGcDice(dice) : (await spendRollerDice(actor, dice)) !== false;
+	const paid = gc ? await spendGcDice(dice) && dice : await spendRollerDice(actor, dice);
 	if (!paid) return;
-	if (!(await commitCheckChange(message, { type: "threat", dice }))) {
-		if (gc) await adjustGcDice(dice);
-		else await refundRollerDice(actor, dice);
+	const update = await checkCardUpdate(message, { type: "threat", dice });
+	if (!update) {
+		if (gc) await adjustGcDice(paid);
+		else await refundRollerDice(actor, paid);
 		return warn("spycraft.check.changeRefused");
 	}
-	await message.update({ [`flags.${SYSTEM_ID}.check.attack.aimItem`]: { uuid: flamethrower.uuid, name: flamethrower.name } });
+	update[`flags.${SYSTEM_ID}.check`].attack.aimItem = { uuid: flamethrower.uuid, name: flamethrower.name };
+	await message.update(update);
 	await postNote(actor, t("spycraft.itemDefense.flamethrowerStruck", { name: actor.name, item: flamethrower.name, holder: flamethrower.parent?.name ?? "—", dice }));
 }
 
