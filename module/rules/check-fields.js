@@ -117,6 +117,18 @@ export const PROJECT_INVESTMENTS = Object.freeze([
 /** Building a Large or bigger item multiplies the DC, time and money (p103), by Size letter. */
 export const INVESTMENT_SIZE_MULTIPLIERS = Object.freeze({ L: 2, H: 4, G: 8, C: 16, E: 32, V: 64 });
 
+/** The Project Investment levels Table 2.8 prices; "special" sets its own. */
+const PRICED_LEVELS = Object.freeze(["low", "medium", "high"]);
+
+/**
+ * What building an item of a Size multiplies a Project Investment check's DC, time and money by (p103): 2 for Large up
+ * to 64 for Vast, else 1, as for a level Table 2.8 doesn't price.
+ * @param {string} level The check's `pji`.
+ * @param {string} [size="M"]
+ * @returns {number}
+ */
+export const investmentMultiplier = (level, size = "M") => (PRICED_LEVELS.includes(level) ? INVESTMENT_SIZE_MULTIPLIERS[size] ?? 1 : 1);
+
 /**
  * What a Project Investment check costs (Table 2.8, p103–104). A DC between
  * the table's rows takes the row below it; under 15, the first.
@@ -129,10 +141,10 @@ export const INVESTMENT_SIZE_MULTIPLIERS = Object.freeze({ L: 2, H: 4, G: 8, C: 
  *   without a DC or a level the table covers.
  */
 export function projectInvestment({ dc, level, size = "M" }) {
-	if (dc == null || !Number.isFinite(Number(dc)) || !["low", "medium", "high"].includes(level)) return null;
+	if (dc == null || !Number.isFinite(Number(dc)) || !PRICED_LEVELS.includes(level)) return null;
 	const row = PROJECT_INVESTMENTS.findLast((entry) => entry.dc <= Number(dc)) ?? PROJECT_INVESTMENTS[0];
 	const [formula, unit, cost] = row[level];
-	const multiplier = INVESTMENT_SIZE_MULTIPLIERS[size] ?? 1;
+	const multiplier = investmentMultiplier(level, size);
 	return {
 		dc: Number(dc) * multiplier,
 		multiplier,

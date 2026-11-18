@@ -67,7 +67,11 @@ import "./guarding.js";
  * @property {object} [initiative]    An Initiative check's combat and combatant.
  * @property {{change: number, minimum: number|null}} [dcShift] How the campaign moves this skill check's DC
  *   (campaignDcShift, p408–409), for a DC the GC sets on the card too.
- * @property {number|null} [dcTyped]  The DC as typed, before the Image and the campaign moved it.
+ * @property {number|null} [dcTyped]  The DC as typed, before composeDc's parts (a build's Size, what's added, the
+ *   campaign) moved it.
+ * @property {number} [dcMultiplier] What a Large or bigger build multiplies the DC by (p103), a DC set later too.
+ * @property {number} [addedDc]      Added to the DC typed, now or set later: what lingers from an earlier check, a rule's
+ *   change, an organization's Image (p108, p196, p394).
  * @property {boolean} [autoCritical] Bloodbath: a player or special character's threat on a hit is a critical
  *   unless they pay 1 die (p408).
  * @property {boolean} [criticalDeclined] The attacker paid to keep bloodbath's critical from happening.
@@ -77,7 +81,8 @@ import "./guarding.js";
  * @property {boolean} [triumphShared] The GC has shifted witnesses' dispositions for this Triumph (p99).
  * @property {{dice: number, applied?: boolean}} [honorable] A Bribe's target the GC may make honorable, and at
  *   what price (p123); absent under corrupt (p408).
- * @property {number} [imageDc]       What an organization's Image adds to the DC of a check aimed at it (Table 6.20).
+ * @property {number} [imageDc]       What an organization's Image adds to the DC of a check aimed at it (Table 6.20), on
+ *   cards rolled before it joined `addedDc`.
  * @property {number[]} [dcBoosts]    What the GC's dice added to the DC (p399, p426), or to an NPC's Defense against
  *   this attack in a dramatic scene (p426), in order.
  * @property {{organization: string, cost: number, founding: boolean, applied?: boolean}} [economy] An Economy check
@@ -134,16 +139,39 @@ export const HONORABLE = Object.freeze({ dc: 15, error: 2, dice: { special: 1, s
 export const dcBoostTotal = (state) => (state.dcBoosts ?? []).reduce((sum, value) => sum + value, 0);
 
 /**
+ * A card's DC from the DC typed for it (the dialog's, the GC's on the card, or a situation's), in the one order the
+ * roll and the card's Set DC both use: a Large or bigger build multiplies it (p103), what lingers or a rule adds comes
+ * on (`addedDc`: a Balance error's +5, Equilibrium Mastery's −5, an organization's Image, p108, p196, p394; `imageDc` on
+ * cards rolled before the Image joined `addedDc`), the campaign moves it (`dcShift`, p408–409), then an honorable bribe's
+ * +15 (p123) and the GC's dice (p399, p426).
+ * @param {number|null} typed
+ * @param {object} [parts] As the card holds them.
+ * @param {number} [parts.dcMultiplier=1]
+ * @param {number} [parts.addedDc=0]
+ * @param {number} [parts.imageDc=0]
+ * @param {{change: number, minimum: number|null}|null} [parts.dcShift]
+ * @param {{dice: number, applied?: boolean, waived?: boolean}|null} [parts.honorable]
+ * @param {number[]} [parts.dcBoosts]
+ * @returns {number|null} Null while there's no DC.
+ */
+export function composeDc(typed, { dcMultiplier = 1, addedDc = 0, imageDc = 0, dcShift = null, honorable = null, dcBoosts = [] } = {}) {
+	if (typed == null) return null;
+	return moveDc(typed * (dcMultiplier || 1) + (addedDc ?? 0) + (imageDc ?? 0), dcShift)
+		+ (honorablePenalized(honorable) ? HONORABLE.dc : 0) + dcBoostTotal({ dcBoosts });
+}
+
+/**
  * The DC as the GC typed it, to show again in Set DC/Defense. A card that
- * never stored one (an attack, a quick check) has its Image, an honorable
- * target and the GC's dice taken back off, since changeCard adds them again.
+ * never stored one (an attack, a quick check) has what composeDc adds without
+ * a campaign shift taken back off (what lingers, an Image, an honorable target
+ * and the GC's dice), since changeCard adds them again.
  * @param {CardState} state
  * @returns {number|null}
  */
 export function typedDc(state) {
 	if (state.dcTyped !== undefined) return state.dcTyped;
 	if (state.dc == null) return null;
-	return state.dc - (state.imageDc ?? 0) - (honorablePenalized(state.honorable) ? HONORABLE.dc : 0) - dcBoostTotal(state);
+	return state.dc - (state.addedDc ?? 0) - (state.imageDc ?? 0) - (honorablePenalized(state.honorable) ? HONORABLE.dc : 0) - dcBoostTotal(state);
 }
 
 /**
@@ -561,16 +589,9 @@ export function changeCard(state, change) {
 		}
 		case "dc":
 			if (change.dc !== null && !Number.isInteger(change.dc)) return null;
-			// A check aimed at an organization's facet adds its Image to the DC set later too (Table 6.20, p394), as does
-			// an earlier check's lingering error (a Balance error's +5, p108), and the campaign moves a skill check's DC
-			// however it's set (p408–409).
-			return {
-				...state,
-				dc: change.dc === null ? null
-					: moveDc(change.dc + (state.imageDc ?? 0) + (state.addedDc ?? 0), state.dcShift) + (honorablePenalized(state.honorable) ? HONORABLE.dc : 0)
-						+ dcBoostTotal(state),
-				dcTyped: change.dc
-			};
+			// A DC set later is put together as the roll's was (composeDc): a build's Size, what lingers or a rule adds (an
+			// organization's Image among it, Table 6.20, p394), the campaign's shift (p408–409), an honorable target, the GC's dice.
+			return { ...state, dc: composeDc(change.dc, state), dcTyped: change.dc };
 		case "dcBoost":
 			// A boost on a card with no DC yet waits for the GC to set one.
 			if (!Number.isFinite(change.total) || !canBoostDc(state, outcome, change.limit)) return null;
