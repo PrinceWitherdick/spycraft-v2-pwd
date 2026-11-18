@@ -1,15 +1,16 @@
-import { cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes } from "../chat/check-card.js";
+import {
+	cardAllows, cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes
+} from "../chat/check-card.js";
 import { postNote, showDice } from "../chat/cards.js";
 import { registerTaskAmendment, registerTaskControls, registerTaskPart, requestTaskAmendment, taskProgressOf, taskState } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
 import { actorRules, ruleWithUse, spendFor, usesLeftFor } from "./feat-rules.js";
 import { confirm } from "./check.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
-import { cardOutcome } from "../rules/check-card.js";
 import { cutChallenges, notebookOpen } from "../rules/complex-tasks.js";
 import { boxRef, ruleEffects } from "../rules/feat-rules.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { convincingDue, persistentLeft, persistentOpen } from "../rules/sure-success.js";
+import { persistentLeft, persistentOpen } from "../rules/sure-success.js";
 
 /**
  * M79: sure successes and Complex Tasks, the Foundry side of module/rules/sure-success.js. A check card's lines for
@@ -103,7 +104,7 @@ function convincingHolder(state) {
  */
 async function convince(message, actor, rule) {
 	const state = cardState(message);
-	if (!state || !convincingDue(state, cardOutcome(state))) return false;
+	if (!cardAllows(message, state, "forceReroll")) return false;
 	if (!(await confirm(rule.name, t("spycraft.sureSuccess.convincing.ask", { name: rule.name, roller: fromUuidSync(state.actor)?.name ?? "" })))) return false;
 	const dice = await spendRollerDice(actor, 1);
 	if (dice === false) return false;
@@ -298,9 +299,11 @@ export function registerSureSuccess() {
 		label: () => t("spycraft.sureSuccess.cheatDeath.button"),
 		run: cheatDeath
 	});
-	// Convincing's button, for the holder alone (p36; M108).
+	// Convincing's button, for the holder alone (p36; M108): where the card allows this user its forced re-roll, as the GC
+	// checks when recording it (the change's `allowed`, module/rules/sure-success.js), and they play an agent holding it.
+	// A control provider rather than a card action, since the button needs the holder, who isn't the roller.
 	registerCardControls((message, state) => {
-		if (!message.isContentVisible || !convincingDue(state, cardOutcome(state))) return [];
+		if (!cardAllows(message, state, "forceReroll")) return [];
 		const holder = convincingHolder(state);
 		if (!holder) return [];
 		return [{

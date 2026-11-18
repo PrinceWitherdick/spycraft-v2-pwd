@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { dodgeMisses, misfortuneDiscard } from "../../../module/rules/chance.js";
-import { cardOutcome, changeCard, forceMissDue, forgoCriticalDue } from "../../../module/rules/check-card.js";
+import { dodgeMisses, forceMissDue, forgoCriticalDue, misfortuneDiscard } from "../../../module/rules/chance.js";
+import { cardOutcome, changeCard } from "../../../module/rules/check-card.js";
 import { reactionTriggered, ruleProblems } from "../../../module/rules/feat-rules.js";
 import { GRAPPLE, benefitNeedsMet, grappleModifiers, grappleRecord, releaseHold, takeHold } from "../../../module/rules/grapple.js";
 import { SLEEPER_HOLD, sleeperMinutes, sleeperUse } from "../../../module/rules/holds.js";

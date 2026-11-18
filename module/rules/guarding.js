@@ -13,6 +13,7 @@
  * - Armor Mastery bars a Coup de Grace on its wearer unless they're helpless, whatever else allows it (p174).
  * - "Not the Face!" resists Charisma damage by the Charisma modifier under Total Defense or Fighting Defensively (p206).
  */
+import { registerCardChange } from "./card-changes.js";
 
 /** How near the cargo must be for Protect the Package and You Better Think Again (p85), in feet. */
 export const CARGO_REACH = 15;
@@ -74,6 +75,25 @@ export function takeHitOffered({ hit, ranged, stage, feet, damaged = false, self
 	if (ranged && stage < 2) return false;
 	return Number.isFinite(feet) && feet <= TAKE_HIT_REACH;
 }
+
+// Take the Hit's card change: the attack hits the Transporter (`change.target`) in place of its target, once, before
+// its damage (p85; M80). module/actions/guarding.js records it once the Reflex save is made.
+registerCardChange({
+	type: "takeHit",
+	apply: (state, change) => {
+		const attack = state.attack;
+		const by = change.target;
+		if (!attack?.target || attack.tookHit || attack.damageMessage || !by?.uuid || by.uuid === attack.target.uuid) return null;
+		return {
+			...state,
+			attack: {
+				...attack,
+				target: { ...attack.target, uuid: by.uuid, name: String(by.name ?? ""), cover: 0 },
+				tookHit: { uuid: attack.target.uuid, name: attack.target.name }
+			}
+		};
+	}
+});
 
 /**
  * Whether You Better Think Again may answer an attack on the cargo (p85): held (from Level 7), the cargo within

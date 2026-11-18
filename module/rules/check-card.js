@@ -11,10 +11,15 @@ import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
 import { stackModifiers, synergyRanges } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
-import { cheatDeathDue, convincingDue, declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
-import { whackDue, whackedOutcome } from "./workshop.js";
-import { abortDue } from "./class-abilities.js";
+import { declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
+import { whackedOutcome } from "./workshop.js";
 import { keptOutcome } from "./kept-results.js";
+import { cardChange, cardChanges, d20Face, rolledAgain } from "./card-changes.js";
+// The rules modules that register a feature's card changes as they load (module/rules/card-changes.js), imported so
+// the changes are there wherever changeCard runs. sure-success.js and workshop.js, imported above, register theirs too.
+import "./chance.js";
+import "./class-abilities.js";
+import "./guarding.js";
 
 /**
  * @typedef {object} CardState
@@ -380,37 +385,21 @@ export function threatCutsLeft(state, outcome) {
 }
 
 /**
- * Changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
- * their agent; setting the DC and applying a failed save are the GM's own business.
+ * The card's own changes a player may ask the GM to record on a card they don't own, such as one the GM rolled for
+ * their agent; setting the DC and applying a failed save are the GM's own business. A feature's registered change says
+ * so itself (`player`, module/rules/card-changes.js).
  */
 export const PLAYER_CHANGES = Object.freeze([
-	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll",
-	"whack", "cheatDeath", "forceReroll", "abort"
+	"boost", "threat", "error", "damage", "contact", "declineCritical", "catchPhrase", "featReaction", "applyResult", "flatFooted", "reroll"
 ]);
 
 /**
- * Whether a Chance feat may still turn an attack card's hit into a miss (Lucky Break, Peculiar Dodge, p192; M110): it
- * hit, its damage isn't rolled, and it's not a miss already. Peculiar Dodge also comes before any threat is activated.
- * @param {CardState|null} state
- * @param {{success: boolean|null}} outcome
- * @param {object} [options]
- * @param {boolean} [options.beforeThreat=false]
+ * Whether a player may ask the GM to record a change: one of the card's own `PLAYER_CHANGES`, or a registered
+ * change marked `player`.
+ * @param {string} type
  * @returns {boolean}
  */
-export function forceMissDue(state, outcome, { beforeThreat = false } = {}) {
-	const attack = state?.attack;
-	if (!attack || attack.forcedMiss || attack.damageMessage || outcome?.success !== true) return false;
-	return !beforeThreat || (!state.threatActivated && !(state.threatDice > 0));
-}
-
-/**
- * Whether an attack card's threat may still be given up for Misfortune (p192; M110): a threat on a hit, not yet a
- * critical, nor given up already.
- * @param {CardState|null} state
- * @param {{success: boolean|null, threat?: boolean, critical?: boolean}} outcome
- * @returns {boolean}
- */
-export const forgoCriticalDue = (state, outcome) => Boolean(state?.attack && !state.attack.criticalForgone && outcome?.threat && outcome.success === true && !outcome.critical);
+export const isPlayerChange = (type) => PLAYER_CHANGES.includes(type) || Boolean(cardChange(type)?.player);
 
 /**
  * Whether a Flat-Footed-tagged check made in a fight should still leave its maker flat-footed: it failed, erred or
@@ -451,7 +440,8 @@ export function saveResolvable(state, outcome) {
  * @param {number} [user.dcBoostLimit=0] The GC's dice this card's DC may take (canBoostDc).
  * @param {CardState} [state]           For attacks and saves: rolling damage after a hit, and applying a
  *   failed save's result, which is the GM's to do.
- * @returns {("boost"|"threat"|"error"|"dc"|"dcBoost"|"damage"|"resolve"|"economy"|"applyResult"|"flatFooted")[]}
+ * @returns {string[]} The card's own ("boost", "threat", "error", "dc", "dcBoost", "damage", "resolve", "economy",
+ *   "applyResult", "flatFooted", …), and the registered changes whose `allowed` lets this user make them.
  */
 export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCard, dcBoostLimit }, state = null) {
 	const actions = [];
@@ -481,16 +471,12 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 	if (state?.honorable && !state.honorable.applied && isGM) actions.push("honorable");
 	// A re-roll the roller's rules allow, once a card (Perfect Skill Mastery, Meticulous, p87, p202).
 	if (state && ownsRoller && rerollsLeft(state, outcome).length) actions.push("reroll");
-	// Manual Adjustment's whack on a failed Mechanics check (p52–53; M84): the button spends the use and the half action.
-	if (state && ownsRoller && whackDue(state, outcome)) actions.push("whack");
-	// Cheat Death: a failure that would mean death or a failed mission beats the DC by 1 instead (p83; M106).
-	if (state && ownsRoller && cheatDeathDue(state, outcome)) actions.push("cheatDeath");
-	// Convincing: another agent's owner forces a successful check that would see through their disguise or cover to be
-	// re-rolled (p36; M108). The button is the holder's alone (module/actions/sure-success.js); this lets the GC record it.
-	if (state && !ownsRoller && hasOpponent && seesCard && convincingDue(state, outcome)) actions.push("forceReroll");
-	// "Abort!": the roller's error taken back before it's activated, by them or a teammate (p50; M109). The button is the
-	// Snoop's alone (module/actions/class-play.js); this lets the GC record it.
-	if (state && (ownsRoller || hasOpponent) && seesCard && abortDue(state, outcome)) actions.push("abort");
+	// A feature's own changes, each registered beside its rules (module/rules/card-changes.js): Manual Adjustment's
+	// whack, Cheat Death, Convincing's forced re-roll and "Abort!" (p52–53, p83, p36, p50).
+	if (state) {
+		const user = { isGM, ownsRoller, hasOpponent, seesCard, dcBoostLimit };
+		for (const entry of cardChanges()) if (entry.allowed?.(state, outcome, user)) actions.push(entry.type);
+	}
 	// Armor hidden under the target's clothes, which this Notice or Search check may spot (p227, M49).
 	if (armorSpotDue(state, outcome) && isGM) actions.push("armorSpot");
 	// The GC's d12 on a DC, or dice on an NPC's Defense against a hit in a dramatic scene (p399, p426).
@@ -500,6 +486,9 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
 }
 
 /**
+ * The card's own changes. A feature's changes are registered beside its rules instead (module/rules/card-changes.js):
+ * "whack" (workshop.js), "cheatDeath" and "forceReroll" (sure-success.js), "abort" (class-abilities.js),
+ * "forceMiss" and "forgoCritical" (chance.js), "takeHit" (guarding.js).
  * @typedef {{type: "boost", total: number}
  *   | {type: "threat", dice: number}
  *   | {type: "error", dice: number, by?: string}
@@ -516,10 +505,10 @@ export function allowedActions(outcome, { isGM, ownsRoller, hasOpponent, seesCar
  *   | {type: "triumphDispositions"}
  *   | {type: "honorable"}
  *   | {type: "reroll", ref: string, natural: number}
- *   | {type: "takeHit", target: {uuid: string, name: string}}
- *   | {type: "whack"}
+ *   | {type: "featReaction", ref: string}
  *   | {type: "grantedThreat", by?: string}
- *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}} CardChange
+ *   | {type: "cooperative", cooperative: {synergy: number, unnamed: number, ruined: boolean}}
+ *   | {type: string}} CardChange
  */
 
 /**
@@ -539,7 +528,8 @@ export function rerollsLeft(state, outcome = state ? cardOutcome(state) : null) 
 }
 
 /**
- * Apply a change to a card, if the card still allows it.
+ * Apply a change to a card, if the card still allows it: one of the card's own, or one a feature registered
+ * (module/rules/card-changes.js).
  * @param {CardState} state
  * @param {CardChange} change
  * @returns {CardState|null} Null if the change isn't allowed.
@@ -636,70 +626,24 @@ export function changeCard(state, change) {
 			if (!state.attack || !change.ref || used.includes(change.ref)) return null;
 			return { ...state, attack: { ...state.attack, reactionsUsed: [...used, change.ref] } };
 		}
-		// Lucky Break or Peculiar Dodge: the hit misses instead, once (p192; M110).
-		case "forceMiss":
-			if (!forceMissDue(state, outcome, { beforeThreat: Boolean(change.beforeThreat) })) return null;
-			return { ...state, attack: { ...state.attack, forcedMiss: String(change.by ?? "") || true } };
-		// Misfortune: the attacker leaves the threat unactivated, for good (p192; M110).
-		case "forgoCritical":
-			if (!forgoCriticalDue(state, outcome)) return null;
-			return { ...state, attack: { ...state.attack, criticalForgone: true } };
-		// Take the Hit: the attack hits the Transporter in place of its target, once, before its damage (p85; M80).
-		case "takeHit": {
-			const attack = state.attack;
-			const by = change.target;
-			if (!attack?.target || attack.tookHit || attack.damageMessage || !by?.uuid || by.uuid === attack.target.uuid) return null;
-			return {
-				...state,
-				attack: {
-					...attack,
-					target: { ...attack.target, uuid: by.uuid, name: String(by.name ?? ""), cover: 0 },
-					tookHit: { uuid: attack.target.uuid, name: attack.target.name }
-				}
-			};
-		}
 		// A new d20 in place of the roll: what was spent on the old one is gone, boosts and activations with it (M68).
 		case "reroll": {
 			const entry = rerollsLeft(state, outcome).find((option) => option.ref === change.ref);
-			if (!entry || !Number.isInteger(change.natural) || change.natural < 1 || change.natural > 20) return null;
-			const { errorBy: _errorBy, errorFrom: _errorFrom, rolledTwice: _rolledTwice, ...rest } = state;
-			return {
-				...rest, natural: change.natural, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false,
-				criticalDeclined: false, rerolled: { natural: state.natural, name: entry.name }
-			};
-		}
-		// Manual Adjustment: the failure is reversed at the lowest grade, once (p52–53; M84).
-		case "whack":
-			if (!whackDue(state, outcome)) return null;
-			return { ...state, whacked: true };
-		// Convincing: an opponent's success rolled again, once; what was spent on the old roll is gone (p36; M108).
-		case "forceReroll": {
-			if (!convincingDue(state, outcome) || !Number.isInteger(change.natural) || change.natural < 1 || change.natural > 20) return null;
-			const { errorBy: _errorBy, errorFrom: _errorFrom, rolledTwice: _rolledTwice, ...rest } = state;
-			return {
-				...rest, natural: change.natural, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false,
-				criticalDeclined: false, forcedReroll: { natural: state.natural, by: String(change.by ?? "") }
-			};
+			if (!entry || !d20Face(change.natural)) return null;
+			return { ...rolledAgain(state, change.natural), rerolled: { natural: state.natural, name: entry.name } };
 		}
 		// A Resist check's error hands this check a threat, which its roller may activate as usual (p151, p161; M116).
 		case "grantedThreat":
 			if (state.grantedThreat || state.attack || state.save || outcome.criticalFailure) return null;
 			return { ...state, grantedThreat: { by: String(change.by ?? "") } };
-		// "Abort!": the error is taken back before anyone activates it, once (p50; M109).
-		case "abort":
-			if (!abortDue(state, outcome)) return null;
-			return { ...state, aborted: { by: String(change.by ?? "") } };
-		// Cheat Death: its result becomes the DC + 1, once (p83; M106).
-		case "cheatDeath":
-			if (!cheatDeathDue(state, outcome)) return null;
-			return { ...state, declared: true, cheatedDeath: true, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false };
 		case "cooperative": {
 			const help = change.cooperative;
 			if (!help || !Number.isInteger(help.synergy) || !Number.isInteger(help.unnamed)) return null;
 			return { ...state, cooperative: { synergy: help.synergy, unnamed: help.unnamed, ruined: Boolean(help.ruined) } };
 		}
+		// A feature's change, registered beside its rules (module/rules/card-changes.js).
 		default:
-			return null;
+			return cardChange(change.type)?.apply(state, change, outcome) ?? null;
 	}
 }
 

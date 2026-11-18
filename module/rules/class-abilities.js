@@ -16,6 +16,7 @@
  * - Spirit Basics (p189): once a combat, the lethal damage from 1 source drops by the base attack bonus (at least 1).
  * - Venomous Dialogue (p207): a won Taunt's target makes no attacks until attacked or the scene ends.
  */
+import { registerCardChange } from "./card-changes.js";
 
 /** The marks Battle Cry and First Strike set (p72, p74), and Cool Customer's scene mark (p70). */
 export const BATTLE_CRY_MARK = "battleCry";
@@ -125,6 +126,16 @@ export function abortDue(state, outcome) {
 	if (!state || state.aborted || state.save || state.initiative) return false;
 	return Boolean(outcome?.error) && !outcome.criticalFailure && !state.errorActivated && !(state.errorDice > 0);
 }
+
+// "Abort!": the error is taken back before anyone activates it, once (p50; M109), by the roller or a teammate. The same
+// `allowed` lets the GC record it and shows the Snoop's button (module/actions/class-play.js).
+registerCardChange({
+	type: "abort",
+	player: true,
+	order: 40,
+	allowed: (state, outcome, { ownsRoller, hasOpponent }) => (ownsRoller || hasOpponent) && abortDue(state, outcome),
+	apply: (state, change, outcome) => (abortDue(state, outcome) ? { ...state, aborted: { by: String(change.by ?? "") } } : null)
+});
 
 /**
  * How much Spirit Basics takes off (p189): the base attack bonus, at least 1.

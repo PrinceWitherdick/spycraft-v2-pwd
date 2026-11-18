@@ -1,11 +1,11 @@
 import { postNote } from "../chat/cards.js";
-import { cardState, recordCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
+import { cardAllows, cardState, recordCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
 import { damageCardState, registerDamageControls, reviseDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
-	BATTLE_CRY_MARK, abortDue, absorbAmount, absorbedHits, battleCryDc, crushedNow, firstStrikeRefusal, firstStrikeRise, lieSaveDc, lieSaveDue
+	BATTLE_CRY_MARK, absorbAmount, absorbedHits, battleCryDc, crushedNow, firstStrikeRefusal, firstStrikeRise, lieSaveDc, lieSaveDue
 } from "../rules/class-abilities.js";
 import { isTactical, unarmedDamage } from "../rules/combat.js";
 import { parseDamage } from "../rules/damage.js";
@@ -477,8 +477,10 @@ export function registerClassPlay() {
 	registerActionPart({ field: "lie", posts: true, prepare: prepareLie, run: runLie });
 	onRoundStart(firstStrikeAfter);
 	registerCardNotes(abortNotes);
+	// "Abort!"'s button, where the card allows this user to take the error back, as the GC checks when recording it (the
+	// change's `allowed`, module/rules/class-abilities.js), and they play the Snoop holding it.
 	registerCardControls((message, state) => {
-		if (!message.isContentVisible || !abortDue(state, cardOutcome(state))) return [];
+		if (!cardAllows(message, state, "abort")) return [];
 		const holder = abortHolder(resolved(state.actor));
 		if (!holder) return [];
 		return [{
