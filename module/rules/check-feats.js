@@ -5,6 +5,9 @@
  * numbers are PDF page indexes (printed page + 2).
  */
 
+import { MODIFIER_TYPES } from "./modifiers.js";
+import { SUCCEED_OVER } from "./sure-success.js";
+
 /**
  * The natural roll kept of two, when a check is rolled twice and the roller keeps the result they prefer (Eye for
  * Detail, Go Native, Filed in Triplicate, p73–77): the higher, since every outcome only gets better with it.
@@ -50,4 +53,34 @@ export function calculatedGain(results, value) {
  */
 export function taskChallengesWith(need, shift) {
 	return Math.max(1, need + Math.trunc(Number(shift) || 0));
+}
+
+/** The action dice activating a check's error costs unless a rule moves it (p91). */
+const ERROR_COST = 1;
+
+/**
+ * What a check's rules put on its card besides how its boosts roll (module/actions/check.js ruleCardFields): a
+ * success that completes 1 more Challenge or wins 1 more Advantage (Behind Closed Doors, p79); an error that may fail
+ * even a success (All or Nothing, p191) and a cap each boost lifts (Well-Rounded, p203); a synergy maximum past +5
+ * (Always Get Your Man, p208); the result it succeeds up to anyway, the class levels + 20 (All Over the World and its
+ * kin, p33), against a DC only for "Put Your Backs Into It!" (p74); the natural roll it counts a lower one as (Practice
+ * Makes Perfect, p202); and what activating an error costs, 1 die more or fewer with a dependable, unreliable or
+ * forgiving vehicle's Maneuver checks, never below 0.
+ * @param {object} effects The check's rule effects.
+ * @returns {{challengeBonus?: number, moreAdvantages?: number, anyError?: true, boostCap?: number, synergyMax?: number,
+ *   autoSucceed?: number, autoSucceedDc?: number, naturalFloor?: number, errorCost?: number}}
+ */
+export function ruleCardNumbers(effects) {
+	const { autoSucceed, autoSucceedDc, naturalFloor, errorCost, synergyMax, anyError, boostCap, challengeBonus, moreAdvantages } = effects ?? {};
+	return {
+		...(challengeBonus > 0 ? { challengeBonus } : {}),
+		...(moreAdvantages > 0 ? { moreAdvantages } : {}),
+		...(anyError ? { anyError: true } : {}),
+		...(boostCap > 0 ? { boostCap } : {}),
+		...(synergyMax > MODIFIER_TYPES.synergy.max ? { synergyMax } : {}),
+		...(autoSucceed ? { autoSucceed: autoSucceed + SUCCEED_OVER } : {}),
+		...(autoSucceedDc ? { autoSucceedDc: autoSucceedDc + SUCCEED_OVER } : {}),
+		...(naturalFloor ? { naturalFloor } : {}),
+		...(errorCost ? { errorCost: Math.max(0, ERROR_COST + errorCost) } : {})
+	};
 }

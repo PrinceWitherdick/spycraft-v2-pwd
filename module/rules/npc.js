@@ -68,6 +68,14 @@ export const ANIMAL_SKILLS = Object.freeze([
 	"acrobatics", "athletics", "blend", "intimidate", "notice", "search", "resolve", "senseMotive", "sneak", "survival", "tactics"
 ]);
 
+/**
+ * Whether a character's check threats stay threats, never activated as critical successes: a standard NPC's, unless
+ * it's a prodigy (p450, p454).
+ * @param {{type?: string, system?: {special?: boolean, prodigy?: boolean}}|null|undefined} actor
+ * @returns {boolean}
+ */
+export const checkNoCritical = (actor) => actor?.type === "npc" && !actor.system?.special && !actor.system?.prodigy;
+
 /** The checks an animal may make (p447). */
 export const ANIMAL_CHECKS = Object.freeze([
 	"ambush", "awareness", "balance", "climb", "coercion", "escape", "falling", "foraging", "forcedMarch", "jump", "hide",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calculatedGain, keptNatural, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { calculatedGain, keptNatural, ruleCardNumbers, taskChallengesWith } from "../../module/rules/check-feats.js";
+import { SUCCEED_OVER } from "../../module/rules/sure-success.js";
 
 describe("keptNatural (p73-77)", () => {
 	it("keeps the higher of two rolls", () => {
@@ -81,5 +82,35 @@ describe("taskChallengesWith (p73, p211)", () => {
 		expect(taskChallengesWith(5, "-2")).toBe(3);
 		expect(taskChallengesWith(5, "x")).toBe(5);
 		expect(taskChallengesWith(5, undefined)).toBe(5);
+	});
+});
+
+describe("ruleCardNumbers (p33, p74, p79, p191, p202-203, p208)", () => {
+	it("puts nothing on the card without the rules", () => {
+		expect(ruleCardNumbers({})).toEqual({});
+		expect(ruleCardNumbers(undefined)).toEqual({});
+	});
+
+	it("succeeds up to the class levels + 20, against a DC only for Put Your Backs Into It! (p33, p74)", () => {
+		expect(SUCCEED_OVER).toBe(20);
+		expect(ruleCardNumbers({ autoSucceed: 7 })).toEqual({ autoSucceed: 27 });
+		expect(ruleCardNumbers({ autoSucceedDc: 4 })).toEqual({ autoSucceedDc: 24 });
+	});
+
+	it("keeps a synergy maximum only past +5 (Always Get Your Man, p208)", () => {
+		expect(ruleCardNumbers({ synergyMax: 5 })).toEqual({});
+		expect(ruleCardNumbers({ synergyMax: 8 })).toEqual({ synergyMax: 8 });
+	});
+
+	it("moves an error's 1 die cost, never below 0", () => {
+		expect(ruleCardNumbers({ errorCost: 1 })).toEqual({ errorCost: 2 });
+		expect(ruleCardNumbers({ errorCost: -1 })).toEqual({ errorCost: 0 });
+		expect(ruleCardNumbers({ errorCost: -3 })).toEqual({ errorCost: 0 });
+	});
+
+	it("passes on the Challenges, Advantages, boost cap, natural floor and any error the rules give", () => {
+		expect(ruleCardNumbers({ challengeBonus: 1, moreAdvantages: 1, boostCap: 2, naturalFloor: 10, anyError: 1 }))
+			.toEqual({ challengeBonus: 1, moreAdvantages: 1, boostCap: 2, naturalFloor: 10, anyError: true });
+		expect(ruleCardNumbers({ challengeBonus: 0, moreAdvantages: -1, boostCap: 0 })).toEqual({});
 	});
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { animalAllows, deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
+import { animalAllows, checkNoCritical, deriveNpc, equipmentXp, npcXp, squadEquipment, startingEquipment } from "../../module/rules/npc.js";
 
 // p454's worked example: Init IV, Atk III, Def IV, Resilience VIII, Damage save VI, Competence IX, Wealth III.
 const EXAMPLE = { initiative: 4, attack: 3, defense: 4, resilience: 8, damageSave: 6, vitality: 1, competence: 9, wealth: 3 };
@@ -341,5 +341,18 @@ describe("an animal's combat actions (p447)", () => {
 		expect(animalAllows("tire", { int: 4 })).toBe(false);
 		expect(animalAllows("tire", { int: 5 })).toBe(true);
 		expect(animalAllows("draw", { int: 6 })).toBe(true);
+	});
+});
+
+describe("checkNoCritical (p450, p454)", () => {
+	it("keeps a standard NPC's check threats threats, unless it's a prodigy", () => {
+		expect(checkNoCritical({ type: "npc", system: {} })).toBe(true);
+		expect(checkNoCritical({ type: "npc", system: { prodigy: true } })).toBe(false);
+	});
+
+	it("lets a special NPC or an agent activate them", () => {
+		expect(checkNoCritical({ type: "npc", system: { special: true } })).toBe(false);
+		expect(checkNoCritical({ type: "agent", system: {} })).toBe(false);
+		expect(checkNoCritical(null)).toBe(false);
 	});
 });

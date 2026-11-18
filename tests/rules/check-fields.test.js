@@ -3,10 +3,13 @@ import {
 	CROSS_CHECK_TIME,
 	PROJECT_INVESTMENTS,
 	RETRY_ERROR_GROWTH,
+	crossCheckFor,
 	crossCheckable,
 	failedAttempts,
 	projectInvestment,
-	retryCheck
+	retryCheck,
+	tagsCrossCheck,
+	withoutTags
 } from "../../module/rules/check-fields.js";
 import { checkMode, checkTime } from "../../module/rules/checks.js";
 import { CHECKS, findCheck } from "../../module/rules/checks-table.js";
@@ -93,5 +96,45 @@ describe("projectInvestment (Table 2.8, p103–104)", () => {
 		const levels = CHECKS.filter((row) => row.tags.includes("PJI")).map((row) => row.pji);
 		expect(levels.every((level) => ["low", "medium", "high", "special"].includes(level))).toBe(true);
 		expect(PROJECT_INVESTMENTS.map((row) => row.dc)).toEqual([15, 20, 25, 30, 40, 45, 50, 60]);
+	});
+});
+
+describe("crossCheckFor (p103, p195, p202)", () => {
+	const tagged = { skill: "notice", key: "awareness", tags: ["XCK"], modes: ["secret"] };
+	const secret = { skill: "search", key: "perception", tags: [], modes: ["secret", "active"] };
+	const active = { skill: "athletics", key: "climb", tags: [], modes: ["active"] };
+
+	it("allows a Cross-Check-tagged check, and none other on its own", () => {
+		expect(crossCheckFor(tagged, {})).toBe(true);
+		expect(crossCheckFor(secret, {})).toBe(false);
+		expect(crossCheckFor(null, {})).toBe(false);
+	});
+
+	it("allows any secret check when the rules tag them (Attention to Detail, p202), never an active-only one", () => {
+		expect(crossCheckFor(secret, { secretCrossCheck: true })).toBe(true);
+		expect(crossCheckFor(active, { secretCrossCheck: true })).toBe(false);
+	});
+
+	it("allows a check the rules tag by name, or a group check a helper's rules tagged (Ambush Basics, p195)", () => {
+		expect(tagsCrossCheck({ crossCheckTag: ["athletics.climb"] }, active)).toBe(true);
+		expect(tagsCrossCheck({ crossCheckTag: ["athletics.climb"] }, secret)).toBe(false);
+		expect(tagsCrossCheck({ crossCheckTag: ["athletics.climb"] }, null)).toBe(false);
+		expect(crossCheckFor(active, { crossCheckTag: ["athletics.climb"] })).toBe(true);
+		expect(crossCheckFor(active, {}, { crossCheck: true })).toBe(true);
+	});
+});
+
+describe("withoutTags (p197-198)", () => {
+	const row = { key: "climb", tags: ["HDO", "VIS", "ACP"] };
+
+	it("takes away the tags the rules drop, leaving the row itself alone", () => {
+		expect(withoutTags(row, ["HDO", "VIS"])).toEqual({ key: "climb", tags: ["ACP"] });
+		expect(row.tags).toEqual(["HDO", "VIS", "ACP"]);
+	});
+
+	it("is the row itself when nothing it carries is dropped", () => {
+		expect(withoutTags(row, ["DSP"])).toBe(row);
+		expect(withoutTags(row, undefined)).toBe(row);
+		expect(withoutTags(null, ["HDO"])).toBeNull();
 	});
 });

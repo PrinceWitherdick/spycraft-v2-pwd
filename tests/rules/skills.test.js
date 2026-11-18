@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	bonusWith,
 	distributeRanks,
 	levelSpending,
 	professionPoseApplies,
@@ -106,5 +107,22 @@ describe("posing as a profession (professionPoseModifier, p148)", () => {
 		expect(professionPoseApplies("notice", "awareness", 1)).toBe(true);
 		expect(professionPoseApplies("notice", "awareness", 0)).toBe(false);
 		expect(professionPoseApplies("bluff", "cheat", 5)).toBe(false);
+	});
+});
+
+describe("bonusWith", () => {
+	const bonuses = [{ attribute: "int", total: 7 }, { attribute: "wis", total: 9 }, { attribute: "cha", total: -1 }];
+
+	it("is the attribute's bonus, or the best without one", () => {
+		expect(bonusWith(bonuses, "int")).toBe(7);
+		expect(bonusWith(bonuses, "cha")).toBe(-1);
+		expect(bonusWith(bonuses)).toBe(9);
+		expect(bonusWith(bonuses, "str")).toBe(9);
+	});
+
+	it("is null without any bonus", () => {
+		expect(bonusWith([], "int")).toBeNull();
+		expect(bonusWith(undefined)).toBeNull();
+		expect(bonusWith([{ attribute: "int", total: "x" }], "int")).toBeNull();
 	});
 });
