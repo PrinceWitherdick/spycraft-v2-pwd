@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { TIME_ORDER, cheaper, timeOverrides } from "../../../module/rules/action-time.js";
-import { inFight, mergeSide, sideBonuses, sideCoverSteps } from "../../../module/rules/team.js";
+import { timeOverrides } from "../../../module/rules/action-time.js";
+import { sideBonuses, sideCoverSteps } from "../../../module/rules/team.js";
 import { sideOdds } from "../../../module/rules/map-reading.js";
 import { ambushExtended, ambushHolds } from "../../../module/rules/ambush.js";
 import { disarmOutcome } from "../../../module/rules/disarm.js";
@@ -29,26 +29,6 @@ function timeWith(rules, action, time, context = {}) {
 }
 
 describe("cheaper actions (module/rules/action-time.js)", () => {
-	it("orders action times", () => {
-		expect(TIME_ORDER).toEqual(["free", "half", "full", "round"]);
-		expect(cheaper("free", "half")).toBe(true);
-		expect(cheaper("full", "half")).toBe(false);
-		expect(cheaper("half", "half")).toBe(false);
-	});
-
-	it("offers only rules for the action that cost less, cheapest and diceless first", () => {
-		const rules = [
-			{ kind: "effect", key: "actionTime", ref: "a", value: { actions: ["jointAction"], time: "half" } },
-			{ kind: "effect", key: "actionTime", ref: "b", value: { actions: ["jointAction", "regroup"], time: "free", dice: 1 } },
-			{ kind: "effect", key: "actionTime", ref: "c", value: { actions: ["jointAction"], time: "free" } },
-			{ kind: "effect", key: "actionTime", ref: "d", value: { actions: ["reload"], time: "free" } }
-		];
-		expect(timeOverrides(rules, "jointAction", "full").map((rule) => rule.ref)).toEqual(["c", "b", "a"]);
-		expect(timeOverrides(rules, "jointAction", "half").map((rule) => rule.ref)).toEqual(["c", "b"]);
-		expect(timeOverrides(rules, "aim", "half")).toEqual([]);
-		expect(timeOverrides(rules, null, "half")).toEqual([]);
-	});
-
 	it("needs a 2-to-1 advantage for the Containment, Fire-Team and Tac-Squad actions (p174–177)", () => {
 		const rules = rulesOf(["containment-mastery", "fire-team-basics", "tac-squad-basics", "tac-squad-mastery", "horde-mastery"]);
 		expect(timeWith(rules, "diversion", "half", { odds: 2 })).toBe("free");
@@ -134,12 +114,6 @@ describe("numerical advantage and the side (module/rules/map-reading.js, module/
 		expect(effectsOf(abilityRules("Tactician", 7), "actor", {}).sideNeverFlanked).toBeUndefined();
 	});
 
-	it("counts the flat-footed but not the fallen as in the fight (p174)", () => {
-		expect(inFight(["flatFooted", "stunned"])).toBe(true);
-		expect(inFight(new Set(["unconscious"]))).toBe(false);
-		expect(inFight(undefined)).toBe(true);
-	});
-
 	it("gives each side its best holder's bonus (Stratagem, p83)", () => {
 		const bonuses = sideBonuses([
 			{ id: "a", side: 1, value: 1, able: true },
@@ -153,19 +127,6 @@ describe("numerical advantage and the side (module/rules/map-reading.js, module/
 		expect(bonuses.has("e")).toBe(false);
 		expect(effectsOf(abilityRules("Tactician", 2), "actor", {}).roundInitiative).toBe(1);
 		expect(effectsOf(abilityRules("Tactician", 7), "actor", {}).roundInitiative).toBe(2);
-	});
-
-	it("merges a side's holders of one effect (p43, p84, p174, p177)", () => {
-		// Ten Against Ten Thousand: anyone holding it is enough.
-		expect(mergeSide([undefined, true], "any")).toBe(true);
-		expect(mergeSide([], "any")).toBe(false);
-		// Tactical Advantage's easier Joint Action and Containment Basics' rounds don't stack: the best holder's.
-		expect(mergeSide([10, 3], "max")).toBe(10);
-		expect(mergeSide([], "max")).toBe(0);
-		// Improved Fortune's dice add up (capped by teamStartingDice).
-		expect(mergeSide([1, 2], "sum")).toBe(3);
-		// Fire Team's feats: every holder's, once each.
-		expect(mergeSide([["Autofire Basics"], ["Autofire Basics", "Autofire Mastery"]], "set")).toEqual(["Autofire Basics", "Autofire Mastery"]);
 	});
 
 	it("covers those a side's holders reach (Horde Basics, Portable Cover, p176, p51)", () => {

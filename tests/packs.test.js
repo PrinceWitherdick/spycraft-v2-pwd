@@ -770,7 +770,10 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 		const code = readdirSync("module", { recursive: true }).filter((file) => file.endsWith(".js"))
 			.map((file) => readFileSync(join("module", file), "utf8").replace(/export const EFFECTS = Object\.freeze\(\{[\s\S]*?\n\}\);/, ""))
 			.join("\n");
-		expect(EFFECT_KEYS.filter((key) => !new RegExp(`\\b${key}\\b`).test(code))).toEqual([]);
+		// Every key is a single word, so the code's words hold it exactly when a \b-bounded search would find it.
+		expect(EFFECT_KEYS.every((key) => /^\w+$/.test(key))).toBe(true);
+		const words = new Set(code.match(/\w+/g));
+		expect(EFFECT_KEYS.filter((key) => !words.has(key))).toEqual([]);
 	});
 });
 

@@ -11,8 +11,8 @@ import { mediationDc } from "../../module/rules/talk.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, applyResult, cardWith, change, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rendered, rollGcCheck, setDc, setSetting,
-	tokenOf, viewScene, withDice
+	agentWithGear, applyResult, cardWith, change, clickCard, fillNext, linked, loc, newMessage, releaseTargets, rendered,
+	rollGcCheck, setDc, setSetting, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -20,8 +20,7 @@ import { expectClean } from "./sheet-checks.js";
 async function onScene(actors) {
 	releaseTargets();
 	await viewScene(actors.map((actor, index) => ({ actor, x: 2 + index, y: 2 })));
-	// Core can fail drawing target arrows on a canvas still settling, so give it a moment.
-	await pause(1000);
+	await tokensDrawn(...actors);
 }
 
 /** The opening words of a localized line, before its first placeholder. */

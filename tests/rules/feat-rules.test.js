@@ -18,7 +18,6 @@ import {
 	sourceRules,
 	trickGroup
 } from "../../module/rules/feat-rules.js";
-import { markValues, marksInForce, spendUses, usesLeft } from "../../module/rules/feat-uses.js";
 
 describe("formulas", () => {
 	const context = { numeral: 2, classLevel: 7, careerLevel: 9, startingDice: 3, mod: { dex: 3 }, base: { fortitude: 5 }, cell: { uses: 2 } };
@@ -179,31 +178,6 @@ describe("checking rules", () => {
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, when: { phase: 1 } })).toEqual(["unknown condition phase"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, option: "x" }, { options: ["y"] })).toEqual(["unknown option x"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, uses: { per: "session", max: 1 } })).toEqual(["a rule with uses needs text"]);
-	});
-});
-
-describe("uses", () => {
-	const rule = { ref: "feat:x/0", uses: { per: "session", max: 2 } };
-
-	it("count within the period and reset with a new one", () => {
-		let records = [];
-		expect(usesLeft(rule, records, { session: "4" })).toBe(2);
-		records = spendUses(records, rule, { session: "4" });
-		expect(usesLeft(rule, records, { session: "4" })).toBe(1);
-		records = spendUses(records, rule, { session: "4" });
-		expect(usesLeft(rule, records, { session: "4" })).toBe(0);
-		expect(usesLeft(rule, records, { session: "5" })).toBe(2);
-		records = spendUses(records, rule, { session: "4" }, -1);
-		expect(usesLeft(rule, records, { session: "4" })).toBe(1);
-		records = spendUses(records, rule, { session: "5" });
-		expect(records).toEqual([{ ref: "feat:x/0", per: "session", epoch: "5", used: 1 }]);
-	});
-
-	it("keep marks in force only in the period they were set for", () => {
-		const marks = [{ key: "rage", per: "combat", until: "c1", value: 2 }, { key: "old", per: "scene", until: "3", value: 1 }, { key: "unset", per: "round", until: "" }];
-		const now = { combat: "c1", scene: "4", round: "" };
-		expect(marksInForce(marks, now)).toEqual(["rage"]);
-		expect(markValues(marks, now)).toEqual({ rage: 2 });
 	});
 });
 

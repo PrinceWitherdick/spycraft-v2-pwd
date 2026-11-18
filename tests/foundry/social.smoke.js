@@ -11,15 +11,17 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
-import { applyResult, cardWith, clickCard, fight, fillNext, linked, loc, newMessage, pause, rollGcCheck, setDc, tokenOf, withDice } from "./helpers.js";
+import {
+	applyResult, cardWith, clickCard, fight, fillNext, linked, loc, newMessage, rollGcCheck, setDc, tokenOf, tokensDrawn,
+	withDice
+} from "./helpers.js";
 
 /** An agent with $2,500 on hand for bribes (p219), and an NPC on a scene, the NPC targeted. */
 async function agentAndMark(npcData = {}) {
 	const agent = await makeActor("agent", { ...linked, system: { wealth: { spendingCash: 5 } } });
 	const npc = await makeActor("npc", { name: "Smoke Mark", ...linked, ...npcData });
 	await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 3, y: 2 }]);
-	// Core can fail drawing target arrows on a canvas still settling, so give it a moment.
-	await pause(1000);
+	await tokensDrawn(agent, npc);
 	tokenOf(npc).setTarget(true, { releaseOthers: true });
 	return { agent, npc };
 }
@@ -94,7 +96,7 @@ describe("social", () => {
 		const agent = await makeActor("agent", linked);
 		const victim = await makeActor("agent", { name: "Smoke Harassed", ...linked });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: victim, x: 3, y: 2 }]);
-		await pause(1000);
+		await tokensDrawn(agent, victim);
 		tokenOf(victim).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(agent, "manipulate", "harassment");
 		await setDc(card, 1);
@@ -129,7 +131,7 @@ describe("social", () => {
 		const agent = await makeActor("agent", linked);
 		const npc = await makeActor("npc", { name: "Smoke Shaken", ...linked, system: { threatLevel: 1, grades: { competence: 1 } } });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 3, y: 2 }]);
-		await pause(1000);
+		await tokensDrawn(agent, npc);
 		await npc.toggleStatusEffect("retreat", { active: true });
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		const dc = 10 + previewCheck(npc, "resolve", "morale", "wis").bonus + 5;
@@ -146,7 +148,7 @@ describe("social", () => {
 		const agent = await makeActor("agent", linked);
 		const npc = await makeActor("npc", { name: "Smoke Bystander", ...linked });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 4, y: 2 }]);
-		await pause(1000);
+		await tokensDrawn(agent, npc);
 		const combat = await fight([tokenOf(agent)]);
 		await combat.startCombat();
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
@@ -167,7 +169,7 @@ describe("social", () => {
 		const one = await makeActor("npc", { name: "Smoke One", ...linked });
 		const crowd = await makeActor("npc", { name: "Smoke Crowd", ...linked, system: { crowd: 60 } });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: one, x: 3, y: 2 }, { actor: crowd, x: 4, y: 2 }]);
-		await pause(1000);
+		await tokensDrawn(agent, one, crowd);
 		expect(crowd.system.skills.resolve.ranks).toBe(15);
 		tokenOf(one).setTarget(true, { releaseOthers: true });
 		const plain = await rollGcCheck(agent, "impress", "persuasion", { more: [{}] });

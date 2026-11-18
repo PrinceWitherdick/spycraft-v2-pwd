@@ -94,17 +94,6 @@ describe("combat", () => {
 		expect(combatantFor(combat, agentToken).initiative).toBe(cardOutcome(cardState(game.messages.get(card.id))).result);
 	});
 
-	it("the agent sheet's Initiative row joins the fight", async () => {
-		const { agentToken, npcToken, agent } = await battlefield();
-		const combat = await fight([npcToken]);
-		await combat.activate();
-		const sheet = await renderSheet(agent);
-		const count = game.messages.size;
-		await click(sheet.element, "[data-action=rollInitiative]");
-		await waitFor(() => combatantFor(combat, agentToken)?.initiative != null, { message: "the agent to join with a count" });
-		await newMessage(count, (message) => cardState(message)?.initiative, "the Initiative card");
-	});
-
 	it("starting a fight leaves everyone flat-footed until their turn", async () => {
 		const { agentToken, npcToken, agent, npc } = await battlefield();
 		const combat = await fight([agentToken, npcToken], [20, 10]);

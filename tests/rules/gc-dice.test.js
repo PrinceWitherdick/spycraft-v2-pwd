@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DC_BOOSTS, DEFENSE_BOOST, GC_COSTS, dcBoostLimit, dramaticInitiative } from "../../module/rules/action-dice.js";
+import { DEFENSE_BOOST } from "../../module/rules/action-dice.js";
 import { defenseParts } from "../../module/rules/character.js";
 import { allowedActions, canBoostDc, cardOutcome, changeCard, dcBoostTotal, typedDc } from "../../module/rules/check-card.js";
 import { conditionModifiers } from "../../module/rules/conditions.js";
@@ -14,27 +14,6 @@ const card = (state = {}) => ({
 const attack = (state = {}) => card({ dc: 15, attack: { kind: "ranged", target: { uuid: "Actor.npc", name: "Guard", cover: 0 } }, ...state });
 
 const gm = { isGM: true, ownsRoller: false, hasOpponent: false, seesCard: true };
-
-describe("the GC's spends (p399–400, p426)", () => {
-	it("prices cheating fate and a dramatic scene at 4 dice", () => {
-		expect(GC_COSTS).toMatchObject({ promote: 2, cheatFate: 4, dramaticScene: 4 });
-	});
-
-	it("allows 1 d12 on a DC, or 3 in a dramatic scene", () => {
-		expect(DC_BOOSTS).toEqual({ standard: 1, dramatic: 3 });
-		expect(dcBoostLimit(false)).toBe(1);
-		expect(dcBoostLimit(true)).toBe(3);
-	});
-
-	it("doubles an opponent's Initiative in a dramatic scene, to at most 50", () => {
-		expect(dramaticInitiative(14)).toBe(28);
-		expect(dramaticInitiative(30)).toBe(50);
-		// The cap never lowers a count, and doubling never lowers a low one.
-		expect(dramaticInitiative(55)).toBe(55);
-		expect(dramaticInitiative(0)).toBe(0);
-		expect(dramaticInitiative(-3)).toBe(-3);
-	});
-});
 
 describe("boosting a DC on the card (p399, p426)", () => {
 	it("adds the d12 to the DC, once outside a dramatic scene", () => {

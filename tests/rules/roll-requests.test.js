@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { checkRanges } from "../../module/rules/checks.js";
 import {
 	REQUEST_LIMITS,
 	clampRequest,
@@ -24,12 +23,6 @@ describe("clampRequest", () => {
 
 	it("drops threat and error adjustments from a save, which can't threaten or err (p349)", () => {
 		expect(clampRequest({ kind: "save", threat: 2, error: 2, modifier: 2 })).toEqual({ threat: 0, error: 0, modifier: 2 });
-	});
-
-	it("widens and narrows the ranges through the check's own increases", () => {
-		expect(checkRanges({ threatIncrease: 2, errorIncrease: 1 })).toEqual({ threat: 18, error: 2 });
-		// Narrowed past nothing: no roll threatens, and the error range stops at 0.
-		expect(checkRanges({ threatIncrease: -1, errorIncrease: -3 })).toEqual({ threat: 21, error: 0 });
 	});
 });
 

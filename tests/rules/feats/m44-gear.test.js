@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { abilitySource, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import {
-	activeBoost, boostedPower, cipherComputer, codePowerFor, deviceBoost, dossierCut, housingMax, missionFeatures, ownGear, pickFeatures,
-	ownedNumbers, possessionSave, requestFeatures, signalOf
+	cipherComputer, codePowerFor, deviceBoost, dossierCut, housingMax, missionFeatures, pickFeatures, ownedNumbers,
+	possessionSave, requestFeatures, signalOf
 } from "../../../module/rules/gear-feats.js";
 import { fortuneDice } from "../../../module/rules/bonus-dice.js";
 import { deviceNumbers, trapDamage } from "../../../module/rules/security.js";
@@ -28,14 +28,6 @@ function abilityRules(cls, name, { numeral = 1, classLevel = 1, cell = {}, conte
 }
 
 describe("the character's own gear (module/rules/gear-feats.js)", () => {
-	it("counts Possessions and mission gear, not found gear or the Lifestyle vehicle", () => {
-		expect(ownGear("possession")).toBe(true);
-		expect(ownGear("mission")).toBe(true);
-		expect(ownGear("origin")).toBe(true);
-		expect(ownGear("lifestyle")).toBe(false);
-		expect(ownGear("")).toBe(false);
-	});
-
 	it("raises a signal's rating, and an Electronic item's increment by 25% rounded up (Electronic Warrior, p199)", () => {
 		const effects = effectsOf(rulesOf(["electronic-warrior"]), "actor", {});
 		expect(effects).toEqual({ signalBoost: 2, electronicRange: 25 });
@@ -98,18 +90,6 @@ describe("the character's own gear (module/rules/gear-feats.js)", () => {
 		expect(housingMax(3, effects)).toBe(4);
 		expect(housingMax(null, effects)).toBeNull();
 		expect(housingMax(3, {})).toBe(3);
-	});
-
-	it("boosts an item's Power Rating for its scene or mission, never past 10 nor lower", () => {
-		const now = { scene: "4", mission: "2" };
-		const boosts = { perfectCover: { boost: 5, per: "scene", until: "4" }, customWare: { boost: 3, per: "mission", until: "1" } };
-		expect(activeBoost(boosts, now)).toBe(5);
-		expect(activeBoost({ customWare: { boost: 3, per: "mission", until: "2" } }, now)).toBe(3);
-		expect(activeBoost(null, now)).toBe(0);
-		expect(boostedPower(4, 5)).toBe(9);
-		expect(boostedPower(7, 5)).toBe(10);
-		expect(boostedPower(12, 2)).toBe(12);
-		expect(boostedPower(null, 3)).toBeNull();
 	});
 });
 

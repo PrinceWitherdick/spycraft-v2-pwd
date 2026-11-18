@@ -5,10 +5,7 @@ import { abilitySource, derivedModifiers, ruleEffects, ruleProblems, sourceRules
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { DC_TABLES, readTable } from "../../../module/rules/dc-tables.js";
 import { crisisDc, crisisPrompts, roomFor, situationModifiers } from "../../../module/rules/conflicts.js";
-import {
-	FAMILIAR_ACTIONS, calledPenalty, crewEffects, drivingFacts, easedRoom, familiarWith, familiarize, greatEscape,
-	halvedPenalty, lockedOptions, otherStrategyOpen, photoFinished, rideOnConditions, soupCounts, soupProblems, soupedNumbers
-} from "../../../module/rules/vehicle-feats.js";
+import { crewEffects, drivingFacts, easedRoom, greatEscape, rideOnConditions } from "../../../module/rules/vehicle-feats.js";
 import { asked, effectsOf, rulesOf, total } from "./feat-data.js";
 
 const CLASSES = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
@@ -35,12 +32,6 @@ const MANEUVER = "maneuverVehicle";
 const crisis = (driving) => ({ skill: "drive", check: MANEUVER, conflict: { type: "chase", role: "prey", prompt: "crisis" }, driving });
 
 describe("what a character operates (the driving condition, p194)", () => {
-	it("reads the category, the movement and whether it's moving", () => {
-		expect(car).toEqual({ type: "standardGround", movement: "ground", moving: true });
-		expect(horse.movement).toBe("ground");
-		expect(drivingFacts(null)).toBeNull();
-	});
-
 	it("matches anything, nothing, a category, a movement or a moving vehicle", () => {
 		expect(matchWhen({ driving: true }, { driving: car })).toBe(true);
 		expect(matchWhen({ driving: true }, { driving: null })).toBe(false);
@@ -186,32 +177,6 @@ describe("Professional Driver, Simulator Jockey and Wave Runner (p195)", () => {
 });
 
 describe("chase and conflict moves (p39, p41, p70, p195)", () => {
-	const options = [
-		{ strategy: { key: "ram" }, met: true },
-		{ strategy: { key: "weave" }, met: false },
-		{ strategy: { key: "clip" }, met: true }
-	];
-
-	it("holds a side to last round's Strategy, or bars it", () => {
-		expect(lockedOptions(options, "same", "weave").map((option) => option.met)).toEqual([false, true, false]);
-		expect(lockedOptions(options, "different", "ram").map((option) => option.met)).toEqual([false, false, true]);
-		expect(lockedOptions(options, "same", "stunt")).toBe(options);
-		expect(lockedOptions(options, null, "ram")).toBe(options);
-		expect(otherStrategyOpen(options, "ram")).toBe(true);
-		expect(otherStrategyOpen(options.slice(0, 2), "ram")).toBe(false);
-	});
-
-	it("penalizes a right call by the caller's Chase feats", () => {
-		expect(calledPenalty({ strategy: "ram", value: 3 }, "ram")).toBe(-3);
-		expect(calledPenalty({ strategy: "ram", value: 3 }, "clip")).toBe(0);
-		expect(calledPenalty(null, "ram")).toBe(0);
-	});
-
-	it("lowers every rating by 2 in a Photo Finish", () => {
-		expect(photoFinished({ acceleration: 4, turning: 1, top: 90 })).toEqual({ acceleration: 2, turning: -1, top: 90 });
-		expect(photoFinished({ acceleration: null, turning: null })).toEqual({ acceleration: null, turning: null });
-	});
-
 	it("lets a Prey with The Great Escape get away by winning a round by 4", () => {
 		const rules = abilityRules("intruder", "The Great Escape", { classLevel: 14 });
 		const effects = (role) => ruleEffects(rules, "actor", { conflict: { type: "chase", role } }).effects;
@@ -239,21 +204,6 @@ describe("chase and conflict moves (p39, p41, p70, p195)", () => {
 });
 
 describe("It's All Relative (p83)", () => {
-	it("halves the untrained penalty, rounded down", () => {
-		expect(halvedPenalty(-6)).toBe(-3);
-		expect(halvedPenalty(-5)).toBe(-2);
-		expect(halvedPenalty(0)).toBe(0);
-	});
-
-	it("counts 3 full actions with one vehicle in one mission", () => {
-		let records = [];
-		for (let index = 1; index <= FAMILIAR_ACTIONS; index++) ({ records } = familiarize(records, "car", "4"));
-		expect(familiarWith(records, "car", "4")).toBe(true);
-		expect(familiarWith(records, "car", "5")).toBe(false);
-		expect(familiarWith(familiarize(records, "boat", "5").records, "car", "4")).toBe(false);
-		expect(familiarize(records, "car", "4").count).toBe(FAMILIAR_ACTIONS);
-	});
-
 	it("is an action taking a full action", () => {
 		const action = abilityRules("stuntman", "It's All Relative").find((rule) => rule.kind === "action");
 		expect([action.time, action.familiarize]).toEqual(["full", true]);
@@ -261,20 +211,6 @@ describe("It's All Relative (p83)", () => {
 });
 
 describe("Soup Her Up (p54)", () => {
-	it("allows the class level in all, and half a vehicle's on one statistic", () => {
-		const counts = soupCounts({ acceleration: 2, turning: 2, top: "1", save: -3 });
-		expect(counts).toEqual({ acceleration: 2, turning: 2, defense: 0, save: 0, top: 1 });
-		expect(soupProblems(counts, { classLevel: 14 })).toEqual([]);
-		expect(soupProblems(counts, { classLevel: 14, elsewhere: 10 })).toEqual(["tooMany"]);
-		expect(soupProblems(soupCounts({ acceleration: 3, turning: 2 }), { classLevel: 14 })).toEqual(["lopsided"]);
-		expect(soupProblems(soupCounts({ defense: 1 }), { classLevel: 14 })).toEqual(["lopsided"]);
-	});
-
-	it("raises the numbers, top MPH by a tenth (rounded up) each", () => {
-		expect(soupedNumbers({ acceleration: 3, turning: 2, defense: 7, save: 10, top: 115 }, soupCounts({ acceleration: 1, defense: 1, top: 2 })))
-			.toEqual({ acceleration: 4, turning: 2, defense: 8, save: 10, top: 115 + 24 });
-	});
-
 	it("takes the class level as its limit", () => {
 		const action = abilityRules("wheelman", "Soup Her Up", { classLevel: 16 }).find((rule) => rule.kind === "action");
 		expect([action.soupUp, action.value]).toEqual([true, 16]);

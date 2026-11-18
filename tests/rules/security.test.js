@@ -21,6 +21,7 @@ describe("Table 7.9 (p440–441)", () => {
 		expect(Object.keys(SECURITY_DEVICES.traps)).toHaveLength(26);
 		expect(findDevice("klaxon")).toMatchObject({ group: "traps" });
 		expect(findDevice("nothing")).toBeNull();
+		expect(deviceNumbers("nothing", 2)).toBeNull();
 	});
 
 	it("scales a lock by its Power Rating", () => {

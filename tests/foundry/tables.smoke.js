@@ -17,7 +17,8 @@ import { contagion, contagionIds } from "../../module/rules/contagions.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	applyResult, cardWith, clickCard, everyDie, fillNext, linked, loc, newMessage, pause, rendered, rollGcCheck, setDc, tokenOf, withDice
+	applyResult, cardWith, clickCard, everyDie, fillNext, linked, loc, newMessage, rendered, rollGcCheck, setDc, tokenOf,
+	tokensDrawn, withDice
 } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -26,7 +27,7 @@ async function agentAndNpc(spendingCash = 4) {
 	const agent = await makeActor("agent", { ...linked, system: { wealth: { spendingCash } } });
 	const npc = await makeActor("npc", { name: "Smoke Dealer", ...linked });
 	await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 4, y: 2 }]);
-	await pause(1000);
+	await tokensDrawn(agent, npc);
 	tokenOf(npc).setTarget(true, { releaseOthers: true });
 	return { agent, npc };
 }

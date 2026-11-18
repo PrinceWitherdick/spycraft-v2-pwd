@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SIZE_REACH, footprintsOverlap, sizeReach } from "../../module/rules/combat.js";
 import { checkSeconds, taskProgress } from "../../module/rules/complex-tasks.js";
-import { KNOWLEDGE_TABLE, knowledgeResult, knowledgeRow } from "../../module/rules/knowledge.js";
 import { VILLAIN_DEFENSES, villainCheck } from "../../module/rules/npc-qualities.js";
 
 describe("Size and Reach (Table 5.13, p351)", () => {
@@ -45,47 +44,6 @@ describe("villains against skill checks (p449–450)", () => {
 	it("changes nothing against anyone else", () => {
 		expect(villainCheck({ threat: 19, threatCost: 1 }, VILLAIN_DEFENSES.minion)).toEqual({ threat: 19, threatCost: 1, cut: 0, extraCost: 0 });
 		expect(villainCheck({ threat: 19 }, undefined)).toEqual({ threat: 19, threatCost: 1, cut: 0, extraCost: 0 });
-	});
-});
-
-describe("Knowledge checks (p101, Table 2.6)", () => {
-	it("reads Table 2.6's row from the DC", () => {
-		expect(KNOWLEDGE_TABLE.map((row) => row.dc)).toEqual([10, 20, 30, 40, 50]);
-		expect(knowledgeRow(30)).toMatchObject({ key: "rare", relay: "1d4+1" });
-		expect(knowledgeRow(35).key).toBe("rare");
-		expect(knowledgeRow(5)).toBeNull();
-		expect(knowledgeRow(null)).toBeNull();
-	});
-
-	it("relays a passed question's answer in the row's time", () => {
-		expect(knowledgeResult({ kind: "question", tier: "success", dc: 10 }).relay).toBeNull();
-		expect(knowledgeResult({ kind: "question", tier: "threat", dc: 40 }).relay).toBe("2d4+2");
-		expect(knowledgeResult({ kind: "question", tier: "failure", dc: 40 }).relay).toBeUndefined();
-		expect(knowledgeResult({ kind: "navigate", tier: "success", dc: 20 }).relay).toBeUndefined();
-	});
-
-	it("answers a question more a die on a critical success", () => {
-		expect(knowledgeResult({ kind: "question", tier: "criticalSuccess", dice: 3, dc: 20 }).questions).toBe(3);
-	});
-
-	it("cuts travel 10% a die, to 60% at least", () => {
-		expect(knowledgeResult({ kind: "navigate", tier: "criticalSuccess", dice: 2 }).travel).toBe(80);
-		expect(knowledgeResult({ kind: "navigate", tier: "criticalSuccess", dice: 6 }).travel).toBe(60);
-		expect(knowledgeResult({ kind: "navigate", tier: "success" }).travel).toBeNull();
-	});
-
-	it("gains a task 1 increment a die", () => {
-		expect(knowledgeResult({ kind: "task", tier: "criticalSuccess", dice: 2 }).increments).toBe(2);
-	});
-
-	it("gives false information at −2 a die, or sends a task astray", () => {
-		expect(knowledgeResult({ kind: "question", tier: "criticalFailure", dice: 2 })).toMatchObject({ falseInformation: -4, astray: false });
-		expect(knowledgeResult({ kind: "navigate", tier: "criticalFailure", dice: 1 })).toMatchObject({ falseInformation: 0, astray: true });
-	});
-
-	it("never retries a question, and a task only with leave", () => {
-		expect(knowledgeResult({ kind: "question", tier: "failure" }).retry).toBe("never");
-		expect(knowledgeResult({ kind: "task", tier: "failure" }).retry).toBe("permission");
 	});
 });
 

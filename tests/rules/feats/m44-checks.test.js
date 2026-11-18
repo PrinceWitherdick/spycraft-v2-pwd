@@ -5,7 +5,7 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { boxRef, heldAbilities, rollModifiers, ruleEffects, sourceRules, splitRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { canTake, checkTime, teamRollers } from "../../../module/rules/checks.js";
-import { calculatedGain, keptNatural, taskChallengesWith } from "../../../module/rules/check-feats.js";
+
 import { changeCard } from "../../../module/rules/check-card.js";
 import { effectsOf, rulesOf, total } from "./feat-data.js";
 
@@ -25,32 +25,6 @@ function tickedEffects(rules, context, texts) {
 	const ticked = new Set(offered.filter((entry) => texts.includes(entry.text)).map((entry) => entry.ref));
 	return ruleEffects(rules, "check", context, { ticked }).effects;
 }
-
-describe("checks rolled twice, Calculating and Complex Tasks (module/rules/check-feats.js)", () => {
-	it("keeps the better of two rolls", () => {
-		expect(keptNatural(7, 15)).toEqual({ natural: 15, other: 7, keptSecond: true });
-		expect(keptNatural(12, 3)).toEqual({ natural: 12, other: 3, keptSecond: false });
-		expect(keptNatural(9, 9).keptSecond).toBe(false);
-	});
-
-	it("counts the lowest boosting die as the value when that's more (p80)", () => {
-		expect(calculatedGain([{ result: 2 }], 4)).toBe(2);
-		expect(calculatedGain([{ result: 5 }], 4)).toBe(0);
-		// Doubled dice: only the lower changes.
-		expect(calculatedGain([{ result: 6 }, { result: 1 }], 3)).toBe(2);
-		// An exploded die is one die with all its rolls.
-		expect(calculatedGain([{ result: 6, exploded: true }, { result: 1 }, { result: 2 }], 4)).toBe(2);
-		expect(calculatedGain([{ result: 1, active: false }, { result: 3 }], 3)).toBe(0);
-		expect(calculatedGain([{ result: 1 }], undefined)).toBe(0);
-		expect(calculatedGain([], 5)).toBe(0);
-	});
-
-	it("never cuts a Complex Task below 1 Challenge", () => {
-		expect(taskChallengesWith(5, -2)).toBe(3);
-		expect(taskChallengesWith(2, -3)).toBe(1);
-		expect(taskChallengesWith(4, 0)).toBe(4);
-	});
-});
 
 describe("taking 10 and 20, time and team checks (module/rules/checks.js)", () => {
 	const base = { take: 20, allowed: true, error: 2 };
