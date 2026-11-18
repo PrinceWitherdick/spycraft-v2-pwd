@@ -66,7 +66,19 @@ export function interestPlan(actor, form, { knowledge = false, shared = 0, tags 
  * @returns {Promise<number>} The bonus each boosting die gets.
  */
 export async function takeInterests(actor, plan, boostable = true) {
-	if (!plan.count || (plan.boost && !boostable)) return 0;
-	await actor.update({ "system.interestUses": plan.used });
-	return plan.boost;
+	const { update, boost } = interestsTaken(plan, boostable);
+	if (Object.keys(update).length) await actor.update(update);
+	return boost;
+}
+
+/**
+ * What takeInterests would count, without counting it: the update to the agent, for a caller to send with its other
+ * changes to them in one update (module/actions/check.js), and the bonus each boosting die gets.
+ * @param {ReturnType<typeof interestPlan>} plan
+ * @param {boolean} [boostable=true]
+ * @returns {{update: object, boost: number}} An empty update when none are taken.
+ */
+export function interestsTaken(plan, boostable = true) {
+	if (!plan.count || (plan.boost && !boostable)) return { update: {}, boost: 0 };
+	return { update: { "system.interestUses": plan.used }, boost: plan.boost };
 }
