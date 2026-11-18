@@ -58,7 +58,7 @@ describe("die costs from the roller's rules (p71, p199, p202, p209)", () => {
 
 	it("counts Clean and Polished on attacks with a Possession it still covers, and asks on checks (M92)", () => {
 		const rules = featRules("clean-and-polished");
-		const weapon = (system) => weaponDescriptor({ category: "handgun", ...system }, "Colt", "w1");
+		const weapon = (system) => weaponDescriptor({ category: "handgun", ...system }, { name: "Colt", id: "w1" });
 		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "possession" } }) }).missCost).toBe(1);
 		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "possession" }, unpolished: true }) }).missCost).toBeUndefined();
 		expect(effectsOf(rules, "attack", { weapon: weapon({ pick: { source: "mission" } }) }).missCost).toBeUndefined();

@@ -47,4 +47,4 @@ export const checkItemOptions = (items) => [
  * @param {Item|null} item
  * @returns {object|null}
  */
-export const checkItemContext = (item) => (item ? weaponDescriptor(item.system, item.name, item.id) : null);
+export const checkItemContext = (item) => (item ? weaponDescriptor(item.system, { name: item.name, id: item.id }) : null);

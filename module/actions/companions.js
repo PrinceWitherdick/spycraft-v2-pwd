@@ -10,6 +10,7 @@ import { MEDICAL_HOURS } from "../rules/resource-picks.js";
 import { woundedOut } from "../rules/class-options.js";
 import { calledInDispositions } from "../rules/standing.js";
 import { replacementData, swapFamiliar } from "../rules/wheels.js";
+import { ruleSourceRef } from "../rules/feat-rules.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SETTINGS } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -459,7 +460,7 @@ async function shaken(actor, event) {
  * @returns {Item|null}
  */
 export function ruleItem(actor, rule, source) {
-	const [from, id] = String(rule.ref ?? "").split("/")[0].split(":");
+	const [from, id] = ruleSourceRef(rule).split(":");
 	return from === source ? actor.items.get(id) ?? null : null;
 }
 

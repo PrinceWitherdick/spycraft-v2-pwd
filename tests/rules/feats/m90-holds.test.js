@@ -19,8 +19,8 @@ const readOne = (file) => JSON.parse(readFileSync(`${DIR}${file}`, "utf8"));
 
 const notes = (rules) => rules.filter((rule) => rule.kind === "note").map((rule) => rule.text);
 const problems = (rules) => rules.flatMap((rule) => ruleProblems(rule, { options: [rule.option].filter(Boolean) }));
-const GARROTE = weaponDescriptor({ category: "blunt", subCategory: "PD", hands: 2 }, "Garrote", "g");
-const KNIFE = weaponDescriptor({ category: "edged", subCategory: "KN", hands: 1 }, "Knife", "k");
+const GARROTE = weaponDescriptor({ category: "blunt", subCategory: "PD", hands: 2 }, { name: "Garrote", id: "g" });
+const KNIFE = weaponDescriptor({ category: "edged", subCategory: "KN", hands: 1 }, { name: "Knife", id: "k" });
 
 describe("M90 Clobber: a grapple check that clubs and lets go (Battering Blows, p178)", () => {
 	const rules = rulesOf(["battering-blows"]);

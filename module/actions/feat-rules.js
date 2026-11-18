@@ -1,5 +1,5 @@
 import { signed, t, warn } from "../i18n.js";
-import { EFFECTS, armedWith, reactionTriggered, rollModifiers, ruleEffects } from "../rules/feat-rules.js";
+import { EFFECTS, armedWith, reactionTriggered, rollFieldModifiers, ruleEffects } from "../rules/feat-rules.js";
 import { markInForce, marksInForce, spendUses, spentRecords, useKey, usesLeft } from "../rules/feat-uses.js";
 import { PERIOD_HOOK, SETTINGS, safeSetting } from "../settings.js";
 import { postNote } from "../chat/cards.js";
@@ -290,7 +290,7 @@ export async function spendFor(actor, rules, act, { refused = "spycraft.check.ch
 export function rollRules(actor, roll, context, { ticked = new Set(), scope = null, base = {}, rules = actorRules(actor), target = null } = {}) {
 	// A Complex Task's check counts uses a task on its card (Long Con, p70).
 	const options = { ticked, usesLeft: usesLeftFor(actor, context?.taskId ? { task: context.taskId } : {}) };
-	const parts = Object.fromEntries(["bonus", "threat", "error", "cap"].map((field) => [field, rollModifiers(rules, roll, context, { ...options, field })]));
+	const parts = rollFieldModifiers(rules, roll, context, options);
 	const sum = (field) => parts[field].modifiers.reduce((total, modifier) => total + (Number(modifier.value) || 0), 0);
 	const effects = scope ? ruleEffects(rules, scope, context, { ...options, base }) : { effects: { ...base }, offered: [], applied: [] };
 	const offered = new Map();

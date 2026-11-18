@@ -2122,7 +2122,7 @@ label once the text runs past `LABEL_LENGTH`.
   prone or sprawled (or the stance's own `endsOn`) drops it, and so does an attack its `attacks` doesn't name (M62). Its effects are the feat's other rules with `when: {stance}`, which `rollerContext` reads.
 - `trick` (p178): the attack dialog's trick list adds the feat tricks of the weapon's group (`trickGroup`), shown
   for every action one goes with (a Kick, a Trip). Its effects are rules with `when: {trick}`; `attacks` posts
-  that many cards (Double Jab); `damagePerDie` changes each die, never below 1 (`perDieDamage`).
+  that many cards (Double Jab); `damagePerDie` changes each die, never below 1 (`perDieDamage`, rules/damage.js).
 - `onHit`: the attack card carries the matching ones to its damage card, and applying the damage puts each save
   to the target at its DC (`hitSaves`, "10 + @damage"); the save card's Apply gives the condition for its
   rounds (`featCondition`).
@@ -2316,7 +2316,7 @@ sits where the rules it changes are.
 - The card (module/rules/check-card.js): `anyError` (All or Nothing's `anyError` and `anyAttackError` effects) makes a
   roll in the error range err on a success; once activated, the outcome fails. `boostCap` lifts the cap 10 a boost to
   `BOOST_CAP_MAX` (`boostedCap`, which the card shows).
-- Re-rolls: `reroll` effects have their own scope, so no roll gathers or offers them. `rerollOffers` (feat-rules.js)
+- Re-rolls: `reroll` effects have their own scope, so no roll gathers or offers them. `rerollOffers` (feat-rules.js, through `offeredEffects`, which `threatCutOffers` shares)
   lists those whose `when` holds or whose `box` was ticked (Meticulous shares its key-skill box), with uses left, and
   `rollSkillCheck` puts them on the card as `rerolls` ({ref, name, dice, failedOnly}). `rerollsLeft` decides which the
   card still allows. The `reroll` change sets a new natural, clears boosts and activations and records `rerolled`;
@@ -3284,7 +3284,7 @@ the Foundry side.
   finds the registered parts by reading `field:` inside `registerActionPart({…})` calls in `module/`, since most are
   written over several lines.
 - New effect keys in rules/feat-rules.js:
-  - `threatCutOnUse` (Shill): `threatCutField` in actions/check.js stamps the offer, check-card.js asks as the threat
+  - `threatCutOnUse` (Shill): `threatCutField` in actions/check.js stamps the offer (`threatCutOffers` in rules/feat-rules.js), check-card.js asks as the threat
     is activated, and `spendThreatCut` refunds a refused use. `threatCutsLeft` is in rules/check-card.js.
   - `gearCheckSure` (Improvisation).
   - `jointCommand` (Tactical Commander), with the pure `jointActionPlan` and a `jointCommand` query.

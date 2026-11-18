@@ -24,7 +24,7 @@ const notes = (rules) => rules.filter((entry) => entry.kind === "note").map((ent
 
 /** What a requested weapon's arrival reads. */
 const weapon = (category, { sub = "", fireModes = ["S"], name = "A weapon" } = {}) => requestedContext({
-	weapon: weaponDescriptor({ category, subCategory: sub }, name, "w"), fireModes
+	weapon: weaponDescriptor({ category, subCategory: sub }, { name, id: "w" }), fireModes
 });
 const requested = (files, context) => effectsOf(rulesOf(files), "requested", context);
 
@@ -45,7 +45,7 @@ describe("weapons requested (p183–185)", () => {
 	it("Rock and Roll! doubles the shots of a weapon that fires on full auto, or its ammunition", () => {
 		expect(requested(["rock-and-roll"], weapon("assaultRifle", { fireModes: ["S", "B", "F"] }))).toEqual({ requestShotScale: 2 });
 		expect(requested(["rock-and-roll"], weapon("boltActionRifle", { fireModes: ["S"] }))).toEqual({});
-		const ammo = requestedContext({ weapon: weaponDescriptor({ category: "heavySmg" }, "An SMG", "w"), fireModes: ["S", "F"] });
+		const ammo = requestedContext({ weapon: weaponDescriptor({ category: "heavySmg" }, { name: "An SMG", id: "w" }), fireModes: ["S", "F"] });
 		expect(requested(["rock-and-roll"], ammo)).toEqual({ requestShotScale: 2 });
 		expect(notes(rulesOf(["rock-and-roll"]))).toEqual([]);
 	});

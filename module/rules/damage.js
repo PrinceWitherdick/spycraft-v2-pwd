@@ -83,6 +83,31 @@ export function parseDamage(text) {
 }
 
 /**
+ * A damage formula with each die changed by an amount, never below 1 a die
+ * (Double Jab's 2 less per die rolled, p186): "2d6 + 3" by −2 is
+ * "max(2, 2d6 - 4) + 3".
+ * @param {string} formula
+ * @param {number} change Per die.
+ * @returns {string}
+ */
+export function perDieDamage(formula, change) {
+	if (!change) return formula;
+	return String(formula).replace(/(\d+)d(\d+)/g, (term, count) => {
+		const total = Number(count) * change;
+		return `max(${count}, ${term} ${total < 0 ? "-" : "+"} ${Math.abs(total)})`;
+	});
+}
+
+/**
+ * A damage formula with every die at its highest face (Cheap Shot's unactivated threat, p68): "2d6 + 3" is "12 + 3".
+ * @param {string} formula
+ * @returns {string}
+ */
+export function maximizeDice(formula) {
+	return String(formula).replace(/(\d*)d(\d+)/g, (_, count, faces) => String((Number(count) || 1) * Number(faces)));
+}
+
+/**
  * The DR an attack meets from worn armor: the number before the slash
  * against hurled, melee and unarmed attacks (grenades aside), after it
  * against everything else (Table 4.13 note, p235).

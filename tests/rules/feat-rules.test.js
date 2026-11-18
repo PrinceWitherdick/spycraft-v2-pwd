@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
 import {
+	apartModifiers,
 	availableTricks,
+	boxRef,
 	derivedModifiers,
+	effectRules,
+	featCountByTree,
 	hitSaves,
-	perDieDamage,
+	offeredEffects,
+	rerollOffers,
+	rollFieldModifiers,
+	ruleSourceRef,
+	withApartResistances,
+	withRuleResistances,
 	heldAbilities,
 	heldFeats,
 	readCell,
@@ -22,6 +31,12 @@ import { markValues, marksInForce, spendUses, usesLeft } from "../../module/rule
 
 describe("formulas", () => {
 	const context = { numeral: 2, classLevel: 7, careerLevel: 9, startingDice: 3, mod: { dex: 3 }, base: { fortitude: 5 }, cell: { uses: 2 } };
+
+	it("call only the formula functions, and count feats by tree", () => {
+		expect(resolveValue("toString + 5", context)).toBe(5);
+		expect(featCountByTree([{ tree: "chase" }, { tree: "chase" }, { tree: "melee" }])).toEqual({ chase: 2, melee: 1 });
+		expect(featCountByTree(undefined)).toEqual({});
+	});
 
 	it("read the character's and the ability's numbers", () => {
 		expect(resolveValue(4, context)).toBe(4);
@@ -157,9 +172,56 @@ describe("applying rules", () => {
 		expect(ruleEffects(rules, "attack", { weapon: { kind: "hurled" } }).effects).toEqual({ rangeScale: 2 });
 	});
 
+	it("gather every part of a roll in one pass, as each part alone would", () => {
+		const context = { skill: "bluff", check: "fastTalk", braced: true };
+		for (const roll of ["skill", "attack"]) {
+			const parts = rollFieldModifiers(rules, roll, context, { ticked: new Set(["d"]) });
+			expect(Object.keys(parts)).toEqual(["bonus", "threat", "error", "cap"]);
+			for (const field of Object.keys(parts)) expect(parts[field]).toEqual(rollModifiers(rules, roll, context, { ticked: new Set(["d"]), field }));
+		}
+	});
+
 	it("add derived modifiers only when they certainly hold", () => {
 		expect(derivedModifiers(rules, { armor: "partial" })).toEqual({ drMelee: 1 });
 		expect(derivedModifiers(rules, {})).toEqual({});
+	});
+
+	it("add derived modifiers up, and keep the best of those apart, each without the other", () => {
+		const derived = (target, value, extra = {}) => ({ kind: "modifier", roll: "derived", target, value, ...extra });
+		const held = [derived("speed", 5), derived("speed", 10), derived("speed", 15, { apart: true }), derived("speed", 20, { apart: true }),
+			derived("speed", 30, { uses: { per: "scene", max: 1 } })];
+		expect(derivedModifiers(held, {})).toEqual({ speed: 15 });
+		expect(apartModifiers(held, {})).toEqual({ speed: 20 });
+	});
+
+	it("raise resistances by the rules, the apart ones as the better of the two, a total one staying so", () => {
+		expect(withRuleResistances({ cold: 2, fire: "all" }, { coldResistance: 3, fireResistance: 2, heatResistance: 1 })).toEqual({ cold: 5, fire: "all", heat: 1 });
+		expect(withApartResistances({ cold: 2, fire: "all" }, { coldResistance: 3, fireResistance: 2, heatResistance: 1 })).toEqual({ cold: 3, fire: "all", heat: 1 });
+		expect(withApartResistances({ cold: 4 }, { coldResistance: 3 })).toEqual({ cold: 4 });
+	});
+
+	it("name a rule's source by its ref, a teammate's rule keeping its own source", () => {
+		expect(ruleSourceRef({ ref: "feat:abc/3" })).toBe("feat:abc");
+		expect(ruleSourceRef({ ref: "ability:cls:key/fury:melee" })).toBe("ability:cls:key");
+		expect(ruleSourceRef({ ref: "team:holder/feat:abc/3" })).toBe("team:holder/feat:abc");
+		expect(ruleSourceRef({ ref: "ambush" })).toBe("ambush");
+		expect(ruleSourceRef({})).toBe("");
+		expect(boxRef({ ref: "feat:abc/3", box: "key" })).toBe("feat:abc/box:key");
+		expect(boxRef({ ref: "team:holder/feat:abc/3", box: "key" })).toBe("team:holder/feat:abc/box:key");
+		expect(boxRef({ ref: "feat:abc/3" })).toBe("feat:abc/3");
+	});
+
+	it("offer a card's effects with a use left whose circumstances hold, or whose box was ticked", () => {
+		const reroll = (ref, extra = {}) => ({ ref, name: ref, kind: "effect", key: "reroll", value: { dice: 1 }, uses: { per: "session", max: 1 }, ...extra });
+		const held = [reroll("feat:a/0"), reroll("feat:b/0", { when: { ask: true } }), reroll("feat:c/0", { when: { skill: "notice" } }),
+			{ ref: "feat:d/0", kind: "effect", key: "aimBonus", value: 1 }];
+		expect(effectRules(held, "reroll").map((rule) => rule.ref)).toEqual(["feat:a/0", "feat:b/0", "feat:c/0"]);
+		expect(offeredEffects(held, "reroll", { skill: "bluff" }).map((rule) => rule.ref)).toEqual(["feat:a/0"]);
+		expect(offeredEffects(held, "reroll", { skill: "bluff" }, { ticked: new Set(["feat:b/0", "feat:c/0"]) }).map((rule) => rule.ref)).toEqual(["feat:a/0", "feat:b/0"]);
+		expect(offeredEffects(held, "reroll", { skill: "bluff" }, { usesLeft: (rule) => (rule.ref === "feat:a/0" ? 0 : 1) })).toEqual([]);
+		expect(rerollOffers(held, { skill: "notice" })).toEqual([
+			{ ref: "feat:a/0", name: "feat:a/0", dice: 1, failedOnly: false }, { ref: "feat:c/0", name: "feat:c/0", dice: 1, failedOnly: false }
+		]);
 	});
 
 	it("list the notes that fit", () => {
@@ -229,6 +291,9 @@ describe("stances, tricks, hits and reactions (p178)", () => {
 		expect(reactionTriggered({ trigger: "missBy", by: 5 }, { success: false, result: 9 }, 15)).toBe(true);
 		expect(reactionTriggered({ trigger: "missBy", by: 5 }, { success: false, result: 12 }, 15)).toBe(false);
 		expect(reactionTriggered({ trigger: "threat" }, { success: true, threat: true }, 15)).toBe(true);
+		expect(reactionTriggered({ trigger: "approach" }, { success: true }, 15), "read from the map").toBe(false);
+		expect(reactionTriggered({ trigger: "constructor" }, { success: true }, 15)).toBe(false);
+		expect(ruleProblems({ kind: "reaction", trigger: "toString", text: "x" })).toEqual(["unknown trigger toString"]);
 	});
 
 	it("put a hit's saves at 10 + the damage dealt", () => {
@@ -253,13 +318,5 @@ describe("stances, tricks, hits and reactions (p178)", () => {
 		expect(ruleProblems({ kind: "trick", key: "x", text }), "a trick has no button").toEqual([]);
 		expect(ruleProblems({ kind: "action", key: "x", text, label: "Pass a checkpoint" })).toEqual([]);
 		expect(ruleProblems({ kind: "action", key: "x", text, label: "Talk your way past a checkpoint" })).toEqual(["a label should be a few words"]);
-	});
-});
-
-describe("damage per die (Double Jab, p186)", () => {
-	it("changes each die and keeps at least 1 a die", () => {
-		expect(perDieDamage("2d6 + 3", -2)).toBe("max(2, 2d6 - 4) + 3");
-		expect(perDieDamage("1d4", -2)).toBe("max(1, 1d4 - 2)");
-		expect(perDieDamage("1d6", 0)).toBe("1d6");
 	});
 });

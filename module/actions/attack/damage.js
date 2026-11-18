@@ -8,7 +8,7 @@ import {
 	strengthToDamage,
 	unarmedDamage
 } from "../../rules/combat.js";
-import { DAMAGE_KINDS, parseDamage } from "../../rules/damage.js";
+import { DAMAGE_KINDS, maximizeDice, parseDamage, perDieDamage } from "../../rules/damage.js";
 import { parseQualities, qualityValue } from "../../rules/gear-codes.js";
 import { ammoProfile } from "../ammo.js";
 import { attackArea } from "../area.js";
@@ -17,7 +17,6 @@ import { rangeBand } from "../../rules/campaign-qualities.js";
 import { num, underwaterOf } from "../check.js";
 import { actorSize } from "../grapple.js";
 import { warheadHit } from "../../rules/vehicle-qualities.js";
-import { maximizeDice, perDieDamage } from "../../rules/feat-rules.js";
 import { sneakCounts } from "../../rules/close-combat.js";
 import { NPC_QUALITIES } from "../../rules/npc-qualities.js";
 import { SQUARE } from "./situation.js";

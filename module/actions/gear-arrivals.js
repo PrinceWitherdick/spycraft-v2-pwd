@@ -123,7 +123,7 @@ function requestedFacts(actor, item) {
 	if (item.type === "weapon") {
 		const reloads = system.ammoState?.tracked && system.reloads == null ? system.ammoState.reloads : null;
 		return {
-			context: requestedContext({ weapon: weaponDescriptor(system, item.name, item.id), fireModes: system.fireModes }),
+			context: requestedContext({ weapon: weaponDescriptor(system, { name: item.name, id: item.id }), fireModes: system.fireModes }),
 			item: { ...base, reloads }
 		};
 	}
@@ -133,7 +133,7 @@ function requestedFacts(actor, item) {
 		const option = chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice);
 		const reloads = option && system.reloads == null ? stockpileReloads(option, system.stockpiles) : null;
 		return {
-			context: requestedContext({ weapon: weaponDescriptor(weapon.system, weapon.name, weapon.id), fireModes: weapon.system.fireModes }),
+			context: requestedContext({ weapon: weaponDescriptor(weapon.system, { name: weapon.name, id: weapon.id }), fireModes: weapon.system.fireModes }),
 			item: { ...base, reloads }
 		};
 	}

@@ -14,9 +14,9 @@ import { asked, effectsOf, rulesOf, total } from "./feat-data.js";
 const FEATS = ["favored-gear", "signature-gear", "trademark-gear", "clean-and-polished", "mother-hen"];
 
 const doc = (file) => JSON.parse(readFileSync(new URL(`../../../packs/src/feats/${file}.json`, import.meta.url), "utf8"));
-const weapon = (name, system = {}) => weaponDescriptor({ category: "handgun", ...system }, name, "w1");
+const weapon = (name, system = {}) => weaponDescriptor({ category: "handgun", ...system }, { name, id: "w1" });
 /** A skill check's context, made with an item (module/actions/check-item.js) or with none. */
-const madeWith = (name, system = {}) => ({ skill: "intimidate", item: name ? weaponDescriptor(system, name, "i1") : null });
+const madeWith = (name, system = {}) => ({ skill: "intimidate", item: name ? weaponDescriptor(system, { name, id: "i1" }) : null });
 
 describe("M92 the packs: no notes left (p199)", () => {
 	it("leaves none of the five feats a note, and every rule passes", () => {

@@ -93,7 +93,7 @@ describe("M105 fixes", () => {
 		await giveFeats(agent, ["Finesse Basics"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "addQualities"), { message: "Finesse Basics' rules" });
 		const sword = agent.items.find((item) => item.name === "Sword, broad");
-		const descriptor = weaponDescriptor(sword.system, sword.name, sword.id, { category: sword.system.category });
+		const descriptor = weaponDescriptor(sword.system, { name: sword.name, id: sword.id, category: sword.system.category });
 		expect(lentQualities(actorRules(agent), descriptor), JSON.stringify(descriptor)).toEqual(["FIN"]);
 		expect(fireBasics(agent, sword, sword.system.qualityList ?? []).sighted.trained, "trained with the sword").toBe(true);
 		// The dialog's fill fails unless the finesse box is there.

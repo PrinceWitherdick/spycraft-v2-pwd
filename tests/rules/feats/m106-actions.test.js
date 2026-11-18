@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { EFFECTS, abilitySource, ruleEffects, ruleProblems, rollModifiers, sourceRules } from "../../../module/rules/feat-rules.js";
+import { EFFECTS, abilitySource, ruleEffects, ruleProblems, rollModifiers, sourceRules, threatCutOffers } from "../../../module/rules/feat-rules.js";
 import { useKey } from "../../../module/rules/feat-uses.js";
 import { lendableFeats } from "../../../module/rules/lent-feats.js";
 import { jointActionLimit, jointActionPlan } from "../../../module/rules/initiative.js";
@@ -104,8 +104,17 @@ describe("Shill (p70)", () => {
 		expect(matchWhen(rule.when, { attribute: "int", groupRole: "leader" })).toBe(false);
 	});
 
+	it("is offered on a fitting check with a use left, its circumstances settled by the check, never by a ticked box", () => {
+		const leader = { attribute: "cha", groupRole: "leader", roll: "skill" };
+		expect(threatCutOffers([rule], leader)).toEqual([{ ref: rule.ref, name: "Shill", value: 1 }]);
+		expect(threatCutOffers([rule], leader, { usesLeft: () => 0 }), "no use left").toEqual([]);
+		expect(threatCutOffers([rule], { ...leader, groupRole: "" })).toEqual([]);
+		expect(threatCutOffers([{ ...rule, when: { ask: true } }], leader, { ticked: new Set([rule.ref]) }), "a ticked box doesn't count").toEqual([]);
+	});
+
 	it("is offered on a success's first activation, cuts the price by 1 to no less than 0, and is taken once", () => {
-		const cuts = [{ ref: "a/shill", name: "Shill", value: 1 }];
+		const cuts = threatCutOffers([{ ...rule, ref: "a/shill" }], { attribute: "cha", groupRole: "helper", roll: "skill" });
+		expect(cuts).toEqual([{ ref: "a/shill", name: "Shill", value: 1 }]);
 		const won = card({ natural: 20, dc: 15, threatCost: 1, threatCuts: cuts });
 		expect(threatCutsLeft(won, cardOutcome(won))).toEqual(cuts);
 		expect(threatCutsLeft(card({ natural: 20, dc: 40, threatCuts: cuts }), cardOutcome(card({ natural: 20, dc: 40, threatCuts: cuts })))).toEqual([]);

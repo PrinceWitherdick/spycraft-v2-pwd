@@ -62,7 +62,7 @@ export const readyToUse = (item) => item?.type !== "weapon" || readyWeapon(item.
  * @param {Item} weapon
  * @returns {object}
  */
-export const weaponOf = (weapon) => weaponDescriptor(weapon.system, weapon.name, weapon.id);
+export const weaponOf = (weapon) => weaponDescriptor(weapon.system, { name: weapon.name, id: weapon.id });
 
 /**
  * Whether a feat counts a weapon the character carries as readied, so attacking with it draws nothing (Knife Basics'

@@ -106,7 +106,7 @@ describe("M93 Assembly and Edison (Inventor, p77–78)", () => {
 
 describe("M93 Smartgun (Inventor, p78)", () => {
 	const rules = abilityRules("inventor", "Smartgun", { classLevel: 8, context: { careerLevel: 12, bab: 8 } });
-	const weapon = (system) => weaponDescriptor({ category: "servicePistol", sizeCategory: "S", ...system }, "Pistol", "w1");
+	const weapon = (system) => weaponDescriptor({ category: "servicePistol", sizeCategory: "S", ...system }, { name: "Pistol", id: "w1" });
 
 	it("counts the career level as the base attack bonus with a weapon assembled or under test", () => {
 		expect(total(rules, "attack", { weapon: weapon({ underTest: 1 }) })).toBe(4);

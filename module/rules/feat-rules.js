@@ -89,8 +89,28 @@ export const GRAPPLE_NEEDS = Object.freeze(["selfPinned", "selfHeld", "opponentH
 /** Which weapons a trick goes with: unarmed attacks, melee weapons, ranged weapons, or grapple benefits. */
 export const TRICK_GROUPS = Object.freeze(["unarmed", "melee", "ranged", "grapple"]);
 
-/** What sets off a reaction, read from an attack card's outcome (reactionTriggered). */
-export const REACTION_TRIGGERS = Object.freeze(["hit", "hitBy", "miss", "missBy", "threat", "critical", "attack", "secondHit", "approach"]);
+/**
+ * What may set off a reaction, each with whether an attack card's outcome does (reactionTriggered): the reaction, the
+ * outcome, the DC and what's known of the card beyond its outcome.
+ * @type {Readonly<Record<string, (reaction: object, outcome: object, dc: number|null, card: object) => boolean>>}
+ */
+export const REACTION_TRIGGERS = Object.freeze({
+	hit: (_reaction, outcome) => outcome.success === true,
+	// Hitting by `by` or less (Lucky Break's 1, p192).
+	hitBy: (reaction, outcome, dc) => outcome.success === true && dc != null && outcome.result - dc <= (reaction.by ?? 1),
+	miss: (_reaction, outcome) => outcome.success === false,
+	// Falling short by `by` or more (Combat Instincts' 5, p174).
+	missBy: (reaction, outcome, dc) => outcome.success === false && dc != null && dc - outcome.result >= (reaction.by ?? 5),
+	// Misfortune's threat is one left unactivated (p192; M110).
+	threat: (reaction, outcome) => Boolean(outcome.threat) && outcome.success !== false && !(reaction.discard && outcome.critical),
+	critical: (_reaction, outcome) => Boolean(outcome.critical),
+	// Any attack once it's settled, hit or miss (Fend, Circling Stance, p180–181).
+	attack: (_reaction, outcome) => outcome.success === true || outcome.success === false,
+	// The second non-final unarmed hit on one opponent this round (Brawling Supremacy, p187).
+	secondHit: (_reaction, outcome, _dc, card) => outcome.success === true && Boolean(card.secondHit),
+	// An opponent coming near, read from the map, never from an attack card (Striking Stance, p181).
+	approach: () => false
+});
 
 /** The maneuvers a reaction may make for free (Thrust Kick's Bull Rush, Weather the Storm's Tire; p187). */
 export const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple"]);
@@ -1190,6 +1210,14 @@ export const EFFECTS = Object.freeze({
 /** Every key an effect may use. */
 export const EFFECT_KEYS = Object.freeze(Object.keys(EFFECTS));
 
+/**
+ * A character's `effect` rules with one key.
+ * @param {object[]} rules
+ * @param {string} key One of EFFECT_KEYS.
+ * @returns {object[]}
+ */
+export const effectRules = (rules, key) => (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === key);
+
 /* -------------------------------------------- */
 /*  What class abilities add up to              */
 /* -------------------------------------------- */
@@ -1212,19 +1240,11 @@ export function classFeatCounts(rules) {
  * @returns {import("./classes.js").DoubledDice}
  */
 export function doubledDiceOf(rules) {
-	const result = { abilities: [], attack: false, attributes: [], checks: [], damage: [], firstRound: false };
-	for (const rule of rules ?? []) {
-		if (rule.kind !== "effect" || rule.key !== "doubledDice") continue;
-		result.damage.push(...(rule.value?.damage ?? []));
-		if (rule.value?.firstRound) result.firstRound = true;
-		result.abilities.push(abilityKey(rule.name));
-		if (rule.value?.attack) result.attack = true;
-		result.attributes.push(...(rule.value?.attributes ?? []));
-		result.checks.push(...(rule.value?.checks ?? []));
-	}
+	const held = effectRules(rules, "doubledDice");
+	const each = (key) => [...new Set(held.flatMap((rule) => rule.value?.[key] ?? []))];
 	return {
-		abilities: [...new Set(result.abilities)], attack: result.attack, attributes: [...new Set(result.attributes)], checks: [...new Set(result.checks)],
-		damage: [...new Set(result.damage)], firstRound: result.firstRound
+		abilities: [...new Set(held.map((rule) => abilityKey(rule.name)))], attack: held.some((rule) => Boolean(rule.value?.attack)),
+		attributes: each("attributes"), checks: each("checks"), damage: each("damage"), firstRound: held.some((rule) => Boolean(rule.value?.firstRound))
 	};
 }
 
@@ -1244,17 +1264,18 @@ export function doubledDiceOf(rules) {
  * @param {number} [weapon.underTest=0] The error range Field Test takes off it this mission (module/rules/workbench.js).
  * @param {boolean} [weapon.assembled=false] Built with Assembly (p77).
  * @param {string} [weapon.sizeCategory=""] Its Size letter.
- * @param {string} [name=""]
- * @param {string|null} [id=null] The owned weapon's id, which a gear rule's `item` condition reads; null unarmed.
- * @param {object} [overrides] What an attack reads in place of the weapon's own.
- * @param {string} [overrides.category] The attack's category (an unarmed or improvised attack's, say).
- * @param {{code: string}[]} [overrides.qualityList] With the loaded ammunition's qualities.
+ * @param {object} [options]
+ * @param {string} [options.name=""]
+ * @param {string|null} [options.id=null] The owned weapon's id, which a gear rule's `item` condition reads; null unarmed.
+ * @param {string} [options.category] The attack's category in place of the weapon's (an unarmed or improvised attack's, say).
+ * @param {{code: string}[]} [options.qualityList] In place of the weapon's: with the loaded ammunition's qualities.
  * @returns {object}
  */
-export function weaponDescriptor(weapon, name = "", id = null, { category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
+export function weaponDescriptor(weapon, { name = "", id = null, category = weapon?.category ?? "unarmed", qualityList = weapon?.qualityList ?? [] } = {}) {
 	// Destructured, not spread: underTest and assembled are the gear model's getters.
 	const { subCategory = "", hands = 0, pick = null, unpolished = false, underTest = 0, assembled = false, sizeCategory = "", switched = false } = weapon ?? {};
 	const kind = attackKind(category);
+	const melee = kind === "melee" || kind === "unarmed";
 	// One of the character's Possessions, and whether Clean and Polished still counts for it (p199; M92).
 	const possession = pick?.source === "possession";
 	const proficiency = WEAPON_CATEGORIES[category]?.proficiency ?? "";
@@ -1266,7 +1287,7 @@ export function weaponDescriptor(weapon, name = "", id = null, { category = weap
 		assembled: Boolean(assembled), underTest: (Number(underTest) || 0) > 0, size: sizeCategory ?? "",
 		// Switched to its other way of working, or its other factory sight (the `switched` condition, M81, M119).
 		switched: Boolean(switched),
-		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: kind !== "melee" && kind !== "unarmed", melee: kind === "melee" || kind === "unarmed"
+		qualities: (qualityList ?? []).map((quality) => quality.code), ranged: !melee, melee
 	};
 }
 
@@ -1281,13 +1302,16 @@ export function weaponDescriptor(weapon, name = "", id = null, { category = weap
  * @returns {object[]}
  */
 export function armedWith(weapons, { improvised = () => false, rules = [] } = {}) {
-	const always = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "alwaysReady");
+	const always = effectRules(rules, "alwaysReady");
+	// Filtered once, as each weapon reads them.
+	const lending = effectRules(rules, "addQualities");
 	return (weapons ?? []).flatMap((weapon) => {
 		const system = weapon.system ?? {};
 		const ready = readyWeapon(system);
-		if (!ready && !always.length) return [];
-		const descriptor = withLentQualities(weaponDescriptor(system, weapon.name ?? "", weapon.id ?? null), rules);
-		if (!ready && !alwaysReadyFor(always, descriptor, weapon.system)) return [];
+		// One not drawn counts only while it's carried and a feat readies it wherever it's carried.
+		if (!ready && (!always.length || leftBehind(system))) return [];
+		const descriptor = withLentQualities(weaponDescriptor(system, { name: weapon.name ?? "", id: weapon.id ?? null }), lending);
+		if (!ready && !alwaysReadyFor(always, descriptor, system)) return [];
 		return [{ ...descriptor, improvised: Boolean(improvised(weapon)) }];
 	});
 }
@@ -1302,9 +1326,9 @@ export function armedWith(weapons, { improvised = () => false, rules = [] } = {}
 export function lentQualities(rules, weapon) {
 	const seen = new Set(weapon?.qualities ?? []);
 	const lent = [];
-	for (const rule of rules ?? []) {
-		if (rule.kind !== "effect" || rule.key !== "addQualities" || matchWhen(rule.when, { weapon }) !== true) continue;
-		for (const entry of Array.isArray(rule.value) ? rule.value : [rule.value]) {
+	for (const rule of effectRules(rules, "addQualities")) {
+		if (matchWhen(rule.when, { weapon }) !== true) continue;
+		for (const entry of [rule.value].flat()) {
 			const code = qualityCodeOf(entry);
 			if (!code || seen.has(code)) continue;
 			seen.add(code);
@@ -1337,10 +1361,16 @@ export function withLentQualities(weapon, rules) {
  * @param {{ready?: string, carried?: boolean}} [system] The weapon's system data: where it is (READINESS), and whether it's carried.
  * @returns {boolean}
  */
-export function alwaysReadyFor(rules, weapon, { ready = "", carried = true } = {}) {
-	if (ready === "dropped" || carried === false) return false;
-	return (rules ?? []).some((rule) => rule.kind === "effect" && rule.key === "alwaysReady" && matchWhen(rule.when, { weapon }) === true);
+export function alwaysReadyFor(rules, weapon, system = {}) {
+	return !leftBehind(system) && effectRules(rules, "alwaysReady").some((rule) => matchWhen(rule.when, { weapon }) === true);
 }
+
+/**
+ * Whether a weapon isn't on the character: dropped, or left behind.
+ * @param {{ready?: string, carried?: boolean}} [system] The weapon's system data.
+ * @returns {boolean}
+ */
+const leftBehind = ({ ready = "", carried = true } = {}) => ready === "dropped" || carried === false;
 
 /* -------------------------------------------- */
 /*  Formulas                                    */
@@ -1358,6 +1388,9 @@ function lookup(context, path) {
 	return Number.isFinite(number) ? number : 0;
 }
 
+/** The functions a formula may call. */
+const FORMULA_FUNCTIONS = Object.freeze({ floor: Math.floor, ceil: Math.ceil, min: Math.min, max: Math.max });
+
 /**
  * Evaluate plain arithmetic: numbers, + − * /, parentheses, and the
  * functions floor, ceil, min and max. No names, no code.
@@ -1369,7 +1402,6 @@ function evaluate(text) {
 	let index = 0;
 	const peek = () => tokens[index];
 	const take = () => tokens[index++];
-	const FUNCTIONS = { floor: Math.floor, ceil: Math.ceil, min: Math.min, max: Math.max };
 	function primary() {
 		const token = take();
 		if (token === "(") {
@@ -1379,7 +1411,8 @@ function evaluate(text) {
 		}
 		if (token === "-") return -primary();
 		if (token === "+") return primary();
-		if (FUNCTIONS[token]) {
+		// Own keys only, so a word such as "constructor" is no function.
+		if (Object.hasOwn(FORMULA_FUNCTIONS, token)) {
 			take();
 			const args = [sum()];
 			while (peek() === ",") {
@@ -1387,7 +1420,7 @@ function evaluate(text) {
 				args.push(sum());
 			}
 			take();
-			return FUNCTIONS[token](...args);
+			return FORMULA_FUNCTIONS[token](...args);
 		}
 		const number = Number(token);
 		return Number.isFinite(number) ? number : 0;
@@ -1441,7 +1474,11 @@ export function resolveValue(value, context = {}) {
  * @param {{tree?: string}[]} feats
  * @returns {Record<string, number>}
  */
-export const featCountByTree = (feats) => (feats ?? []).reduce((counts, feat) => ({ ...counts, [feat.tree]: (counts[feat.tree] ?? 0) + 1 }), {});
+export function featCountByTree(feats) {
+	const counts = {};
+	for (const feat of feats ?? []) counts[feat.tree] = (counts[feat.tree] ?? 0) + 1;
+	return counts;
+}
 
 /**
  * What a class table's cell says beyond the ability's name: its uses
@@ -1589,7 +1626,7 @@ export function heldAbilities({ classes, sources, legacy = {}, picks = {}, nativ
 				const own = optionsOf(entry.key);
 				const read = readAbility(entry.cell);
 				held.push(abilitySource(`ability:${cls.id}:${entry.key}`, entry, {
-					options: own, numeral: read.numeral ? legacy[read.key]?.stage ?? read.numeral : read.numeral, classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
+					options: own, numeral: read.numeral && (legacy[read.key]?.stage ?? read.numeral), classLevel: entry.level, gained: Math.min(counts[entry.key], entry.grades ?? 1),
 					cell: readCell(entry.cell), optionCount: countPicks(own)
 				}));
 			}
@@ -1864,14 +1901,39 @@ export function splitRules(rules, fits, context, { ticked = new Set(), usesLeft 
 }
 
 /**
+ * The source a resolved rule comes from: its ref up to the rule's own id ("feat:<id>" of "feat:<id>/3"), or the whole
+ * ref when it has no id. A teammate's rule keeps its teammate and its own source ("team:<id>/feat:<id>" of
+ * "team:<id>/feat:<id>/3"; module/rules/teamwork.js).
+ * @param {{ref?: string}} rule
+ * @returns {string}
+ */
+export function ruleSourceRef(rule) {
+	const ref = String(rule?.ref ?? "");
+	const slash = ref.lastIndexOf("/");
+	return slash < 0 ? ref : ref.slice(0, slash);
+}
+
+/**
  * The ref of the box a rule is asked in: its own, or its `box`'s, shared with its source's other rules in that box.
  * @param {{ref: string, box?: string}} rule
  * @returns {string}
  */
-export const boxRef = (rule) => (rule.box ? `${rule.ref.slice(0, rule.ref.lastIndexOf("/"))}/box:${rule.box}` : rule.ref);
+export const boxRef = (rule) => (rule.box ? `${ruleSourceRef(rule)}/box:${rule.box}` : rule.ref);
 
 /**
- * The modifiers rules make to a roll, as module/rules/modifiers.js takes
+ * One part of a roll's modifiers, from splitRules: those applied as module/rules/modifiers.js takes them, with the feat's
+ * name for the card, and those offered with their values.
+ * @param {{applied: object[], offered: OfferedRule[]}} split
+ * @returns {{modifiers: object[], offered: OfferedRule[], applied: object[]}}
+ */
+const modifierPart = ({ applied, offered }) => ({
+	modifiers: applied.map((rule) => ({ label: "feat", name: rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref })),
+	offered: offered.map((entry) => ({ ...entry, value: entry.rule.value })),
+	applied
+});
+
+/**
+ * The modifiers rules make to one part of a roll, as module/rules/modifiers.js takes
  * them, with the feat's name for the card.
  * @param {object[]} rules
  * @param {string} roll One of MODIFIER_ROLLS.
@@ -1880,13 +1942,23 @@ export const boxRef = (rule) => (rule.box ? `${rule.ref.slice(0, rule.ref.lastIn
  * @returns {{modifiers: {label: string, name: string, type?: string, value: number|string, ref: string}[], offered: OfferedRule[], applied: object[]}}
  */
 export function rollModifiers(rules, roll, context, { field = "bonus", ...options } = {}) {
-	const { applied, offered } = splitRules(rules, (rule) => rule.kind === "modifier" && rule.roll === roll && (rule.field ?? "bonus") === field,
-		{ ...context, roll }, options);
-	return {
-		modifiers: applied.map((rule) => ({ label: "feat", name: rule.name, ...(rule.type ? { type: rule.type } : {}), value: rule.value, ref: rule.ref })),
-		offered: offered.map((entry) => ({ ...entry, value: entry.rule.value })),
-		applied
-	};
+	return modifierPart(splitRules(rules, (rule) => rule.kind === "modifier" && rule.roll === roll && (rule.field ?? "bonus") === field,
+		{ ...context, roll }, options));
+}
+
+/**
+ * rollModifiers for every part of a roll at once (MODIFIER_FIELDS), the rules sorted by part in one pass.
+ * @param {object[]} rules
+ * @param {string} roll One of MODIFIER_ROLLS.
+ * @param {object} context
+ * @param {object} [options] As for splitRules.
+ * @returns {Record<string, {modifiers: object[], offered: OfferedRule[], applied: object[]}>} By field.
+ */
+export function rollFieldModifiers(rules, roll, context, options = {}) {
+	const byField = Object.fromEntries(MODIFIER_FIELDS.map((field) => [field, []]));
+	for (const rule of rules ?? []) if (rule.kind === "modifier" && rule.roll === roll) byField[rule.field ?? "bonus"]?.push(rule);
+	const rollContext = { ...context, roll };
+	return Object.fromEntries(MODIFIER_FIELDS.map((field) => [field, modifierPart(splitRules(byField[field], () => true, rollContext, options))]));
 }
 
 /**
@@ -1932,7 +2004,7 @@ export function ruleEffects(rules, scope, context, { base = {}, ...options } = {
 			continue;
 		}
 		const sources = bySource.get(rule.key) ?? bySource.set(rule.key, new Map()).get(rule.key);
-		const source = rule.ref?.includes("/") ? rule.ref.slice(0, rule.ref.lastIndexOf("/")) : rule.ref ?? "";
+		const source = ruleSourceRef(rule);
 		sources.set(source, (sources.get(source) ?? 1) * Number(value || 1));
 	}
 	for (const [key, sources] of bySource) effects[key] = Math.min(effects[key] ?? Infinity, ...sources.values());
@@ -1949,6 +2021,25 @@ export const appliedNames = (applied, key) => [...new Set((applied ?? []).filter
 	.map((rule) => rule.name).filter(Boolean))].join(", ");
 
 /**
+ * The effects of one key a card may offer, whose uses are spent only when one is taken: those with a use left whose
+ * circumstances hold, or can't be told and whose box was ticked in the roll's dialog.
+ * @param {object[]} rules
+ * @param {string} key One of EFFECT_KEYS.
+ * @param {object} context
+ * @param {object} [options]
+ * @param {Set<string>} [options.ticked] The boxes ticked; none by default, so only circumstances that hold count.
+ * @param {(rule: object) => number} [options.usesLeft]
+ * @returns {object[]}
+ */
+export function offeredEffects(rules, key, context, { ticked = new Set(), usesLeft = () => Infinity } = {}) {
+	return effectRules(rules, key).filter((rule) => {
+		if (!(usesLeft(rule) > 0)) return false;
+		const match = matchWhen(rule.when, context);
+		return match === true || (match === undefined && ticked.has(boxRef(rule)));
+	});
+}
+
+/**
  * The re-rolls a check's card may offer (M68): `reroll` effects whose circumstances hold, or whose box was ticked (as
  * Meticulous' shares its key skill box, p87), with uses left. Their uses are spent only when one is taken.
  * @param {object[]} rules
@@ -1958,13 +2049,25 @@ export const appliedNames = (applied, key) => [...new Set((applied ?? []).filter
  * @param {(rule: object) => number} [options.usesLeft]
  * @returns {{ref: string, name: string, dice: number, failedOnly: boolean}[]}
  */
-export function rerollOffers(rules, context, { ticked = new Set(), usesLeft = () => Infinity } = {}) {
-	return (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "reroll" && usesLeft(rule) > 0)
-		.filter((rule) => {
-			const match = matchWhen(rule.when, context);
-			return match === true || (match === undefined && ticked.has(boxRef(rule)));
-		})
+export function rerollOffers(rules, context, options = {}) {
+	return offeredEffects(rules, "reroll", context, options)
 		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", dice: Math.max(0, Number(rule.value?.dice) || 0), failedOnly: Boolean(rule.value?.failedOnly) }));
+}
+
+/**
+ * The cheaper critical successes a check's card may offer as its threat is activated (Shill, p70; M106):
+ * `threatCutOnUse` effects whose circumstances hold, with uses left. Shill's circumstances are settled by the check
+ * itself (a cooperative Charisma-based check), so no ticked box stands in for them. Their uses are spent only when one
+ * is taken (module/rules/check-card.js threatCutsLeft).
+ * @param {object[]} rules
+ * @param {object} context
+ * @param {object} [options]
+ * @param {(rule: object) => number} [options.usesLeft]
+ * @returns {{ref: string, name: string, value: number}[]}
+ */
+export function threatCutOffers(rules, context, { usesLeft } = {}) {
+	return offeredEffects(rules, "threatCutOnUse", context, { usesLeft })
+		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", value: Math.max(0, Number(rule.value) || 0) }));
 }
 
 /**
@@ -1989,12 +2092,24 @@ export function ruleNotes(rules, scope, context = {}) {
  * @returns {Record<string, number>}
  */
 export function derivedModifiers(rules, context) {
+	return derivedBy(rules, context, false, (total, value) => total + value);
+}
+
+/**
+ * The `derived` modifiers that hold now, unasked: no uses, and circumstances that certainly hold. Each target's values
+ * combined, from 0.
+ * @param {object[]} rules
+ * @param {object} context
+ * @param {boolean} apart Those marked `apart`, or the rest.
+ * @param {(total: number, value: number) => number} combine
+ * @returns {Record<string, number>}
+ */
+function derivedBy(rules, context, apart, combine) {
 	const totals = {};
 	for (const rule of rules ?? []) {
-		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || rule.apart) continue;
+		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || Boolean(rule.apart) !== apart) continue;
 		if (matchWhen(rule.when, context) !== true) continue;
-		const value = Number(rule.value) || 0;
-		totals[rule.target] = (totals[rule.target] ?? 0) + value;
+		totals[rule.target] = combine(totals[rule.target] ?? 0, Number(rule.value) || 0);
 	}
 	return totals;
 }
@@ -2009,14 +2124,7 @@ export function derivedModifiers(rules, context) {
  * @returns {Record<string, number>}
  */
 export function apartModifiers(rules, context) {
-	const best = {};
-	for (const rule of rules ?? []) {
-		if (rule.kind !== "modifier" || rule.roll !== "derived" || rule.uses || !rule.apart) continue;
-		if (matchWhen(rule.when, context) !== true) continue;
-		const value = Number(rule.value) || 0;
-		best[rule.target] = Math.max(best[rule.target] ?? 0, value);
-	}
-	return best;
+	return derivedBy(rules, context, true, Math.max);
 }
 
 /**
@@ -2034,9 +2142,20 @@ export const apartBest = (value, apart) => (apart ? Math.max(value, apart) : val
  * @returns {Record<string, number|"all">}
  */
 export function withApartResistances(resistances, apartBy) {
+	return mapResistances(resistances, apartBy, apartBest);
+}
+
+/**
+ * Resistances with what the rules give each (RESISTANCE_TARGETS) combined in; one that's total ("all") stays so.
+ * @param {Record<string, number|"all">} resistances
+ * @param {Record<string, number>} by By derived target.
+ * @param {(resistance: number, value: number) => number} combine
+ * @returns {Record<string, number|"all">}
+ */
+function mapResistances(resistances, by, combine) {
 	const result = { ...resistances };
 	for (const [key, type] of Object.entries(RESISTANCE_TARGETS)) {
-		if (apartBy[key] && result[type] !== "all") result[type] = apartBest(result[type] ?? 0, apartBy[key]);
+		if (by[key] && result[type] !== "all") result[type] = combine(result[type] ?? 0, by[key]);
 	}
 	return result;
 }
@@ -2048,36 +2167,7 @@ export function withApartResistances(resistances, apartBy) {
  * @returns {Record<string, number|"all">}
  */
 export function withRuleResistances(resistances, derivedBy) {
-	const result = { ...resistances };
-	for (const [key, type] of Object.entries(RESISTANCE_TARGETS)) {
-		if (derivedBy[key] && result[type] !== "all") result[type] = (result[type] ?? 0) + derivedBy[key];
-	}
-	return result;
-}
-
-/**
- * A damage formula with each die changed by an amount, never below 1 a die
- * (Double Jab's 2 less per die rolled, p186): "2d6 + 3" by −2 is
- * "max(2, 2d6 - 4) + 3".
- * @param {string} formula
- * @param {number} change Per die.
- * @returns {string}
- */
-export function perDieDamage(formula, change) {
-	if (!change) return formula;
-	return String(formula).replace(/(\d+)d(\d+)/g, (term, count) => {
-		const total = Number(count) * change;
-		return `max(${count}, ${term} ${total < 0 ? "-" : "+"} ${Math.abs(total)})`;
-	});
-}
-
-/**
- * A damage formula with every die at its highest face (Cheap Shot's unactivated threat, p68): "2d6 + 3" is "12 + 3".
- * @param {string} formula
- * @returns {string}
- */
-export function maximizeDice(formula) {
-	return String(formula).replace(/(\d*)d(\d+)/g, (_, count, faces) => String((Number(count) || 1) * Number(faces)));
+	return mapResistances(resistances, derivedBy, (resistance, value) => resistance + value);
 }
 
 /* -------------------------------------------- */
@@ -2089,7 +2179,7 @@ export function maximizeDice(formula) {
  * @param {string} kind "unarmed", "melee", "hurled", "firearm" or "explosive".
  * @returns {string}
  */
-export const trickGroup = (kind) => (kind === "unarmed" ? "unarmed" : kind === "melee" ? "melee" : "ranged");
+export const trickGroup = (kind) => (kind === "unarmed" || kind === "melee" ? kind : "ranged");
 
 /**
  * The attack actions a trick goes with.
@@ -2122,22 +2212,7 @@ export function availableTricks(rules, { kind, action = "standardAttack" }) {
  * @returns {boolean}
  */
 export function reactionTriggered(reaction, outcome, dc, card = {}) {
-	switch (reaction.trigger) {
-		case "hit": return outcome.success === true;
-		// Hitting by `by` or less (Lucky Break's 1, p192).
-		case "hitBy": return outcome.success === true && dc != null && outcome.result - dc <= (reaction.by ?? 1);
-		case "miss": return outcome.success === false;
-		// Falling short by `by` or more (Combat Instincts' 5, p174).
-		case "missBy": return outcome.success === false && dc != null && dc - outcome.result >= (reaction.by ?? 5);
-		// Misfortune's threat is one left unactivated (p192; M110).
-		case "threat": return Boolean(outcome.threat) && outcome.success !== false && !(reaction.discard && outcome.critical);
-		case "critical": return Boolean(outcome.critical);
-		// Any attack once it's settled, hit or miss (Fend, Circling Stance, p180–181).
-		case "attack": return outcome.success === true || outcome.success === false;
-		// The second non-final unarmed hit on one opponent this round (Brawling Supremacy, p187).
-		case "secondHit": return outcome.success === true && Boolean(card.secondHit);
-		default: return false;
-	}
+	return Object.hasOwn(REACTION_TRIGGERS, reaction.trigger) && REACTION_TRIGGERS[reaction.trigger](reaction, outcome, dc, card);
 }
 
 /**
@@ -2426,7 +2501,7 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.attributeHit && !(Array.isArray(rule.attributeHit.choose) && rule.attributeHit.choose.length && rule.attributeHit.choose.every((key) => ["str", "dex", "con", "int", "wis", "cha"].includes(key)))) problems.push("an attributeHit chooses attributes");
 			break;
 		case "reaction":
-			if (!REACTION_TRIGGERS.includes(rule.trigger)) problems.push(`unknown trigger ${rule.trigger}`);
+			if (!Object.hasOwn(REACTION_TRIGGERS, rule.trigger)) problems.push(`unknown trigger ${rule.trigger}`);
 			if (!rule.text) problems.push("a reaction needs text");
 			// What pressing it does in place of a final attack (module/actions/stance-moves.js): a shift, a free maneuver,
 			// or the attack's damage turned on the attacker (Hand of God, p190).

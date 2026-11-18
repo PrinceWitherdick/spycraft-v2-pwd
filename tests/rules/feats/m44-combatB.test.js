@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilitySource, maximizeDice, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { combatProfile, defenseParts } from "../../../module/rules/character.js";
 import { conditionModifiers, swappedCondition, vulnerableOnlyFlatFooted } from "../../../module/rules/conditions.js";
@@ -38,11 +38,6 @@ const special = (overrides = {}) => ({
 const dice = () => ({ random: () => 0, roll: () => 1 });
 
 describe("the pure pieces", () => {
-	it("maximizes a formula's dice, inside a per-die cut too (Cheap Shot, p68)", () => {
-		expect(maximizeDice("2d6 + 3")).toBe("12 + 3");
-		expect(maximizeDice("max(2, 2d6 - 4) + d4")).toBe("max(2, 12 - 4) + 4");
-	});
-
 	it("cuts dice a die, never below 1, and counts a formula's dice (Fall Guy, Spider Mastery, p83, p198)", () => {
 		expect(cutDice([6, 2, 1], 2)).toEqual([4, 1, 1]);
 		expect(cutDice([3], 0)).toEqual([3]);

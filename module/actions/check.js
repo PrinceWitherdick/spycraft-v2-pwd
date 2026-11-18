@@ -35,10 +35,9 @@ import { checkItemChoices, checkItemContext, checkItemOptions } from "./check-it
 import { bonusFromModifiers } from "./standing.js";
 import { favorWaives, honorablePenalized } from "../rules/standing.js";
 import { freeCheckTime, oneTimeCut } from "../rules/check-time.js";
-import { appliedNames, boxRef, rerollOffers, ruleEffects } from "../rules/feat-rules.js";
+import { appliedNames, boxRef, rerollOffers, ruleEffects, threatCutOffers } from "../rules/feat-rules.js";
 import { attributeChoices } from "../rules/team-marks.js";
 import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
-import { matchWhen } from "../rules/feat-conditions.js";
 import { senseModifier } from "./map-reading.js";
 import { effectsAiming, effectsToward } from "./conditions.js";
 import { sharedInterests } from "../rules/interests.js";
@@ -1051,18 +1050,15 @@ function rerollField(actor, rules, context, ticked) {
 }
 
 /**
- * The cheaper critical successes the card may offer as its threat is activated (Shill, p70; M106): `threatCutOnUse`
- * effects whose circumstances hold, with uses left. Their uses are spent only when one is taken.
+ * The cheaper critical successes the card may offer as its threat is activated (module/rules/feat-rules.js
+ * threatCutOffers; Shill, p70; M106).
  * @param {Actor} actor
  * @param {object[]} rules
  * @param {object} context
  * @returns {{threatCuts?: {ref: string, name: string, value: number}[]}}
  */
 function threatCutField(actor, rules, context) {
-	const left = usesLeftFor(actor);
-	const cuts = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "threatCutOnUse" && left(rule) > 0
-		&& matchWhen(rule.when, { ...context, roll: "skill" }) === true)
-		.map((rule) => ({ ref: rule.ref, name: rule.name ?? "", value: Math.max(0, Number(rule.value) || 0) }));
+	const cuts = threatCutOffers(rules, { ...context, roll: "skill" }, { usesLeft: usesLeftFor(actor) });
 	return cuts.length ? { threatCuts: cuts } : {};
 }
 

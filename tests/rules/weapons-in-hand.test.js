@@ -25,7 +25,7 @@ const weapon = (system, name = "Smoke weapon", id = "w1") => ({ id, name, system
 const knife = weapon({ category: "edged", subCategory: "KN" }, "Knife, survival (dagger)");
 const shuriken = weapon({ category: "hurled", subCategory: "TW" }, "Shuriken", "w2");
 const grenade = weapon({ category: "hurled", subCategory: "HG" }, "Frag grenade", "w3");
-const descriptorOf = (item) => weaponDescriptor(item.system, item.name, item.id);
+const descriptorOf = (item) => weaponDescriptor(item.system, { name: item.name, id: item.id });
 
 describe("always readied weapons (Knife Basics, Steel Rain, p181, p184)", () => {
 	it("counts a carried knife as readied with Knife Basics, but not one dropped or left behind", () => {

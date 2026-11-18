@@ -15,6 +15,7 @@
 
 import { registerCardChange } from "./card-changes.js";
 import { CHECK_UNIT_SECONDS } from "./check-time.js";
+import { effectRules, ruleSourceRef } from "./feat-rules.js";
 import { rescuedOutcome } from "./sure-success.js";
 import { TIME_UNITS } from "./time.js";
 import { VEHICLE_WEAPON_TYPES, WEAPON_CATEGORIES } from "./weapons.js";
@@ -30,16 +31,6 @@ export const WHACK_OVER = 20;
 export const WHACK_SKILLS = Object.freeze({ mechanics: 2, electronics: 11, security: 19 });
 
 /**
- * The ability a resolved rule comes from: its ref up to the rule's own id (module/rules/feat-rules.js sourceRules).
- * @param {{ref?: string}} rule
- * @returns {string}
- */
-const sourceOf = (rule) => {
-	const ref = String(rule.ref ?? "");
-	return ref.includes("/") ? ref.slice(0, ref.lastIndexOf("/")) : ref;
-};
-
-/**
  * The class levels a whack adds 20 to on a check with a skill (p53), 0 when no rule with a use left covers the skill.
  * The levels of every class granting Manual Adjustment add up, each counted once however many skills its rules cover,
  * so a Level 11 Wheelman's Electronics whack also counts a cross-class copy that covers only Mechanics.
@@ -49,10 +40,11 @@ const sourceOf = (rule) => {
  * @returns {number}
  */
 export function whackLevels(rules, skill, usesLeft = () => Infinity) {
-	const granted = (rules ?? []).filter((rule) => rule.kind === "effect" && rule.key === "manualAdjustment" && usesLeft(rule) > 0);
+	const granted = effectRules(rules, "manualAdjustment").filter((rule) => usesLeft(rule) > 0);
 	if (!granted.some((rule) => [rule.when?.skill ?? []].flat().includes(skill))) return 0;
+	// The levels of the ability each rule comes from.
 	const levels = new Map();
-	for (const rule of granted) levels.set(sourceOf(rule), Math.max(levels.get(sourceOf(rule)) ?? 0, Number(rule.value) || 0));
+	for (const rule of granted) levels.set(ruleSourceRef(rule), Math.max(levels.get(ruleSourceRef(rule)) ?? 0, Number(rule.value) || 0));
 	return [...levels.values()].reduce((sum, level) => sum + level, 0);
 }
 

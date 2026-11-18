@@ -20,7 +20,9 @@ import {
 	itemSaveBonus,
 	knockoutTime,
 	massiveDamageSave,
+	maximizeDice,
 	parseDamage,
+	perDieDamage,
 	reduceDamage,
 	ruggedBonus,
 	sneakTaken,
@@ -52,6 +54,19 @@ describe("parseDamage", () => {
 		expect(parseDamage("as arrow").formula).toBe("");
 		expect(parseDamage("special").formula).toBe("");
 		expect(parseDamage("").formula).toBe("");
+	});
+});
+
+describe("damage formulas", () => {
+	it("changes each die and keeps at least 1 a die (Double Jab, p186)", () => {
+		expect(perDieDamage("2d6 + 3", -2)).toBe("max(2, 2d6 - 4) + 3");
+		expect(perDieDamage("1d4", -2)).toBe("max(1, 1d4 - 2)");
+		expect(perDieDamage("1d6", 0)).toBe("1d6");
+	});
+
+	it("maximizes a formula's dice, inside a per-die cut too (Cheap Shot, p68)", () => {
+		expect(maximizeDice("2d6 + 3")).toBe("12 + 3");
+		expect(maximizeDice("max(2, 2d6 - 4) + d4")).toBe("max(2, 12 - 4) + 4");
 	});
 });
 

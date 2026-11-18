@@ -21,7 +21,7 @@ describe("what counts as requested (p221–224)", () => {
 	});
 
 	it("reads a weapon as its descriptor, with whether it fires on full auto", () => {
-		const weapon = weaponDescriptor({ category: "assaultRifle", hands: 2 }, "Colt M16", "w1");
+		const weapon = weaponDescriptor({ category: "assaultRifle", hands: 2 }, { name: "Colt M16", id: "w1" });
 		expect(requestedContext({ weapon, fireModes: ["S", "B", "F"] }).weapon).toMatchObject({ proficiency: "rifle", autofire: true });
 		expect(requestedContext({ weapon, fireModes: ["S"] }).weapon.autofire).toBe(false);
 		expect(requestedContext({ gearKind: "bug" })).toEqual({ weapon: null, gearKind: "bug" });

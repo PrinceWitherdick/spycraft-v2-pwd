@@ -106,7 +106,7 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const band = rangeBand(feet, { reach, cqb: cqbRangeOf(actor) });
 	const braced = actor.statuses.has("braced");
 	const weaponContext = {
-		...weaponDescriptor(system, name, weapon?.id ?? null, { category, qualityList }),
+		...weaponDescriptor(system, { name, id: weapon?.id ?? null, category, qualityList }),
 		readied: true, ranged, improvised: false
 	};
 	const strMod = actor.system.attributes.str.mod;

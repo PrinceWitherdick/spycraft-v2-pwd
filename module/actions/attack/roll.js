@@ -312,7 +312,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const loaded = ammo ? ammo.loaded : Infinity;
 	// What the weapon is, for feats and abilities that change the dialog's choices before it opens.
 	const weaponContext = {
-		...weaponDescriptor(system, weapon?.name ?? "", weapon?.id ?? null, { category, qualityList }),
+		...weaponDescriptor(system, { name: weapon?.name ?? "", id: weapon?.id ?? null, category, qualityList }),
 		// A weapon not drawn yet is drawn before the attack (p358), so it's readied by the time it's made.
 		readied: true, improvised: undefined
 	};
