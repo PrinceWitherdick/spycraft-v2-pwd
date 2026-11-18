@@ -4,7 +4,6 @@
  */
 import { addStatus } from "../../module/actions/conditions.js";
 import { describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { pause } from "./helpers.js";
 
 /** A feat of the test's own, carrying these rules. */
 const ownFeat = (actor, name, rules) => actor.createEmbeddedDocuments("Item", [{ name, type: "feat", system: { rules, waived: true } }]);
@@ -14,8 +13,8 @@ describe("M59 class options and feats", () => {
 		const agent = await makeActor("agent");
 		await ownFeat(agent, "Smoke Dodge", [{ id: "never", kind: "effect", key: "neverFlatFooted", value: true }]);
 		await waitFor(() => agent.system.featEffects?.neverFlatFooted, { message: "the effect" });
+		// Refused inside addStatus (module/actions/conditions.js), which makes no effect.
 		await addStatus(agent, "flatFooted");
-		await pause(200);
 		expect(agent.statuses.has("flatFooted")).toBe(false);
 	});
 

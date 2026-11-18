@@ -69,6 +69,26 @@ async function clickPlay(item, play) {
 	button.click();
 }
 
+/**
+ * Press a play button the item refuses, and wait for the warning that says why: the handler runs after the click, and
+ * returns as it warns (module/actions/resource-picks.js).
+ */
+async function refusedPlay(item, play, key, data) {
+	const text = loc(key, data);
+	const shown = [];
+	const original = ui.notifications.warn;
+	ui.notifications.warn = (message, ...rest) => {
+		shown.push(String(message));
+		return original.call(ui.notifications, message, ...rest);
+	};
+	try {
+		await clickPlay(item, play);
+		await waitFor(() => shown.some((line) => line.includes(text)), { message: `the warning "${text}"` });
+	} finally {
+		ui.notifications.warn = original;
+	}
+}
+
 /** Press a play button that rolls a check, with the dice fixed until its card is posted. */
 function rollFromPlay(item, play, dice, isCard, what) {
 	const count = game.messages.size;
@@ -108,8 +128,7 @@ describe("resource-picks", () => {
 		const [double, clone, corpse] = await giveNamed(agent, "gear", ["Body double", "Body, clone", "Body, corpse"]);
 		expect(gearPlayContext(double).lines).toContain(loc("spycraft.support.bodyHint"));
 		stage("no target");
-		await clickPlay(double, "sendFor");
-		await pause(500);
+		await refusedPlay(double, "sendFor", "spycraft.support.bodyTarget");
 		expect(sentBy(double), "no one to copy").toHaveLength(0);
 		stage("the double");
 		tokenOf(original).setTarget(true, { releaseOthers: true });
@@ -130,8 +149,8 @@ describe("resource-picks", () => {
 		await reportWith(count, "spycraft.support.bodyLines.clone", { name: original.name });
 		stage("the corpse");
 		expect(gearPlayContext(corpse).lines, "nothing to target for a corpse").not.toContain(loc("spycraft.support.bodyHint"));
+		// Its card is all the handler does for a corpse.
 		await playFor(corpse, "sendFor", "spycraft.support.corpse");
-		await pause(300);
 		expect(sentBy(corpse), "no NPC for a corpse").toHaveLength(0);
 		releaseTargets();
 	}, SLOW);
@@ -207,12 +226,10 @@ describe("resource-picks", () => {
 		const trace = await own(agent, resource("Phone line trace", { caliber: 4 }));
 		stage("no computer");
 		const before = game.messages.size;
-		await clickPlay(trace, "trace");
-		await pause(500);
+		await refusedPlay(trace, "trace", "spycraft.support.traceComputer", { caliber: 4 });
 		expect(game.messages.size, "no check without a computer").toBe(before);
 		const weak = await own(agent, { name: "Computer, laptop", type: "gear", system: { category: "E", caliber: 1, powerRating: "3" } });
-		await clickPlay(trace, "trace");
-		await pause(500);
+		await refusedPlay(trace, "trace", "spycraft.support.traceComputer", { caliber: 4 });
 		expect(game.messages.size, "nor on Power Rating 3").toBe(before);
 		await weak.update({ "system.powerRating": "4" });
 		stage("a miss");

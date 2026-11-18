@@ -24,12 +24,14 @@ function watchAnimations() {
 		started,
 		finished: async () => {
 			await waitFor(() => started.length, { message: "A-A to start an animation" });
-			// A repeated animation starts each round after a pause, so none playing for a second means done.
+			// A repeated animation starts each round after a pause, at most 250 ms in the preset's entries
+			// (module/rules/animation-preset.js repeatDelay), so none playing for twice that means done. The first wait
+			// is longer: the effect may still be loading its file when the hook fires.
 			const playing = () => globalThis.Sequencer.EffectManager.effects.length > 0;
 			do {
 				await pause(1000);
 				await waitFor(() => !playing(), { message: "the animation to finish" });
-				await pause(1000);
+				await pause(500);
 			} while (playing());
 		},
 		stop: () => Hooks.off("aa.preAnimationStart", id)

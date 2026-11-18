@@ -30,8 +30,11 @@ async function classAgent(name, levels, data = {}) {
 	return agent;
 }
 
-/** Warnings shown while the body runs. */
-async function warningsDuring(body) {
+/**
+ * Warnings shown while the body runs: once one has been, or, told none is expected, after a moment for any that come
+ * late.
+ */
+async function warningsDuring(body, { expected = true } = {}) {
 	const shown = [];
 	const original = ui.notifications.warn;
 	ui.notifications.warn = (message, options) => {
@@ -40,7 +43,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		if (expected) await waitFor(() => shown.length, { message: "the refusal's warning" });
+		else await pause(300);
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -277,7 +281,7 @@ describe("m79 sure successes and Complex Tasks", () => {
 			} catch (error) {
 				failed = error.message;
 			}
-		});
+		}, { expected: false });
 		expect(failed, `the Challenge card (warnings: ${shown.join(" | ")})`).toBe("");
 		const state = cardState(card);
 		expect(state.take).toBe(10);

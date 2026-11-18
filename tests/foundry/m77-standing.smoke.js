@@ -18,7 +18,7 @@ import { postDamageCard } from "../../module/chat/damage-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import {
-	BUY, PISTOL, SLOW, agentWithGear, boughtAttributes, clickCard, fight, giveFeats, loc, makePlayer, newMessage, pause, releaseTargets, rollGcCheck, tokenOf,
+	BUY, PISTOL, SLOW, agentWithGear, boughtAttributes, clickCard, fight, giveFeats, loc, makePlayer, newMessage, releaseTargets, rollGcCheck, tokenOf,
 	tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
@@ -37,7 +37,7 @@ async function knack(actor, rules, { name = "Smoke Standing Knack", tree = "styl
 	}, { message: "the feat's rules" });
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -47,7 +47,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -259,7 +260,6 @@ describe("m77 dispositions, threats and favors", () => {
 		await steady.update({ "system.attributeDamage.wis.temporary": steady.system.attributes.wis.value - 6 });
 		await waitFor(() => steady.system.attributes.wis.value === 6, { message: `Wisdom 6: ${steady.system.attributes.wis.value}` });
 		expect(await applyChange({ ...tolls[0], actor: steady.uuid })).toBe(true);
-		await pause(300);
 		expect(steady.system.attributes.wis.value).toBe(6);
 	}, SLOW);
 

@@ -153,7 +153,8 @@ describe("areas", () => {
 		const count = game.messages.size;
 		await clickCard(card, "[data-check-action=damage]");
 		const damageCard = await newMessage(count, (message) => flagOf(message, "damage"), "the damage card");
-		await pause(500);
+		// The attack card is marked rolled once every damage card it posts is out (module/actions/attack/damage-roll.js).
+		await waitFor(() => cardState(game.messages.get(card.id))?.attack?.damageMessage, { message: "the attack card marked rolled" });
 		const damageCards = messagesSince(count).filter((message) => flagOf(message, "damage"));
 		expect(damageCards, "one damage card, for the one hit").toHaveLength(1);
 		expect(flagOf(damageCard, "damage").target).toBe(nearToken.actor.uuid);

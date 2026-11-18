@@ -18,7 +18,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	agentWithGear, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const STASH = "sleightOfHand.stashItemPerson";
@@ -32,7 +32,7 @@ async function knack(actor, rules, { name = "Smoke Hiding Knack", tree = "style"
 	}, { message: "the feat's rules" });
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -42,7 +42,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -140,7 +141,7 @@ describe("m78 hiding things and finding them", () => {
 		expect(shown.some((text) => text.includes(loc("spycraft.stash.needsOther"))), shown.join(" | ")).toBe(true);
 
 		stage("planting the lockpick");
-		await pause(300);
+		await tokensDrawn(snoop, mark);
 		tokenOf(mark).setTarget(true, { releaseOthers: true });
 		fillNext({ dc: "5", "featRules.0": true });
 		answerDialog(() => undefined);
@@ -228,7 +229,7 @@ describe("m78 hiding things and finding them", () => {
 		await giveFeats(agent, ["Explosive Basics"]);
 		await waitFor(() => agent.system.featEffects?.placedSaveDc === 2, { message: "Explosive Basics" });
 		await viewScene([{ actor: agent, x: 2, y: 2 }]);
-		await pause(500);
+		await tokensDrawn(agent);
 		const charge = agent.items.find((item) => item.name === "Charge, breaching");
 		const point = { x: canvas.grid.size * 8.5, y: canvas.grid.size * 8.5 };
 		const count = game.messages.size;

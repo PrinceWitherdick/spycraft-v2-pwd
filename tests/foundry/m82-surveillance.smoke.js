@@ -12,7 +12,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardModifiers, cardOutcome, resultTier } from "../../module/rules/check-card.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
-import { everyDie, fillNext, loc, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { everyDie, fillNext, loc, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 const linked = { prototypeToken: { actorLink: true } };
 
@@ -22,7 +22,7 @@ async function switchOn(item) {
 	await waitFor(() => item.system.power?.on, { message: `${item.name} switched on` });
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -32,7 +32,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}

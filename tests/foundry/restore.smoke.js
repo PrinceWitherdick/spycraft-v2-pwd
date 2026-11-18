@@ -4,13 +4,16 @@
  * is put back, and the windows are reopened from it.
  */
 import { describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, openWindow, pause, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, openWindow, setSetting, setting, sheetOn } from "./helpers.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { restoreOpenSheets } from "../../module/sheets/restore-open-sheets.js";
 
-/** Long enough for the save that follows a render. */
-const SAVED = 800;
+/**
+ * Wait for this world's saved windows to pass a check: a save waits for renders and closes to stop for half a second
+ * (module/sheets/restore-open-sheets.js).
+ */
+const savedAs = (check, what) => waitFor(() => check(setting("openSheets")?.[game.world.id] ?? {}), { message: what });
 
 describe("restore", () => {
 	it("an agent's sheet, its builder and the GC's dice panel reopen where they were, on the same tab", async () => {
@@ -23,7 +26,8 @@ describe("restore", () => {
 		const builder = await builderWindow(windowId(agent));
 		await GcDicePanel.open();
 		const panel = await openWindow(GcDicePanel.DEFAULT_OPTIONS.id);
-		await pause(SAVED);
+		await savedAs((here) => here[agent.uuid]?.tabs?.primary === "gear" && here[agent.uuid]?.left === 120
+			&& here[`window:AgentBuilder:create:${agent.id}`] && here["window:GcDicePanel:"], "the sheet, builder and dice panel saved");
 
 		const saved = foundry.utils.deepClone(setting("openSheets"));
 		const here = saved[game.world.id];
@@ -33,7 +37,7 @@ describe("restore", () => {
 		expect(here["window:GcDicePanel:"], "the dice panel saved").toBeTruthy();
 
 		for (const app of [panel, builder, sheet]) await app.close({ animate: false });
-		await pause(SAVED);
+		await savedAs((here) => here[agent.uuid] === undefined, "the closed sheet forgotten");
 		expect(setting("openSheets")[game.world.id]?.[agent.uuid], "the closed sheet forgotten").toBe(undefined);
 
 		await setSetting("openSheets", saved);

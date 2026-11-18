@@ -18,7 +18,7 @@ import { WEAPON_CATEGORIES } from "../../module/rules/weapons.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	clickCard, everyDie, fight, fill, fillNext, loc, newMessage, pause, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene, withDice
+	clickCard, everyDie, fight, fill, fillNext, loc, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -73,7 +73,7 @@ async function attack(actor, weapon, values = {}, natural = 15) {
 	return newMessage(count, isAttack, "the attack card");
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -83,7 +83,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -205,7 +206,6 @@ describe("m81 one-off weapon rules", () => {
 			"the note");
 		stage("subsonic");
 		await attack(agent, subsonic);
-		await pause(500);
 		expect(agent.items.get(second.id).system.condition, "spared by subsonic rounds").toBe("intact");
 	});
 

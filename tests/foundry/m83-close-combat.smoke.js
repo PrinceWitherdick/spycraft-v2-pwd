@@ -217,13 +217,14 @@ describe("m83 sneak attacks, stances and close-quarters reactions", () => {
 		await waitFor(() => squareOf(npc).x === 8, { message: "the NPC stepped back" });
 		const count = game.messages.size;
 		await clickCardText(game.messages.get(card.id), "Trip the attacker");
+		// The warning is the refusal: Open Stance's draw (module/actions/close-combat.js pullInto) returns as it shows it.
 		await waitFor(() => notified(tokenOf(npc).name) && notified("Reach"), { message: "the Reach warning" });
-		await pause(300);
 		expect(messagesSince(count).some((message) => contestOf(message)?.maneuver === "trip"), "no Trip").toBe(false);
 
 		await tokenOf(npc).document.update({ x: 6 * size });
-		await waitFor(() => squareOf(npc).x === 6, { message: "the NPC back beside the agent" });
-		await pause(500);
+		// All the way there, the slide done: the document reads part-way while the token moves.
+		await waitFor(() => tokenOf(npc).document.x === 6 * size, { message: "the NPC back beside the agent" });
+		await tokenOf(npc).movementAnimationPromise;
 		// A fresh miss from beside the agent: drawn in, and tripped.
 		const close = await attack(tokenOf(npc).actor, 2, { action: "standardAttack" });
 		await setDc(close, 30);
@@ -251,8 +252,8 @@ describe("m83 sneak attacks, stances and close-quarters reactions", () => {
 			await waitFor(() => combat.combatant?.id === combatant.id, { message: "the mover's turn" });
 			const token = tokenOf(mover);
 			await token.document.move([{ x: token.document.x + size, y: token.document.y }]);
+			// The move's half actions are counted in the same update as its feet (module/actions/exertion.js onMoveToken).
 			await waitFor(() => combatant.system.travelled === 5, { message: "the step counted" });
-			await pause(300);
 			expect(combatant.system.movedHalves, expected ? "a move action" : "the bonus step").toBe(expected);
 			await combat.delete();
 			await tokenOf(mover).document.update({ x: 5 * size, y: 5 * size });

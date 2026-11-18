@@ -208,8 +208,17 @@ describe("m113-costs", () => {
 		};
 		await press("totalDefense");
 		await waitFor(() => agent.statuses.has("totalDefense") && combatant.system.spent === 2 && combatant.system.movedHalves === 2, { message: "Total Defense" });
-		await press("fightDefensively");
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		// Refused with a warning, and nothing after it (module/actions/combat-actions.js fightDefensivelyCombatant).
+		const late = game.i18n.format("spycraft.combat.fightDefensivelyLate", { name: combatant.name });
+		const warned = [];
+		const original = ui.notifications.warn.bind(ui.notifications);
+		ui.notifications.warn = (text, options) => (warned.push(String(text)), original(text, options));
+		try {
+			await press("fightDefensively");
+			await waitFor(() => warned.includes(late), { message: `the warning "${late}"` });
+		} finally {
+			ui.notifications.warn = original;
+		}
 		expect(agent.statuses.has("fightDefensively"), "too late once a full action is spent").toBe(false);
 		await combatant.update({ "system.spent": 0, "system.movedHalves": 0 });
 		await press("fightDefensively");

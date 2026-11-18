@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { synergyBoost } from "../../module/chat/group-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { clickCard, fill, fillNext, newMessage, pause, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
+import { clickCard, fill, fillNext, newMessage, releaseTargets, rendered, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** An agent with an origin from the compendium, once its rules are worked out. */
@@ -27,7 +27,6 @@ async function targetNpc(agent, npcName = "Thug") {
 	const npc = await importFromPack("npcs", npcName);
 	await viewScene([{ actor: agent, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY }, { actor: npc, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE }]);
 	await tokensDrawn(agent, npc);
-	await pause(250);
 	const token = tokenOf(npc);
 	token.setTarget(true, { releaseOthers: true });
 	return token.actor;

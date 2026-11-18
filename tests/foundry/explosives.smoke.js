@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	PISTOL, agentWithGear, attackFromSheet, click, clickCard, everyDie, fight, fillNext, loc, newMessage, pause, tokenOf, viewScene, withDice
+	PISTOL, agentWithGear, attackFromSheet, click, clickCard, everyDie, fight, fillNext, loc, newMessage, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
 
@@ -96,7 +96,7 @@ describe("Disarm", () => {
 		const [knife] = await giveItems(npc, "weapons", ["Knife, long"]);
 		await knife.update({ "system.ready": "drawn" });
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
-		await pause(800);
+		await tokensDrawn(agent, npc);
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		const count = game.messages.size;
 		stage("the Disarm attack");
@@ -121,7 +121,7 @@ describe("explosives", () => {
 	it("a charge is set with a check, its card gives the disarm DC, and detonating it fills its blast (p314)", async () => {
 		const agent = await agentWithGear(["Charge, breaching"]);
 		await viewScene([{ actor: agent, x: 2, y: 2 }]);
-		await pause(500);
+		await tokensDrawn(agent);
 		const charge = weaponNamed(agent, "Charge, breaching");
 		const point = { x: canvas.grid.size * 8.5, y: canvas.grid.size * 8.5 };
 		const count = game.messages.size;
@@ -198,8 +198,8 @@ describe("explosives", () => {
 		const agent = await agentWithGear([]);
 		const [cap] = await giveItems(agent, "upgrades", ["Detonator, blasting cap (electric) (×3)"]);
 		const count = game.messages.size;
+		// applyDamage waits on what a landed hit sets off, carried explosives included (module/actions/damage.js).
 		await withDice(everyDie(1), () => applyDamage(agent, { amounts: [20], types: ["electric"], spare: cap.uuid, reason: "test" }));
-		await pause(200);
 		expect(messagesSince(count).filter((message) => chargeState(message)).length, "no charge card").toBe(0);
 		expect(agent.items.has(cap.id), "the cap's still carried").toBe(true);
 	});

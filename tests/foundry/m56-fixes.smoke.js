@@ -9,14 +9,14 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { packId } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
-import { clickCard, everyDie, fillNext, newMessage, pause, tokenOf, viewScene, withDice } from "./helpers.js";
+import { clickCard, everyDie, fillNext, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 describe("M56 fixes against the book", () => {
 	it("a Cheap Shot's hit weakens the target until a save or the scene's end, once a scene (p357)", async () => {
 		const agent = await makeActor("agent");
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
-		await pause(800);
+		await tokensDrawn(agent, npc);
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		stage("the attack");
 		const count = game.messages.size;
@@ -34,9 +34,8 @@ describe("M56 fixes against the book", () => {
 		await waitFor(() => npc.statuses.has("cheapShotDex"), { message: "the weakness" });
 		expect(cheapShotThisScene(npc)).toBe(true);
 		expect(npc.system.speed).toBe(speed);
-		// A second Cheap Shot this scene does nothing more.
+		// A second Cheap Shot this scene does nothing more: its refusal is posted before landCheapShot resolves.
 		await landCheapShot(npc, "speed", "Someone");
-		await pause(200);
 		expect(npc.statuses.has("cheapShotSpeed")).toBe(false);
 
 		stage("the save");

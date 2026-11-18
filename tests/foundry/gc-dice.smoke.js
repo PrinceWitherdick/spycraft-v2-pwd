@@ -12,9 +12,26 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { cardElement, change, clickCard, fight, fillNext, loc, makePlayer, newMessage, pause, pickHeaderControl, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
+import { cardElement, change, clickCard, fight, fillNext, loc, makePlayer, newMessage, pickHeaderControl, rendered, setSetting, setting, tokenOf, withDice } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
+
+/** Run `act`, then wait for the warning that marks its refusal: a menu entry's handler runs after the click. */
+async function refusedWith(key, data, act) {
+	const text = loc(key, data);
+	const shown = [];
+	const original = ui.notifications.warn;
+	ui.notifications.warn = (message, ...rest) => {
+		shown.push(String(message));
+		return original.call(ui.notifications, message, ...rest);
+	};
+	try {
+		await act();
+		await waitFor(() => shown.includes(text), { message: `the warning "${text}"` });
+	} finally {
+		ui.notifications.warn = original;
+	}
+}
 
 describe("gc-dice", () => {
 	it("cheating fate saves a special NPC for 4 dice: it leaves, counts as defeated and can't return (p400)", async () => {
@@ -112,9 +129,8 @@ describe("gc-dice", () => {
 		});
 		expect(npc.system.defense.total).toBe(defense + 2);
 		expect(setting("gcActionDice")).toBe(1);
-		// One die boosts Defense at a time (p64).
-		pickHeaderControl(sheet, "boostDefense");
-		await pause();
+		// One die boosts Defense at a time (p64): refused before a die is spent (module/actions/action-dice.js).
+		await refusedWith("spycraft.dice.defenseBoostHeld", { name: npc.name }, () => pickHeaderControl(sheet, "boostDefense"));
 		expect(setting("gcActionDice")).toBe(1);
 	});
 
@@ -132,8 +148,8 @@ describe("gc-dice", () => {
 		const combat = await fight([tokenOf(npc), tokenOf(agent)], [10, 12]);
 		await combat.startCombat();
 		fillNext({ value: 1 });
-		pickHeaderControl(sheet, "healVitality");
-		await pause(600);
+		// Refused before a die is spent (module/actions/action-dice.js healWithDice).
+		await refusedWith("spycraft.dice.healInCombat", { name: npc.name }, () => pickHeaderControl(sheet, "healVitality"));
 		expect(npc.system.sceneDamage, "a Refresh first").toBe(7);
 		expect(setting("gcActionDice")).toBe(1);
 	});
