@@ -13,6 +13,7 @@ There are two layers of tests:
 npm run smoke                        # every batch
 npm run smoke -- --batch combat,npc  # only tests/foundry/combat.smoke.js and npc.smoke.js
 npm run smoke -- --grep reload       # tests whose "batch > name" contains the text
+npm run smoke -- --full              # the long sweeps over every entry, not a sample (see below)
 npm run smoke -- --headed            # watch it in a browser window
 npm run smoke -- --keep              # leave the server running afterwards
 npm run smoke -- --modules a,b       # run with these of your Foundry's modules enabled
@@ -29,7 +30,15 @@ npm run smoke:all                    # every batch but animations, in groups, 2 
 npm run smoke:all -- --jobs 3        # more groups at once
 npm run smoke:all -- --group 12      # at most 12 batches a group (default 18)
 npm run smoke:all -- --no-retry      # skip running the failures again
+npm run smoke:all -- --full          # with the long sweeps in full
 ```
+
+A few tests repeat one flow over a whole list: every archetype built to Level 10, every sample NPC's
+sheet, the Classic NPC samples on the Modern sheet. By default they run a sample chosen to reach what
+differs; `--full` runs every entry. Run it before a release, or after changing what the sweeps
+cover. A `--grep` registers the whole sweep too, so any one of them can be run by name. Write such a
+loop with `sweep(all, pick)` from `harness.js`, which gives every entry under `--full` and otherwise
+the ones `pick` keeps.
 
 It splits the batches into groups of about equal size. `smoke.js` runs each group in its own
 sandbox and server. Every test that fails in a group then runs again by itself. One that passes
@@ -135,6 +144,9 @@ without the harness's dialog answering; `harness.js` and `helpers.js` re-export 
   `setTarget` on a newly viewed scene, or core's `_drawTargetArrows` throws.
 - `warningKeys(actor)`, `loc(key, data)`, `pause(ms)` and `SLOW`: an actor's warning keys, a
   localized string, a short wait, and the options for a test that needs 90 seconds.
+- `warnedBy(act)`: runs `act` and waits for the warning it shows, returning the warnings. A test that
+  checks an action was refused waits on this rather than a `pause`. Keep `pause` for a check that
+  nothing happened when nothing shows that the action gave up.
 
 ## Checking by hand
 
