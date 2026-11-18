@@ -602,6 +602,42 @@ cover, distance and the options Table 5.15 and Chapter 4 give. The card is a che
 hits and the critical miss effects the dice allow. Standard NPCs can't activate threats unless
 treacherous. A hit offers "Roll damage".
 
+**Attack steps** (`module/actions/attack-steps.js`): what a feature does at a point in every attack is registered
+from the feature's own register function, called at init, as `registerAttackStep(key, {order?, open?, chosen?,
+ruled?, ready?, card?, targetBound?, rolled?, after?})`. rollAttack (`attack/roll.js`) keeps the core mechanics
+(weapons, Defense, range, modifiers, the card) and calls the points by name, with one context object
+(`{actor, weapon, target, profile, untargeted}`) that each later point adds to: `runAttackSteps(point, context)` for
+the points that may stop the attack, `attackStepFields(point, context)` for the two that add to the card.
+- `open`, before the dialog, once the weapon, round and target are known (after the caltrops refusal, before the
+  attack bars): `duckbill` (weapon-quirks.js, `duckbillMisfire`), then `gladiators` (stand-off.js,
+  `interruptsStandOff`).
+- `chosen`, once the action, trick (`featTrick`) and fire `mode` are known, before Hurricane Kick's split, any draw
+  or any cost: `teammateTrick` (strikes.js, Vitalize's `allies`), then `quirkBlock` (weapon-quirks.js).
+- `ruled`, right after the rules' `effects` are final and before qualities, range and damage are read from them:
+  `battleCry` (class-play.js). The context's `effects` is the attack's own object, so a step may change it, and
+  `damageTypes()` gives the types the attack would deal as it stands.
+- `ready`, once everything is worked out (after the ammo check) and before action dice, rule uses and shots are
+  spent: `standOff` (stand-off.js, `offerStandOff`), then `thinkAgain` (guarding.js, `guardStandOff`). Adds
+  `weaponName` and `distance`.
+- `card`, after the costs, as the card is put together: a step returns fields for `card.attack`. With `targetBound`
+  its fields go with the first target alone, and a Hurricane Kick's cards at other opponents leave them off (`kickAt`).
+  `vengeance` (hit-triggers.js, `takeVengeance`).
+- `rolled`, once the d20 is rolled and before the first card posts (not for a hang time's delayed check): a step
+  returns fields for that card, and may add to `card.attack.notes`. `clockwork` (weapon-quirks.js, `errorGuard`).
+- `after`, once a card or hang time note has posted and the action's time is counted, before the hidden status
+  comes off and suppressive fire's final attack suppresses: `feint` (maneuvers.js, `feintAttackMade`), `stance`
+  (stance-moves.js, `stanceAfterAttack`), `quirkRecord` (weapon-quirks.js, `afterQuirkAttack`), `tracer` (ammo.js,
+  `revealedShooter`), `thrown` (weapon-handling.js, `afterThrown`, which may delete the weapon) and
+  `firmpointGunner` (vehicles.js), in that order.
+
+A stopping step returns `{stop: true, result}`, and rollAttack returns `result` (null when left out). One that only
+warns for the GC returns a stop for players alone. Steps at a point run lowest `order` first, then in registration
+order; since spycraft.js's register order isn't the attack's, each step whose place matters sets `order` (10, 20…).
+The attack bars (`attack-bars.js`) stay a registry of their own, asked just after the `open` steps. Left in roll.js:
+Favored Gear's set-aside refusal and This… is my Boom Stick!'s fire-or-club question (both before an explosive or
+gadget is redirected), Hurricane Kick's split (its targets shape the cards posted), the next-attack and team-mark
+modifiers, manual action's Initiative cost, the catch phrase, and an improvised weapon broken by an error.
+
 The dialog starts from what the map and the round already say; the player may change any of it:
 - **Aim and Brace:** an Aim trained on this target, and Brace while the character holds still.
 - **Melee and flanking:** firing into melee (an able opponent next to the target) or out of it, and
@@ -1981,7 +2017,7 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   target (`ranThisMove`: more than 2 × Speed this round). The target leaving line of sight is the
   GC's call.
 - Gladiators (p409): an attack on someone in a Stand Off by anyone outside it is refused for
-  players (`interruptsStandOff`); the GC is warned and may make it.
+  players (`interruptsStandOff`, the `open` attack step "gladiators"); the GC is warned and may make it.
 - A Complex Task check rolled outside a task card still notes speed-frame's or thriller's change
   for the GC to count; a task card counts it itself (see "Complex Tasks (M12)").
 
@@ -2169,7 +2205,8 @@ the rest:
     (`secondHitCard`) carries the `secondHit` flag, which re-renders it for everyone. The `secondHit` reaction trigger
     reads that flag (`reactionTriggered`'s new `card` argument).
 - Gun-Fu's vengeance: a hit applied to a character with `vengeance` records its total under the attacker
-  (`vengeance` flag, `withVengeance`). The attack dialog takes it off with the next attack on them (`takeVengeance`),
+  (`vengeance` flag, `withVengeance`). The next attack on them takes it off (`takeVengeance`, the target-bound `card`
+  attack step "vengeance"),
   and the card's `attack.vengeance`, with an unarmed strike or a handgun, reaches the damage card. Its "Gun-Fu" button
   turns the hits into that one amount before they're applied.
 - A reaction's `gainDice` (with `time` and `attack: false`) gives bonus action dice (`gainReactionDice`): Strut.
@@ -2411,7 +2448,8 @@ which ruleProblems calls), `module/actions/strikes.js` the Foundry side:
 - Hurricane Kick: a trick's `split` asks after the dialog how many kicks each other targeted opponent within reach takes
   (`splitKicks`, `splitAttacks`). roll.js's extra cards take `kickAt(entry)`: that opponent's Defense with no cover,
   critical range and price, and missedInitiative; Gun-Fu's vengeance stays with the first.
-- Tricks: `allies` warns (and stops a player) when the target isn't a teammate (`isTeammate`, rules/combat.js
+- Tricks: `allies` warns (and stops a player) when the target isn't a teammate (the `chosen` attack step
+  "teammateTrick"; `isTeammate`, rules/combat.js
   `sameSide`: the same non-neutral side, which close-combat.js's Lifeline uses too), and `noDamage` puts `noDamage` on the card.
 - Reactions with `attack: false` that react() hands to `strikeReaction` (registered with `registerReaction` from
   `registerStrikes`): `poison` (a contagion id; `dice` paid first,
@@ -2602,7 +2640,8 @@ the Foundry side:
   card (a `featReaction` ref `takeHit:<uuid>`, so each holder tries once an attack, pass or fail). The save is
   boostable while it fails, and the same query records the check-card change `takeHit` (the target becomes the holder, `tookHit` keeps who it was, cover 0)
   and swaps the two tokens.
-- `thinkAgain` (actor effect): roll.js asks `guardStandOff` after the target's own stand off: each holder guarding the
+- `thinkAgain` (actor effect): the `ready` attack step "thinkAgain" asks `guardStandOff` after the target's own stand
+  off ("standOff"): each holder guarding the
   target within 15 ft. is asked through the `thinkAgain` query, and the first to accept faces the attacker in a stand
   off (stand-off.js `beginStandOff`, which `offerStandOff` now uses too), with no die or save; the attack is cancelled.
 - `sideCover` entries may carry `ignores: true` (Horde Basics). team-rules.js `sideCoverParts` returns the steps and
@@ -2627,8 +2666,9 @@ the Foundry side:
   The gear sheet's `switchOperation` play button toggles it, a half action with the weapon held ready.
 - `system.unwound` and `system.windSpent`: ammo.js `reloadWeapon` adds `reloadQuirks` to the weapon's update, and the
   `windSpring` play button winds it a full action at a time in a fight (`windActions`, `windProgress`).
-- roll.js asks `quirkBlock` once the attack's mode is known (an unwound spring; `singleShotBarred` against the
-  weapon's `singleShot` flag, {combat, round}), and calls `afterQuirkAttack` once the card posts: it keeps the
+- The `chosen` attack step "quirkBlock" asks `quirkBlock` once the attack's mode is known (an unwound spring;
+  `singleShotBarred` against the weapon's `singleShot` flag, {combat, round}), and the `after` step "quirkRecord" calls
+  `afterQuirkAttack` once the card posts: it keeps the
   magazine fired from in the `firedMagazine` flag, the Single-Shot round, and destroys a fitted suppressor
   (`destroyedUpdate`) when `suppressorBurns`. `fluidFor` charges `manualCost(weapon)`, 0 when the weapon's magazine
   isn't the `firedMagazine` (`manualActionCost`, p304).
@@ -3303,8 +3343,8 @@ the Foundry side.
 - The damage card takes buttons from other modules (`registerDamageControls`, data key `damageExtra`), and
   `reviseDamageCard` lets its owner change the state. Dead to Rights records `deadToRights` on the card and applies a
   `toWounds` hit; Spirit Basics records `absorbed` and lowers the hits. Cards now carry the weapon's `category`.
-- Battle Cry's DC is the value of its `battleCry` mark (`markValues`). attack/roll.js calls `battleCryAgainst` once the
-  dialog closes; "daunted" sets `effects.damageTypes` to `dauntedTypes` of the attack's own types, and a closed save
+- Battle Cry's DC is the value of its `battleCry` mark (`markValues`). The `ruled` attack step "battleCry" (class-play.js)
+  calls `battleCryAgainst` once the attack's rules are read; "daunted" sets `effects.damageTypes` to `dauntedTypes` of the attack's own types, and a closed save
   makes no attack.
 - First Strike: the `firstStrike` combat flag `{round, ids}` keeps who used it. An `onRoundStart` listener spends their
   whole budget in the next round. `flatFootedKept` (attack scope) sets the card's `keepFlatFooted` for any hit, and
@@ -3388,7 +3428,7 @@ the Foundry side.
     `recordSeduced`.
   - `feinted` and `snakeFeinted` (`targetFeinted`, true or "snake"): `feinted`, `{uuid, combat, round, snake, used}`.
     `resolveManeuver` adds a won Feint (`snake` when the contest's `once` came from Snake Strike's cheaper Feint), and
-    an attack on the opponent marks it `used` (`feintAttackMade`, from attack/roll.js). A snake entry counts only in
+    an attack on the opponent marks it `used` (`feintAttackMade`, the `after` attack step "feint" in maneuvers.js). A snake entry counts only in
     its round (`feintState`).
   - `reflexBelow` (`targetReflexBelow`) compares the saves' Reflex totals; `sharedSquare` (`sharedSquare`) the tokens'
     squares on a square grid (`sharedSquareOf`).
@@ -3797,14 +3837,14 @@ module/actions/kept-results.js.
   modifiers on Notice/Awareness and Search/Perception, `fired` {item, subsonic}, at INTEGRAL_MUFFLE or the weapon's
   `reportMuffle` effect (the SR25's {normal: −3, subsonic: −5}). The detection situation (actions/detection.js) starts
   its picker from `gunfirePicks(shotsFired(actor), nearestObserverFeet(actor))` (Table 2.25 gained a `whisper` row).
-- Tracers: roll.js gives `revealedShooter` (a not-a-condition status with `endsWithRound`) to a tracer's shooter in a
+- Tracers: the `after` attack step "tracer" (ammo.js) gives `revealedShooter` (a not-a-condition status with `endsWithRound`) to a tracer's shooter in a
   fight; `detectionAuto(reading, {revealed})` is "detect" with it or a tracer shot this round.
 - Spotting: the suppressor and extended-barrel entries' `spotted` modifiers on the two Stash Item checks, unasked;
   `qualityRules`' CLS adds `quality-CLS-spotted`, asked.
-- Clockwork Action: the `errorGuard` item effect; roll.js rolls `clockworkRoll()` when the natural roll is within the
+- Clockwork Action: the `errorGuard` item effect; the `rolled` attack step "clockwork" rolls `clockworkRoll()` when the natural roll is within the
   error range and keeps `errorGuard` {roll, held} on the card, adding a note; check-card.js's `canActivateError` is false
   while it's held.
-- The duckbill: the `ammoOnly` item effect; roll.js calls `duckbillMisfire` when `wrongAmmo(only, profile.kind,
+- The duckbill: the `ammoOnly` item effect; the `open` attack step "duckbill" calls `duckbillMisfire` when `wrongAmmo(only, profile.kind,
   weapon.name)`: the duckbill upgrades destroyed (`destroyedUpdate`), `damageCarriedItem` against the round's (or gun's)
   maximized damage, and a result card. No attack card is posted.
 - Retractable and the LAW: the `sizeStep` item effect (summed) after `sizeSet`, under `switched`, with
@@ -5073,7 +5113,7 @@ is gone; tracer and white phosphorus keep shorter ones.
   the contest card, and `resolveManeuver` does the rest (sprawled, or the thrower flat-footed).
 - An erring attack with `lethalOnError` gives the GC a button that spends 2 dice (the target's own, or its holder's
   for an animal partner, unless the GC runs it, `gcRuns` in actions/action-dice.js; otherwise the GC's) and turns the card's damage, and its damage card's if not yet applied, to lethal.
-- `afterThrown`: once an agent throws a grenade, molotov cocktail or thrown bomb, the stack is one fewer (the item
+- `afterThrown` (the `after` attack step "thrown"): once an agent throws a grenade, molotov cocktail or thrown bomb, the stack is one fewer (the item
   goes with the last), and the weapon is stowed again. An NPC's is just stowed. Drawing one (`chargeHandling`,
   `module/actions/readiness.js`) always costs its half action, never Incidental.
 - Caltrops: `areaKind` makes an attack with the `squareOnly` effect a `caltrops` area (whatever the item is called;
@@ -5524,7 +5564,7 @@ infiltrator's service, and the Romance NPC's appearance each mission.
   "collision"). `collideVehicle` gets the rolled totals back from `postCollisionDamage` and posts saves for the mover
   and any struck vehicle with someone aboard; only a crash stops the vehicle and rolls an open vehicle's extra dice.
 - **Cover aboard.** `aboardCoverStep` (rules/vehicle-qualities.js) and `aboardCoverOf(actor)` feed `targetSituation`'s
-  cover step. `markFirmpointGunner`, at the end of `rollAttack`, gives the `firmpointGunner` status (a `round` flag)
+  cover step. `markFirmpointGunner`, the last `after` attack step ("firmpointGunner"), gives the `firmpointGunner` status (a `round` flag)
   in a started combat when the weapon is placed on a firmpoint in `loadout.vehicleMounts`; `expireSmashDefense`
   removes it as the gunner's count starts.
 - **Crews.** `crewVehicleFor` (rules/resource-picks.js) picks the vehicle. A `CompanionRequest` may carry `board`,

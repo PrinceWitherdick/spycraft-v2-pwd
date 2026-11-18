@@ -5,7 +5,8 @@ import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { cardOutcome } from "../rules/check-card.js";
 import {
-	BATTLE_CRY_MARK, abortDue, absorbAmount, absorbedHits, battleCryDc, crushedNow, firstStrikeRefusal, firstStrikeRise, lieSaveDc, lieSaveDue
+	BATTLE_CRY_MARK, abortDue, absorbAmount, absorbedHits, battleCryDc, crushedNow, dauntedTypes, firstStrikeRefusal, firstStrikeRise, lieSaveDc,
+	lieSaveDue
 } from "../rules/class-abilities.js";
 import { isTactical, unarmedDamage } from "../rules/combat.js";
 import { parseDamage } from "../rules/damage.js";
@@ -14,6 +15,7 @@ import { specialCharacter } from "../rules/sizing-up.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerAttackBar } from "./attack-bars.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { heldProficiencies } from "./attack/weapons.js";
 import { chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
@@ -490,6 +492,18 @@ export function registerClassPlay() {
 		standing: (attacker) => crushedNow(attacker.getFlag?.(SYSTEM_ID, CRUSHED_FLAG), epochs().scene),
 		warning: "spycraft.classAbilities.venomous.barred",
 		warningData: (attacker) => ({ name: shownName(attacker), by: attacker.getFlag(SYSTEM_ID, CRUSHED_FLAG)?.byName ?? "" })
+	});
+	// The attack's step (module/actions/attack-steps.js): an attack on a Grunt who let a Battle Cry loose this combat
+	// waits on the attacker's Will save first, and a failure turns its lethal damage to subdual (p74; M109). Closing the
+	// save's dialog makes no attack.
+	registerAttackStep("battleCry", {
+		ruled: async ({ actor, target, purpose, effects, damageTypes }) => {
+			if (!target || purpose !== "attack") return undefined;
+			const cried = await battleCryAgainst(actor, target.actor);
+			if (cried === "closed") return { stop: true };
+			if (cried === "daunted") effects.damageTypes = dauntedTypes(damageTypes());
+			return undefined;
+		}
 	});
 	Hooks.on("createChatMessage", (message) => {
 		freeCrushed(message).catch((error) => console.error(error));

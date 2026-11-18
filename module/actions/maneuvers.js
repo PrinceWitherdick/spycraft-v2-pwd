@@ -9,6 +9,7 @@ import {
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../rules/maneuvers.js";
 import { SWEEP_TIME, sweepSizeModifier, sweepSprawls } from "../rules/sweeps.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { actorSize } from "./grapple.js";
 import { chooseOption, confirm } from "./check.js";
 import { addStatusFor, addStatusWithAdds } from "./conditions.js";
@@ -648,5 +649,15 @@ export function registerManeuvers() {
 		after: takeFollowUp,
 		actions: { followUpUsed },
 		afterActions: ["followUpUsed"]
+	});
+	// The attack's step (module/actions/attack-steps.js): an attack on someone the attacker Feinted uses the Feint up, as
+	// Side Stance's next attack (p180; M111). First once the attack is made.
+	registerAttackStep("feint", {
+		order: 10,
+		after: async ({ actor, target, opposed }) => {
+			if (!target || opposed) return;
+			const { feintAttackMade } = await import("./opponent-facts.js");
+			await feintAttackMade(actor, target.actor);
+		}
 	});
 }

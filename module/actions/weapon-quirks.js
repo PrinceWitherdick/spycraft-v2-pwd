@@ -3,7 +3,7 @@ import { t, warn } from "../i18n.js";
 import { qualityValue } from "../rules/gear-codes.js";
 import {
 	CLOCKWORK, GUN_PROFICIENCIES, LAST_FIRED_FLAG, SPRING, SWITCH_TIME, clockworkHolds, isSuppressor, manualActionCost, singleShot, singleShotBarred,
-	subsonicRound, suppressorBurns, windActions, windProgress
+	subsonicRound, suppressorBurns, windActions, windProgress, wrongAmmo
 } from "../rules/weapon-quirks.js";
 import { parseDamage } from "../rules/damage.js";
 import { button, registerGearPlay } from "../sheets/gear-play.js";
@@ -13,6 +13,7 @@ import { combatantOf, shotClock } from "./initiative.js";
 import { readyToUse } from "./readiness.js";
 import { destroyedUpdate } from "./repair.js";
 import { registerItemDefense } from "./item-defense.js";
+import { registerAttackStep } from "./attack-steps.js";
 
 /**
  * M81: one-off weapon rules, the Foundry side (module/rules/weapon-quirks.js).
@@ -255,4 +256,38 @@ export function registerWeaponQuirks() {
 	registerGearPlay("weaponQuirks", { order: 85, context: quirksPlay, actions: { windSpring, switchOperation } });
 	// A threat may strike a target's flamethrower instead (p316; M119).
 	registerItemDefense();
+	// The attack's steps (module/actions/attack-steps.js). A duckbill fed anything but shot, flechette or rock salt: the
+	// attack fails, it's destroyed and the gun saves (p318; M119). Before Gladiators' Stand Off.
+	registerAttackStep("duckbill", {
+		order: 10,
+		open: async ({ actor, weapon, profile }) => (wrongAmmo(weapon?.system?.quirks?.ammoOnly, profile.kind, weapon?.name)
+			? { stop: true, result: await duckbillMisfire(actor, weapon, profile) } : undefined)
+	});
+	// A Striker's spring wound since its reload, and an M2hB's Single-Shot fire every other round (p312–313; M81). After
+	// Vitalize's teammate. The attack returns the warning, as it always has.
+	registerAttackStep("quirkBlock", {
+		order: 20,
+		chosen: ({ actor, weapon, untargeted, mode, action }) => {
+			const quirk = untargeted ? null : quirkBlock(actor, weapon, { mode, action });
+			return quirk ? { stop: true, result: warn(quirk.key, quirk.data) } : undefined;
+		}
+	});
+	// Clockwork Action: an error rolls 1d6, and an even result keeps it from becoming a critical failure (p318; M119). Its
+	// note goes on the card's own list, which a flurry's further cards share.
+	registerAttackStep("clockwork", {
+		rolled: async ({ weapon, card, natural }) => {
+			if (!(weapon?.system?.quirks?.errorGuard && natural <= card.error)) return undefined;
+			const guard = await clockworkRoll();
+			card.attack.notes.push(t(guard.held ? "spycraft.quirks.clockworkHeld" : "spycraft.quirks.clockworkOpen", { roll: guard.roll }));
+			return { errorGuard: guard };
+		}
+	});
+	// The magazine fired from, for manual action, an M2hB's Single-Shot round, and a Hecate II's suppressor (p304, p310,
+	// p313; M81). After the Feint and the stance, before tracers and a thrown grenade, which may take the weapon away.
+	registerAttackStep("quirkRecord", {
+		order: 30,
+		after: async ({ actor, weapon, purpose, mode, action, profile }) => {
+			if (purpose === "attack" && weapon) await afterQuirkAttack(actor, weapon, { mode, action, load: profile.load, kind: profile.kind });
+		}
+	});
 }

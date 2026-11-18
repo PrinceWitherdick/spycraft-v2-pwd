@@ -16,10 +16,13 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality } from "../rules/gear-codes.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
 import { takeAction } from "./combat-actions.js";
+import { addStatus } from "./conditions.js";
 import { workingFeatNames } from "./feat-rules.js";
+import { inCombat } from "./initiative.js";
 import { reloadQuirks } from "./weapon-quirks.js";
 
 /**
@@ -300,4 +303,12 @@ export function ammoProfile(actor, weapon) {
 /** Called during init. */
 export function registerAmmo() {
 	Hooks.on("deleteChatMessage", onDeleteMessage);
+	// The attack's step (module/actions/attack-steps.js): tracers give the shooter away, so every Notice or Search check
+	// to locate them this round succeeds (p323; M119). After a weapon quirk's record, before a thrown grenade is gone.
+	registerAttackStep("tracer", {
+		order: 40,
+		after: async ({ actor, purpose, profile }) => {
+			if (purpose === "attack" && profile.kind === "tracer" && inCombat(actor)) await addStatus(actor, "revealedShooter");
+		}
+	});
 }

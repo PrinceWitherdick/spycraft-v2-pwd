@@ -6,6 +6,7 @@ import { contagion } from "../rules/contagions.js";
 import { poisonImmune, splitAttacks, usedOnThisScene, withTargetUsed } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { healTracks } from "./check-results.js";
 import { contagionName, exposeTo, hazardsOf, settleContagions } from "./hazards.js";
 import { epochs, registerActionPart, registerReaction } from "./feat-rules.js";
@@ -338,5 +339,15 @@ export function registerStrikes() {
 	registerReaction({
 		fields: ["poison", "heal", "smash"],
 		run: (message, actor, rule, { state, commit }) => strikeReaction(message, state, actor, rule, commit)
+	});
+	// The attack's step (module/actions/attack-steps.js): a trick made on a teammate rather than an opponent (Vitalize,
+	// p189; M74). The GC may go on. Before a weapon quirk's refusal (module/actions/weapon-quirks.js).
+	registerAttackStep("teammateTrick", {
+		order: 10,
+		chosen: ({ actor, target, featTrick }) => {
+			if (!featTrick?.allies || !target || isTeammate(actor, target.token)) return undefined;
+			warn("spycraft.strikes.teammateOnly", { trick: featTrick.text, name: target.token.name });
+			return game.user.isGM ? undefined : { stop: true };
+		}
 	});
 }
