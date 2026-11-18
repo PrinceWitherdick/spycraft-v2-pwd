@@ -421,19 +421,46 @@ async function resolvePresence(message, actor, consequence, success, lines) {
 }
 
 /**
+ * What a save's result carries out, from a save card or a save rolled on the spot (runSaveConsequence).
+ * @typedef {object} SaveContext
+ * @property {boolean} success Whether the save was made: a handler runs on a success only for `consequence.onSuccess`.
+ * @property {number} margin How far it fell short, at least 1.
+ * @property {ChatMessage|null} message The save's card; null for a save rolled on the spot.
+ * @property {string[]} lines For the report.
+ * @property {Roll[]} rolls Rolls the handler makes, for the report.
+ */
+
+/**
  * What failing a save does, for consequences other modules add.
- * @type {Map<string, (actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[]}) => Promise<void>>}
+ * @type {Map<string, (actor: Actor, consequence: object, context: SaveContext) => Promise<void>>}
  */
 const SAVE_CONSEQUENCES = new Map();
 
 /**
- * Add a consequence the save card's "Apply" button carries out.
+ * Add a consequence the save card's "Apply" button carries out, as does a standard NPC's save rolled on the spot
+ * (module/actions/hazards.js hazardSave).
  * @param {string} type
- * @param {(actor: Actor, consequence: object, context: {margin: number, message: ChatMessage, lines: string[], rolls: Roll[]}) => Promise<void>} handler
- *   Rolls it makes go in `rolls`, for the report.
+ * @param {(actor: Actor, consequence: object, context: SaveContext) => Promise<void>} handler
+ *   Rolls it makes go in `rolls`, for the report. A caller may add more to the context for its own handler.
  */
 export function registerSaveConsequence(type, handler) {
 	SAVE_CONSEQUENCES.set(type, handler);
+}
+
+/**
+ * Carry out a registered consequence (registerSaveConsequence) for a save rolled without a card: on a failure, or on a
+ * success where making the save does something too, as saveResolvable reads a card. The consequences resolveSave
+ * handles itself (presence, ouch, knockout and the like) aren't registered, so they don't run here.
+ * @param {Actor} actor
+ * @param {object|null} consequence
+ * @param {Omit<SaveContext, "message"> & Record<string, unknown>} context
+ * @returns {Promise<boolean>} Whether a handler ran.
+ */
+export async function runSaveConsequence(actor, consequence, context) {
+	const handler = SAVE_CONSEQUENCES.get(consequence?.type);
+	if (!handler || (context.success && !consequence.onSuccess)) return false;
+	await handler(actor, consequence, { message: null, ...context });
+	return true;
 }
 
 /**
@@ -523,7 +550,7 @@ async function resolveSave(message, state) {
 		}
 		default:
 			// Consequences other modules add, such as area effects' (module/actions/area.js, hazards.js).
-			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { margin, message, lines, rolls });
+			await SAVE_CONSEQUENCES.get(consequence.type)?.(actor, consequence, { success: outcome.success === true, margin, message, lines, rolls });
 	}
 	await commitCheckChange(message, { type: "resolve" });
 	await postReport(actor, { title: actor.name, lines, rolls });

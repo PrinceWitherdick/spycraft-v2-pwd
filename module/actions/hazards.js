@@ -41,7 +41,7 @@ import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquar
 import { damageAttribute } from "./attribute-damage.js";
 import { formDialog, num } from "./check.js";
 import { addStatus, addStatuses, buriedAirless, hasCondition, removeStatuses } from "./conditions.js";
-import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
+import { applyDamage, isCharacter, registerSaveConsequence, runSaveConsequence, targetKind } from "./damage.js";
 import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
 import { wholeNumber } from "../rules/modifiers.js";
@@ -119,14 +119,36 @@ async function saveHazards(actor, hazards) {
 }
 
 /**
+ * Changes to some parts of an actor's lasting harm, by key (`acid`, `burning`, `vacuum`, `breath`), that a round
+ * gathers to write once (flushHazards). Only the parts named are written, so the rest, changed meanwhile (a contagion
+ * caught, a fire caught), stays as it is.
+ * @typedef {Record<string, unknown>} HazardsPatch
+ */
+
+/**
+ * Write a patch of an actor's lasting harm, with anything else for the same update, and empty it.
+ * @param {Actor} actor
+ * @param {HazardsPatch} patch Emptied.
+ * @param {object} [update] More for the same update, such as their vitality.
+ */
+async function flushHazards(actor, patch, update = {}) {
+	// The GC may have taken the vacuum off since it was read (endVacuum): it isn't put back.
+	if (patch.vacuum && !actor.getFlag(SYSTEM_ID, FLAG)?.vacuum) delete patch.vacuum;
+	const changes = { ...update };
+	for (const [key, value] of Object.entries(patch)) {
+		changes[`flags.${SYSTEM_ID}.${FLAG}.${key}`] = value;
+		delete patch[key];
+	}
+	if (!foundry.utils.isEmpty(changes)) await actor.update(changes);
+}
+
+/**
  * Whether a character is breathing the air around them: not holding their breath, nor on an air supply, a sealed
  * suit's air or a SCUBA tank's (p234, p286).
  * @param {Actor} actor
  * @returns {boolean}
  */
-const breathing = (actor) => !actor.statuses.has("holdingBreath") && !onOwnAir(actor) && !hasCondition(actor, "dead")
-	// A construct never breathes (p449; M115).
-	&& !actor.system?.construct;
+const breathing = (actor) => !actor.statuses.has("holdingBreath") && !onOwnAir(actor) && !hasCondition(actor, "dead") && !breathless(actor);
 
 /**
  * Whether a character breathes air of their own: an air supply, or a sealed suit's or SCUBA tank's (p234, p286).
@@ -160,6 +182,43 @@ async function fadeThermite(name, damage) {
  * @returns {boolean}
  */
 export const onCard = (actor) => targetKind(actor) === "special";
+
+/**
+ * A save a hazard calls for, one way for everyone: a special character's on a card, whose Apply the GC settles with the
+ * consequence's handler (module/actions/damage.js registerSaveConsequence); a standard NPC's rolled on the spot with
+ * the same bonuses (flatSave), the same handler carrying out what the result does at once.
+ * @param {Actor} actor
+ * @param {string} key A key of SAVES.
+ * @param {object} options
+ * @param {number} options.dc
+ * @param {string} [options.reason]
+ * @param {string|string[]} [options.against] What the save is against, for the rules that read it (rollSave's).
+ * @param {object|null} [options.consequence] What the result does: a registered type, `onSuccess` if making it does
+ *   something too.
+ * @param {{unnamed?: number}} [options.modifiers]
+ * @param {object} [options.context] More for the handler's context on the spot, such as the hazards it changes.
+ * @returns {Promise<{onCard: boolean, card: ChatMessage|null, success: boolean|null, result: number|null, roll: Roll|null,
+ *   lines: string[], rolls: Roll[]}>} On a card, `card` and a null `success`; on the spot, the save's `roll`, and the
+ *   handler's `lines` and `rolls`.
+ */
+export async function hazardSave(actor, key, { dc, reason = "", against = "", consequence = null, modifiers = {}, context = {} }) {
+	if (onCard(actor)) {
+		const card = await rollSave(actor, key, { dc, reason, against, consequence, modifiers });
+		return { onCard: true, card, success: null, result: null, roll: null, lines: [], rolls: [] };
+	}
+	const save = await flatSave(actor, key, dc, modifiers.unnamed ?? 0, { against, consequence });
+	const lines = [];
+	const rolls = [];
+	await runSaveConsequence(actor, consequence, { ...context, success: save.success, margin: Math.max(1, save.margin), lines, rolls });
+	return { onCard: false, card: null, success: save.success, result: save.result, roll: save.roll, lines, rolls };
+}
+
+/**
+ * Whether a character never breathes, so never holds their breath, runs short or drowns: a construct (p449; M115).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const breathless = (actor) => Boolean(actor?.system?.construct);
 
 /**
  * Hand a hazard to the active GM when this user can't place it.
@@ -381,18 +440,13 @@ const burnOf = ({ damage, reason, lasting, ap }) => ({
  * The Reflex save against catching fire (p339).
  * @param {Actor} actor
  * @param {Burn} burn
- * @returns {Promise<string>} A line for the report.
+ * @returns {Promise<string[]>} Lines for the report.
  */
 async function catchFire(actor, burn) {
 	const { damage } = burn;
-	if (onCard(actor)) {
-		await rollSave(actor, "reflex", { dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", ...burn } });
-		return t("spycraft.area.catchRolled", { name: actor.name });
-	}
-	const save = await flatSave(actor, "reflex", damage);
-	if (save.success) return t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage });
-	await setBurning(actor, burn);
-	return t("spycraft.area.catches", { name: actor.name, damage });
+	const save = await hazardSave(actor, "reflex", { dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", ...burn } });
+	if (save.onCard) return [t("spycraft.area.catchRolled", { name: actor.name })];
+	return save.success ? [t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage })] : save.lines;
 }
 
 /**
@@ -412,9 +466,8 @@ async function igniteSave(actor, consequence, { lines }) {
  * @param {Burn} burn
  */
 async function setBurning(actor, burn) {
-	const hazards = hazardsOf(actor);
-	hazards.burning = { ...burn, total: hazards.burning?.total ?? 0 };
-	await saveHazards(actor, hazards);
+	// Only the burning is written: a round may be gathering the rest (characterRound).
+	await flushHazards(actor, { burning: { ...burn, total: hazardsOf(actor).burning?.total ?? 0 } });
 	await addStatus(actor, "burning");
 }
 
@@ -570,18 +623,15 @@ async function tickContagions({ inPlay }) {
 			if (entry.due > now) continue;
 			const save = contagionSave(table, entry.stage, entry.doses, entry.dcShift ?? 0);
 			const reason = t("spycraft.area.contagionReason", { contagion: contagionName(entry.contagion), stage: t(`spycraft.area.stages.${entry.stage}`) });
-			if (onCard(actor)) {
-				const card = await rollSave(actor, "fortitude", {
-					// Disease or poison, its delivery and phase, which protective gear and shots read (p285–287; M115).
-					dc: save.dc, reason, modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
-					consequence: { type: "contagion", id: entry.id, onSuccess: true }
-				});
-				entry.pending = card?.id ?? null;
-				changed = true;
-				continue;
-			}
-			const result = await flatSave(actor, "fortitude", save.dc, save.modifier);
-			lines.push(...(await stepContagion(actor, hazards, entry, result.success)));
+			const result = await hazardSave(actor, "fortitude", {
+				// Disease or poison, its delivery and phase, which protective gear and shots read (p285–287; M115).
+				dc: save.dc, reason, modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
+				consequence: { type: "contagion", id: entry.id, onSuccess: true },
+				// On the spot, the contagion moves on in these hazards, written below.
+				context: { hazards }
+			});
+			if (result.onCard) entry.pending = result.card?.id ?? null;
+			lines.push(...result.lines);
 			changed = true;
 		}
 		if (changed) await saveHazards(actor, hazards);
@@ -660,19 +710,19 @@ export async function contagionEffect(actor, effect, reason) {
 }
 
 /**
- * A contagion's save card, settled by the GM: success shrugs it off, failure
- * brings the phase's effect.
+ * A contagion's save, settled by the GM from its card or rolled on the spot: success shrugs it off, failure brings the
+ * phase's effect.
  * @param {Actor} actor
  * @param {{id: string}} consequence
- * @param {{message: ChatMessage, lines: string[]}} context
+ * @param {import("./damage.js").SaveContext & {hazards?: object}} context `hazards`: the caller's, changed in place
+ *   for it to write (tickContagions); otherwise they're read and written here.
  */
-async function resolveContagion(actor, consequence, { message, lines }) {
-	const hazards = hazardsOf(actor);
+async function resolveContagion(actor, consequence, { success, lines, hazards: held = null }) {
+	const hazards = held ?? hazardsOf(actor);
 	const entry = hazards.contagions.find((other) => other.id === consequence.id);
 	if (!entry) return;
-	const saved = cardOutcome(cardState(message)).success === true;
-	lines.push(...(await stepContagion(actor, hazards, entry, saved)));
-	await saveHazards(actor, hazards);
+	lines.push(...(await stepContagion(actor, hazards, entry, success)));
+	if (!held) await saveHazards(actor, hazards);
 }
 
 /**
@@ -796,7 +846,8 @@ async function breatheGas(region, { first = false, atCount = () => false } = {})
 		// A combatant saves against the smoke as their Initiative Count starts instead (hazardsAtCount).
 		if (gas.smoke && gas.inhale && !first && !atCount(token)) lines.push(...(await inhaleSmoke(actor, gas)));
 	}
-	await region.setFlag(SYSTEM_ID, FLAG, gas);
+	// A cloud no one new breathed is left as it is.
+	if (!foundry.utils.objectsEqual(gas, region.getFlag(SYSTEM_ID, FLAG))) await region.setFlag(SYSTEM_ID, FLAG, gas);
 	return lines;
 }
 
@@ -815,15 +866,7 @@ async function inhaleSmoke(actor, gas) {
 	gas.breathed[key] = gas.round;
 	const previous = gas.inhaled[key] ?? 0;
 	gas.inhaled[key] = previous + 1;
-	const dc = smokeDc(previous);
-	if (onCard(actor)) {
-		await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.smokeReason"), consequence: { type: "smoke" } });
-		return [];
-	}
-	const save = await flatSave(actor, "fortitude", dc);
-	if (save.success) return [];
-	await chokeOnSmoke(actor);
-	return [t("spycraft.area.chokes", { name: actor.name })];
+	return (await hazardSave(actor, "fortitude", { dc: smokeDc(previous), reason: t("spycraft.area.smokeReason"), consequence: { type: "smoke" } })).lines;
 }
 
 /**
@@ -840,34 +883,26 @@ async function chokeOnSmoke(actor) {
  * Holding one's breath (p351): 2 × Con rounds free, then a Fortitude save each
  * round at DC 10 + 1 per earlier save; failing, the character breathes.
  * @param {Actor} actor
+ * @param {HazardsPatch} patch The round's, which the breath goes in (characterRound writes it).
  * @returns {Promise<string[]>}
  */
-async function holdBreath(actor) {
-	const hazards = hazardsOf(actor);
-	// A construct never breathes, so never runs short (p449; M115).
-	if (!actor.statuses.has("holdingBreath") || actor.system?.construct) {
-		if (hazards.breath.rounds) {
-			hazards.breath = freshBreath();
-			await saveHazards(actor, hazards);
-		}
+async function holdBreath(actor, patch) {
+	const breath = hazardsOf(actor).breath;
+	if (!actor.statuses.has("holdingBreath") || breathless(actor)) {
+		if (breath.rounds) patch.breath = freshBreath();
 		return [];
 	}
-	hazards.breath.rounds += 1;
+	const held = { ...breath, rounds: breath.rounds + 1 };
 	const dc = breathSaveDc({
-		rounds: hazards.breath.rounds, con: breathCon(actor), previous: hazards.breath.saves,
+		rounds: held.rounds, con: breathCon(actor), previous: held.saves,
 		// A diving animal's minutes of held breath (p449), and Aquatic Training's rounds more (p208).
 		minutes: actor.system.senses?.breath ?? 0, extra: actor.system.featEffects?.breathRounds ?? 0
 	});
-	if (dc !== null) {
-		hazards.breath.saves += 1;
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" } });
-		} else if (!(await flatSave(actor, "fortitude", dc)).success) {
-			return startSuffocating(actor);
-		}
-	}
-	await saveHazards(actor, hazards);
-	return [];
+	if (dc !== null) held.saves += 1;
+	patch.breath = held;
+	if (dc === null) return [];
+	// Failed on the spot, the character suffocates at once, the breath written with it (resolveBreath).
+	return (await hazardSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" }, context: { patch } })).lines;
 }
 
 /**
@@ -875,9 +910,10 @@ async function holdBreath(actor) {
  * burning down or spreading and growing.
  * @param {Scene} scene
  * @param {Roll[]} rolls
+ * @param {RoundWrites} writes Where the fires' changes go.
  * @returns {Promise<string[]>}
  */
-async function fireRoundEnds(scene, rolls) {
+async function fireRoundEnds(scene, rolls, writes) {
 	const lines = [];
 	for (const region of regionsOf(scene, "fire")) {
 		const fire = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
@@ -888,9 +924,9 @@ async function fireRoundEnds(scene, rolls) {
 			lines.push(...fade.lines);
 			fire.damage = fade.after;
 			if (fire.damage <= 0) {
-				await region.delete();
+				writes.Region.delete.push(region.id);
 				lines.push(t("spycraft.area.fireOut", { name: fire.name }));
-			} else await region.setFlag(SYSTEM_ID, FLAG, fire);
+			} else writes.Region.update.push({ _id: region.id, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
 			continue;
 		}
 		const save = await new Roll(`1d20 + ${fire.saveBonus ?? 0}`).evaluate();
@@ -909,39 +945,58 @@ async function fireRoundEnds(scene, rolls) {
 			lines.push(t("spycraft.area.fireDies", { name: fire.name, damage: fire.damage }));
 		}
 		if (fire.damage <= 0) {
-			await region.delete();
+			writes.Region.delete.push(region.id);
 			lines.push(t("spycraft.area.fireOut", { name: fire.name }));
 			continue;
 		}
-		await region.update({ shapes: fireRegion(scene, fire.name, fire.squares).shapes, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
+		writes.Region.update.push({ _id: region.id, shapes: fireRegion(scene, fire.name, fire.squares).shapes, [`flags.${SYSTEM_ID}.${FLAG}`]: fire });
 	}
 	return lines;
 }
 
 /**
- * The end of a round for the map's clouds (p348): each spreads or thins out,
- * and those no longer in smoke lose its status.
+ * The end of a round for the map's clouds (p348): each spreads or thins out. Smoke's statuses follow once the clouds
+ * are written (advanceHazards).
  * @param {Scene} scene
- * @returns {Promise<string[]>}
+ * @param {RoundWrites} writes Where the clouds' changes go.
+ * @returns {string[]}
  */
-async function gasRoundEnds(scene) {
+function gasRoundEnds(scene, writes) {
 	const lines = [];
 	for (const region of regionsOf(scene, "gas")) {
 		const gas = region.getFlag(SYSTEM_ID, FLAG);
 		const round = gas.round + 1;
 		const state = gasState({ round, wind: gas.wind, linger: gas.linger });
 		if (state.phase === "gone") {
-			await region.delete();
+			writes.Region.delete.push(region.id);
 			lines.push(t("spycraft.area.gasGone", { name: gas.name }));
 			continue;
 		}
 		const radius = (state.increments - 0.5) * gas.increment * scene.grid.size;
 		const shape = { ...foundry.utils.deepClone(region._source.shapes[0]), radius: Math.max(scene.grid.size / 2, radius) };
-		await region.update({ shapes: [shape], [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
+		writes.Region.update.push({ _id: region.id, shapes: [shape], [`flags.${SYSTEM_ID}.${FLAG}.round`]: round });
 	}
-	// Smoke's statuses follow the clouds.
-	for (const token of hurtableTokens(scene)) await followSmoke(token);
 	return lines;
+}
+
+/**
+ * The end of a round's changes to a scene's hazards, by embedded document type, written together (writeRoundEnds).
+ * @typedef {Record<"Region"|"AmbientLight", {update: object[], delete: string[]}>} RoundWrites
+ */
+
+/** @returns {RoundWrites} */
+const roundWrites = () => ({ Region: { update: [], delete: [] }, AmbientLight: { update: [], delete: [] } });
+
+/**
+ * Write the end of a round's changes: one update and one deletion for each type of document.
+ * @param {Scene} scene
+ * @param {RoundWrites} writes
+ */
+async function writeRoundEnds(scene, writes) {
+	for (const [type, { update, delete: gone }] of Object.entries(writes)) {
+		if (update.length) await scene.updateEmbeddedDocuments(type, update);
+		if (gone.length) await scene.deleteEmbeddedDocuments(type, gone);
+	}
 }
 
 /**
@@ -964,16 +1019,17 @@ async function followSmoke(token) {
 /**
  * The end of a round for illumination: another round of its burn gone.
  * @param {Scene} scene
- * @returns {Promise<string[]>}
+ * @param {RoundWrites} writes Where the lights' changes go.
+ * @returns {string[]}
  */
-async function lightRoundEnds(scene) {
+function lightRoundEnds(scene, writes) {
 	const lines = [];
 	for (const light of scene.lights.filter((document) => document.getFlag(SYSTEM_ID, FLAG)?.kind === "light")) {
 		const state = light.getFlag(SYSTEM_ID, FLAG);
 		if (state.rounds <= 1) {
-			await light.delete();
+			writes.AmbientLight.delete.push(light.id);
 			lines.push(t("spycraft.area.lightOut", { name: state.name }));
-		} else await light.setFlag(SYSTEM_ID, FLAG, { ...state, rounds: state.rounds - 1 });
+		} else writes.AmbientLight.update.push({ _id: light.id, [`flags.${SYSTEM_ID}.${FLAG}.rounds`]: state.rounds - 1 });
 	}
 	return lines;
 }
@@ -993,8 +1049,10 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	const lines = [];
 	if (hasCondition(actor, "dead")) return { lines, tend: false };
 	const hazards = hazardsOf(actor);
-	// Only acid and burning change here; untouched characters aren't written every round.
-	let changed = hazards.acid.length > 0;
+	// The round's changes to acid, burning, the vacuum and the breath, written once at the end; untouched characters
+	// aren't written at all.
+	const patch = {};
+	const acidic = hazards.acid.length > 0;
 	// Acid halves at the end of the round, then deals what's left at the start of the next (p336).
 	for (const entry of hazards.acid) entry.damage = halve(entry.damage);
 	hazards.acid = hazards.acid.filter((entry) => entry.damage > 0);
@@ -1005,6 +1063,7 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 		if (scars(before, entry.total)) await injurySave(actor, "acid", SCARRING);
 		lines.push(t("spycraft.area.acidEats", { name: actor.name, damage: entry.damage }));
 	}
+	if (acidic) patch.acid = hazards.acid;
 
 	// Fire where the character stands, and on them (p339). Anyone 10 ft. above a fire is left to the GM.
 	const squares = tokenSquares(token).map(({ x, y }) => `${x},${y}`);
@@ -1023,7 +1082,6 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 		await applyDamage(actor, { amounts: [damage], types: ["fire"], ap, reason: t("spycraft.damageTypes.fire") });
 		lines.push(t("spycraft.area.burns", { name: actor.name, damage }));
 		if (hazards.burning) {
-			changed = true;
 			const before = hazards.burning.total;
 			hazards.burning.total += damage;
 			if (scars(before, hazards.burning.total)) await injurySave(actor, "fire", SCARRING);
@@ -1035,7 +1093,6 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	// Thermite burning on a character doesn't go out as fire does: 1d4 each round, and on a 4 it drops by 1 (p307, p315; M81).
 	let burntOut = false;
 	if (fadesByDie(hazards.burning?.lasting)) {
-		changed = true;
 		const { after, lines: faded } = await fadeThermite(actor.name, hazards.burning.damage);
 		lines.push(...faded);
 		if (after > 0) hazards.burning.damage = after;
@@ -1044,18 +1101,21 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 			burntOut = true;
 		}
 	}
-	if (changed) await saveHazards(actor, hazards);
+	// A burning character's fire burned on, or out. One who wasn't burning has nothing written: catching fire below
+	// writes its own (setBurning).
+	if (hazards.burning || burntOut) patch.burning = hazards.burning;
 	if (burntOut) await removeStatuses(actor, ["burning"]);
 	if (!hazards.burning && !burntOut && fireIgnites(square)) {
-		lines.push(await catchFire(actor, burnOf({ damage: square, reason: t("spycraft.damageTypes.fire"), lasting: hottest?.lasting, ap: fireApOf(hottest?.ap) })));
+		lines.push(...(await catchFire(actor, burnOf({ damage: square, reason: t("spycraft.damageTypes.fire"), lasting: hottest?.lasting, ap: fireApOf(hottest?.ap) }))));
 	}
 	// Vacuum, and the bends of a diver who came up too fast (p342, p351; M115).
-	lines.push(...(await vacuumRound(actor)), ...(await bendsRound(actor)));
-	// Breath held: a failed save last round must be answered now, else the held breath runs on (p351).
-	const suffocating = await suffocationRound(actor);
-	lines.push(...(suffocating.length ? suffocating : await holdBreath(actor)));
-	const after = hazardsOf(actor);
-	return { lines, tend: Boolean(after.burning || after.acid.length || after.vacuum || after.bends) };
+	lines.push(...(await vacuumRound(actor, patch)), ...(await bendsRound(actor)));
+	// Breath held: a failed save last round must be answered now, else the held breath runs on (p351). Either may
+	// write the patch along with the vitality or wounds it costs.
+	const suffocating = await suffocationRound(actor, patch);
+	lines.push(...(suffocating.length ? suffocating : await holdBreath(actor, patch)));
+	await flushHazards(actor, patch);
+	return { lines, tend: tendMethods(actor).length > 0 };
 }
 
 /**
@@ -1066,11 +1126,8 @@ async function characterRound(token, fires, { atCount = false } = {}) {
  * @returns {Promise<string[]>}
  */
 async function panicSave(actor, damage) {
-	if (onCard(actor)) {
-		await rollSave(actor, "will", { dc: damage, reason: t("spycraft.area.panicReason") });
-		return [];
-	}
-	return (await flatSave(actor, "will", damage)).success ? [] : [t("spycraft.area.panics", { name: actor.name })];
+	const save = await hazardSave(actor, "will", { dc: damage, reason: t("spycraft.area.panicReason") });
+	return save.success === false ? [t("spycraft.area.panics", { name: actor.name })] : [];
 }
 
 /* -------------------------------------------- */
@@ -1100,7 +1157,7 @@ export async function startVacuum(actors, dice = VACUUM.dice) {
 		const hazards = hazardsOf(actor);
 		hazards.vacuum = { dice: vacuumDice(dice), rounds: 0, total: hazards.vacuum?.total ?? 0 };
 		await saveHazards(actor, hazards);
-		if (!actor.system.construct && !onOwnAir(actor)) await addStatus(actor, "holdingBreath");
+		if (!breathless(actor) && !onOwnAir(actor)) await addStatus(actor, "holdingBreath");
 		lines.push(t("spycraft.environment.vacuum.started", { name: actor.name, dice: hazards.vacuum.dice }));
 		shown.push(actor.uuid);
 	}
@@ -1112,59 +1169,61 @@ export async function startVacuum(actors, dice = VACUUM.dice) {
  * uninterrupted total's saves against a point of Wisdom at each 25 points. A special character's first-round save is
  * a card, whose Apply deals the damage (resolveVacuum).
  * @param {Actor} actor
+ * @param {HazardsPatch} patch The round's, which the vacuum goes in (characterRound writes it).
  * @returns {Promise<string[]>}
  */
-async function vacuumRound(actor) {
-	const hazards = hazardsOf(actor);
-	const vacuum = hazards.vacuum;
-	if (!vacuum) return [];
-	vacuum.rounds += 1;
+async function vacuumRound(actor, patch) {
+	const stored = hazardsOf(actor).vacuum;
+	if (!stored) return [];
+	const vacuum = { ...stored, rounds: stored.rounds + 1 };
 	if (vacuumProof(actor)) {
-		await saveHazards(actor, hazards);
+		patch.vacuum = vacuum;
 		return [t("spycraft.environment.vacuum.proof", { name: actor.name })];
 	}
 	const roll = await new Roll(vacuum.dice).evaluate();
-	if (vacuum.rounds === 1 && onCard(actor)) {
-		await saveHazards(actor, hazards);
-		await rollSave(actor, "fortitude", {
-			dc: VACUUM.dc, reason: t("spycraft.environment.vacuum.saveReason"), against: "vacuum",
-			consequence: { type: "vacuum", damage: roll.total, onSuccess: true }
-		});
-		return [t("spycraft.environment.vacuum.saveRolled", { name: actor.name, damage: roll.total })];
+	if (vacuum.rounds > 1) return vacuumDamage(actor, roll.total, { patch, rounds: vacuum.rounds });
+	const consequence = { type: "vacuum", damage: roll.total, onSuccess: true };
+	// A card's Apply may come before the round is written, and reads the vacuum: the round so far is written first.
+	if (onCard(actor)) {
+		patch.vacuum = vacuum;
+		await flushHazards(actor, patch);
 	}
-	const saved = vacuum.rounds === 1 && (await flatSave(actor, "fortitude", VACUUM.dc)).success;
-	return vacuumDamage(actor, saved ? halve(roll.total) : roll.total, { rounds: vacuum.rounds });
+	const save = await hazardSave(actor, "fortitude", {
+		dc: VACUUM.dc, reason: t("spycraft.environment.vacuum.saveReason"), against: "vacuum", consequence, context: { patch, rounds: vacuum.rounds }
+	});
+	return save.onCard ? [t("spycraft.environment.vacuum.saveRolled", { name: actor.name, damage: roll.total })] : save.lines;
 }
 
 /**
  * Vacuum damage dealt, and the uninterrupted total's saves (p342).
  * @param {Actor} actor
  * @param {number} damage
- * @param {{rounds?: number}} [count] The vacuum's rounds, written with its total.
+ * @param {{patch?: HazardsPatch|null, rounds?: number}} [options] The round's patch, which the vacuum goes in, else it's
+ *   written now; and the vacuum's rounds, set with its total.
  * @returns {Promise<string[]>}
  */
-async function vacuumDamage(actor, damage, { rounds } = {}) {
+async function vacuumDamage(actor, damage, { patch = null, rounds } = {}) {
 	if (damage > 0) await applyDamage(actor, { amounts: [damage], types: ["vacuum"], reason: t("spycraft.damageTypes.vacuum") });
 	// Read again: the damage may have ended the vacuum (or the GC took it off).
-	const hazards = hazardsOf(actor);
-	if (!hazards.vacuum) return [];
-	const before = hazards.vacuum.total;
-	hazards.vacuum.total = before + damage;
-	if (rounds !== undefined) hazards.vacuum.rounds = rounds;
-	await saveHazards(actor, hazards);
-	for (let index = 0; index < vacuumInjuries(before, hazards.vacuum.total); index++) await injurySave(actor, "vacuum", VACUUM.injury);
+	const stored = hazardsOf(actor).vacuum;
+	if (!stored) return [];
+	const vacuum = { ...stored, total: stored.total + damage, ...(rounds !== undefined ? { rounds } : {}) };
+	if (patch) patch.vacuum = vacuum;
+	else await flushHazards(actor, { vacuum });
+	for (let index = 0; index < vacuumInjuries(stored.total, vacuum.total); index++) await injurySave(actor, "vacuum", VACUUM.injury);
 	return [t("spycraft.environment.vacuum.damage", { name: actor.name, damage })];
 }
 
 /**
- * A vacuum's first-round save, settled by the GC (p342): a success halves the damage, rounded down.
+ * A vacuum's first-round save, settled by the GC from its card or rolled on the spot (p342): a success halves the
+ * damage, rounded down.
  * @param {Actor} actor
  * @param {{damage: number}} consequence
- * @param {{message: ChatMessage, lines: string[]}} context
+ * @param {import("./damage.js").SaveContext & {patch?: HazardsPatch, rounds?: number}} context On the spot, the
+ *   round's patch and the vacuum's rounds (vacuumRound).
  */
-async function resolveVacuum(actor, consequence, { message, lines }) {
-	const saved = cardOutcome(cardState(message)).success === true;
-	lines.push(...(await vacuumDamage(actor, saved ? halve(consequence.damage) : consequence.damage)));
+async function resolveVacuum(actor, consequence, { success, lines, patch = null, rounds }) {
+	lines.push(...(await vacuumDamage(actor, success ? halve(consequence.damage) : consequence.damage, { patch, rounds })));
 }
 
 /**
@@ -1192,16 +1251,19 @@ async function bendsRound(actor) {
 }
 
 /**
- * Give a diver the bends, or end them once decompressed (p351).
+ * Give a diver the bends for coming up too fast (p351).
  * @param {Actor} actor
- * @param {boolean} on
  */
-export async function setBends(actor, on) {
-	if (on) {
-		await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.bends`]: true });
-		await addStatus(actor, "stunned");
-		return;
-	}
+export async function giveBends(actor) {
+	await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.bends`]: true });
+	await addStatus(actor, "stunned");
+}
+
+/**
+ * End a diver's bends once decompressed (p351).
+ * @param {Actor} actor
+ */
+export async function endBends(actor) {
 	if (!hazardsOf(actor).bends) return;
 	await actor.update({ [`flags.${SYSTEM_ID}.${FLAG}.-=bends`]: null });
 	if (actor.statuses.has("stunned")) await removeStatuses(actor, ["stunned"]);
@@ -1219,11 +1281,11 @@ export async function setBends(actor, on) {
 export async function advanceHazards(scene, combat = null) {
 	if (!scene) return;
 	const rolls = [];
-	const lines = [
-		...(await fireRoundEnds(scene, rolls)),
-		...(await gasRoundEnds(scene)),
-		...(await lightRoundEnds(scene))
-	];
+	const writes = roundWrites();
+	const lines = [...(await fireRoundEnds(scene, rolls, writes)), ...gasRoundEnds(scene, writes), ...lightRoundEnds(scene, writes)];
+	await writeRoundEnds(scene, writes);
+	// Smoke's statuses follow the clouds as they now stand.
+	for (const token of hurtableTokens(scene)) await followSmoke(token);
 	const combatTokens = new Set(combat?.combatants.filter((combatant) => combatant.sceneId === scene.id).map((combatant) => combatant.tokenId));
 	const atCount = (token) => combatTokens.has(token.id);
 	const fires = regionsOf(scene, "fire");
@@ -1284,7 +1346,37 @@ export async function hazardsAtCount(combatant, { smoke = true } = {}) {
 /* -------------------------------------------- */
 
 /**
- * Put out a fire or a burning character, or wash off acid (p336, p339).
+ * How each way of tending works, by method: some end a hazard outright (air back for one in a vacuum, a pressure tank
+ * for the bends, p342, p351; M115), some halve what's left (dropping and rolling, washing off acid, p336, p339). Any
+ * other is FIRE_DOUSING's, its dice off the fire's damage.
+ * @type {Record<string, {ends?: (actor: Actor) => Promise<void>, halves?: boolean}>}
+ */
+const TENDING = Object.freeze({
+	air: { ends: (actor) => endVacuum(actor) },
+	decompress: { ends: (actor) => endBends(actor) },
+	roll: { halves: true },
+	wash: { halves: true }
+});
+
+/**
+ * The ways a fire, or a character's fire, acid, vacuum or bends, may be tended now (p336, p339, p342, p351). Nothing
+ * lowers thermite's fire, and rolling doesn't lower white phosphorus' (p307, p315; M81).
+ * @param {RegionDocument|Actor} document A fire's Region or an actor.
+ * @returns {string[]} Keys of FIRE_DOUSING and TENDING.
+ */
+function tendMethods(document) {
+	const fire = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG) : null;
+	if (fire) return Object.keys(FIRE_DOUSING).filter((method) => lowersFire(fire.lasting ?? "", method));
+	const hazards = hazardsOf(document);
+	const methods = hazards.burning ? [...Object.keys(FIRE_DOUSING), "roll"].filter((method) => lowersFire(hazards.burning.lasting ?? "", method)) : [];
+	if (hazards.acid.length) methods.push("wash");
+	if (hazards.vacuum) methods.push("air");
+	if (hazards.bends) methods.push("decompress");
+	return methods;
+}
+
+/**
+ * Put out a fire or a burning character, wash off acid, or end a vacuum or the bends (p336, p339, p342, p351).
  * @param {string} uuid A fire's Region or an actor.
  */
 async function tend(uuid) {
@@ -1292,26 +1384,19 @@ async function tend(uuid) {
 	if (!document) return;
 	const fire = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG) : null;
 	const hazards = fire ? null : hazardsOf(document);
-	// Nothing lowers thermite's fire, and rolling doesn't lower white phosphorus' (p307, p315; M81).
-	const lasting = fire ? fire.lasting ?? "" : hazards?.burning?.lasting ?? "";
 	const name = fire?.name ?? document.name;
-	const methods = [...(fire || hazards?.burning ? Object.keys(FIRE_DOUSING) : []), ...(hazards?.burning ? ["roll"] : [])]
-		.filter((method) => lowersFire(lasting, method));
-	if (hazards?.acid.length) methods.push("wash");
-	// Air back for one in a vacuum, a pressure tank for the bends (p342, p351; M115).
-	if (hazards?.vacuum) methods.push("air");
-	if (hazards?.bends) methods.push("decompress");
+	const methods = tendMethods(document);
 	if (!methods.length) {
-		if (lasting) warn("spycraft.quirks.cantPutOut", { name });
+		if (fire?.lasting || hazards?.burning?.lasting) warn("spycraft.quirks.cantPutOut", { name });
 		return;
 	}
 	const form = await formDialog("hazard-tend", {
 		methodOptions: methods.map((value) => ({ value, label: t(`spycraft.area.tend.${value}`) }))
 	}, t("spycraft.area.tendTitle", { name }), { label: t("spycraft.area.tendButton"), icon: "fa-solid fa-bucket", okIcon: "fa-solid fa-bucket", width: 380 });
 	if (!form || !methods.includes(form.method)) return;
-	if (form.method === "air" || form.method === "decompress") {
-		if (form.method === "air") await endVacuum(document);
-		else await setBends(document, false);
+	const way = TENDING[form.method] ?? {};
+	if (way.ends) {
+		await way.ends(document);
 		return postHazardCard(t("spycraft.area.tendTitle", { name: document.name }), [t(`spycraft.environment.tended.${form.method}`, { name: document.name })]);
 	}
 	const times = Math.max(1, Math.trunc(num(form.times)) || 1);
@@ -1320,7 +1405,7 @@ async function tend(uuid) {
 	const lower = async (damage) => {
 		let value = damage;
 		for (let index = 0; index < times; index++) {
-			if (form.method === "roll" || form.method === "wash") value = halve(value);
+			if (way.halves) value = halve(value);
 			else {
 				const roll = await new Roll(FIRE_DOUSING[form.method]).evaluate();
 				rolls.push(roll);
@@ -1361,7 +1446,8 @@ function activateHazardCard(message, html) {
 	const controls = [];
 	for (const uuid of [...(state.fires ?? []), ...(state.actors ?? [])]) {
 		const document = fromUuidSync(uuid);
-		if (!document) continue;
+		// Only what can still be tended: not a thermite fire, nor one put out since.
+		if (!document || !tendMethods(document).length) continue;
 		const name = document.documentName === "Region" ? document.getFlag(SYSTEM_ID, FLAG)?.name ?? document.name : document.name;
 		controls.push({ action: "tend", label: t("spycraft.area.tendOne", { name }), icon: "fa-solid fa-bucket", data: { uuid } });
 	}
@@ -1457,10 +1543,11 @@ async function resolveSmoke(actor, consequence, { lines }) {
  * Failing the save to keep holding one's breath: the character breathes.
  * @param {Actor} actor
  * @param {object} consequence
- * @param {{lines: string[]}} context
+ * @param {import("./damage.js").SaveContext & {patch?: HazardsPatch}} context On the spot, the round's patch, written
+ *   with the suffocation (holdBreath).
  */
-async function resolveBreath(actor, consequence, { lines }) {
-	lines.push(...(await startSuffocating(actor)));
+async function resolveBreath(actor, consequence, { lines, patch = {} }) {
+	lines.push(...(await startSuffocating(actor, patch)));
 }
 
 /**
@@ -1470,8 +1557,8 @@ async function resolveBreath(actor, consequence, { lines }) {
  * @returns {boolean}
  */
 function canBreathe(actor) {
-	// A construct never needs to (p449; M115).
-	if (actor.system?.construct) return true;
+	// One who never breathes never needs to.
+	if (breathless(actor)) return true;
 	// A buried character whose air pocket has run out can't (p342), nor one a garrote chokes (p181; M90).
 	if (buriedAirless(actor) || hazardsOf(actor).breath?.noose) return false;
 	const onAir = onOwnAir(actor);
@@ -1484,16 +1571,13 @@ function canBreathe(actor) {
  * A held breath's save failed (p351): a player or special character drops to 0 vitality, anyone else falls
  * unconscious. Next round they must breathe if they can (suffocationRound).
  * @param {Actor} actor
+ * @param {HazardsPatch} [patch] The round's, written with it; its breath, if any, is the one that ran out.
  * @returns {Promise<string[]>}
  */
-async function startSuffocating(actor) {
+async function startSuffocating(actor, patch = {}) {
 	const result = suffocation({ special: targetKind(actor) === "special", stage: "failed" });
-	const hazards = hazardsOf(actor);
-	hazards.breath = { ...hazards.breath, suffocating: true };
-	await actor.update({
-		...(result.vitality !== undefined ? actor.system.healthUpdate("vitality", result.vitality) : {}),
-		[`flags.${SYSTEM_ID}.${FLAG}`]: hazards
-	});
+	patch.breath = { ...(patch.breath ?? hazardsOf(actor).breath), suffocating: true };
+	await flushHazards(actor, patch, result.vitality !== undefined ? actor.system.healthUpdate("vitality", result.vitality) : {});
 	if (result.status) await addStatus(actor, result.status);
 	return [t("spycraft.area.suffocates", { name: actor.name })];
 }
@@ -1506,8 +1590,7 @@ async function startSuffocating(actor) {
  * @returns {Promise<string[]>} Lines for the card.
  */
 export async function startDrowning(actor) {
-	// A construct never breathes, so never drowns (p449; M115).
-	if (!actor || hasCondition(actor, "dead") || actor.system?.construct) return [];
+	if (!actor || hasCondition(actor, "dead") || breathless(actor)) return [];
 	await addStatuses(actor, ["underwater", "holdingBreath"].filter((id) => !actor.statuses.has(id)));
 	if (!canBreathe(actor)) return startSuffocating(actor);
 	return [];
@@ -1517,24 +1600,22 @@ export async function startDrowning(actor) {
  * The round after a failed breath save (p351): a character who can breathe does, and stops holding their breath;
  * one who can't drops to 0 wounds (a player or special character) and starts dying.
  * @param {Actor} actor
+ * @param {HazardsPatch} patch The round's, written with the breath.
  * @returns {Promise<string[]>}
  */
-async function suffocationRound(actor) {
-	const hazards = hazardsOf(actor);
-	if (!hazards.breath?.suffocating) return [];
+async function suffocationRound(actor, patch) {
+	const breath = hazardsOf(actor).breath;
+	if (!breath?.suffocating) return [];
 	// A noose stays tight until the hold ends (p181; M90).
-	hazards.breath = freshBreath({ noose: hazards.breath.noose, pin: hazards.breath.pin });
+	patch.breath = freshBreath({ noose: breath.noose, pin: breath.pin });
 	// Read before the fresh breath is saved: it keeps the noose, the one part of the breath canBreathe reads.
 	if (canBreathe(actor)) {
-		await saveHazards(actor, hazards);
+		await flushHazards(actor, patch);
 		await removeStatuses(actor, ["holdingBreath"]);
 		return [t("spycraft.area.breathes", { name: actor.name })];
 	}
 	const result = suffocation({ special: targetKind(actor) === "special", stage: "stillAirless" });
-	await actor.update({
-		...(result.wounds !== undefined && actor.system.wounds ? actor.system.healthUpdate("wounds", result.wounds) : {}),
-		[`flags.${SYSTEM_ID}.${FLAG}`]: hazards
-	});
+	await flushHazards(actor, patch, result.wounds !== undefined && actor.system.wounds ? actor.system.healthUpdate("wounds", result.wounds) : {});
 	if (result.status) await addStatus(actor, result.status);
 	return [t("spycraft.area.drowning", { name: actor.name })];
 }

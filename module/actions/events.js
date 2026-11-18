@@ -592,11 +592,12 @@ async function describeFury(state, kind, key) {
 /* -------------------------------------------- */
 
 /**
- * The characters the GC has selected, or targeted, for an event to reach.
+ * The actors of the tokens the GC has selected, else of those targeted, each once: who an event, or the Hazards
+ * tool's environment (module/actions/environment.js), reaches.
  * @returns {Actor[]}
  */
-function chosenActors() {
-	const tokens = canvas.tokens?.controlled.length ? canvas.tokens.controlled : [...game.user.targets];
+export function chosenActors() {
+	const tokens = canvas.tokens?.controlled?.length ? canvas.tokens.controlled : [...(game.user.targets ?? [])];
 	return [...new Set(tokens.map((token) => token.actor).filter(Boolean))];
 }
 

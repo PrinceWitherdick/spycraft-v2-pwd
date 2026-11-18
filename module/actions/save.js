@@ -79,28 +79,10 @@ export async function rollSave(actor, key, {
 	cardExtra = null, take10 = false
 } = {}) {
 	if (!(key in SAVES) || !actor?.system.saves) return null;
-	// Feats' and abilities' rules: those a dialog asked about apply when ticked; otherwise only the certain ones.
-	const featRules = rollRules(actor, "save", saveContext(actor, key, { against, consequence, resists }), { ticked, scope: saveScope(key, raiseCover) });
+	const { featRules, stacked } = saveBonus(actor, key, { against, consequence, resists, ticked, raiseCover, cover, modifiers });
 	// Evasion takes 10 on any Reflex save from Level 19 (p39), unless shaken bars taking 10 (p344).
 	const take = take10 && featRules.effects.saveTake10 ? 10 : 0;
 	if (shakenBarsTake(actor.system.conditionEffects?.noTake, take)) return null;
-	const stacked = stackModifiers([
-		...saveParts(actor, key),
-		...featRules.modifiers,
-		// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
-		{ label: "cargo", value: key === "reflex" ? cargoReflexRaise(actor, saveParts(actor, key).reduce((sum, part) => sum + (part.value ?? 0), 0)) : 0 },
-		// A shot that lasts: an antibiotic or antivenin against disease or poison, a stimulant against sleep deprivation (p285; M115).
-		{ label: "shot", type: "gear", value: shotSaveBonus(actor.getFlag(SYSTEM_ID, "shots"), {
-			key, against: saveReasons(against, consequence), sleep: consequence?.type === "needs" && consequence.need === "sleep", now: game.time.worldTime
-		}) },
-		// Underwater, Reflex saves take the Athletics-based penalty (p351).
-		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
-		// Cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
-		{ label: "cover", value: key === "reflex" ? COVER[raisedCover(cover, featRules.effects.coverRise ?? 0)]?.reflex ?? 0 : 0 },
-		{ label: "repeat", value: repeatResistBonus(actor.statuses, resists) },
-		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },
-		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
-	]);
 	// One in a Million makes a Fortitude save an automatic natural 20 (p52).
 	const natural20 = Boolean(featRules.effects.saveNatural20);
 	const roll = take || natural20 ? null : await new Roll("1d20").evaluate();
@@ -127,17 +109,61 @@ export async function rollSave(actor, key, {
 }
 
 /**
- * Roll a save on the spot for a standard NPC or vehicle, as its damage does.
+ * A save's bonus as rollSave and flatSave both count it: the save's own parts, and every rule and effect that changes
+ * it, stacked (module/rules/modifiers.js).
+ * @param {Actor} actor
+ * @param {string} key
+ * @param {object} [options] As rollSave's.
+ * @returns {{featRules: ReturnType<typeof rollRules>, stacked: ReturnType<typeof stackModifiers>}}
+ */
+function saveBonus(actor, key, { against = "", consequence = null, resists = [], ticked = new Set(), raiseCover = false, cover = 0, modifiers = {} } = {}) {
+	// Feats' and abilities' rules: those a dialog asked about apply when ticked; otherwise only the certain ones.
+	const featRules = rollRules(actor, "save", saveContext(actor, key, { against, consequence, resists }), { ticked, scope: saveScope(key, raiseCover) });
+	const stacked = stackModifiers([
+		...saveParts(actor, key),
+		...featRules.modifiers,
+		// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
+		{ label: "cargo", value: key === "reflex" ? cargoReflexRaise(actor, saveParts(actor, key).reduce((sum, part) => sum + (part.value ?? 0), 0)) : 0 },
+		// A shot that lasts: an antibiotic or antivenin against disease or poison, a stimulant against sleep deprivation (p285; M115).
+		{ label: "shot", type: "gear", value: shotSaveBonus(actor.getFlag(SYSTEM_ID, "shots"), {
+			key, against: saveReasons(against, consequence), sleep: consequence?.type === "needs" && consequence.need === "sleep", now: game.time.worldTime
+		}) },
+		// Underwater, Reflex saves take the Athletics-based penalty (p351).
+		{ label: "underwater", value: key === "reflex" ? underwaterOf(actor) : 0 },
+		// Cover of ¼ to ¾ may first be ¼ better (Aquatic Training, Home Turf, p208–209; M89).
+		{ label: "cover", value: key === "reflex" ? COVER[raisedCover(cover, featRules.effects.coverRise ?? 0)]?.reflex ?? 0 : 0 },
+		{ label: "repeat", value: repeatResistBonus(actor.statuses, resists) },
+		{ label: "discretionary", type: "discretionary", value: modifiers.discretionary ?? 0 },
+		{ label: "unnamed", value: modifiers.unnamed ?? 0 }
+	]);
+	return { featRules, stacked };
+}
+
+/**
+ * Roll a save on the spot for a standard NPC or vehicle, as its damage does, with the bonus its card would have
+ * (saveBonus): the rules that certainly apply, since nobody is asked, a shot's, underwater's, the repeat bonus against
+ * a condition already held, and Protect the Package's. One in a Million's natural 20 counts, and the uses the rules
+ * spend are spent, as on a card.
  * @param {Actor} actor
  * @param {string} key
  * @param {number} dc
- * @param {number} [bonus=0]
+ * @param {number} [bonus=0] An unnamed modifier, such as cover already worked out.
+ * @param {object} [options]
+ * @param {string|string[]} [options.against] As rollSave's: what the save is against, for the rules that read it.
+ * @param {object|null} [options.consequence] As rollSave's: what failing does, which some rules read.
+ * @param {string[]} [options.resists] As rollSave's.
  * @returns {Promise<{roll: Roll, result: number, success: boolean, margin: number}>}
  */
-export async function flatSave(actor, key, dc, bonus = 0) {
-	// A Transporter's cargo within 15 ft. takes their Reflex save when lower (Protect the Package, p85; M80).
-	const cargo = key === "reflex" ? cargoReflexRaise(actor) : 0;
-	const roll = await new Roll(`1d20 + ${(actor.system.saves?.[key]?.total ?? 0) + bonus + cargo}`).evaluate();
+export async function flatSave(actor, key, dc, bonus = 0, { against = "", consequence = null, resists = [] } = {}) {
+	// Without saves of its own, only the bonus given counts.
+	if (!(key in SAVES) || !actor?.system?.saves) {
+		const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+		return { roll, result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
+	}
+	const { featRules, stacked } = saveBonus(actor, key, { against, consequence, resists, modifiers: { unnamed: bonus } });
+	// One in a Million makes a Fortitude save an automatic natural 20 (p52).
+	const roll = await new Roll(`${featRules.effects.saveNatural20 ? 20 : "1d20"} + ${stacked.total}`).evaluate();
+	await spendRuleUses(actor, featRules.applied);
 	return { roll, result: roll.total, success: roll.total >= dc, margin: dc - roll.total };
 }
 

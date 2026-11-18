@@ -15,9 +15,9 @@ import { formDialog, num } from "./check.js";
 import { registerResult } from "./check-results.js";
 import { addStatus, gainConditionOn, removeStatuses } from "./conditions.js";
 import { applyDamage, isCharacter, registerSaveConsequence } from "./damage.js";
-import { onCard, setBends, startDrowning, startVacuum } from "./hazards.js";
+import { chosenActors } from "./events.js";
+import { giveBends, hazardSave, startDrowning, startVacuum } from "./hazards.js";
 import { registerRestPart } from "./rest.js";
-import { flatSave, rollSave } from "./save.js";
 import { onClockTick } from "./scene.js";
 
 /**
@@ -56,42 +56,28 @@ const MOST_DOSES = 100;
 const flagOf = (actor, flag) => actor?.getFlag(SYSTEM_ID, flag) ?? null;
 
 /**
- * Fortitude saves come due against a hazard: a special character's on cards, whose Apply the GC settles through the
- * save consequence; a standard NPC's rolled at once, a failure carried out by the same consequence's handler.
+ * Fortitude saves come due against a hazard (module/actions/hazards.js hazardSave): a special character's on cards,
+ * whose Apply the GC settles through the save consequence; a standard NPC's rolled at once, a failure carried out by
+ * the same consequence's registered handler.
  * @param {Actor} actor
  * @param {{dc: number}[]} saves
  * @param {object} options
  * @param {string} options.reason
- * @param {(save: object) => object} options.consequence The consequence a save's card carries.
- * @param {(actor: Actor, consequence: object, context: {lines: string[], rolls: Roll[]}) => Promise<void>} options.fail
- *   Its handler (registerSaveConsequence).
+ * @param {(save: object) => object} options.consequence The consequence a save carries.
  * @param {boolean} [options.stopOnFail=false] A rolled failure ends the run (no more saves are owed).
  * @returns {Promise<{lines: string[], rolls: Roll[]}>} The rolled saves' failures' lines, and the rolls, saves included.
  */
-async function hazardSaves(actor, saves, { reason, consequence, fail, stopOnFail = false }) {
+async function hazardSaves(actor, saves, { reason, consequence, stopOnFail = false }) {
 	const lines = [];
 	const rolls = [];
 	for (const save of saves) {
-		if (onCard(actor)) {
-			await rollSave(actor, "fortitude", { dc: save.dc, reason, consequence: consequence(save) });
-			continue;
-		}
-		const result = await flatSave(actor, "fortitude", save.dc);
-		rolls.push(result.roll);
-		if (result.success) continue;
-		await fail(actor, consequence(save), { lines, rolls });
-		if (stopOnFail) break;
+		const result = await hazardSave(actor, "fortitude", { dc: save.dc, reason, consequence: consequence(save) });
+		if (result.onCard) continue;
+		rolls.push(result.roll, ...result.rolls);
+		lines.push(...result.lines);
+		if (!result.success && stopOnFail) break;
 	}
 	return { lines, rolls };
-}
-
-/**
- * The characters the GC has selected, else those targeted.
- * @returns {Actor[]}
- */
-function chosenActors() {
-	const tokens = canvas.tokens?.controlled?.length ? canvas.tokens.controlled : [...(game.user.targets ?? [])];
-	return [...new Set(tokens.map((token) => token.actor).filter(isCharacter))];
 }
 
 /**
@@ -177,8 +163,10 @@ export async function endExposure(actor) {
 }
 
 /**
- * As the clock moves, each dose of cold or heat that has come due (p336, p340), then a card offering the new
- * increment's Survival check.
+ * As the clock moves, each dose of cold or heat that has come due (p336, p340), then one card for them all, offering
+ * the new increment's Survival check. The doses are dealt without a damage report each: the card gives their total and
+ * the conditions they brought, and the saves they call for (the subdual save, an attribute point) still come as their
+ * own cards.
  * @param {Actor} actor
  * @param {number} now
  */
@@ -188,25 +176,30 @@ async function tickExposure(actor, now) {
 	const every = exposureInterval(exposure.kind, exposure.medium, exposure.degrees);
 	if (!every || exposure.next > now) return;
 	const slower = slowerFor(actor, exposure.kind);
+	const held = new Set(actor.statuses);
 	const rolls = [];
 	let total = 0;
 	let doses = 0;
 	while (exposure.next <= now && doses < MOST_DOSES) {
 		const roll = await new Roll(exposure.dice || "1d6").evaluate();
 		rolls.push(roll);
-		await applyDamage(actor, { amounts: [roll.total], types: [exposure.kind], reason: t(`spycraft.environment.exposure.title.${exposure.kind}`) });
+		await applyDamage(actor, { amounts: [roll.total], types: [exposure.kind], reason: t(`spycraft.environment.exposure.title.${exposure.kind}`), silent: true });
 		total += roll.total;
 		doses += 1;
 		exposure.last = exposure.next;
 		exposure.next = nextExposure(exposure.last, every, { slower });
 	}
 	exposure.doses += doses;
-	// The doses dealt may have ended them, or the GC may have taken the flag off meanwhile.
-	if (!flagOf(actor, EXPOSURE_FLAG)) return;
-	await actor.setFlag(SYSTEM_ID, EXPOSURE_FLAG, exposure);
-	await postEnvironmentCard(actor, t(`spycraft.environment.exposure.title.${exposure.kind}`), [
-		t("spycraft.environment.exposure.dose", { name: actor.name, damage: total, doses, type: t(`spycraft.damageTypes.${exposure.kind}`) })
-	], { kind: "exposure" }, rolls);
+	const lines = [
+		t("spycraft.environment.exposure.dose", { name: actor.name, damage: total, doses, type: t(`spycraft.damageTypes.${exposure.kind}`) }),
+		// What the doses' reports would have said they brought: fatigued, unconscious and the like.
+		...[...actor.statuses].filter((id) => !held.has(id) && game.i18n.has(`spycraft.conditions.${id}`))
+			.map((id) => t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${id}`) }))
+	];
+	// The doses dealt may have ended them, or the GC may have taken the flag off meanwhile: the card offers nothing then.
+	const still = Boolean(flagOf(actor, EXPOSURE_FLAG));
+	if (still) await actor.setFlag(SYSTEM_ID, EXPOSURE_FLAG, exposure);
+	await postEnvironmentCard(actor, t(`spycraft.environment.exposure.title.${exposure.kind}`), lines, still ? { kind: "exposure" } : null, rolls);
 }
 
 /**
@@ -303,7 +296,7 @@ async function tickSwim(actor, now) {
 		})], { kind: "swim", checks });
 	}
 	const { lines } = await hazardSaves(actor, saves, {
-		reason: t("spycraft.environment.swim.treadReason"), consequence: () => ({ type: "tread" }), fail: resolveTread, stopOnFail: true
+		reason: t("spycraft.environment.swim.treadReason"), consequence: () => ({ type: "tread" }), stopOnFail: true
 	});
 	await postEnvironmentCard(actor, t("spycraft.environment.swim.title"), lines);
 }
@@ -389,7 +382,7 @@ async function tickDive(actor, now) {
 	if (due.length || lines.length) await actor.setFlag(SYSTEM_ID, DIVE_FLAG, dive);
 	const pressed = await hazardSaves(actor, due, {
 		reason: t("spycraft.environment.dive.pressureReason", { depth: dive.depth }),
-		consequence: (save) => ({ type: "pressure", damage: save.damage }), fail: resolvePressure
+		consequence: (save) => ({ type: "pressure", damage: save.damage })
 	});
 	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), [...lines, ...pressed.lines], { kind: "dive" }, pressed.rolls);
 }
@@ -428,7 +421,7 @@ async function ascend(actor) {
 	const bent = bendsFrom(dive, now, minutes * TIME_UNITS.minute);
 	await actor.unsetFlag(SYSTEM_ID, DIVE_FLAG);
 	if (actor.statuses.has("underwater")) await removeStatuses(actor, ["underwater"]);
-	if (bent) await setBends(actor, true);
+	if (bent) await giveBends(actor);
 	await postEnvironmentCard(actor, t("spycraft.environment.dive.title"), [
 		t(bent ? "spycraft.environment.dive.bent" : "spycraft.environment.dive.surfaced", { name: actor.name, minutes, needed: needed / TIME_UNITS.minute })
 	]);
@@ -505,7 +498,7 @@ async function tickShots(actor, now) {
 	}
 	if (lines.length) await postNote(actor, lines.join(" "));
 	const crashed = await hazardSaves(actor, saves, {
-		reason: t("spycraft.environment.shots.crashReason"), consequence: () => ({ type: "stimulantCrash" }), fail: resolveCrash, stopOnFail: true
+		reason: t("spycraft.environment.shots.crashReason"), consequence: () => ({ type: "stimulantCrash" }), stopOnFail: true
 	});
 	if (crashed.lines.length) await postNote(actor, crashed.lines.join(" "));
 }
@@ -581,7 +574,7 @@ function activateCard(message, html) {
  * @param {"vacuum"|"cold"|"heat"|"underwater"} kind
  */
 export async function openEnvironment(kind) {
-	const actors = chosenActors();
+	const actors = chosenActors().filter(isCharacter);
 	if (!actors.length) return warn("spycraft.environment.noTokens");
 	const form = await formDialog("hazard-environment", {
 		kind, vacuum: kind === "vacuum", exposure: kind === "cold" || kind === "heat", underwater: kind === "underwater",
