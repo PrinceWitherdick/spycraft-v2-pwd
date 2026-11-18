@@ -1,11 +1,15 @@
 import { cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes } from "../chat/check-card.js";
-import { showDice } from "../chat/cards.js";
+import { postNote, showDice } from "../chat/cards.js";
+import { registerTaskAmendment, registerTaskControls, registerTaskPart, requestTaskAmendment, taskProgressOf, taskState } from "../chat/task-card.js";
 import { t, warn } from "../i18n.js";
-import { ruleWithUse, spendFor } from "./feat-rules.js";
+import { actorRules, ruleWithUse, spendFor, usesLeftFor } from "./feat-rules.js";
 import { confirm } from "./check.js";
-import { refundRollerDice, spendRollerDice } from "./action-dice.js";
+import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
-import { convincingDue } from "../rules/sure-success.js";
+import { cutChallenges, notebookOpen } from "../rules/complex-tasks.js";
+import { boxRef, ruleEffects } from "../rules/feat-rules.js";
+import { wholeNumber } from "../rules/modifiers.js";
+import { convincingDue, persistentLeft, persistentOpen } from "../rules/sure-success.js";
 
 /**
  * M79: sure successes and Complex Tasks, the Foundry side of module/rules/sure-success.js. A check card's lines for
@@ -15,9 +19,11 @@ import { convincingDue } from "../rules/sure-success.js";
  * - Long Con's set result, or in a conflict round's opposed check the other side's result + 1 to come (p70);
  * - Behind Closed Doors' 1 more Challenge, or 1 more Advantage in a Dramatic Conflict (p79);
  * - Cheat Death's button on a failed check or save, which sets its result to the DC + 1 (p83; M106).
+ * And on the task card (module/chat/task-card.js registerTaskControls), Persistent's die (p32) and The Notebook's cut
+ * (p35; M107), which the GC records on the task (registerTaskAmendment).
  * Contests and conflict rounds settle the opposed cases themselves (module/actions/contest.js,
- * module/actions/conflict/actions-check.js), Persistent and Traceless live on the task card
- * (module/chat/task-card.js), and Behind the Scenes on the Request check (module/actions/gear.js).
+ * module/actions/conflict/actions-check.js), Traceless lives on the task card, and Behind the Scenes on the Request
+ * check (module/actions/gear.js).
  */
 
 /**
@@ -110,7 +116,179 @@ async function convince(message, actor, rule) {
 	return false;
 }
 
-/** Hook up the card's lines and Cheat Death's button. Called during init. */
+/* -------------------------------------------- */
+/*  Persistent (p32)                             */
+/* -------------------------------------------- */
+
+/**
+ * The holder of a Persistent change: the task's own character, holding Persistent, owned by the asking user.
+ * @param {object} state The task's.
+ * @param {{actor: string}} change
+ * @param {User} user
+ * @returns {Actor|null}
+ */
+function persistentHolder(state, change, user) {
+	const holder = fromUuidSync(change?.actor ?? "");
+	if (!holder || state.actor !== holder.uuid || !holder.system?.featEffects?.persistentTask) return null;
+	return holder.testUserPermission(user, "OWNER") ? holder : null;
+}
+
+/**
+ * Persistent (p32): before a Complex Task's first Challenge, its holder spends and rolls 1 action die, and may take 10
+ * on that many of its Challenges without the time doubling. Once a task. The GC records the die on the task's card.
+ * @param {ChatMessage} message The task card.
+ * @returns {Promise<boolean>}
+ */
+async function usePersistent(message) {
+	const state = taskState(message);
+	const actor = fromUuidSync(state?.actor ?? "");
+	if (!state || !actor?.isOwner || !actor.system?.featEffects?.persistentTask) return false;
+	if (!persistentOpen(state, taskProgressOf(message).challenges)) {
+		warn("spycraft.sureSuccess.persistentClosed");
+		return false;
+	}
+	const spent = await spendRollerDice(actor, 1);
+	if (spent === false) return false;
+	const roll = await rollRollerDice(actor, 1);
+	if (!(await requestTaskAmendment(message, { type: "persistent", actor: actor.uuid, count: roll.total }))) {
+		await refundRollerDice(actor, spent);
+		warn("spycraft.sureSuccess.persistentClosed");
+		return false;
+	}
+	await postNote(actor, t("spycraft.sureSuccess.persistentRolled", { name: actor.name, count: roll.total, task: state.name || t("spycraft.complex.title") }), { rolls: [roll] });
+	return true;
+}
+
+/** The GC records Persistent's die on the task while it's still before the first Challenge. */
+const PERSISTENT_AMENDMENT = {
+	allowed: (state, change, { progress, user }) => Boolean(persistentHolder(state, change, user)) && persistentOpen(state, progress.challenges),
+	changes: (state, change) => {
+		const holder = fromUuidSync(change.actor);
+		return { persistent: { by: holder.uuid, name: holder.name, count: wholeNumber(change.count) } };
+	}
+};
+
+/**
+ * The task card's part for Persistent's die once it's rolled: its line, and the holder's Challenges taken as 10 while
+ * the die lasts.
+ * @type {import("../chat/task-card.js").TaskPart}
+ */
+const PERSISTENT_PART = {
+	lines: (state, progress) => [{
+		text: t("spycraft.sureSuccess.persistentLeft", {
+			name: state.persistent.name ?? "", left: persistentLeft(state.persistent, progress?.persistentUsed), count: state.persistent.count
+		})
+	}],
+	challenge: (state, progress, actor) => (state.persistent.by === actor?.uuid && persistentLeft(state.persistent, progress.persistentUsed) > 0
+		? { persistent: true } : null)
+};
+
+/**
+ * Persistent's button, for the task's own character holding it, before the first Challenge.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {Actor|null} roller
+ * @returns {object[]}
+ */
+function persistentControls(message, state, roller) {
+	if (state.team || !roller?.system?.featEffects?.persistentTask || !persistentOpen(state, state.progress?.challenges ?? 0)) return [];
+	return [{ action: "persistent", icon: "fa-solid fa-hourglass-half", label: t("spycraft.sureSuccess.persistentButton"), run: () => usePersistent(message) }];
+}
+
+/* -------------------------------------------- */
+/*  The Notebook (p35; M107)                     */
+/* -------------------------------------------- */
+
+/**
+ * The Notebook a character may consult now (p35; M107): its cut, the starting action dice, while a use is left. With
+ * several, the rule spent is the one whose cut the effect's merge keeps.
+ * @param {Actor} actor
+ * @returns {{count: number, rules: object[]}|null}
+ */
+function notebookOf(actor) {
+	if (actor?.type !== "agent" || !actor.isOwner) return null;
+	const rules = actorRules(actor).filter((rule) => rule.kind === "effect" && rule.key === "notebookCut");
+	if (!rules.length) return null;
+	// A rule with uses is always asked (module/rules/feat-rules.js splitRules), so every one with a use left is ticked.
+	const { effects, applied } = ruleEffects(rules, "complexTask", {}, { usesLeft: usesLeftFor(actor), ticked: new Set(rules.map(boxRef)) });
+	const count = wholeNumber(effects.notebookCut);
+	const rule = applied.find((entry) => wholeNumber(entry.value) === count);
+	return count && rule ? { count, rules: [rule] } : null;
+}
+
+/**
+ * The holder of a Notebook change, owned by the asking user.
+ * @param {{actor: string}} change
+ * @param {User} user
+ * @returns {Actor|null}
+ */
+function notebookHolder(change, user) {
+	const holder = fromUuidSync(change?.actor ?? "");
+	return holder?.testUserPermission(user, "OWNER") ? holder : null;
+}
+
+/**
+ * The Notebook (p35; M107): as a full action, the holder cuts the task's remaining Challenges by their starting action
+ * dice, and at 0 or fewer it's complete. Once a task; the GC records the cut on the card.
+ * @param {ChatMessage} message The task card.
+ * @param {Actor|null} actor
+ * @returns {Promise<boolean>}
+ */
+async function useNotebook(message, actor) {
+	const state = taskState(message);
+	const notebook = actor ? notebookOf(actor) : null;
+	if (!state || !notebook) return false;
+	const progress = taskProgressOf(message);
+	if (!notebookOpen(state, progress, actor.uuid)) {
+		warn("spycraft.complex.notebookClosed");
+		return false;
+	}
+	const done = await spendFor(actor, notebook.rules, () => requestTaskAmendment(message, { type: "notebook", actor: actor.uuid, count: notebook.count }),
+		{ refused: "spycraft.complex.notebookClosed" });
+	if (!done) return false;
+	const { takeAction } = await import("./combat-actions.js");
+	await takeAction(actor, "full");
+	const after = cutChallenges(progress.remaining, notebook.count);
+	await postNote(actor, t(after.complete ? "spycraft.complex.notebookDone" : "spycraft.complex.notebookUsed", {
+		name: actor.name, count: notebook.count, left: after.remaining, task: state.name || t("spycraft.complex.title")
+	}));
+	return true;
+}
+
+/** The GC records The Notebook's cut while the task's still going, once for each holder. */
+const NOTEBOOK_AMENDMENT = {
+	allowed: (state, change, { progress, user }) => {
+		const holder = notebookHolder(change, user);
+		return Boolean(holder) && notebookOpen(state, progress, holder.uuid) && wholeNumber(change.count) > 0;
+	},
+	changes: (state, change) => {
+		const holder = fromUuidSync(change.actor);
+		return { cuts: [...(state.cuts ?? []), { by: holder.uuid, name: holder.name, count: wholeNumber(change.count) }] };
+	}
+};
+
+/** The task card's part for The Notebook's cuts: a line for each. @type {import("../chat/task-card.js").TaskPart} */
+const NOTEBOOK_PART = {
+	lines: (state) => state.cuts.map((entry) => ({ text: t("spycraft.complex.notebookCut", { name: entry.name ?? "", count: entry.count }), tone: "good" }))
+};
+
+/**
+ * The Notebook's button, for whoever rolls the task with a use left, once each a task.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {Actor|null} roller
+ * @returns {object[]}
+ */
+function notebookControls(message, state, roller) {
+	const notebook = roller && notebookOpen(state, state.progress, roller.uuid) ? notebookOf(roller) : null;
+	if (!notebook) return [];
+	return [{
+		action: "notebook", icon: "fa-solid fa-book-open", label: t("spycraft.complex.notebookButton", { count: notebook.count }),
+		run: () => useNotebook(message, roller)
+	}];
+}
+
+/** Hook up the check card's lines and buttons, and the task card's. Called during init. */
 export function registerSureSuccess() {
 	registerCardNotes(sureNotes);
 	// The card remembers a use was left as it was rolled; the button checks again when pressed.
@@ -130,4 +308,10 @@ export function registerSureSuccess() {
 			run: () => convince(message, holder.actor, holder.rule)
 		}];
 	});
+	registerTaskControls(persistentControls);
+	registerTaskControls(notebookControls);
+	registerTaskAmendment("persistent", PERSISTENT_AMENDMENT);
+	registerTaskAmendment("notebook", NOTEBOOK_AMENDMENT);
+	registerTaskPart("persistent", PERSISTENT_PART);
+	registerTaskPart("cuts", NOTEBOOK_PART);
 }

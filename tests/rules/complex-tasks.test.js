@@ -34,6 +34,13 @@ describe("Complex Tasks (p101–102)", () => {
 		expect(taskProgress({ need: 5 }, [challenge(false)]).errorIncrease).toBe(0);
 	});
 
+	it("say how many Challenges are left, less any The Notebook cut (p35)", () => {
+		expect(taskProgress({ need: 5 }, [challenge(true)]).remaining).toBe(4);
+		expect(taskProgress({ need: 6, cuts: [{ count: 2 }] }, [challenge(true)]).remaining).toBe(3);
+		expect(taskProgress({ need: 3, cuts: [{ count: 4 }] }, []).remaining).toBe(0);
+		expect(taskProgress({ need: 2 }, [challenge(true, { critical: true })]).remaining).toBe(0);
+	});
+
 	it("wait for a DC before counting a check", () => {
 		const progress = taskProgress({ need: 3 }, [challenge(null), challenge(true)]);
 		expect(progress).toMatchObject({ done: 1, pending: 1 });

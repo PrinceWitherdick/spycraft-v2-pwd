@@ -249,11 +249,8 @@ async function answer(request, { user }) {
 			if (!target) return null;
 			return exposeTo(target, poisonFor(item), item.name, DELIVERIES.includes(request.delivery) ? request.delivery : "");
 		}
-		case "antidote": {
-			const target = await fromUuid(request.target);
-			if (!target) return null;
-			return treatContagion(target, request.entry, { cured: true }, null);
-		}
+		// Only the poison the pick holds (p290).
+		case "antidote": return cureFromItem(request, user, (owned, entry) => antidoteWorks(poisonFor(owned), entry.contagion));
 		case "device": {
 			if (!game.user.isGM) return null;
 			// Its Power Rating as its owner sets it up, and what a trap of theirs deals more a die: Trap Master's +2 and +1 (p200).
@@ -277,6 +274,23 @@ async function answer(request, { user }) {
 		default:
 			return null;
 	}
+}
+
+/**
+ * The GC's side of a cure from an item, an antidote (p290) or a vaccine (p156; module/actions/inventions.js): for an
+ * item the asking user owns, the target's running contagion the request names is cured, if the item cures that one.
+ * @param {{item: string, target: string, entry: string}} request
+ * @param {User} user
+ * @param {(item: Item, entry: {id: string, contagion: string}) => boolean} cures Whether the item cures the contagion.
+ * @returns {Promise<string[]|null>} The treatment's lines (module/actions/hazards.js treatContagion), or null if refused.
+ */
+export async function cureFromItem(request, user, cures) {
+	const item = request?.item ? await fromUuid(request.item) : null;
+	const target = request?.target ? await fromUuid(request.target) : null;
+	if (!item?.testUserPermission(user, "OWNER") || !target) return null;
+	const entry = runningContagions(target).find((running) => running.id === request.entry);
+	if (!entry || !cures(item, entry)) return null;
+	return treatContagion(target, entry.id, { cured: true }, null);
 }
 
 /* -------------------------------------------- */

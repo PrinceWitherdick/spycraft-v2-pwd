@@ -2063,7 +2063,9 @@ label once the text runs past `LABEL_LENGTH`.
   period (`system.marks`). Outside a fight, what lasts a combat or a round lasts the scene. Derived modifiers
   may target attribute scores while a status or mark holds (a berserker's rage), worked out before anything
   reads the scores.
-`registerCardControls` lets any module add buttons to a check card.
+`registerCardControls` lets any module add buttons to a check card. On a task card, `registerTaskControls` does
+the same, given the one who rolls from this client, and `registerTaskAmendment` names a change a player may ask the
+GC to make to the task (`requestTaskAmendment`, one `amendTask` query), allowed only when its predicate says so.
 
 **Pack tests.** Every grant and rule must pass `ruleProblems`. `AUTOMATED_TREES` and `AUTOMATED_CLASSES` list
 what has been written so far: each entry in them needs at least one grant or rule, and a feat whose text says
@@ -2559,8 +2561,10 @@ the Foundry side:
   round winner's Advantages.
 - `persistentTask` (actor effect): the task card offers a Persistent button before its first Challenge
   (`persistentOpen`, from `progress.challenges`). `usePersistent` spends and rolls 1 action die, and the GC records
-  `persistent: {by, name, count}` on the task through the `persistentTask` query (`amendTask`). `rollNext` passes
-  `complexTask.persistent` while `persistentLeft` holds; rollSkillCheck then allows taking 10, takes it without the
+  `persistent: {by, name, count}` on the task through the task card's `amendTask` query (its "persistent" change).
+  The button, the query's check and the card's line live in actions/sure-success.js (`registerTaskControls`,
+  `registerTaskAmendment`, and a `persistent` task part, whose `challenge` makes `rollNext` pass
+  `complexTask.persistent` while `persistentLeft` holds); rollSkillCheck then allows taking 10, takes it without the
   doubling, and marks the card, which `taskProgress` counts as `persistentUsed`.
 - `aimedChallenges` (against effect, Traceless' 2 on Analysis): the Complex Task dialog's "Examining" select names a
   `subject`; `postTaskCard` reads the subject's `againstRules` for the task's check and keeps `subject: {uuid, name,
@@ -3276,8 +3280,9 @@ the Foundry side.
     `keyAttributeSubstitutes` in actions/check.js reads the offered rules, `checkChoices` lists their attributes for
     every check, and `rollSkillCheck` spends the use with the card's other uses when the attribute isn't the check's
     own.
-  - `notebookCut` has the `complexTask` scope. The task card reads the offered rule, `notebookTask` records
-    `{by, name, count}` in the card's `cuts`, and `taskProgress` counts `need − cut` as the target.
+  - `notebookCut` has the `complexTask` scope. actions/sure-success.js reads the rule, its "notebook" amendment
+    records `{by, name, count}` in the card's `cuts`, and `taskProgress` counts `need − cut` as the target, with
+    `remaining` the Challenges still to do.
 - COUNT_FIELDS adds `bonusDice.count`, `freePick.stage`, `freePick.maxPower` and `forage.stage`. The stages read
   `@gained`, how many times the ability was gained.
 - A free pick may name several `packs`, and the gadgets pack is now one of them. `takeFreePick` puts a Mechanism in a
