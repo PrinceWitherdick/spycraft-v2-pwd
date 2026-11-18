@@ -50,7 +50,7 @@ import { aimArea } from "../area.js";
 import { activeCampaign, cqbRangeOf } from "../campaign.js";
 import { catchPhraseOffer, isPlayerOrSpecial } from "../campaign-play.js";
 import { rangeBand } from "../../rules/campaign-qualities.js";
-import { coverOptions, formDialog, modifierFields, num, steadyAttributeMod } from "../check.js";
+import { coverOptions, formDialog, modifierFields, naturalD20, num, steadyAttributeMod } from "../check.js";
 import { CHEAP_SHOT_WEAKNESSES, UNDERWATER, attackBlock, conditionCosts } from "../../rules/conditions.js";
 import { hasCondition, hiddenFrom, removeStatuses } from "../conditions.js";
 import { finalAttackBlock, rageBlock } from "../condition-play.js";
@@ -77,7 +77,6 @@ import { availableTricks, lentQualities, ruleNotes, trickActionsOf, weaponDescri
 import { matchWhen } from "../../rules/feat-conditions.js";
 import { actorToken, currentTargets, distanceBetween, shownName } from "../scene.js";
 import { isCornered, sightsOf } from "../map-reading.js";
-import { keptNatural } from "../../rules/check-feats.js";
 import { drawnWeapons, isImprovised, readyForAttack, readyToUse } from "../readiness.js";
 import { handsFor, heldOneHanded } from "../../rules/readiness.js";
 import { weaponAttackTime } from "../../rules/weapon-handling.js";
@@ -163,21 +162,6 @@ function missedInitiativeOf(target, adjacent) {
 	if (!adjacent || !(value < 0)) return {};
 	const label = actorRules(target).find((rule) => rule.kind === "effect" && rule.key === "missedInitiative")?.name ?? "";
 	return { missedInitiative: { value, label } };
-}
-
-/**
- * Roll an attack check's d20: a natural 20 One in a Million makes it (p51), or rolled twice keeping the better
- * (Million Dollar Skill, p82), whose card names both rolls as a check's does (`rolledTwice`, module/actions/check-feats.js).
- * @param {{attackNatural20?: boolean, attackTwice?: boolean}} effects The attack's rule effects.
- * @returns {Promise<{natural: number, roll: Roll, rolledTwice?: {kept: number, other: number}}>}
- */
-async function rollAttackD20(effects) {
-	if (effects.attackNatural20) return { natural: 20, roll: await new Roll("20").evaluate() };
-	const roll = await new Roll("1d20").evaluate();
-	if (!effects.attackTwice) return { natural: roll.total, roll };
-	const second = await new Roll("1d20").evaluate();
-	const kept = keptNatural(roll.total, second.total);
-	return { natural: kept.natural, roll: kept.keptSecond ? second : roll, rolledTwice: { kept: kept.natural, other: kept.other } };
 }
 
 /**
@@ -1193,7 +1177,11 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	let message;
 	if (delay > 0) message = await delayAttack(actor, card, { rounds: delay, weapon: weapon.name, guided });
 	else {
-		const { natural, roll, rolledTwice } = await rollAttackD20(attackRules.effects);
+		// One in a Million makes it a natural 20 (p51), or it's rolled twice keeping the better (Million Dollar Skill, p82),
+		// whose card names both rolls as a check's does (`rolledTwice`, module/actions/check-feats.js).
+		const { natural, roll, rolledTwice } = await naturalD20({
+			natural20: Boolean(attackRules.effects.attackNatural20), twice: Boolean(attackRules.effects.attackTwice), shown: true
+		});
 		// The features' fields on the first card once its d20 is rolled: Clockwork Action's die.
 		const rolled = await attackStepFields("rolled", { ...stepContext, card, natural });
 		message = await postCheckCard(actor, { ...card, natural, ...(rolledTwice ? { rolledTwice } : {}), ...rolled.fields }, roll);

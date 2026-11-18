@@ -236,6 +236,14 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 - A dialog picks the check and attribute, focus, forte, synergy, modifiers, DC, take 10/20,
   multi-tasking and Hail Maries.
 - The d20 is a plain `Roll`. Hail Mary dice are spent before it's rolled.
+- Every check is put together the same way, rolled from the dialog (`rollSkillCheck`), without one
+  (`rollQuickCheck`, `defaultCheck`) or previewed for the dialog's odds (`previewCheck`): `baseCheckChoices` reads the
+  row as the rules leave its tags, the gear and the kit it's made with, the conditions, an NPC's qualities, the mode
+  (`checkModeFor` in `module/rules/checks.js`) and the rules' modifiers, ranges and cap; `assembleWith`, `settleCosts`
+  (a villain aimed at, then `ruleCosts`) and `capRefused` follow. The d20 is `naturalD20`, which attacks roll too.
+- What the roll spends of the roller (their own dice, Interests, rules' uses) goes in one `actor.update`
+  (`spendRollerDiceWith`, `interestsTaken`, `ruleUsesUpdate`). Dice from the roller's own pool are spent first only when a
+  situation's `commit` may still call the roll off, so they can be handed back.
 
 **The chat card** (`module/chat/check-card.js`) shows the natural roll, modifiers (with the ones
 that don't stack struck through), boosts, cap, ranges and outcome. Its buttons are added per user

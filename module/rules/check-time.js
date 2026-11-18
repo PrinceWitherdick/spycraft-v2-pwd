@@ -72,6 +72,23 @@ export function freeCheckTime(time, free) {
 }
 
 /**
+ * What a check's rules do to its time, as module/rules/checks.js checkTime takes it: taking 10 without doubling it
+ * (Tracking Basics, p209), taking 20 in fewer times it (False Start's 15, p202), and a fraction of it (Bookworm, Short
+ * Con, p35, p70), down to a minimum and rounded up or down (cutTime; Bookworm's 5 minutes, Assistance's rounding up,
+ * p35, p42). The target's rules may lengthen it too (Faceless' ×3, p197).
+ * @param {object} effects The check's rule effects.
+ * @param {{take10Time: number, factor: number}} base The campaign's take-10 multiple and the time's other factor.
+ * @returns {{take10Time: number, take20Time: number, factor: number, min?: number, up: boolean}}
+ */
+export const ruleTimes = (effects, { take10Time, factor }) => ({
+	take10Time: effects.take10NoDouble ? 1 : take10Time,
+	take20Time: Number.isFinite(effects.take20Time) ? effects.take20Time : 20,
+	factor: factor * (effects.timeScale ?? 1) * (effects.aimedTime ?? 1),
+	...(Number.isFinite(effects.timeMin) ? { min: effects.timeMin } : {}),
+	up: Boolean(effects.timeRoundUp)
+});
+
+/**
  * The boxes ticked once only one option cuts the time (p31): of the ticked boxes whose rules shorten the check's time
  * (a `timeScale` effect under 1), only the one cutting it most stays ticked, and the ranges it costs with it; the
  * others, and their wider error ranges, drop (Short Con's and All the Right Questions' stages, a Pointman's

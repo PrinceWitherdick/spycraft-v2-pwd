@@ -211,13 +211,37 @@ export function tickedRules(form, toggles, field = "featRules") {
  * @returns {Promise<{ref: string, per: string, epoch: string}[]>}
  */
 export async function spendRuleUses(actor, applied, options) {
+	const { update, spent } = ruleUsesUpdate(actor, applied, options);
+	if (Object.keys(update).length) await actor.update(update);
+	return spent;
+}
+
+/**
+ * What spendRuleUses would spend, without spending it: the update to the actor, for a caller to send with its other
+ * changes to them in one update (module/actions/check.js), and the records it spends.
+ * @param {Actor} actor
+ * @param {object[]} applied
+ * @param {object} [options] As for epochs.
+ * @returns {{update: object, spent: {ref: string, per: string, epoch: string}[]}} An empty update when nothing is spent.
+ */
+export function ruleUsesUpdate(actor, applied, options) {
 	const limited = (applied ?? []).filter((rule, index, all) => rule.uses && all.findIndex((other) => other.uses && useKey(other) === useKey(rule)) === index);
-	if (!limited.length || !actor?.isOwner) return [];
+	if (!limited.length || !actor?.isOwner) return { update: {}, spent: [] };
 	const now = epochs({ actor, ...options });
 	let records = actor.system.featUses ?? [];
 	for (const rule of limited) records = spendUses(records, rule, now);
-	await actor.update({ "system.featUses": records });
-	return limited.flatMap((rule) => spentRecords(rule, now));
+	return { update: { "system.featUses": records }, spent: limited.flatMap((rule) => spentRecords(rule, now)) };
+}
+
+/**
+ * Take the rules of one effect back out of those a roll applies (rollRules' `applied`), so their uses aren't spent,
+ * when the effect turned out to do nothing: Persistent on a retry without penalties (p22), Favor for a Favor on a
+ * bribe that wasn't harder (p33). Changes `featRules` in place.
+ * @param {{applied: object[]}} featRules As rollRules gives them.
+ * @param {string} key The effect's.
+ */
+export function withoutApplied(featRules, key) {
+	featRules.applied = featRules.applied.filter((rule) => rule.key !== key);
 }
 
 /**
@@ -721,7 +745,7 @@ export async function useFeatAction(actor, ref) {
 		const start = parts.map(({ state }) => state?.inputValue).find((entry) => Number.isFinite(entry));
 		const { askNumber } = await import("./check.js");
 		const picked = await askNumber({
-			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`,
+			title: rule.text, label: `${rule.input.text ?? rule.text} (0–${max})`,
 			value: Math.max(0, Math.min(max, start ?? max)), min: 0, max,
 			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
 		});

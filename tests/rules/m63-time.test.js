@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { ASSISTANCE_STAGES, assistanceRules, cutTime, oneTimeCut, wholeTime } from "../../module/rules/check-time.js";
+import { ASSISTANCE_STAGES, assistanceRules, cutTime, oneTimeCut, ruleTimes, wholeTime } from "../../module/rules/check-time.js";
 import { checkTime } from "../../module/rules/checks.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../module/rules/classes.js";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
@@ -23,10 +23,8 @@ function abilityRules(name, level, { picks = [] } = {}) {
 	return sourceRules(heldAbilities({ classes: [cls], sources: { c: doc.system.abilities }, legacy: legacyAbilities([cls]), picks: { c: picks } }), {});
 }
 
-/** The check's time with its rules' effects, as module/actions/check.js ruleTimes passes them. */
-const timed = (time, effects) => checkTime(time, {
-	factor: effects.timeScale ?? 1, ...(Number.isFinite(effects.timeMin) ? { min: effects.timeMin } : {}), up: Boolean(effects.timeRoundUp)
-});
+/** The check's time with its rules' effects, as module/actions/check.js passes them (ruleTimes). */
+const timed = (time, effects) => checkTime(time, ruleTimes(effects, { take10Time: 2, factor: 1 }));
 
 const minutes = (count) => ({ count, unit: "minute" });
 const hours = (count) => ({ count, unit: "hour" });
@@ -196,5 +194,20 @@ describe("class abilities that cut the time (M63)", () => {
 		for (const gone of [/Pick one (Short Con )?trade/, /Research cut this way/, /Booby Trap: sabotage/, /^The check takes half the time/, /Raise a teammate's check's error range/, /Taking 10 with the chosen skills/]) {
 			expect(notes.some((text) => gone.test(text))).toBe(false);
 		}
+	});
+});
+
+describe("ruleTimes (p35, p70, p197, p202, p209)", () => {
+	it("leaves the time alone without the rules", () => {
+		expect(ruleTimes({}, { take10Time: 2, factor: 1 })).toEqual({ take10Time: 2, take20Time: 20, factor: 1, up: false });
+	});
+
+	it("takes 10 undoubled and 20 in fewer times (Tracking Basics, False Start, p202, p209)", () => {
+		expect(ruleTimes({ take10NoDouble: true, take20Time: 15 }, { take10Time: 4, factor: 1 })).toMatchObject({ take10Time: 1, take20Time: 15 });
+	});
+
+	it("multiplies the factor by the cut and the target's lengthening, with a minimum and rounding (p35, p70, p197)", () => {
+		expect(ruleTimes({ timeScale: 0.5, aimedTime: 3, timeMin: 300, timeRoundUp: true }, { take10Time: 2, factor: 3 }))
+			.toEqual({ take10Time: 2, take20Time: 20, factor: 4.5, min: 300, up: true });
 	});
 });

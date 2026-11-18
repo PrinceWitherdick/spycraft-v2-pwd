@@ -61,15 +61,27 @@ export function canSpendAgentDice(actor, count) {
  * @returns {Promise<boolean>} Whether they were spent.
  */
 export async function spendAgentDice(actor, count) {
-	if (!canSpendAgentDice(actor, count)) return false;
-	if (count > 0) {
-		const update = payAgentDice(actor, count);
-		lastSpends.set(actor.uuid, {
-			spent: count, taken: fleetingTaken(storedFleeting(actor), count), after: update["system.actionDice.value"]
-		});
-		await actor.update(update);
-	}
+	const update = agentDiceUpdate(actor, count);
+	if (update === false) return false;
+	if (Object.keys(update).length) await actor.update(update);
 	return true;
+}
+
+/**
+ * The update that takes dice from an agent's pool, warning and giving false if there aren't enough. It counts as the
+ * agent's latest spend, for a refund, so the caller sends it.
+ * @param {Actor} actor
+ * @param {number} count
+ * @returns {object|false} Empty when nothing is spent.
+ */
+function agentDiceUpdate(actor, count) {
+	if (!canSpendAgentDice(actor, count)) return false;
+	if (count <= 0) return {};
+	const update = payAgentDice(actor, count);
+	lastSpends.set(actor.uuid, {
+		spent: count, taken: fleetingTaken(storedFleeting(actor), count), after: update["system.actionDice.value"]
+	});
+	return update;
 }
 
 /**
@@ -216,11 +228,27 @@ export function surchargedCost(actor, count) {
  * @returns {Promise<number|false>} Dice actually spent, or false.
  */
 export async function spendRollerDice(actor, count) {
+	const spent = await spendRollerDiceWith(actor, count);
+	return spent ? spent.total : false;
+}
+
+/**
+ * Spend dice as spendRollerDice does, except that dice from the roller's own pool are left for the caller to take, in
+ * the update it gives back, with the roll's other changes to the roller (module/actions/check.js). Anyone else's pool,
+ * an animal partner's holder's or the GC's, is spent now.
+ * @param {Actor} actor
+ * @param {number} count Dice the benefit needs.
+ * @returns {Promise<{total: number, update: object}|false>} The dice spent with any surcharge, and the update still to
+ *   send to the roller (empty when there's none); false when none may be spent.
+ */
+export async function spendRollerDiceWith(actor, count) {
 	const total = surchargedCost(actor, count);
 	if (total === null) return false;
 	const holder = diceHolder(actor);
-	const spent = holder?.type === "agent" ? await spendAgentDice(holder, total) : await spendGcDice(total);
-	return spent ? total : false;
+	if (holder?.type !== "agent") return (await spendGcDice(total)) ? { total, update: {} } : false;
+	if (holder !== actor) return (await spendAgentDice(holder, total)) ? { total, update: {} } : false;
+	const update = agentDiceUpdate(holder, total);
+	return update === false ? false : { total, update };
 }
 
 /**

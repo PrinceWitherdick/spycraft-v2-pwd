@@ -17,6 +17,7 @@ import {
 	canTake,
 	capTooLow,
 	checkMode,
+	checkModeFor,
 	checkRanges,
 	cooperativeBonus,
 	focusRanks,
@@ -463,5 +464,30 @@ describe("a result cap below 5 (p90)", () => {
 	it("bars a 2-rank Language check with no shared tongue", () => {
 		expect(capTooLow(Math.max(0, resultCap(2) + LANGUAGE_CAP))).toBe(true);
 		expect(capTooLow(Math.max(0, resultCap(7) + LANGUAGE_CAP))).toBe(false);
+	});
+});
+
+describe("checkModeFor (p69, p72, p91, p103)", () => {
+	const row = { modes: ["secret", "active"] };
+
+	it("keeps the GC's or a group's forced mode, whatever the rules say", () => {
+		expect(checkModeFor({ aimedPassive: true, activeMode: true }, { forced: "secret", crossCheck: true, row, chosen: "active" })).toBe("secret");
+	});
+
+	it("makes it passive by the target's rules before anything makes it active (100 Moves Ahead, p69)", () => {
+		expect(checkModeFor({ aimedPassive: true, activeMode: true }, { crossCheck: true, row })).toBe("passive");
+	});
+
+	it("makes a Cross-Check made actively, or every check under Two-Faced or Keen, active (p69, p72, p103)", () => {
+		expect(checkModeFor({}, { crossCheck: true, row })).toBe("active");
+		expect(checkModeFor({ activeMode: true }, { row, chosen: "secret" })).toBe("active");
+	});
+
+	it("otherwise takes the mode chosen if the check allows it, as checkMode does", () => {
+		expect(checkModeFor({}, { row, chosen: "active" })).toBe("active");
+		expect(checkModeFor({}, { row, chosen: "passive" })).toBe("secret");
+		expect(checkModeFor({}, { row: null, chosen: "passive" })).toBe("passive");
+		expect(checkModeFor({})).toBe("active");
+		expect(checkModeFor(undefined, { row })).toBe(checkMode(row));
 	});
 });

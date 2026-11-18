@@ -413,7 +413,7 @@ async function ascend(actor) {
 	const minutes = await askNumber({
 		title: t("spycraft.environment.dive.ascendTitle", { name: actor.name }),
 		label: t("spycraft.environment.dive.ascendMinutes"),
-		hint: foundry.utils.escapeHTML(needed ? t("spycraft.environment.dive.ascendHint", { minutes: needed / TIME_UNITS.minute }) : t("spycraft.environment.dive.ascendFree")),
+		hint: needed ? t("spycraft.environment.dive.ascendHint", { minutes: needed / TIME_UNITS.minute }) : t("spycraft.environment.dive.ascendFree"),
 		value: needed / TIME_UNITS.minute, min: 0
 	});
 	if (minutes === null) return;

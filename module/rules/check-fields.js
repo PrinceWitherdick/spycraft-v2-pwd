@@ -69,6 +69,37 @@ export const CROSS_CHECK_TIME = 3;
 export const crossCheckable = (row) => Boolean(row?.tags?.includes("XCK"));
 
 /**
+ * Whether a character's rules give this check the CrossCheck tag by name, "skill.check" (Ambush Basics, p195).
+ * @param {{crossCheckTag?: string[]}} effects The check's rule effects.
+ * @param {{skill: string, key: string}|null} row
+ * @returns {boolean}
+ */
+export const tagsCrossCheck = (effects, row) => Boolean(row && (effects?.crossCheckTag ?? []).includes(`${row.skill}.${row.key}`));
+
+/**
+ * Whether a check may be made actively as a Cross-Check (p103): one with the Cross-Check tag, or any secret one when the
+ * roller's rules give their secret checks the tag (Attention to Detail, p202), or this check by name, theirs or a
+ * cooperative check's helper's (Ambush Basics, p195).
+ * @param {object|null} row
+ * @param {{secretCrossCheck?: boolean, crossCheckTag?: string[]}} effects The roller's rule effects with the check.
+ * @param {{crossCheck?: boolean}|null} [group] The group check, which a helper's rules may have tagged.
+ * @returns {boolean}
+ */
+export const crossCheckFor = (row, effects, group = null) => crossCheckable(row) || Boolean(group?.crossCheck)
+	|| Boolean(effects?.secretCrossCheck && row?.modes?.includes("secret")) || tagsCrossCheck(effects, row);
+
+/**
+ * A check's row as the roller's rules leave it: without the tags they take away (a `dropTags` effect), such as
+ * Spider Basics' Hands-On and Vision on Climb (p198), which lose their penalties, or Mingling's Flat-Footed and
+ * Disposition on Stealth (p197), which lose the tag outright. The row itself when nothing is taken away.
+ * @param {{tags?: string[]}|null} row
+ * @param {string[]} [dropped]
+ * @returns {object|null}
+ */
+export const withoutTags = (row, dropped) => (row?.tags?.some((tag) => dropped?.includes(tag))
+	? { ...row, tags: row.tags.filter((tag) => !dropped.includes(tag)) } : row);
+
+/**
  * Table 2.8: Project Investments (p104), by complexity DC. Each level's time is
  * a dice formula and a unit, with the money spent.
  */

@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { REMOTE_PENALTY, remotePenalty } from "../../../module/rules/check-tags.js";
-import { cutTime } from "../../../module/rules/check-time.js";
+import { cutTime, ruleTimes } from "../../../module/rules/check-time.js";
 import { checkTime } from "../../../module/rules/checks.js";
 import { CHECKS } from "../../../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
@@ -36,10 +36,8 @@ function abilityDefinition(className, abilityName) {
 
 const notes = (rules) => rules.filter((rule) => rule.kind === "note");
 
-/** The check's time with its rules' effects, as module/actions/check.js ruleTimes passes them. */
-const timed = (time, effects) => checkTime(time, {
-	factor: effects.timeScale ?? 1, ...(Number.isFinite(effects.timeMin) ? { min: effects.timeMin } : {}), up: Boolean(effects.timeRoundUp)
-});
+/** The check's time with its rules' effects, as module/actions/check.js passes them (ruleTimes). */
+const timed = (time, effects) => checkTime(time, ruleTimes(effects, { take10Time: 2, factor: 1 }));
 
 describe("M103 Simply Irresistible's time (p207)", () => {
 	it("halves Impress and Networking checks, rounded down to 1 round at least, so its note is gone", () => {

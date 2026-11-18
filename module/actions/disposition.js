@@ -323,7 +323,7 @@ export function registerDisposition() {
 			// A shift the player may make either way (Doublespeak, p35).
 			const { chooseOption } = await import("./check.js");
 			const way = await chooseOption({
-				title: rule.text, label: t("spycraft.disposition.shiftWay", { name: foundry.utils.escapeHTML(shifted.name) }),
+				title: rule.text, label: t("spycraft.disposition.shiftWay", { name: shifted.name }),
 				options: [{ value: "better", label: t("spycraft.disposition.shiftBetter") }, { value: "worse", label: t("spycraft.disposition.shiftWorse") }]
 			});
 			if (!way) return false;

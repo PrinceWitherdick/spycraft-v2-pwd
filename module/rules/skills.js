@@ -430,6 +430,19 @@ export function freeFocuses(intModAtFirstLevel, careerLevel) {
 }
 
 /**
+ * A character's bonus with a skill from its sheet's bonuses, one an attribute (module/rules/character.js
+ * skillBonuses): the attribute's, or the best of them without it.
+ * @param {{attribute: string, total: number}[]} bonuses
+ * @param {string} [attribute]
+ * @returns {number|null} Null without any bonus.
+ */
+export function bonusWith(bonuses, attribute) {
+	const entry = (bonuses ?? []).find((each) => each.attribute === attribute);
+	const value = entry ? Number(entry.total) : Math.max(...(bonuses ?? []).map((each) => Number(each.total)).filter(Number.isFinite), -Infinity);
+	return Number.isFinite(value) ? value : null;
+}
+
+/**
  * Posing as a member of a profession, or spotting such a pose (p148): with 1 or more Profession ranks, the Profession
  * bonus may stand in for the check's own. By check key, "skill.check".
  */

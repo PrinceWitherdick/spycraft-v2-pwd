@@ -9,7 +9,7 @@ import {
 } from "../rules/sweeps.js";
 import { inFight } from "../rules/team.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { chooseOption, confirm } from "./check.js";
+import { chooseOption, confirm, skillBonusWith } from "./check.js";
 import { refuse } from "./check-results.js";
 import { addStatus, gainConditionOn } from "./conditions.js";
 import { registerSaveConsequence } from "./damage.js";
@@ -232,7 +232,7 @@ async function runCyclone(actor, rule, { attack, weapon, damage, token }) {
  * @param {Actor} actor
  * @returns {number}
  */
-const professionBonus = (actor) => Math.max(0, ...(actor.system.skills?.profession?.bonuses ?? []).map((entry) => Number(entry.total) || 0));
+const professionBonus = (actor) => Math.max(0, skillBonusWith(actor, "profession") ?? 0);
 
 /**
  * The lecture's listeners and numbers (p87): the user's targets are the willing listeners. Spends nothing.

@@ -170,6 +170,25 @@ export function checkMode(row, chosen) {
 }
 
 /**
+ * The mode a check is made in once the roller's rules have their say (p91): the GC's or a group's forced mode stands;
+ * then a target's rules may make it passive (100 Moves Ahead, p69); a Cross-Check made actively is active (p103), and
+ * Two-Faced and Keen make every Bluff or Notice check active (p69, p72); else checkMode with the mode chosen.
+ * @param {{aimedPassive?: boolean, activeMode?: boolean}} effects The check's rule effects.
+ * @param {object} [input]
+ * @param {string|null} [input.forced]      The mode the GC or a group forces, if any.
+ * @param {boolean} [input.crossCheck=false] A Cross-Check made actively.
+ * @param {{modes?: string[]}|null} [input.row]
+ * @param {string} [input.chosen]           The mode picked in the dialog.
+ * @returns {"active"|"secret"|"passive"}
+ */
+export function checkModeFor(effects, { forced = null, crossCheck = false, row = null, chosen } = {}) {
+	if (forced) return forced;
+	if (effects?.aimedPassive) return "passive";
+	if (crossCheck || effects?.activeMode) return "active";
+	return checkMode(row, chosen);
+}
+
+/**
  * @typedef {object} TakeOptions
  * @property {10|20} take
  * @property {boolean|"gc"} allowed         The check's take 10 or take 20 entry (Table 2.9); "gc" needs the GC's approval.
