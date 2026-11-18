@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { HONORABLE, typedDc } from "../../../module/rules/check-card.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { startingDisposition } from "../../../module/rules/disposition.js";
-import { heldAbilities, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { stackModifiers } from "../../../module/rules/modifiers.js";
 import {
 	NEUTRAL_OR_WORSE, SILVER_TONGUE, THREATEN_HURT, bonusInPlace, calledInDispositions, favorWaives, flooredLoss, honorablePenalized,

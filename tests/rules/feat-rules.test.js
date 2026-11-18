@@ -24,11 +24,11 @@ import {
 	ruleEffects,
 	ruleNotes,
 	reactionTriggered,
-	ruleProblems,
 	sourceGrants,
 	sourceRules,
 	trickGroup
 } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { markValues, marksInForce, spendUses, usesLeft } from "../../module/rules/feat-uses.js";
 
 describe("formulas", () => {
@@ -270,6 +270,34 @@ describe("checking rules", () => {
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, when: { phase: 1 } })).toEqual(["unknown condition phase"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, option: "x" }, { options: ["y"] })).toEqual(["unknown option x"]);
 		expect(ruleProblems({ kind: "modifier", roll: "skill", value: 1, uses: { per: "session", max: 1 } })).toEqual(["a rule with uses needs text"]);
+	});
+
+	it("read every action part's counts from one table: those it needs, each a number or formula, worked out with the source", () => {
+		const action = (extra) => ({ kind: "action", key: "a", text: "Act", ...extra });
+		expect(ruleProblems(action({ synchronized: {} }))).toEqual(["synchronized needs a stage"]);
+		expect(ruleProblems(action({ bonusDice: { die: 4 } }))).toEqual(["bonus dice need a count"]);
+		expect(ruleProblems(action({ forage: {} }))).toEqual(["forage needs a stage"]);
+		expect(ruleProblems(action({ sources: { stage: 1, level: true } }))).toEqual(["sources.level is a number or a formula"]);
+		expect(ruleProblems(action({ freePick: { pack: "gear", name: "Kit", caliber: 1, stage: "@numeral", maxPower: [] } }))).toEqual(["freePick.maxPower is a number or a formula"]);
+		expect(ruleProblems(action({ synchronized: { stage: "@gained" }, bonusDice: { count: 1 }, forage: { stage: 2 } }))).toEqual([]);
+		const sources = [{ ref: "ability:c:k", name: "A", source: "ability", grants: [], options: [], context: { gained: 2, numeral: 3 }, rules: [
+			action({ synchronized: { stage: "@gained" }, forage: { stage: "@numeral" }, bonusDice: { die: 4, count: "@mod.int" }, freePick: { stage: "@numeral", maxPower: "@numeral - 1" } })
+		] }];
+		expect(sourceRules(sources, { mod: { int: 2 } })[0]).toMatchObject({
+			synchronized: { stage: 2 }, forage: { stage: 3 }, bonusDice: { die: 4, count: 2 }, freePick: { stage: 3, maxPower: 2 }
+		});
+	});
+
+	it("check a stance's, trick's and action's own fields apart, and their shared ones alike", () => {
+		expect(ruleProblems({ kind: "stance", key: "s", text: "Stance", noRun: "yes", idleMark: "idle" })).toEqual(["noRun is true or left out"]);
+		expect(ruleProblems({ kind: "action", key: "a", text: "Act", idleMark: "idle", noRun: "yes" })).toEqual(["idleMark is a stance's mark key"]);
+		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", sleeper: 1, jointLock: true })).toEqual(["sleeper is true or left out"]);
+		expect(ruleProblems({ kind: "trick", key: "t", text: "Trick", group: "grapple", attributeDamage: { choose: ["luck"] } }))
+			.toEqual(["an attributeDamage chooses attributes and a whole amount"]);
+		expect(ruleProblems({ kind: "onHit", text: "Hit", attributeHit: { choose: [] }, save: { key: "fortitude" } })).toEqual(["an attributeHit chooses attributes"]);
+		expect(ruleProblems({ kind: "stance", key: "s", text: "Stance", lecture: true, time: "half" })).toEqual(["a sweep, a cyclone or a lecture is a full action"]);
+		expect(ruleProblems({ kind: "modifier", roll: "derived", target: "will", value: 1 })).toEqual([]);
+		expect(ruleProblems({ kind: "modifier", roll: "derived", target: "cha", value: 1 })).toEqual([]);
 	});
 });
 

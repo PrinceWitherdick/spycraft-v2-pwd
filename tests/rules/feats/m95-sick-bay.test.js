@@ -6,7 +6,7 @@ import { CONTAGIONS } from "../../../module/rules/contagions.js";
 import { pickFeatures } from "../../../module/rules/gear-feats.js";
 import { fitPossessions, possessionFit } from "../../../module/rules/gear.js";
 import { gearKindOf } from "../../../module/rules/gear-kinds.js";
-import { ruleProblems } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { COMBAT_ERROR } from "../../../module/rules/medicine.js";
 import {
 	DISEASE_SAMPLES, averageOf, diseaseSampleOptions, firstAidCareerLevel, hasFirstAidKit, lowestEffect, makerExposure, medicineCombatError

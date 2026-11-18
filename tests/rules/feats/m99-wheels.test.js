@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { assembleCheck, focusRanks } from "../../../module/rules/checks.js";
 import { DC_TABLES, readTable } from "../../../module/rules/dc-tables.js";
-import { abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { FRESH_VEHICLE, jumpRow, replacementData, swapFamiliar, vehicleJumpFeet } from "../../../module/rules/wheels.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 

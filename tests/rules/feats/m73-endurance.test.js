@@ -12,7 +12,8 @@ import { conditionModifiers, expandConditions, steadyModifiers } from "../../../
 import {
 	aftermathRounds, deathRideToll, ouchFormula, returnTime, roundsHeld, strainOf, validAftermath
 } from "../../../module/rules/endurance.js";
-import { heldAbilities, optionPickKey, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, optionPickKey, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { planInjury } from "../../../module/rules/hits.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 

@@ -8,7 +8,8 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { COVER, coverDefense } from "../../../module/rules/combat.js";
 import { HOME_TURF_MARK, HUNKER_MARK, hunkerHolds, raisedCover, sideCoverKinds, stackedCover } from "../../../module/rules/cover-feats.js";
 import { likelyWhen, matchWhen } from "../../../module/rules/feat-conditions.js";
-import { heldAbilities, ruleEffects, ruleProblems, sourceRules, splitRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, ruleEffects, sourceRules, splitRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { effectsOf, rulesOf, total } from "./feat-data.js";
 
 const DIR = fileURLToPath(new URL("../../../packs/src/", import.meta.url));

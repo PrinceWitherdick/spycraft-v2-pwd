@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilitySource, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { readDetection, stashedSize } from "../../../module/rules/detection.js";
 import { cappedSteps, moveDisposition, newMissionDisposition, softenedShift } from "../../../module/rules/disposition.js";

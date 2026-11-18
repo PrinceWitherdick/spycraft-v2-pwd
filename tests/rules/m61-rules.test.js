@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contactsOwed } from "../../module/rules/contacts.js";
 import { friendlyStartSteps, startingDisposition } from "../../module/rules/disposition.js";
-import { abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../module/rules/feat-rules.js";
+import { abilitySource, ruleEffects, sourceRules } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { lentInForce, temporaryFeatChoices } from "../../module/rules/lent-feats.js";
 import { parsePrerequisites } from "../../module/rules/prerequisites.js";
 

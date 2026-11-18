@@ -3,7 +3,8 @@ import { deriveAgent } from "../../module/rules/agent.js";
 import { assembleAttack } from "../../module/rules/combat.js";
 import { levelSteps } from "../../module/rules/creation.js";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
-import { heldOrigins, ruleProblems, sourceRules } from "../../module/rules/feat-rules.js";
+import { heldOrigins, sourceRules } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { grantArrives, grantsToChoose, keepGrantChoices, totalGrants, upgradeOriginGrants } from "../../module/rules/grants.js";
 import { PICK_SOURCES, MISSION_SOURCES } from "../../module/rules/gear.js";
 

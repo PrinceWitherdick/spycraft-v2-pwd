@@ -4,7 +4,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { GRAPPLE_NEEDS, availableTricks, ruleProblems, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { GRAPPLE_NEEDS, availableTricks, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { NO_GRAPPLE, benefitNeedsMet, grappleRecord, releaseHold, takeHold } from "../../../module/rules/grapple.js";
 import {
 	CLOBBER, HEAVY_CLUB, SHOT_HOLD, addClobberBar, addShotHold, clobberBars, clobberPenalty, clobberWeaponHits, clubOffered, clubbedShotgun,

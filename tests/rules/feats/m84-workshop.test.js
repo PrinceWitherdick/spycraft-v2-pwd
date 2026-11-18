@@ -8,7 +8,8 @@ import { allowedActions, cardOutcome, changeCard } from "../../../module/rules/c
 import { projectInvestment } from "../../../module/rules/check-fields.js";
 import { CHECKS } from "../../../module/rules/checks-table.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
-import { heldAbilities, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { TIME_UNITS } from "../../../module/rules/time.js";
 import {
 	FALSE_START_TIMING, WEAPON_FOCUS_DC, WHACK_OVER, WHACK_SKILLS, falseStartCost, falseStartDue, falseStartPoint, focusedWorkDc, timeComplexity,

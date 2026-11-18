@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	BACKUP, REPLACEMENT, arrivalTime, arrivals, backupFriend, replacementDc, summonedIn, withGearPick, withSkill
 } from "../../../module/rules/friends.js";

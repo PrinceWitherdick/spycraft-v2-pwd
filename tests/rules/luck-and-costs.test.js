@@ -4,7 +4,8 @@ import { BOOST_CAP_MAX, allowedActions, boostedCap, cardOutcome, changeCard, rer
 import { canTake } from "../../module/rules/checks.js";
 import { CRITICAL_MISSES, STRAY_MISSES, criticalMissOptions } from "../../module/rules/combat.js";
 import { BLACK_CAT_ERROR, CONDITIONS, SCENE_END_STATUSES, conditionModifiers } from "../../module/rules/conditions.js";
-import { boxRef, rerollOffers, ruleEffects, ruleProblems, sourceRules, splitRules, weaponDescriptor } from "../../module/rules/feat-rules.js";
+import { boxRef, rerollOffers, ruleEffects, sourceRules, splitRules, weaponDescriptor } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { requestFeatures } from "../../module/rules/gear-feats.js";
 
 /** M68: luck, action-die costs, taking 10 and re-rolls. */

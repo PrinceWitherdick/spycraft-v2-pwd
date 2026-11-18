@@ -3,7 +3,7 @@ import {
 	MANEUVERS, bullRushSquares, maneuverEffects, maneuverTricks, nextAttackUntil, nextAttacksAfter, nextAttacksAgainst,
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../../module/rules/maneuvers.js";
-import { ruleProblems } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 import { SKILLS } from "../../module/config.js";
 

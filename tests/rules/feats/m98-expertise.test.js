@@ -8,8 +8,15 @@ import { friendlyStartSteps } from "../../../module/rules/disposition.js";
 import { KEY_SKILL_RANKS, directedBenefit, fieldParts, fieldWarnings, inField } from "../../../module/rules/expertise.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import {
-	OWN_PICKS, heldAbilities, optionPickKey, rerollOffers, rollModifiers, ruleEffects, ruleProblems, sourceRules
+	OWN_PICKS,
+	heldAbilities,
+	optionPickKey,
+	rerollOffers,
+	rollModifiers,
+	ruleEffects,
+	sourceRules
 } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { stackModifiers } from "../../../module/rules/modifiers.js";
 
 const doc = JSON.parse(readFileSync(new URL("../../../packs/src/classes/virtuoso.json", import.meta.url), "utf8"));

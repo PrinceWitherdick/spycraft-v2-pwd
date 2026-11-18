@@ -18,7 +18,8 @@ import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classe
 import { unknownQualities } from "../module/rules/gear-codes.js";
 import { grantKeys, totalGrants, upgradeOriginGrants } from "../module/rules/grants.js";
 import { deriveNpc } from "../module/rules/npc.js";
-import { EFFECTS, EFFECT_KEYS, FEAT_RULE_FIELDS, ruleProblems } from "../module/rules/feat-rules.js";
+import { EFFECTS, EFFECT_KEYS, FEAT_RULE_FIELDS } from "../module/rules/feat-rules.js";
+import { ruleProblems } from "../module/rules/rule-problems.js";
 import { GEAR_RULE_FIELDS } from "../module/rules/gear-rules.js";
 import { NPC_QUALITIES } from "../module/rules/npc-qualities.js";
 import { GOALS, SITES, TURNING_POINTS, deriveOrganization } from "../module/rules/organizations.js";

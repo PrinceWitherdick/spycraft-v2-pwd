@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readPack } from "../../../scripts/files.js";
 import { gearEntryOf, heldGear } from "../../../module/rules/gear-rules.js";
-import { derivedModifiers, rollModifiers, ruleNotes, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { derivedModifiers, rollModifiers, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { mechanismKind } from "../../../module/rules/gadgets.js";
 
 const GADGETS = readPack("gadgets");

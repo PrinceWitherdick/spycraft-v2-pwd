@@ -13,7 +13,8 @@ import {
 	roundLength,
 	strategyModifier
 } from "../../module/rules/conflicts.js";
-import { abilitySource, rollModifiers, ruleEffects, ruleNotes, ruleProblems, sourceRules } from "../../module/rules/feat-rules.js";
+import { abilitySource, rollModifiers, ruleEffects, ruleNotes, sourceRules } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { stackModifiers, synergyRanges } from "../../module/rules/modifiers.js";
 
 /**

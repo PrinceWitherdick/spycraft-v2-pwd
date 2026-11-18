@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
-import { heldAbilities, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	FLAWLESS, HARMLESS_CHECK, HARMLESS_OPPOSED, SHADOW_CABINET_STEP, focusesInPlay, harmlessBars, harmlessEnded, harmlessFools, harmlessUntil,
 	interestsInPlay, personaAdds, personaDefined, personaDefinition, personaEditable, personaInForce, personaLimit, personaRoom, shadowCabinetCut,

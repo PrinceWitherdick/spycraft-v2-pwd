@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { cardOutcome, changeCard, coverHitIgnoredOf } from "../../../module/rules/check-card.js";
-import { OWN_PICKS, derivedModifiers, heldAbilities, optionPickKey, ownPickCount, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { OWN_PICKS, derivedModifiers, heldAbilities, optionPickKey, ownPickCount, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	CARGO_REACH, FOIBLES, TAKE_HIT_REACH, cargoNear, cargoRaise, coupAllowed, coverHitIgnored, flatFootedThisRound, ignoredCoverOf, ignoringCoverSteps,
 	resistedAttributeDamage, takeHitDc, takeHitOffered, thinkAgainOffered, weaponDrAgainst

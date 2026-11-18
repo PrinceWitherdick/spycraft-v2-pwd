@@ -11,7 +11,8 @@ import {
 	CAMOUFLAGE_OFF_SECONDS, LIFELINE_ANSWER_TIME, LIFELINE_STATUS, LIFELINE_TIMEOUT, bonusStepFeet, camouflageMoveBreaks, camouflageOff,
 	closeCombatProblems, contestAttacker, lifelineInTime, lifelineNeeds, lifelineResult, opponentOnceKey, sharesSquare, sneakCounts, standUpMoves, withinReach
 } from "../../../module/rules/close-combat.js";
-import { heldAbilities, reactionTriggered, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, reactionTriggered, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { planSpecialHit } from "../../../module/rules/hits.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 

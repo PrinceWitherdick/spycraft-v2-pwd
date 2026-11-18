@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { stashFinds } from "../../../module/rules/detection.js";
-import { heldAbilities, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	ARMOR_BASICS_SPOT, EXPLOSIVE_BASICS_SAVE, SMALL_STASH_WEIGHT, TRACELESS_DC, ZEROED_CHECKS, armorSpotDc, bugArea, codeDcPower, feedBonus,
 	fitsSmallStash, smallStashable, stashFound, trailReading, tracelessBars, zeroedProof

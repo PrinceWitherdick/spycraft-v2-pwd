@@ -4,7 +4,7 @@
  * pace with 1 Acrobatics/Balance check (p196), where two are needed past half the Speed (p108).
  */
 import { describe, expect, it } from "vitest";
-import { ruleProblems } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { roundEndReset } from "../../../module/rules/initiative.js";
 import { balanceChecks, legDirection, runPath, runProblem, runTurnsAllowed } from "../../../module/rules/running.js";
 import { effectsOf, rulesOf } from "./feat-data.js";

@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { timeOverrides } from "../../../module/rules/action-time.js";
 import { deriveAgent } from "../../../module/rules/agent.js";
 import { combatProfile } from "../../../module/rules/character.js";
-import { abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { planSpecialHit } from "../../../module/rules/hits.js";
 import {
 	SYNCHRONIZED, abilityStartingDice, absorbTemporary, backable, backedThisRound, grantTemporary, synchronizedReach, synchronizedRefusal,

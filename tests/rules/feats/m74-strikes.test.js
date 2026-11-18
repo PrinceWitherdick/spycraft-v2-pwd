@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { contagion } from "../../../module/rules/contagions.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { heldAbilities, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { spendUses, spentRecords, usesLeft } from "../../../module/rules/feat-uses.js";
 import {
 	finalChoices, fullRoundMarksKept, offHandWeapons, poisonImmune, reachGap, splitAttacks, strikeProblems, usedOnThisScene, withTargetUsed

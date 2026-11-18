@@ -4,7 +4,8 @@ import {
 	secondHitCard, sumAdds, teamMarkBonus, undermineHold, vengeanceWeapon, withBackhand, withTeamMark, withUnarmedHit, withVengeance
 } from "../../module/rules/hit-triggers.js";
 import { conditionCosts, conditionModifiers } from "../../module/rules/conditions.js";
-import { featCountByTree, reactionTriggered, ruleEffects, ruleProblems } from "../../module/rules/feat-rules.js";
+import { featCountByTree, reactionTriggered, ruleEffects } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { turnStartReset } from "../../module/rules/initiative.js";
 import { rulesOf } from "./feats/feat-data.js";
 

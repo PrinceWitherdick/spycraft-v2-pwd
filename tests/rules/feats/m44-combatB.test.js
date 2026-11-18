@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilitySource, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { combatProfile, defenseParts } from "../../../module/rules/character.js";
 import { conditionModifiers, swappedCondition, vulnerableOnlyFlatFooted } from "../../../module/rules/conditions.js";

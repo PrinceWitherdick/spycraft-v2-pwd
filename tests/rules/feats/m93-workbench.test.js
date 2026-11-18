@@ -3,7 +3,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { abilitySource, ruleProblems, sourceRules, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { abilitySource, sourceRules, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { shredCovers } from "../../../module/rules/conflicts.js";
 import { shredIdentities } from "../../../module/rules/conflict-play.js";
 import { codeProgress } from "../../../module/rules/codes.js";

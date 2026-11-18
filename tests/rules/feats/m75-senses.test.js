@@ -8,7 +8,8 @@ import { combatProfile } from "../../../module/rules/character.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { sightDefense } from "../../../module/rules/combat.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
-import { heldAbilities, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { planSpecialHit } from "../../../module/rules/hits.js";
 import { halvedPenalty, senseCheck, senseConditions } from "../../../module/rules/map-reading.js";
 import {

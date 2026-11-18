@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { blastDamage, blastRings } from "../../../module/rules/areas.js";
-import { abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	CYCLONE_BARRED, CYCLONE_KINDS, LECTURE_CONDITION, LECTURE_SAVE, SWEEP_TIME, cycloneAttack, cycloneSpares, lectureOf, sweepSizeModifier,
 	sweepSprawls, sweepWorthAsking

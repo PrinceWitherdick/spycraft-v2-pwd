@@ -16,7 +16,8 @@ import {
 import {
 	diplomacyDc, diplomacyTargets, everyonePlacated, placatedCount, placatedNow, placatedTargets
 } from "../../../module/rules/class-options.js";
-import { EFFECTS, abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { EFFECTS, abilitySource, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { deductionThisSession, deductionTier, globalSearchHours } from "../../../module/rules/sizing-up.js";
 import { rulesOf } from "./feat-data.js";
 

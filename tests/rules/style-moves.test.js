@@ -5,7 +5,8 @@ import {
 import { attackDefense } from "../../module/rules/combat.js";
 import { drAgainstHit } from "../../module/rules/hits.js";
 import { movementAction } from "../../module/rules/movement.js";
-import { reactionTriggered, ruleProblems } from "../../module/rules/feat-rules.js";
+import { reactionTriggered } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 
 const sq = (x, y) => ({ x, y });
 const keys = (...squares) => new Set(squares.map(({ x, y }) => `${x},${y}`));

@@ -2072,9 +2072,12 @@ ability with options was gained.
     and dice like `{@numeral}d6`, worked out by a small arithmetic parser (no code runs).
   - `heldFeats`, `heldAbilities` (each held ability with its legacy stage and its table cell's uses and bonus),
     `sourceGrants`, `sourceRules`: what a character holds, its options chosen and its picks in place of `@pick`.
-  - `splitRules`, `rollModifiers`, `ruleEffects`, `ruleNotes`, `derivedModifiers`: what applies to a roll,
-    what has to be asked, and what changes derived numbers.
-  - `ruleProblems`: what the pack tests check.
+    `sourceRules` is `resolveSourceRules(expandSourceRules(sources), context)`: the agent's and NPC's derivations
+    expand once and resolve the expansion for each context they reach.
+  - `splitRules`, `rollModifiers` (`rollFieldModifiers` for every part in one pass), `ruleEffects`, `ruleNotes`,
+    `derivedModifiers`: what applies to a roll, what has to be asked, and what changes derived numbers.
+  - `offeredEffects`: what a card offers (`rerollOffers`, `threatCutOffers`); `ruleSourceRef`: a rule's source.
+- `rule-problems.js`: `ruleProblems`, what the pack tests check (the stance, trick and action fields each apart).
 - `feat-conditions.js`: `matchWhen` reads a rule's `when` from what a roll knows. A reader answers true, false or
   undefined (can't tell), and an undefined rule becomes a box in the roll dialog. `topic` (a Knowledge check
   about a skill) is true when that skill gives the synergy and asked otherwise.
@@ -2869,7 +2872,7 @@ parts, and `module/actions/companions.js` the arrivals:
   Crew) carry `when: {terrain: "urban"}`, so `useFeatAction` refuses them (`notNow`) where mapContext reads another
   terrain; with no terrain known (no token, none set, or the GC's terrain reading off) they're allowed.
 - `sendLater` with an `at` already past brings them in at once (`bringIn`) without listing them first.
-- The `backup` action part (rule field `backup: {stage}`, resolved through COUNT_FIELDS' `backup.stage`) asks the type
+- The `backup` action part (rule field `backup: {stage}`, resolved through ACTION_COUNTS' `backup.stage`) asks the type
   (the npcs pack's `system.category === "standard"` entries), skill, gear and name with `askFields`, then sends a
   `lasts: "scene"` companion later: Tier from `backupFriend`, `withSkill` at Grade VIII, `withGearPick`, and
   `calledInDispositions` toward the caller only. The `oldDebts` actor effect (Masks) sets 1d4 hours and Helpful.
@@ -2893,7 +2896,7 @@ parts, and `module/actions/companions.js` the arrivals:
   `sweepFor` actor effect (Fan Service) makes `startManeuver` (Feint) and `divert` (Diversion) call `offerSweep` first.
   It confirms when `sweepTargets` finds more than one, and a yes charges a full action and posts the sweep
   (`divertAll` for Diversions).
-- The `cyclone` action part (`cyclone: {stage}`, COUNT_FIELDS' `cyclone.stage` from `@numeral`) picks a readied melee
+- The `cyclone` action part (`cyclone: {stage}`, ACTION_COUNTS' `cyclone.stage` from `@numeral`) picks a readied melee
   or hurled weapon, limited to `unbreakable` names when one is set. It rolls `standardDamage`, maximized from stage 2,
   and calls `placeArea` with `fixed`, `ask: false`, `spare` (the tokens `cycloneSpares` keeps out, added to
   `excluded`) and `fullRings` (kept on the area state and the rings flag, and read by `blastDamage`/`blastRings`).
@@ -2974,7 +2977,7 @@ Foundry side, with the grapple parts in grapple.js and the breath in hazards.js:
 
 **Back channels (M91).** `module/rules/back-channels.js` holds the pure parts and `module/actions/back-channels.js` the
 Foundry side, as two action parts:
-- `sources: {stage: "@numeral", level: "@classLevel"}` (both COUNT_FIELDS) asks with `askFields` for the kind
+- `sources: {stage: "@numeral", level: "@classLevel"}` (both ACTION_COUNTS) asks with `askFields` for the kind
   (`sourcesKinds(stage)`, those with a Reserve pick in `SOURCES_CATEGORIES`), the Caliber (`requestCalibers`, with the
   Request effects' `requestCaliberUp` and Caliber V) and the delivery location. `pay` spends the category's Reserve pick
   or a bonus pick, `refund` gives it back, and `run` rolls d20 + `sourcesBonus` + `categoryRequestBonus` against
@@ -3084,7 +3087,7 @@ Foundry side.
   Supremacy's damage carry it. Whose tokens hold team rules, and whether any combat backs anyone, is read once for the
   code running now (feat-rules.js `perRun`); `actorRules` itself keeps each actor's result until the code yields
   (queueMicrotask) or the actor is worked out again, so callers read it as often as they like.
-- Synchronized: the `synchronized` action part ({stage: `@gained`}, a COUNT_FIELDS entry). `prepareSync` refuses by
+- Synchronized: the `synchronized` action part ({stage: `@gained`}, an ACTION_COUNTS entry). `prepareSync` refuses by
   `synchronizedRefusal` (a started fight, nothing spent or taken this round, not backing already), offers the side's
   combatants who perceive the Hacker less those `backedThisRound` already (one by `chooseOption`, or all by
   `chooseMany` at stage 2). `runSync` asks the GC's client (query `synchronize`, `answerSync`) to set the combat flag
@@ -3244,7 +3247,7 @@ the Foundry side.
   updated, and keeps whom a Con Artist has baited in the actor's `baited` flag, by scene. `againstRules` takes the
   roller's UUID, and `defenseRulesFor` gives its `attacker` context a `baited` field. The ability's `against` and
   `defense` modifiers read these through the `baited` and `attackerBaited` conditions (`baitedBy`).
-- Status Quo and Orders are action parts (`statusQuo`, `orders`), and both have counts in `COUNT_FIELDS`. Status Quo
+- Status Quo and Orders are action parts (`statusQuo`, `orders`), and both have counts in `ACTION_COUNTS`. Status Quo
   rolls through `rollSkillCheck`'s new `tags` option, which gives an untyped check an ability's tags, and its card line
   is a card note.
 - An order is kept in the Pointman's `orders` flag until the button on its card (`orderCard` flag) removes it.
@@ -3360,7 +3363,7 @@ the Foundry side.
   - `notebookCut` has the `complexTask` scope. actions/sure-success.js reads the rule, its "notebook" amendment
     records `{by, name, count}` in the card's `cuts`, and `taskProgress` counts `need − cut` as the target, with
     `remaining` the Challenges still to do.
-- COUNT_FIELDS adds `bonusDice.count`, `freePick.stage`, `freePick.maxPower` and `forage.stage`. The stages read
+- ACTION_COUNTS adds `bonusDice.count`, `freePick.stage`, `freePick.maxPower` and `forage.stage`. The stages read
   `@gained`, how many times the ability was gained.
 - A free pick may name several `packs`, and the gadgets pack is now one of them. `takeFreePick` puts a Mechanism in a
   Common-Item Housing named for its Size.
@@ -3403,7 +3406,7 @@ the Foundry side.
   "Study another round".
 
 **Grapple tricks and chance feats (M110).**
-- Grapple tricks gain five fields, checked by `grappleTrickProblems` in rules/feat-rules.js (`GRAPPLE_TRICK_FIELDS`) and
+- Grapple tricks gain five fields, checked by `grappleTrickProblems` in rules/rule-problems.js (`GRAPPLE_TRICK_FIELDS`) and
   acted on by `useGrappleTrick` in actions/grapple.js:
   - `coupPinned` (Death Grip, Back Breaker; `needs: "opponentPinned"`) targets the loser's token and calls `rollAttack`
     with the preset `{action: "coupDeGrace", coupPinned: <rule ref>, time}`. In attack/roll.js, `coupOnPinned` allows

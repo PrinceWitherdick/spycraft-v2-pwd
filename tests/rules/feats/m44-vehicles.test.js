@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { abilitySource, derivedModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, derivedModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { DC_TABLES, readTable } from "../../../module/rules/dc-tables.js";
 import { crisisDc, crisisPrompts, roomFor, situationModifiers } from "../../../module/rules/conflicts.js";

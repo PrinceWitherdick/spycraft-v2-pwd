@@ -4,7 +4,8 @@ import {
 } from "../../module/rules/stance-moves.js";
 import { attackFluid, turnStartReset } from "../../module/rules/initiative.js";
 import { CONDITION_SWAPS, ROUND_END_STATUSES, conditionModifiers, swappedCondition } from "../../module/rules/conditions.js";
-import { reactionTriggered, ruleProblems } from "../../module/rules/feat-rules.js";
+import { reactionTriggered } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 
 const sq = (x, y) => ({ x, y });
 const keys = (...squares) => new Set(squares.map(({ x, y }) => `${x},${y}`));

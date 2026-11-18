@@ -8,7 +8,8 @@ import { cardOutcome } from "../../../module/rules/check-card.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { challengeDelta, taskProgress } from "../../../module/rules/complex-tasks.js";
 import { CONDITION_READERS } from "../../../module/rules/feat-conditions.js";
-import { USE_PERIODS, heldAbilities, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { USE_PERIODS, heldAbilities, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	SUCCEED_OVER, TRACELESS_CHALLENGES, behindTheScenesDc, declareOpposed, declaredResult, examinedChallenges, freeRequestReaches, opposedRescue,
 	persistentLeft, persistentOpen, rescueContest, rescuedOutcome, succeedsAnyway, sureRound

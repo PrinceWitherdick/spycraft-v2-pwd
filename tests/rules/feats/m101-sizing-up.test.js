@@ -6,7 +6,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SKILLS } from "../../../module/config.js";
-import { abilitySource, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { MISSION_SOURCES } from "../../../module/rules/gear.js";
 import {
 	FINGERPRINTS_DC, HIDE_DIE_COST, MARK_SKILLS, SHOOTER_DETAILS, dossierGear, fingerprintsDc, hideable, markSkills, maySizeUp,

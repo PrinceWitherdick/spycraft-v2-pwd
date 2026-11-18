@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../../module/rules/agent.js";
-import { ruleProblems } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { deriveNpc } from "../../../module/rules/npc.js";
 import { NPC_QUALITIES } from "../../../module/rules/npc-qualities.js";
 import { capDice } from "../../../module/rules/bonus-dice.js";

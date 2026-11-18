@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addExtra } from "../../../module/rules/bonus-dice.js";
-import { ruleEffects, ruleProblems, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { ruleEffects, weaponDescriptor } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	AWAY_LIMIT, CLEAN_HOURS, awayRecord, cardDice, favoredSessionDice, motherHenSplit, ownGearPicks, ownGearWarnings,
 	pickedPossession, polishLapsed

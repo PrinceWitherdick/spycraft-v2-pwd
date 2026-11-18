@@ -9,7 +9,8 @@ import { ASSISTANCE_STAGES, assistanceRules, cutTime, oneTimeCut, wholeTime } fr
 import { checkTime } from "../../module/rules/checks.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../module/rules/classes.js";
 import { matchWhen } from "../../module/rules/feat-conditions.js";
-import { boxRef, heldAbilities, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../module/rules/feat-rules.js";
+import { boxRef, heldAbilities, rollModifiers, ruleEffects, sourceRules } from "../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../module/rules/rule-problems.js";
 import { effectsOf, rulesOf } from "./feats/feat-data.js";
 
 const DIR = fileURLToPath(new URL("../../packs/src/classes/", import.meta.url));

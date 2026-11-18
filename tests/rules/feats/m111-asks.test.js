@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 import { assembleCheck } from "../../../module/rules/checks.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { CONDITION_KEYS, CONDITION_READERS, matchWhen } from "../../../module/rules/feat-conditions.js";
-import { EFFECTS, heldAbilities, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { EFFECTS, heldAbilities, rollModifiers, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	CERTAINTY_SKILL, HOME_TURF_OPPOSED, OLD_SCHOOL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, keptIn,
 	networkingOpposes, originInsightRaise, raisedInsight, reflexBelow, sharedNames, sharesTraining, withFeint, withKept,

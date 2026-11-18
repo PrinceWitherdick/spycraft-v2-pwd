@@ -3,7 +3,8 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { abilitySource, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { abilitySource, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import {
 	SOURCES_CATEGORIES, SOURCES_HOURS, SOURCES_KINDS, TOTAL_CONTROL, afterDiscard, discardCount, sourcesBonus,
 	sourcesKindOf, sourcesKinds, totalControlRefusal

@@ -13,7 +13,8 @@ import { checkTime } from "../../../module/rules/checks.js";
 import { CHECKS } from "../../../module/rules/checks-table.js";
 import { abilityKey, abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { DC_TABLES, cardReading, costCutOf, cutCost, readTable } from "../../../module/rules/dc-tables.js";
-import { heldAbilities, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, ruleEffects, sourceRules } from "../../../module/rules/feat-rules.js";
+import { ruleProblems } from "../../../module/rules/rule-problems.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 
 const DIR = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
