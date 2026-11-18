@@ -862,9 +862,13 @@ async function rollAreaSaves(message) {
 		if (state.noReflex?.includes(entry.actor)) saves.reflex.autoFail = true;
 		const reason = t("spycraft.area.saveReason", { name: state.name, amount: entry.amount });
 		if (entry.kind === "standard") {
+			// Against an explosion, as the cards below are, for the rules that read it (Table 5.2).
 			entry.reflex = saves.reflex.autoFail ? { dc: saves.reflex.dc, autoFail: true }
-				: { dc: saves.reflex.dc, ...(await flatSave(actor, "reflex", saves.reflex.dc, saves.reflex.bonus)) };
-			entry.fortitude = { dc: saves.fortitude.dc, ...(await flatSave(actor, "fortitude", saves.fortitude.dc, saves.fortitude.bonus)) };
+				: { dc: saves.reflex.dc, ...(await flatSave(actor, "reflex", saves.reflex.dc, saves.reflex.bonus, { against: "explosive" })) };
+			entry.fortitude = {
+				dc: saves.fortitude.dc,
+				...(await flatSave(actor, "fortitude", saves.fortitude.dc, saves.fortitude.bonus, { against: "explosive", consequence: { type: "blastStun" } }))
+			};
 			continue;
 		}
 		// Cover is already in the Reflex bonus; the card shows it as its own line.

@@ -152,8 +152,8 @@ describe("m115 environments on the clock", () => {
 		const vitality = agent.system.vitality.value;
 		await withDice(everyDie(3, 6), () => advanceHazards(canvas.scene));
 		await waitFor(() => agent.system.vitality.value < vitality, { message: "the bends' damage" });
-		const { setBends } = await import("../../module/actions/hazards.js");
-		await setBends(agent, false);
+		const { endBends } = await import("../../module/actions/hazards.js");
+		await endBends(agent);
 		expect(hazardsOf(agent).bends).toBe(false);
 		expect(messagesSince(count).length).toBeGreaterThan(0);
 	}, SLOW);
