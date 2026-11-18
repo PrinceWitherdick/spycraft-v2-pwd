@@ -8,7 +8,7 @@ import { squareKey } from "../rules/grapple.js";
 import { cameNear, closeDr, leadInFeet, leadInProblem } from "../rules/style-moves.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { tokenSquares } from "./area.js";
-import { actorRules, featFinalAttack, finalWeapon, rollerContext, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { actorRules, featFinalAttack, finalWeapon, registerReaction, rollerContext, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
 import { moveWalled } from "./map-reading.js";
 import { characterMoved, stoppingSquares } from "./exertion.js";
@@ -249,5 +249,11 @@ export function registerStyleMoves() {
 		flag: APPROACH_FLAG, query: APPROACH_QUERY, owner: (approach) => approach.holder,
 		button: { action: "approach", icon: "fa-solid fa-khanda", label: () => t("spycraft.styleMoves.approachButton") },
 		run: approachAttack
+	});
+	// Cleave Supremacy: a 5-ft. move before each cleave attack, within the round's Speed (p179; M69). A square it can't
+	// reach spends nothing.
+	registerReaction({
+		fields: ["cleave"], applies: (rule) => Boolean(rule.cleave) && rule.attack !== false,
+		run: async (message, actor, rule, { finish }) => ((await cleaveStep(actor)) ? finish() : null)
 	});
 }

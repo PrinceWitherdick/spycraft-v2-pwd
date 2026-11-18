@@ -1026,8 +1026,40 @@ function reactionControls(message, state) {
 }
 
 /**
+ * What a reaction rule's fields do in place of the plain reaction, which marks itself used on the card, spends its use
+ * and opens the attack dialog for its final attack (or, with `attack: false`, posts that it was used). Registered by
+ * the feature modules: module/actions/stance-moves.js, strikes.js, chance.js, style-moves.js and hit-triggers.js.
+ * The first registered whose fields the rule has runs, in spycraft.js's init order. No reaction in the packs has the
+ * fields of two (validateRule keeps cleave's final attack and gainDice's none apart), so that order doesn't matter yet.
+ * @typedef {object} Reaction
+ * @property {string[]} fields The rule fields that bring it in.
+ * @property {(rule: object) => boolean} [applies] Whether the rule has it; by default, whether any of its fields is set.
+ * @property {(message: ChatMessage, actor: Actor, rule: object, context: ReactionContext) => Promise<unknown>} run
+ *   Takes the reaction. It spends nothing when the reaction can't go ahead.
+ */
+
+/**
+ * @typedef {object} ReactionContext
+ * @property {object|null} state The attack card's state.
+ * @property {() => Promise<void>} commit Marks the reaction used on the card and spends its use.
+ * @property {() => Promise<unknown>} finish The plain reaction: `commit`, then its final attack or the "used" note.
+ */
+
+/** @type {Reaction[]} */
+const REACTIONS = [];
+
+/**
+ * Add what a reaction rule's fields do (Reaction). Called during init.
+ * @param {Reaction} reaction
+ */
+export function registerReaction(reaction) {
+	REACTIONS.push(reaction);
+}
+
+/**
  * Answer an attack card with a reaction: mark it used on the card, spend its
- * use, and open the attack dialog for the final attack it gives.
+ * use, and open the attack dialog for the final attack it gives, unless a
+ * registered reaction (registerReaction) takes it in place of that.
  * @param {ChatMessage} message
  * @param {Actor} actor
  * @param {object} rule
@@ -1038,31 +1070,12 @@ async function react(message, actor, rule) {
 		await recordCheckChange(message, { type: "featReaction", ref: rule.ref });
 		await spendRuleUses(actor, [rule]);
 	};
-	// A shift, a free maneuver or the attack's damage turned back, paid for only once it can go ahead (M62).
-	if (rule.shift || rule.maneuver || rule.turnDamage) {
-		const { reactWith } = await import("./stance-moves.js");
-		return reactWith(message, cardState(message), actor, rule, commit);
-	}
-	// A poison, healing or Smash in place of an attack (Black Palm, Vitalize, Shatter Weapon, p189–190; M74).
-	// The Chance feats' reactions: the hit misses, a die's odd roll makes it miss, or the target discards a die (Lucky
-	// Break, Peculiar Dodge, Misfortune, p192; M110). Each records itself on the card and spends its use once it goes ahead.
-	if (rule.forceMiss || rule.dodgeRoll || rule.discard) {
-		const { chanceReaction } = await import("./chance.js");
-		return chanceReaction(message, actor, rule);
-	}
-	if (rule.poison || rule.heal || rule.smash) {
-		const { strikeReaction } = await import("./strikes.js");
-		return strikeReaction(message, cardState(message), actor, rule, commit);
-	}
-	// Cleave Supremacy: a 5-ft. move before each cleave attack, within the round's Speed (p179; M69). A square it can't
-	// reach spends nothing.
-	if (rule.cleave && rule.attack !== false) {
-		const { cleaveStep } = await import("./style-moves.js");
-		if (!(await cleaveStep(actor))) return null;
-	}
-	await commit();
-	// Bonus action dice for its time, Strut's after a threat (p68).
-	if (rule.gainDice) return (await import("./hit-triggers.js")).gainReactionDice(actor, rule);
-	if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-	return featFinalAttack(actor);
+	const finish = async () => {
+		await commit();
+		if (rule.attack === false) return postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
+		return featFinalAttack(actor);
+	};
+	const reaction = REACTIONS.find((entry) => (entry.applies ?? ((r) => entry.fields.some((field) => Boolean(r[field]))))(rule));
+	if (!reaction) return finish();
+	return reaction.run(message, actor, rule, { state: cardState(message), commit, finish });
 }

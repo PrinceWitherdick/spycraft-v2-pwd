@@ -38,12 +38,6 @@ const COUNTERS = {
 	switcheroo: "the GC: which cargo was a decoy is the player's story to tell"
 };
 
-/**
- * The fields a reaction that makes no attack acts on, in module/actions/feat-rules.js react (M110): a shift, maneuver or
- * turned damage, a poison, healing or Smash, bonus dice, and the Chance feats' miss, dodge die and discard.
- */
-const REACTION_FIELDS = ["shift", "maneuver", "turnDamage", "poison", "heal", "smash", "gainDice", "forceMiss", "dodgeRoll", "discard"];
-
 /** Every .js file under a folder. */
 const walk = (dir, ext) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 	const path = join(dir, entry.name);
@@ -60,6 +54,22 @@ function registeredFields() {
 		for (const match of source.matchAll(/registerActionPart\(\s*([A-Z_]+)\s*\)/g)) {
 			const named = source.match(new RegExp(`${match[1]}\\s*=\\s*\\{[^}]*?field:\\s*["'](\\w+)["']`, "s"));
 			if (named) fields.add(named[1]);
+		}
+	}
+	return fields;
+}
+
+/**
+ * The fields registered as reactions in module/ (`registerReaction({ fields: ["x", …], … })`), which
+ * module/actions/feat-rules.js react hands on in place of the plain reaction: a shift, maneuver or turned damage, a
+ * poison, healing or Smash, bonus dice, a cleave's step, and the Chance feats' miss, dodge die and discard.
+ */
+function reactionFields() {
+	const fields = new Set();
+	for (const file of walk(join(ROOT, "module"), ".js")) {
+		const source = readFileSync(file, "utf8");
+		for (const match of source.matchAll(/registerReaction\(\s*\{[^}]*?fields:\s*\[([^\]]*)\]/gs)) {
+			for (const field of match[1].matchAll(/["'](\w+)["']/g)) fields.add(field[1]);
 		}
 	}
 	return fields;
@@ -114,7 +124,9 @@ describe("reactions that make no attack (M110)", () => {
 
 	it("give each a field react() acts on, so none only posts \"X used Y\"", () => {
 		expect(reactions.length).toBeGreaterThan(15);
-		const bare = reactions.filter(({ rule }) => !REACTION_FIELDS.some((field) => rule[field] !== undefined && rule[field] !== null && rule[field] !== false))
+		const fields = [...reactionFields()];
+		expect(fields).toEqual(expect.arrayContaining(["shift", "maneuver", "turnDamage", "poison", "heal", "smash", "gainDice", "forceMiss", "dodgeRoll", "discard"]));
+		const bare = reactions.filter(({ rule }) => !fields.some((field) => rule[field] !== undefined && rule[field] !== null && rule[field] !== false))
 			.map(({ file, rule }) => `${file}: ${rule.id}`);
 		expect(bare).toEqual([]);
 	});

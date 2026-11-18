@@ -6,11 +6,11 @@ import {
 	withSeduced, withinThreat
 } from "../rules/opponent-facts.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { missionThreatLevel, playerAgents } from "./action-dice.js";
 import { tokenSquares } from "./area.js";
 import { actorRules, epochs, missionNow, rollerContext, workingFeatNames } from "./feat-rules.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { actorToken } from "./scene.js";
+import { currentThreatLevel } from "./threat-level.js";
 
 /**
  * M111: the Foundry side of module/rules/opponent-facts.js. What a character keeps about others, as flags on the
@@ -39,27 +39,6 @@ const SEDUCED_FLAG = "seduced";
 /** The flag on a character keeping whom they've Feinted, in which combat and round (p177, p180). */
 const FEINT_FLAG = "feinted";
 
-/** The conditions each fact answers, by fact. */
-const FACT_CONDITIONS = Object.freeze({
-	beaten: ["targetBeaten"],
-	conMarked: ["targetMarked"],
-	seduced: ["targetSeduced"],
-	feint: ["targetFeinted"],
-	reflexBelow: ["targetReflexBelow"],
-	sharedSquare: ["sharedSquare"],
-	training: ["sharesTraining", "targetWithinThreat"]
-});
-
-/**
- * Which of the facts the rules read.
- * @param {object[]} rules
- * @returns {Set<string>}
- */
-function factsRead(rules) {
-	const keys = new Set(rules.flatMap((rule) => Object.keys(rule.when ?? {})));
-	return new Set(Object.entries(FACT_CONDITIONS).filter(([, conditions]) => conditions.some((key) => keys.has(key))).map(([fact]) => fact));
-}
-
 /**
  * The kind of character a target is, for the `targetType` condition (Game Hunter's animal, p45).
  * @param {Actor} actor
@@ -78,19 +57,16 @@ export function targetTypeOf(actor) {
 const abilityNames = (actor) => [...new Set(actorRules(actor).filter((rule) => rule.source === "ability").map((rule) => rule.name))];
 
 /**
- * A character's career level, or an NPC's Threat Level (p211).
+ * A character's career level, or an NPC's Threat Level (p211): the one it meets, its own or the mission's (an animal
+ * partner's from its holder's level, p203), before its Tier shifts the level its statistics are read at (p454).
  * @param {Actor} actor
- * @param {number} mission The mission's Threat Level, an NPC's when it has none of its own.
  * @returns {number|undefined}
  */
-function levelOf(actor, mission) {
+function levelOf(actor) {
 	if (actor?.type === "agent") return Number(actor.system?.careerLevel);
-	if (actor?.type === "npc") return Number(actor.system?.threatLevel) || mission;
+	if (actor?.type === "npc") return Number(actor.system?.threatLevels?.met);
 	return undefined;
 }
-
-/** @returns {number} The mission's Threat Level (p425). */
-const missionThreat = () => missionThreatLevel(playerAgents()).value;
 
 /**
  * Whether two characters' tokens share a square, on the same square grid (Closed Stance, p186). Unknown off the map.
@@ -113,6 +89,42 @@ const reflexOf = (actor) => {
 };
 
 /**
+ * What a roller knows about the character a roll is against, fact by fact: the `when` conditions that read each
+ * (module/rules/feat-conditions.js), and the context entries it works out, only for a roller holding such a rule.
+ * @type {{conditions: string[], read: (roller: Actor, target: Actor, now: object) => object}[]}
+ */
+const FACTS = [
+	// Absolute Certainty: beaten in an opposed Resolve check this scene (p32).
+	{ conditions: ["targetBeaten"], read: (roller, target, now) => ({ beaten: isKept(roller.getFlag?.(SYSTEM_ID, CERTAINTY_FLAG), now.scene, target.uuid) }) },
+	// A Sucker Born Every Minute: targeted with Mark this mission (p70).
+	{ conditions: ["targetMarked"], read: (roller, target, now) => ({ conMarked: isKept(roller.getFlag?.(SYSTEM_ID, CON_MARK_FLAG), now.mission, target.uuid) }) },
+	// Long Con: seduced (p70).
+	{ conditions: ["targetSeduced"], read: (roller, target) => ({ seduced: (roller.getFlag?.(SYSTEM_ID, SEDUCED_FLAG) ?? []).includes(target.uuid) }) },
+	// Side Stance and Snake Strike: Feinted this combat (p177, p180).
+	{
+		conditions: ["targetFeinted"],
+		read: (roller, target) => {
+			const combat = game.combat?.started ? game.combat : null;
+			const state = feintState(roller.getFlag?.(SYSTEM_ID, FEINT_FLAG), { uuid: target.uuid, combat: combat?.id ?? "", round: combat?.round ?? 0 });
+			return { feinted: state.feinted, snakeFeinted: state.snake };
+		}
+	},
+	// Coiled Stance: the target's Reflex bonus below the roller's (p187).
+	{ conditions: ["targetReflexBelow"], read: (roller, target) => ({ reflexBelow: reflexBelow(reflexOf(target), reflexOf(roller)) }) },
+	// Closed Stance: the two share a square (p186).
+	{ conditions: ["sharedSquare"], read: (roller, target) => ({ sharedSquare: sharedSquareOf(roller, target) }) },
+	// Old School: shared training, and a level no higher than the mission's Threat Level as NPCs are built at (p211, p425).
+	{
+		conditions: ["sharesTraining", "targetWithinThreat"],
+		read: (roller, target) => ({
+			sharesTraining: sharesTraining({ abilities: abilityNames(roller), feats: workingFeatNames(roller) },
+				{ abilities: abilityNames(target), feats: workingFeatNames(target) }),
+			withinThreat: withinThreat(levelOf(target), currentThreatLevel())
+		})
+	}
+];
+
+/**
  * What a roller knows about the character a roll is against, for the conditions of module/rules/feat-conditions.js: each
  * worked out only when the roller's rules read it.
  * @param {Actor} roller
@@ -122,28 +134,11 @@ const reflexOf = (actor) => {
  */
 export function relativeFacts(roller, target, rules = actorRules(roller)) {
 	if (!roller || !target || roller === target) return {};
-	const read = factsRead(rules);
-	if (!read.size) return {};
-	const facts = {};
+	const keys = new Set(rules.flatMap((rule) => Object.keys(rule.when ?? {})));
+	const read = FACTS.filter(({ conditions }) => conditions.some((key) => keys.has(key)));
+	if (!read.length) return {};
 	const now = epochs();
-	if (read.has("beaten")) facts.beaten = isKept(roller.getFlag?.(SYSTEM_ID, CERTAINTY_FLAG), now.scene, target.uuid);
-	if (read.has("conMarked")) facts.conMarked = isKept(roller.getFlag?.(SYSTEM_ID, CON_MARK_FLAG), now.mission, target.uuid);
-	if (read.has("seduced")) facts.seduced = (roller.getFlag?.(SYSTEM_ID, SEDUCED_FLAG) ?? []).includes(target.uuid);
-	if (read.has("feint")) {
-		const combat = game.combat?.started ? game.combat : null;
-		const state = feintState(roller.getFlag?.(SYSTEM_ID, FEINT_FLAG), { uuid: target.uuid, combat: combat?.id ?? "", round: combat?.round ?? 0 });
-		facts.feinted = state.feinted;
-		facts.snakeFeinted = state.snake;
-	}
-	if (read.has("reflexBelow")) facts.reflexBelow = reflexBelow(reflexOf(target), reflexOf(roller));
-	if (read.has("sharedSquare")) facts.sharedSquare = sharedSquareOf(roller, target);
-	if (read.has("training")) {
-		facts.sharesTraining = sharesTraining({ abilities: abilityNames(roller), feats: workingFeatNames(roller) },
-			{ abilities: abilityNames(target), feats: workingFeatNames(target) });
-		const mission = missionThreat();
-		facts.withinThreat = withinThreat(levelOf(target, mission), mission);
-	}
-	return facts;
+	return Object.assign({}, ...read.map((fact) => fact.read(roller, target, now)));
 }
 
 /**
@@ -246,7 +241,7 @@ export async function idleStanceMarks(actor, combatant, combat) {
 	if (!idle.length) return null;
 	const stance = rollerContext(actor).stance;
 	const rule = stance ? idle.find((entry) => entry.key === stance) : null;
-	if (!rule || !idleRoundReady({ inStance: true, attacked: Boolean(combatant.system?.attacked) })) return null;
+	if (!rule || !idleRoundReady(Boolean(combatant.system?.attacked))) return null;
 	const until = `${combat.id}:${combat.round + 1}`;
 	const marks = (actor.system.marks ?? []).filter((mark) => mark.key !== rule.idleMark);
 	await actor.update({ "system.marks": [...marks, { key: rule.idleMark, ref: rule.ref, per: "round", until, value: 0, round: null }] });

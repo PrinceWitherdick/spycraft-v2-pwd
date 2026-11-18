@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { healTracks } from "./check-results.js";
 import { contagionName, exposeTo, hazardsOf, settleContagions } from "./hazards.js";
-import { epochs, registerActionPart } from "./feat-rules.js";
+import { epochs, registerActionPart, registerReaction } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, shownName } from "./scene.js";
 import { teammatesInSight } from "./team-rules.js";
@@ -334,4 +334,9 @@ export function registerStrikes() {
 	// endurance.js's.
 	registerActionPart({ field: "ownCount", applies: (rule) => Boolean(rule.ownCount) && !rule.ends, prepare: prepareOwnCount, run: async () => {} });
 	registerActionPart({ field: "surge", prepare: prepareSurge, run: (actor) => runSurge(actor) });
+	// A poison, healing or Smash in place of an attack (Black Palm, Vitalize, Shatter Weapon, p189–190; M74).
+	registerReaction({
+		fields: ["poison", "heal", "smash"],
+		run: (message, actor, rule, { state, commit }) => strikeReaction(message, state, actor, rule, commit)
+	});
 }

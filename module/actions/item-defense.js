@@ -121,23 +121,22 @@ const carriedFlamethrower = (holder) => carriedItems(holder).find((item) => item
 	&& item.system.carried !== false) ?? null;
 
 /**
- * Put an attack's threat on the target's flamethrower (p316): 4 of the attacker's action dice (the GC's for an NPC)
- * activate the critical, and the attack is aimed at the flamethrower, so its damage card damages that instead of the
- * target.
+ * Put an attack's threat on the target's flamethrower (p316): 4 of the attacker's action dice activate the critical,
+ * paid and handed back as the card's own threat activation is (spendRollerDice: the GC's for an NPC, an animal
+ * partner's holder's, shaken's surcharge on top), and the attack is aimed at the flamethrower, so its damage card
+ * damages that instead of the target.
  * @param {ChatMessage} message
  * @param {Actor} actor
  * @param {Item} flamethrower
  */
 async function strikeFlamethrower(message, actor, flamethrower) {
 	const dice = FLAMETHROWER_STRIKE.dice;
-	const { adjustGcDice, refundRollerDice, spendGcDice, spendRollerDice } = await import("./action-dice.js");
-	const gc = actor.type === "npc" || (actor.type === "agent" && !actor.hasPlayerOwner);
-	const paid = gc ? await spendGcDice(dice) && dice : await spendRollerDice(actor, dice);
-	if (!paid) return;
+	const { refundRollerDice, spendRollerDice } = await import("./action-dice.js");
+	const paid = await spendRollerDice(actor, dice);
+	if (paid === false) return;
 	const update = await checkCardUpdate(message, { type: "threat", dice });
 	if (!update) {
-		if (gc) await adjustGcDice(paid);
-		else await refundRollerDice(actor, paid);
+		await refundRollerDice(actor, paid);
 		return warn("spycraft.check.changeRefused");
 	}
 	update[`flags.${SYSTEM_ID}.check`].attack.aimItem = { uuid: flamethrower.uuid, name: flamethrower.name };

@@ -1,7 +1,7 @@
 import {
 	askDice,
 	choosePayment,
-	diceHolder,
+	gcRuns,
 	refundRollerDice,
 	rollActionDice,
 	rollBoost,
@@ -521,17 +521,6 @@ export async function commitCheckChange(message, change) {
 }
 
 /**
- * Whether a character is one the GC runs: an NPC, or a 'full' special NPC
- * built as an agent that no player owns (p454). An animal partner goes with its holder (p203; M96; diceHolder).
- * @param {Actor|null|undefined} actor
- * @returns {boolean}
- */
-const gcCharacter = (actor) => {
-	const holder = diceHolder(actor);
-	return holder?.type === "npc" || (holder?.type === "agent" && !holder.hasPlayerOwner);
-};
-
-/**
  * The character an attack card's attack is at.
  * @param {object} state
  * @returns {Actor|null}
@@ -548,8 +537,8 @@ const attackTarget = (state) => fromUuidSync(state.attack?.target?.uuid ?? "");
  */
 function gcDcLimit(state, roller) {
 	const dramatic = dramaticScene();
-	if (state.attack) return dramatic && gcCharacter(attackTarget(state)) ? Infinity : 0;
-	return gcCharacter(roller) ? 0 : dcBoostLimit(dramatic);
+	if (state.attack) return dramatic && gcRuns(attackTarget(state)) ? Infinity : 0;
+	return gcRuns(roller) ? 0 : dcBoostLimit(dramatic);
 }
 
 /**

@@ -2,7 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { PUSH_BLOCKED, dodgeAgainst, plainDefenseAgainst, pushOutcome, shiftSquares, stanceInitiative, stanceKept, withDodge } from "../rules/stance-moves.js";
-import { currentStance, epochs, leaveStance, registerActionPart } from "./feat-rules.js";
+import { currentStance, epochs, leaveStance, registerActionPart, registerReaction } from "./feat-rules.js";
 import { combatantOf, setFluid } from "./initiative.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
 import { blockedAround, placeTokens, squareOf, takenSquares } from "./token-moves.js";
@@ -133,6 +133,11 @@ async function runDodge(actor, rule, state) {
 /** Called during init. */
 export function registerStanceMoves() {
 	registerActionPart({ field: "dodge", prepare: prepareDodge, run: runDodge });
+	// A shift, a free maneuver or the attack's damage turned back, paid for only once it can go ahead (M62).
+	registerReaction({
+		fields: ["shift", "maneuver", "turnDamage"],
+		run: (message, actor, rule, { state, commit }) => reactWith(message, state, actor, rule, commit)
+	});
 }
 
 /* -------------------------------------------- */

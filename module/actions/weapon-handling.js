@@ -96,7 +96,8 @@ async function bolaTrip(message, actor, target) {
 
 /**
  * Turn an erring non-lethal attack lethal (p323): the opponent's 2 action dice
- * (the target's own, for a player's character, or the GC's), then lethal damage on
+ * (the target's own, for a character the GC doesn't run, an animal partner's its
+ * holder's, or the GC's; gcRuns), then lethal damage on
  * the card and on its damage card if that hasn't been applied. GM only.
  * @param {ChatMessage} message The attack card.
  */
@@ -105,8 +106,8 @@ async function makeLethal(message) {
 	const dice = state?.attack?.lethalOnError ?? 0;
 	if (!game.user.isGM || !dice) return;
 	const target = state.attack.target ? fromUuidSync(state.attack.target.uuid) : null;
-	const { spendGcDice, spendRollerDice } = await import("./action-dice.js");
-	const paid = target?.type === "agent" && target.hasPlayerOwner ? (await spendRollerDice(target, dice)) !== false : await spendGcDice(dice);
+	const { gcRuns, spendGcDice, spendRollerDice } = await import("./action-dice.js");
+	const paid = target && !gcRuns(target) ? (await spendRollerDice(target, dice)) !== false : await spendGcDice(dice);
 	if (!paid) return;
 	await message.update({
 		[`flags.${SYSTEM_ID}.check.attack.damage.types`]: ["lethal"],

@@ -99,9 +99,8 @@ describe("M111 the facts kept about others (module/rules/opponent-facts.js)", ()
 	});
 
 	it("readies Intense Stance after a round in it with no attack check (p182)", () => {
-		expect(idleRoundReady({ inStance: true, attacked: false })).toBe(true);
-		expect(idleRoundReady({ inStance: true, attacked: true })).toBe(false);
-		expect(idleRoundReady({ inStance: false, attacked: false })).toBe(false);
+		expect(idleRoundReady(false)).toBe(true);
+		expect(idleRoundReady(true)).toBe(false);
 	});
 
 	it("raises each insight bonus by 1, leaving penalties and other types (Unfair Advantage, p203)", () => {

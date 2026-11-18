@@ -8,7 +8,7 @@ import { reactionTriggered } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustAgentDice, adjustGcDice, refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
 import { targetKind } from "./damage.js";
-import { actorRules, spendRuleUses } from "./feat-rules.js";
+import { actorRules, registerReaction, spendRuleUses } from "./feat-rules.js";
 import { shownName } from "./scene.js";
 
 /**
@@ -145,4 +145,7 @@ function chanceNotes(state) {
 export function registerChance() {
 	CONFIG.queries[CHANCE_QUERY] = onChanceQuery;
 	registerCardNotes(chanceNotes);
+	// The hit misses, a die's odd roll makes it miss, or the target discards a die (Lucky Break, Peculiar Dodge,
+	// Misfortune, p192). Each records itself on the card and spends its use once it goes ahead.
+	registerReaction({ fields: ["forceMiss", "dodgeRoll", "discard"], run: (message, actor, rule) => chanceReaction(message, actor, rule) });
 }
