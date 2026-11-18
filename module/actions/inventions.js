@@ -32,7 +32,8 @@ import { activeAgents } from "./action-dice.js";
 import { recordCash } from "./cash.js";
 import { askFields, formDialog, formValues, liveSummary, offerInstead, registerCheckSituation } from "./check.js";
 import { actorRef, patientOf, postResult, refuse, registerResult } from "./check-results.js";
-import { contagionName, runningContagions, treatContagion } from "./hazards.js";
+import { cureFromItem } from "./covert-gear.js";
+import { contagionName, runningContagions } from "./hazards.js";
 import { targetedActor } from "./scene.js";
 import { exposeMaker } from "./sick-bay.js";
 import { giveTeamGear } from "./team-gear.js";
@@ -227,15 +228,14 @@ function inventionSituation(focus) {
 		if (complexTask?.message) return challengeSituation(actor, complexTask);
 		if (complexTask) return null;
 		const made = INVENTION_FOCUSES[focus];
+		const kinds = Object.entries(INVENTION_KINDS).filter(([, kind]) => kind.makes.includes(made));
 		const choice = await offerInstead({
 			title: t(`spycraft.invention.offerTitles.${focus}`),
 			label: t("spycraft.invention.offer"),
-			options: made === "structure" ? [{ value: "structure", label: t("spycraft.invention.offers.structure") }] : [
-				{ value: "new", label: t(`spycraft.invention.offers.new.${made}`) },
-				{ value: "known", label: t(`spycraft.invention.offers.known.${made}`) },
-				// Genetics grows food (p154); Pharmacology makes a vaccine (p156).
-				...(made === "disease" ? [{ value: "food", label: t("spycraft.invention.offers.food") }] : []),
-				...(made === "poison" ? [{ value: "vaccine", label: t("spycraft.invention.offers.vaccine") }] : [])
+			options: [
+				...kinds.map(([, kind]) => ({ value: kind.choice, label: kind.offer(made) })),
+				// Genetics grows food (p154).
+				...(made === "disease" ? [{ value: "food", label: t("spycraft.invention.offers.food") }] : [])
 			],
 			roll: t("spycraft.invention.offers.roll")
 		});
@@ -244,41 +244,18 @@ function inventionSituation(focus) {
 		if (choice === "food") {
 			return { reason: t("spycraft.invention.foodReason"), state: { apply: { kind: "food", by: "owner", noDc: true, patient: actorRef(actor) } } };
 		}
-		const check = findCheck("science", focus);
-		const base = check?.error ?? 1;
-		let plan;
-		if (choice === "vaccine") {
-			const vaccine = await pickVaccine();
-			if (!vaccine) return false;
-			plan = {
-				name: vaccine.name, title: t("spycraft.invention.vaccineName", { name: vaccine.name }),
-				dc: vaccine.task.dc, error: vaccine.task.error, challenges: vaccine.task.challenges,
-				// The maker's errors expose them to the disease (p157), so its kind is the disease's.
-				data: { type: "vaccine", contagion: vaccine.id, kind: "disease", timeFactor: vaccine.task.timeFactor, caliber: vaccine.task.caliber }
-			};
-		} else if (choice === "structure") {
-			const built = await designStructure(actor);
-			if (!built) return false;
-			plan = { name: built.name, dc: built.structure.dc, error: built.structure.error, challenges: built.structure.challenges, data: { type: "structure", ...built.structure } };
-		} else if (choice === "known") {
-			const known = await pickKnownContagion(made);
-			if (!known) return false;
-			plan = { name: known.name, dc: known.task.dc, error: known.task.error, challenges: known.task.challenges, data: { type: "known", contagion: known.id, kind: made, timeFactor: known.task.timeFactor, caliber: known.task.caliber } };
-		} else {
-			const designed = await designContagion(made);
-			if (!designed) return false;
-			plan = {
-				name: designed.name, dc: designed.task.dc, error: designed.task.error, challenges: designed.task.challenges,
-				data: { type: "contagion", kind: made, design: designed.design, timeFactor: designed.task.timeFactor, caliber: designed.task.caliber }
-			};
-		}
+		const [type, kind] = kinds.find(([, entry]) => entry.choice === choice) ?? [];
+		const plan = kind ? await kind.plan(actor, made) : null;
+		if (!plan) return false;
+		const { task } = plan;
+		const base = findCheck("science", focus)?.error ?? 1;
 		await postTaskCard({
-			actor: actor.uuid, skill: "science", check: focus, attribute: "int", dc: plan.dc, challenges: plan.challenges,
-			name: plan.title ?? t("spycraft.invention.taskName", { name: plan.name }), kind: "invention",
+			actor: actor.uuid, skill: "science", check: focus, attribute: "int", dc: task.dc, challenges: task.challenges,
+			name: kind.title?.(plan.name) ?? t("spycraft.invention.taskName", { name: plan.name }), kind: "invention",
 			// A Genetics or Pharmacology retry adds 2 to the error range until its Challenge is done (p154, p157).
 			retryRise: retryRiseFor(focus),
 			// Each Challenge's error range beyond the check's own (1–2 for Genetics, 1 for the others).
-			data: { ...plan.data, name: plan.name, extraError: plan.error - base, done: false }
+			data: { type, ...plan.data, name: plan.name, extraError: task.error - base, done: false }
 		});
 		return false;
 	};
@@ -353,27 +330,126 @@ async function finishVaccine(actor, data) {
 }
 
 /**
+ * What a contagion's or a vaccine's task card keeps of its task: its time factor and caliber.
+ * @param {{task: {caliber: number, timeFactor: number}}} picked What the dialog gave.
+ * @returns {{caliber: number, timeFactor: number}}
+ */
+const contagionPlan = ({ task }) => ({ timeFactor: task.timeFactor, caliber: task.caliber });
+
+/**
+ * A contagion's or a vaccine's lines on its task card.
+ * @param {object} data The task's `invention`.
+ * @returns {string[]}
+ */
+const contagionLines = (data) => [
+	t("spycraft.invention.caliberLine", { caliber: data.caliber }),
+	...(data.timeFactor > 1 ? [t("spycraft.invention.timeFactor", { factor: data.timeFactor })] : [])
+];
+
+/**
+ * @typedef {object} InventionKind
+ * @property {string[]} makes What a focus invents (INVENTION_FOCUSES) for the kind to be offered.
+ * @property {string} choice Its value in the check's offer.
+ * @property {(made: string) => string} offer Its label in the offer.
+ * @property {(actor: Actor, made: string) => Promise<{name: string, task: {dc: number, error: number, challenges: number}, data: object}|null>} plan
+ *   Ask what to make: its name, the task's numbers, and what the task's `invention` keeps besides its type.
+ * @property {(name: string) => string} [title] The task's name, when it isn't "Invent ...".
+ * @property {(data: object) => string[]} lines More lines for its task card.
+ * @property {(actor: Actor, data: object) => Promise<object|null>} finish What completing it does, once: more for the
+ *   task's `invention`, or null if it couldn't be made.
+ * @property {(data: object) => string|null} lost The line for the materials a failed task loses (p153–157), or null.
+ */
+
+/**
+ * Each kind of invention a Science check outside a Complex Task offers to start (p153–157), by the type its task keeps.
+ * @type {Record<string, InventionKind>}
+ */
+const INVENTION_KINDS = {
+	structure: {
+		makes: ["structure"], choice: "structure",
+		offer: () => t("spycraft.invention.offers.structure"),
+		async plan(actor) {
+			const built = await designStructure(actor);
+			return built ? { name: built.name, task: built.structure, data: built.structure } : null;
+		},
+		lines: (data) => [
+			t(data.permanent ? "spycraft.invention.slowLine" : "spycraft.invention.quickLine", {
+				squares: data.squares, material: t(`spycraft.invention.materials.${data.material}`),
+				cost: money(data.cost), weeks: data.weeks, minutes: data.minutes
+			}),
+			...(data.permanent ? [t("spycraft.invention.structureTiers", { refund: money(data.threatRefund), cost: money(data.errorCost) })] : [])
+		],
+		async finish(actor, data) {
+			await postResult(actor, t("spycraft.invention.done.structure", { name: data.name }), [
+				t(data.permanent ? "spycraft.invention.permanent" : "spycraft.invention.temporary")
+			]);
+			return {};
+		},
+		// A quick structure uses what's at hand, so it loses nothing.
+		lost: (data) => (data.permanent ? t("spycraft.invention.materialsLostCost", { cost: money(data.cost) }) : null)
+	},
+	contagion: {
+		makes: ["disease", "poison"], choice: "new",
+		offer: (made) => t(`spycraft.invention.offers.new.${made}`),
+		async plan(_actor, made) {
+			const designed = await designContagion(made);
+			return designed ? { name: designed.name, task: designed.task, data: { kind: made, design: designed.design, ...contagionPlan(designed) } } : null;
+		},
+		lines: contagionLines,
+		async finish(actor, data) {
+			const id = await finishContagion(actor, data);
+			return id ? { contagion: id } : null;
+		},
+		lost: () => t("spycraft.invention.materialsLost")
+	},
+	known: {
+		makes: ["disease", "poison"], choice: "known",
+		offer: (made) => t(`spycraft.invention.offers.known.${made}`),
+		async plan(_actor, made) {
+			const known = await pickKnownContagion(made);
+			return known ? { name: known.name, task: known.task, data: { contagion: known.id, kind: made, ...contagionPlan(known) } } : null;
+		},
+		lines: contagionLines,
+		async finish(actor, data) {
+			await postResult(actor, t("spycraft.invention.done.known", { name: data.name }), [t("spycraft.invention.knownDone")]);
+			return {};
+		},
+		lost: () => t("spycraft.invention.materialsLost")
+	},
+	// Pharmacology makes a vaccine (p156).
+	vaccine: {
+		makes: ["poison"], choice: "vaccine",
+		offer: () => t("spycraft.invention.offers.vaccine"),
+		async plan() {
+			const vaccine = await pickVaccine();
+			// The maker's errors expose them to the disease (p157), so its kind is the disease's.
+			return vaccine ? { name: vaccine.name, task: vaccine.task, data: { contagion: vaccine.id, kind: "disease", ...contagionPlan(vaccine) } } : null;
+		},
+		title: (name) => t("spycraft.invention.vaccineName", { name }),
+		lines: contagionLines,
+		async finish(actor, data) {
+			const item = await finishVaccine(actor, data);
+			await postResult(actor, t("spycraft.invention.done.vaccine", { name: data.name }), [t("spycraft.invention.vaccineJoins", { name: actor.name, item: item?.name ?? "" })]);
+			return {};
+		},
+		lost: () => t("spycraft.invention.materialsLost")
+	}
+};
+
+/**
  * An invention on its Complex Task card (module/chat/task-card.js): its inventor may post it, each Challenge takes
- * its error range, and once it's complete, a contagion is made, once.
+ * its error range, and once it's complete, its kind finishes it, once.
  * @type {import("../chat/task-card.js").TaskKind}
  */
 const INVENTION_TASK = {
 	lines: (state) => {
 		const data = state.invention;
-		if (!data) return [];
-		const lines = [];
-		if (data.type === "structure") {
-			lines.push({ text: t(data.permanent ? "spycraft.invention.slowLine" : "spycraft.invention.quickLine", {
-				squares: data.squares, material: t(`spycraft.invention.materials.${data.material}`),
-				cost: money(data.cost), weeks: data.weeks, minutes: data.minutes
-			}) });
-			if (data.permanent) lines.push({ text: t("spycraft.invention.structureTiers", { refund: money(data.threatRefund), cost: money(data.errorCost) }) });
-		} else {
-			lines.push({ text: t("spycraft.invention.caliberLine", { caliber: data.caliber }) });
-			if (data.timeFactor > 1) lines.push({ text: t("spycraft.invention.timeFactor", { factor: data.timeFactor }) });
-		}
-		if (data.done) lines.push({ text: t(`spycraft.invention.done.${data.type}`, { name: data.name }), tone: "good" });
-		return lines;
+		const kind = INVENTION_KINDS[data?.type];
+		if (!kind) return [];
+		return [
+			...kind.lines(data).map((text) => ({ text })),
+			...(data.done ? [{ text: t(`spycraft.invention.done.${data.type}`, { name: data.name }), tone: "good" }] : [])
+		];
 	},
 	error: (state) => Math.max(0, state.invention?.extraError ?? 0),
 	// A Challenge's error exposes a disease's or poison's maker to its lowest secondary effect (p154, p157; M95).
@@ -381,30 +457,17 @@ const INVENTION_TASK = {
 	mayPost: (state, actor) => Boolean(actor?.isOwner),
 	async onComplete(state, actor) {
 		const data = state.invention;
-		if (!data || data.done || !actor) return null;
-		if (data.type === "contagion") {
-			const id = await finishContagion(actor, data);
-			if (!id) return null;
-			return { invention: { ...data, done: true, contagion: id } };
-		}
-		if (data.type === "vaccine") {
-			const item = await finishVaccine(actor, data);
-			await postResult(actor, t("spycraft.invention.done.vaccine", { name: data.name }), [t("spycraft.invention.vaccineJoins", { name: actor.name, item: item?.name ?? "" })]);
-			return { invention: { ...data, done: true } };
-		}
-		await postResult(actor, t(`spycraft.invention.done.${data.type}`, { name: data.name }), [
-			t(data.type === "structure" ? (data.permanent ? "spycraft.invention.permanent" : "spycraft.invention.temporary") : "spycraft.invention.knownDone")
-		]);
-		return { invention: { ...data, done: true } };
+		const kind = INVENTION_KINDS[data?.type];
+		if (!kind || data.done || !actor) return null;
+		const more = await kind.finish(actor, data);
+		return more ? { invention: { ...data, ...more, done: true } } : null;
 	},
 	// A critical failure that takes the Challenges below 0 loses the materials, which a retry must buy again (p153–157).
-	// A quick structure uses what's at hand, so it loses nothing.
 	// Running out of time isn't one.
 	async onFailed(state, progress) {
 		const data = state.invention;
-		if (progress?.late || !data || (data.type === "structure" && !data.permanent)) return;
-		const line = data.type === "structure" ? t("spycraft.invention.materialsLostCost", { cost: money(data.cost) }) : t("spycraft.invention.materialsLost");
-		await postResult(fromUuidSync(state.actor) ?? null, t("spycraft.invention.failedTitle", { name: data.name }), [line]);
+		const line = progress?.late ? null : INVENTION_KINDS[data?.type]?.lost(data);
+		if (line) await postResult(fromUuidSync(state.actor) ?? null, t("spycraft.invention.failedTitle", { name: data.name }), [line]);
 	}
 };
 
@@ -497,12 +560,20 @@ const FOOD_RESULT = {
 /* -------------------------------------------- */
 
 /**
+ * Whether a vaccine cures a running contagion: only the disease it fights.
+ * @param {Item} item
+ * @param {{contagion: string}} entry A running contagion's (runningContagions).
+ * @returns {boolean}
+ */
+const vaccineCures = (item, entry) => Boolean(item.getFlag(SYSTEM_ID, VACCINE_FLAG)) && entry.contagion === item.getFlag(SYSTEM_ID, VACCINE_FLAG);
+
+/**
  * The patient's running disease a vaccine cures.
  * @param {Item} item
  * @param {Actor} patient
  * @returns {object|undefined} The running contagion's entry (runningContagions).
  */
-const curedBy = (item, patient) => runningContagions(patient).find((entry) => entry.contagion === item.getFlag(SYSTEM_ID, VACCINE_FLAG));
+const curedBy = (item, patient) => runningContagions(patient).find((entry) => vaccineCures(item, entry));
 
 /**
  * Give a vaccine to the character targeted, or its owner: it cures the disease it fights (p156), through the same
@@ -526,14 +597,7 @@ async function vaccinate(item) {
  * @param {{user: User}} options
  * @returns {Promise<string[]|null>}
  */
-async function answerVaccine(request, { user }) {
-	const item = request?.item ? await fromUuid(request.item) : null;
-	const target = request?.target ? await fromUuid(request.target) : null;
-	if (!item?.testUserPermission(user, "OWNER") || !target) return null;
-	const running = curedBy(item, target);
-	if (!running || running.id !== request.entry) return null;
-	return treatContagion(target, running.id, { cured: true }, null);
-}
+const answerVaccine = (request, { user }) => cureFromItem(request, user, vaccineCures);
 
 /**
  * The gear sheet's line and button for a vaccine.

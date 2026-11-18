@@ -1,4 +1,4 @@
-import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNotes, renderCard } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { localizeMessage, t } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
@@ -231,7 +231,8 @@ export async function vehicleCritical(actor, { failures, called = false, result 
 async function reroll(message) {
 	const state = foundry.utils.deepClone(flagState(message, FLAG));
 	const actor = state ? fromUuidSync(state.actor) : null;
-	if (!actor || !game.user.isGM) return;
+	// A held-off result's harm is already off the vehicle, so there's nothing to take back.
+	if (!actor || !game.user.isGM || state.babied) return;
 	// Pick first, so closing the chooser leaves the old result standing.
 	if (state.chosen) {
 		const chosen = await chooseResult(actor);
@@ -240,17 +241,42 @@ async function reroll(message) {
 	} else {
 		state.excluded = [...new Set([...state.excluded, state.result])];
 	}
+	await takeBack(actor, state);
+	await rewriteCard(message, actor, state, { rolls: await applyResult(actor, state) });
+}
+
+/**
+ * Take what a card's result did back: its harm comes off the vehicle (a result redundant systems ignored is theirs to
+ * ignore again), and the damage cards it passed on go.
+ * @param {Actor} actor The vehicle.
+ * @param {object} state The card's, whose `followUps` are emptied.
+ * @param {object} [update] More for the vehicle's update.
+ */
+async function takeBack(actor, state, update = {}) {
 	await actor.update({
 		"system.harm": harmWithout(actor.system.harm, state.added ?? {}),
-		// A result redundant systems ignored is theirs to ignore again.
-		...(state.redundant ? { "system.redundantSpent": (actor.system.redundantSpent ?? []).filter((entry) => entry !== state.redundant) } : {})
+		...(state.redundant ? { "system.redundantSpent": (actor.system.redundantSpent ?? []).filter((entry) => entry !== state.redundant) } : {}),
+		...update
 	});
-	const stale = (state.followUps ?? []).map((id) => game.messages.get(id)).filter(Boolean);
-	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale.map((entry) => entry.id));
-	const rolls = await applyResult(actor, state);
+	const stale = (state.followUps ?? []).filter((id) => game.messages.has(id));
+	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale);
+	state.followUps = [];
+}
+
+/**
+ * Write a card again from its state, with a line and rolls added.
+ * @param {ChatMessage} message
+ * @param {Actor} actor The vehicle.
+ * @param {object} state The card's.
+ * @param {object} [options]
+ * @param {string} [options.line] A line to add.
+ * @param {Roll[]} [options.rolls] Rolls to add.
+ */
+async function rewriteCard(message, actor, state, { line = "", rolls = [] } = {}) {
+	if (line) state.lines = [...(state.lines ?? []), line];
 	await message.update({
 		content: await renderVehicleCard(actor, state),
-		rolls: [...message.rolls, ...rolls].map((entry) => entry.toJSON()),
+		...(rolls.length ? { rolls: [...message.rolls, ...rolls].map((entry) => entry.toJSON()) } : {}),
 		[`flags.${SYSTEM_ID}.${FLAG}`]: state
 	});
 }
@@ -299,13 +325,9 @@ async function onBabyQuery({ messageId, by }, { user } = {}) {
 	const driver = driverOf(actor);
 	if (!user || !driver?.testUserPermission(user, "OWNER")) return false;
 	const held = [...(actor.getFlag(SYSTEM_ID, BABIED_FLAG) ?? []), { message: message.id, result: state.result, added: state.added ?? {}, scene: epochs().scene }];
-	await actor.update({ "system.harm": harmWithout(actor.system.harm, state.added ?? {}), [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: held });
-	const stale = (state.followUps ?? []).map((id) => game.messages.get(id)).filter(Boolean);
-	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale.map((entry) => entry.id));
+	await takeBack(actor, state, { [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: held });
 	state.babied = { by: String(by ?? ""), landed: false };
-	state.followUps = [];
-	state.lines = [...(state.lines ?? []), t("spycraft.vehicleDamage.babyIt.held", { name: actor.name, by: state.babied.by })];
-	await message.update({ content: await renderVehicleCard(actor, state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+	await rewriteCard(message, actor, state, { line: t("spycraft.vehicleDamage.babyIt.held", { name: actor.name, by: state.babied.by }) });
 	return true;
 }
 
@@ -319,8 +341,7 @@ async function babiedRepaired(message) {
 	if (!actor || !game.user.isGM || !state.babied || state.babied.landed) return;
 	await actor.setFlag(SYSTEM_ID, BABIED_FLAG, (actor.getFlag(SYSTEM_ID, BABIED_FLAG) ?? []).filter((entry) => entry.message !== message.id));
 	state.babied = { ...state.babied, landed: true, repaired: true };
-	state.lines = [...(state.lines ?? []), t("spycraft.vehicleDamage.babyIt.repaired", { name: actor.name })];
-	await message.update({ content: await renderVehicleCard(actor, state), [`flags.${SYSTEM_ID}.${FLAG}`]: state });
+	await rewriteCard(message, actor, state, { line: t("spycraft.vehicleDamage.babyIt.repaired", { name: actor.name }) });
 }
 
 /**
@@ -329,6 +350,9 @@ async function babiedRepaired(message) {
 async function landBabied() {
 	if (game.user !== game.users.activeGM) return;
 	const scene = epochs().scene;
+	// The cards marked landed and the notes saying so, sent together once every vehicle has its harm back.
+	const cards = [];
+	const notes = [];
 	// An unlinked vehicle token keeps its held-off hits on its own actor.
 	for (const vehicle of actorsInPlay({ allScenes: true, type: "vehicle" }).filter((actor) => actor.getFlag(SYSTEM_ID, BABIED_FLAG)?.length)) {
 		const { due, kept } = babiedDue(vehicle.getFlag(SYSTEM_ID, BABIED_FLAG), scene);
@@ -336,14 +360,17 @@ async function landBabied() {
 		const harm = due.reduce((total, entry) => harmWith(total, entry.added), vehicle.system.harm);
 		await vehicle.update({ "system.harm": harm, [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: kept });
 		for (const entry of due) {
-			const message = game.messages.get(entry.message);
-			const babied = flagState(message, FLAG)?.babied;
-			if (babied) await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.babied`]: { ...babied, landed: true } });
-			await postNote(vehicle, t("spycraft.vehicleDamage.babyIt.lands", {
-				name: vehicle.name, result: t(`spycraft.vehicleDamage.results.${entry.result}`)
-			}), { mode: "public" });
+			const babied = flagState(game.messages.get(entry.message), FLAG)?.babied;
+			if (babied) cards.push({ _id: entry.message, [`flags.${SYSTEM_ID}.${FLAG}.babied`]: { ...babied, landed: true } });
+			notes.push({
+				actor: vehicle,
+				text: t("spycraft.vehicleDamage.babyIt.lands", { name: vehicle.name, result: t(`spycraft.vehicleDamage.results.${entry.result}`) }),
+				options: { mode: "public" }
+			});
 		}
 	}
+	if (cards.length) await ChatMessage.implementation.updateDocuments(cards);
+	await postNotes(notes);
 }
 
 /**

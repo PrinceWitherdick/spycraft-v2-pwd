@@ -59,6 +59,7 @@ export function checkSeconds(time) {
  * @typedef {object} TaskProgress
  * @property {number} done          Challenges completed.
  * @property {number} need
+ * @property {number} remaining     Challenges still to do: the need, less those done and those cut (The Notebook, p35).
  * @property {boolean} complete
  * @property {boolean} failed       Undone below 0: the task may not be tried again.
  * @property {boolean} immune       A critical success on a pressure check ended them.
@@ -164,6 +165,7 @@ export function taskProgress({ need, pressure = false, errorRise = 0, retryRise 
 		else if (progress.done >= required) progress.complete = true;
 	}
 	progress.done = Math.max(0, Math.min(total, progress.done));
+	progress.remaining = progress.complete ? 0 : Math.max(0, required - progress.done);
 	if (retries && wholeNumber(retryRise)) {
 		progress.errorIncrease += retries * wholeNumber(retryRise);
 		progress.retries = retries;
