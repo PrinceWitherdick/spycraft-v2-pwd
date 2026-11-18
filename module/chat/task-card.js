@@ -11,9 +11,10 @@ import {
 } from "../rules/complex-tasks.js";
 import { subplotProgress } from "../rules/subplots.js";
 import { taskChallengesWith } from "../rules/check-feats.js";
+import { wholeNumber } from "../rules/modifiers.js";
 import { ruleEffects } from "../rules/feat-rules.js";
 import { examinedChallenges, persistentLeft, persistentOpen } from "../rules/sure-success.js";
-import { actorRules, againstRules, refundRuleUses, spendRuleUses, usesLeftFor } from "../actions/feat-rules.js";
+import { actorRules, againstRules, spendFor, usesLeftFor } from "../actions/feat-rules.js";
 import { taskChallengeShift } from "../actions/check-feats.js";
 import { askOrRun } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -610,8 +611,8 @@ function activateTaskCard(message, html) {
 	if (notebook) {
 		controls.push({ action: "notebook", icon: "fa-solid fa-book-open", label: t("spycraft.complex.notebookButton", { count: notebook.count }) });
 	}
-	const actions = { persistent: () => usePersistent(message), notebook: () => useNotebook(message, noter) };
-	appendControls(html, controls, "taskAction", (button) => (actions[button.dataset.taskAction] ?? (() => rollNext(message)))());
+	const actions = { roll: () => rollNext(message), persistent: () => usePersistent(message), notebook: () => useNotebook(message, noter) };
+	appendControls(html, controls, "taskAction", (button) => actions[button.dataset.taskAction]());
 }
 
 /**
@@ -646,13 +647,9 @@ async function useNotebook(message, actor) {
 		warn("spycraft.complex.notebookClosed");
 		return false;
 	}
-	const spent = await spendRuleUses(actor, notebook.rules);
-	const done = await askOrRun(NOTEBOOK_QUERY, onNotebookQuery, { messageId: message.id, actor: actor.uuid, count: notebook.count });
-	if (!done) {
-		await refundRuleUses(actor, spent);
-		warn("spycraft.complex.notebookClosed");
-		return false;
-	}
+	const done = await spendFor(actor, notebook.rules, () => askOrRun(NOTEBOOK_QUERY, onNotebookQuery, { messageId: message.id, actor: actor.uuid, count: notebook.count }),
+		{ refused: "spycraft.complex.notebookClosed" });
+	if (!done) return false;
 	const { takeAction } = await import("../actions/combat-actions.js");
 	await takeAction(actor, "full");
 	const after = cutChallenges(progress.need - progress.done - (progress.cut ?? 0), notebook.count);
@@ -674,7 +671,7 @@ async function onNotebookQuery({ messageId, actor, count }, { user }) {
 	const holder = fromUuidSync(actor ?? "");
 	if (!state || !holder?.testUserPermission(user, "OWNER")) return false;
 	if (!notebookOpen(state, progressOf(message, state).progress, holder.uuid)) return false;
-	const cut = cutChallenges(0, count).cut;
+	const cut = wholeNumber(count);
 	if (!cut) return false;
 	await amendTask(message, { cuts: [...(state.cuts ?? []), { by: holder.uuid, name: holder.name, count: cut }] });
 	return true;

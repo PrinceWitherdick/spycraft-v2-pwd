@@ -128,6 +128,9 @@ describe("M94 Horde Mastery and Horde Supremacy for teammates (p176)", () => {
 		expect(copy.ref).toBe(`team:tok/${pummel.ref}`);
 		expect(copy.team).toBeUndefined();
 		expect(copy.when).toEqual({ odds: 2 });
+		// A scene-wide team rule's copy loses its own marker (Plan of Action, p73).
+		const scene = teamCopy({ ref: "plan", teamScene: true, team: true }, "fa", "teamScene");
+		expect(scene).toEqual({ ref: "team:fa/plan", team: true });
 	});
 
 	it("gives a teammate's copies the feat's benefits at 2 to 1, and nothing without", () => {

@@ -12,7 +12,8 @@ import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { EFFECTS, abilitySource, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import { useKey, usesLeft } from "../../../module/rules/feat-uses.js";
 import { cutChallenges, notebookOpen, taskProgress } from "../../../module/rules/complex-tasks.js";
-import { entrySize, freePickFits, freePickSize } from "../../../module/rules/requested-gear.js";
+import { freePickFits, freePickSize } from "../../../module/rules/requested-gear.js";
+import { itemSize } from "../../../module/rules/gear-codes.js";
 import {
 	EAGLE_EYE_FEET, SPECIAL_OPS_TRIP, WELL_FUNDED_PER_WEALTH, attributeChoices, bonusDiceGains, bonusDiceRefusal, eagleEyeFeet, homeCash,
 	lentTrainingInForce, sceneKindThisRound, shorterTrip, withLentTraining
@@ -185,9 +186,9 @@ describe("free gear (p38, p41, p75, p78, p86, p199–200)", () => {
 	});
 
 	it("reads an entry's Size from its column", () => {
-		expect(entrySize({ sizeHands: "T/1h" })).toBe("T");
-		expect(entrySize({ size: "Small" })).toBe("S");
-		expect(entrySize({ sizeHands: "—/—" })).toBe("");
+		expect(itemSize({ type: "weapon", system: { sizeHands: "T/1h" } })).toBe("T");
+		expect(itemSize({ type: "kit", system: { size: "Small" } })).toBe("S");
+		expect(itemSize({ type: "gear", system: { sizeHands: "—/—" } })).toBe("");
 		expect(freePickSize(["T", "S"], 1)).toBe("T");
 		expect(freePickSize(["T", "S"], 2)).toBe("S");
 		expect(freePickSize(undefined, 2)).toBe("");

@@ -52,11 +52,21 @@ export const rescuedOutcome = (outcome, dc) => ({ ...outcome, success: true, res
  * @param {number|null} dc
  * @returns {{raw: number, capped: false, result: number, success: true, threat: false, error: false, triumph: false}|null}
  */
-export function declaredResult(dc) {
-	if (dc == null || !Number.isFinite(Number(dc))) return null;
-	const result = Number(dc) + 1;
-	return { raw: result, capped: false, result, success: true, threat: false, error: false, triumph: false };
-}
+export const declaredResult = (dc) => (knownDc(dc) ? sureResult(Number(dc) + 1) : null);
+
+/**
+ * Whether a check has a DC to read.
+ * @param {unknown} dc
+ * @returns {boolean}
+ */
+const knownDc = (dc) => dc != null && Number.isFinite(Number(dc));
+
+/**
+ * A success set at a result, which can be no error or threat.
+ * @param {number} result
+ * @returns {{raw: number, capped: false, result: number, success: true, threat: false, error: false, triumph: false}}
+ */
+const sureResult = (result) => ({ raw: result, capped: false, result, success: true, threat: false, error: false, triumph: false });
 
 /**
  * Whether a check may be skipped (Master Cracker p38, Master Tracker p46, That's Impossible! p54, Insane Stunt p83;
@@ -66,8 +76,7 @@ export function declaredResult(dc) {
  * @returns {boolean}
  */
 export function skipCheckReaches(dc, most) {
-	if (dc == null || !Number.isFinite(Number(dc)) || !(Number(most) > 0)) return false;
-	return Number(dc) <= Number(most);
+	return knownDc(dc) && Number(most) > 0 && Number(dc) <= Number(most);
 }
 
 /**
@@ -76,11 +85,7 @@ export function skipCheckReaches(dc, most) {
  * @param {number|null} dc
  * @returns {{raw: number, capped: false, result: number, success: true, threat: false, error: false, triumph: false, skipped: true}|null}
  */
-export function skippedResult(dc) {
-	if (dc == null || !Number.isFinite(Number(dc))) return null;
-	const result = Number(dc);
-	return { raw: result, capped: false, result, success: true, threat: false, error: false, triumph: false, skipped: true };
-}
+export const skippedResult = (dc) => (knownDc(dc) ? { ...sureResult(Number(dc)), skipped: true } : null);
 
 /**
  * @typedef {object} OpposedSide

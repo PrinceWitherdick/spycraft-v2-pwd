@@ -104,7 +104,7 @@ const PICK_FIELDS = Object.freeze(["system.caliber", "system.category", "system.
  * @param {object} pick The rule's `freePick`.
  * @returns {Promise<object[]>} Pack entries (packEntries), by name.
  */
-export async function freePickEntries(pick) {
+async function freePickEntries(pick) {
 	const packs = [pick.packs ?? pick.pack].flat().filter(Boolean);
 	const entries = (await Promise.all(packs.map((pack) => packEntries(pack, PICK_FIELDS, PICKED_TYPES)))).flat();
 	const now = { missionCaliber: getSetting(SETTINGS.missionCaliber) };

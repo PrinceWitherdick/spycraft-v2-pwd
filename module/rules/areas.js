@@ -616,13 +616,13 @@ export function fireIgnites(damage) {
  * @param {object} input
  * @param {number} input.damage
  * @param {number} input.result The Damage save's result.
- * @returns {{dc: number, damage: number, spread: number, grows: boolean}}
+ * @returns {{dc: number, damage: number, spread: number, grows: boolean, burnsDown: boolean}} `burnsDown`: it succeeded by enough to halve.
  */
 export function fireRoundEnd({ damage, result }) {
 	const dc = damageSaveDc(damage);
-	if (result - dc >= FIRE.burnDown) return { dc, damage: Math.floor(damage / 2), spread: 0, grows: false };
-	if (result >= dc) return { dc, damage, spread: 0, grows: false };
-	return { dc, damage, spread: 1 + Math.floor((dc - result) / FIRE.spreadEvery), grows: true };
+	if (result - dc >= FIRE.burnDown) return { dc, damage: Math.floor(damage / 2), spread: 0, grows: false, burnsDown: true };
+	if (result >= dc) return { dc, damage, spread: 0, grows: false, burnsDown: false };
+	return { dc, damage, spread: 1 + Math.floor((dc - result) / FIRE.spreadEvery), grows: true, burnsDown: false };
 }
 
 /**

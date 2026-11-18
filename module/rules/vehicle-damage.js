@@ -413,6 +413,31 @@ export async function planVehicleDamage({
 	return { harm: next, lines, passedOn, explosion, crashed };
 }
 
+/**
+ * The harm a result added to a vehicle, so a reroll or Baby It can take it back.
+ * @param {object} before The vehicle's harm before the result.
+ * @param {object} after  Its harm after.
+ * @returns {object}
+ */
+export function harmAdded(before, after) {
+	const from = harmOf(before);
+	const to = harmOf(after);
+	return Object.fromEntries(Object.keys(to).map((key) => [key, key === "rotors" ? to.rotors && !from.rotors : to[key] - from[key]]));
+}
+
+/**
+ * A vehicle's harm with a result's taken back off (harmWith's inverse).
+ * @param {object} harm   The vehicle's harm now.
+ * @param {object} added  What the result added.
+ * @returns {object}
+ */
+export function harmWithout(harm, added) {
+	const now = harmOf(harm);
+	return Object.fromEntries(Object.keys(now).map((key) => [key, key === "rotors"
+		? now.rotors && !added.rotors
+		: Math.max(0, now[key] - (added[key] ?? 0))]));
+}
+
 // ---------- Baby It (p193; M108) ----------
 
 /**

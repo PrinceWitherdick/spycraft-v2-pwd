@@ -95,13 +95,14 @@ export function teamCopies(holders, ownNames) {
 
 /**
  * A team rule as a teammate holds it: its own ref, so its uses are counted apart from the holder's, and no `team`
- * mark, so it reaches no further.
+ * (or `teamScene`) mark, so it reaches no further.
  * @param {object} rule The holder's rule, worked out.
  * @param {string} holderId
+ * @param {"team"|"teamScene"} [marker="team"] The field that made it a team rule.
  * @returns {object}
  */
-export function teamCopy(rule, holderId) {
-	const { team: _team, ...rest } = rule;
+export function teamCopy(rule, holderId, marker = "team") {
+	const { [marker]: _marker, ...rest } = rule;
 	return { ...rest, ref: `team:${holderId}/${rule.ref}` };
 }
 

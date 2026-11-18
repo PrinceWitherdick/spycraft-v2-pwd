@@ -14,7 +14,7 @@
 import { MAX_POWER_RATING } from "./check-dcs.js";
 import { attackKind } from "./combat.js";
 import { defaultPickCategory } from "./gear.js";
-import { SIZE_ORDER } from "./gear-codes.js";
+import { SIZE_ORDER, itemSize } from "./gear-codes.js";
 
 /** The pick sources of gear the character requested: mission gear, the team pick, a Request, a Reputation pick (p221–224). */
 export const REQUESTED_SOURCES = Object.freeze(["mission", "team", "request", "reputation"]);
@@ -117,18 +117,6 @@ export const bugIncrement = (increment, scale = 1) => (increment ? Math.ceil(inc
 /* -------------------------------------------- */
 
 /**
- * An entry's Size letter: a weapon's or gear's "T/1h" column, or a kit's "Small". "" when it has none, such as a
- * dossier or a Mechanism, whose gadget takes its Housing's Size.
- * @param {{sizeHands?: string, size?: string}} system
- * @returns {string}
- */
-export function entrySize(system) {
-	const column = String(system?.sizeHands || system?.size || "").trim();
-	const letter = column.charAt(0).toUpperCase();
-	return SIZE_ORDER.includes(letter) ? letter : "";
-}
-
-/**
  * The biggest Size a free pick allows at a stage: Wildcard Gear's Tiny, Small at Level 20 (p41), Wildcard Gadget's Tiny
  * Housing, Small at Level 10 (p78). `maxSize` is one letter, or one for each stage.
  * @param {string|string[]|undefined} maxSize
@@ -164,14 +152,13 @@ export function freePickFits(entry, pick, { missionCaliber = 1 } = {}) {
 	if (!(caliber >= 1) || (Number.isFinite(top) && top >= 1 && caliber > top)) return false;
 	if (pick.names && ![pick.names].flat().some((wanted) => String(wanted).toLowerCase() === name)) return false;
 	if (pick.kitGrade && !(entry.type === "kit" && Number(system.grade) === Number(pick.kitGrade))) return false;
-	if (pick.kind) {
-		if (pick.kind === "armor" ? entry.type !== "armor" : attackKind(system.category) !== pick.kind) return false;
-	}
+	if (pick.kind && (pick.kind === "armor" ? entry.type !== "armor" : attackKind(system.category) !== pick.kind)) return false;
 	if (pick.categories && ![pick.categories].flat().includes(defaultPickCategory(entry.type, system.category ?? ""))) return false;
 	const size = freePickSize(pick.maxSize, pick.stage);
-	const own = entry.type === "mechanism" ? "" : entrySize(system);
+	// A Mechanism has no Size: its gadget takes its Housing's.
+	const own = entry.type === "mechanism" ? "" : itemSize({ type: entry.type, system });
 	if (size && own && SIZE_ORDER.indexOf(own) > SIZE_ORDER.indexOf(size)) return false;
-	if (pick.maxPower !== undefined && pick.maxPower !== null) {
+	if (pick.maxPower != null) {
 		const power = Number.parseInt(system.powerRating, 10);
 		if (!Number.isFinite(power) || power > Number(pick.maxPower)) return false;
 	}

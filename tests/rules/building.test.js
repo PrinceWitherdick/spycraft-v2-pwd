@@ -8,9 +8,9 @@ import {
 	buildRefund,
 	buildTask,
 	fabricationMishap,
-	gadgetBuild,
-	itemSize
+	gadgetBuild
 } from "../../module/rules/building.js";
+import { itemSize } from "../../module/rules/gear-codes.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 
 describe("which check builds an item (p128, p141, p151, p154, p157)", () => {

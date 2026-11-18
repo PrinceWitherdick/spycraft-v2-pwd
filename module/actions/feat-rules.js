@@ -236,6 +236,39 @@ export async function refundRuleUses(actor, spent) {
 }
 
 /**
+ * A character's rule of a kind and key with a use left, or none.
+ * @param {Actor|null|undefined} actor
+ * @param {string} key
+ * @param {string} [kind="effect"]
+ * @returns {object|null}
+ */
+export function ruleWithUse(actor, key, kind = "effect") {
+	if (!actor) return null;
+	const rules = actorRules(actor).filter((rule) => rule.kind === kind && rule.key === key);
+	if (!rules.some((rule) => rule.uses)) return rules[0] ?? null;
+	const left = usesLeftFor(actor);
+	return rules.find((rule) => !rule.uses || left(rule) > 0) ?? null;
+}
+
+/**
+ * Spend rules' uses on something; the uses go back, with a warning, if it's refused (another press got there first,
+ * or the card no longer allows it).
+ * @param {Actor} actor
+ * @param {object|object[]} rules
+ * @param {() => Promise<unknown>} act
+ * @param {object} [options]
+ * @param {string|null} [options.refused="spycraft.check.changeRefused"] The warning's key, or null for none.
+ * @returns {Promise<boolean>} Whether it went through.
+ */
+export async function spendFor(actor, rules, act, { refused = "spycraft.check.changeRefused" } = {}) {
+	const spent = await spendRuleUses(actor, [rules].flat());
+	if (await act()) return true;
+	await refundRuleUses(actor, spent);
+	if (refused) warn(refused);
+	return false;
+}
+
+/**
  * What a character's rules do to one roll: its modifiers, what they add to
  * the threat and error ranges and the result cap, the effects in its scope
  * if asked for, and every rule it had to ask about.

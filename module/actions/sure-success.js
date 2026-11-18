@@ -1,6 +1,7 @@
 import { cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes } from "../chat/check-card.js";
+import { showDice } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { actorRules, refundRuleUses, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { ruleWithUse, spendFor } from "./feat-rules.js";
 import { confirm } from "./check.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -49,11 +50,7 @@ function sureNotes(state, outcome) {
  * @param {Actor} actor
  * @returns {object|null}
  */
-function cheatDeathRule(actor) {
-	if (!actor) return null;
-	const left = usesLeftFor(actor);
-	return actorRules(actor).find((rule) => rule.kind === "effect" && rule.key === "cheatDeath" && left(rule) > 0) ?? null;
-}
+const cheatDeathRule = (actor) => ruleWithUse(actor, "cheatDeath");
 
 /**
  * Cheat Death (p83): the player confirms the failure would mean their death or the mission's failure, which only they
@@ -71,11 +68,7 @@ async function cheatDeath(message, state) {
 		return false;
 	}
 	if (!(await confirm(rule.name, t("spycraft.sureSuccess.cheatDeath.ask", { name: rule.name, dc: state.dc })))) return false;
-	const spent = await spendRuleUses(actor, [rule]);
-	if (await recordCheckChange(message, { type: "cheatDeath" })) return true;
-	await refundRuleUses(actor, spent);
-	warn("spycraft.check.changeRefused");
-	return false;
+	return spendFor(actor, rule, () => recordCheckChange(message, { type: "cheatDeath" }));
 }
 
 /**
@@ -88,8 +81,7 @@ function convincingHolder(state) {
 	if (game.user.isGM) return null;
 	const agents = game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && actor.uuid !== state.actor);
 	for (const actor of agents) {
-		const left = usesLeftFor(actor);
-		const rule = actorRules(actor).find((entry) => entry.kind === "effect" && entry.key === "convincing" && left(entry) > 0);
+		const rule = ruleWithUse(actor, "convincing");
 		if (rule) return { actor, rule };
 	}
 	return null;
@@ -109,12 +101,12 @@ async function convince(message, actor, rule) {
 	if (!(await confirm(rule.name, t("spycraft.sureSuccess.convincing.ask", { name: rule.name, roller: fromUuidSync(state.actor)?.name ?? "" })))) return false;
 	const dice = await spendRollerDice(actor, 1);
 	if (dice === false) return false;
-	const spent = await spendRuleUses(actor, [rule]);
 	const roll = await new Roll("1d20").evaluate();
-	if (await recordCheckChange(message, { type: "forceReroll", natural: roll.total, by: rule.name })) return true;
-	await refundRuleUses(actor, spent);
+	if (await spendFor(actor, rule, async () => {
+		await showDice(roll, message);
+		return recordCheckChange(message, { type: "forceReroll", natural: roll.total, by: rule.name });
+	})) return true;
 	await refundRollerDice(actor, dice);
-	warn("spycraft.check.changeRefused");
 	return false;
 }
 

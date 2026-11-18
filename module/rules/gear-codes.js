@@ -249,6 +249,21 @@ export function parseSizeName(text) {
 }
 
 /**
+ * An item's Size letter, as its type prints it: a vehicle's "L (2×3, D —)", a kit's "Small", or anything else's
+ * "S/1h" (p227).
+ * @param {{type: string, system?: object}} entry
+ * @returns {string} A SIZES letter, or "" when it prints none.
+ */
+export function itemSize({ type, system = {} }) {
+	if (type === "vehicle") {
+		const letter = String(system.size ?? "").trim().charAt(0).toUpperCase();
+		return letter in SIZES ? letter : "";
+	}
+	if (type === "kit") return parseSizeName(system.size);
+	return parseSizeHands(system.sizeHands).size;
+}
+
+/**
  * A weight in pounds: "0.1 lbs.", "1,500 lbs." or "1.5 tons".
  * @param {string} text
  * @returns {number} 0 when there's none.

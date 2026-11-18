@@ -4,7 +4,7 @@ import { t, warn } from "../i18n.js";
 import { rerollsLeft } from "../rules/check-card.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { chooseOption } from "./check.js";
-import { actorRules, refundRuleUses, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { actorRules, spendFor, usesLeftFor } from "./feat-rules.js";
 
 /**
  * Re-rolls a check's card offers (M68): Perfect Skill Mastery's 3 failures a session with its skills (p202), and
@@ -44,13 +44,12 @@ async function reroll(message, state) {
 	}
 	// The die first, which may be refused; then the use. Either comes back if the card won't take the re-roll.
 	if (entry.dice && (await spendRollerDice(actor, entry.dice)) === false) return false;
-	const spent = await spendRuleUses(actor, [rule]);
 	const roll = await new Roll("1d20").evaluate();
-	await showDice(roll, message);
-	if (await recordCheckChange(message, { type: "reroll", ref: entry.ref, natural: roll.total })) return true;
-	await refundRuleUses(actor, spent);
+	if (await spendFor(actor, rule, async () => {
+		await showDice(roll, message);
+		return recordCheckChange(message, { type: "reroll", ref: entry.ref, natural: roll.total });
+	})) return true;
 	if (entry.dice) await refundRollerDice(actor, entry.dice);
-	warn("spycraft.check.changeRefused");
 	return false;
 }
 

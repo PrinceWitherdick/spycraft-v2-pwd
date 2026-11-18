@@ -5,7 +5,9 @@ import {
 	VEHICLE_DAMAGE_RESULTS,
 	VEHICLE_DAMAGE_TABLE,
 	canApplyVehicleDamage,
+	harmAdded,
 	harmOf,
+	harmWithout,
 	harmedVehicle,
 	passedOnDamage,
 	planVehicleDamage,
@@ -199,5 +201,19 @@ describe("results that need someone or something aboard (p291)", () => {
 	it("takes what it doesn't know to be there", () => {
 		const unknown = { cargo: "500 lb." };
 		for (const result of ["occupant", "cargo", "gear", "animal"]) expect(canApplyVehicleDamage(result, unknown), result).toBe(true);
+	});
+});
+
+describe("taking a result's harm back (a reroll, Baby It; p290, p193)", () => {
+	it("works out what a result added, rotors only when they newly shattered", () => {
+		expect(harmAdded({ engine: 1 }, { engine: 3, tires: 1 })).toEqual({ ...harmOf({}), engine: 2, tires: 1 });
+		expect(harmAdded({ rotors: true }, { rotors: true }).rotors).toBe(false);
+		expect(harmAdded({}, { rotors: true }).rotors).toBe(true);
+	});
+
+	it("takes it back off, never below none", () => {
+		expect(harmWithout({ engine: 3, tires: 1 }, { engine: 2, tires: 2 })).toEqual({ ...harmOf({}), engine: 1 });
+		expect(harmWithout({ rotors: true }, { rotors: true }).rotors).toBe(false);
+		expect(harmWithout({ rotors: true }, {}).rotors).toBe(true);
 	});
 });

@@ -9,13 +9,10 @@ import { ATTRIBUTES } from "../config.js";
 /* -------------------------------------------- */
 
 /** The dice sizes an action's `bonusDice` may give. */
-export const BONUS_DICE_SIZES = Object.freeze([4, 6, 8, 10, 12]);
+const BONUS_DICE_SIZES = Object.freeze([4, 6, 8, 10, 12]);
 
 /** The spans an action's bonus dice may last. */
-export const BONUS_DICE_LASTS = Object.freeze(["combat", "scene", "session"]);
-
-/** The crew a vehicle needs before Crew Dog's die comes (p193). */
-export const CREW_DOG_CREW = 3;
+const BONUS_DICE_LASTS = Object.freeze(["combat", "scene", "session"]);
 
 /**
  * Why an action's bonus dice can't come now, as a localization key under spycraft.classDice, or "" when they can.

@@ -1,5 +1,4 @@
 import { projectInvestment, INVESTMENT_SIZE_MULTIPLIERS } from "./check-fields.js";
-import { SIZES, parseSizeHands, parseSizeName } from "./gear-codes.js";
 import { gearKindOf } from "./gear-kinds.js";
 import { INVESTMENT_STEP, MAX_CHALLENGES } from "./inventions.js";
 import { complexityOf } from "./repair.js";
@@ -79,20 +78,6 @@ export function buildChecksFor({ type, name = "", system = {} }) {
 	}
 }
 
-/**
- * An item's Size letter, as its type prints it: a vehicle's "L (2×3, D —)", a kit's "Small", or anything else's
- * "S/1h" (p227).
- * @param {BuildEntry} entry
- * @returns {string} A SIZES letter, or "" when it prints none.
- */
-export function itemSize({ type, system = {} }) {
-	if (type === "vehicle") {
-		const letter = String(system.size ?? "").trim().charAt(0).toUpperCase();
-		return letter in SIZES ? letter : "";
-	}
-	if (type === "kit") return parseSizeName(system.size);
-	return parseSizeHands(system.sizeHands).size;
-}
 
 /**
  * The Size a build's investment counts (p103): Large or bigger multiplies it; anything smaller counts as Medium.

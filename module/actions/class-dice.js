@@ -3,12 +3,11 @@ import { money, t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import { GEAR_CHECK_TARGET } from "../rules/gear.js";
 import {
-	LENT_TRAINING_FLAG, bonusDiceGains, bonusDiceRefusal, eagleEyeFeet, homeCash, shorterTrip, withLentTraining
+	LENT_TRAINING_FLAG, bonusDiceGains, bonusDiceRefusal, homeCash, shorterTrip, withLentTraining
 } from "../rules/team-marks.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { PERIOD_HOOK } from "../settings.js";
-import { playerAgents } from "./action-dice.js";
 import { gainDice } from "./bonus-dice.js";
 import { askFields, chooseOption } from "./check.js";
 import { postResult, refuse } from "./check-results.js";
@@ -20,6 +19,8 @@ import { actorToken, actorsInPlay, rederiveActors } from "./scene.js";
 import { perceivesToken } from "./senses.js";
 import { sideOf } from "./team-rules.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
+import { teammatesOf } from "./lent-feats.js";
+import { TIME_UNITS } from "../rules/time.js";
 
 /**
  * M107: class abilities' and feats' actions that bring bonus dice, a team mark or free gear, the Foundry side
@@ -50,12 +51,6 @@ const CLOCK_QUERY = `${SYSTEM_ID}.classClock`;
 /** The GC's side of a Lead's shared training. */
 const LEAD_QUERY = `${SYSTEM_ID}.leadTraining`;
 
-/** The combat flag that names the round a Tactician made their critical moment (dramatic.js reads it). */
-export { FLIPPED_FLAG };
-
-/** Seconds in an hour and a minute. */
-const HOUR = 3600;
-const MINUTE = 60;
 
 /* -------------------------------------------- */
 /*  Bonus dice                                   */
@@ -78,9 +73,8 @@ function prepareBonusDice(actor, rule) {
 	const own = combatant?.token ?? actorToken(actor);
 	const teammates = spec.team && combat ? sideOf(combatant).filter((member) => member !== combatant && member.actor?.type === "agent"
 		&& (!own || !member.token || perceivesToken(member.token, own))).map((member) => member.actor.uuid) : [];
-	const gains = bonusDiceGains(spec, { holder: actor.uuid, teammates });
-	if (!gains.length) return refuse("spycraft.classDice.refused.noDice", { name: actor.name, source: rule.name });
-	return { gains, gc: Math.max(0, Math.trunc(Number(spec.gc)) || 0), flip: spec.flip && combat ? { combat: combat.id, round: combat.round } : null };
+	// bonusDiceRefusal has already refused a spec that gives no dice.
+	return { gains: bonusDiceGains(spec, { holder: actor.uuid, teammates }), gc: Math.max(0, Math.trunc(Number(spec.gc)) || 0), flip: spec.flip && combat ? { combat: combat.id, round: combat.round } : null };
 }
 
 /**
@@ -106,7 +100,7 @@ async function runBonusDice(actor, rule, { gains, gc, flip }) {
 	const lines = [t("spycraft.classDice.gained", { names: done.names.join(", ") || actor.name, count, die, lasts: t(`spycraft.bonusDice.lasts.${lasts}`) })];
 	if (rule.bonusDice?.crew) lines.push(t("spycraft.classDice.crewDog"));
 	if (gc) lines.push(t("spycraft.classDice.gcGains", { count: gc, die }));
-	if (done.flipped !== null && done.flipped !== undefined) lines.push(t(done.flipped ? "spycraft.classDice.flippedDramatic" : "spycraft.classDice.flippedStandard"));
+	if (done.flipped != null) lines.push(t(done.flipped ? "spycraft.classDice.flippedDramatic" : "spycraft.classDice.flippedStandard"));
 	await postResult(actor, rule.name, lines);
 }
 
@@ -155,7 +149,7 @@ async function runMarkRoll(actor, rule) {
 	const { rollRollerDice } = await import("./action-dice.js");
 	const roll = await rollRollerDice(actor, 1);
 	const scale = Math.max(1, Math.trunc(Number(rule.markRoll?.scale)) || 1);
-	const value = scale === 10 ? eagleEyeFeet(roll.total) : Math.max(0, roll.total) * scale;
+	const value = Math.max(0, roll.total) * scale;
 	const marks = (actor.system.marks ?? []).map((mark) => (mark.key === rule.mark ? { ...mark, value } : mark));
 	await actor.update({ "system.marks": marks });
 	await postResult(actor, rule.name, [t("spycraft.classDice.markRoll", { name: actor.name, total: roll.total, value, text: rule.text })], [roll]);
@@ -209,7 +203,7 @@ const prepareForage = (actor) => (actor.type === "agent" ? true : refuse("spycra
  * @param {object} rule
  */
 async function runForage(actor, rule) {
-	await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds: HOUR });
+	await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds: TIME_UNITS.hour });
 	const roll = await new Roll(`1d20 + ${actor.system.gearCheck ?? 0}`).evaluate();
 	const lines = [];
 	if (roll.total < GEAR_CHECK_TARGET) {
@@ -281,7 +275,7 @@ async function prepareTripCut(_actor, rule) {
 		ok: t("spycraft.classDice.trip.ok")
 	});
 	if (!form) return false;
-	const seconds = Math.max(0, Math.trunc(Number(form.hours) || 0)) * HOUR + Math.max(0, Math.trunc(Number(form.minutes) || 0)) * MINUTE;
+	const seconds = Math.max(0, Math.trunc(Number(form.hours) || 0)) * TIME_UNITS.hour + Math.max(0, Math.trunc(Number(form.minutes) || 0)) * TIME_UNITS.minute;
 	return seconds ? { seconds } : false;
 }
 
@@ -305,18 +299,6 @@ async function runTripCut(actor, rule, { seconds }) {
 const ROLLER = "roller";
 
 /**
- * The teammates a Pointman may share with: the players' agents but their own, or with none those on their side of the
- * scene.
- * @param {Actor} actor
- * @returns {Actor[]}
- */
-function leadTeammates(actor) {
-	const players = playerAgents().filter((other) => other !== actor);
-	if (players.length) return players;
-	return [...new Set(sideOf(actorToken(actor), { able: false }).map((token) => token.actor).filter((other) => other?.type === "agent" && other !== actor))];
-}
-
-/**
  * What the Pointman leads with: who rolls a team check, or a focus or proficiency to share and with whom.
  * @param {Actor} actor
  * @param {object} rule
@@ -335,7 +317,7 @@ async function prepareLead(actor, rule) {
 	});
 	if (!picked) return false;
 	if (picked === ROLLER) return { mode: ROLLER };
-	const team = leadTeammates(actor);
+	const team = teammatesOf(actor);
 	if (!team.length) return refuse("spycraft.lentFeats.noTeam");
 	const who = team.length === 1 ? team[0].uuid : await chooseOption({
 		title: rule.name, label: t("spycraft.classDice.lead.who"), options: team.map((other) => ({ value: other.uuid, label: other.name }))

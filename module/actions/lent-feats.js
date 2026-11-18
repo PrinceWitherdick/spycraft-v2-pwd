@@ -116,7 +116,7 @@ async function onLendQuery({ holder, feats, borrowers, source, combat = "" }) {
  * @param {Actor} actor
  * @returns {Actor[]}
  */
-function teammatesOf(actor) {
+export function teammatesOf(actor) {
 	const players = playerAgents().filter((other) => other !== actor);
 	if (players.length) return players;
 	// Everyone on the holder's side of the scene, whether still in the fight or not.
@@ -209,7 +209,7 @@ function onPeriodEnd() {
  * and doesn't hold yet, from the feats compendium and the world's own feats.
  * @param {Actor} actor
  * @param {object} rule The action rule, with `temporaryFeat: {tree}`.
- * @returns {Promise<{uuid: string, name: string}|false>}
+ * @returns {Promise<{feats: {uuid: string, name: string}[]}|false>}
  */
 async function prepareTemporaryFeat(actor, rule) {
 	if (actor.type !== "agent") return false;
@@ -259,12 +259,11 @@ const temporaryPer = (rule) => (rule.temporaryFeat?.per === "session" ? "session
  * p202). Its prerequisites aren't waived.
  * @param {Actor} actor
  * @param {object} rule
- * @param {{feats: {uuid: string}[]}|{uuid: string}} state The feats picked, one or more (Know It All's 2, p44); an
- *   action posted before M108 holds the one feat as {uuid}.
+ * @param {{feats: {uuid: string}[]}} state The feats picked, one or more (Know It All's 2, p44).
  * @returns {Promise<boolean>} Whether the agent gained them.
  */
 async function takeTemporaryFeat(actor, rule, state) {
-	const picked = state?.feats ?? (state?.uuid ? [{ uuid: state.uuid }] : []);
+	const picked = state?.feats ?? [];
 	const sources = (await Promise.all(picked.map(({ uuid }) => fromUuid(uuid)))).filter(Boolean);
 	if (!sources.length) return false;
 	const feats = sources.map((source) => (source.pack ? game.items.fromCompendium(source) : source.toObject()));

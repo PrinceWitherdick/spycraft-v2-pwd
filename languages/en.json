@@ -4774,7 +4774,7 @@
         "primary": "primary",
         "secondary": "secondary"
       },
-      "conditionFor": "{condition} for {count} {unit}",
+      "conditionFor": "{condition} for {time}",
       "smokeReason": "Breathing smoke",
       "chokes": "{name} chokes on smoke: 1d4 damage and no action this round.",
       "breathReason": "Holding breath",
@@ -8566,7 +8566,7 @@
       "episodes": "Recovers from {count} episode(s) of {kind}.",
       "rateToday": "Natural healing is ×{rate} for the rest of today.",
       "noHealingToday": "No natural healing for the rest of today.",
-      "held": "{contagion} is held back for {count} {unit}.",
+      "held": "{contagion} is held back for {time}.",
       "dcLowered": "{contagion}'s save DC drops to {dc}.",
       "runOut": "{contagion}'s onset runs out now.",
       "episodeCleared": "{name} is free of the {kind} from {source}.",

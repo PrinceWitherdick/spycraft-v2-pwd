@@ -7,16 +7,19 @@ import { SYSTEM_ID } from "../system-id.js";
 import {
 	canApplyVehicleDamage,
 	babiedDue,
-	harmOf,
+	harmAdded,
 	harmWith,
+	harmWithout,
 	planVehicleDamage,
 	rollVehicleDamage,
 	vehicleDamageChoices
 } from "../rules/vehicle-damage.js";
 import { chooseOption, confirm } from "./check.js";
 import { targetKind } from "./damage.js";
-import { actorRules, epochs, refundRuleUses, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { epochs, ruleWithUse, spendFor } from "./feat-rules.js";
 import { askOrRun } from "../queries.js";
+import { driverOf } from "./vehicle-qualities.js";
+import { actorsInPlay } from "./scene.js";
 import { PERIOD_HOOK } from "../settings.js";
 
 /**
@@ -87,31 +90,6 @@ function chooseResult(actor) {
 		title: t("spycraft.vehicleDamage.choose", { name: actor.name }),
 		options: vehicleDamageChoices(actor.system.vehicleType).map((result) => ({ value: result, label: t(`spycraft.vehicleDamage.results.${result}`) }))
 	});
-}
-
-/**
- * The harm a result added, so a reroll can take it back.
- * @param {object} before
- * @param {object} after
- * @returns {object}
- */
-function harmAdded(before, after) {
-	const from = harmOf(before);
-	const to = harmOf(after);
-	return Object.fromEntries(Object.keys(to).map((key) => [key, key === "rotors" ? to.rotors && !from.rotors : to[key] - from[key]]));
-}
-
-/**
- * Take a result's harm back off a vehicle.
- * @param {object} harm   The vehicle's harm now.
- * @param {object} added  What the result added.
- * @returns {object}
- */
-function harmWithout(harm, added) {
-	const now = harmOf(harm);
-	return Object.fromEntries(Object.keys(now).map((key) => [key, key === "rotors"
-		? now.rotors && !added.rotors
-		: Math.max(0, now[key] - (added[key] ?? 0))]));
 }
 
 /**
@@ -288,10 +266,9 @@ async function reroll(message) {
 function babyItDriver(state) {
 	if (!state || state.babied || state.redundant || !Object.values(state.added ?? {}).some(Boolean)) return null;
 	const vehicle = fromUuidSync(state.actor);
-	const driver = vehicle?.system?.driver ? fromUuidSync(vehicle.system.driver) : null;
+	const driver = driverOf(vehicle);
 	if (!driver?.isOwner) return null;
-	const left = usesLeftFor(driver);
-	const rule = actorRules(driver).find((entry) => entry.kind === "effect" && entry.key === "babyIt" && left(entry) > 0);
+	const rule = ruleWithUse(driver, "babyIt");
 	return rule ? { driver, rule } : null;
 }
 
@@ -304,9 +281,7 @@ async function babyIt(message) {
 	const found = babyItDriver(flagState(message, FLAG));
 	if (!found) return;
 	if (!(await confirm(found.rule.name, t("spycraft.vehicleDamage.babyIt.ask", { name: found.rule.name })))) return;
-	const spent = await spendRuleUses(found.driver, [found.rule]);
-	const done = await askOrRun(BABY_QUERY, onBabyQuery, { messageId: message.id, by: found.rule.name });
-	if (!done) await refundRuleUses(found.driver, spent);
+	await spendFor(found.driver, found.rule, () => askOrRun(BABY_QUERY, onBabyQuery, { messageId: message.id, by: found.rule.name }), { refused: null });
 }
 
 /**
@@ -321,7 +296,7 @@ async function onBabyQuery({ messageId, by }, { user } = {}) {
 	const state = foundry.utils.deepClone(flagState(message, FLAG));
 	const actor = state ? fromUuidSync(state.actor) : null;
 	if (!actor || state.babied || state.redundant) return false;
-	const driver = actor.system?.driver ? fromUuidSync(actor.system.driver) : null;
+	const driver = driverOf(actor);
 	if (!user || !driver?.testUserPermission(user, "OWNER")) return false;
 	const held = [...(actor.getFlag(SYSTEM_ID, BABIED_FLAG) ?? []), { message: message.id, result: state.result, added: state.added ?? {}, scene: epochs().scene }];
 	await actor.update({ "system.harm": harmWithout(actor.system.harm, state.added ?? {}), [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: held });
@@ -354,15 +329,16 @@ async function babiedRepaired(message) {
 async function landBabied() {
 	if (game.user !== game.users.activeGM) return;
 	const scene = epochs().scene;
-	for (const vehicle of game.actors.filter((actor) => actor.type === "vehicle" && actor.getFlag(SYSTEM_ID, BABIED_FLAG)?.length)) {
+	// An unlinked vehicle token keeps its held-off hits on its own actor.
+	for (const vehicle of actorsInPlay({ allScenes: true, type: "vehicle" }).filter((actor) => actor.getFlag(SYSTEM_ID, BABIED_FLAG)?.length)) {
 		const { due, kept } = babiedDue(vehicle.getFlag(SYSTEM_ID, BABIED_FLAG), scene);
 		if (!due.length) continue;
 		const harm = due.reduce((total, entry) => harmWith(total, entry.added), vehicle.system.harm);
 		await vehicle.update({ "system.harm": harm, [`flags.${SYSTEM_ID}.${BABIED_FLAG}`]: kept });
 		for (const entry of due) {
 			const message = game.messages.get(entry.message);
-			const state = foundry.utils.deepClone(flagState(message, FLAG));
-			if (state?.babied) await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.babied`]: { ...state.babied, landed: true } });
+			const babied = flagState(message, FLAG)?.babied;
+			if (babied) await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.babied`]: { ...babied, landed: true } });
 			await postNote(vehicle, t("spycraft.vehicleDamage.babyIt.lands", {
 				name: vehicle.name, result: t(`spycraft.vehicleDamage.results.${entry.result}`)
 			}), { mode: "public" });

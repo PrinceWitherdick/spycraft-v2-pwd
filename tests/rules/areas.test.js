@@ -309,9 +309,9 @@ describe("fire", () => {
 
 	it("burns down, holds or spreads at the end of a round", () => {
 		// DC 10 + half of 10 = 15.
-		expect(fireRoundEnd({ damage: 10, result: 22 })).toEqual({ dc: 15, damage: 5, spread: 0, grows: false });
-		expect(fireRoundEnd({ damage: 10, result: 16 })).toEqual({ dc: 15, damage: 10, spread: 0, grows: false });
-		expect(fireRoundEnd({ damage: 11, result: 7 })).toEqual({ dc: 15, damage: 11, spread: 2, grows: true });
+		expect(fireRoundEnd({ damage: 10, result: 22 })).toEqual({ dc: 15, damage: 5, spread: 0, grows: false, burnsDown: true });
+		expect(fireRoundEnd({ damage: 10, result: 16 })).toEqual({ dc: 15, damage: 10, spread: 0, grows: false, burnsDown: false });
+		expect(fireRoundEnd({ damage: 11, result: 7 })).toEqual({ dc: 15, damage: 11, spread: 2, grows: true, burnsDown: false });
 		expect(fireGrows(98, 5)).toBe(100);
 	});
 

@@ -20,7 +20,7 @@ import { refuse } from "./check-results.js";
 import { canAct, combatantBudget } from "./combat-actions.js";
 import { removeStatuses } from "./conditions.js";
 import { applyDamage, isCharacter } from "./damage.js";
-import { actorRules, armedOf, epochs, refundRuleUses, registerActionPart, spendRuleUses, usesLeftFor } from "./feat-rules.js";
+import { armedOf, epochs, registerActionPart, ruleWithUse, spendFor } from "./feat-rules.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
@@ -61,37 +61,6 @@ const CRUSHED_FLAG = "crushed";
 
 /** The combat flag naming who used First Strike, and in which round: {round, ids} (p72). */
 const FIRST_STRIKE_FLAG = "firstStrike";
-
-/**
- * A character's rule of a kind and key with a use left, or none.
- * @param {Actor|null|undefined} actor
- * @param {string} key
- * @param {string} [kind="effect"]
- * @returns {object|null}
- */
-function ruleWithUse(actor, key, kind = "effect") {
-	if (!actor) return null;
-	const rules = actorRules(actor).filter((rule) => rule.kind === kind && rule.key === key);
-	if (!rules.some((rule) => rule.uses)) return rules[0] ?? null;
-	const left = usesLeftFor(actor);
-	return rules.find((rule) => !rule.uses || left(rule) > 0) ?? null;
-}
-
-/**
- * Spend a rule's use on something; the use goes back, with a warning, if that's refused (another press got there
- * first, or the card no longer allows it).
- * @param {Actor} actor
- * @param {object} rule
- * @param {() => Promise<unknown>} act
- * @returns {Promise<boolean>} Whether it went through.
- */
-async function spendFor(actor, rule, act) {
-	const spent = await spendRuleUses(actor, [rule]);
-	if (await act()) return true;
-	await refundRuleUses(actor, spent);
-	warn("spycraft.check.changeRefused");
-	return false;
-}
 
 /**
  * The game clock at some second, as Foundry's calendar writes it; "" when it can't.

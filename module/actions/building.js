@@ -10,9 +10,9 @@ import {
 	chemistryMishap,
 	fabricationMishap,
 	gadgetBuild,
-	investmentSize,
-	itemSize
+	investmentSize
 } from "../rules/building.js";
+import { itemSize } from "../rules/gear-codes.js";
 import { blastIncrement } from "../rules/areas.js";
 import { INVESTMENT_SIZE_MULTIPLIERS } from "../rules/check-fields.js";
 import { findCheck } from "../rules/checks-table.js";

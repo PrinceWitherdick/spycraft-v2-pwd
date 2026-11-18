@@ -1,6 +1,6 @@
 import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
-import { t, warn } from "../i18n.js";
+import { t, unitText, warn } from "../i18n.js";
 import { askActiveGm } from "../queries.js";
 import {
 	FIRE,
@@ -32,10 +32,9 @@ import {
 	vacuumInjuries
 } from "../rules/areas.js";
 import { DEPTH } from "../rules/diving.js";
-import { resistanceTo } from "../rules/hits.js";
+import { resistanceTo, shotAmount } from "../rules/hits.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { contagion, contagionIds, contagionReasons, contagionSave, contagionStep, splitLoss, toSeconds, SPREAD, spreadsBy } from "../rules/contagions.js";
-import { shotAmount } from "../rules/hits.js";
 import { nooseRounds } from "../rules/holds.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, hurtableTokens, pickPoint, regionData, snapToZero, toSquares, tokenCenter, tokenSquares } from "./area.js";
@@ -125,9 +124,35 @@ async function saveHazards(actor, hazards) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-const breathing = (actor) => !actor.statuses.has("holdingBreath") && !actor.statuses.has("airSupply") && !onWornAir(actor) && !hasCondition(actor, "dead")
+const breathing = (actor) => !actor.statuses.has("holdingBreath") && !onOwnAir(actor) && !hasCondition(actor, "dead")
 	// A construct never breathes (p449; M115).
 	&& !actor.system?.construct;
+
+/**
+ * Whether a character breathes air of their own: an air supply, or a sealed suit's or SCUBA tank's (p234, p286).
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+const onOwnAir = (actor) => actor.statuses.has("airSupply") || onWornAir(actor);
+
+/**
+ * The Con a character's held breath is counted by: Wave Runner's is higher by the Chase feats held (p195).
+ * @param {Actor} actor
+ * @returns {number}
+ */
+const breathCon = (actor) => (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0);
+
+/**
+ * Thermite's round (p307, p315; M81): 1d4, and on a 4 its damage drops by 1.
+ * @param {string} name What's burning, for the line.
+ * @param {number} damage
+ * @returns {Promise<{after: number, roll: Roll, lines: string[]}>}
+ */
+async function fadeThermite(name, damage) {
+	const roll = await new Roll(THERMITE.die).evaluate();
+	const after = thermiteFade(damage, roll.total);
+	return { after, roll, lines: after < damage ? [t("spycraft.quirks.thermiteFades", { name, damage: after })] : [] };
+}
 
 /**
  * Whether a special character takes this save on a card, or a standard NPC on the spot.
@@ -331,55 +356,64 @@ export async function afterHit(actor, hit, landed) {
 	}
 	const fire = hit.amounts.reduce((sum, raw) => sum + wholeNumber(raw), 0);
 	if (hit.types?.includes("fire") && fireIgnites(fire) && !actor.statuses.has("burning")) {
-		await catchFire(actor, fire, hit.reason ?? "", hit.lasting ?? "", hit.ap);
+		await catchFire(actor, burnOf({ damage: fire, reason: hit.reason, lasting: hit.lasting, ap: hit.ap }));
 	}
 }
 
 /**
+ * @typedef {object} Burn What sets a character alight, as their `burning` keeps it and the ignite consequence carries it.
+ * @property {number} damage
+ * @property {string} reason
+ * @property {string} [lasting] Thermite's or white phosphorus' fire, which lasts in its own way (M81).
+ * @property {number} [ap] The AP of the fire that set them alight, which they burn with (Table 5.7, p339; M115).
+ */
+
+/**
+ * A Burn with only the parts that are set.
+ * @param {{damage: number, reason?: string, lasting?: string, ap?: number|null}} burn
+ * @returns {Burn}
+ */
+const burnOf = ({ damage, reason, lasting, ap }) => ({
+	damage, reason: reason ?? "", ...(lasting ? { lasting } : {}), ...(Number.isFinite(ap) ? { ap } : {})
+});
+
+/**
  * The Reflex save against catching fire (p339).
  * @param {Actor} actor
- * @param {number} damage
- * @param {string} reason
- * @param {string} [lasting=""] Thermite's or white phosphorus' fire (M81).
- * @param {number|null} [ap] The fire's AP, which a character it sets alight burns with (Table 5.7, p339; M115).
+ * @param {Burn} burn
  * @returns {Promise<string>} A line for the report.
  */
-async function catchFire(actor, damage, reason, lasting = "", ap = null) {
-	const kept = { ...(lasting ? { lasting } : {}), ...(Number.isFinite(ap) ? { ap } : {}) };
+async function catchFire(actor, burn) {
+	const { damage } = burn;
 	if (onCard(actor)) {
-		await rollSave(actor, "reflex", {
-			dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", damage, reason, ...kept }
-		});
+		await rollSave(actor, "reflex", { dc: damage, reason: t("spycraft.area.catchReason", { damage }), consequence: { type: "ignite", ...burn } });
 		return t("spycraft.area.catchRolled", { name: actor.name });
 	}
 	const save = await flatSave(actor, "reflex", damage);
 	if (save.success) return t("spycraft.area.catchSaved", { name: actor.name, result: save.result, dc: damage });
-	await setBurning(actor, damage, reason, lasting, ap);
+	await setBurning(actor, burn);
 	return t("spycraft.area.catches", { name: actor.name, damage });
 }
 
 /**
  * The failed save's consequence: the character is on fire.
  * @param {Actor} actor
- * @param {{damage: number, reason?: string}} consequence
+ * @param {Burn & {type: "ignite"}} consequence
  * @param {{lines: string[]}} context
  */
-export async function igniteSave(actor, consequence, { lines }) {
-	await setBurning(actor, consequence.damage, consequence.reason ?? "", consequence.lasting ?? "", consequence.ap ?? null);
+async function igniteSave(actor, consequence, { lines }) {
+	await setBurning(actor, burnOf(consequence));
 	lines.push(t("spycraft.area.catches", { name: actor.name, damage: consequence.damage }));
 }
 
 /**
- * Set a character on fire at some damage.
+ * Set a character on fire.
  * @param {Actor} actor
- * @param {number} damage
- * @param {string} reason
- * @param {string} [lasting=""] Thermite's or white phosphorus' fire, which lasts in its own way (M81).
- * @param {number|null} [ap] The AP of the fire that set them alight (Table 5.7, p339; M115).
+ * @param {Burn} burn
  */
-async function setBurning(actor, damage, reason, lasting = "", ap = null) {
+async function setBurning(actor, burn) {
 	const hazards = hazardsOf(actor);
-	hazards.burning = { damage, total: hazards.burning?.total ?? 0, reason, ...(lasting ? { lasting } : {}), ...(Number.isFinite(ap) ? { ap } : {}) };
+	hazards.burning = { ...burn, total: hazards.burning?.total ?? 0 };
 	await saveHazards(actor, hazards);
 	await addStatus(actor, "burning");
 }
@@ -619,7 +653,7 @@ export async function contagionEffect(actor, effect, reason) {
 		const count = (await new Roll(condition.duration).evaluate()).total;
 		const rounds = Math.max(1, Math.round(toSeconds(count, condition.unit) / toSeconds(1, "round")));
 		await addStatus(actor, condition.id, { rounds });
-		lines.push(t("spycraft.area.conditionFor", { condition: t(`spycraft.conditions.${condition.id}`), count, unit: t(`spycraft.time.${condition.unit}`) }));
+		lines.push(t("spycraft.area.conditionFor", { condition: t(`spycraft.conditions.${condition.id}`), time: unitText(count, condition.unit) }));
 	}
 	if (effect.lethal) await applyDamage(actor, { amounts: [(await new Roll(effect.lethal).evaluate()).total], types: ["lethal"], ignoreDr: true, reason });
 	return lines;
@@ -682,7 +716,7 @@ export async function treatContagion(actor, id, effect, healer) {
 	}
 	if (effect.hold) {
 		entry.due = Math.max(entry.due, now) + toSeconds(effect.hold.count, effect.hold.unit);
-		lines.push(t("spycraft.medicine.held", { contagion: name, count: effect.hold.count, unit: t(`spycraft.time.${effect.hold.unit}`) }));
+		lines.push(t("spycraft.medicine.held", { contagion: name, time: unitText(effect.hold.count, effect.hold.unit) }));
 	}
 	if (effect.staved) entry.staved = (entry.staved ?? 0) + 1;
 	if (effect.dcShift) {
@@ -820,23 +854,20 @@ async function holdBreath(actor) {
 	}
 	hazards.breath.rounds += 1;
 	const dc = breathSaveDc({
-		// Wave Runner counts Con higher by the Chase feats held (p195).
-		rounds: hazards.breath.rounds, con: (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0), previous: hazards.breath.saves,
+		rounds: hazards.breath.rounds, con: breathCon(actor), previous: hazards.breath.saves,
 		// A diving animal's minutes of held breath (p449), and Aquatic Training's rounds more (p208).
 		minutes: actor.system.senses?.breath ?? 0, extra: actor.system.featEffects?.breathRounds ?? 0
 	});
-	const lines = [];
 	if (dc !== null) {
 		hazards.breath.saves += 1;
 		if (onCard(actor)) {
 			await rollSave(actor, "fortitude", { dc, reason: t("spycraft.area.breathReason"), consequence: { type: "breath" } });
 		} else if (!(await flatSave(actor, "fortitude", dc)).success) {
-			lines.push(...(await startSuffocating(actor)));
-			return lines;
+			return startSuffocating(actor);
 		}
 	}
 	await saveHazards(actor, hazards);
-	return lines;
+	return [];
 }
 
 /**
@@ -852,11 +883,10 @@ async function fireRoundEnds(scene, rolls) {
 		const fire = foundry.utils.deepClone(region.getFlag(SYSTEM_ID, FLAG));
 		// Thermite neither burns down nor spreads: 1d4, and on a 4 its damage drops by 1 (p307, p315; M81).
 		if (fadesByDie(fire.lasting)) {
-			const fade = await new Roll(THERMITE.die).evaluate();
-			rolls.push(fade);
-			const after = thermiteFade(fire.damage, fade.total);
-			if (after < fire.damage) lines.push(t("spycraft.quirks.thermiteFades", { name: fire.name, damage: after }));
-			fire.damage = after;
+			const fade = await fadeThermite(fire.name, fire.damage);
+			rolls.push(fade.roll);
+			lines.push(...fade.lines);
+			fire.damage = fade.after;
 			if (fire.damage <= 0) {
 				await region.delete();
 				lines.push(t("spycraft.area.fireOut", { name: fire.name }));
@@ -875,7 +905,7 @@ async function fireRoundEnds(scene, rolls) {
 			fire.squares = [...fire.squares, ...spreadFire(fire.squares, directions)];
 			fire.damage = fireGrows(fire.damage, grow.total);
 			lines.push(t("spycraft.area.fireSpreads", { name: fire.name, squares: outcome.spread, damage: fire.damage }));
-		} else if (save.total - outcome.dc >= FIRE.burnDown) {
+		} else if (outcome.burnsDown) {
 			lines.push(t("spycraft.area.fireDies", { name: fire.name, damage: fire.damage }));
 		}
 		if (fire.damage <= 0) {
@@ -978,15 +1008,18 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 
 	// Fire where the character stands, and on them (p339). Anyone 10 ft. above a fire is left to the GM.
 	const squares = tokenSquares(token).map(({ x, y }) => `${x},${y}`);
-	const underfoot = fires.filter((region) => squares.some((square) => fireSquares(region.getFlag(SYSTEM_ID, FLAG)).has(square)));
-	const square = Math.max(0, ...underfoot.map((region) => region.getFlag(SYSTEM_ID, FLAG).damage));
+	const underfoot = fires.map((region) => region.getFlag(SYSTEM_ID, FLAG)).filter((fire) => {
+		const burning = fireSquares(fire);
+		return squares.some((square) => burning.has(square));
+	});
+	const square = Math.max(0, ...underfoot.map((fire) => fire.damage));
 	// The hottest fire underfoot's own way of lasting, which a character it sets alight burns with (M81).
-	const hottest = underfoot.find((region) => region.getFlag(SYSTEM_ID, FLAG).damage === square);
+	const hottest = underfoot.find((fire) => fire.damage === square);
 	const own = hazards.burning?.damage ?? 0;
 	const damage = burningDamage(own, square);
 	if (damage > 0) {
 		// The fire that deals the most burns at its own AP (Table 5.7, p339; M115).
-		const ap = own >= square ? fireApOf(hazards.burning?.ap) : fireApOf(hottest?.getFlag(SYSTEM_ID, FLAG).ap);
+		const ap = fireApOf(own >= square ? hazards.burning?.ap : hottest?.ap);
 		await applyDamage(actor, { amounts: [damage], types: ["fire"], ap, reason: t("spycraft.damageTypes.fire") });
 		lines.push(t("spycraft.area.burns", { name: actor.name, damage }));
 		if (hazards.burning) {
@@ -1003,9 +1036,8 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	let burntOut = false;
 	if (fadesByDie(hazards.burning?.lasting)) {
 		changed = true;
-		const fade = await new Roll(THERMITE.die).evaluate();
-		const after = thermiteFade(hazards.burning.damage, fade.total);
-		if (after < hazards.burning.damage) lines.push(t("spycraft.quirks.thermiteFades", { name: actor.name, damage: after }));
+		const { after, lines: faded } = await fadeThermite(actor.name, hazards.burning.damage);
+		lines.push(...faded);
 		if (after > 0) hazards.burning.damage = after;
 		else {
 			hazards.burning = null;
@@ -1015,8 +1047,7 @@ async function characterRound(token, fires, { atCount = false } = {}) {
 	if (changed) await saveHazards(actor, hazards);
 	if (burntOut) await removeStatuses(actor, ["burning"]);
 	if (!hazards.burning && !burntOut && fireIgnites(square)) {
-		const fire = hottest?.getFlag(SYSTEM_ID, FLAG);
-		lines.push(await catchFire(actor, square, t("spycraft.damageTypes.fire"), fire?.lasting ?? "", fireApOf(fire?.ap)));
+		lines.push(await catchFire(actor, burnOf({ damage: square, reason: t("spycraft.damageTypes.fire"), lasting: hottest?.lasting, ap: fireApOf(hottest?.ap) })));
 	}
 	// Vacuum, and the bends of a diver who came up too fast (p342, p351; M115).
 	lines.push(...(await vacuumRound(actor)), ...(await bendsRound(actor)));
@@ -1069,11 +1100,11 @@ export async function startVacuum(actors, dice = VACUUM.dice) {
 		const hazards = hazardsOf(actor);
 		hazards.vacuum = { dice: vacuumDice(dice), rounds: 0, total: hazards.vacuum?.total ?? 0 };
 		await saveHazards(actor, hazards);
-		if (!actor.system.construct && !actor.statuses.has("airSupply") && !onWornAir(actor)) await addStatus(actor, "holdingBreath");
+		if (!actor.system.construct && !onOwnAir(actor)) await addStatus(actor, "holdingBreath");
 		lines.push(t("spycraft.environment.vacuum.started", { name: actor.name, dice: hazards.vacuum.dice }));
 		shown.push(actor.uuid);
 	}
-	await postHazardCard(t("spycraft.environment.vacuum.title"), lines, { scene: canvas.scene?.id ?? null, actors: shown });
+	await postHazardCard(t("spycraft.environment.vacuum.title"), lines, { actors: shown });
 }
 
 /**
@@ -1208,9 +1239,8 @@ export async function advanceHazards(scene, combat = null) {
 	for (const region of regionsOf(scene, "gas")) lines.push(...(await breatheGas(region, { atCount })));
 	// Contagious diseases carried through the air reach those who stay near (p337).
 	lines.push(...(await airborneSpread(scene)));
-	const title = t("spycraft.area.roundTitle");
-	const any = lines.length || fires.length || tend.length;
-	if (any) await postHazardCard(title, lines.length ? lines : [t("spycraft.area.quiet")], { scene: scene.id, fires: regionsOf(scene, "fire").map((region) => region.uuid), actors: tend }, rolls);
+	if (!lines.length && !fires.length && !tend.length) return;
+	await postHazardCard(t("spycraft.area.roundTitle"), lines.length ? lines : [t("spycraft.area.quiet")], { scene: scene.id, fires: fires.map((region) => region.uuid), actors: tend }, rolls);
 }
 
 /**
@@ -1264,19 +1294,20 @@ async function tend(uuid) {
 	const hazards = fire ? null : hazardsOf(document);
 	// Nothing lowers thermite's fire, and rolling doesn't lower white phosphorus' (p307, p315; M81).
 	const lasting = fire ? fire.lasting ?? "" : hazards?.burning?.lasting ?? "";
-	const methods = [...Object.keys(FIRE_DOUSING).filter(() => fire || hazards?.burning), ...(hazards?.burning ? ["roll"] : [])]
+	const name = fire?.name ?? document.name;
+	const methods = [...(fire || hazards?.burning ? Object.keys(FIRE_DOUSING) : []), ...(hazards?.burning ? ["roll"] : [])]
 		.filter((method) => lowersFire(lasting, method));
 	if (hazards?.acid.length) methods.push("wash");
 	// Air back for one in a vacuum, a pressure tank for the bends (p342, p351; M115).
 	if (hazards?.vacuum) methods.push("air");
 	if (hazards?.bends) methods.push("decompress");
 	if (!methods.length) {
-		if (lasting) warn("spycraft.quirks.cantPutOut", { name: fire?.name ?? document.name });
+		if (lasting) warn("spycraft.quirks.cantPutOut", { name });
 		return;
 	}
 	const form = await formDialog("hazard-tend", {
 		methodOptions: methods.map((value) => ({ value, label: t(`spycraft.area.tend.${value}`) }))
-	}, t("spycraft.area.tendTitle", { name: fire?.name ?? document.name }), { label: t("spycraft.area.tendButton"), icon: "fa-solid fa-bucket", okIcon: "fa-solid fa-bucket", width: 380 });
+	}, t("spycraft.area.tendTitle", { name }), { label: t("spycraft.area.tendButton"), icon: "fa-solid fa-bucket", okIcon: "fa-solid fa-bucket", width: 380 });
 	if (!form || !methods.includes(form.method)) return;
 	if (form.method === "air" || form.method === "decompress") {
 		if (form.method === "air") await endVacuum(document);
@@ -1315,7 +1346,7 @@ async function tend(uuid) {
 		if (!hazards.burning) await removeStatuses(document, ["burning"]);
 		lines.push(t("spycraft.area.tended", { name: document.name, damage }));
 	}
-	await postHazardCard(t("spycraft.area.tendTitle", { name: fire?.name ?? document.name }), lines, {}, rolls);
+	await postHazardCard(t("spycraft.area.tendTitle", { name }), lines, {}, rolls);
 }
 
 /**
@@ -1358,7 +1389,7 @@ const BODY_HAZARDS = Object.freeze(["vacuum", "cold", "heat", "underwater"]);
  * gas, or a light, placed on the map; or vacuum, cold, heat or a dive on the
  * tokens selected.
  */
-export async function openHazardTool() {
+async function openHazardTool() {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const form = await formDialog("hazard-start", {
 		kindOptions: [...MAP_HAZARDS, ...BODY_HAZARDS].map((value) => ({ value, label: t(`spycraft.area.start.${value}`) }))
@@ -1443,7 +1474,7 @@ function canBreathe(actor) {
 	if (actor.system?.construct) return true;
 	// A buried character whose air pocket has run out can't (p342), nor one a garrote chokes (p181; M90).
 	if (buriedAirless(actor) || hazardsOf(actor).breath?.noose) return false;
-	const onAir = actor.statuses.has("airSupply") || onWornAir(actor);
+	const onAir = onOwnAir(actor);
 	// Nor anyone in a vacuum without air of their own (p342; M115).
 	if (hazardsOf(actor).vacuum && !onAir) return false;
 	return !actor.statuses.has("underwater") || onAir || Boolean(actor.system.traits?.includes("aquatic"));
@@ -1493,13 +1524,17 @@ async function suffocationRound(actor) {
 	if (!hazards.breath?.suffocating) return [];
 	// A noose stays tight until the hold ends (p181; M90).
 	hazards.breath = freshBreath({ noose: hazards.breath.noose, pin: hazards.breath.pin });
-	await saveHazards(actor, hazards);
+	// Read before the fresh breath is saved: it keeps the noose, the one part of the breath canBreathe reads.
 	if (canBreathe(actor)) {
+		await saveHazards(actor, hazards);
 		await removeStatuses(actor, ["holdingBreath"]);
 		return [t("spycraft.area.breathes", { name: actor.name })];
 	}
 	const result = suffocation({ special: targetKind(actor) === "special", stage: "stillAirless" });
-	if (result.wounds !== undefined && actor.system.wounds) await actor.update(actor.system.healthUpdate("wounds", result.wounds));
+	await actor.update({
+		...(result.wounds !== undefined && actor.system.wounds ? actor.system.healthUpdate("wounds", result.wounds) : {}),
+		[`flags.${SYSTEM_ID}.${FLAG}`]: hazards
+	});
 	if (result.status) await addStatus(actor, result.status);
 	return [t("spycraft.area.drowning", { name: actor.name })];
 }
@@ -1518,9 +1553,7 @@ export async function startNoose(actor, holder, name = actor?.name ?? "", { pin 
 	if (!actor || hasCondition(actor, "dead")) return [];
 	await addStatus(actor, "holdingBreath");
 	const hazards = hazardsOf(actor);
-	// Wave Runner's Con counts as the breath rules count it (holdBreath).
-	const con = (actor.system.attributes?.con?.value ?? 10) + (actor.system.featEffects?.breathCon ?? 0);
-	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(con)), saves: hazards.breath.saves ?? 0, noose: holder, ...(pin ? { pin: true } : {}) };
+	hazards.breath = { ...hazards.breath, rounds: Math.max(hazards.breath.rounds ?? 0, nooseRounds(breathCon(actor))), saves: hazards.breath.saves ?? 0, noose: holder, ...(pin ? { pin: true } : {}) };
 	await saveHazards(actor, hazards);
 	return [t("spycraft.holds.noose", { name })];
 }
@@ -1566,6 +1599,7 @@ export async function endNoose(actor, holder) {
 /** Called during init. */
 export function registerHazards() {
 	CONFIG.queries[HAZARD_QUERY] = onHazardQuery;
+	registerSaveConsequence("ignite", igniteSave);
 	registerSaveConsequence("contagion", resolveContagion);
 	registerSaveConsequence("smoke", resolveSmoke);
 	registerSaveConsequence("breath", resolveBreath);

@@ -150,12 +150,10 @@ function sceneTeamRules(actor) {
 		const marks = activeMarks(holder);
 		return rules.filter((rule) => !own.has(String(rule.name ?? "").toLowerCase()) && [rule.when?.mark ?? []].flat().every((mark) => marks.includes(mark)))
 			.map((rule) => {
-				const { teamScene: _teamScene, when = {}, ...rest } = rule;
-				const { mark: _mark, ...others } = when;
-				return {
-					...rest, ...(Object.keys(others).length ? { when: others } : {}), ref: `team:${holder.id}/${rule.ref}`,
-					name: t("spycraft.teamwork.teammates", { name: rule.name, holder: holder.name })
-				};
+				// The holder's marks are read here; the copy's other conditions are the teammate's own.
+				const { when: _when, ...copy } = teamCopy(rule, holder.id, "teamScene");
+				const { mark: _mark, ...when } = rule.when ?? {};
+				return { ...copy, ...(Object.keys(when).length ? { when } : {}), name: t("spycraft.teamwork.teammates", { name: rule.name, holder: holder.name }) };
 			});
 	});
 }

@@ -41,7 +41,7 @@ import { askNumber, chooseOption, coverOptions, formDialog, num } from "./check.
 import { addStatus, swapLines } from "./conditions.js";
 import { applyDamage, isCharacter, registerSaveConsequence, targetKind } from "./damage.js";
 import { combatantOf } from "./initiative.js";
-import { afterHit, contagionName, exposeTo, igniteSave, keyOf, startFire, startGas, startLight } from "./hazards.js";
+import { afterHit, contagionName, exposeTo, keyOf, startFire, startGas, startLight } from "./hazards.js";
 import { flatSave, rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
 import { hurtPrior, noteHurt } from "./standing.js";
@@ -1450,7 +1450,6 @@ export function registerAreas() {
 	Hooks.on("renderChatMessageHTML", activateCards);
 	Hooks.on("updateChatMessage", onSaveChange);
 	registerSaveConsequence("blastStun", resolveBlastStun);
-	registerSaveConsequence("ignite", igniteSave);
 	registerAreaTrails();
 	registerAreaRings();
 }
