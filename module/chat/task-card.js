@@ -606,8 +606,8 @@ function activateTaskCard(message, html) {
 	}
 	// The Notebook's cut, for whoever rolls the task with a use left, once each a task (p35; M107).
 	const noter = state.team ? teamRoller() : holder;
-	const notebook = noter ? notebookOf(noter) : null;
-	if (notebook && notebookOpen(state, state.progress, noter.uuid)) {
+	const notebook = noter && notebookOpen(state, state.progress, noter.uuid) ? notebookOf(noter) : null;
+	if (notebook) {
 		controls.push({ action: "notebook", icon: "fa-solid fa-book-open", label: t("spycraft.complex.notebookButton", { count: notebook.count }) });
 	}
 	const actions = { persistent: () => usePersistent(message), notebook: () => useNotebook(message, noter) };

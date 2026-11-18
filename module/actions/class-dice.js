@@ -400,5 +400,5 @@ export function registerClassDice() {
 	registerActionPart({ field: "tripCut", posts: true, prepare: prepareTripCut, run: runTripCut });
 	registerActionPart({ field: "lendTraining", posts: true, prepare: prepareLead, run: runLead });
 	// A new session ends what a Lead shared (p42): those holding some are worked out again.
-	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG]?.length)));
+	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true, type: "agent" }).filter((actor) => actor.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG]?.length)));
 }
