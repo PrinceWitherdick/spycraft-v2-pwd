@@ -17,7 +17,7 @@ import { perceivesActor } from "../actions/senses.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
-	PLAYER_CHANGES, allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, threatCutsLeft, typedDc
+	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, isPlayerChange, threatCutsLeft, typedDc
 } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
@@ -53,7 +53,7 @@ const EXTRA_ACTIONS = new Map();
 
 /**
  * Add a card button. `allowedActions` in module/rules/check-card.js decides
- * who sees it.
+ * who sees it: for a feature's change, its registration's `allowed` (module/rules/card-changes.js).
  * @param {string} action
  * @param {{icon: string, label: (state: object) => string, run: (message: ChatMessage, state: object) => Promise<unknown>}} control
  */
@@ -63,7 +63,8 @@ export function registerCardAction(action, control) {
 
 /**
  * Providers of more buttons on a card, each given the message and its state, returning
- * {action, icon, label, run} entries (a feat's reaction to an attack, module/actions/feat-rules.js).
+ * {action, icon, label, run} entries (a feat's reaction to an attack, module/actions/feat-rules.js). A provider whose
+ * button makes a registered change asks `cardAllows` first, so the button shows where the GM would record it.
  * @type {Set<(message: ChatMessage, state: object) => object[]>}
  */
 const CONTROL_PROVIDERS = new Set();
@@ -588,6 +589,37 @@ function cardActions(state, user) {
 }
 
 /**
+ * The actions this user may take on a card, as its buttons are worked out.
+ * @param {object} state
+ * @param {Actor} actor The roller.
+ * @param {boolean} seesCard Whether this user sees the card, rather than a blind roll's "???".
+ * @returns {string[]}
+ */
+function userActions(state, actor, seesCard) {
+	return cardActions(state, {
+		isGM: game.user.isGM,
+		ownsRoller: actor.isOwner,
+		hasOpponent: Boolean(opposingAgent(actor)),
+		seesCard,
+		dcBoostLimit: game.user.isGM ? gcDcLimit(state, actor) : 0
+	});
+}
+
+/**
+ * Whether this user may make a change on a card (allowedActions), for a button a control provider adds: Convincing's
+ * forced re-roll and "Abort!" ask it before looking for whoever holds the ability, so the same predicate decides the
+ * button and the GM's check of the change (onChangeQuery).
+ * @param {ChatMessage} message
+ * @param {object|null} state
+ * @param {string} type The change's type.
+ * @returns {boolean}
+ */
+export function cardAllows(message, state, type) {
+	const actor = state && fromUuidSync(state.actor ?? "");
+	return Boolean(actor) && userActions(state, actor, message.isContentVisible).includes(type);
+}
+
+/**
  * Record a change, asking the active GM when this user doesn't own the message.
  * @param {ChatMessage} message
  * @param {object} change
@@ -608,7 +640,7 @@ export async function recordCheckChange(message, change) {
  * @returns {Promise<boolean>}
  */
 async function onChangeQuery({ messageId, change }, { user }) {
-	if (!PLAYER_CHANGES.includes(change?.type)) return false;
+	if (!isPlayerChange(change?.type)) return false;
 	const message = game.messages.get(messageId);
 	const state = cardState(message);
 	const actor = state && fromUuidSync(state.actor);
@@ -845,13 +877,7 @@ async function onAction(message, button) {
  * @returns {{action: string, label: string, icon: string}[]}
  */
 function controlsFor(state, actor, seesCard) {
-	const actions = cardActions(state, {
-		isGM: game.user.isGM,
-		ownsRoller: actor.isOwner,
-		hasOpponent: Boolean(opposingAgent(actor)),
-		seesCard,
-		dcBoostLimit: game.user.isGM ? gcDcLimit(state, actor) : 0
-	});
+	const actions = userActions(state, actor, seesCard);
 	const controls = {
 		boost: { icon: "fa-solid fa-dice", label: () => t("spycraft.check.boost", { die: rollerDice(actor).die }) },
 		threat: {

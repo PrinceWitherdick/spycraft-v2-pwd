@@ -18,6 +18,7 @@
  *   as Long Con does (p33, p40), in a contest too (declareOpposed); Convincing's forced re-roll (p36).
  */
 import { advantageCount, resolveRound } from "./conflicts.js";
+import { d20Face, registerCardChange, rolledAgain } from "./card-changes.js";
 
 /** What a sure-success ability adds to the class level for the highest DC it succeeds against (p34, p38). */
 export const SUCCEED_OVER = 20;
@@ -262,3 +263,28 @@ export function convincingDue(state, outcome) {
 	if (state.forcedReroll || state.skipped || state.declared || state.rescued) return false;
 	return outcome?.success === true && !outcome.critical && !outcome.rescued;
 }
+
+// Cheat Death: its result becomes the DC + 1, once (p83; M106). The roller's owner asks for it; the button is
+// module/actions/sure-success.js's.
+registerCardChange({
+	type: "cheatDeath",
+	player: true,
+	order: 20,
+	allowed: (state, outcome, { ownsRoller }) => ownsRoller && cheatDeathDue(state, outcome),
+	apply: (state, change, outcome) => (cheatDeathDue(state, outcome)
+		? { ...state, declared: true, cheatedDeath: true, boosts: [], threatDice: 0, errorDice: 0, threatActivated: false, errorActivated: false }
+		: null)
+});
+
+// Convincing: another agent's owner forces a successful check that would see through their disguise or cover to be
+// rolled again, once; what was spent on the old roll is gone (p36; M108). The same `allowed` lets the GC record it and
+// shows the holder's button (module/actions/sure-success.js).
+registerCardChange({
+	type: "forceReroll",
+	player: true,
+	order: 30,
+	allowed: (state, outcome, { ownsRoller, hasOpponent }) => !ownsRoller && hasOpponent && convincingDue(state, outcome),
+	apply: (state, change, outcome) => (convincingDue(state, outcome) && d20Face(change.natural)
+		? { ...rolledAgain(state, change.natural), forcedReroll: { natural: state.natural, by: String(change.by ?? "") } }
+		: null)
+});

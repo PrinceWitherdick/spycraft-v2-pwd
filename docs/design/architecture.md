@@ -224,6 +224,7 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
 - `checks-table.js`: the 100 skill/check rows. The check descriptions (p108–171) are the source.
   Where Table 2.9 disagrees with a description, the description wins and the row carries a comment.
 - `check-card.js`: the card's state and the changes it allows (boost, threat, error, DC).
+- `card-changes.js`: the registry of a feature's own card changes, which `changeCard` and `allowedActions` read.
 - `action-dice.js`: exploding-dice formulas, GC session dice, GC die sizes and award XP.
 
 **Two readings of the book to know about:**
@@ -255,6 +256,39 @@ when the card renders:
 **Card state** (dice spent, crits activated) lives in the message's `check` flag, so all clients
 see the same card. A user who doesn't own the message asks the active GC to record the change
 through the `spycraft-v2-pwd.changeCheck` user query (`CONFIG.queries`), rather than a raw socket.
+The GC records only a change the asking user's buttons would allow (`isPlayerChange`, then `allowedActions`).
+
+**A feature's card change** (Cheat Death, Convincing, "Abort!", a whack, the Chance feats, Take the Hit) is registered
+beside its rules, not written into check-card.js. The rules module calls `registerCardChange` from
+`module/rules/card-changes.js` as it loads:
+
+```js
+registerCardChange({
+	type: "cheatDeath",                // the change's type, and the action allowedActions offers
+	player: true,                      // a player may ask the GC to record it (isPlayerChange)
+	order: 20,                         // where its button falls among the registered ones
+	allowed: (state, outcome, { ownsRoller }) => ownsRoller && cheatDeathDue(state, outcome),
+	apply: (state, change, outcome) => (cheatDeathDue(state, outcome) ? { ...state, cheatedDeath: true, … } : null)
+});
+```
+
+- `changeCard` applies the card's own changes in its switch (boost, threat, error, DC, re-roll, cooperative and the
+  other parts the card itself knows) and hands any other type to its registration's `apply`, with the outcome before
+  the change. A null from `apply` refuses it.
+- `allowedActions` asks each registration's `allowed`, given the user as it is (`isGM`, `ownsRoller`, `hasOpponent`,
+  `seesCard`), on a card the user sees. Their actions come after the card's re-roll, by `order` (whack 10, Cheat Death
+  20, Convincing 30, "Abort!" 40), so the buttons don't depend on which module loaded first. A change with no
+  `allowed` (Chance's, Take the Hit) is never offered; its feature records it through its own query.
+- The registry has no imports, so a rules module that check-card.js imports can register without a cycle.
+  check-card.js imports every registering module (sure-success.js, workshop.js, chance.js, class-abilities.js,
+  guarding.js), so the changes are there wherever `changeCard` runs, the tests included. A new one goes in that list.
+- `rolledAgain` and `d20Face` are the re-roll's pieces, shared by `reroll` and Convincing's `forceReroll`.
+- The Foundry side adds the button and the card's lines. A button the roller presses is a `registerCardAction`, shown
+  where `allowedActions` offers it. A button for someone else who holds the ability (Convincing, "Abort!") is a
+  `registerCardControls` provider: it asks `cardAllows(message, state, type)` (chat/check-card.js), the same
+  `allowedActions` the GC checks the change with, and then looks for the holder. `registerCardNotes` adds the line.
+- What a change sets is still read by `cardOutcome` in check-card.js where it changes the outcome (`whacked`,
+  `aborted`, `attack.forcedMiss`, `attack.criticalForgone`).
 
 **Pools:**
 - An agent's pool is `system.actionDice.value`, plus an `awarded` count for serial XP. The die size
@@ -2600,7 +2634,7 @@ the Foundry side:
   target a button while the card hits and has no damage yet (`takeHitOffered`; ranged from stage 2). It rolls the Reflex save
   at `takeHitDc`; once it's rolled (a closed dialog is no try), the GM query `takeHit` with `claim` marks the try on the
   card (a `featReaction` ref `takeHit:<uuid>`, so each holder tries once an attack, pass or fail). The save is
-  boostable while it fails, and the same query records the check-card change `takeHit` (the target becomes the holder, `tookHit` keeps who it was, cover 0)
+  boostable while it fails, and the same query records the check-card change `takeHit`, registered in rules/guarding.js (the target becomes the holder, `tookHit` keeps who it was, cover 0)
   and swaps the two tokens.
 - `thinkAgain` (actor effect): roll.js asks `guardStandOff` after the target's own stand off: each holder guarding the
   target within 15 ft. is asked through the `thinkAgain` query, and the first to accept faces the attacker in a stand
@@ -2701,9 +2735,10 @@ the Foundry side:
   from Level 11 and Security from Level 19, one `manualAdjustment` use pool): like `lifeline`, it's never a box in the
   roll's dialog. check.js `rollSkillCheck` adds up `whackLevels` (once a rule with a use left covers the skill, the
   `value` of each granting ability, told apart by its rule ref, counted once) and, on a row that may be retried, puts `manualAdjustment` (the levels + 20) and `retryable` on the card. check-card.js
-  `allowedActions` offers the roller "whack" while `whackDue`; the "whack" change sets `whacked`, and `cardOutcome`
-  then gives `whackedOutcome` (`rescuedOutcome` with no error). workshop.js's card action spends the rule's use (given
-  back if the change is refused) and, once it's recorded, a half action; a player's goes through the GM's change query (`PLAYER_CHANGES`).
+  `allowedActions` offers the roller "whack" while `whackDue`; the "whack" change, registered in rules/workshop.js
+  (`registerCardChange`), sets `whacked`, and `cardOutcome` then gives `whackedOutcome` (`rescuedOutcome` with no
+  error). workshop.js's card action spends the rule's use (given back if the change is refused) and, once it's
+  recorded, a half action; a player's goes through the GM's change query (a `player` change).
 - `weaponWorkFocus` (actor effect, merge set, Weapon Focus's `["@pick"]`): `weaponFocusDc` (`focusedWorkDc` on
   `weaponProficiency`, the category's Table 4.77 proficiency, or a vehicle weapon's type's) lowers the DC in repair.js's
   Repair and Modify situations (`focusedParts`, which adds the reason and keeps the unfocused DC as `investmentDc`) and
@@ -3216,7 +3251,8 @@ the Foundry side.
   - `freeStandOff` (Showdown), read by `offerStandOff` and `answerOffer`.
   - `checkTimeFree` (Quick Change), with `freeCheckTime` in rules/check-time.js.
   - `cheatDeath` (Cheat Death): `registerCardFields` in chat/check-card.js stamps a failed card while a use is left,
-    and a `cheatDeath` change sets the result to the DC + 1 (actions/sure-success.js).
+    and a `cheatDeath` change, registered in rules/sure-success.js, sets the result to the DC + 1. Its button is a
+    card action in actions/sure-success.js.
 - `freeRequest` takes:
   - `always`, which needs no roll (`freeRequestSure`);
   - `noDelay`, which arrives at once;
@@ -3245,9 +3281,9 @@ the Foundry side.
   (`askDeclare` in actions/check.js) and spends the use as it rolls. contest.js reads a card's `declared` and settles it
   with `declareOpposed` (`declaredSides`), as a conflict round does. A quick check's context holds `opposed` and
   `ranks` only in a contest. The condition `minRanks` is new.
-- Convincing: `convincingDue` and the `forceReroll` change in rules/check-card.js. `allowedActions` lets another
-  agent's owner record it; the button comes from a `registerCardControls` provider in actions/sure-success.js, shown
-  only to a player whose own agent holds a `convincing` rule with a use left.
+- Convincing: `convincingDue` and the `forceReroll` change, registered in rules/sure-success.js. Its `allowed` lets
+  another agent's owner make it. The button comes from a `registerCardControls` provider in actions/sure-success.js,
+  shown where `cardAllows` says the same and the player's own agent holds a `convincing` rule with a use left.
 - `giveCrisis` and `skipCrisis` are conflict moves (`MOVE_CONFLICTS`). The first posts a lone Crisis prompt for the
   opponent at step "outside" and moves to "prompts"; `resolvePrompts` settles it as any Crisis. The second passes the
   side's `pendingCrisis`.
@@ -3309,9 +3345,10 @@ the Foundry side.
 - First Strike: the `firstStrike` combat flag `{round, ids}` keeps who used it. An `onRoundStart` listener spends their
   whole budget in the next round. `flatFootedKept` (attack scope) sets the card's `keepFlatFooted` for any hit, and
   `triggerReady` refuses while the current combatant holds the mark.
-- "Abort!": the `abort` card change, in `PLAYER_CHANGES` and `allowedActions` for the roller's owner or a teammate.
-  `cardOutcome` returns an aborted card with nothing to activate or boost. The button is a `registerCardControls`
-  provider for a player whose agent holds `abortError`; the GC sees it only on a Snoop's own check.
+- "Abort!": the `abort` card change, registered in rules/class-abilities.js as a `player` change allowed for the
+  roller's owner or a teammate. `cardOutcome` returns an aborted card with nothing to activate or boost. The button
+  is a `registerCardControls` provider, shown where `cardAllows` says the same and the player's agent holds
+  `abortError`; the GC sees it only on a Snoop's own check.
 - Cool Customer is read by actions/cool-customer.js (`coolCustomerScene`), kept apart so actions/damage.js
   (`stressScale` in `hitTarget`) and actions/dramatic.js can import it cheaply.
 - Diplomatic Solution's card holds `diplomacy {targets, minutes}`. On the active GC's client, `placateFrom` flags those
@@ -3353,7 +3390,7 @@ the Foundry side.
   actions/chance.js, which `registerChance` registers with `registerReaction`). The GC's client records the change (`CHANCE_QUERY`), since the reactor seldom owns the attack
   card. It checks the reactor is on the rule's side of the card, and applies `featReaction` and the change together,
   or neither. The reactor's client spends the dice and the use, refunding the dice if the card refuses.
-  - The card changes `forceMiss` and `forgoCritical` are in rules/check-card.js, with `forceMissDue` and
+  - The card changes `forceMiss` and `forgoCritical` are registered in rules/chance.js, with `forceMissDue` and
     `forgoCriticalDue`. They set `attack.forcedMiss` (the feat's name) and `attack.criticalForgone`. `cardOutcome` is
     now a wrapper over `rolledOutcome`: a forced miss has no success, threat or critical and can't be boosted, and a
     forgone threat can't be activated. A card note says which.

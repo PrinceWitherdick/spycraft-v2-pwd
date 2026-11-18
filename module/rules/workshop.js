@@ -13,6 +13,7 @@
  *   stopped and begun again at Table 3.1's restart point, spending only half its money (rounded down).
  */
 
+import { registerCardChange } from "./card-changes.js";
 import { CHECK_UNIT_SECONDS } from "./check-time.js";
 import { rescuedOutcome } from "./sure-success.js";
 import { TIME_UNITS } from "./time.js";
@@ -70,6 +71,16 @@ export function whackDue(state, outcome) {
 	if (!outcome || outcome.success !== false || outcome.criticalFailure || state.errorActivated || state.errorDice > 0) return false;
 	return Number(state.dc) <= Number(state.manualAdjustment);
 }
+
+// Manual Adjustment's whack: the failure is reversed at the lowest grade, once (p52–53; M84). The roller's owner asks
+// for it; the button (module/actions/workshop.js) spends the use and the half action.
+registerCardChange({
+	type: "whack",
+	player: true,
+	order: 10,
+	allowed: (state, outcome, { ownsRoller }) => ownsRoller && whackDue(state, outcome),
+	apply: (state, change, outcome) => (whackDue(state, outcome) ? { ...state, whacked: true } : null)
+});
 
 /**
  * A whacked check's outcome (p53): the lowest grade of success, its result counted as the DC, and no error left to
