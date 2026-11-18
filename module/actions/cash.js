@@ -251,8 +251,8 @@ async function playInstead(actor, round) {
 	if (!limit) return refuse(`spycraft.gambling.spent.${round.play}`, { name: actor.name, game });
 	const widen = await askNumber({
 		title: t(`spycraft.gambling.plays.${round.play}`),
-		label: foundry.utils.escapeHTML(t("spycraft.gambling.widen", { limit })),
-		hint: foundry.utils.escapeHTML(t(`spycraft.gambling.widenHint.${round.play}`)),
+		label: t("spycraft.gambling.widen", { limit }),
+		hint: t(`spycraft.gambling.widenHint.${round.play}`),
 		value: 0, min: 0, max: limit
 	});
 	if (widen === null) return false;

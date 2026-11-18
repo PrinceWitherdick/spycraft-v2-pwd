@@ -311,7 +311,7 @@ async function tapCall(item) {
 	const tokens = (canvas?.ready ? canvas.tokens.placeables : []).filter((token) => token.actor && ["agent", "npc"].includes(token.actor.type));
 	if (!tokens.length) return warn("spycraft.surveillance.noCallers");
 	const picked = await chooseMany({
-		title: item.name, icon: "fa-solid fa-phone", hint: foundry.utils.escapeHTML(t("spycraft.surveillance.callersHint", { dc })),
+		title: item.name, icon: "fa-solid fa-phone", hint: t("spycraft.surveillance.callersHint", { dc }),
 		entries: tokens.map((token) => ({ id: token.id, label: token.name })), ok: t("spycraft.surveillance.callersOk")
 	});
 	if (!picked?.size) return null;

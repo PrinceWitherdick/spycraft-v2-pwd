@@ -862,7 +862,7 @@ async function incinerate(item) {
 	];
 	const picked = await chooseMany({
 		title: t("spycraft.gadgets.incinerateTitle", { item: item.name }), icon: "fa-solid fa-fire",
-		hint: foundry.utils.escapeHTML(t("spycraft.gadgets.incinerateHint", { housing: gadget?.name ?? "" })), entries, ok: t("spycraft.gadgets.incinerate")
+		hint: t("spycraft.gadgets.incinerateHint", { housing: gadget?.name ?? "" }), entries, ok: t("spycraft.gadgets.incinerate")
 	});
 	if (!picked) return null;
 	if (!picked.size) return warn("spycraft.gadgets.incinerateNothing");

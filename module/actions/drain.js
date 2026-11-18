@@ -62,7 +62,7 @@ async function pickQuality(actor) {
 	const { chooseOption } = await import("./check.js");
 	const picked = await chooseOption({
 		title: t("spycraft.drain.pickTitle", { name: actor.name }), label: t("spycraft.drain.pickLabel"), options,
-		hint: foundry.utils.escapeHTML(t("spycraft.drain.pickHint")), ok: t("spycraft.drain.pickOk")
+		hint: t("spycraft.drain.pickHint"), ok: t("spycraft.drain.pickOk")
 	});
 	return picked == null ? undefined : Number(picked);
 }

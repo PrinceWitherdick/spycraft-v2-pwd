@@ -14,7 +14,7 @@ import {
 	responseMinutes
 } from "../rules/contacts.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { checkChoices, formDialog, rollSkillCheck } from "./check.js";
+import { checkChoices, formDialog, parseCheckChoice, rollSkillCheck } from "./check.js";
 import { actorsInPlay } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
 
@@ -213,7 +213,7 @@ async function rollConsultant(actor, person, reason) {
 		checkOptions: checkChoices(skill)
 	}, t("spycraft.check.title", { skill: t(`spycraft.skills.${skill}`) }), { icon: "fa-solid fa-address-book" });
 	if (!form) return null;
-	const [checkKey, attribute] = String(form.check).split("|");
+	const { check: checkKey, attribute } = parseCheckChoice(form.check);
 	const row = checkKey ? findCheck(skill, checkKey) : null;
 	const { threat, error } = checkRanges({ baseError: row?.error ?? 1 });
 	const roll = await new Roll("1d20").evaluate();

@@ -745,7 +745,7 @@ export async function useFeatAction(actor, ref) {
 		const start = parts.map(({ state }) => state?.inputValue).find((entry) => Number.isFinite(entry));
 		const { askNumber } = await import("./check.js");
 		const picked = await askNumber({
-			title: rule.text, label: `${foundry.utils.escapeHTML(rule.input.text ?? rule.text)} (0–${max})`,
+			title: rule.text, label: `${rule.input.text ?? rule.text} (0–${max})`,
 			value: Math.max(0, Math.min(max, start ?? max)), min: 0, max,
 			icon: "fa-solid fa-bolt", ok: { label: t("spycraft.featRules.take"), icon: "fa-solid fa-check" }
 		});

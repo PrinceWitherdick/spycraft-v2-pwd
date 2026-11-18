@@ -143,7 +143,7 @@ async function prepareLend(actor, rule) {
 	const picked = await chooseMany({
 		title: rule.label || rule.name,
 		icon: "fa-solid fa-people-arrows",
-		hint: foundry.utils.escapeHTML(t(fight ? "spycraft.lentFeats.hintCombat" : "spycraft.lentFeats.hint", { max, names: team.map((other) => other.name).join(", ") })),
+		hint: t(fight ? "spycraft.lentFeats.hintCombat" : "spycraft.lentFeats.hint", { max, names: team.map((other) => other.name).join(", ") }),
 		entries: lendable.map((feat, index) => ({ id: feat.id, label: feat.name, checked: index < max })),
 		ok: t("spycraft.lentFeats.ok")
 	});
@@ -236,7 +236,7 @@ async function prepareTemporaryFeat(actor, rule) {
 		const picked = await chooseOption({
 			title: count > 1 ? `${rule.label || rule.name} (${index + 1}/${count})` : rule.label || rule.name,
 			label: t("spycraft.lentFeats.temporary.label", { tree: treeName }),
-			hint: foundry.utils.escapeHTML(t(temporaryPer(rule) === "session" ? "spycraft.lentFeats.temporary.hintSession" : "spycraft.lentFeats.temporary.hint")),
+			hint: t(temporaryPer(rule) === "session" ? "spycraft.lentFeats.temporary.hintSession" : "spycraft.lentFeats.temporary.hint"),
 			options: left.map((entry) => ({ value: entry.uuid, label: entry.unknown ? t("spycraft.lentFeats.temporary.check", { name: entry.name }) : entry.name })),
 			ok: t("spycraft.lentFeats.temporary.ok")
 		});

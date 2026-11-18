@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from "../system-id.js";
+import { bonusWith } from "../rules/skills.js";
 import { bonusInPlace, hurtByIn, hurtEnoughToThreaten, threatenBar, withHurtBy } from "../rules/standing.js";
 import { cqbRangeOf } from "./campaign.js";
 import { combatantOf } from "./initiative.js";
@@ -105,11 +106,9 @@ export function threatenRefusal(actor, target) {
 export function bonusFromModifiers(actor, skill, attribute, from, name = "") {
 	const others = [from ?? []].flat().filter((key) => key && key !== skill && actor.system.skills?.[key]);
 	if (!others.length) return [];
-	const best = (bonuses) => Math.max(...(bonuses ?? []).map((entry) => entry.total), -Infinity);
-	const bonuses = actor.system.skills[skill]?.bonuses;
-	const own = (bonuses ?? []).find((entry) => entry.attribute === attribute)?.total ?? best(bonuses);
-	const other = Math.max(...others.map((key) => best(actor.system.skills[key].bonuses)));
-	if (!Number.isFinite(own) || !Number.isFinite(other)) return [];
+	const own = bonusWith(actor.system.skills[skill]?.bonuses, attribute);
+	const other = Math.max(...others.map((key) => bonusWith(actor.system.skills[key].bonuses) ?? -Infinity));
+	if (own === null || !Number.isFinite(other)) return [];
 	const value = bonusInPlace(own, other);
 	return value ? [{ label: "feat", name, value }] : [];
 }
