@@ -121,6 +121,18 @@ export function diceHolder(actor) {
 }
 
 /**
+ * Whether the GC runs a character, so that what the rules have the GC spend for them comes from the GC's pool: an NPC,
+ * or a 'full' special NPC built as an agent no player owns (p454). An animal partner goes with its holder (p203; M96;
+ * diceHolder). A roller's own benefits still pay through spendRollerDice, which spends such an agent's own pool.
+ * @param {Actor|null|undefined} actor
+ * @returns {boolean}
+ */
+export function gcRuns(actor) {
+	const holder = diceHolder(actor);
+	return holder?.type === "npc" || (holder?.type === "agent" && !holder.hasPlayerOwner);
+}
+
+/**
  * The dice a roller spends on their own rolls: an agent's pool, or the GC's
  * for an NPC, rolled as its type and qualities decide (p453–454). GC dice explode on a 1
  * too in a dramatic scene (p426).

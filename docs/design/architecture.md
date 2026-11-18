@@ -2411,7 +2411,8 @@ which ruleProblems calls), `module/actions/strikes.js` the Foundry side:
   critical range and price, and missedInitiative; Gun-Fu's vengeance stays with the first.
 - Tricks: `allies` warns (and stops a player) when the target isn't a teammate (`isTeammate`, rules/combat.js
   `sameSide`: the same non-neutral side, which close-combat.js's Lifeline uses too), and `noDamage` puts `noDamage` on the card.
-- Reactions with `attack: false` that react() hands to `strikeReaction`: `poison` (a contagion id; `dice` paid first,
+- Reactions with `attack: false` that react() hands to `strikeReaction` (registered with `registerReaction` from
+  `registerStrikes`): `poison` (a contagion id; `dice` paid first,
   `POISON_QUERY` exposes the target, flags `strikePoisons`, and calls hazards.js `settleContagions` for an instant
   onset), `heal` ({wounds, vitality}, `HEAL_QUERY` runs healTracks; `oncePerTarget: "scene"` is the reactor's
   `reactionTargets` flag, `usedOnThisScene`; a target with none of the tracks named is refused before anything is spent, and the query returns
@@ -3344,7 +3345,7 @@ the Foundry side.
 - The pinned Head Butt is a second trick rule, `headButtPinned`, with `needs: "selfPinned"` and the same damage. No
   code changed for it.
 - The Chance reactions are `forceMiss`, `dodgeRoll` and `discard` fields (`react()` hands them to `chanceReaction` in
-  actions/chance.js). The GC's client records the change (`CHANCE_QUERY`), since the reactor seldom owns the attack
+  actions/chance.js, which `registerChance` registers with `registerReaction`). The GC's client records the change (`CHANCE_QUERY`), since the reactor seldom owns the attack
   card. It checks the reactor is on the rule's side of the card, and applies `featReaction` and the change together,
   or neither. The reactor's client spends the dice and the use, refunding the dice if the card refuses.
   - The card changes `forceMiss` and `forgoCritical` are in rules/check-card.js, with `forceMissDue` and
@@ -3355,12 +3356,19 @@ the Foundry side.
     `reactionTriggered` "threat" ignores a threat already a critical, and `misfortuneDiscard` (rules/chance.js) picks
     the target's pool, the GC's for a special character no player owns, or none for a standard NPC.
 - tests/rules/packs/action-rules.test.js also guards reactions now: every `attack: false` reaction in the packs must
-  carry a field `react()` acts on (`REACTION_FIELDS`).
+  carry a field `react()` acts on. It reads the fields from the `registerReaction({ fields: […] })` calls in module/.
+- `react()` (actions/feat-rules.js) runs the first registered reaction (`registerReaction({ fields, applies?, run })`,
+  as `registerActionPart` does for actions) whose fields the rule has, with `{state, commit, finish}`. `finish` is the
+  plain reaction: commit, then the final attack, or the "used" note for `attack: false`. They register from
+  stance-moves.js (shift, maneuver, turnDamage), strikes.js (poison, heal, smash), chance.js, style-moves.js (cleave's
+  step, then `finish`) and hit-triggers.js (gainDice). No pack reaction has two of their fields, so their init order
+  doesn't matter.
 
 **Answered asks (M111).** What a roller knows of the one a roll is against goes into the context's `target`:
 - `targetContext(actor, roller, rules)` (actions/feat-rules.js) adds `type` ("animal", "character" or the actor's type,
   `targetTypeOf`) and, given the roller, `relativeFacts` from actions/opponent-facts.js. Each fact is worked out only
-  when one of the roller's rules names its condition (`FACT_CONDITIONS`), so a roll pays only for what it reads. The
+  when one of the roller's rules names one of its conditions (the `FACTS` table's `{conditions, read}` entries), so a
+  roll pays only for what it reads. The
   attack dialog, the attack estimate, the check dialog, useFeatAction and `quickRules` pass the roller; a contest's
   check reads the other side's roller as its target (`rollQuickCheck`'s `opponent`, set by `rollFor` in
   actions/contest.js), and a social check's opposition is `opposed: true`.
@@ -3380,8 +3388,8 @@ the Foundry side.
   - `reflexBelow` (`targetReflexBelow`) compares the saves' Reflex totals; `sharedSquare` (`sharedSquare`) the tokens'
     squares on a square grid (`sharedSquareOf`).
   - `sharesTraining` and `withinThreat` (`sharesTraining`, `targetWithinThreat`): class ability names from the rules
-    whose `source` is "ability", the working feats' names, and the target's career level or Threat Level against
-    `missionThreatLevel`.
+    whose `source` is "ability", the working feats' names, and the target's career level or Threat Level
+    (`system.threatLevels.met`, before Tier) against `currentThreatLevel()`, the level NPCs are built at.
 - `rollerContext` adds `coverIdentity`: `coverIdentityInUse`, the item IN_CHARACTER_FLAG names being a cover identity
   not blown. A plain cover identity's sheet sets and clears that flag (`markCover` in actions/identities.js), so an
   alternate identity and a cover are one at a time.
@@ -3799,7 +3807,8 @@ module/actions/kept-results.js.
 - Flamethrowers: WeaponModel `fuel` ("" or "field", a Statistics select); `upgradedWeapon` applies the
   `fieldFuelError` and `fieldFuelRange` item effects (the weapons' old ask rules, ids kept) with field fuel.
   item-defense.js's `flamethrowerControls` (registered from `registerWeaponQuirks`) offers a threat card's attacker
-  "Strike the flamethrower": 4 dice (the GC's for a GC character), the `threat` change, and `attack.aimItem`, so
+  "Strike the flamethrower": 4 dice paid and refunded as the card's own threat activation is (`spendRollerDice`), the
+  `threat` change, and `attack.aimItem`, so
   M117's damage card damages it. `damageAimedItem` places `flamethrowerBlast`'s explosion (`placeArea`, `noReflex` the
   wearer) when that destroys it.
 - Caltrops: `dropCaltrops` keeps the attack card's id in the Region flag (area.js passes it) and redraws the card;
@@ -5057,8 +5066,8 @@ is gone; tracer and white phosphorus keep shorter ones.
   doesn't own the target, `QUERY`) and a bola's trip. The trip posts a `maneuver` contest for Trip, then a check card
   for the acting side whose result is the attack's, with the bigger side's Size bonus; the target rolls Acrobatics from
   the contest card, and `resolveManeuver` does the rest (sprawled, or the thrower flat-footed).
-- An erring attack with `lethalOnError` gives the GC a button that spends 2 dice (the target's own for a player's
-  character, otherwise the GC's) and turns the card's damage, and its damage card's if not yet applied, to lethal.
+- An erring attack with `lethalOnError` gives the GC a button that spends 2 dice (the target's own, or its holder's
+  for an animal partner, unless the GC runs it, `gcRuns` in actions/action-dice.js; otherwise the GC's) and turns the card's damage, and its damage card's if not yet applied, to lethal.
 - `afterThrown`: once an agent throws a grenade, molotov cocktail or thrown bomb, the stack is one fewer (the item
   goes with the last), and the weapon is stowed again. An NPC's is just stowed. Drawing one (`chargeHandling`,
   `module/actions/readiness.js`) always costs its half action, never Incidental.

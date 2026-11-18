@@ -11,7 +11,7 @@ import {
 } from "../rules/hit-triggers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { addStatusWithAdds, statusAdds } from "./conditions.js";
-import { activeMarks, actorRules, armedOf, featFinalAttack } from "./feat-rules.js";
+import { activeMarks, actorRules, armedOf, featFinalAttack, registerReaction } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
 import { currentTargets, shownName } from "./scene.js";
 import { sideOf } from "./team-rules.js";
@@ -363,5 +363,13 @@ export function registerHitTriggers() {
 		flag: DROP_FLAG, query: OVERRUN_QUERY, owner: (drop) => drop.attacker, offered: (drop) => Boolean(drop.overrun),
 		button: { action: "overrun", icon: "fa-solid fa-person-running", label: () => t("spycraft.hitTriggers.overrunButton") },
 		run: overrunAttack, spend: countOverrun
+	});
+	// Bonus action dice for its time, Strut's after a threat (p68).
+	registerReaction({
+		fields: ["gainDice"],
+		run: async (message, actor, rule, { commit }) => {
+			await commit();
+			return gainReactionDice(actor, rule);
+		}
 	});
 }

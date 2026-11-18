@@ -191,12 +191,12 @@ export function withinThreat(level, threatLevel) {
 /* -------------------------------------------- */
 
 /**
- * Whether a round leaves a character ready for Intense Stance's bonus next round (p182): in the stance as the round ends,
- * having made no attack check in it.
- * @param {{inStance: boolean, attacked: boolean}} round
+ * Whether a round in the stance leaves a character ready for Intense Stance's bonus next round (p182): they made no
+ * attack check in it. The caller has found them in the stance as the round ends.
+ * @param {boolean} attacked Whether they made an attack check this round.
  * @returns {boolean}
  */
-export const idleRoundReady = ({ inStance, attacked }) => Boolean(inStance) && !attacked;
+export const idleRoundReady = (attacked) => !attacked;
 
 /* -------------------------------------------- */
 /*  Unfair Advantage (p203)                     */
