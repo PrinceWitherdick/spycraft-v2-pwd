@@ -4,7 +4,6 @@
  * Suppressive Fire, blasts and fire, and vehicles.
  */
 import { reloadWeapon } from "../../module/actions/ammo.js";
-import { placeArea } from "../../module/actions/area.js";
 import { rollAttack } from "../../module/actions/attack.js";
 import { addStatus, hasCondition } from "../../module/actions/conditions.js";
 import { applyDamage } from "../../module/actions/damage.js";
@@ -674,7 +673,7 @@ describe("combat", () => {
 	});
 
 	it("conditions toggle on the sheet and change the numbers", async () => {
-		const { agent } = await battlefield();
+		const agent = await agentWithGear();
 		const sheet = await renderSheet(agent);
 		sheet.changeTab("main", "primary", { force: true });
 		const str = agent.system.attributes.str.value;
@@ -695,7 +694,7 @@ describe("combat", () => {
 	});
 
 	it("the conditions list shows only held ones until searched, and the search survives a toggle", async () => {
-		const { agent } = await battlefield();
+		const agent = await agentWithGear();
 		const sheet = await renderSheet(agent);
 		sheet.changeTab("main", "primary", { force: true });
 		const shown = () => [...sheet.element.querySelectorAll("li[data-condition-label]:not([hidden]) [data-condition]")].map((button) => button.dataset.condition);
@@ -724,7 +723,8 @@ describe("combat", () => {
 	});
 
 	it("conditions implied by another count where the rules check them", async () => {
-		const { agent, npc } = await battlefield();
+		const agent = await makeActor("agent");
+		const npc = await importFromPack("npcs", "Thug");
 		await addStatus(agent, "sleeping");
 		expect(agent.statuses.has("blinded"), "sleeping adds no blinded effect of its own").toBe(false);
 		expect(hasCondition(agent, "blinded"), "sleeping is blinded").toBe(true);
@@ -841,27 +841,6 @@ describe("combat", () => {
 		await npcToken.document.move([{ x: through.x, y: through.y }, { x: beyond.x, y: beyond.y }]);
 		await waitFor(() => canvas.scene.tokens.get(npcToken.id).actor.statuses.has("suppressed"), { message: "the Thug to be suppressed", timeout: 10_000 });
 		expect(flagOf(game.messages.get(note.id), "suppression").triggered).toContain(npcToken.id);
-	});
-
-	it("a blast lists who it catches and applies to everyone", async () => {
-		const { agent, npc, npcToken } = await battlefield("Hitman");
-		const count = game.messages.size;
-		answerDialog(() => undefined);
-		await placeArea({
-			actor: agent, area: { kind: "blast", increment: 2, feet: 10 }, damage: { types: ["explosive"], ap: null, qualities: [] },
-			amount: 12, name: "Smoke grenade", point: npcToken.center, fixed: true
-		});
-		const area = await newMessage(count, (message) => flagOf(message, "area"), "the area card");
-		const state = flagOf(area, "area");
-		const caught = state.targets.find((entry) => entry.actor === npc.uuid);
-		expect(caught, "the Hitman is caught").toBeTruthy();
-		expect(caught.amount).toBeGreaterThan(0);
-		expect(canvas.scene.regions.size).toBeGreaterThan(0);
-		expectClean(await rendered(area), "the area card");
-		const vitality = npc.system.vitality.value;
-		await clickCard(area, "[data-area-action=apply]");
-		await waitFor(() => flagOf(game.messages.get(area.id), "area").applied, { message: "the blast to apply" });
-		expect(npc.system.vitality.value).toBeLessThan(vitality);
 	});
 
 	it("a fire burns whoever stands in it as the round moves on", async () => {

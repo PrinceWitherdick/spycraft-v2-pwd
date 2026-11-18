@@ -19,7 +19,11 @@
  * the "Level 5 test agents" folder, and a run first deletes what it made
  * last time. The test players are made on the first run and kept for later
  * ones. A whisper lists what each agent's sheet still warns about.
+ *
+ * Run with a `scope` of `{ classes: ["Soldier"] }` (Macro#execute's scope) it builds only those base classes' agents;
+ * the smoke test's second run does, to check that a run replaces the last one's actors.
  */
+/* global scope */
 
 const LEVEL = 5;
 const FOLDER = "Level 5 test agents";
@@ -559,7 +563,10 @@ async function main() {
 	const makeName = nameMaker();
 	const makeCodeName = drawer(CODE_NAMES);
 	const players = await testPlayers();
-	const bases = classes.filter((cls) => cls.system.tier === "base").sort((a, b) => a.name.localeCompare(b.name));
+	// A script macro runs with its `scope` in reach; the macro run from the hotbar has none of these.
+	const only = typeof scope === "object" && Array.isArray(scope?.classes) ? scope.classes : null;
+	const bases = classes.filter((cls) => cls.system.tier === "base" && (!only || only.includes(cls.name)))
+		.sort((a, b) => a.name.localeCompare(b.name));
 	const campaign = activeCampaign();
 	ui.notifications.info(`Building ${bases.length} Level ${LEVEL} agents…`);
 

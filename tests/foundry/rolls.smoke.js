@@ -10,7 +10,7 @@ import { rollKnowledgeCheck, rollSkillCheck } from "../../module/actions/check.j
 import { rollSave } from "../../module/actions/save.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, dialogLog, expect, giveItems, it, lastCard, makeActor, renderSheet, sceneWithTokens, waitFor } from "./harness.js";
-import { change, fillNext, flagOf, loc, pause, pickHeaderControl, rendered, setSetting, setting, withDice } from "./helpers.js";
+import { change, fillNext, flagOf, loc, pause, pickHeaderControl, rendered, setSetting, setting, warnedBy, withDice } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
 /** A Soldier 2 with 4 ranks of Athletics and some action dice. */
@@ -262,8 +262,7 @@ describe("rolls", () => {
 			panel.element.querySelector(selector).click();
 			await waitFor(until, { message: `${selector} to take effect` });
 		};
-		await click("[data-action=adjust][data-change='1']", () => setting("gcActionDice") === 3);
-		await click("[data-action=adjust][data-change='-1']", () => setting("gcActionDice") === 2);
+		// gc.smoke.js presses the panel's +1 and −1; a hint's die shows on the panel.
 		await click("[data-action=hint]", () => setting("gcActionDice") === 3);
 		await waitFor(() => panel.element.querySelector(".spycraft-stat__value")?.innerText.trim() === "3", { message: "the panel to show 3" });
 
@@ -472,8 +471,7 @@ describe("rolls", () => {
 		const key = squadRow.name.split(".")[1];
 		app.element.querySelector(`[name=lead][value="${key}"]`).checked = true;
 		const before = game.messages.size;
-		app.element.querySelector("button[type=submit]").click();
-		await pause();
+		await warnedBy(() => app.element.querySelector("button[type=submit]").click(), "the uncoordinated group's warning");
 		expect(game.messages.size, "no cooperative check for an uncoordinated group").toBe(before);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });
@@ -485,8 +483,8 @@ describe("rolls", () => {
 		for (const box of app.element.querySelectorAll("input[name$='.include']")) box.checked = false;
 		app.element.querySelector("[name=check]").value = "athletics||str";
 		const count = game.messages.size;
-		app.element.querySelector("button[type=submit]").click();
-		await pause();
+		const warned = await warnedBy(() => app.element.querySelector("button[type=submit]").click(), "the empty group's warning");
+		expect(warned).toEqual([loc("spycraft.group.noParticipants")]);
 		expect(game.messages.size).toBe(count);
 		expect(app.rendered, "the window stays open").toBe(true);
 		await app.close({ animate: false });

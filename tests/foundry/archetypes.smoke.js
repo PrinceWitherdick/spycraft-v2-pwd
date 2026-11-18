@@ -2,11 +2,14 @@
  * Archetypes (M35): the builder's Concept step fills a whole build from one,
  * level mode fills each later level from its plan, "Apply levels" takes the
  * agent on to the game's starting level, and the gear picks panel takes the
- * archetype's signature mission gear. Every archetype is built to Level 10
- * and must pass the builder's own checks at each level, with every class
- * level where its plan puts it.
+ * archetype's signature mission gear. Archetypes are built to Level 10 and
+ * must pass the builder's own checks at each level, with every class level
+ * where its plan puts it: three of them by default (one class all the way,
+ * a base class into an expert class, and a plan that dips into a second base
+ * class), every one under --full. tests/rules/archetypes.test.js checks every
+ * plan's data.
  */
-import { answerDialog, describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, it, makeActor, renderSheet, sweep, waitFor } from "./harness.js";
 import { BUILDING, builderWindow, change, click, find, redraw, setSetting, setting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 import { ARCHETYPE_FLAG, applyMissionKit } from "../../module/actions/archetypes.js";
@@ -126,7 +129,8 @@ describe("archetypes", () => {
 		}
 	}, BUILDING);
 
-	for (const { key } of ARCHETYPES) {
+	const sample = new Set(["digitalGhost", "teamLeader", "gentlemanSpy"]);
+	for (const { key } of sweep(ARCHETYPES, (archetype) => sample.has(archetype.key))) {
 		it(`build ${key} to Level 10 by its plan and the rules`, async () => {
 			const archetype = archetypeByKey(key);
 			const before = setting(SETTINGS.startingLevel);

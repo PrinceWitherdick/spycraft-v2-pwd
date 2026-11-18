@@ -28,13 +28,20 @@ const squareOf = (actor) => {
 	return { x: Math.round(token.x / canvas.scene.grid.size), y: Math.round(token.y / canvas.scene.grid.size) };
 };
 
-/** An agent beside a special NPC (the agent at 5,5, the NPC at 6,5), the NPC targeted, in a started combat if asked. */
-async function face({ combat = false, agent = null } = {}) {
+/**
+ * An agent beside a special NPC (the agent at 5,5, the NPC at 6,5), the NPC targeted, in a started combat if asked.
+ * `others` stand on the NPC's far side (7,5, then 6,6), so a test can try one move with and without a feat.
+ */
+async function face({ combat = false, agent = null, others = [] } = {}) {
 	releaseTargets();
 	const self = agent ?? await makeActor("agent");
 	const npc = await makeActor("npc", { system: { category: "special" } });
-	await viewScene([{ actor: self, x: 5, y: 5, disposition: FRIENDLY }, { actor: npc, x: 6, y: 5, disposition: HOSTILE }]);
-	await tokensDrawn(self, npc);
+	const beside = [{ x: 7, y: 5 }, { x: 6, y: 6 }];
+	await viewScene([
+		{ actor: self, x: 5, y: 5, disposition: FRIENDLY }, { actor: npc, x: 6, y: 5, disposition: HOSTILE },
+		...others.map((actor, index) => ({ actor, ...beside[index], disposition: FRIENDLY }))
+	]);
+	await tokensDrawn(self, npc, ...others);
 	tokenOf(npc).setTarget(true, { releaseOthers: true });
 	let fightOn = null;
 	if (combat) {
@@ -119,13 +126,12 @@ describe("M64 maneuvers", () => {
 		const agent = await makeActor("agent");
 		await giveFeats(agent, ["Kicking Basics"]);
 		await waitFor(() => agent.system.rules.some((rule) => rule.key === "sweep" && rule.spare), { message: "the trick" });
-		await face({ agent });
+		const plain = await makeActor("agent");
+		await face({ agent, others: [plain] });
 		const over = await maneuver(agent, "trip", { trick: "sweep", actorRoll: 5, targetRoll: 15 });
 		expect(contestOf(over).lines[0]).not.toContain(agent.name);
 		expect(agent.statuses.has("flatFooted"), "not flat-footed").toBe(false);
 		// Without the trick, the same loss leaves them flat-footed.
-		const plain = await makeActor("agent");
-		await face({ agent: plain });
 		await maneuver(plain, "trip", { actorRoll: 5, targetRoll: 15 });
 		await waitFor(() => plain.statuses.has("flatFooted"), { message: "flat-footed without Sweep" });
 	});

@@ -8,7 +8,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { grantCaliberRise } from "../../module/actions/gear.js";
 import { previewCheck } from "../../module/actions/check.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { change, fillNext, find, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn, warningKeys, withDice } from "./helpers.js";
+import { change, fillNext, find, loc, makePlayer, pause, redraw, rendered, setSetting, setting, sheetOn, warnedBy, warningKeys, withDice } from "./helpers.js";
 import { checkSheet, expectClean } from "./sheet-checks.js";
 
 /**
@@ -220,8 +220,8 @@ describe("gear", () => {
 		expect(element.textContent).toContain(game.i18n.format("spycraft.gearCheck.cardUnnamed", { name: actor.name }));
 		expectClean(element, "the Gear check card");
 		// None left: a warning and no dialog.
-		find(sheet, "[data-action=gearCheck]").click();
-		await pause();
+		const warned = await warnedBy(() => find(sheet, "[data-action=gearCheck]").click(), "the no-items warning");
+		expect(warned).toEqual([loc("spycraft.gearCheck.noItems")]);
 		expect(game.messages.size).toBe(count + 1);
 	});
 

@@ -1,5 +1,5 @@
 import { AGENT_IMAGE, NPC_IMAGE } from "../../module/documents/actor.js";
-import { describe, expect, it, makeActor, waitFor } from "./harness.js";
+import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import { change } from "./helpers.js";
 import { checkSheet } from "./sheet-checks.js";
 
@@ -24,14 +24,21 @@ describe("documents", () => {
 			await checkSheet(item);
 			await item.sheet.close();
 		});
-
-		it(`a blank ${type} item renders on an agent`, async () => {
-			const actor = await makeActor("agent");
-			const [item] = await actor.createEmbeddedDocuments("Item", [{ name: `Smoke ${type}`, type }]);
-			await checkSheet(actor);
-			await checkSheet(item);
-		});
 	}
+
+	// One agent holding a blank item of every type: its sheet is checked once, then each item's own.
+	it("blank items of every type render on an agent, and on their own sheets there", async () => {
+		const actor = await makeActor("agent");
+		const items = await actor.createEmbeddedDocuments("Item", ITEM_TYPES.map((type) => ({ name: `Smoke ${type}`, type })));
+		expect(items.map((item) => item.type)).toEqual(ITEM_TYPES);
+		const sheet = await checkSheet(actor);
+		await sheet.close({ animate: false });
+		for (const item of items) {
+			stage(`the ${item.type} item`);
+			await checkSheet(item);
+			await item.sheet.close({ animate: false });
+		}
+	});
 
 	it("a new agent starts with the spy portrait and token, an NPC with the blank face, a vehicle with core's", async () => {
 		const agent = await makeActor("agent");

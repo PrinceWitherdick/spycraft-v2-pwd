@@ -11,7 +11,7 @@ import { addStatus, removeStatuses } from "../../module/actions/conditions.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
-import { clickCard, everyDie, fight, fillNext, newMessage, pause, tokenOf, viewScene, withDice } from "./helpers.js";
+import { clickCard, everyDie, fight, fillNext, newMessage, tokenOf, tokensDrawn, viewScene, withDice } from "./helpers.js";
 
 /** An agent and a Thug NPC on a scene, in a started fight with the agent acting first. */
 async function battle() {
@@ -57,7 +57,7 @@ describe("combat rules", () => {
 		const agent = await makeActor("agent");
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
-		await pause(800);
+		await tokensDrawn(agent, npc);
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		await addStatus(npc, "helpless");
 		const count = game.messages.size;
@@ -105,7 +105,7 @@ describe("combat maneuvers", () => {
 		const agent = await makeActor("agent", { system: { skills: { acrobatics: { bought: [4] } } } });
 		const npc = await makeActor("npc", { system: { category: "special" } });
 		await viewScene([{ actor: agent, x: 5, y: 5 }, { actor: npc, x: 6, y: 5 }]);
-		await pause(800);
+		await tokensDrawn(agent, npc);
 		const target = tokenOf(npc);
 		target.setTarget(true, { releaseOthers: true });
 		const count = game.messages.size;

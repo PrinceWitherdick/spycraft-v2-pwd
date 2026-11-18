@@ -34,6 +34,29 @@ export const SLOW = { timeout: 90_000 };
 /** Wait a moment, for something that should not happen to have had its chance. */
 export const pause = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Run `act` and wait for the warning it shows. A refused action warns as it gives up, so a test that checks nothing
+ * happened can wait for that rather than pause.
+ * @param {() => unknown} act
+ * @param {string} [message] What the wait is for, should no warning come.
+ * @returns {Promise<string[]>} The warnings shown.
+ */
+export async function warnedBy(act, message = "a warning") {
+	const shown = [];
+	const original = ui.notifications.warn;
+	ui.notifications.warn = (text, ...rest) => {
+		shown.push(String(text));
+		return original.call(ui.notifications, text, ...rest);
+	};
+	try {
+		await act();
+		await waitFor(() => shown.length > 0, { message });
+	} finally {
+		ui.notifications.warn = original;
+	}
+	return shown;
+}
+
 // ---- Dice ----
 
 /**

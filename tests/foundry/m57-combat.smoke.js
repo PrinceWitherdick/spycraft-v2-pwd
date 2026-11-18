@@ -114,13 +114,18 @@ describe("M57 combat follow-ups", () => {
 		const agent = await makeActor("agent");
 		const ally = await makeActor("agent");
 		const npc = await makeActor("npc", { system: { category: "special" } });
+		// Equilibrium Supremacy's pair shares a square well away from the others, on the same map.
+		const lone = await makeActor("agent");
+		const far = await makeActor("npc", { system: { category: "special" } });
 		await viewScene([
 			{ actor: agent, x: 4, y: 4, disposition: FRIENDLY },
 			// Beside the NPC, but not opposite the agent.
 			{ actor: ally, x: 5, y: 5, disposition: FRIENDLY },
-			{ actor: npc, x: 5, y: 4, disposition: HOSTILE }
+			{ actor: npc, x: 5, y: 4, disposition: HOSTILE },
+			{ actor: lone, x: 15, y: 15, disposition: FRIENDLY },
+			{ actor: far, x: 15, y: 15, disposition: HOSTILE }
 		]);
-		await tokensDrawn(agent, ally, npc);
+		await tokensDrawn(agent, ally, npc, lone, far);
 		const target = { token: tokenOf(npc), actor: npc };
 		const flanks = () => targetSituation(agent, target, tokenOf(agent)).flanksWith({ melee: true, reach: 5 });
 		expect(flanks(), "no feat").toBe(false);
@@ -129,12 +134,8 @@ describe("M57 combat follow-ups", () => {
 		expect(flanks(), "Wolf Pack Mastery").toBe(true);
 
 		stage("sharing the NPC's square");
-		const lone = await makeActor("agent");
 		await ownFeat(lone, "Smoke Equilibrium", [{ id: "flank", kind: "effect", key: "flankSharedSquare", value: true }]);
 		await waitFor(() => lone.system.featEffects?.flankSharedSquare, { message: "the feat's effect" });
-		const far = await makeActor("npc", { system: { category: "special" } });
-		await viewScene([{ actor: lone, x: 10, y: 10, disposition: FRIENDLY }, { actor: far, x: 10, y: 10, disposition: HOSTILE }]);
-		await tokensDrawn(lone, far);
 		expect(targetSituation(lone, { token: tokenOf(far), actor: far }, tokenOf(lone)).flanksWith({ melee: true, reach: 5 })).toBe(true);
 	});
 

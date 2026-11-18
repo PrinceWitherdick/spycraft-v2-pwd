@@ -11,6 +11,7 @@
  *   npm run smoke                      every batch
  *   npm run smoke -- --batch combat    only tests/foundry/combat.smoke.js (comma-separate several)
  *   npm run smoke -- --grep reload     tests whose "batch > name" contains the text
+ *   npm run smoke -- --full            the long sweeps over every entry, not a sample (see harness.js sweep)
  *   npm run smoke -- --headed          watch it in a browser window
  *   npm run smoke -- --keep            leave the server running afterwards, to poke at by hand
  *   npm run smoke -- --modules a,b     run with these of your Foundry's modules, linked in and enabled
@@ -33,6 +34,7 @@ const { values: args } = parseArgs({
 	options: {
 		batch: { type: "string" },
 		grep: { type: "string" },
+		full: { type: "boolean", default: false },
 		headed: { type: "boolean", default: false },
 		keep: { type: "boolean", default: false },
 		modules: { type: "string" },
@@ -112,10 +114,10 @@ async function main() {
 		const pageErrors = errors.splice(0);
 		await joinPlayer(browser, page, port, pageErrors);
 		pageErrors.push(...errors.splice(0));
-		const outcome = await page.evaluate(async ({ id, batches, grep }) => {
+		const outcome = await page.evaluate(async ({ id, batches, grep, full }) => {
 			const { run } = await import(`/systems/${id}/tests/foundry/run.js`);
-			return run({ batches, grep });
-		}, { id: SYSTEM_ID, batches, grep: args.grep ?? null });
+			return run({ batches, grep, full });
+		}, { id: SYSTEM_ID, batches, grep: args.grep ?? null, full: args.full });
 		errors.length = 0;
 		const out = join(ROOT, args.out);
 		mkdirSync(out, { recursive: true });
