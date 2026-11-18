@@ -57,16 +57,12 @@ export function targetTypeOf(actor) {
 const abilityNames = (actor) => [...new Set(actorRules(actor).filter((rule) => rule.source === "ability").map((rule) => rule.name))];
 
 /**
- * A character's career level, or an NPC's Threat Level (p211): the one it meets, its own or the mission's (an animal
- * partner's from its holder's level, p203), before its Tier shifts the level its statistics are read at (p454).
+ * A character's career level (p211). An NPC's is the Threat Level its statistics are read at, its Tier's shift
+ * included (p454; module/rules/npc.js), as Whirling Stance reads it too.
  * @param {Actor} actor
  * @returns {number|undefined}
  */
-function levelOf(actor) {
-	if (actor?.type === "agent") return Number(actor.system?.careerLevel);
-	if (actor?.type === "npc") return Number(actor.system?.threatLevels?.met);
-	return undefined;
-}
+const levelOf = (actor) => (actor?.type === "agent" || actor?.type === "npc" ? Number(actor.system?.careerLevel) : undefined);
 
 /**
  * Whether two characters' tokens share a square, on the same square grid (Closed Stance, p186). Unknown off the map.
