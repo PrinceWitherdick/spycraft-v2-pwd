@@ -14,9 +14,9 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { CONDITION_KEYS, CONDITION_READERS, matchWhen } from "../../../module/rules/feat-conditions.js";
 import { EFFECTS, heldAbilities, rollModifiers, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import {
-	CERTAINTY_SKILL, HOME_TURF_OPPOSED, OLD_SCHOOL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept, keptIn, longConCut,
-	networkingOpposes, originInsightRaise, raisedInsight, reflexBelow, saysIntelPhase, sharedNames, sharesTraining, withFeint, withKept,
-	withSeduced, withinThreat
+	CERTAINTY_SKILL, HOME_TURF_OPPOSED, OLD_SCHOOL, certaintyWin, feintState, feintsAfterAttack, idleRoundReady, isKept,
+	keptIn, networkingOpposes, originInsightRaise, raisedInsight, reflexBelow, saysIntelPhase, sharedNames,
+	sharesTraining, withFeint, withKept, withSeduced, withinThreat
 } from "../../../module/rules/opponent-facts.js";
 import { rulesOf } from "./feat-data.js";
 
@@ -57,12 +57,9 @@ describe("M111 the facts kept about others (module/rules/opponent-facts.js)", ()
 		expect(certaintyWin({ skill: "resolve", winner: "a", loser: "a" })).toBe(false);
 	});
 
-	it("keeps the seduced for good, and cuts by the Wis bonus, at least 1 (Long Con, p70)", () => {
+	it("keeps the seduced for good (Long Con, p70)", () => {
 		expect(withSeduced(["a", "b"], "a")).toEqual(["b", "a"]);
 		expect(withSeduced(undefined, "c")).toEqual(["c"]);
-		expect(longConCut(3)).toBe(3);
-		expect(longConCut(0)).toBe(1);
-		expect(longConCut(-2)).toBe(1);
 	});
 
 	it("keeps a won Feint for the next attack, and Snake Strike's for its round (p177, p180)", () => {

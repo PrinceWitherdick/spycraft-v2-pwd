@@ -107,18 +107,6 @@ export function heldOneHanded(weapon, drawn, hands = HANDS) {
 }
 
 /**
- * How many Draw/Holster/Pick Up actions a set of weapons takes: one for each
- * 2-handed weapon, one for each pair of 1-handed ones (p358).
- * @param {{hands?: number}[]} weapons
- * @returns {number}
- */
-export function handlingActions(weapons) {
-	const list = weapons ?? [];
-	const twoHanded = list.filter((weapon) => (weapon.hands ?? 1) >= 2).length;
-	return twoHanded + Math.ceil((list.length - twoHanded) / 2);
-}
-
-/**
  * What a Draw/Holster/Pick Up action costs a combatant: free once a round
  * alongside a movement action (Incidental, p354), otherwise a half action.
  * @param {object} input

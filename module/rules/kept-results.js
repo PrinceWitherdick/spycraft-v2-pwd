@@ -46,15 +46,6 @@ export const KEPT_RESULTS = Object.freeze({
 	tracking: { from: ["survival.tracking"], checks: ["survival.tracking"], scope: "target", period: "mission", miles: 10, pages: [170] }
 });
 
-/**
- * The kept-result rule a check takes.
- * @param {string} key "skill.check".
- * @returns {string|null}
- */
-export function keptRuleOf(key) {
-	return Object.entries(KEPT_RESULTS).find(([, rule]) => rule.checks.includes(key))?.[0] ?? null;
-}
-
 /** Every "skill.check" a kept result comes from, whose cards note the world time they were rolled at. */
 export const KEPT_SOURCES = Object.freeze([...new Set(Object.values(KEPT_RESULTS).flatMap((rule) => rule.from))]);
 

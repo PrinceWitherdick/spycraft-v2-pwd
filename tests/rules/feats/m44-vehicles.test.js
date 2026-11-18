@@ -5,7 +5,9 @@ import { abilitySource, derivedModifiers, ruleEffects, ruleProblems, sourceRules
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { DC_TABLES, readTable } from "../../../module/rules/dc-tables.js";
 import { crisisDc, crisisPrompts, roomFor, situationModifiers } from "../../../module/rules/conflicts.js";
-import { crewEffects, drivingFacts, easedRoom, greatEscape, rideOnConditions } from "../../../module/rules/vehicle-feats.js";
+import {
+	crewEffects, drivingFacts, easedRoom, greatEscape, rideOnConditions
+} from "../../../module/rules/vehicle-feats.js";
 import { asked, effectsOf, rulesOf, total } from "./feat-data.js";
 
 const CLASSES = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));

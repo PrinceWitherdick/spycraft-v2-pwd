@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-	CATALOG_SOURCES, buildFacetGroups, catalogSource, changesRow, chipsFromRows, isRowHidden, matchesSearch, mergeRows, searchIndex,
+	CATALOG_SOURCES, buildFacetGroups, catalogSource, changesRow, isRowHidden, matchesSearch, mergeRows, searchIndex,
 	sourceForType, summarize, toggleChip
 } from "../../module/rules/catalog.js";
 
@@ -69,10 +69,6 @@ describe("catalog filters", () => {
 		expect(groups[0].chips.map((chip) => [chip.key, chip.count, chip.active])).toEqual([["1", 2, false], ["2", 1, true]]);
 		expect(groups[0].anyActive).toBe(true);
 		expect(groups[1].chips.map((chip) => chip.count)).toEqual([1, 1, 1]);
-	});
-
-	it("build chips from the values rows hold", () => {
-		expect(chipsFromRows(rows, "kind", (key) => key.toUpperCase()).map((chip) => chip.label)).toEqual(["EDGED", "HANDGUN", "HURLED", "RIFLE"]);
 	});
 });
 

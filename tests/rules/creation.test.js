@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deriveAgent } from "../../module/rules/agent.js";
-import { campaignEffects } from "../../module/rules/campaign-qualities.js";
 import { classFeatCounts } from "../../module/rules/feat-rules.js";
 import { contactAllowance, contactGrade } from "../../module/rules/contacts.js";
 import {
@@ -18,7 +17,6 @@ import {
 	creationSteps,
 	draftChanges,
 	heightAndWeight,
-	levelGains,
 	levelSteps,
 	levelUpRefusal,
 	mergedContact,
@@ -123,34 +121,6 @@ describe("merging contacts at creation (p20)", () => {
 		expect(originFeatTree("any Advanced Skill feat")).toBe("advancedSkill");
 		expect(originFeatTree("Combat Instincts")).toBeNull();
 		expect(originFeatTree("any Juggling feat")).toBeNull();
-	});
-});
-
-describe("levelGains (Table 1.3, p29)", () => {
-	it("gives Level 0 the origin only", () => {
-		expect(levelGains(0)).toMatchObject({ feat: false, attribute: false, interest: false, maxRanks: 0, subplots: 0, tiers: [] });
-	});
-
-	it("gives Level 1 its feat and a base class", () => {
-		expect(levelGains(1)).toMatchObject({ xp: 1000, feat: true, proficiency: false, maxRanks: 4, subplots: 1, tiers: ["base"] });
-	});
-
-	it.each([
-		[2, { interest: true, feat: false }],
-		[3, { feat: true, proficiency: true }],
-		[4, { attribute: true, feat: false }],
-		[6, { feat: true, interest: true, actionDice: { count: 4, die: 6 } }]
-	])("knows what Level %i brings", (level, gains) => {
-		expect(levelGains(level)).toMatchObject(gains);
-	});
-
-	it("opens expert classes at Level 5 and master classes at 10 (p29)", () => {
-		expect(levelGains(5).tiers).toEqual(["base", "expert"]);
-		expect(levelGains(10).tiers).toEqual(["base", "expert", "master"]);
-	});
-
-	it("follows the campaign's pace", () => {
-		expect(levelGains(2, campaignEffects(["fastFeats"])).feat).toBe(true);
 	});
 });
 

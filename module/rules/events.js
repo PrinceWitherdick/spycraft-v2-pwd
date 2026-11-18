@@ -235,14 +235,6 @@ export const FURY_KINDS = Object.freeze(Object.keys(NATURES_FURY));
 export const furyIntensity = (kind, key) => NATURES_FURY[kind]?.find((entry) => entry.key === key) ?? null;
 
 /**
- * The intensity of a kind that costs so many dice.
- * @param {string} kind
- * @param {number} dice
- * @returns {FuryIntensity|null}
- */
-export const furyForDice = (kind, dice) => NATURES_FURY[kind]?.find((entry) => entry.dice === Math.trunc(dice)) ?? null;
-
-/**
  * What the GC's halfway d10 brings (Table 7.3): the first worsening whose
  * number the roll is at or under, or null. A storm's 1 is a hurricane or
  * blizzard and its 2 a flash flood or freeze, as suits the weather.

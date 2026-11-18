@@ -703,17 +703,6 @@ export function scars(before, after) {
 /*  Special ammunition                           */
 /* -------------------------------------------- */
 
-/**
- * Illumination (p323): the round's "damage" is how many rounds it burns and
- * its "blast increment" the radius it lights as day. A hit deals fire damage
- * of twice the burn, with AP 30.
- * @param {number} rounds
- * @returns {{amount: number, types: string[], ap: number}}
- */
-export function illuminationHit(rounds) {
-	return { amount: 2 * Math.max(0, rounds), types: ["fire"], ap: 30 };
-}
-
 /** Cluster ammunition (p322): a fragmentation grenade per square (4d10 explosive, 10-ft. increment, p254). */
 export const CLUSTER = Object.freeze({ damage: "4d10", types: Object.freeze(["explosive"]), increment: 2, leap: 8 });
 

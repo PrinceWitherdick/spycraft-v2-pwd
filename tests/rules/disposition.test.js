@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SKILLS } from "../../module/config.js";
 import { findCheck } from "../../module/rules/checks-table.js";
 import {
+	DISPOSITIONS,
 	DISPOSITION_ORDER,
 	automaticShiftAllowed,
 	FONDNESS_CHECKS,
@@ -13,7 +14,6 @@ import {
 	loyaltyChoice,
 	moveDisposition,
 	newMissionDisposition,
-	priorityTime,
 	shiftDisposition,
 	snitchKnowledge,
 	strongestDisposition
@@ -82,10 +82,11 @@ describe("loyalty, combat and priority", () => {
 		expect(strongestDisposition(["friendly", "unfriendly"])).toBe("friendly");
 	});
 
-	it("scales time by Priority, rounding up", () => {
-		expect(priorityTime(10, "friendly")).toBe(5);
-		expect(priorityTime(10, "supportive")).toBe(4);
-		expect(priorityTime(10, "hostile")).toBe(30);
+	it("scales a check's time by each grade's Priority", () => {
+		const priority = Object.fromEntries(Object.entries(DISPOSITIONS).map(([grade, row]) => [grade, row.priority]));
+		expect(priority).toEqual({
+			helpful: 1 / 4, supportive: 1 / 3, friendly: 1 / 2, intrigued: 3 / 4, neutral: 1, aloof: 1.5, unfriendly: 2, hostile: 3, adversarial: 4
+		});
 	});
 });
 

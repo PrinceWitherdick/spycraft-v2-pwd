@@ -6,7 +6,6 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { contactCheck, contactsOwed, ruleContactData } from "../../../module/rules/contacts.js";
 import { heldAbilities, ruleEffects, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
 import { totalGrants } from "../../../module/rules/grants.js";
-
 import { earmarkedSkillPoints, maxFirstProblems, spendSkillPoints } from "../../../module/rules/skills.js";
 import { effectsOf, grantsOf, rulesOf } from "./feat-data.js";
 

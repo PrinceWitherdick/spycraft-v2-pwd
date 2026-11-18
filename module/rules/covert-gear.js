@@ -141,10 +141,3 @@ export function unmaskTask(power, dossier = 0) {
 	const rating = Math.max(0, (Math.trunc(power) || 0) - Math.max(0, Math.trunc(dossier) || 0));
 	return { power: rating, challenges: Math.max(1, rating), dc: 10 + 5 * rating };
 }
-
-/**
- * Whether a cover identity is blown by its Power Rating (p288): once it falls below 0.
- * @param {number} power
- * @returns {boolean}
- */
-export const identityBlown = (power) => (Math.trunc(power) || 0) < 0;

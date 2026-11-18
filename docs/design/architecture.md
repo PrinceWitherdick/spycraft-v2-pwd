@@ -6104,9 +6104,6 @@ are in `docs/ROADMAP.md`.
 - `mergedContact` (p20): each acquaintance-grade contact merged in raises the grade by 1. Origin
   contacts cost nothing and rise at Career Levels 6, 12 and 18. A Networking contact merged into an
   origin contact is recorded as an improvement, which Networking pays for.
-- `levelGains`: what a Career Level brings at the campaign's pace (Table 1.3, p29): its XP, a feat,
-  an attribute point, a proficiency, an Interest, max ranks, action dice, Subplots, and the class
-  tiers it may go to.
 - `creationSteps`: each builder step (`CREATION_STEPS`, p14) as done, confirm or blocked, with its
   issues.
   - Each of the agent's warnings goes to its step (`WARNING_STEPS`) and blocks, except
@@ -6127,8 +6124,8 @@ are in `docs/ROADMAP.md`.
   XP, or out of the levels allowed between missions (`levelsLeft`, p29, p409).
 - `levelSteps`: level mode's steps (`LEVEL_STEPS`) as done, confirm or blocked, and which are shown.
   - Shown: the class, skills and review always; the attribute point, feats, Interests and Wealth
-    when the level brings them some (`levelGains` through the preview's allowances, and a Wealth
-    total that grew, p224); and any step with something blocking.
+    when the level brings them some (the preview's allowances, and a Wealth total that grew, p224);
+    and any step with something blocking.
   - It checks the new level itself: a class chosen and allowed to take it, the vitality die rolled
     (except at Level 1 or under fragile), the attribute point placed, and the level's skill points
     not overspent. Those it leaves unspent are only confirmed.

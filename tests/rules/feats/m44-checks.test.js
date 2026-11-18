@@ -5,7 +5,6 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { boxRef, heldAbilities, rollModifiers, ruleEffects, sourceRules, splitRules } from "../../../module/rules/feat-rules.js";
 import { matchWhen } from "../../../module/rules/feat-conditions.js";
 import { canTake, checkTime, teamRollers } from "../../../module/rules/checks.js";
-
 import { changeCard } from "../../../module/rules/check-card.js";
 import { effectsOf, rulesOf, total } from "./feat-data.js";
 

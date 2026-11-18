@@ -11,8 +11,8 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { heldAbilities, ruleEffects, ruleProblems, sourceRules } from "../../../module/rules/feat-rules.js";
 import { TIME_UNITS } from "../../../module/rules/time.js";
 import {
-	FALSE_START_TIMING, WEAPON_FOCUS_DC, WHACK_OVER, WHACK_SKILLS, falseStartCost, falseStartDue, falseStartPoint, focusedWorkDc, timeComplexity,
-	timeSeconds, weaponProficiency, whackDue, whackLevels, whackedOutcome
+	FALSE_START_TIMING, WEAPON_FOCUS_DC, WHACK_OVER, WHACK_SKILLS, falseStartDue, falseStartPoint, focusedWorkDc,
+	timeComplexity, timeSeconds, weaponProficiency, whackDue, whackLevels, whackedOutcome
 } from "../../../module/rules/workshop.js";
 import { effectsOf, rulesOf } from "./feat-data.js";
 
@@ -232,11 +232,6 @@ describe("M84 False Start: stopping a failed check and beginning again (p202)", 
 		expect(falseStartPoint({ count: 13, unit: "month" }), "over a year").toBe(null);
 		expect(falseStartPoint({ count: null, unit: "hour" }), "a time that varies").toBe(null);
 		expect(timeSeconds({ count: 3, unit: "minute" })).toBe(3 * TIME_UNITS.minute);
-	});
-
-	it("spends half the money, rounded down", () => {
-		expect(falseStartCost(25)).toBe(12);
-		expect(falseStartCost(0)).toBe(0);
 	});
 
 	it("is offered on a failed unopposed check only", () => {
