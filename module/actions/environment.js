@@ -176,14 +176,15 @@ async function tickExposure(actor, now) {
 	const every = exposureInterval(exposure.kind, exposure.medium, exposure.degrees);
 	if (!every || exposure.next > now) return;
 	const slower = slowerFor(actor, exposure.kind);
-	const held = new Set(actor.statuses);
+	// The doses go on the one card: each dose's report kept there, once per distinct line.
+	const report = { lines: [], rolls: [] };
 	const rolls = [];
 	let total = 0;
 	let doses = 0;
 	while (exposure.next <= now && doses < MOST_DOSES) {
 		const roll = await new Roll(exposure.dice || "1d6").evaluate();
 		rolls.push(roll);
-		await applyDamage(actor, { amounts: [roll.total], types: [exposure.kind], reason: t(`spycraft.environment.exposure.title.${exposure.kind}`), silent: true });
+		await applyDamage(actor, { amounts: [roll.total], types: [exposure.kind], reason: t(`spycraft.environment.exposure.title.${exposure.kind}`), silent: true, report });
 		total += roll.total;
 		doses += 1;
 		exposure.last = exposure.next;
@@ -192,14 +193,12 @@ async function tickExposure(actor, now) {
 	exposure.doses += doses;
 	const lines = [
 		t("spycraft.environment.exposure.dose", { name: actor.name, damage: total, doses, type: t(`spycraft.damageTypes.${exposure.kind}`) }),
-		// What the doses' reports would have said they brought: fatigued, unconscious and the like.
-		...[...actor.statuses].filter((id) => !held.has(id) && game.i18n.has(`spycraft.conditions.${id}`))
-			.map((id) => t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${id}`) }))
+		...new Set(report.lines)
 	];
 	// The doses dealt may have ended them, or the GC may have taken the flag off meanwhile: the card offers nothing then.
 	const still = Boolean(flagOf(actor, EXPOSURE_FLAG));
 	if (still) await actor.setFlag(SYSTEM_ID, EXPOSURE_FLAG, exposure);
-	await postEnvironmentCard(actor, t(`spycraft.environment.exposure.title.${exposure.kind}`), lines, still ? { kind: "exposure" } : null, rolls);
+	await postEnvironmentCard(actor, t(`spycraft.environment.exposure.title.${exposure.kind}`), lines, still ? { kind: "exposure" } : null, [...rolls, ...report.rolls]);
 }
 
 /**

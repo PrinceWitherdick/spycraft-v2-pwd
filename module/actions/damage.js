@@ -48,9 +48,15 @@ import { vehicleCrewEffects } from "./vehicle-feats.js";
 
 /**
  * @typedef {import("../rules/hits.js").Hit & {
- *   strength?: number, muscle?: boolean, reason?: string, source?: string, silent?: boolean, fromIncorporeal?: boolean
+ *   strength?: number, muscle?: boolean, reason?: string, source?: string, silent?: boolean, report?: HitReport,
+ *   fromIncorporeal?: boolean
  * }} Hit `strength` and `muscle` are for an item's save; `source` keys the fluid
- *   Initiative the hit costs; `silent` posts no report; `fromIncorporeal`: an incorporeal attacker dealt it (p282).
+ *   Initiative the hit costs; `silent` posts no report, and with `report` its lines and rolls go there instead, for the
+ *   caller's own card; `fromIncorporeal`: an incorporeal attacker dealt it (p282).
+ */
+
+/**
+ * @typedef {{lines: string[], rolls: Roll[]}} HitReport What a silent hit would have reported.
  */
 
 /**
@@ -148,6 +154,18 @@ async function postReport(actor, { title, reason = "", lines, rolls = [] }) {
 }
 
 /**
+ * Report what a hit did: posted, or for a silent hit kept in its caller's report, if it gave one.
+ * @param {Actor} actor
+ * @param {{title: string, reason?: string, lines: string[], rolls?: Roll[]}} entry
+ * @param {{silent?: boolean, report?: HitReport|null}} hit
+ */
+async function tell(actor, entry, { silent = false, report = null } = {}) {
+	if (!silent) return postReport(actor, entry);
+	report?.lines.push(...entry.lines);
+	report?.rolls.push(...(entry.rolls ?? []));
+}
+
+/**
  * Apply a plan from module/rules/hits.js: one update for the actor's
  * numbers, then its conditions, fluid Initiative, a report and the saves it
  * calls for.
@@ -158,9 +176,10 @@ async function postReport(actor, { title, reason = "", lines, rolls = [] }) {
  * @param {string} [options.reason]
  * @param {string} [options.source] Keys the fluid Initiative the plan costs.
  * @param {boolean} [options.silent=false]
+ * @param {HitReport} [options.report] Where a silent plan's lines and rolls go.
  * @param {Roll[]} [options.rolls]
  */
-async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, rolls = [] }) {
+async function applyPlan(actor, plan, { title, reason = "", source = foundry.utils.randomID(), silent = false, report = null, rolls = [] }) {
 	const system = actor.system;
 	const update = {};
 	for (const [key, value] of Object.entries(plan.update)) {
@@ -191,12 +210,13 @@ async function applyPlan(actor, plan, { title, reason = "", source = foundry.uti
 	for (const id of plan.gain) added.push(...(await gainConditionOn(actor, id)));
 	for (const condition of added) lines.push(t("spycraft.damage.nowCondition", { condition: t(`spycraft.conditions.${condition}`) }));
 
-	// The report gives the cost, so the owners get no notice of it; a silent hit's still needs one.
-	if (plan.fluid.length && (await setFluid(actor, `${source}.hurt`, plan.fluid, { quiet: !silent }))) {
+	// The report gives the cost, so the owners get no notice of it; a silent hit's still needs one, unless its lines go on
+	// the caller's card.
+	if (plan.fluid.length && (await setFluid(actor, `${source}.hurt`, plan.fluid, { quiet: !silent || Boolean(report) }))) {
 		const line = fluidCostLine(actor, plan.fluid);
 		if (line) lines.push(line);
 	}
-	if (!silent) await postReport(actor, { title, reason, lines, rolls });
+	await tell(actor, { title, reason, lines, rolls }, { silent, report });
 	for (const request of plan.saves) await rollSave(actor, request.key, { ...request, reason: localizeMessage(request.reason) });
 }
 
@@ -261,23 +281,23 @@ export async function applyDamage(actor, hit) {
 	const title = t("spycraft.damage.reportTitle", { name: actor.name });
 	if (kind === "item") {
 		const { vehicleHit, ...report } = await damageItem(actor, hit, vehicleCrewEffects(actor));
-		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, ...report });
+		await tell(actor, { title, reason: hit.reason, ...report }, hit);
 		if (vehicleHit) await vehicleCritical(actor, vehicleHit);
 		return false;
 	}
 	// Blockbuster: a player character's successful save for half resists it all; wire fu halves falling damage (p408, p410).
 	const kept = campaignHit(activeCampaign(), hit, { player: actor.type === "agent", special: kind === "special" });
 	if (!kept) {
-		if (!hit.silent) await postReport(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })], rolls: [] });
+		await tell(actor, { title, reason: hit.reason, lines: [t("spycraft.campaign.resistedEntirely", { name: actor.name })] }, hit);
 		return false;
 	}
 	// Incorporeal: physical damage passes through, and a fall sinks the character in instead (p281–282).
 	const phased = incorporealHit(kept, { incorporeal: Boolean(actor.system.featEffects?.incorporeal), fromIncorporeal: Boolean(hit.fromIncorporeal) });
-	if (phased.passed.length && !hit.silent) {
+	if (phased.passed.length) {
 		const types = phased.passed.map((type) => t(`spycraft.damageTypes.${type}`).toLocaleLowerCase(game.i18n.lang)).join(", ");
 		const lines = [t("spycraft.gadgets.passesThrough", { name: actor.name, types })];
 		if (phased.sunk) lines.push(t("spycraft.gadgets.sinksIn", { name: actor.name, feet: phased.sunk }));
-		await postReport(actor, { title, reason: hit.reason, lines, rolls: [] });
+		await tell(actor, { title, reason: hit.reason, lines }, hit);
 	}
 	const landed = phased.hit;
 	if (!landed) return false;
@@ -295,7 +315,7 @@ export async function applyDamage(actor, hit) {
 	}
 	const plan = kind === "standard" ? await planStandardHit(target, cut, dice) : await planSpecialHit(target, cut, dice);
 	const before = { vitality: actor.system.vitality?.value ?? 0, wounds: actor.system.wounds?.value ?? 0 };
-	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, rolls: dice.rolls });
+	await applyPlan(actor, plan, { title, reason: hit.reason, source: hit.source, silent: hit.silent, report: hit.report, rolls: dice.rolls });
 	const lost = {
 		vitality: Math.max(0, before.vitality - (actor.system.vitality?.value ?? 0)),
 		wounds: Math.max(0, before.wounds - (actor.system.wounds?.value ?? 0)),
