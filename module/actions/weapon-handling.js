@@ -7,6 +7,7 @@ import { MANEUVERS, sizeModifiers } from "../rules/maneuvers.js";
 import { CALTROPS, CALTROPS_SPEED_FLAG, afterGather, afterThrow, bareName, caltropsGathered, readiedSingly } from "../rules/weapon-handling.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { addStatuses } from "./conditions.js";
 import { postContest } from "./contest.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
@@ -450,4 +451,12 @@ export function registerWeaponHandling() {
 	}
 	// Caltrops slow a character to the end of the scene, so those slowed are worked out again as a period ends.
 	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true }).filter((actor) => actor.flags?.[SYSTEM_ID]?.[CALTROPS_SPEED_FLAG] !== undefined)));
+	// The attack's step (module/actions/attack-steps.js): a grenade, molotov cocktail or thrown bomb is used up, and the
+	// next isn't in hand (p306). After the steps that read the weapon, which this one may delete.
+	registerAttackStep("thrown", {
+		order: 50,
+		after: async ({ actor, weapon, purpose }) => {
+			if (purpose === "attack" && readiedSingly(weapon?.system)) await afterThrown(actor, weapon);
+		}
+	});
 }

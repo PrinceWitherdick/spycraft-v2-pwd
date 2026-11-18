@@ -1,5 +1,5 @@
 import { boost, cardState } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { cqbRange } from "../rules/campaign-qualities.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
@@ -16,6 +16,7 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { answererFor, askAnswerer } from "../queries.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
 import { addStatus } from "./conditions.js";
 import { contestState, contestsOf, openContests, postContest, registerContestKind, updateContest } from "./contest.js";
@@ -425,6 +426,25 @@ export function interruptsStandOff(attacker, target) {
 /** Called during init. */
 export function registerStandOffs() {
 	CONFIG.queries[OFFER_QUERY] = answerOffer;
+	// The attack's steps (module/actions/attack-steps.js). Gladiators: no one interrupts a Stand Off (p409). The GC may
+	// still allow it. After a duckbill's misfire (module/actions/weapon-quirks.js).
+	registerAttackStep("gladiators", {
+		order: 20,
+		open: ({ actor, target }) => {
+			if (!interruptsStandOff(actor, target?.actor)) return undefined;
+			warn("spycraft.standOff.noInterrupt", { name: target.token.name });
+			return game.user.isGM ? undefined : { stop: true };
+		}
+	});
+	// A special character attacked from melee or CQB Range may answer with a stand off before the check (p361). Before a
+	// Transporter's for their cargo (module/actions/guarding.js).
+	registerAttackStep("standOff", {
+		order: 10,
+		ready: async ({ actor, target, action, purpose, weaponName, distance }) => {
+			if (action === "strafe" || purpose !== "attack") return undefined;
+			return (await offerStandOff(actor, target, { weapon: weaponName, distance })) ? { stop: true } : undefined;
+		}
+	});
 	registerContestKind("standOff", {
 		title: () => t("spycraft.standOff.title"),
 		tags: (state) => [state.waiting ? t("spycraft.standOff.waitingRound") : t("spycraft.standOff.round", { round: state.round ?? 1 })],

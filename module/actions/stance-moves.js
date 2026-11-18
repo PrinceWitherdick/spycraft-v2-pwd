@@ -2,6 +2,7 @@ import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { PUSH_BLOCKED, dodgeAgainst, plainDefenseAgainst, pushOutcome, shiftSquares, stanceInitiative, stanceKept, withDodge } from "../rules/stance-moves.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { currentStance, epochs, leaveStance, registerActionPart, registerReaction } from "./feat-rules.js";
 import { combatantOf, setFluid } from "./initiative.js";
 import { actorToken, currentTargets, shownName } from "./scene.js";
@@ -137,6 +138,14 @@ export function registerStanceMoves() {
 	registerReaction({
 		fields: ["shift", "maneuver", "turnDamage"],
 		run: (message, actor, rule, { state, commit }) => reactWith(message, state, actor, rule, commit)
+	});
+	// The attack's step (module/actions/attack-steps.js): an attack of the wrong kind ends a stance (p178, p185). After
+	// a Feint is used up (module/actions/maneuvers.js), before a weapon quirk's record.
+	registerAttackStep("stance", {
+		order: 20,
+		after: async ({ actor, purpose, kind }) => {
+			if (purpose !== "charge") await stanceAfterAttack(actor, kind);
+		}
 	});
 }
 

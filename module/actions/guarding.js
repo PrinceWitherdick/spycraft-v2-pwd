@@ -6,6 +6,7 @@ import { cargoNear, cargoRaise, flatFootedThisRound, takeHitDc, takeHitOffered, 
 import { SYSTEM_ID } from "../system-id.js";
 import { askAnswerer, askOrRun } from "../queries.js";
 import { rollerDice } from "./action-dice.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { hasCondition } from "./conditions.js";
 import { registerActionPart } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
@@ -480,6 +481,15 @@ export function registerGuarding() {
 	registerActionPart({ field: "cargo", posts: true, prepare: prepareCargo, run: runCargo });
 	registerCardControls(takeHitControls);
 	registerCardNotes(guardingNotes);
+	// The attack's step (module/actions/attack-steps.js): a Transporter whose cargo is attacked may answer with a Stand
+	// Off, with no action die (You Better Think Again, p85; M80). After the target's own (module/actions/stand-off.js).
+	registerAttackStep("thinkAgain", {
+		order: 20,
+		ready: async ({ actor, target, action, purpose, weaponName }) => {
+			if (action === "strafe" || purpose !== "attack" || !target) return undefined;
+			return (await guardStandOff(actor, target.actor, { weapon: weaponName })) ? { stop: true } : undefined;
+		}
+	});
 	Hooks.on("deleteActiveEffect", (effect) => noteFlatFootedEnd(effect));
 	// A count that changes may leave a cargo lower than its Transporter's (p85).
 	Hooks.on("updateCombatant", (combatant, changed) => {

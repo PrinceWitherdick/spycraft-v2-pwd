@@ -10,6 +10,7 @@ import {
 	vengeanceWeapon, withBackhand, withTeamMark, withUnarmedHit, withVengeance
 } from "../rules/hit-triggers.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { addStatusWithAdds, statusAdds } from "./conditions.js";
 import { activeMarks, actorRules, armedOf, featFinalAttack, registerReaction } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
@@ -370,6 +371,17 @@ export function registerHitTriggers() {
 		run: async (message, actor, rule, { commit }) => {
 			await commit();
 			return gainReactionDice(actor, rule);
+		}
+	});
+	// The attack's step (module/actions/attack-steps.js), Gun-Fu: the target's last hit on the attacker, which this
+	// attack may deal back with an unarmed strike or a handgun (p86). Taken once the attack's costs are paid; it goes
+	// with the first target alone, so a split trick's cards at others leave it off.
+	registerAttackStep("vengeance", {
+		targetBound: true,
+		card: async ({ actor, target, purpose, action, featWeapon }) => {
+			if (!target || purpose !== "attack" || action === "strafe") return undefined;
+			const vengeance = await takeVengeance(actor, target.actor, featWeapon);
+			return vengeance > 0 ? { vengeance } : undefined;
 		}
 	});
 }

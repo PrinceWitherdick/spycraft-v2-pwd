@@ -24,6 +24,7 @@ import {
 } from "../rules/vehicles.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askNumber, rollSkillCheck } from "./check.js";
+import { registerAttackStep } from "./attack-steps.js";
 import { actionUpdate } from "./combat-actions.js";
 import { addStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
@@ -695,4 +696,12 @@ export function registerVehicles() {
 	// Fuel burned as the clock moves, and journeys (p227); drones' control links (p294, p297).
 	registerVehicleTravel();
 	registerDroneLinks();
+	// The attack's step (module/actions/attack-steps.js): firing a firmpoint's weapon exposes the gunner at ½ cover until
+	// their next count (p295). Last once the attack is made.
+	registerAttackStep("firmpointGunner", {
+		order: 60,
+		after: async ({ actor, weapon, purpose }) => {
+			if (purpose === "attack") await markFirmpointGunner(actor, weapon);
+		}
+	});
 }
