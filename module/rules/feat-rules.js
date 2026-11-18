@@ -1559,26 +1559,34 @@ export function ownPickCount(ability, chosen = []) {
 }
 
 /**
- * An option's own picks in place of "@optionPicks" in a rule for that option, and the ability's own in place of
- * "@abilityPicks" in any of its rules, each as a list (none until picked).
+ * An entry with tokens in its keys and texts replaced, in one JSON round trip: the entry itself when there's nothing to
+ * replace or none of the tokens is there.
  * @param {object} entry
- * @param {Record<string, string[]>} [optionPicks] By option key; only ability sources carry them.
- * @param {string[]} [abilityPicks] The ability's own picks (Weapon Specialist's proficiencies, M80).
+ * @param {[RegExp, () => string][]} swaps Each token (global) and its replacement, written as JSON.
  * @returns {object}
  */
-function withOptionPicks(entry, optionPicks, abilityPicks) {
-	// Only an ability's rules can name "@optionPicks" (an option's) or "@abilityPicks" (its own, M80), so skip the JSON
-	// round trip for everything else.
-	const ofOption = Boolean(optionPicks) && Boolean(entry.option);
-	if (!ofOption && !abilityPicks) return entry;
+function substituteTokens(entry, swaps) {
+	if (!swaps.length) return entry;
 	const text = JSON.stringify(entry);
-	const option = ofOption && text.includes("\"@optionPicks\"");
-	const own = Boolean(abilityPicks) && text.includes("\"@abilityPicks\"");
-	if (!option && !own) return entry;
 	let out = text;
-	if (option) out = out.replace(/"@optionPicks"/g, JSON.stringify(optionPicks?.[entry.option] ?? []));
-	if (own) out = out.replace(/"@abilityPicks"/g, JSON.stringify(abilityPicks ?? []));
-	return JSON.parse(out);
+	for (const [token, replacement] of swaps) out = out.replace(token, replacement);
+	return out === text ? entry : JSON.parse(out);
+}
+
+/**
+ * The swaps that put an option's own picks in place of "@optionPicks" in a rule for that option, and the ability's own
+ * in place of "@abilityPicks" in any of its rules, each as a list (none until picked). Only an ability's rules name
+ * them, so everything else has none, and skips the JSON round trip.
+ * @param {object} entry
+ * @param {Record<string, string[]>} [optionPicks] By option key; only ability sources carry them.
+ * @param {string[]|null} [abilityPicks] The ability's own picks (Weapon Specialist's proficiencies, M80).
+ * @returns {[RegExp, () => string][]}
+ */
+function optionPickSwaps(entry, optionPicks, abilityPicks) {
+	const swaps = [];
+	if (optionPicks && entry.option) swaps.push([/"@optionPicks"/g, () => JSON.stringify(optionPicks[entry.option] ?? [])]);
+	if (abilityPicks) swaps.push([/"@abilityPicks"/g, () => JSON.stringify(abilityPicks)]);
+	return swaps;
 }
 
 /**
@@ -1688,20 +1696,13 @@ export function heldOrigins(origins) {
 const chosen = (entry, options) => !entry.option || options.includes(entry.option);
 
 /**
- * A feat's pick put in place of "@pick" in an entry's keys, so Weapon Focus's
- * forte lands on the proficiency chosen.
- * @param {object} entry
- * @param {string} pick
- * @returns {object}
+ * The swaps that put a feat's pick in place of "@pick" in an entry's keys, so Weapon Focus's forte lands on the
+ * proficiency chosen. A key that is the pick takes it whole; a text that names it ("Made with your favored item,
+ * @pick") takes its words.
+ * @param {string} [pick]
+ * @returns {[RegExp, () => string][]}
  */
-function withPick(entry, pick) {
-	if (!pick) return entry;
-	const text = JSON.stringify(entry);
-	if (!text.includes("@pick")) return entry;
-	// A key that is the pick takes it whole; a text that names it ("Made with your favored item, @pick") takes its words.
-	const inText = JSON.stringify(pick).slice(1, -1);
-	return JSON.parse(text.replace(/"@pick"/g, () => JSON.stringify(pick)).replace(/@pick/g, () => inText));
-}
+const pickSwaps = (pick) => (pick ? [[/"@pick"/g, () => JSON.stringify(pick)], [/@pick/g, () => JSON.stringify(pick).slice(1, -1)]] : []);
 
 /**
  * A grant or rule once for each option chosen when it has `eachOption`, with the option's key in place of "@option";
@@ -1711,7 +1712,7 @@ function withPick(entry, pick) {
  * @returns {[object, string|null][]} Each copy, with its option.
  */
 const optionCopies = (entry, options) => (entry.eachOption
-	? [...new Set(options)].map((option) => [JSON.parse(JSON.stringify(entry).replace(/@option\b/g, option)), option])
+	? [...new Set(options)].map((option) => [substituteTokens(entry, [[/@option\b/g, () => option]]), option])
 	: [[entry, null]]);
 
 /**
@@ -1729,7 +1730,7 @@ export function sourceGrants(sources, context = {}) {
 		// A grant with `eachOption` counts once for each option chosen, as a rule does (Field of Expertise, p86).
 		for (const grant of source.grants.flatMap((entry) => optionCopies(entry, source.options).map(([copy]) => copy))) {
 			if (!chosen(grant, source.options) || !reached(grant, own)) continue;
-			const entry = withPick(grant, source.pick);
+			const entry = substituteTokens(grant, pickSwaps(source.pick));
 			const value = entry.formula ? resolveValue(entry.formula, own) : entry.value;
 			grants.push({ ...entry, value: typeof value === "number" ? value : 0, source: source.ref });
 		}
@@ -1800,26 +1801,53 @@ const COUNT_PATHS = Object.freeze(Object.entries(COUNT_FIELDS).map(([path, fallb
 }));
 
 /**
- * The rules the sources bring, each with its source's name and a ref that
- * stays the same while the source does (for uses and the dialog's boxes),
- * its option chosen and its value worked out.
- * @param {RuleSource[]} sources
- * @param {object} [context]
- * @returns {object[]}
+ * @typedef {object} ExpandedSource
+ * @property {object} context The source's own part of the formula context.
+ * @property {object[]} rules Its rules as they stand whatever the character's numbers: each copy of an `eachOption`
+ *   rule, of the options chosen and not taken over, its picks put in, with its name, source and ref; formulas not yet
+ *   worked out.
  */
-export function sourceRules(sources, context = {}) {
-	const rules = [];
+
+/**
+ * The part of sourceRules that doesn't depend on the character's numbers, which a character's derivation works out
+ * once and resolves with each context it reaches (resolveSourceRules).
+ * @param {RuleSource[]} sources
+ * @returns {ExpandedSource[]}
+ */
+export function expandSourceRules(sources) {
 	// A greater feat held takes over a lesser one's rules that say so (`when.withoutFeat`), wherever they'd apply.
 	const held = new Set(sources.map((source) => String(source.name ?? "").toLowerCase()));
 	const superseded = (rule) => [rule.when?.withoutFeat ?? []].flat().some((name) => held.has(String(name).toLowerCase()));
-	for (const source of sources) {
+	return sources.map((source) => {
+		const rules = [];
+		for (const [index, rule] of source.rules.entries()) {
+			// A rule with `eachOption` counts once for each option chosen, with the option's key in place of "@option" (Ph.D.'s
+			// synergy with each skill picked, p43, p86).
+			for (const [copy, option] of optionCopies(rule, source.options)) {
+				if (!chosen(copy, source.options) || superseded(copy)) continue;
+				const entry = substituteTokens(withoutSettled(copy), [...optionPickSwaps(copy, source.optionPicks, source.abilityPicks), ...pickSwaps(source.pick)]);
+				const suffix = option === null ? "" : `:${option}`;
+				rules.push({ ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source });
+			}
+		}
+		return { context: source.context, rules };
+	});
+}
+
+/**
+ * Expanded sources' rules with the character's numbers: those come into force (`minStage`, `minLevel`), each with its
+ * value, rounds and counts worked out.
+ * @param {ExpandedSource[]} expanded From expandSourceRules.
+ * @param {object} [context] The character's part of the formula context.
+ * @returns {object[]} New objects each time, so contexts don't share them.
+ */
+export function resolveSourceRules(expanded, context = {}) {
+	const rules = [];
+	for (const source of expanded) {
 		const own = { ...context, ...source.context };
-		// A rule with `eachOption` counts once for each option chosen, with the option's key in place of "@option" (Ph.D.'s
-		// synergy with each skill picked, p43, p86).
-		source.rules.flatMap((rule, index) => optionCopies(rule, source.options).map(([copy, option]) => [copy, index, option === null ? "" : `:${option}`])).forEach(([rule, index, suffix]) => {
-			if (!chosen(rule, source.options) || superseded(rule) || !reached(rule, own)) return;
-			const entry = withPick(withOptionPicks(withoutSettled(rule), source.optionPicks, source.abilityPicks), source.pick);
-			const resolved = { ...entry, ref: `${source.ref}/${entry.id ?? index}${suffix}`, name: source.name, source: source.source };
+		for (const entry of source.rules) {
+			if (!reached(entry, own)) continue;
+			const resolved = { ...entry };
 			if ("value" in entry) resolved.value = resolveValue(entry.value, own);
 			// A status's rounds that read the character, such as No Fear II's Wis modifier + 1 (p83; M106): worked out here,
 			// while a dice formula stays one for the roll (Knock Out's 1d4 minutes).
@@ -1832,10 +1860,20 @@ export function sourceRules(sources, context = {}) {
 				resolved[head] = tail ? { ...resolved[head], [tail]: count } : count;
 			}
 			rules.push(resolved);
-		});
+		}
 	}
 	return rules;
 }
+
+/**
+ * The rules the sources bring, each with its source's name and a ref that
+ * stays the same while the source does (for uses and the dialog's boxes),
+ * its option chosen and its value worked out.
+ * @param {RuleSource[]} sources
+ * @param {object} [context]
+ * @returns {object[]}
+ */
+export const sourceRules = (sources, context = {}) => resolveSourceRules(expandSourceRules(sources), context);
 
 /**
  * The insight bonuses some feats give, raised (Woodcraft's +1 to each Terrain feat's, p46). Since insight bonuses

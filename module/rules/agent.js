@@ -55,7 +55,9 @@ import {
 	heldAbilities,
 	heldFeats,
 	heldOrigins,
+	expandSourceRules,
 	raiseTreeInsight,
+	resolveSourceRules,
 	ruleEffects,
 	sourceGrants,
 	sourceRules,
@@ -365,7 +367,9 @@ function deriveOnce(input, lapsed) {
 	const sources = sourcesOf(classes.filter(({ id }) => !lapsed.classes.has(id)));
 	// Feats' changes to attribute scores while their circumstances hold (a rage), as temporary changes are.
 	// The rules as far as the Career Level alone works them out; the full set comes once the numbers are known, below.
-	const levelRules = sourceRules(sources, { careerLevel });
+	// The sources' rules as far as they stand whatever the numbers, expanded once for both passes that resolve them.
+	const expanded = expandSourceRules(sources);
+	const levelRules = resolveSourceRules(expanded, { careerLevel });
 	const levelEffects = ruleEffects(levelRules, "actor", {}).effects;
 	// Conditions (p342–344) and critical injuries (Table 5.5, p334) change scores and numbers below.
 	// A held status's own numbers on top (a doubled Cheap Shot's, an Atemi's; M65). Dying doesn't knock out an agent
@@ -739,7 +743,7 @@ function deriveOnce(input, lapsed) {
 	// Feats' and abilities' rules, their formulas worked out with the agent's numbers, and what they add to the
 	// derived numbers whatever the roll (Toughness's vitality, Armor Basics with its armor type).
 	const featOnly = totalGrants(featGrants, careerLevel, { scores: bought });
-	const rules = sourceRules(sources, {
+	const rules = resolveSourceRules(expanded, {
 		careerLevel,
 		markValue: input.markValues ?? {},
 		startingDice: abilityDice,

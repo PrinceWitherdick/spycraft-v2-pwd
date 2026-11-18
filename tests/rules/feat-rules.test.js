@@ -16,6 +16,8 @@ import {
 	withRuleResistances,
 	heldAbilities,
 	heldFeats,
+	expandSourceRules,
+	resolveSourceRules,
 	readCell,
 	resolveValue,
 	rollModifiers,
@@ -111,6 +113,33 @@ describe("feats and abilities as rule sources", () => {
 		const sources = heldFeats([feat({ rules: [{ id: "cqb", kind: "modifier", roll: "attack", value: "@mod.dex", when: { band: "cqb" } }] })]);
 		const [rule] = sourceRules(sources, { mod: { dex: 2 } });
 		expect(rule).toMatchObject({ ref: "feat:f1/cqb", name: "Smoke Feat", value: 2, source: "feat" });
+	});
+
+	it("expand once and resolve with each context, as sourceRules does, sharing no rule between contexts", () => {
+		const sources = [
+			...heldFeats([feat({ pick: "rifle", choice: "a", rules: [
+				{ id: "pick", kind: "modifier", roll: "attack", value: "@mod.dex", when: { weapon: { proficiency: "@pick" } }, text: "With your @pick" },
+				{ kind: "effect", key: "classSkill", value: ["@option"], eachOption: true },
+				{ kind: "note", text: "b only", option: "b" },
+				{ kind: "action", key: "rage", text: "Rage", uses: { per: "session", max: "@mod.con" }, input: {} }
+			] })]),
+			{ ref: "ability:c:k", name: "Ability", source: "ability", grants: [], options: ["x"], optionPicks: { x: ["bluff"] }, abilityPicks: ["handgun"],
+				context: { numeral: 1 }, rules: [
+					{ kind: "effect", key: "classSkill", value: "@optionPicks", option: "x" },
+					{ kind: "effect", key: "prereqBoost", value: "@abilityPicks" },
+					{ kind: "note", text: "later", minStage: 2 }
+				] }
+		];
+		const expanded = expandSourceRules(sources);
+		for (const context of [{ mod: { dex: 2, con: 1 } }, { mod: { dex: 4, con: 3 } }]) expect(resolveSourceRules(expanded, context)).toEqual(sourceRules(sources, context));
+		const [first, second] = [resolveSourceRules(expanded, { mod: { dex: 2 } }), resolveSourceRules(expanded, { mod: { dex: 4 } })];
+		expect(first[0]).not.toBe(second[0]);
+		expect(first.map((rule) => [rule.ref, rule.value ?? null])).toEqual([
+			["feat:f1/pick", 2], ["feat:f1/1:a", ["a"]], ["feat:f1/3", null], ["ability:c:k/0", ["bluff"]], ["ability:c:k/1", ["handgun"]]
+		]);
+		expect(first[0]).toMatchObject({ when: { weapon: { proficiency: "rifle" } }, text: "With your rifle" });
+		expect(first[2]).toMatchObject({ uses: { per: "session", max: 0 }, input: { max: 0 } });
+		expect(resolveSourceRules(expanded, { numeral: 2 }).map((rule) => rule.ref), "the source's own numeral counts").not.toContain("ability:c:k/2");
 	});
 
 	it("find the abilities a class's levels bring, with their stage and cell", () => {

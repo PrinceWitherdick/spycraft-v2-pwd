@@ -2993,7 +2993,7 @@ Foundry side, as two action parts:
 Foundry side.
 - pickKind `possession`: the feat sheet lists the agent's Possessions by name (SpycraftItemSheet `#pickOptions`).
   Favored, Signature and Trademark Gear use it, and rules/agent.js adds `ownGearWarnings`.
-- feat-rules.js `withPick` also puts the pick into a text that names "@pick", so a box can say which item it asks
+- feat-rules.js `pickSwaps` also puts the pick into a text that names "@pick", so a box can say which item it asks
   about.
 - A skill check knows the item it's made with (check-item.js): `checkItemChoices` lists an agent's favored items,
   polished Possessions (with `polishedPossessions`) and items under test or assembled, never one `setAside`; the

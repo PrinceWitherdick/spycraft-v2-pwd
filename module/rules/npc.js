@@ -17,7 +17,7 @@ import { actionDice, attributeModifier, resultCap } from "./core-tables.js";
 import { buildUpTracks, deathThreshold, itemCondition } from "./damage.js";
 import { totalGrants } from "./grants.js";
 import { heldGear } from "./gear-rules.js";
-import { abilitySource, armedWith, derivedModifiers, featCountByTree, heldFeats, heldOrigins, readCell, ruleEffects, sourceGrants, sourceRules, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
+import { abilitySource, armedWith, derivedModifiers, featCountByTree, expandSourceRules, heldFeats, heldOrigins, readCell, resolveSourceRules, ruleEffects, sourceGrants, stanceKeyOf, withRuleResistances } from "./feat-rules.js";
 import { abilityKey, readAbility } from "./classes.js";
 import {
 	CONSTRUCT_IMMUNITIES,
@@ -452,7 +452,9 @@ export function deriveNpc(input) {
 	const originGrants = totalGrants(disguised ? [] : input.grants ?? [], threatLevel, { scores: formScores });
 	const temporary = temporaryAttributes(conditions, input.injuries, input.attributeDamage);
 	// Its feats' changes to attribute scores while their circumstances hold (a rage).
-	const raised = derivedModifiers(sourceRules(sources, { careerLevel: threatLevel, startingDice, ranks }), { statuses, marks: input.marks ?? [] });
+	// The sources' rules as far as they stand whatever the numbers, expanded once for both resolutions below.
+	const expanded = expandSourceRules(sources);
+	const raised = derivedModifiers(resolveSourceRules(expanded, { careerLevel: threatLevel, startingDice, ranks }), { statuses, marks: input.marks ?? [] });
 	for (const key of ATTRIBUTES) temporary[key] += raised[key] ?? 0;
 	const lastingLoss = permanentLoss(input.attributeDamage);
 	const attributes = Object.fromEntries(ATTRIBUTES.map((key) => {
@@ -463,7 +465,7 @@ export function deriveNpc(input) {
 	const mod = (key) => attributes[key].mod;
 	const size = sizeModifier(effects.size);
 	// Its feats' rules, their formulas worked out with its numbers; and what they add to derived numbers.
-	const rules = sourceRules(sources, {
+	const rules = resolveSourceRules(expanded, {
 		careerLevel: threatLevel,
 		startingDice,
 		ranks,
