@@ -217,7 +217,6 @@ export function registerOriginRules() {
 		field: "hint",
 		applies: (rule) => rule.hint !== undefined,
 		posts: true,
-		prepare: () => true,
 		run: (actor, rule) => askHint(actor, rule)
 	});
 }

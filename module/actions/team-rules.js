@@ -48,6 +48,26 @@ export function sideOf(subject, { able = true } = {}) {
 }
 
 /**
+ * Whether a holder's teammate can see or hear them (p83–84; module/actions/senses.js perceivesToken, M75), so a bonus of
+ * theirs that needs it reaches the teammate. Either one with no token counts as able to.
+ * @param {TokenDocument|Token|null|undefined} member
+ * @param {TokenDocument|Token|null|undefined} holder
+ * @returns {boolean}
+ */
+const perceivesHolder = (member, holder) => !member || !holder || perceivesToken(member, holder);
+
+/**
+ * A combatant's teammates in the fight who can see or hear them (Seize the Moment, Synchronized, Tempo's Surge of Speed,
+ * p39, p83–84): the others on their side (sideOf) whom perceivesHolder lets the holder reach.
+ * @param {Combatant} combatant The holder.
+ * @param {object} [options] As for sideOf: `able: false` keeps the fallen too.
+ * @returns {Combatant[]}
+ */
+export function teammatesInSight(combatant, options) {
+	return sideOf(combatant, options).filter((member) => member !== combatant && perceivesHolder(member.token, combatant.token));
+}
+
+/**
  * The tokens on the canvas opposing a token's side, still in the fight (inFight, p174).
  * @param {Token|TokenDocument|null|undefined} token
  * @returns {Token[]}
@@ -225,7 +245,7 @@ export function sideMembers(combat, key, options) {
 			value: Number(effectNow(combatant.actor, key, options)?.value) || 0,
 			able: Boolean(combatant.actor) && !combatant.isDefeated && inFight(combatant.actor.statuses)
 		})),
-		reaches: (holder, member) => !tokenOf(member) || !tokenOf(holder) || perceivesToken(tokenOf(member), tokenOf(holder))
+		reaches: (holder, member) => perceivesHolder(tokenOf(member), tokenOf(holder))
 	};
 }
 

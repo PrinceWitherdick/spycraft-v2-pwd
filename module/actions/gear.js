@@ -30,7 +30,7 @@ import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
 import { pickItemFlag } from "./pick-items.js";
 import { refundTeammates, teammatesPay } from "./request-dice.js";
-import { confirm, formDialog } from "./check.js";
+import { chooseMany, confirm, formDialog } from "./check.js";
 import { startMissionContacts } from "./contacts.js";
 import { startMissionDispositions } from "./disposition.js";
 import { startMissionIntel } from "./intel.js";
@@ -540,12 +540,10 @@ export async function gearCheck(actor) {
 	if (bought && (await spendRollerDice(actor, bought)) === false) return null;
 	if (!free) await actor.update(spendReserveItems(actor, 1).update);
 	await spendRuleUses(actor, after.applied);
-	const featBonus = Math.trunc(Number(after.effects.gearCheckBonus) || 0);
-	const roll = await new Roll(`1d20 + ${actor.system.gearCheck}${featBonus ? ` + ${featBonus}` : ""}`).evaluate();
-	const success = Boolean(bought) || roll.total >= GEAR_CHECK_TARGET;
-	const outcome = [t(success ? "spycraft.gearCheck.found" : free ? "spycraft.gearCheck.notFoundFree" : "spycraft.gearCheck.notFound", { total: roll.total })];
+	const { roll, success: rolled, lines } = await rollGearCheck(actor, { rules: after });
+	const success = Boolean(bought) || rolled;
+	const outcome = [t(success ? "spycraft.gearCheck.found" : free ? "spycraft.gearCheck.notFoundFree" : "spycraft.gearCheck.notFound", { total: roll.total }), ...lines];
 	const named = (key) => appliedNames(after.applied, key);
-	if (featBonus) outcome.push(t("spycraft.gearCheck.featBonus", { names: named("gearCheckBonus"), bonus: signed(featBonus) }));
 	if (free) outcome.push(t("spycraft.gearCheck.free", { names: named("gearCheckFree") }));
 	if (bought) outcome.push(t("spycraft.gearCheck.bought", { dice: bought }));
 	const content = await renderCard("gear-card", {
@@ -555,6 +553,55 @@ export async function gearCheck(actor) {
 		success
 	});
 	return postCard(actor, content, { rolls: [roll] });
+}
+
+/**
+ * Roll a Gear check (p222): d20 + the character's Gear check bonus + what their "gearCheck" rules add (Personal Stash's
+ * Gear feats at home, p199) + any bonus of the caller's own (an improvised weapon search's, p181). It succeeds on
+ * GEAR_CHECK_TARGET or more. A check with a dialog of its own (gearCheck) brings the rules its boxes gave, their uses
+ * spent; any other check (Forage, p75; the improvised search, p349) works out the bonus rules here (gearCheckBonuses).
+ * @param {Actor} actor
+ * @param {object} [options]
+ * @param {{effects: object, applied: object[]}|null} [options.rules] The check's rules, as ruleEffects gave them.
+ * @param {number} [options.bonus=0] The caller's own bonus, which its card names.
+ * @param {string} [options.title] The title of the question about the rules' bonuses, when one is asked.
+ * @returns {Promise<{roll: Roll, success: boolean, lines: string[]}>} `lines` names the rules' bonus, if any, for the card.
+ */
+export async function rollGearCheck(actor, { rules = null, bonus = 0, title = t("spycraft.gearCheck.title") } = {}) {
+	const { effects, applied } = rules ?? await gearCheckBonuses(actor, title);
+	const featBonus = Math.trunc(Number(effects.gearCheckBonus) || 0);
+	const own = Math.trunc(Number(bonus) || 0);
+	const roll = await new Roll(["1d20", actor.system.gearCheck ?? 0, ...[featBonus, own].filter(Boolean)].join(" + ")).evaluate();
+	const lines = featBonus ? [t("spycraft.gearCheck.featBonus", { names: appliedNames(applied, "gearCheckBonus"), bonus: signed(featBonus) })] : [];
+	return { roll, success: roll.total >= GEAR_CHECK_TARGET, lines };
+}
+
+/**
+ * A Gear check's bonus rules when it has no dialog of its own: those whose circumstances hold, and those the player
+ * ticks of the ones that can't be told (Personal Stash's at home, p199), their uses spent. Closing the question ticks
+ * none, since the check's cost is already paid.
+ * @param {Actor} actor
+ * @param {string} title
+ * @returns {Promise<{effects: object, applied: object[]}>}
+ */
+async function gearCheckBonuses(actor, title) {
+	const { actorRules, ruleToggles, spendRuleUses, usesLeftFor } = await import("./feat-rules.js");
+	const rules = actorRules(actor);
+	const usesLeft = usesLeftFor(actor);
+	const offered = ruleEffects(rules, "gearCheck", {}, { usesLeft }).offered.filter((entry) => entry.rule.key === "gearCheckBonus");
+	const toggles = ruleToggles(actor, offered);
+	const picked = toggles.length ? await chooseMany({
+		title, icon: ICON, hint: t("spycraft.gearCheck.bonusHint"), ok: t("spycraft.gearCheck.roll"),
+		entries: toggles.map((toggle) => ({
+			id: `rule${toggle.index}`, checked: toggle.likely,
+			label: `${[toggle.name, toggle.text].filter(Boolean).join(": ")}${toggle.value ? ` (${toggle.value})` : ""}`
+		}))
+	}) : null;
+	const ticked = new Set(toggles.filter((toggle) => picked?.has(`rule${toggle.index}`)).map((toggle) => toggle.ref));
+	const after = ruleEffects(rules, "gearCheck", {}, { usesLeft, ticked });
+	const applied = after.applied.filter((rule) => rule.key === "gearCheckBonus");
+	await spendRuleUses(actor, applied);
+	return { effects: { gearCheckBonus: after.effects.gearCheckBonus }, applied };
 }
 
 /**

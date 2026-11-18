@@ -708,7 +708,7 @@ export async function useFeatAction(actor, ref) {
 	// What the rule's own fields do (ACTION_PARTS), asked first, so a refusal spends nothing.
 	const parts = [];
 	for (const part of ACTION_PARTS.filter((entry) => (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule))) {
-		const state = await part.prepare(actor, rule);
+		const state = part.prepare ? await part.prepare(actor, rule) : true;
 		if (state === false) return false;
 		parts.push({ part, state });
 	}
@@ -860,8 +860,8 @@ export async function finalWeapon(actor, rule) {
  * @typedef {object} ActionPart
  * @property {string} field The rule field that brings it in.
  * @property {(rule: object) => boolean} [applies] Whether the rule has it; by default, whether `rule[field]` is set.
- * @property {(actor: Actor, rule: object) => unknown} prepare Its state for `run`, or false to refuse the action. It
- *   spends nothing, so a later refusal costs nothing.
+ * @property {(actor: Actor, rule: object) => unknown} [prepare] Its state for `run`, or false to refuse the action. It
+ *   spends nothing, so a later refusal costs nothing. Without one, the state is true.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [pay] What it costs, once every part has
  *   prepared; false refuses the action, and what was paid before is refunded.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [refund] Gives back what `pay` spent,

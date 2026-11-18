@@ -3699,6 +3699,7 @@
       "bought": "{dice} action die/dice bought the success.",
       "featBonus": "{names}: {bonus}.",
       "free": "{names}: no Reserve Common Item spent.",
+      "bonusHint": "Tick what holds for this Gear check.",
       "hint": "A success means the agent had the Common Item on them all along."
     },
     "attack": {

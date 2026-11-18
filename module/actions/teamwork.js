@@ -14,8 +14,7 @@ import { activeMarks, perRun, registerActionPart } from "./feat-rules.js";
 import { playerAgents } from "./action-dice.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken } from "./scene.js";
-import { perceivesToken } from "./senses.js";
-import { noteByHolder, sideMembers, sideOf } from "./team-rules.js";
+import { noteByHolder, sideMembers, sideOf, teammatesInSight } from "./team-rules.js";
 
 /**
  * M94: shoulder to shoulder, the Foundry side (module/rules/teamwork.js).
@@ -244,9 +243,7 @@ async function prepareSync(actor, rule) {
 		backing: Object.values(backed).some((entry) => entry.by === combatant?.id)
 	});
 	if (refusal) return refuse(refusal, { name: actor.name });
-	const own = combatant.token;
-	const offered = sideOf(combatant).filter((member) => member !== combatant && member.actor && member.token
-		&& (!own || perceivesToken(member.token, own)));
+	const offered = teammatesInSight(combatant);
 	const free = backable(offered.map((member) => member.id), backed);
 	if (!free.length) return refuse(offered.length ? "spycraft.teamwork.syncAllBacked" : "spycraft.teamwork.syncNobody", { name: actor.name });
 	const reach = synchronizedReach(rule.synchronized?.stage);

@@ -11,7 +11,7 @@ import { contagionName, exposeTo, hazardsOf, settleContagions } from "./hazards.
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, shownName } from "./scene.js";
-import { perceivesToken } from "./senses.js";
+import { teammatesInSight } from "./team-rules.js";
 
 /**
  * M74: final attacks and special strikes (module/rules/strikes.js holds the pure parts).
@@ -93,8 +93,8 @@ async function runSurge(actor) {
 	if (!actor.system.featEffects?.surgeTeammate) return;
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
-	const teammates = combatant.combat.combatants.filter((other) => other !== combatant && other.actor && other.token && isTeammate(actor, other.token)
-		&& (!combatant.token || perceivesToken(other.token, combatant.token)));
+	// Those out of the fight are offered too (able: false).
+	const teammates = teammatesInSight(combatant, { able: false });
 	if (!teammates.length) return;
 	const { chooseOption } = await import("./check.js");
 	const picked = await chooseOption({

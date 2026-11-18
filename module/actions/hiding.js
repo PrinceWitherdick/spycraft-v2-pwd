@@ -141,7 +141,6 @@ function hidingNotes(state, outcome) {
 const BUG_AREA_PART = {
 	field: "bugArea",
 	posts: true,
-	prepare: async () => true,
 	run: async (actor, rule) => {
 		const area = bugArea(rule.value);
 		await postResult(actor, rule.name, [

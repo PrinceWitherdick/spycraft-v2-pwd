@@ -251,7 +251,8 @@ export async function findImprovised(actor) {
 	if (!free && (await spendRollerDice(actor, IMPROVISED_SEARCH.dice)) === false) return null;
 	await spendRuleUses(actor, applied);
 	const bonus = Math.trunc(Number(effects.improvisedBonus) || 0);
-	const roll = await new Roll(`1d20 + ${actor.system.gearCheck ?? 0}${bonus ? ` + ${bonus}` : ""}`).evaluate();
+	const { rollGearCheck } = await import("./gear.js");
+	const { roll, lines } = await rollGearCheck(actor, { bonus, title: t("spycraft.improvised.title") });
 	// Improvised Weapon Mastery picks the type found, whatever the line, once the check succeeds (p181).
 	const byLine = improvisedChoices(roll.total);
 	const choices = adjacent && byLine.length ? [...IMPROVISED_WEAPONS].reverse().flatMap((line) => line.weapons) : byLine;
@@ -259,6 +260,7 @@ export async function findImprovised(actor) {
 	await postResult(actor, t("spycraft.improvised.title"), [
 		t("spycraft.improvised.result", { name: actor.name, total: roll.total }),
 		...(bonus ? [t("spycraft.improvised.bonus", { names: named("improvisedBonus"), bonus: signed(bonus) })] : []),
+		...lines,
 		...(free ? [t("spycraft.improvised.free", { names: free.name })] : []),
 		!choices.length ? t("spycraft.improvised.nothing")
 			: adjacent ? t("spycraft.improvised.adjacent", { names: named("improvisedAnyType") })

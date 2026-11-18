@@ -1,7 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { money, t } from "../i18n.js";
 import { askOrRun } from "../queries.js";
-import { GEAR_CHECK_TARGET } from "../rules/gear.js";
 import {
 	LENT_TRAINING_FLAG, bonusDiceGains, bonusDiceRefusal, homeCash, shorterTrip, withLentTraining
 } from "../rules/team-marks.js";
@@ -15,9 +14,8 @@ import { epochs, registerActionPart } from "./feat-rules.js";
 import { FLIPPED_FLAG } from "./dramatic.js";
 import { combatantOf } from "./initiative.js";
 import { chooseFreePick, takeFreePick } from "./origin-rules.js";
-import { actorToken, actorsInPlay, rederiveActors } from "./scene.js";
-import { perceivesToken } from "./senses.js";
-import { sideOf } from "./team-rules.js";
+import { actorsInPlay, rederiveActors } from "./scene.js";
+import { teammatesInSight } from "./team-rules.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { teammatesOf } from "./lent-feats.js";
 import { TIME_UNITS } from "../rules/time.js";
@@ -70,9 +68,7 @@ function prepareBonusDice(actor, rule) {
 	const refusal = bonusDiceRefusal(spec, { crew: aboard ? Number(aboard.vehicle.system.crew) || 0 : null, combat: Boolean(combat) });
 	if (refusal) return refuse(`spycraft.classDice.refused.${refusal}`, { name: actor.name, crew: spec.crew ?? 0, source: rule.name });
 	// Teammates in the fight on the holder's side who can see or hear them (p84; module/actions/senses.js).
-	const own = combatant?.token ?? actorToken(actor);
-	const teammates = spec.team && combat ? sideOf(combatant).filter((member) => member !== combatant && member.actor?.type === "agent"
-		&& (!own || !member.token || perceivesToken(member.token, own))).map((member) => member.actor.uuid) : [];
+	const teammates = spec.team && combat ? teammatesInSight(combatant).filter((member) => member.actor.type === "agent").map((member) => member.actor.uuid) : [];
 	// bonusDiceRefusal has already refused a spec that gives no dice.
 	return { gains: bonusDiceGains(spec, { holder: actor.uuid, teammates }), gc: Math.max(0, Math.trunc(Number(spec.gc)) || 0), flip: spec.flip && combat ? { combat: combat.id, round: combat.round } : null };
 }
@@ -204,34 +200,28 @@ const prepareForage = (actor) => (actor.type === "agent" ? true : refuse("spycra
  */
 async function runForage(actor, rule) {
 	await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds: TIME_UNITS.hour });
-	const roll = await new Roll(`1d20 + ${actor.system.gearCheck ?? 0}`).evaluate();
-	const lines = [];
-	if (roll.total < GEAR_CHECK_TARGET) {
-		lines.push(t("spycraft.classDice.forage.nothing", { name: actor.name, total: roll.total }));
-		return postResult(actor, rule.name, lines, [roll]);
-	}
+	const { rollGearCheck } = await import("./gear.js");
+	const { roll, success, lines: bonus } = await rollGearCheck(actor, { title: rule.name });
+	const { total } = roll;
+	if (!success) return postResult(actor, rule.name, [t("spycraft.classDice.forage.nothing", { name: actor.name, total }), ...bonus], [roll]);
+	// From the second stage: 2 Common Items, or a Caliber I pick in their place.
 	const stage = Math.max(1, Math.trunc(Number(rule.forage?.stage)) || 1);
-	let find = "item";
-	if (stage >= 2) {
-		find = await chooseOption({
-			title: rule.name, label: t("spycraft.classDice.forage.choose"),
-			options: [{ value: "items", label: t("spycraft.classDice.forage.items") }, { value: "pick", label: t("spycraft.classDice.forage.pick") }]
-		}) ?? "items";
+	const pick = stage >= 2 && await chooseOption({
+		title: rule.name, label: t("spycraft.classDice.forage.choose"),
+		options: [{ value: "items", label: t("spycraft.classDice.forage.items") }, { value: "pick", label: t("spycraft.classDice.forage.pick") }]
+	}) === "pick";
+	const entry = pick ? await chooseFreePick({ packs: ["gear", "weapons", "armor"], maxCaliber: 1 }, rule.name) : null;
+	if (entry) {
+		const item = await takeFreePick(actor, entry, rule);
+		const picked = item ? [t("spycraft.classDice.forage.picked", { name: actor.name, item: item.name, total })] : [];
+		return postResult(actor, rule.name, [...picked, ...bonus], [roll]);
 	}
-	if (find === "pick") {
-		const entry = await chooseFreePick({ packs: ["gear", "weapons", "armor"], maxCaliber: 1 }, rule.name);
-		if (entry) {
-			const item = await takeFreePick(actor, entry, rule);
-			if (item) lines.push(t("spycraft.classDice.forage.picked", { name: actor.name, item: item.name, total: roll.total }));
-			return postResult(actor, rule.name, lines, [roll]);
-		}
-		find = "items";
-	}
-	const count = find === "items" ? 2 : 1;
+	// A pick passed up finds the 2 Common Items instead.
+	const count = stage >= 2 ? 2 : 1;
 	await actor.update({ "system.gear.reserve.bonusItems": (actor.system.gear.reserve.bonusItems ?? 0) + count });
-	lines.push(t("spycraft.classDice.forage.found", { name: actor.name, count, total: roll.total }));
-	lines.push(t("spycraft.classDice.forage.terrain"));
-	return postResult(actor, rule.name, lines, [roll]);
+	return postResult(actor, rule.name, [
+		t("spycraft.classDice.forage.found", { name: actor.name, count, total }), ...bonus, t("spycraft.classDice.forage.terrain")
+	], [roll]);
 }
 
 /* -------------------------------------------- */
@@ -299,6 +289,15 @@ async function runTripCut(actor, rule, { seconds }) {
 const ROLLER = "roller";
 
 /**
+ * How a Lead's card and choice name a focus or proficiency.
+ * @param {{kind: string, key: string, focus?: string}} entry
+ * @returns {string}
+ */
+const trainingLabel = (entry) => (entry.kind === "focus"
+	? t("spycraft.classDice.lead.focus", { skill: t(`spycraft.skills.${entry.key}`), focus: entry.focus })
+	: t("spycraft.classDice.lead.proficiency", { name: t(`spycraft.proficiencies.${entry.key}`) }));
+
+/**
  * What the Pointman leads with: who rolls a team check, or a focus or proficiency to share and with whom.
  * @param {Actor} actor
  * @param {object} rule
@@ -306,25 +305,24 @@ const ROLLER = "roller";
  */
 async function prepareLead(actor, rule) {
 	const training = [
-		...[...(actor.system.proficiencies ?? [])].map((key) => ({ value: `proficiency|${key}`, label: t("spycraft.classDice.lead.proficiency", { name: t(`spycraft.proficiencies.${key}`) }) })),
-		...Object.entries(actor.system.skills ?? {}).flatMap(([skill, data]) => [...(data.focuses ?? [])].map((focus) => ({
-			value: `focus|${skill}|${focus}`, label: t("spycraft.classDice.lead.focus", { skill: t(`spycraft.skills.${skill}`), focus })
-		})))
+		...[...(actor.system.proficiencies ?? [])].map((key) => ({ kind: "proficiency", key })),
+		...Object.entries(actor.system.skills ?? {}).flatMap(([skill, data]) => [...(data.focuses ?? [])].map((focus) => ({ kind: "focus", key: skill, focus })))
 	];
 	const picked = await chooseOption({
 		title: rule.name, label: t("spycraft.classDice.lead.what"), hint: t("spycraft.classDice.lead.hint"),
-		options: [{ value: ROLLER, label: t("spycraft.classDice.lead.roller") }, ...training]
+		options: [{ value: ROLLER, label: t("spycraft.classDice.lead.roller") }, ...training.map((entry, index) => ({ value: String(index), label: trainingLabel(entry) }))]
 	});
 	if (!picked) return false;
 	if (picked === ROLLER) return { mode: ROLLER };
+	const entry = training[Number(picked)];
+	if (!entry) return false;
 	const team = teammatesOf(actor);
 	if (!team.length) return refuse("spycraft.lentFeats.noTeam");
 	const who = team.length === 1 ? team[0].uuid : await chooseOption({
 		title: rule.name, label: t("spycraft.classDice.lead.who"), options: team.map((other) => ({ value: other.uuid, label: other.name }))
 	});
 	if (!who) return false;
-	const [kind, key, focus] = picked.split("|");
-	return { mode: "share", teammate: who, entry: { kind, key, ...(focus ? { focus } : {}) } };
+	return { mode: "share", teammate: who, entry };
 }
 
 /**
@@ -341,10 +339,7 @@ async function runLead(actor, rule, state) {
 	const local = game.user.isGM || Boolean(teammate?.isOwner);
 	const done = await askOrRun(LEAD_QUERY, answerLead, { holder: actor.uuid, teammate: state.teammate, entry: state.entry }, { local });
 	if (!done) return;
-	const what = state.entry.kind === "focus"
-		? t("spycraft.classDice.lead.focus", { skill: t(`spycraft.skills.${state.entry.key}`), focus: state.entry.focus })
-		: t("spycraft.classDice.lead.proficiency", { name: t(`spycraft.proficiencies.${state.entry.key}`) });
-	await postNote(actor, t("spycraft.classDice.lead.shared", { name: actor.name, teammate: teammate?.name ?? "—", what, source: rule.name }));
+	await postNote(actor, t("spycraft.classDice.lead.shared", { name: actor.name, teammate: teammate?.name ?? "—", what: trainingLabel(state.entry), source: rule.name }));
 }
 
 /**
@@ -375,10 +370,10 @@ export function registerClassDice() {
 	CONFIG.queries[CLOCK_QUERY] = answerClock;
 	CONFIG.queries[LEAD_QUERY] = answerLead;
 	registerActionPart({ field: "bonusDice", posts: true, prepare: prepareBonusDice, run: runBonusDice });
-	registerActionPart({ field: "markRoll", posts: true, prepare: () => true, run: runMarkRoll });
-	registerActionPart({ field: "freeCheck", prepare: () => true, run: runFreeCheck });
+	registerActionPart({ field: "markRoll", posts: true, run: runMarkRoll });
+	registerActionPart({ field: "freeCheck", run: runFreeCheck });
 	registerActionPart({ field: "forage", posts: true, prepare: prepareForage, run: runForage });
-	registerActionPart({ field: "homeCash", posts: true, prepare: () => true, run: runHomeCash });
+	registerActionPart({ field: "homeCash", posts: true, run: runHomeCash });
 	registerActionPart({ field: "tripCut", posts: true, prepare: prepareTripCut, run: runTripCut });
 	registerActionPart({ field: "lendTraining", posts: true, prepare: prepareLead, run: runLead });
 	// A new session ends what a Lead shared (p42): those holding some are worked out again.

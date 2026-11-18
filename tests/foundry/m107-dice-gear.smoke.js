@@ -194,7 +194,8 @@ describe("m107 dice gear", () => {
 		const mate = await makeActor("agent", { name: "Smoke Lead Mate", ownership: { [player.id]: OWNER } });
 		expect(mate.system.proficiencies.has("rifle")).toBe(false);
 		const rule = await ruleOf(pointman, "lead", "action");
-		fillNext({ choice: "proficiency|rifle" });
+		// The choices are the roller, then each proficiency, then each focus, by index.
+		fillNext({ choice: String([...pointman.system.proficiencies].indexOf("rifle")) });
 		fillNext({ choice: mate.uuid });
 		expect(await useFeatAction(pointman, rule.ref)).toBe(true);
 		await waitFor(() => mate.system.lentProficiencies?.includes("rifle"), { message: "the rifle lent" });
