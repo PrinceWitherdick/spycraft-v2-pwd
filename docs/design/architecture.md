@@ -241,6 +241,17 @@ merges the result back in. Derived keys must never shadow stored ones, and a tes
   row as the rules leave its tags, the gear and the kit it's made with, the conditions, an NPC's qualities, the mode
   (`checkModeFor` in `module/rules/checks.js`) and the rules' modifiers, ranges and cap; `assembleWith`, `settleCosts`
   (a villain aimed at, then `ruleCosts`) and `capRefused` follow. The d20 is `naturalD20`, which attacks roll too.
+- A feature's own bonus, DC part or card field isn't written into `rollSkillCheck`: it's a check situation (its
+  `modifiers` go into `featModifiers`), a dialog part, or a card field provider, registered in the feature's module
+  (see "What skill checks do (M26)"). The situations reach `rollQuickCheck` (those registered `quick`) and
+  `previewCheck` (those registered `preview`) the same way. A caller's own situation comes as `parts`
+  (CheckSituation[]): an Economy check building an organization (organization.js), a Contact check (contacts.js), an
+  animal's commanded Diversion (npc-play.js, with `commanded`, which lifts the animal's check limit, p447).
+- The DC is put together once, by `composeDc(typed, parts)` in rules/check-card.js, for the roll and for a DC set
+  later on the card (`changeCard`'s `dc`): a build's Size (`dcMultiplier`, p103), `addedDc` (what lingers, a rule's
+  move, an organization's Image) and an old card's `imageDc`, the campaign's `dcShift`, an honorable target's +15, the
+  GC's dice. The card keeps the DC typed (`dcTyped`), which Set DC shows; a card with none (a quick check) has
+  `typedDc` take every part but the shift back off.
 - What the roll spends of the roller (their own dice, Interests, rules' uses) goes in one `actor.update`
   (`spendRollerDiceWith`, `interestsTaken`, `ruleUsesUpdate`). Dice from the roller's own pool are spent first only when a
   situation's `commit` may still call the roll off, so they can be handed back.
@@ -1269,16 +1280,44 @@ Settings page), turns it off.
 
 Some checks change the body or a patient once they settle. Two hooks carry this, so `check.js` and the
 check card import none of the features:
-- **Situations** (`registerCheckSituation` in `module/actions/check.js`, by "skill.check"; several may
-  serve one check, run by `order`). After the roll dialog, a check's situation reads the patient (the
-  targeted character, or the roller), the restraint or the load. It returns the DC, used only when none was
-  typed and the GC's request names none (the first set wins; `adjustDc` changes a typed one), plus
-  modifier, error range and cap (summed), a line for the card and more card state (merged). It may ask
-  what's being treated (`chooseOption`), or call the roll off with a warning, which stops the rest. A group
-  helper's or a conflict's roll runs only the situations registered `everyRoll`.
+- **Situations** (`registerCheckSituation` in `module/actions/check.js`; several may serve one check, run by
+  `order`). The key is "skill.check" for one check, `skillChecks(skill)` ("skill.\*") for every check with the skill,
+  typed or untyped, or `ANY_CHECK` for every typed check (every check, untyped too, when registered `untyped`). A
+  situation is given the roller, a SituationContext and the check's "skill.check" (null for an untyped check). After
+  the roll dialog, a check's situation reads the patient (the targeted character, or the roller), the restraint or
+  the load. It returns the DC, used only when none was typed and the GC's request names none (the first set wins;
+  `adjustDc` changes a typed one), plus the unnamed `modifier`, error range and cap (summed), `modifiers` (each
+  `{label, name?, type?, value}`, listed in turn and stacked as feats' are: Stone Cold's, a pose's Profession bonus),
+  `addedDc` (summed) and `pendingDc` (a notice shown when the check goes out with no DC yet), a line for the card
+  (joined) and more card state (merged). It may ask what's being treated (`chooseOption`), or call the roll off with a
+  warning, which stops the rest. A group helper's or a conflict's roll runs only the situations registered
+  `everyRoll`; `rollQuickCheck` only those registered `quick` (given `quick: true`, `aimedAt`, a contest's `opponent`,
+  the check, the rules); `previewCheck` only those registered `preview`, which answer at once and ask nothing (the
+  dialog's Table 7.1 odds, a group's team roller). `rollSkillCheck`'s `parts` are merged after the situations.
 - **Dialog parts** (`registerCheckDialogPart`): a feature's own controls in the roll dialog (a template
-  beside the DC, a hint, a `render` that wires them and may add to the Table 7.1 odds), such as the DC
-  tables' button.
+  beside the DC, a `section` template of form groups of its own before the DC's, a hint, a `render` that wires them
+  and may add to the Table 7.1 odds), such as the DC tables' button. `applies` and `context` are given the dialog's
+  input: the roller, the skill, the checks offered, the request, the tags gained, the conflict and the group.
+- **Card fields** (`registerCardFields` in `module/chat/check-card.js`): a provider is given the roller, the card's
+  state and, for a skill check, what its roll knows (`{featRules, rules, ruleContext, ticked, quick, usesLeft}`; `{}`
+  on any other card), and returns fields for the new card, which the state rolled overrides. `rolledFromDialog`
+  tells a check rolled from its dialog. The features' fields:
+
+  | Field | Module | Rule |
+  | --- | --- | --- |
+  | `rerolls` | actions/rerolls.js | Perfect Skill Mastery, Meticulous (p87, p202) |
+  | `threatCuts`, `declared`, `skipped` | actions/sure-success.js | Shill, Long Con, Master Cracker and its kin (p38, p70) |
+  | `cheatDeath` | actions/sure-success.js | Cheat Death (p83) |
+  | `manualAdjustment` (with `retryable`), `falseStart` | actions/workshop.js | Manual Adjustment, False Start (p52–53, p202) |
+  | `freeBoost` | actions/check-feats.js | …I Know What I'm Doing (p83) |
+  | `complexShift` | actions/campaign-play.js | speed-frame, thriller, Forensic Genius (p101, p211, p410) |
+  | `rolledAt` | actions/kept-results.js | a kept critical success (M116) |
+
+- **Where the features' situations live:** Stone Cold's and Backhand's Intimidate bonus (hit-triggers.js, on
+  `skillChecks("intimidate")`, every roll, quick and preview), Hostile Negotiator's bonus from another skill
+  (standing.js, `ANY_CHECK`, untyped), teammates' Follow My Lead and Cleaning Crew (check-assist.js, `ANY_CHECK`,
+  untyped), the Profession pose and the surprise box (check-side-rules.js, a dialog part and a situation each), an
+  organization's Image (organization.js, a dialog part and a situation on the `IMAGE_CHECKS` keys).
 - **Results** (`module/actions/check-results.js`). The situation puts an `apply` part on the card
   (`{kind, by, patient, …}`). Once the check settles (at once for Bind, which has no DC), the card's Apply
   button runs the kind's handler with the tier (`resultTier`: critical success, threat, success, failure,
@@ -1959,7 +1998,7 @@ actor, including unlinked tokens, is derived again.
   checks and halved penalties, comedy of errors' error range on the lowest attribute and its 2-die
   limit on activating a skill check's error (the card's `errorLimit`), Medicine's error range,
   tense's ban on taking 10, and the DC shift. The card keeps the shift (`dcShift`) and the DC as
-  typed, so a DC the GC sets later moves too, after any Image DC, and the card says so. The card
+  typed, so a DC the GC sets later moves too, after any Image DC (`composeDc`), and the card says so. The card
   shows the check's time: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and
   the target's Priority (`checkTime`). A cakewalk pick's error range drops by 2, never below 1.
 - *Campaign modifiers* (`assembleCheck`'s `campaignModifiers`, labelled "Campaign"): black and
@@ -2231,8 +2270,10 @@ the rest:
   `teamMark`, `backhand` and the Cheap Shot trio `cheapShotDouble`, `cheapShotCrippling` and `cheapShotRepeat`
   (attack scope), and `tauntUndermine` (maneuver scope; its value is the rounds, `@featCount.style`, which NPCs' rule
   context now carries too). Backhand's subdual is a `damageTypes` rule in the same box as its `backhand` effect.
-- Intimidate: `intimidateModifiers` adds Stone Cold's `dropBonus` and Backhand's +4 morale (the actor's `backhand`
-  flag, a minute of game time per opponent) to the check dialog's modifiers and a Threaten's side. `armedForIntimidate`
+- Intimidate: `intimidateModifiers` gives Stone Cold's `dropBonus` and Backhand's +4 morale (the actor's `backhand`
+  flag, a minute of game time per opponent). A check situation on `skillChecks("intimidate")` adds them to every
+  Intimidate check, typed or untyped: from the dialog, a contest's quick check (a Threaten's, against the other side's
+  roller) and the dialog's odds. `armedForIntimidate`
   is a weapon held ready or `armedIntimidate`; the Coercion situation refuses a weapon demand without it.
 - Overrun: the action sets an `overrun` mark for the combat. `overrunners` are combatants on the attacker's side
   (team-rules `sideOf`) holding the mark and `overrunAttacks`, less their combatant's `overrunUsed`. The note's button
@@ -2579,8 +2620,8 @@ the Foundry side:
   only by the hurt still goes ahead when something chosen later reaches the unhurt (`reachesUnhurt`): a trick with
   `unhurt: true` (One Warning), or an `actionTime` rule whose value has `unhurt: true` (Stare Down), which
   `startManeuver` asks for through `actionTimeFor`'s new `only` option before counting the action.
-- `skillBonusFrom` (check effect, a list of skills): check.js adds `bonusFromModifiers`, the best bonus of the other
-  skill less the check's own with its attribute, when the box is ticked. Hostile Negotiator's `when` reads the
+- `skillBonusFrom` (check effect, a list of skills): standing.js's situation on every check (`registerStanding`) adds
+  `bonusFromModifiers`, the best bonus of the other skill less the check's own with its attribute, when the box is ticked. Hostile Negotiator's `when` reads the
   `disposition` condition, asked with no NPC targeted.
 - `favorBribe` (check effect with mission uses): check.js drops it from the applied rules unless `honorableOffer`
   found the target honorable already, then `favorWaives` marks the card's `honorable` as `waived`.
@@ -2593,8 +2634,9 @@ the Foundry side:
   `calledInDispositions` toward the caller and the player agents (Security Detail).
 - `teamCheck` (an effect read from the holder's rules, never merged): the rule's `team` names a skill or check, a
   modifier type, and `within` feet or `senses`, which ruleProblems checks. check-assist.js `teamCheckBonuses` reads
-  each teammate's rules (teammatesOf), the feet between the tokens and `perceivesActor`, and check.js adds
-  `teamCheckModifiers`' typed modifiers, so the best of a type counts.
+  each teammate's rules (teammatesOf), the feet between the tokens and `perceivesActor`, and its situation on every
+  check (`registerCheckAssist`; quick and preview too) adds `teamCheckModifiers`' typed modifiers, so the best of a type
+  counts.
 
 **Hiding things and finding them (M78).** `module/rules/hiding.js` holds the pure parts, `module/actions/hiding.js`
 the Foundry side:
@@ -2784,7 +2826,7 @@ the Foundry side:
 `module/actions/workshop.js` the Foundry side:
 - `manualAdjustment` (actor effect with uses, Wheelman, "@classLevel", a `when.skill` each for Mechanics, Electronics
   from Level 11 and Security from Level 19, one `manualAdjustment` use pool): like `lifeline`, it's never a box in the
-  roll's dialog. check.js `rollSkillCheck` adds up `whackLevels` (once a rule with a use left covers the skill, the
+  roll's dialog. workshop.js's card field (`workshopFields`) adds up `whackLevels` (once a rule with a use left covers the skill, the
   `value` of each granting ability, told apart by its rule ref, counted once) and, on a row that may be retried, puts `manualAdjustment` (the levels + 20) and `retryable` on the card. check-card.js
   `allowedActions` offers the roller "whack" while `whackDue`; the "whack" change, registered in rules/workshop.js
   (`registerCardChange`), sets `whacked`, and `cardOutcome` then gives `whackedOutcome` (`rescuedOutcome` with no
@@ -2799,7 +2841,8 @@ the Foundry side:
   `mergeSituations`; check.js reads the investment's time at `timeComplexity(base ?? timeDc, timeComplexity effect)`
   (Breakdown's −10 on Disable) as `investment.timeBase`, and check-fields.js `fieldNotes` prices the money at the base
   and the time at `timeBase`.
-- `falseStart` (check effect, one per Basic Skill feat option beside its `take20Time`) puts `falseStart` on the card;
+- `falseStart` (check effect, one per Basic Skill feat option beside its `take20Time`) puts `falseStart` on the card
+  (workshop.js's card field);
   workshop.js's card line shows `falseStartPoint` (Table 3.1) while `falseStartDue`: failed, against a DC, not opposed
   nor in a contest, conflict or Complex Task, with a known time longer than 1 round.
 
@@ -3295,7 +3338,7 @@ the Foundry side.
   finds the registered parts by reading `field:` inside `registerActionPart({…})` calls in `module/`, since most are
   written over several lines.
 - New effect keys in rules/feat-rules.js:
-  - `threatCutOnUse` (Shill): `threatCutField` in actions/check.js stamps the offer (`threatCutOffers` in rules/feat-rules.js), check-card.js asks as the threat
+  - `threatCutOnUse` (Shill): `sureFields` in actions/sure-success.js stamps the offer (`threatCutOffers` in rules/feat-rules.js), check-card.js asks as the threat
     is activated, and `spendThreatCut` refunds a refused use. `threatCutsLeft` is in rules/check-card.js.
   - `gearCheckSure` (Improvisation).
   - `jointCommand` (Tactical Commander), with the pure `jointActionPlan` and a `jointCommand` query.
@@ -4621,7 +4664,7 @@ restricted items. M36 took bluffing, cheating and the lingering Gambling and Bla
   - `flatFootedDue`: a card marked `flatFootedTag` that failed, erred or critically failed, and wasn't applied yet.
   - The `flatFooted` action and change, on the same terms as Apply (the GC, or the roller once no error can be
     activated).
-  - A card's `addedDc` goes onto a DC the GC sets later, as `imageDc` does.
+  - A card's `addedDc` goes onto a DC the GC sets later (`composeDc`); an organization's Image is part of it.
 
 **`check.js`, `check-fields.js` and the card:**
 - A situation may return `addedDc`, added to the DC however it's set.
@@ -5701,10 +5744,12 @@ with gear, NPCs' DR from qualities, helmets; a moved device's Installation check
   `loseDexUnder` entry `{skill, ranks, check}`. `losesDexForRanks` feeds `defenseParts`' new `loseDex`, which takes a
   positive Dex bonus but leaves dodge bonuses. `module/actions/footing.js` listens `onDamaged` and posts the check
   again for the owner.
-- **Surprise.** The check dialog's surprise box shows on Blend and Sneak checks. Ticked, `featModifiers` takes
-  `system.surprise` (label `surprise`); paranoid's +4 still comes through `checkCampaignModifiers`.
-- **Profession poses.** `PROFESSION_POSE` and `professionPoseModifier` (rules/skills.js); the dialog's `professionPose`
-  box adds the best Profession bonus less the check's own (label `profession`).
+- **Surprise** (`module/actions/check-side-rules.js`). A dialog part's `surprise` box shows on Blend and Sneak checks.
+  Ticked, its situation on `skillChecks` of each gives `system.surprise` (label `surprise`); paranoid's +4 still comes
+  through `checkCampaignModifiers`, which reads the same box.
+- **Profession poses** (`module/actions/check-side-rules.js`). `PROFESSION_POSE` and `professionPoseModifier`
+  (rules/skills.js); a dialog part's `professionPose` box, and a situation on each pose and spot check, add the best
+  Profession bonus less the check's own (label `profession`). Both parts count their box in the dialog's odds.
 - **Stashes** (`module/actions/stash.js`): an item's `stashed` flag `{result}`; a situation on Notice/Awareness and
   Search/Perception adds `stashSpot` to the card, and `stashFinds` (rules/detection.js) sorts the GC's comparison.
   `updateItem` clears the flag when the item is drawn or no longer carried.
@@ -5939,8 +5984,8 @@ client moves them into items when the world loads (`module/actions/dossier.js`).
   gates qualities added for dice, Under Review, and Subplot activations and raises. Outside it, the
   gear picks panel says gear comes by Request check and a player's cakewalk picks are locked.
 - *Contacts* (`module/actions/contacts.js`): **Call** on a consultant or specialist makes the
-  Networking/Contact check with Table 2.35's DC and error range; the card says how long the word
-  took to put out. Once the result stands, the roller settles it from the card: success rolls the
+  Networking/Contact check with Table 2.35's DC and error range (a `parts` entry with the card's `contact` link); the
+  card says how long the word took to put out, beside the situations' own lines. Once the result stands, the roller settles it from the card: success rolls the
   response time and posts a card; failure puts the contact out of reach for the scene, an error
   adds dodging, a critical failure loses it for the mission. **Direct** has a consultant roll one
   check with his skill at the Threat Level + 8/12/16/20, uncapped, as a check card the agent's dice
@@ -6044,8 +6089,10 @@ agent can be prepared before its organization is loaded.
   Stability's Defense boost are spent from the Members tab. The GC may spend them on anything, or
   move them into the ordinary pool. Leaving the organization or starting a session clears them.
 - *Image* (p394): the Investigation dialog asks whether a Canvass Area or Research check is aimed at
-  an organization, and at which facet. Table 6.20's DC modifier goes on the DC typed in, or on the
-  DC the GC sets on the card later (`imageDc`), and its error range change on the check.
+  an organization, and at which facet (organization.js's dialog part, `IMAGE_TARGET`). Its situation on the
+  `IMAGE_CHECKS` keys (`imageSituation`) returns Table 6.20's DC modifier as `addedDc`, which goes on the DC typed in or
+  on the DC the GC sets on the card later (`composeDc`; cards from before keep `imageDc`), and its error range change on
+  the check. With no DC yet, its `pendingDc` says so.
 - *Bonus picks* (p394): each leader and member holds its cover identity and legal immunity as gear
   items, copied from the gear compendium's Tradecraft picks and flagged with the organization. They
   come on joining, follow the Image's Power Rating, and go on leaving; one whose Rating play has
@@ -6054,9 +6101,10 @@ agent can be prepared before its organization is loaded.
 - *Dramatic Conflicts*: a side takes its Ratings from an organization dragged onto it, or else from
   its roller's organization. The Strategy requirements and the infiltration's Security read them.
 - *Economy checks* (p152): the dialog sets Table 2.39's DC, check modifier (the "Organization"
-  modifier on the card) and error range from the market value and the extra investment. The card
-  gives the GC an Apply button. It founds the organization or raises one Rating (two on a critical),
-  or lowers the highest on a critical failure, with the GC choosing which. It also takes what the
+  modifier on the card) and error range from the market value and the extra investment, passed to
+  `rollSkillCheck` as a part (`parts`) with the card's `economy` state. The card gives the GC an Apply
+  button. It founds the organization or raises one Rating (two on a critical), or lowers the highest
+  on a critical failure, with the GC choosing which. It also takes what the
   outcome spends from the roller's Net Worth: all of it, or half on a threat. A failure gives half
   back and an error a quarter. The GC confirms the amount.
 

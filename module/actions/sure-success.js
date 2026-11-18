@@ -1,5 +1,5 @@
 import {
-	cardAllows, cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes
+	cardAllows, cardState, recordCheckChange, registerCardAction, registerCardControls, registerCardFields, registerCardNotes, rolledFromDialog
 } from "../chat/check-card.js";
 import { postNote, showDice } from "../chat/cards.js";
 import { registerTaskAmendment, registerTaskControls, registerTaskPart, requestTaskAmendment, taskProgressOf, taskState } from "../chat/task-card.js";
@@ -8,7 +8,7 @@ import { actorRules, ruleWithUse, spendFor, usesLeftFor } from "./feat-rules.js"
 import { confirm } from "./check.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { cutChallenges, notebookOpen } from "../rules/complex-tasks.js";
-import { boxRef, ruleEffects } from "../rules/feat-rules.js";
+import { appliedNames, boxRef, ruleEffects, threatCutOffers } from "../rules/feat-rules.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { persistentLeft, persistentOpen } from "../rules/sure-success.js";
 
@@ -50,6 +50,27 @@ function sureNotes(state, outcome) {
 	if (state?.challengeBonus && state.complexTask) lines.push(t("spycraft.sureSuccess.challengeBonus", { count: state.challengeBonus }));
 	if (state?.moreAdvantages && state.conflict) lines.push(t("spycraft.sureSuccess.moreAdvantages", { count: state.moreAdvantages }));
 	return lines;
+}
+
+/**
+ * What a check's rules put on its new card for this module's lines and buttons, on a check rolled from its dialog
+ * (registerCardFields): a check skipped outright (Master Cracker and its kin; M108), Long Con's set result (p70), and
+ * Shill's cheaper critical successes, taken from the card as its threat is activated (p70; M106), whose Complex Task's
+ * uses count as the re-rolls' do.
+ * @param {Actor} _actor
+ * @param {object} _state
+ * @param {import("../chat/check-card.js").CardFieldContext} context
+ * @returns {{skipped?: string|true, declared?: true, threatCuts?: {ref: string, name: string, value: number}[]}}
+ */
+function sureFields(_actor, _state, context) {
+	if (!rolledFromDialog(context)) return {};
+	const { effects, applied } = context.featRules;
+	const cuts = threatCutOffers(context.rules ?? [], { ...context.ruleContext, roll: "skill" }, { usesLeft: context.usesLeft });
+	return {
+		...(Number(effects.skipCheck) > 0 ? { skipped: appliedNames(applied, "skipCheck") || true } : {}),
+		...(effects.declareResult ? { declared: true } : {}),
+		...(cuts.length ? { threatCuts: cuts } : {})
+	};
 }
 
 /**
@@ -294,6 +315,7 @@ export function registerSureSuccess() {
 	registerCardNotes(sureNotes);
 	// The card remembers a use was left as it was rolled; the button checks again when pressed.
 	registerCardFields((actor) => (cheatDeathRule(actor) ? { cheatDeath: true } : {}));
+	registerCardFields(sureFields);
 	registerCardAction("cheatDeath", {
 		icon: "fa-solid fa-skull-crossbones",
 		label: () => t("spycraft.sureSuccess.cheatDeath.button"),

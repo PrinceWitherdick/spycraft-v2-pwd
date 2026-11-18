@@ -11,6 +11,7 @@ import {
 } from "../rules/hit-triggers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { registerAttackStep } from "./attack-steps.js";
+import { registerCheckSituation, skillChecks } from "./check.js";
 import { addStatusWithAdds, statusAdds } from "./conditions.js";
 import { activeMarks, actorRules, armedOf, featFinalAttack, registerReaction } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
@@ -28,6 +29,8 @@ import { sideOf } from "./team-rules.js";
  * - Attack cards, kept in step on the active GM's client as M62's dodges are: Autofire Mastery's mark for teammates'
  *   ranged attacks (p182), Brawling Supremacy's count of unarmed hits (p187), and Backhand's Intimidate bonus (p68).
  * - Strut's bonus action die after a threat, a reaction's `gainDice` (p68); an Atemi's attribute point (p190).
+ * - Every Intimidate check, typed or not, rolled from its dialog or not (a Threaten's, p363) and in the dialog's odds,
+ *   takes Stone Cold's drops and a Backhand on whom it's aimed at or against (intimidateModifiers, a check situation).
  *
  * Flags: an actor's `backhand` ([{opponent, until}]) and `vengeance` ([{opponent, amount}]); a damage card's `drops`
  * (the targets it dropped, settled once each); a drop note's `drop` ({attacker, target, weapon, card, overrun, used}).
@@ -360,6 +363,12 @@ export async function attributeHit(target, entry) {
 /** Called during init. */
 export function registerHitTriggers() {
 	CONFIG.queries[DROP_QUERY] = onDropQuery;
+	// Stone Cold's "+1 bonus with Intimidate checks" and Backhand's "+4 morale bonus with Intimidate checks against that
+	// opponent" name no kind of check (p68, p207): every Intimidate check, a contest's against its other side.
+	registerCheckSituation(skillChecks("intimidate"), (actor, { aimedAt, opponent }) => {
+		const modifiers = intimidateModifiers(actor, aimedAt ?? opponent ?? null);
+		return modifiers.length ? { modifiers } : null;
+	}, { everyRoll: true, quick: true, preview: true });
 	registerNoteAction({
 		flag: DROP_FLAG, query: OVERRUN_QUERY, owner: (drop) => drop.attacker, offered: (drop) => Boolean(drop.overrun),
 		button: { action: "overrun", icon: "fa-solid fa-person-running", label: () => t("spycraft.hitTriggers.overrunButton") },

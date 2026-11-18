@@ -1,13 +1,14 @@
-import { recordCheckChange, registerCardAction, registerCardNotes } from "../chat/check-card.js";
+import { recordCheckChange, registerCardAction, registerCardFields, registerCardNotes, rolledFromDialog } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
-import { falseStartDue, falseStartPoint, focusedWorkDc, weaponProficiency } from "../rules/workshop.js";
+import { findCheck } from "../rules/checks-table.js";
+import { WHACK_OVER, falseStartDue, falseStartPoint, focusedWorkDc, weaponProficiency, whackLevels } from "../rules/workshop.js";
 import { actorRules, refundRuleUses, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 
 /**
  * M84: fixing, building and taking things apart, the Foundry side of module/rules/workshop.js.
  * - Manual Adjustment (Wheelman, p52–53): a failed Mechanics check's card offers its roller a whack, a half action
  *   that spends a use, when the DC is no higher than the class levels + 20; Electronics from Level 11, Security from
- *   Level 19. module/actions/check.js puts the limit on the card, and module/rules/check-card.js reverses the failure.
+ *   Level 19. The card's field puts the limit on it (workshopFields), and module/rules/check-card.js reverses the failure.
  * - Weapon Focus (p178): Build, Modify and Repair checks on a weapon the proficiency covers are 10 easier (weaponFocusDc,
  *   read by module/actions/repair.js and module/actions/building.js).
  * - Breakdown (Inventor, p78) moves the Complexity a Disable check's time is read at; module/actions/check.js reads it.
@@ -89,8 +90,28 @@ function workshopNotes(state, outcome) {
 	return lines;
 }
 
-/** Hook up the whack's button and the card's lines. Called during init. */
+/**
+ * What a check's rules put on its new card, rolled from its dialog (registerCardFields): Manual Adjustment's whack, on a
+ * check that may be retried, the highest DC it beats, the class levels + 20, while a use is left (p52–53); and False
+ * Start's restart, offered if the check fails (p202; M84).
+ * @param {Actor} _actor
+ * @param {object} state
+ * @param {import("../chat/check-card.js").CardFieldContext} context
+ * @returns {{manualAdjustment?: number, retryable?: true, falseStart?: true}}
+ */
+function workshopFields(_actor, state, context) {
+	if (!rolledFromDialog(context)) return {};
+	const whacks = whackLevels(context.rules ?? [], state.skill, context.usesLeft);
+	const retried = state.check ? findCheck(state.skill, state.check)?.retry : false;
+	return {
+		...(whacks > 0 && retried ? { manualAdjustment: whacks + WHACK_OVER, retryable: true } : {}),
+		...(context.featRules.effects.falseStart ? { falseStart: true } : {})
+	};
+}
+
+/** Hook up the whack's button, the card's fields and its lines. Called during init. */
 export function registerWorkshop() {
+	registerCardFields(workshopFields);
 	registerCardAction("whack", {
 		icon: "fa-solid fa-hammer",
 		label: () => t("spycraft.workshop.whack"),

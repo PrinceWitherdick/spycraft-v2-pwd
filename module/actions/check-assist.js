@@ -1,6 +1,7 @@
 import { t } from "../i18n.js";
 import { assistanceRules } from "../rules/check-time.js";
 import { playerAgents } from "./action-dice.js";
+import { ANY_CHECK, registerCheckSituation } from "./check.js";
 import { ORDERS_FLAG, ordersReaching } from "../rules/class-options.js";
 import { GROUP_BARRED_CHECKS } from "../rules/group-checks.js";
 import { teamCheckModifiers } from "../rules/standing.js";
@@ -128,4 +129,13 @@ export function teamCheckBonuses(actor, skill, check) {
 		for (const rule of rules) offers.push({ name: rule.name ?? "", value: rule.value, team: rule.team, feet, perceives });
 	}
 	return teamCheckModifiers(offers, { skill, check });
+}
+
+/** Called during init. */
+export function registerCheckAssist() {
+	// What teammates bring any check, typed or not, rolled from its dialog or not, and in its odds (p36, p69).
+	registerCheckSituation(ANY_CHECK, (actor, { skill, check }) => {
+		const modifiers = teamCheckBonuses(actor, skill, check ? `${skill}.${check}` : null);
+		return modifiers.length ? { modifiers } : null;
+	}, { everyRoll: true, quick: true, untyped: true, preview: true });
 }

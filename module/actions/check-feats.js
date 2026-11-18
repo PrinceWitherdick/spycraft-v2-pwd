@@ -1,6 +1,8 @@
 import { t, warn } from "../i18n.js";
 import { showDice } from "../chat/cards.js";
-import { CHECK_FLAG, cardState, commitCheckChange, recordCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
+import {
+	CHECK_FLAG, cardState, commitCheckChange, recordCheckChange, registerCardControls, registerCardFields, registerCardNotes, rolledFromDialog
+} from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { giveRollerDice, refundRollerDice, rollActionDice, rollRollerDice, rollerDice, spendRollerDice } from "./action-dice.js";
@@ -118,6 +120,9 @@ export function taskChallengeShift(actor, { skill, check = null, attribute, subj
 
 /** Called during init. */
 export function registerCheckFeats() {
+	// …I Know What I'm Doing's bonus d10 on a check rolled from its dialog, rolled into the result as the card posts (p83).
+	registerCardFields((_actor, _state, context) => (rolledFromDialog(context) && context.featRules.effects.freeBoost
+		? { freeBoost: context.featRules.effects.freeBoost } : {}));
 	registerCardNotes(checkFeatNotes);
 	registerCardControls(generousControls);
 	Hooks.on("createChatMessage", rollFreeBoost);

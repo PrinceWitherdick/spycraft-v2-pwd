@@ -1,14 +1,16 @@
 import { SYSTEM_ID } from "../system-id.js";
+import { appliedNames } from "../rules/feat-rules.js";
 import { bonusWith } from "../rules/skills.js";
 import { bonusInPlace, hurtByIn, hurtEnoughToThreaten, threatenBar, withHurtBy } from "../rules/standing.js";
 import { cqbRangeOf } from "./campaign.js";
+import { ANY_CHECK, registerCheckSituation } from "./check.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, distanceBetween } from "./scene.js";
 
 /**
  * M77: dispositions, threats and favors, the Foundry side (module/rules/standing.js). Who a character's attacks have
  * hurt enough to threaten, kept on the target (p363); the Threaten's bar; and another skill's bonus standing in for a
- * check's own (Hostile Negotiator, p72). The Marks' starting dispositions are read by module/data-models/npc.js, Favor
+ * check's own (Hostile Negotiator, p72), a situation on every check. The Marks' starting dispositions are read by module/data-models/npc.js, Favor
  * for a Favor by module/actions/check.js, Silver Tongue's toll by module/actions/conflict/changes.js, Security Detail's
  * dispositions by module/actions/companions.js, and teammates' bonuses by module/actions/check-assist.js.
  */
@@ -111,4 +113,13 @@ export function bonusFromModifiers(actor, skill, attribute, from, name = "") {
 	if (own === null || !Number.isFinite(other)) return [];
 	const value = bonusInPlace(own, other);
 	return value ? [{ label: "feat", name, value }] : [];
+}
+
+/** Called during init. */
+export function registerStanding() {
+	// Another skill's bonus in place of any check's own, typed or not, when its rule is ticked (Hostile Negotiator, p72).
+	registerCheckSituation(ANY_CHECK, (actor, { skill, attribute, featRules }) => {
+		const modifiers = featRules ? bonusFromModifiers(actor, skill, attribute, featRules.effects.skillBonusFrom, appliedNames(featRules.applied, "skillBonusFrom")) : [];
+		return modifiers.length ? { modifiers } : null;
+	}, { everyRoll: true, quick: true, untyped: true, preview: true });
 }

@@ -1,0 +1,13 @@
+{{!-- The organization and facet a Canvass Area or Research check is aimed at (module/actions/organization.js, Table 6.20). --}}
+<div class="form-group">
+	<label for="spycraft-check-organization">{{localize "spycraft.organization.targetLabel"}}</label>
+	<div class="form-fields">
+		<select id="spycraft-check-organization" name="targetOrganization">
+			{{selectOptions organizationOptions valueAttr="value" labelAttr="label"}}
+		</select>
+		<select name="targetFacet" aria-label="{{localize 'spycraft.organization.facet'}}">
+			{{selectOptions facetOptions valueAttr="value" labelAttr="label"}}
+		</select>
+	</div>
+	<p class="hint">{{localize "spycraft.organization.targetHint"}}</p>
+</div>

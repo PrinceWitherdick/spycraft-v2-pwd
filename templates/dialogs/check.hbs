@@ -51,14 +51,6 @@
 	</div>
 	{{/if}}
 
-	{{#if professionPose}}
-	<div class="form-group">
-		<label for="spycraft-check-profession">{{localize "spycraft.check.professionPose"}}</label>
-		<div class="form-fields"><input id="spycraft-check-profession" type="checkbox" name="professionPose"></div>
-		<p class="hint">{{localize "spycraft.check.professionPoseHint"}}</p>
-	</div>
-	{{/if}}
-
 	{{#if bribeOptions}}
 	<div class="form-group">
 		<label for="spycraft-check-bribe">{{localize "spycraft.check.bribeInstead"}}</label>
@@ -123,15 +115,6 @@
 	</div>
 	{{/if}}
 
-	{{#if surprise}}
-	<div class="form-group">
-		<label for="spycraft-check-surprise">{{localize "spycraft.campaign.surpriseCheck"}}</label>
-		<div class="form-fields"><input id="spycraft-check-surprise" type="checkbox" name="surprise"></div>
-		{{#if surpriseBonus}}<p class="hint">{{localize "spycraft.check.surpriseBonusHint" bonus=surpriseBonus}}</p>{{/if}}
-		{{#if surpriseParanoid}}<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>{{/if}}
-	</div>
-	{{/if}}
-
 	{{> "spycraft-feat-toggles"}}
 
 	{{#if interests}}
@@ -145,20 +128,8 @@
 	</div>
 	{{/if}}
 
-	{{#if imageTarget}}
-	<div class="form-group">
-		<label for="spycraft-check-organization">{{localize "spycraft.organization.targetLabel"}}</label>
-		<div class="form-fields">
-			<select id="spycraft-check-organization" name="targetOrganization">
-				{{selectOptions imageTarget.organizationOptions valueAttr="value" labelAttr="label"}}
-			</select>
-			<select name="targetFacet" aria-label="{{localize 'spycraft.organization.facet'}}">
-				{{selectOptions imageTarget.facetOptions valueAttr="value" labelAttr="label"}}
-			</select>
-		</div>
-		<p class="hint">{{localize "spycraft.organization.targetHint"}}</p>
-	</div>
-	{{/if}}
+	{{!-- Parts' own form groups (registerCheckDialogPart's `section`), such as a pose's box or an organization's facet. --}}
+	{{#each dialogParts}}{{{section}}}{{/each}}
 
 	<div class="form-group">
 		{{#if request}}

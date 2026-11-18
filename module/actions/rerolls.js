@@ -1,17 +1,33 @@
 import { showDice } from "../chat/cards.js";
-import { recordCheckChange, registerCardAction, registerCardNotes } from "../chat/check-card.js";
+import { recordCheckChange, registerCardAction, registerCardFields, registerCardNotes, rolledFromDialog } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { rerollsLeft } from "../rules/check-card.js";
+import { rerollOffers } from "../rules/feat-rules.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { chooseOption } from "./check.js";
 import { actorRules, spendFor, usesLeftFor } from "./feat-rules.js";
 
 /**
  * Re-rolls a check's card offers (M68): Perfect Skill Mastery's 3 failures a session with its skills (p202), and
- * Meticulous' key skill check once a scene for 1 action die, even an error (p87). The roll puts the offers on the
- * card (module/actions/check.js rerollField); taking one spends its use and dice then, and the card takes a new d20
+ * Meticulous' key skill check once a scene for 1 action die, even an error (p87). A new card takes the offers as a
+ * field (registerCardFields, rerollField); taking one spends its use and dice then, and the card takes a new d20
  * in place of the old (module/rules/check-card.js, the "reroll" change).
  */
+
+/**
+ * The card's re-rolls (module/rules/feat-rules.js rerollOffers), if any. Only a check rolled from its dialog offers them:
+ * the quick checks a contest rolls for its sides (rollQuickCheck) are settled by the contest's card.
+ * @param {Actor} _actor
+ * @param {object} _state
+ * @param {import("../chat/check-card.js").CardFieldContext} context The roll's: its rules, rule context, boxes ticked
+ *   and uses left, a Complex Task's among them (Long Con, p70).
+ * @returns {{rerolls?: object[]}}
+ */
+function rerollField(_actor, _state, context) {
+	if (!rolledFromDialog(context)) return {};
+	const rerolls = rerollOffers(context.rules ?? [], { ...context.ruleContext, roll: "skill" }, { ticked: context.ticked, usesLeft: context.usesLeft });
+	return rerolls.length ? { rerolls } : {};
+}
 
 /**
  * Re-roll a card's check, asking which re-roll when there's more than one.
@@ -61,6 +77,8 @@ const offerLabel = (offer) => (offer.dice ? t("spycraft.reroll.withDice", { name
 
 /** Called during init. */
 export function registerRerolls() {
+	// The re-rolls the roller's rules allow a check, taken from its card (Perfect Skill Mastery, Meticulous, p87, p202).
+	registerCardFields(rerollField);
 	registerCardAction("reroll", {
 		icon: "fa-solid fa-rotate",
 		label: (state) => {

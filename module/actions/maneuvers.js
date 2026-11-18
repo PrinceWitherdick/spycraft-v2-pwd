@@ -18,7 +18,6 @@ import { postContest, postSweep, registerContestKind, runAction, sweepTitle } fr
 import { applyDamage } from "./damage.js";
 import { actorRules, rollerContext } from "./feat-rules.js";
 import { combatRound, combatantOf } from "./initiative.js";
-import { intimidateModifiers } from "./hit-triggers.js";
 import { actorToken, actorsInPlay, currentTargets, shownName } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { findCheck } from "../rules/checks-table.js";
@@ -158,9 +157,9 @@ export async function startManeuver(actor, key, { free = false, against = null, 
 	const ours = [
 		...(sizes.actor ? [{ label: "size", value: sizes.actor }] : []),
 		// A trick's bonus with the check (Torpedo's +2, p189).
-		...(Number(trick?.modifier) ? [{ label: "feat", name: trick.text, value: Math.trunc(Number(trick.modifier)) }] : []),
-		// A Threaten's Intimidate check takes Stone Cold's drops and a Backhand on the target (p68, p207).
-		...(key === "threaten" && !swap ? intimidateModifiers(actor, target.actor) : [])
+		// A Threaten's Intimidate check takes Stone Cold's drops and a Backhand on the target as every Intimidate check does,
+		// from its situation (module/actions/hit-triggers.js, p68, p207).
+		...(Number(trick?.modifier) ? [{ label: "feat", name: trick.text, value: Math.trunc(Number(trick.modifier)) }] : [])
 	];
 	return postContest({
 		kind: "maneuver",

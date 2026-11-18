@@ -98,14 +98,15 @@ export async function callContact(actor, contact, index) {
 		circle ? t("spycraft.contacts.circleSynergy", { skill: t(`spycraft.skills.${circle}`) }) : "",
 		system.dodging ? t("spycraft.contacts.dodgingLine", { count: system.dodging }) : ""
 	].filter(Boolean).join(" ");
+	// Table 2.35's error range, a line for the card beside the situations' own, and what the card settles once rolled.
 	return rollSkillCheck(actor, "networking", {
 		check: "contact",
 		dc: call.dc,
-		contact: {
-			errorIncrease: call.errorIncrease,
+		parts: [{
+			error: call.errorIncrease,
 			reason,
-			link: { item: contact.uuid, person: index, responseDice: call.responseDice, responseFactor: call.responseFactor, settled: false }
-		}
+			state: { contact: { item: contact.uuid, person: index, responseDice: call.responseDice, responseFactor: call.responseFactor, settled: false } }
+		}]
 	});
 }
 

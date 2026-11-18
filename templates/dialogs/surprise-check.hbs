@@ -1,0 +1,7 @@
+{{!-- The roll dialog's surprise box on Blend and Sneak checks (module/actions/check-side-rules.js, p325). --}}
+<div class="form-group">
+	<label for="spycraft-check-surprise">{{localize "spycraft.campaign.surpriseCheck"}}</label>
+	<div class="form-fields"><input id="spycraft-check-surprise" type="checkbox" name="surprise"></div>
+	{{#if bonus}}<p class="hint">{{localize "spycraft.check.surpriseBonusHint" bonus=bonus}}</p>{{/if}}
+	{{#if paranoid}}<p class="hint">{{localize "spycraft.campaign.surpriseHint"}}</p>{{/if}}
+</div>

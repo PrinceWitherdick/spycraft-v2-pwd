@@ -50,6 +50,9 @@ import { registerBlackCat } from "./module/actions/black-cat.js";
 import { registerRerolls } from "./module/actions/rerolls.js";
 import { registerDcTables } from "./module/actions/dc-tables.js";
 import { registerCheckTags } from "./module/actions/check-tags.js";
+import { registerCheckSideRules } from "./module/actions/check-side-rules.js";
+import { registerCheckAssist } from "./module/actions/check-assist.js";
+import { registerStanding } from "./module/actions/standing.js";
 import { registerBodyOutcomes } from "./module/actions/body-outcomes.js";
 import { registerAmbush } from "./module/actions/ambush.js";
 import { registerCheckDcs } from "./module/actions/check-dcs.js";
@@ -359,6 +362,11 @@ Hooks.once("init", () => {
 	registerStash();
 	registerFallCatch();
 	registerDirected();
+	// Bonuses a check takes from its situation (module/actions/check.js registerCheckSituation): a pose's or a surprise
+	// check's from the dialog (M58), teammates' (Follow My Lead, Cleaning Crew), another skill's in place of the check's own.
+	registerCheckSideRules();
+	registerCheckAssist();
+	registerStanding();
 	registerAppraise();
 	registerBoostEnds();
 	registerDrain();

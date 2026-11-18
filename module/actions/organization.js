@@ -1,18 +1,21 @@
 import { postCard, renderCard } from "../chat/cards.js";
 import { commitCheckChange, registerCardAction } from "../chat/check-card.js";
-import { money, t, warn } from "../i18n.js";
+import { money, signed, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { DEFENSE_BOOST } from "../rules/action-dice.js";
 import {
 	EXPANSION_INVESTMENTS,
 	FOUNDING_RATING,
 	GOALS,
+	IMAGE_CHECKS,
+	IMAGE_FACETS,
 	RATINGS,
 	RATING_MAX,
 	economyOutcome,
 	expansionCheck,
 	goalDiceGrant,
 	highestRatings,
+	imageCheck,
 	pickChanges,
 	raiseRatings,
 	spinOff
@@ -20,9 +23,9 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { adjustAgentDice, adjustGcDice, rollRollerDice } from "./action-dice.js";
-import { formDialog, rollSkillCheck } from "./check.js";
+import { formDialog, registerCheckDialogPart, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { addStatus } from "./conditions.js";
-import { heldGoalDice, membersOf, organizationById, organizationOf, spendGoalDice } from "./membership.js";
+import { heldGoalDice, membersOf, organizationById, organizationOf, organizationOptions, spendGoalDice } from "./membership.js";
 import { rederiveActors } from "./scene.js";
 
 /**
@@ -194,11 +197,47 @@ export async function expandOrganization(organization) {
 	if (!actor) return null;
 	const founding = Boolean(form.founding);
 	const check = expansionCheck({ ratings: founding ? null : ratings, investment: Number(form.investment) || 0 });
+	// The investment's modifier and error range (Table 2.39, p152), and which organization it builds with how much money,
+	// so the GC can apply the outcome from the card.
 	return rollSkillCheck(actor, "science", {
 		check: "economy",
 		dc: check.dc,
-		organization: { modifier: check.modifier, error: check.error, id: organization.id, cost: check.cost, founding }
+		parts: [{
+			modifiers: [{ label: "organization", value: check.modifier }],
+			error: check.error,
+			state: { economy: { organization: organization.id, cost: check.cost ?? 0, founding } }
+		}]
 	});
+}
+
+/**
+ * The roll dialog's organization and facet a Canvass Area or Research check is aimed at (Table 6.20, p394), shown when
+ * the dialog offers one of them.
+ */
+const IMAGE_TARGET = {
+	applies: ({ checks }) => checks.some((row) => Object.hasOwn(IMAGE_CHECKS, row.key)),
+	section: "dialogs/image-target.hbs",
+	context: () => ({
+		organizationOptions: organizationOptions({ none: "spycraft.organization.noTarget" }),
+		facetOptions: IMAGE_FACETS.map((facet) => ({ value: facet, label: t(`spycraft.organization.facets.${facet}`) }))
+	})
+};
+
+/**
+ * What the organization a check is aimed at does to it through its facet's Image (Table 6.20, p394): its DC goes on the
+ * DC, now or as the GC sets it, and its error range on the check.
+ * @param {Actor} _actor
+ * @param {{form?: object, check: string|null}} context
+ * @returns {object|null} A CheckSituation.
+ */
+function imageSituation(_actor, { form, check }) {
+	const targeted = organizationById(form?.targetOrganization);
+	const image = targeted ? imageCheck(targeted.system.image, form.targetFacet, check) : null;
+	if (!image || (!image.dc && !image.error)) return null;
+	return {
+		...(image.dc ? { addedDc: image.dc, pendingDc: t("spycraft.organization.imageDcLater", { change: signed(image.dc) }) } : {}),
+		...(image.error ? { error: image.error } : {})
+	};
 }
 
 /**
@@ -375,6 +414,9 @@ async function memberChanged(actor, change) {
  */
 export function registerOrganizations() {
 	registerCardAction("economy", { icon: ICON, label: () => t("spycraft.organization.applyEconomy"), run: applyEconomy });
+	// Canvass Area and Research checks aimed at an organization read its Image (Table 6.20, p394).
+	registerCheckDialogPart(IMAGE_TARGET);
+	for (const check of Object.keys(IMAGE_CHECKS)) registerCheckSituation(`investigation.${check}`, imageSituation, { everyRoll: true });
 	Hooks.once("ready", () => {
 		// Only a Faction agent works anything out from its organization: the Tools.
 		for (const actor of game.actors.filter((entry) => entry.type === "agent" && entry.system.allegiance === "faction" && entry.system.organization.id)) {

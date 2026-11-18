@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { commitCheckChange, recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { commitCheckChange, recordCheckChange, registerCardAction, registerCardFields, rolledFromDialog } from "../chat/check-card.js";
 import { personalShiftToward } from "../data-models/campaign-fields.js";
 import { money, signed, t, warn } from "../i18n.js";
 import {
@@ -12,6 +12,7 @@ import {
 	revivalCost
 } from "../rules/campaign-qualities.js";
 import { HONORABLE } from "../rules/check-card.js";
+import { findCheck } from "../rules/checks-table.js";
 import { XP_BY_LEVEL } from "../rules/core-tables.js";
 import { moveDisposition, personalDispositionCheck, shiftDisposition, shiftPersonal, triumphShift } from "../rules/disposition.js";
 import { standingKey } from "../rules/mission.js";
@@ -415,8 +416,25 @@ export function catchPhraseOffer(actor) {
 	return catchPhrase(actor.system.attributes?.cha?.mod ?? 0, actor.system.careerLevel ?? 1);
 }
 
+/**
+ * How many more or fewer Challenges a Complex Task started from a check needs (registerCardFields): speed-frame and
+ * thriller change it (p101, p410), and the roller's rules may cut it too (Forensic Genius, p211). A task card counts it;
+ * a check made for a task already under way changes nothing.
+ * @param {Actor} _actor
+ * @param {object} state
+ * @param {import("../chat/check-card.js").CardFieldContext} context
+ * @returns {{complexShift?: number}}
+ */
+function complexShiftField(_actor, state, context) {
+	if (!rolledFromDialog(context) || state.complexTask || !state.check || !findCheck(state.skill, state.check)?.complex) return {};
+	const campaign = activeCampaign();
+	const cut = context.featRules.effects.taskChallenges;
+	return campaign.complexChallenges || cut ? { complexShift: campaign.complexChallenges + (cut ?? 0) } : {};
+}
+
 /** Called during init. */
 export function registerCampaignPlay() {
+	registerCardFields(complexShiftField);
 	registerCardAction("declineCritical", {
 		icon: "fa-solid fa-hand",
 		label: () => t("spycraft.campaign.declineCritical"),

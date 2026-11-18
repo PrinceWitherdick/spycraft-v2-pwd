@@ -113,15 +113,36 @@ export function errorActivatorsOf(state, roller) {
 }
 
 /**
- * Providers of fields a new card holds, each given the roller and the state rolled, returning fields to add (Cheat
- * Death's use, module/actions/sure-success.js; M106).
- * @type {Set<(actor: Actor, state: object) => object>}
+ * @typedef {object} CardFieldContext What a skill check's roll tells the providers of its card's fields; `{}` for any
+ *   other card (an attack, a save, a Knowledge check).
+ * @property {object} [featRules] The roller's rules as they apply to the check (rollRules: `effects`, `applied`).
+ * @property {object[]} [rules] Every rule the roll could offer, a teammate's Assistance among them.
+ * @property {object|null} [ruleContext] The rules' context with the check and the tags it keeps (null on a quick check).
+ * @property {Set<string>} [ticked] The dialog's boxes ticked.
+ * @property {boolean} [quick] A check rolled without a dialog (rollQuickCheck).
+ * @property {(rule: object) => number} [usesLeft] The roller's uses left, a Complex Task's among them (Long Con, p70).
+ */
+
+/**
+ * Providers of fields a new card holds, each given the roller, the state rolled and, for a skill check, what its roll
+ * knows (CardFieldContext), returning fields to add: Cheat Death's use (module/actions/sure-success.js; M106), the
+ * re-rolls (module/actions/rerolls.js), the whack (module/actions/workshop.js), and the rest each feature registers. The
+ * state rolled wins over a field of the same name.
+ * @type {Set<(actor: Actor, state: object, context: CardFieldContext) => object>}
  */
 const CARD_FIELDS = new Set();
 
 /**
+ * Whether a card's fields are a skill check's rolled from its dialog (rollSkillCheck), which is what most features'
+ * fields are offered on: the quick checks a contest rolls for its sides are settled by the contest's card.
+ * @param {CardFieldContext} context
+ * @returns {boolean}
+ */
+export const rolledFromDialog = (context) => Boolean(context?.featRules) && !context.quick;
+
+/**
  * Add a provider of a new card's fields.
- * @param {(actor: Actor, state: object) => object} provider
+ * @param {(actor: Actor, state: object, context: CardFieldContext) => object} provider
  */
 export function registerCardFields(provider) {
 	CARD_FIELDS.add(provider);
@@ -478,12 +499,13 @@ function renderCheckCard(state) {
  * @param {Roll|null} roll The d20, or null when taking 10 or 20.
  * @param {object} [options]
  * @param {string} [options.messageMode] A message mode to use instead of the check's own.
+ * @param {CardFieldContext} [options.context] What a skill check's roll tells the card's field providers.
  * @returns {Promise<ChatMessage>}
  */
-export async function postCheckCard(actor, state, roll, { messageMode } = {}) {
+export async function postCheckCard(actor, state, roll, { messageMode, context = {} } = {}) {
 	// The numbers of the story's scene and mission it was rolled in, which a retry's count and a lingering threat or
-	// error read back (module/actions/check-fields.js).
-	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state) ?? {}));
+	// error read back (module/actions/check-fields.js), and the features' fields (registerCardFields).
+	const fields = Object.assign({}, ...[...CARD_FIELDS].map((provider) => provider(actor, state, context) ?? {}));
 	const card = { sceneCount: sceneEpoch(), missionCount: missionEpoch(), ...fields, ...state, boosts: [], threatDice: 0, errorDice: 0 };
 	const hidden = card.mode !== "active";
 	return postCard(actor, await renderCheckCard(card), {

@@ -179,7 +179,8 @@ export async function commandAnimal(animal, quality) {
 		}
 		case "diversion":
 			await say(command);
-			return rollSkillCheck(animal, "acrobatics", { check: "", attribute: "dex", command: { error: COMMAND_ERROR.diversion } });
+			// An untyped check the animal may make only on command, with its error range increase (p449, p358).
+			return rollSkillCheck(animal, "acrobatics", { check: "", attribute: "dex", commanded: true, parts: [{ error: COMMAND_ERROR.diversion }] });
 		case "guard": {
 			const token = actorToken(animal);
 			if (!token) return warn("spycraft.npc.commands.noToken", { name: animal.name });
