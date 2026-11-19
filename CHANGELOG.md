@@ -631,6 +631,40 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     sounds off or the animation down (Briefing sounds, Briefing animation), and follows its reduced-motion choice.
   - A player who logs in after a briefing was sent sees it, finished. With a reader named, the others wait on a
     placard until they choose to look.
+- The Intel Phase window, the Transmit dialog and the GC Toolkit's Intel files are drawn as a field terminal
+  (M129): brushed metal, dark green panels, phosphor headings and amber highlights, dark in both of Foundry's themes.
+  Windows power up as they open. The Briefing animation setting, and each browser's reduced-motion choice, turn the
+  movement down or off.
+- Intel files (M130): a page of the GC Toolkit that keeps every briefing the GC has written, as folders in a filing
+  cabinet with a drawer for each Journal folder.
+  - Each folder shows whether its briefing has been shown to the players. Sending one marks it; a tick marks one by
+    hand, for a briefing read aloud. The record is kept from mission to mission.
+  - Each folder shows which players opened the briefing and which read it to the end, for every time it was sent.
+  - A folder opens to its memo lines and its sendings, with Preview, Transmit and Open the page. Filters list all,
+    those not shown, or those shown.
+  - The Intel Phase window shows the GC how many have read each briefing sent this mission, and the next one on file
+    to send. Players see which they haven't played yet.
+- The Intel Phase is easier to run (M131–M132).
+  - The mission bundle settles by itself once every agent has voted the same way: accepted, it's handed out at once
+    (p219). A split vote waits for the GC, who may decide at any time. Offering it gives each item a carrier.
+  - The GC builds the bundle in the window (gear dropped on its panel, a pick to choose later, a Common Item), and
+    starts the Intel Phase or a new mission from there.
+  - Each agent's card shows the phase's steps in the book's order: bundle, picks, Common Items, load, Reserve and
+    Ready. Their owner presses a step to go where it's done, and fills in the Reserve and the Common Items on the card.
+  - A panel shows everyone the mission's Caliber, Threat Level, time limit and gear restrictions, and the objectives
+    the GC has ticked as briefed.
+  - A planning countdown (10 minutes by default, p425) that everyone sees. It warns when it runs out and ends nothing.
+  - With no GC logged in, a player's votes and Ready ticks are off, and say why.
+- Intel Phase rules (M133–M134).
+  - Feat Training is gained only in the Intel Phase (p283).
+  - A piece of mission gear's details can be left for later as it's chosen (p222). It isn't carried, and comes in
+    half the delivery time when its owner sends to have it finalized. This replaces the Request form's tick.
+  - Raising the Caliber in what the ledger plans as the mission's last scene asks the GC first (p400).
+  - The Field Analyst's Sum Up opens an extra Intel Phase and a new session, in which only the analyst exchanges the
+    gear they chose (p73).
+- Long-Term Gear (M135), an optional rule for Freelance agents that's off by default (p224). They keep mission gear
+  between missions up to their Net Worth in street value, bring as many picks each mission as their class and
+  Charisma picks come to, sell that gear with no Net Worth lost, make no Gear checks, and keep their cash on hand.
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
 - Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.

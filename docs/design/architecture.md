@@ -5901,18 +5901,26 @@ Class abilities that share a mechanic across classes, as action parts and one ef
 - "Until the end of the next scene" is read as the scene after the one the helpers were called in.
 - A friendlier start applies before any shift. Once the GC writes an entry, it's the entry that counts.
 
-## The Intel Phase window (M127)
+## The Intel Phase window (M127, M131–M132)
 
 One window for the whole table (`module/apps/IntelPhaseApp.js`, a `SingletonApp`, id `<system>-intel-phase`) holds the
-Intel Phase as it's played (p219–221): the briefings sent, the mission bundle and its votes, and a card per agent.
-Don't confuse it with `IntelApp`, the Dramatic Conflicts' intel.
+Intel Phase as it's played (p219–221): the mission's facts, the briefings sent, the mission bundle and its votes, and
+a card per agent with their steps. It's drawn in the ops look (below). Don't confuse it with `IntelApp`, the Dramatic
+Conflicts' intel.
+
+Its parts, top to bottom: `header` (the mission's name, the phase's status, the countdown), `facts`, `briefings`,
+`bundle`, `board` (the agents' cards) and, for the GC, `gc` (the countdown's controls, New Mission, and Start or End
+the phase).
 
 **State, and who writes it:**
 
 | What | Where | Written by |
 |---|---|---|
 | The bundle: `{items, status, votes}` | the mission ledger (`ledger.bundle`, store key `mission`) | the GC, through `changeBundle` |
-| Briefings sent, Ready ticks: `{mission, transmissions, ready}` | store key `intelPhaseBoard` | the GC, through `changeBoard` |
+| Briefings sent, Ready ticks, the countdown: `{mission, transmissions, ready, timer}` | store key `intelPhaseBoard` | the GC, through `changeBoard` |
+| Which objectives the team was told: `briefed` on each | the mission ledger (`ledger.objectives`) | the GC, through `setObjectiveBriefed` or the ledger's form |
+| A Sum Up under way: `{by, held}` | the mission ledger (`ledger.sumUp`) | the GC, through `startSumUp` |
+| The mission's first scene in the field | the mission ledger (`ledger.fieldSince`) | `setIntelPhase(false)`, the first time |
 | Mission gear | items on each agent, with `system.pick.source` | the agent's owner |
 | Bundle Common Items | `system.gear.bundleItems` on the holder | the GC, when it hands them out |
 
@@ -5945,6 +5953,46 @@ Don't confuse it with `IntelApp`, the Dramatic Conflicts' intel.
   compared with what that client last saw.
 - **Everyone sees every card.** The board reads other agents' loadouts and items, which every client has; a link to
   a sheet shows only with Observer permission.
+- **The vote settles the bundle (M131).** After each vote the GC's client runs `settleBundle` on the `bundleGear`
+  queue: it reads the bundle again, does nothing unless it's still offered, and if `unanimousAnswer` gives one, records
+  it (`decideNow`) and, accepted, hands it out (`handOutBundle`). Two votes arriving together both queue it; the second
+  finds the bundle no longer offered. `decideBundle` is `decideNow` on the queue, and can't be called from a task
+  already on it: it would wait on itself. "Every agent" is `playerAgents()`, so an absent player's agent holds the
+  vote until the GC votes for them or decides. `offerBundle` first gives each entry no one carries a holder
+  (`defaultHolders`: an agent with class picks in its category, else whoever carries least).
+- **Steps (M132).** `intelSteps` (pure) reads what the agent's loadout already derives and returns the six steps in
+  the book's order, each `todo`, `done`, `warn` or `skip`. The Ready step carries `lost`, the picks and Common Items
+  neither chosen nor held in Reserve; its chip only waits, and the count is said when the owner goes to tick Ready.
+  A step is a button for the agent's owner (`#onStep`). The owner's Reserve and Common Items are fields on the card
+  (`data-gear-field`), saved with `actor.update`; the card's `<details>` stays open through redraws (`#openEditors`).
+- **The mission's facts (M132)** are read from the ledger and the settings each time the part draws. Players get only
+  the objectives `briefedObjectives` returns. Like the files and the ledger itself, an unbriefed objective is hidden
+  in the interface only.
+- **The countdown (M132)** is `{endsAt, minutes}` on the board, by the server's clock. The window's digits are set in
+  place four times a second (`#tick`), with no redraw. The alarm at its end is one timer per client (`armAlarm`),
+  set again on each board or ledger change, so it sounds with the window shut. It ends nothing.
+- **With no GC logged in**, a player's votes and Ready ticks are disabled (`canAsk`), since their query needs an
+  active GC. Picks and the card's fields still work: a player updates their own agent.
+
+## The ops look (M129)
+
+The Intel Phase window, the Transmit dialog and the GC Toolkit's Intel files page are drawn as a field terminal. The
+guide is `docs/design/ops-style.md`; `tests/ops-style.test.js` checks it.
+
+- **`styles/ops.css`** loads third, after `spycraft.css` and `classic.css`. Under `.spycraft-ops` it sets the look's
+  tokens (`--spycraft-ops-*`), remaps the plain shared tokens (`--spycraft-rule`, `--spycraft-good` and so on),
+  restyles the plain shared pieces (panel, heading, button, pill, tag) and adds its own. No other ops stylesheet
+  names a colour.
+- **A surface** carries `spycraft-ops themed theme-dark`: on a window, in its `classes`; on a page inside another
+  window, on the page's element with `spycraft-ops--surface`. Core's `.themed.theme-dark` rule then gives it the dark
+  variables in either theme.
+- **Motion** (`module/apps/ops/motion.js`): `applyOpsMotion(element)` sets `data-ops-motion` from `motionFor` (the
+  Briefing animation setting and `prefers-reduced-motion`), and every animation is written under
+  `[data-ops-motion="full"]`. `bootOps` plays a surface's opening once, `flashOps` one piece's animation, and
+  `decodeText` resolves a line from scrambled glyphs. Parts redraw on hooks, so an animation is never tied to a
+  lasting class: it would replay on every redraw.
+- **Ticks** in an ops surface need a longer selector than the look's own rules, to outrank `spycraft.css`'s
+  dark-theme ticks (`body.theme-dark .spycraft.application:not(.theme-light) input…`).
 
 ## Briefings (M128)
 
@@ -5990,6 +6038,57 @@ and plays for each player it was sent to, in one of four looks.
 - **Sound** (`module/audio/synth.js`) is made in WebAudio on `game.audio.interface`, through its gain node, so it
   follows the interface volume. `playCue` does nothing while the audio is locked (before the first click) or the
   client setting `briefingSound` is off, and holds the per-letter cues to one every 35 to 60 ms.
+
+### Intel files (M130)
+
+What became of each briefing, kept across missions, and the GC Toolkit page that shows it.
+
+- **State:** store key `intelFiles`, `{files: {[pageUuid]: {shown, shownAt, shownMission, shownBy, sent}}}`, where
+  `sent` is the newest 20 sendings: `{id, at, mission, to, audience, reader, style, receipts}`. `id` is the
+  transmission's id on the board, and `audience` the players it went to, which the receipts are counted against. It's
+  keyed by uuid, not id: a duplicated entry keeps its pages' ids. It isn't page flags, since each receipt would then
+  redraw an open page editor and drop the briefing cache.
+- **Rules** (`module/rules/intel-files.js`, pure): `addSending` (which also marks the file shown), `markShown`,
+  `addReceipt` (each stage kept once; a user outside the audience refused), `receiptTally`, `pruneFiles`,
+  `fileCabinet` and `nextUnshown`.
+- **Writing** (`module/actions/briefing.js`): `changeIntelFiles` (GC only, queued). `transmitBriefing` files the
+  sending before it puts the transmission on the board, so a receipt can't come back first. `setBriefingShown` is the
+  folder's tick. The active GC's client prunes the files of deleted briefings.
+- **Receipts.** `BriefingViewer` calls `sendReceipt(id, "opened")` when it draws the text and `"finished"` when it
+  has shown all of it: not for a preview, not for a GC, not while the placard is up. `BRIEFING_RECEIPT_QUERY` carries
+  it to the active GC, whose client stamps the time and checks the sending went to that user. It's a query of its
+  own because the Intel Phase's needs an owned agent and the phase on. With no GC, or no answer in 10 seconds, the
+  receipt waits in the client setting `briefingReceiptsPending` and goes on `ready` or when a GC connects.
+- **The page** (`module/sheets/toolkit-intel.js`, `templates/actor/gm-toolkit/intel.hbs`, `styles/intel-files.css`):
+  a drawer for each Journal folder holding a briefing, a folder for each briefing. Drawers and folders open in place,
+  by a class set in the click handler, so their slide plays; the sheet notes what's open (`#intelView`) and draws it
+  that way on the next redraw. It redraws on `INTEL_FILES_HOOK`, journal and folder changes and `userConnected`, and
+  only if its context changed; out of sight it's marked stale and catches up when the GC turns to it.
+
+## Sum Up (M134)
+
+The Field Analyst's extra Intel Phase (p73), in `module/actions/sum-up.js`: an action part (`sumUp`) whose `run` asks
+the GC's client (`SUM_UP_QUERY`) to set `ledger.intelPhase` and `ledger.sumUp = {by, held}`, then start a session
+(`startSession`). The phase is the mission's own flag, since that is what every Intel Phase ability reads.
+`sumUpRoom` (`module/rules/intel-phase.js`) is what holds it to exchanges: in `missionPickState` the analyst has room
+only for the mission picks they've put back since it began, and no one else has any. `setIntelPhase(false)` clears it.
+
+## Long-Term Gear (M135)
+
+The optional variant for Freelance agents (p224), behind the world setting `longTermGear`. Rules in
+`module/rules/long-term-gear.js`; `keepsGear(actor)` (`module/actions/gear.js`) says whether it holds for an agent.
+
+- **A pick source, `kept`**, for gear the agent owns and has left behind. It's neither a mission source nor a
+  personal one, so it counts against no pick and no Possession, and End Mission leaves it. The source select offers
+  it only where the setting is on.
+- **`deriveLoadout({longTerm: {netWorth}})`** holds the picks to their total alone (each category's `over` is 0),
+  holds what's brought to no Caliber or Tools, adds a Caliber rise's Reserve Common Items to the mission's own,
+  warns of any held in Reserve, and warns when `keptGearValue` passes the Net Worth. It returns `loadout.longTerm`.
+- **End Mission** returns only what `atMissionEnd` says to (the bundle's and an origin's gear) and turns the rest to
+  `kept`, not carried (`keepMissionGear`). **New Mission** records what cash was on hand as a ledger entry in the new
+  mission (`carriedCash`), since an agent's cash is otherwise this mission's entries alone.
+- **Bringing** kept gear (`bringKeptGear`) turns it to a mission pick; the picker's "put it back" turns it to `kept`
+  again instead of removing it. **Selling** it records no loss (`sellsFreely`). **Gear checks** are refused.
 
 ## Complex Tasks (M12)
 
@@ -6781,7 +6880,7 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   at the far end grey glyphs with no button chrome. The book opens the world's copy of the rulebook.
   With no copy it is dimmed and opens the Rulebook PDF setup instead. The bullhorn beside it asks the
   agents whose players are logged in for a roll (see Roll requests). The pages hang off the shared
-  tab rail: a main page, Action dice and Settings.
+  tab rail: a main page, Action dice, Intel files (see Briefings) and Settings.
 - **The Action dice page** (`module/sheets/toolkit-dice.js`, `templates/actor/gm-toolkit/dice.hbs`).
   Every place action dice are kept, and what each holds now. The GC's pool is the `gcActionDice`
   setting. Each agent's pool is `system.actionDice.value`, with its `fleeting` part that goes at a

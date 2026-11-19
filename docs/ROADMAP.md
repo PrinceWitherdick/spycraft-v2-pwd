@@ -3807,8 +3807,8 @@ Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and
 - **A failed critical objective withholds the Caliber reward.**
 
 ### M126: The long tail and optional rules (planned)
-- **Variants and new state:** Long-Term Gear, agents' home region, and checks longer than 8 hours.
-- **Class abilities:** Sum Up, Red Herrings, Trade-In and "Put Your Backs Into It!".
+- **Variants and new state:** agents' home region, and checks longer than 8 hours. (Long-Term Gear was built in M135.)
+- **Class abilities:** Red Herrings, Trade-In and "Put Your Backs Into It!". (Sum Up was built in M134.)
 - **Smaller items:** Secret Weapon, Vehicle Familiarity by hours, Subplot pacing, scenery stashes and other small
   items.
 
@@ -3850,6 +3850,92 @@ The GC's mission briefing, played out for the players (`module/actions/briefing.
 - **Sound** made in code (key clicks, the bell and return, beeps, stamps, chirps) at the interface volume.
 - Left to the GC: what a briefing says. Redaction hides words on screen only, as Foundry's secrets do.
 
+### M129: The ops look (built)
+The Intel Phase window and the Transmit dialog drawn as a field terminal: brushed metal around dark green panels with
+scanlines, phosphor headings, amber highlights and navy cards. The mood and palette follow the rulebook's pages; the
+shapes are our own (`docs/LEGAL.md`). The guide is `docs/design/ops-style.md`, checked by `tests/ops-style.test.js`.
+- **Tokens and pieces** in `styles/ops.css`, under `.spycraft-ops`: every colour is a token there, and the other ops
+  stylesheets name none. It restyles the plain shared pieces in its scope and adds its own (panel, chip, button, row,
+  fact, status light, readout, countdown, stamp).
+- **Always dark**, in both Foundry themes: a surface carries `spycraft-ops themed theme-dark`.
+- **Motion on request.** `module/apps/ops/motion.js` marks each surface with how much this browser wants, from the
+  Briefing animation setting and its reduced-motion choice. Every animation is written under
+  `[data-ops-motion="full"]`. A window powers up as it opens, and the mission's name decodes.
+- Two smoke tests that had failed on main were fixed: each needed the Intel Phase ended before its "outside the
+  phase" check, since a fresh ledger reads as in it.
+
+### M130: Intel files (built)
+The GC's briefings kept in the GC Toolkit, as folders in a filing cabinet (`module/sheets/toolkit-intel.js`,
+`module/rules/intel-files.js`).
+- **A file for each briefing**, kept across missions in the store key `intelFiles`, by the page's uuid: whether it's
+  been shown, and each time it was sent, to whom and in which mission.
+- **Shown.** Sending a briefing marks it shown. The folder's tick marks one by hand, for a briefing read aloud, or
+  clears the mark.
+- **Read receipts.** A player's browser tells the GC's when it draws a briefing and when it has shown all of it,
+  through a query of its own (`BRIEFING_RECEIPT_QUERY`). With no GC logged in it holds the receipt and sends it
+  later. Closing the placard unread sends none.
+- **The cabinet.** A drawer for each Journal folder, and one for unfiled briefings; a manila folder for each briefing
+  with its Shown stamp and read count; the folder laid open shows its memo lines, each sending and each player's
+  receipt, with Preview, Transmit and Open the page. Filters for all, not shown and shown. Drawers and folders open
+  in place, so their slide plays.
+- **The Intel Phase window's briefings** show the GC how many have read each one sent this mission, the next
+  briefing on file not yet shown, and a button to the Intel files. Players see which they haven't played.
+- Left to the GC: the files are hidden in the interface only. Like any world document, a player's browser can read them.
+
+### M131: The Intel Phase's flow (built)
+- **The vote settles it.** Once every agent has voted the same way the bundle is accepted and handed out, or
+  refused, with no more from the GC (p219; `settleBundle`, `unanimousAnswer`). A split waits for the GC, who may
+  decide at any time.
+- **Carriers by default.** Offering the bundle gives each entry someone to carry it: an agent whose classes use its
+  kind of gear, else whoever carries least (`defaultHolders`). The GC may change any of them.
+- **Built in the window.** The GC drops gear on the bundle's panel, and adds a pick to choose later or a Common Item
+  there. The ledger's section stays.
+- **Started in the window.** Start the Intel Phase and New Mission sit beside End. Changing an accepted bundle asks
+  first, since it takes its gear back.
+- **With no GC logged in**, a player's votes and Ready ticks are off, with the reason; gear picks still work.
+
+### M132: Steps, the mission's facts and the countdown (built)
+- **Steps.** Each agent's card shows the phase's steps in the book's order (p219–221): the bundle, gear picks,
+  Common Items, carrying capacity, the Reserve, and Ready (`intelSteps`). Their owner presses one to go where it's
+  done. Ticking Ready with picks or Common Items neither chosen nor held in Reserve asks first.
+- **Reserve and Common Items on the card.** The owner fills in the Reserve picks and items, this mission's Common
+  Items and the team pick's category there. The picks window is still a button away.
+- **The mission's facts**, for everyone: its Caliber and any lower Caliber a review holds the picks to, the Threat
+  Level, a time limit and Table 7.8's gear restrictions.
+- **Briefed objectives.** The GC ticks which of the ledger's objectives the team has been told; players see those,
+  with whether each is met or failed.
+- **A planning countdown** (p425), 10 minutes unless the GC sets another: everyone sees it tick in the window's head.
+  It warns when it runs out, with a sound and a notice, and ends nothing.
+
+### M133: Intel Phase rules the system had left out (built)
+- **Feat Training** is gained only in the Intel Phase, as Skill Training is (p283).
+- **Delaying the details** (p222) is declared on a piece of mission gear as it's chosen, in the Intel Phase. It
+  isn't carried; its owner sends to have it finalized later, and it comes in half the delivery time with no Request
+  check. The Request form's tick for it is gone.
+- **The Caliber in the last scene.** The Caliber may rise during any scene but the mission's last (p400). The ledger
+  now notes when the mission's Intel Phase ended, to count its scenes from, and raising the Caliber in the last of the
+  scenes it plans asks the GC first. It asks, since the ledger's count is a plan.
+- A Compulsion or Fear save card deleted along with its agent no longer tries to update the Subplot of an agent
+  that's gone, which had failed a smoke test.
+
+### M134: Sum Up (built)
+The Field Analyst's extra Intel Phase (p73; `module/actions/sum-up.js`). Once a mission it opens the Intel Phase
+again and starts a new session. The analyst may exchange the gear they chose this mission: the picker gives them room
+only for what they've put back, and gives no one else any. Ending the phase ends it.
+
+### M135: Long-Term Gear (built)
+The book's optional variant for Freelance agents (the sidebar on p224), a world setting that's off by default
+(`module/rules/long-term-gear.js`).
+- **Gear is kept.** At a mission's end a Freelance agent's mission gear becomes theirs, with pick source `kept`,
+  left behind until brought. The bundle's and an origin's gear still go back.
+- **Picks are brought.** Kept gear is brought from the agent's card in the Intel Phase window, as a pick. The picks
+  brought are held to the class and Charisma picks in all, with no limit by category or Caliber.
+- **Net Worth caps it.** The sheet warns when the gear kept is worth more in street value than the agent's Net Worth.
+- **Sold freely.** Selling that gear costs no Net Worth.
+- **No Gear checks.** Every Common Item is chosen in the Intel Phase; those a Caliber rise gives are chosen then.
+- **Cash is kept.** What's on hand as a mission starts is carried into it, on top of its Spending Cash.
+- Left to the GC: how new gear is come by (bought with cash on hand, or supplied), which the sidebar doesn't say.
+
 Four readings were settled on 2026-11-13 by following the rules as written (see the Decisions section of
 `docs/plans/m105-m126.md`):
 
@@ -3858,7 +3944,7 @@ Four readings were settled on 2026-11-13 by following the rules as written (see 
 - interrogation incentives stack (M124);
 - NPCs count their ammunition by default (M125).
 
-Long-Term Gear stays an optional setting, off by default.
+Long-Term Gear is an optional setting, off by default (M135).
 
 
 ## Before going public
