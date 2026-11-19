@@ -361,6 +361,8 @@ export function registerIntelPhaseApp() {
 		const shared = identity || foundry.utils.hasProperty(changes, "system.gear.teamPick");
 		agentChanged(actor, shared, identity ? ["header", "bundle"] : []);
 	});
+	// An agent made or deleted joins or leaves the cards, the ready count, the votes and the bundle's holders.
+	for (const hook of ["createActor", "deleteActor"]) Hooks.on(hook, (actor) => agentChanged(actor, true, ["header", "bundle"]));
 	for (const hook of ["createItem", "deleteItem"]) Hooks.on(hook, (item) => agentChanged(item.parent, isTeamItem(item)));
 	Hooks.on("updateItem", (item, changes) => {
 		// An item moved off the team pick no longer says it was on it.

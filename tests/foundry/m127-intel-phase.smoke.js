@@ -172,16 +172,17 @@ describe("m127-intel-phase", () => {
 		expect(currentBundle().items.some((entry) => entry.issued), "nothing left out").toBe(false);
 	});
 
-	it("taking back an offer leaves what an earlier mission's agents still hold", async () => {
+	it("New Mission takes back what the last mission's bundle still has out, since a draft costs the mission nothing (p431)", async () => {
 		const agent = await makeActor("agent");
+		await addBundleItem(await fromPack("weapons", PISTOL));
 		await addBundleEntry("common", { name: "Rope" });
 		await acceptFor(agent);
-		await issueBundle();
+		expect(await issueBundle()).toBe(2);
 		await startMissionBundle();
-		await offerBundle();
-		await withdrawBundle();
-		expect([...agent.system.gear.bundleItems]).toEqual(["Rope"]);
-		expect(currentBundle().items[0].issued?.actor).toBe(agent.id);
+		expect(currentBundle().status).toBe("draft");
+		expect(agent.items.filter((item) => item.system.pick?.source === "bundle"), "the pick back").toHaveLength(0);
+		expect([...agent.system.gear.bundleItems], "the Common Item back").toEqual([]);
+		expect(currentBundle().items.some((entry) => entry.issued), "nothing left out").toBe(false);
 	});
 
 	it("clearing the ledger takes back what its bundle handed out", async () => {
@@ -400,6 +401,57 @@ describe("m127-intel-phase", () => {
 		}, someoneElse.id);
 		expect(answer?.warning).toBe("spycraft.intelPhase.notYours");
 		expect(currentBundle().votes[someoneElse.id]).toBe(undefined);
+	});
+
+	it("a bundle offered once the Intel Phase is over can still be voted on", async () => {
+		await setIntelPhase(false);
+		const agent = await makeActor("agent");
+		await givePlayer(agent);
+		await addBundleEntry("common", { name: "Chalk" });
+		await offerBundle();
+		const answer = await asPlayer(async (id) => {
+			const { castVote } = await import(`/systems/${game.system.id}/module/actions/intel-phase.js`);
+			return castVote(game.actors.get(id), "accept");
+		}, agent.id);
+		expect(answer?.warning).toBe(undefined);
+		await waitFor(() => currentBundle().votes[agent.id] === "accept", { message: "the player's vote on the GC's ledger" });
+		await withdrawBundle();
+	});
+
+	it("a request naming something every object has, not a handler, is refused", async () => {
+		const agent = await makeActor("agent");
+		await givePlayer(agent);
+		const answer = await asPlayer((id) => game.users.activeGM.query(`${game.system.id}.intelPhase`, { action: "constructor", actor: id }), agent.id);
+		expect(answer).toEqual({ warning: "spycraft.intelPhase.refused" });
+	});
+
+	it("a second team pick, taken by a player at the same moment as the first, goes back (p221)", async () => {
+		await setIntelPhase(true);
+		const first = await makeActor("agent");
+		const second = await makeActor("agent");
+		await givePlayer(first);
+		await givePlayer(second);
+		const pistol = await fromPack("weapons", PISTOL);
+		// Each client checks the pool by its own view, so both items are made: the GC's client settles it.
+		const made = await asPlayer(async ({ ids, uuid }) => {
+			const { ownedCopy } = await import(`/systems/${game.system.id}/module/actions/pick-items.js`);
+			const data = ownedCopy(await fromUuid(uuid), { source: "team", category: "" });
+			const items = await Promise.all(ids.map((id) => game.actors.get(id).createEmbeddedDocuments("Item", [data])));
+			return items.flat().length;
+		}, { ids: [first.id, second.id], uuid: pistol.uuid });
+		expect(made).toBe(2);
+		const teamItems = () => [first, second].flatMap((actor) => actor.items.filter((item) => item.system.pick?.source === "team"));
+		await waitFor(() => teamItems().length === 1, { message: "one team pick left" });
+	});
+
+	it("an agent made or deleted joins or leaves the open window's cards", async () => {
+		await setIntelPhase(true);
+		const app = await intelWindow();
+		const agent = await makeActor("agent");
+		await givePlayer(agent);
+		await waitFor(() => app.element.querySelector(`[data-actor-id="${agent.id}"]`), { message: "the new agent's card" });
+		await agent.delete();
+		await waitFor(() => !app.element.querySelector(`[data-actor-id="${agent.id}"]`), { message: "the card gone" });
 	});
 
 	it("a player picks mission gear in the picker, and the GC's board shows it; Ready reaches the GC, who ends the phase", async () => {

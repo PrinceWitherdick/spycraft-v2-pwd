@@ -7854,6 +7854,7 @@
       "endConfirm": "Not everyone is ready: {names}. End the Intel Phase anyway?",
       "refused": "That can't be done from the Intel Phase.",
       "notYours": "You can only answer for your own agents.",
+      "teamPickTaken": "The team pick was already taken, so {name}'s {item} isn't one.",
       "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221)."
     },
     "threat": {
