@@ -84,12 +84,13 @@ export class BriefingViewer extends SingletonApp {
 		app.speed = 1;
 		const reader = app.record?.reader ?? "";
 		app.waiting = Boolean(reader) && reader !== game.user.id && !game.user.isGM && animate;
-		await app.render({ force: true });
+		// The header keeps the last briefing's name unless it's given the new one.
+		await app.render({ force: true, window: { title: app.title } });
 		app.bringToFront?.();
 		return app;
 	}
 
-	/** Resolves once what's playing is all shown, skipped or closed. */
+	/** Resolves once what's playing is all shown, skipped, closed, or replaced by a replay or another briefing. */
 	get finished() {
 		return this.#finished;
 	}
@@ -150,6 +151,8 @@ export class BriefingViewer extends SingletonApp {
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		this.#stop();
+		// Whoever waited on what this replaces is told it's over, not left waiting.
+		this.#resolve();
 		this.#finished = new Promise((resolve) => {
 			this.#resolve = resolve;
 		});

@@ -281,6 +281,19 @@ async function shareBriefing(page, players) {
 }
 
 /**
+ * Keep a new briefing closed until it's sent. Sending one shares its whole entry (shareBriefing), so a briefing added to
+ * that entry afterwards would inherit the players' level and show in their Journal, redacted words and all.
+ * @param {JournalEntryPage} page The page about to be made.
+ */
+function closeNewBriefing(page) {
+	const { INHERIT, NONE } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+	const entry = page.parent;
+	if (!isBriefing(page) || !entry || (page.ownership.default ?? INHERIT) !== INHERIT) return;
+	if (!game.users.some((user) => !user.isGM && entry.testUserPermission(user, "OBSERVER"))) return;
+	page.updateSource({ "ownership.default": NONE });
+}
+
+/**
  * Send a briefing to the players: it opens and plays for each one sent it. It's shared with them first, so they can
  * read it again in the Journal. A player named to read it aloud is sent it too, since the others wait on them. GM only.
  * @param {JournalEntryPage} page
@@ -461,6 +474,7 @@ export function registerBriefings() {
 	CONFIG.TextEditor.enrichers.push({ pattern: REDACT_PATTERN, enricher: redaction });
 	Hooks.on("getProseMirrorMenuItems", addRedactItem);
 	CONFIG.queries[BRIEFING_RECEIPT_QUERY] = answerReceipt;
+	Hooks.on("preCreateJournalEntryPage", closeNewBriefing);
 	onJournalChange(() => {
 		allBriefings = null;
 	});

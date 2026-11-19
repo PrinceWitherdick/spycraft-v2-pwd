@@ -326,4 +326,42 @@ describe("layout", () => {
 		expect(measured.get("tick") ?? 0, "the stamp ticks").toBeGreaterThan(3);
 		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(20);
 	}, BUILDING);
+
+	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
+	// category pays for a kit.
+	it("the Transmit and kit category dialogs", async () => {
+		const { answerDialog } = await import("./harness.js");
+		const { openTransmitDialog } = await import("../../module/actions/briefing.js");
+		const { formDialog } = await import("../../module/actions/check.js");
+		const entry = await CONFIG.JournalEntry.documentClass.create({
+			name: "Layout transmit",
+			pages: [{ name: "Operation Layout", type: "briefing", text: { content: "<p>Meet at the pier.</p>" } }]
+		});
+		const findings = [];
+		const measured = new Map();
+		const audit = (where, press) => answerDialog((_dialog, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			return press?.(element);
+		});
+		// Sent to the GC alone, so no player's viewer opens.
+		audit("transmit", (element) => {
+			element.querySelector("input[name=audience][value=gc]").checked = true;
+		});
+		await openTransmitDialog(entry.pages.contents[0]);
+		const viewer = await waitFor(() => foundry.applications.instances.get(`${game.system.id}-briefing`)?.rendered
+			&& foundry.applications.instances.get(`${game.system.id}-briefing`), { message: "the GC's viewer" });
+		await viewer.close({ animate: false });
+		audit("kit category");
+		await formDialog("kit-category", {
+			name: "Layout kit",
+			options: [{ value: "gadget", label: "Gadgets (2 left)" }, { value: "gear", label: "Gear (1 left)" }]
+		}, game.i18n.localize("spycraft.intelPhase.kitCategory"), {
+			label: game.i18n.localize("spycraft.intelPhase.take.mission"), icon: "fa-solid fa-toolbox", okIcon: "fa-solid fa-check"
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		// The players' ticks and both dialogs' buttons were measured, not skipped.
+		expect(measured.get("tick") ?? 0, "the players' ticks").toBeGreaterThan(0);
+		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(4);
+	}, BUILDING);
 });

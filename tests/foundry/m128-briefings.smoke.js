@@ -245,6 +245,36 @@ describe("m128-briefings", () => {
 		await closePlayerViewer();
 	});
 
+	it("keeps a briefing added to a shared entry closed until it's sent", async () => {
+		const page = await makeBriefing();
+		const entry = page.parent;
+		await transmitBriefing(page, { to: [PLAYER_ID] });
+		const [next] = await entry.createEmbeddedDocuments("JournalEntryPage", [{ name: "Next mission", type: "briefing", text: { content: TEXT } }]);
+		const player = game.users.get(PLAYER_ID);
+		expect(next.testUserPermission(player, "OBSERVER"), "the unsent briefing").toBe(false);
+		expect(page.testUserPermission(player, "OBSERVER"), "the one sent").toBe(true);
+		await closePlayerViewer();
+		const record = await transmitBriefing(next, { to: [PLAYER_ID] });
+		expect(next.testUserPermission(player, "OBSERVER"), "once sent").toBe(true);
+		await playerViewerOpen(record.id);
+		await closePlayerViewer();
+	});
+
+	it("names the briefing that replaced another in its header, and tells whoever waited on the first", async () => {
+		const long = `<p>${"Static on the line. ".repeat(40)}</p>`;
+		const one = await makeBriefing({}, long);
+		const two = await makeBriefing({}, long);
+		await two.update({ name: "Second briefing" });
+		const viewer = await previewBriefing(one);
+		await viewerOpen();
+		const first = viewer.finished;
+		await previewBriefing(two);
+		await waitFor(() => viewer.element.querySelector(".window-title")?.textContent.trim() === "Second briefing", { message: "the new title" });
+		const settled = await Promise.race([first.then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 2000))]);
+		expect(settled, "the replaced briefing's promise").toBe(true);
+		await viewer.close({ animate: false });
+	});
+
 	it("steps its speed, replays, mutes, and skips with the keyboard", async () => {
 		const page = await makeBriefing({ style: "cipher" }, `<p>${"Static on the line. ".repeat(40)}</p>`);
 		const viewer = await previewBriefing(page);

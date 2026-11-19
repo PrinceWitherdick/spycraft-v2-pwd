@@ -160,7 +160,8 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	const state = missionPickState(actor);
 	const fit = state.fitFor(entry, source);
 	if (!fit.fits && !game.user.isGM) {
-		warn(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(actor.system.loadout.missionCaliber) });
+		const { teamCaliber, missionCaliber } = actor.system.loadout;
+		warn(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(source === "team" ? teamCaliber : missionCaliber) });
 		return;
 	}
 	const document = await fromUuid(entry.uuid);

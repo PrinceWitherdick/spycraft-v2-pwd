@@ -5937,8 +5937,8 @@ the phase).
   source `bundle` and records `issued`. Issuing, reclaiming, removing and deciding run one at a time (`bundleGear`),
   and a holder whose share fails leaves the others recorded. `returnMissionGear` already takes those back;
   `bundleItems` is in `MISSION_GEAR_FIELDS`, and is a list, since two Common Items may share a name.
-  `startMissionBundle` (New Mission) puts the bundle back to a draft, whatever was answered, and forgets what the
-  mission's end took back. Only an accepted bundle costs XP: `missionTotals(ledger, {projected: true})` is the ledger's
+  `startMissionBundle` (New Mission) puts the bundle back to a draft, whatever was answered, and takes back what the
+  mission's end didn't. Only an accepted bundle costs XP: `missionTotals(ledger, {projected: true})` is the ledger's
   view, which also counts a draft or an offer, and Award Mission never passes it. So reopening an accepted bundle
   (`withdrawBundle`) and the ledger's Clear (`reclaimBundle`) take issued gear back first. Bundle gear isn't held to the
   mission's Caliber or the Tools in `deriveLoadout`, since the GC may add any gear pick (p431).
