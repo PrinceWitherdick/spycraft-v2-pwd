@@ -457,6 +457,18 @@ describe("deriveLoadout", () => {
 			.toEqual([]);
 	});
 
+	it("holds bundle gear to neither the mission's Caliber nor the Tools, since the GC may add any pick (p431)", () => {
+		const loadout = deriveLoadout({
+			...base,
+			missionCaliber: 2,
+			toolLimits: { E: 1, G: 1, R: 1, S: 1, T: 1, V: 1, W: 1 },
+			inventory: [item({ name: "rifle", type: "weapon", category: "W", source: "bundle", caliber: 4 })]
+		});
+		expect(loadout.tooHigh).toEqual([]);
+		expect(loadout.warnings.map((warning) => warning.key)).not.toContain("spycraft.warnings.caliberOver");
+		expect(loadout.warnings.map((warning) => warning.key)).not.toContain("spycraft.warnings.toolsOver");
+	});
+
 	it("checks the Reserve, Common Items, Possessions and upgrades", () => {
 		const loadout = deriveLoadout({
 			...base,

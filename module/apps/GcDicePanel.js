@@ -38,6 +38,7 @@ import { repairStructure } from "../actions/inventions.js";
 import { rollEncounterDistance, showOdds } from "../actions/encounters.js";
 import { rollSelectedPossessions } from "../actions/possessions.js";
 import { TERMINAL } from "../rules/combat.js";
+import { IntelPhaseApp } from "./IntelPhaseApp.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
 
@@ -70,6 +71,7 @@ export class GcDicePanel extends SingletonApp {
 			fall: () => fallSelected(),
 			morale: () => moraleSelected(),
 			ledger: () => MissionLedger.open(),
+			intelPhase: () => IntelPhaseApp.open(),
 			complexTask: () => startComplexTask(),
 			event: () => promptEvent(),
 			securityDevice: () => placeDevice(),

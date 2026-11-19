@@ -2,7 +2,7 @@ import { postCard, renderCard, toneLine } from "../../chat/cards.js";
 import { localizeMessage, t, warn } from "../../i18n.js";
 import { advantageMessage } from "../../rules/conflict-view.js";
 import { SIDES, durationMessage, otherSide, roleOf } from "../../rules/conflicts.js";
-import { askActiveGm } from "../../queries.js";
+import { askActiveGm, serialQueue } from "../../queries.js";
 import { SETTINGS, setSetting } from "../../settings.js";
 import { QUERY } from "./constants.js";
 import { allConflicts, controlsSide, getConflict } from "./reading.js";
@@ -50,20 +50,11 @@ export async function conflictAction(action, data) {
 	return answer;
 }
 
-/** The last action queued on this client: each one waits for the one before. */
-let actionQueue = Promise.resolve();
-
 /**
- * Run a task after every task queued before it. Handlers read a conflict, await,
+ * Run a task after every task queued before it on this client. Handlers read a conflict, await,
  * then save their copy, so two at once would overwrite each other's changes.
- * @param {() => Promise<unknown>} task
- * @returns {Promise<unknown>}
  */
-export function queued(task) {
-	const run = actionQueue.then(task);
-	actionQueue = run.catch(() => {});
-	return run;
-}
+export const queued = serialQueue();
 
 /**
  * @param {string} action

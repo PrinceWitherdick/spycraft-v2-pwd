@@ -432,7 +432,9 @@ The agent records the rest of the Intel Phase in `system.gear`:
 - extra Reserve picks and Items from Caliber rises, which the Wisdom limit doesn't count;
 - the category given to a team pick;
 - picks traded for upgrades;
-- personal and mission Common Items, by name.
+- personal and mission Common Items, by name;
+- the mission bundle's Common Items the agent carries for the team (`bundleItems`, M127), which don't count against
+  their own.
 
 **`deriveLoadout`** (`module/rules/gear.js`), called from `deriveAgent`, works out:
 - mission picks against the class codes and Charisma. Spending beyond a category's class picks
@@ -5898,6 +5900,96 @@ Class abilities that share a mechanic across classes, as action parts and one ef
   refused outside it.
 - "Until the end of the next scene" is read as the scene after the one the helpers were called in.
 - A friendlier start applies before any shift. Once the GC writes an entry, it's the entry that counts.
+
+## The Intel Phase window (M127)
+
+One window for the whole table (`module/apps/IntelPhaseApp.js`, a `SingletonApp`, id `<system>-intel-phase`) holds the
+Intel Phase as it's played (p219–221): the briefings sent, the mission bundle and its votes, and a card per agent.
+Don't confuse it with `IntelApp`, the Dramatic Conflicts' intel.
+
+**State, and who writes it:**
+
+| What | Where | Written by |
+|---|---|---|
+| The bundle: `{items, status, votes}` | the mission ledger (`ledger.bundle`, store key `mission`) | the GC, through `changeBundle` |
+| Briefings sent, Ready ticks: `{mission, transmissions, ready}` | store key `intelPhaseBoard` | the GC, through `changeBoard` |
+| Mission gear | items on each agent, with `system.pick.source` | the agent's owner |
+| Bundle Common Items | `system.gear.bundleItems` on the holder | the GC, when it hands them out |
+
+- **Rules** (`module/rules/intel-phase.js`, pure): `normalizeBundle` reads any stored bundle, and turns an old
+  ledger's `{calibers, commonItems}` into placeholder entries with fixed ids, accepted, so its cost is unchanged.
+  `bundleXpInput` is what `ledgerInput` passes to `missionXp`: nothing once refused. `normalizeBoard` returns an empty
+  board when its `mission` stamp isn't the mission count, so New Mission needs no write. `pickRoom`, `missionPickFit`
+  and `teamPickPool` say what still fits an agent's mission picks (p220–221, p396).
+- **One query** (`INTEL_PHASE_QUERY`, `module/actions/intel-phase.js`) carries a player's `vote` and `ready` to the
+  GC, through `askOrRun`. The GC's client checks the asker owns the agent and the phase is on, and runs each change
+  in its own queue, since each reads the ledger or board and saves its copy.
+- **The bundle's flow:** draft → `offerBundle` (votes cleared; players' windows open) → votes → `decideBundle`
+  (accepted or refused, with a chat note) → `issueBundle`, which makes each pick from its uuid on its holder with pick
+  source `bundle` and records `issued`. Issuing, reclaiming, removing and deciding run one at a time (`bundleGear`),
+  and a holder whose share fails leaves the others recorded. `returnMissionGear` already takes those back;
+  `bundleItems` is in `MISSION_GEAR_FIELDS`, and is a list, since two Common Items may share a name.
+  `startMissionBundle` (New Mission) puts the bundle back to a draft, whatever was answered, and forgets what the
+  mission's end took back. Only an accepted bundle costs XP: `missionTotals(ledger, {projected: true})` is the ledger's
+  view, which also counts a draft or an offer, and Award Mission never passes it. So reopening an accepted bundle
+  (`withdrawBundle`) and the ledger's Clear (`reclaimBundle`) take issued gear back first. Bundle gear isn't held to the
+  mission's Caliber or the Tools in `deriveLoadout`, since the GC may add any gear pick (p431).
+- **Picking** opens the gear picker (`module/apps/GearPicker.js`) with `missionGearHost(actor)`
+  (`module/apps/intel-phase/mission-gear-host.js`). Its rows offer a mission pick, and the team pick once three agents
+  have given a pick between them: it comes from a category they gave, and only one is taken a mission (`teamPickPool`,
+  p221). A held item's row also offers Another while it still fits. A player is held to `missionPickFit`; the GC isn't.
+  A kit asks which category pays, offering a player only those it fits. The host redraws its pickers from the item
+  hooks, since the builder used to drive the picker's redraws. `gearPickerCatalog()` is shared with the builder.
+- **Redraws:** `registerIntelPhaseApp` redraws on `MISSION_HOOK`, `INTEL_PHASE_HOOK`, the Caliber's hook and agents'
+  actor and item hooks (debounced 100 ms). A player's window opens when the phase starts or a bundle is offered,
+  compared with what that client last saw.
+- **Everyone sees every card.** The board reads other agents' loadouts and items, which every client has; a link to
+  a sheet shows only with Observer permission.
+
+## Briefings (M128)
+
+The GC writes a mission's briefing as a journal page of the system's own type, `briefing`, and sends it; it opens
+and plays for each player it was sent to, in one of four looks.
+
+- **The page.** `system.json` declares `JournalEntryPage.briefing`; `BriefingPageModel` (`module/data-models/briefing.js`)
+  holds only the dressing: `style` (terminal, typewriter, dossier or cipher), `classification`, `stamps`, `from`, `to`,
+  `subject`, `preamble` and `speed`. The words are the page's own `text.content`, so the journal's editor, images and
+  headings work. `BriefingPageSheet` (`module/sheets/BriefingPageSheet.js`) extends core's
+  `JournalEntryPageProseMirrorSheet`, with a settings part between its header and editor and a view part with Preview
+  and Transmit. Those buttons are bound in `_onRender`, not as actions: inside the journal's own sheet the page isn't
+  framed, and the journal would see the clicks too.
+- **Redaction.** `@Redact[words]` is a `CONFIG.TextEditor.enrichers` entry (`module/actions/briefing.js`). With
+  `secrets` (the page's owner) it shows the words, marked; otherwise a bar of `█`, one a letter with the spaces
+  kept, so the bar wraps as the words would and none of their letters reach the page. The editor's toolbar gets a
+  Redact item on briefing pages (`getProseMirrorMenuItems`). Like core's secret blocks, it only hides on screen: the
+  page's text reaches every client that can see the page.
+- **Sending.** `transmitBriefing(page, {to, reader, style})` (GC only) adds a player reader to `to`, gives the
+  recipients Observer on the page and its entry (the Journal sidebar lists only entries they may observe), closes the
+  entry's other inheriting pages to them, then adds a transmission `{id, page, title, style, to, reader, at, by}` to
+  the Intel Phase board (`recordTransmission`).
+  The board names the page, and each client enriches its text itself (`briefingHtml`, players' view: no unrevealed
+  secrets, redactions as bars). `openTransmitDialog(page)` asks who gets it (everyone, ticked players, or the GC alone
+  to read aloud), who reads it aloud, and the style.
+- **Arriving.** `registerBriefings` listens to `INTEL_PHASE_HOOK`; a transmission this client hasn't met and that was
+  sent to it (`sentTo`: everyone's, the user's, and every one for a GC) opens in the viewer. On `ready`,
+  `openMissedBriefing` marks what's on the board as met and shows the newest one sent to this user that the client
+  setting `briefingsSeen` doesn't hold, if it's under 30 minutes old, finished.
+- **The viewer** (`module/apps/BriefingViewer.js`, a `SingletonApp`, id `<system>-briefing`): `show(record|page,
+  {animate, preview})`, a `finished` promise, `skip()`, `replay()` and `setSpeed()`. With a reader named, everyone else
+  gets a placard until they choose to look. The client setting `briefingMotion` (`auto` follows
+  `prefers-reduced-motion`) picks full, reduced (each block fades in whole) or off (shown finished).
+- **The reveal** (`module/apps/briefing/reveal.js`) lays the page out once: each text node is emptied and followed by a
+  `visibility: hidden` span holding its text, so nothing moves as the words land. Each frame moves some letters from
+  the span to the node (`type`), into a separately inked span (`strike`, the typewriter's seeded jitter), or out of a
+  span of cipher glyphs (`scramble`). Images, rules, tables and redactions land whole. One `requestAnimationFrame` loop
+  runs at `revealRate` (`module/rules/briefing.js`): the style's pace times the speed, quickened so a long briefing
+  still plays in 90 s. A frame counts at most 100 ms, so a background tab doesn't jump. Each block ends with a pause.
+- **Each look** is a driver in `module/apps/briefing/styles.js` (its cursor and the sounds of its opening, letters,
+  block ends and whole pieces) and a block of `styles/briefing.css`. Its fonts are bundled in `assets/fonts` (OFL),
+  their line boxes balanced on the capitals with `ascent-override` and `descent-override`.
+- **Sound** (`module/audio/synth.js`) is made in WebAudio on `game.audio.interface`, through its gain node, so it
+  follows the interface volume. `playCue` does nothing while the audio is locked (before the first click) or the
+  client setting `briefingSound` is off, and holds the per-letter cues to one every 35 to 60 ms.
 
 ## Complex Tasks (M12)
 

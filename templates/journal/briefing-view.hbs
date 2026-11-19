@@ -1,0 +1,17 @@
+<div class="spycraft-briefing-page__view">
+	{{#if title.show}}
+	<header class="journal-page-header">
+		<h{{ title.level }}>{{ name }}</h{{ title.level }}>
+	</header>
+	{{/if}}
+	<div class="spycraft-briefing-page__line">
+		<span class="spycraft-briefing-page__style"><i class="fa-solid fa-satellite-dish" inert></i>{{briefing.styleLine}}</span>
+		{{#if briefing.gc}}
+		<button type="button" data-briefing-button="preview"><i class="fa-solid fa-eye" inert></i>{{localize "spycraft.briefing.preview"}}</button>
+		<button type="button" data-briefing-button="transmit"><i class="fa-solid fa-satellite-dish" inert></i>{{localize "spycraft.briefing.transmit"}}</button>
+		{{/if}}
+	</div>
+	<section class="journal-page-content">
+		{{{ text.enriched }}}
+	</section>
+</div>

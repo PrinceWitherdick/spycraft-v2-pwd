@@ -39,7 +39,7 @@ export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "rep
 /**
  * Mission gear held to the mission's Caliber and the Faction's Tools (p221): all but what an origin names and what an
  * Inventor assembles, which has its own limits (p77). It's what was requested in the Intel Phase, which Field Test may
- * put under test (p77).
+ * put under test (p77). The loadout's limits also pass over the bundle, since the GC may add any gear pick to it (p431).
  */
 export const LIMITED_SOURCES = Object.freeze(MISSION_SOURCES.filter((source) => source !== "origin" && source !== "assembly"));
 
@@ -1141,7 +1141,9 @@ export function deriveLoadout({
 	const baseLimit = (item) => (pickedSinceFall(item) ? missionCaliber : Math.max(missionCaliber, peakCaliber));
 	const caliberLimit = (item) => (item.source === "team" ? teamPickCaliber(baseLimit(item))
 		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", baseLimit(item)));
-	const over = counted.filter((item) => LIMITED_SOURCES.includes(item.source) && item.caliber > caliberLimit(item));
+	// The mission bundle is the GC's to fill with any gear pick (p431), so neither limit reaches it.
+	const heldToLimits = (item) => LIMITED_SOURCES.includes(item.source) && item.source !== "bundle";
+	const over = counted.filter((item) => heldToLimits(item) && item.caliber > caliberLimit(item));
 	const tooHigh = over.map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
 	// Picks taken a Caliber higher only as the feats and abilities allow, and none at Caliber V, where they give
@@ -1150,7 +1152,7 @@ export function deriveLoadout({
 	const raised = raisedPicksOver(picked.filter((item) => item.mode === "up").map((item) => item.category), caliberV ? [] : featPicks?.caliberUp);
 	if (raised) warning("spycraft.warnings.raisedPicksOver", { count: raised });
 	// Nor above what the Faction's Tools make available in its category (p221).
-	const outsideTools = toolLimits ? counted.filter((item) => LIMITED_SOURCES.includes(item.source) && item.category
+	const outsideTools = toolLimits ? counted.filter((item) => heldToLimits(item) && item.category
 		&& item.caliber > toolLimit(toolLimits, item.category)).map((item) => item.id) : [];
 	if (outsideTools.length) warning("spycraft.warnings.toolsOver", { count: outsideTools.length });
 	tooHigh.push(...outsideTools.filter((id) => !tooHigh.includes(id)));

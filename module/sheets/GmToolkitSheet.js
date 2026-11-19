@@ -1,6 +1,7 @@
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
+import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
 import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
@@ -40,6 +41,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			requestRoll: GmToolkitSheet.#onRequestRoll,
 			openDicePanel: () => GcDicePanel.open(),
 			// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
+			openIntelPhase: () => IntelPhaseApp.open(),
 			adjustThreat: GmToolkitSheet.#onAdjustThreat
 		}
 	};

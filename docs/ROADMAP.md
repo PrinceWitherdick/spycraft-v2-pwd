@@ -3802,7 +3802,7 @@ Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and
 ### M125: GC events and the mission (planned)
 - **Events:** events bring their NPCs, Wanted is followed through, and the event triggers the system can spot.
 - **Snitching and offers:** snitching's GC spend, and Rival Approach's offer.
-- **The mission:** the bundle's items, the worksheet's fields, and Table 7.6's crucial check.
+- **The mission:** the worksheet's fields, and Table 7.6's crucial check. (The bundle's items were built in M127.)
 - **Settings:** the Net Worth scale, NPC gear Calibers, and NPC ammunition (on by default).
 - **A failed critical objective withholds the Caliber reward.**
 
@@ -3811,6 +3811,44 @@ Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and
 - **Class abilities:** Sum Up, Red Herrings, Trade-In and "Put Your Backs Into It!".
 - **Smaller items:** Secret Weapon, Vehicle Familiarity by hours, Subplot pacing, scenery stashes and other small
   items.
+
+### M127: The Intel Phase window (built)
+The Intel Phase as the table plays it (p219–221, p430–431), in one window everyone can open
+(`module/apps/IntelPhaseApp.js`). It takes in M125's bundle items (`docs/plans/m105-m126.md` M125 #6).
+- **The bundle holds items.** `ledger.bundle` became `{items, status, votes}` (`module/rules/intel-phase.js`
+  `normalizeBundle`, which reads an old ledger's counts as accepted placeholders at the same cost). The GC drops gear
+  on the ledger, or adds a pick by Caliber to fill later and Common Items by name.
+- **Offer, vote, confirm.** The GC offers the bundle; each player votes for their agent through one query
+  (`INTEL_PHASE_QUERY`); the GC confirms the team's answer (p219). Only an accepted bundle costs XP; the ledger
+  shows a draft's or an offer's cost as projected. New Mission puts the bundle back to a draft, to be offered afresh.
+- **Handing it out.** Each entry gets a holder; accepted, picks become items with pick source `bundle` and Common
+  Items go in the holder's `system.gear.bundleItems`, which don't count against their own. End Mission takes both
+  back.
+- **The team's board.** A card per agent with the picks spent by category, the mission gear held and its source, the
+  Common Items and a Ready tick; every player sees every card.
+- **Picking.** "Pick gear" opens the gear picker on an agent's mission picks (`mission-gear-host.js`): mission and
+  team pick buttons, each held to its category's picks left, the mission's Caliber (+1 for the team pick) and the
+  Tools (p221, p396). The builder and the picker share `gearPickerCatalog()`.
+- **Ending it.** Ready ticks live on the Intel Phase board (store key `intelPhaseBoard`), which resets itself each
+  mission; the GC ends the phase from the window.
+- Left to the GC: who carries a bundle item the team shares, and a bundle pick above the mission's Caliber (allowed,
+  and flagged).
+
+### M128: Briefings (built)
+The GC's mission briefing, played out for the players (`module/actions/briefing.js`, `module/apps/BriefingViewer.js`).
+- **A journal page type of its own.** `briefing` pages are written in the journal's editor, with a style,
+  classification, stamps, From, To and Subject lines, an opening line and a speed above it.
+- **Four looks.** A green-screen terminal, a typewriter on paper, a classified dossier with stamps, and an encrypted
+  transmission that decrypts block by block. Each types its text in place without moving the layout, with images,
+  headings and lists kept.
+- **Redaction.** `@Redact[words]` (or the editor's Redact button) shows players a black bar the length of the words.
+- **Sending.** Transmit sends it to every player, to those ticked, or to the GC alone, optionally with a reader the
+  others wait for, who is sent it too. It opens by itself for whoever it was sent to, and a late joiner sees it
+  finished. Its entry is shared with them, so it's in their Journal, and the entry's other pages stay closed.
+- **The viewer.** Skip (or Space), Replay, 1×, 2× and 4×, and a mute. Each browser's animation follows its
+  reduced-motion choice, or the Briefing animation setting.
+- **Sound** made in code (key clicks, the bell and return, beeps, stamps, chirps) at the interface volume.
+- Left to the GC: what a briefing says. Redaction hides words on screen only, as Foundry's secrets do.
 
 Four readings were settled on 2026-11-13 by following the rules as written (see the Decisions section of
 `docs/plans/m105-m126.md`):

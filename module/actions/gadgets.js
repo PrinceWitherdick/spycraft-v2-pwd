@@ -199,8 +199,7 @@ export function mechanismChoices(item) {
 		}
 		case "gearPick": return [select(owned((other) => !["vehicle", "mechanism", "upgrade", "ammunition"].includes(other.type)))];
 		case "commonItem": {
-			const names = [...(actor.system.gear?.commonItems ?? []), ...(actor.system.gear?.missionItems ?? [])];
-			return [select(names.map((name) => ({ value: name, label: name })))];
+			return [select((actor.system.gear?.carriedCommonItems ?? []).map((name) => ({ value: name, label: name })))];
 		}
 		case "invisible": return [select(owned((other) => other.type !== "mechanism"), { first: { value: "", label: t("spycraft.gadgets.yourself") } })];
 		case "burrower": return [select([{ value: "housing", label: t("spycraft.gadgets.theHousing") }], { first: { value: "", label: t("spycraft.gadgets.yourself") } })];

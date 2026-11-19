@@ -74,6 +74,7 @@ import { LINGERING_BARS, LINGERING_GROUPS } from "../module/rules/check-tags.js"
 import { POSSESSION_KINDS, POSSESSION_ROWS } from "../module/rules/possessions.js";
 import { CONDITION_DURATIONS, CONTAGION_CONDITIONS, PERMANENCE, STRUCTURE_MATERIALS } from "../module/rules/inventions.js";
 import { COMMUNICATION_TIMES, REGIONS, mediationResult } from "../module/rules/talk.js";
+import { BRIEFING_STYLES, CLASSIFICATIONS, STAMPS } from "../module/rules/briefing.js";
 
 // The agent sheets' tabs; the sheets themselves need Foundry to import. Classic's Settings tab brings its own label.
 const ModernAgentSheetTabs = ["main", "career", "gear", "wealth", "dossier", "notes"];
@@ -474,7 +475,13 @@ describe("localization", () => {
 		...under("talk.innuendo.sent", ["yes", "no"]),
 		...under("talk.innuendo.readings", ["understood", "noticed", "missed"]),
 		...under("talk.innuendo.keeps", ["threat", "criticalSuccess"]),
-		...under("dcTables.communication.groups.region.rows", REGIONS)
+		...under("dcTables.communication.groups.region.rows", REGIONS),
+		// M128: briefings.
+		...under("briefing.styles", BRIEFING_STYLES),
+		...under("briefing.classifications", CLASSIFICATIONS),
+		...under("briefing.stamps", STAMPS),
+		...under("briefing.memo", ["from", "to", "subject"]),
+		...under("settings.briefingMotion", ["auto", "full", "reduced", "off"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

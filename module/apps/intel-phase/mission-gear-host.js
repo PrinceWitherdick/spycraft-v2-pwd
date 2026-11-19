@@ -1,0 +1,226 @@
+import { inIntelPhase } from "../../actions/campaign.js";
+import { formDialog } from "../../actions/check.js";
+import { playerAgents } from "../../actions/action-dice.js";
+import { CATEGORY_LETTERS } from "../../config.js";
+import { t, warn } from "../../i18n.js";
+import { ownedCopy } from "../../actions/pick-items.js";
+import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
+import { missionPickFit, pickRoom, teamPickPool } from "../../rules/intel-phase.js";
+import { toolLimit } from "../../rules/organizations.js";
+import { caliberNumeral } from "../../rules/wealth.js";
+import { categoryLabel } from "../../sheets/gear-labels.js";
+import { GearPicker, gearPickerCatalog } from "../GearPicker.js";
+
+/**
+ * The gear picker (module/apps/GearPicker.js) opened from the Intel Phase window for one agent's mission gear
+ * (p220–221): each entry's buttons take it as a mission pick or as the team pick, and the sidebar counts the picks left
+ * in each category. Players own their agents, so the items are made on the agent from here; the board on every other
+ * client redraws from the item hooks.
+ */
+
+/** The sources this picker hands out. Reserve picks and Common Items are counts and names, kept in the picks window. */
+const SOURCES = Object.freeze(["mission", "team"]);
+
+/** Open pickers by actor id, so the item hooks can redraw them. */
+const PICKERS = new Map();
+
+/** The catalog, read once while any picker is open. */
+let catalog = null;
+
+/** A value from a map, made the first time it's asked for. */
+const remember = (cache, key, make) => {
+	if (!cache.has(key)) cache.set(key, make());
+	return cache.get(key);
+};
+
+/**
+ * What an agent's mission gear holds, and how each entry fits. Most entries share a kind, category and Caliber, so each
+ * fit and each button's words are worked out once per reading.
+ * @param {Actor} actor
+ */
+export function missionPickState(actor) {
+	const { loadout, toolLimits } = actor.system;
+	const { picks } = loadout;
+	const inPhase = inIntelPhase();
+	const held = heldByKey(actor.items.filter((item) => SOURCES.includes(item.system.pick?.source)));
+
+	const pool = teamPickPool(playerAgents().map((agent) => ({
+		id: agent.id,
+		teamPick: agent.system.gear?.teamPick ?? "",
+		teamItems: agent.items.filter((item) => item.system.pick?.source === "team").map((item) => ({ category: item.system.pickCategory }))
+	})));
+	const teamOpen = (category) => Boolean(pool.find((entry) => entry.category === category)?.open);
+	// A kit may come from any category (p213): it fits wherever there's room.
+	const categoriesOf = (entry) => (entry.type === "kit" ? CATEGORY_LETTERS : entry.category ? [entry.category] : []);
+	const caliberLimit = (source) => (source === "team" ? loadout.teamCaliber : loadout.missionCaliber);
+	const fitIn = (entry, source, category) => missionPickFit({
+		caliber: entry.caliber,
+		room: source === "team" ? (teamOpen(category) ? 1 : 0) : pickRoom(picks, category).total,
+		caliberLimit: caliberLimit(source),
+		toolLimit: toolLimit(toolLimits, category),
+		inPhase
+	});
+	const fitsByKey = new Map();
+	const fitFor = (entry, source) => remember(fitsByKey, `${source}|${entry.type === "kit" ? "kit" : entry.category}|${entry.caliber}`, () => {
+		const fits = categoriesOf(entry).map((category) => fitIn(entry, source, category));
+		return fits.find((fit) => fit.fits) ?? fits[0] ?? { fits: false, reason: "noRoom" };
+	});
+	const words = new Map();
+	const sourceLabel = (source) => remember(words, `label|${source}`, () => t(`spycraft.pickSources.${source}`));
+	const putBack = () => remember(words, "putBack", () => t("spycraft.intelPhase.putBack"));
+	const another = () => anotherButton("mission", remember(words, "another", () => t("spycraft.gearPicker.another")),
+		remember(words, "anotherHint", () => t("spycraft.gearPicker.anotherHint")));
+	const fitTooltip = (source, fit) => remember(words, `fit|${source}|${fit.reason}`, () => (fit.fits ? t(`spycraft.intelPhase.take.${source}`)
+		: t(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(caliberLimit(source)) })));
+	return {
+		stateOf(entry) {
+			const item = held.get(heldKey(entry.type, entry.name));
+			const mission = fitFor(entry, "mission");
+			const team = fitFor(entry, "team");
+			const button = (source, fit) => pickButton(source, sourceLabel(source), item, (pressed) => (pressed ? putBack() : fitTooltip(source, fit)));
+			return {
+				fits: mission.fits || team.fits,
+				held: Boolean(item),
+				buttons: [
+					button("mission", mission),
+					...(team.fits || item?.system.pick.source === "team" ? [button("team", team)] : []),
+					// Two picks may buy two of one item, and the pressed button only puts one back.
+					...(item?.system.pick.source === "mission" && mission.fits ? [another()] : [])
+				]
+			};
+		},
+		status: () => [
+			...picks.categories.filter((entry) => entry.class || entry.spent).map((entry) => ({
+				label: t("spycraft.intelPhase.categoryLine", { category: categoryLabel(entry.key), left: Math.max(0, entry.class - entry.spent), class: entry.class }),
+				over: entry.over > 0
+			})),
+			...(picks.charisma.bonus ? [{
+				label: t("spycraft.intelPhase.charismaLine", { left: Math.max(0, picks.charisma.bonus - picks.charisma.used), bonus: picks.charisma.bonus }),
+				over: false
+			}] : []),
+			{ label: t("spycraft.loadout.total", picks.total), over: picks.total.spent > picks.total.allowed },
+			...(inPhase ? [] : [{ label: t("spycraft.loadout.intelOver"), over: true }])
+		],
+		fitFor,
+		fitIn
+	};
+}
+
+/**
+ * Ask which category a kit's pick comes from (p213). A player is offered those it fits: with an agent's own picks left
+ * or, for the team pick, one of the categories its three agents gave (p221), and within the Caliber and the Tools there.
+ * @param {object} entry
+ * @param {Actor} actor
+ * @param {string} source
+ * @param {ReturnType<typeof missionPickState>} state
+ * @returns {Promise<string|null>}
+ */
+async function kitCategory(entry, actor, source, state) {
+	const { picks } = actor.system.loadout;
+	const team = source === "team";
+	const options = CATEGORY_LETTERS.filter((category) => game.user.isGM || state.fitIn(entry, source, category).fits)
+		.map((category) => ({
+			value: category,
+			label: team ? categoryLabel(category) : `${categoryLabel(category)} (${t("spycraft.intelPhase.left", { count: pickRoom(picks, category).total })})`
+		}));
+	if (!options.length) return null;
+	const form = await formDialog("kit-category", { name: entry.name, options }, t("spycraft.intelPhase.kitCategory"), {
+		label: t(`spycraft.intelPhase.take.${source}`), icon: "fa-solid fa-toolbox", okIcon: "fa-solid fa-check"
+	});
+	return form?.category ?? null;
+}
+
+/**
+ * Take an entry as mission gear, or put it back.
+ * @param {Actor} actor
+ * @param {object} entry
+ * @param {{source: string, itemId: string, pressed: boolean}} button
+ */
+export async function chooseMissionGear(actor, entry, { source, itemId, pressed }) {
+	if (!SOURCES.includes(source) || !actor.isOwner) return;
+	if (pressed && itemId) {
+		const item = actor.items.get(itemId);
+		if (item) {
+			const { removeGear } = await import("../../actions/gear.js");
+			await removeGear(actor, [item]);
+		}
+		return;
+	}
+	// The GC may hand out what doesn't fit; a player is held to the rules.
+	const state = missionPickState(actor);
+	const fit = state.fitFor(entry, source);
+	if (!fit.fits && !game.user.isGM) {
+		warn(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(actor.system.loadout.missionCaliber) });
+		return;
+	}
+	const document = await fromUuid(entry.uuid);
+	if (!document) return;
+	let category = "";
+	if (document.type === "kit") {
+		category = await kitCategory(entry, actor, source, state);
+		if (!category) return;
+	}
+	// An item the agent already holds from elsewhere moves to this pick instead of being made twice.
+	const existing = itemId ? actor.items.get(itemId) : null;
+	if (existing) {
+		await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) });
+		return;
+	}
+	await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source, category })]);
+}
+
+/**
+ * The picker host for an agent's mission gear.
+ * @param {Actor} actor
+ * @returns {import("../GearPicker.js").GearPickerHost}
+ */
+export function missionGearHost(actor) {
+	return {
+		id: `intel-${actor.id}`,
+		get title() {
+			return t("spycraft.intelPhase.pickerTitle", { name: actor.name });
+		},
+		catalog: () => (catalog ??= gearPickerCatalog()),
+		state: () => missionPickState(actor),
+		// Redrawn however it went: the picker disables the pressed button, and a cancelled or refused choice changes nothing
+		// for the item hooks to redraw it by.
+		async choose(entry, button) {
+			try {
+				await chooseMissionGear(actor, entry, button);
+			} finally {
+				await PICKERS.get(actor.id)?.refresh();
+			}
+		}
+	};
+}
+
+/**
+ * Open the mission gear picker for an agent, or bring it forward.
+ * @param {Actor} actor
+ * @returns {Promise<GearPicker|null>}
+ */
+export async function openMissionPicker(actor) {
+	if (actor?.type !== "agent" || !actor.isOwner) return null;
+	let picker = PICKERS.get(actor.id);
+	if (!picker) {
+		picker = new GearPicker(missionGearHost(actor));
+		PICKERS.set(actor.id, picker);
+		// Closed, it's forgotten, and the catalog with the last one, so a reopened picker sees new homebrew.
+		picker.addEventListener("close", () => {
+			PICKERS.delete(actor.id);
+			if (!PICKERS.size) catalog = null;
+		}, { once: true });
+	}
+	await picker.render({ force: true });
+	picker.bringToFront();
+	return picker;
+}
+
+/**
+ * Redraw the open pickers when what they read changes: an agent's items, the team's picks, the phase.
+ * @param {string} [actorId] Only this agent's picker, when the change is theirs alone.
+ */
+export function refreshMissionPickers(actorId) {
+	if (actorId) PICKERS.get(actorId)?.refresh();
+	else for (const picker of PICKERS.values()) picker.refresh();
+}

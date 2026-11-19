@@ -74,3 +74,17 @@ export async function askAnswerer(actor, query, handler, data, { timeout, waitin
 		return fallback;
 	}
 }
+
+/**
+ * A queue that runs each task after every task queued on it before, failed or not. For changes that read a stored
+ * value, await, then save their copy, so two at once would overwrite each other's.
+ * @returns {(task: () => Promise<unknown>) => Promise<unknown>} Queues a task; resolves or rejects as it does.
+ */
+export function serialQueue() {
+	let last = Promise.resolve();
+	return (task) => {
+		const run = last.then(task);
+		last = run.catch(() => {});
+		return run;
+	};
+}

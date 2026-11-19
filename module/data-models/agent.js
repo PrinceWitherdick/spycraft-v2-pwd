@@ -279,6 +279,10 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				// Common Items by name: personal ones (Wisdom score at creation) and this mission's.
 				commonItems: tagsField(),
 				missionItems: tagsField(),
+				// Common Items the mission bundle handed this agent to carry for the team (p431), which don't count against
+				// their own; the GC issues them (module/actions/intel-phase.js), and the mission's end takes them back. A list,
+				// not a set: each is paid for, so two of the same name are two items.
+				bundleItems: new fields.ArrayField(new fields.StringField({ required: true, blank: false })),
 				// The weapons in the record sheet's Primary and Secondary Weapon boxes (p501), by item id.
 				// Blank, or a weapon that's gone, takes the next weapon in sheet order.
 				primaryWeapon: textField(),
@@ -541,6 +545,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		Object.assign(this.vitality, vitality, { value: vitality.max - this.vitality.damage });
 		Object.assign(this.wounds, wounds, { value: wounds.max - this.wounds.damage });
 		Object.assign(this, rest);
+		// Every Common Item carried: the agent's own, this mission's, and those handed out from the bundle (p431).
+		this.gear.carriedCommonItems = [...this.gear.commonItems, ...this.gear.missionItems, ...this.gear.bundleItems];
 		// The weapon proficiencies and fortes the origin names are held beside those picked (p20; M112). The sheet's boxes
 		// write only the picked ones, from the source.
 		const source = this.parent._source.system;

@@ -31,8 +31,9 @@ export class SingletonApp extends HandlebarsApplicationMixin(ApplicationV2) {
 	/**
 	 * Re-render the window, if it's open or opening. Core queues renders one after another, so a window still on its
 	 * first render draws again with the new data once that's done.
+	 * @param {object} [options] Render options, such as the `parts` to redraw.
 	 */
-	static refresh() {
-		(this.instance ?? opening.get(this))?.render();
+	static refresh(options) {
+		(this.instance ?? opening.get(this))?.render(options);
 	}
 }

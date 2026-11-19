@@ -14,6 +14,7 @@ import {
 	missionTotals,
 	saveMission
 } from "../actions/mission.js";
+import { addBundleEntry, addBundleItem, reclaimBundle, removeBundleEntry } from "../actions/intel-phase.js";
 import { formDialog } from "../actions/check.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { parseDc, qualityName, signed, t } from "../i18n.js";
@@ -40,9 +41,11 @@ import { SECURITY_DEVICES, deviceNumbers } from "../rules/security.js";
 import { wholeNumber } from "../rules/modifiers.js";
 import { REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber } from "../rules/events.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { categoryLabel } from "../sheets/gear-labels.js";
+import { categoryOptions } from "../sheets/gear-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
+import { IntelPhaseApp } from "./IntelPhaseApp.js";
+import { bundleContext } from "./intel-phase/bundle-context.js";
 
 /** The ledger's lists of rows, and what a new row holds. */
 const NEW_ROWS = Object.freeze({
@@ -104,7 +107,11 @@ export class MissionLedger extends SingletonApp {
 			clear: MissionLedger.#onClear,
 			openNpc: MissionLedger.#onOpenNpc,
 			endReview: () => endReview(),
-			placeDevice: MissionLedger.#onPlaceDevice
+			placeDevice: MissionLedger.#onPlaceDevice,
+			addBundlePick: MissionLedger.#onAddBundlePick,
+			addBundleCommon: MissionLedger.#onAddBundleCommon,
+			removeBundleEntry: (_event, target) => removeBundleEntry(target.dataset.id),
+			openIntelPhase: () => IntelPhaseApp.open()
 		}
 	};
 
@@ -116,7 +123,7 @@ export class MissionLedger extends SingletonApp {
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const ledger = currentMission();
-		const totals = missionTotals(ledger);
+		const totals = missionTotals(ledger, { projected: true });
 		const sceneOptions = Object.fromEntries(Array.from({ length: Math.max(1, ledger.scenes) }, (_, index) => [index + 1, index + 1]));
 		const season = new Set(seasonCampaign().qualities);
 		const inMission = new Set(ledger.qualities.map((entry) => entry.key));
@@ -157,7 +164,7 @@ export class MissionLedger extends SingletonApp {
 					xp: signed(complicationXp(GEAR_RESTRICTIONS[entry.key] ?? 0, entry.ignored))
 				};
 			}),
-			categoryOptions: [{ value: "", label: t("spycraft.mission.playerPick") }, ...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: categoryLabel(letter) }))],
+			categoryOptions: [{ value: "", label: t("spycraft.mission.playerPick") }, ...categoryOptions()],
 			review: reviewText(totals.caliber),
 			deviceOptions: Object.entries(SECURITY_DEVICES).flatMap(([group, devices]) => Object.keys(devices).map((key) => ({
 				value: key, label: t(`spycraft.mission.devices.${key}`), group: t(`spycraft.mission.deviceGroups.${group}`)
@@ -194,17 +201,20 @@ export class MissionLedger extends SingletonApp {
 				.filter((key) => !CAMPAIGN_QUALITIES[key].seasons && !season.has(key) && !inMission.has(key))
 				.map((key) => ({ value: key, label: `${qualityName(key)} (${signed(CAMPAIGN_QUALITIES[key].xp)} XP${CAMPAIGN_QUALITIES[key].gcDice ? `, ${t("spycraft.campaign.gcDice", { count: CAMPAIGN_QUALITIES[key].gcDice })}` : ""})` }))
 				.sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang)),
-			bundle: CALIBERS.map((caliber) => ({
-				caliber,
-				label: caliberNumeral(caliber),
-				count: ledger.bundle.calibers.filter((value) => value === caliber).length
-			})),
+			// The mission bundle (p431): the items the GC drops here, offered and handed out in the Intel Phase window.
+			bundle: bundleContext(ledger.bundle, { missionCaliber: totals.caliber }),
+			caliberOptions: CALIBERS.map((caliber) => ({ value: caliber, label: caliberNumeral(caliber) })),
+			bundleCaliber: totals.caliber,
 			parts: [
 				{ label: t("spycraft.mission.parts.npcs"), value: signed(totals.xp.npcs) },
 				{ label: t("spycraft.mission.parts.objectives"), value: signed(totals.xp.objectives) },
 				...Object.entries(totals.xp.complications).filter(([, value]) => value)
 					.map(([key, value]) => ({ label: t(`spycraft.mission.parts.${key}`), value: signed(value) })),
-				...(totals.xp.bundle ? [{ label: t("spycraft.mission.parts.bundle"), value: signed(totals.xp.bundle) }] : [])
+				// A bundle the team hasn't accepted yet costs what it would (p219).
+				...(totals.xp.bundle ? [{
+					label: t(ledger.bundle.status === "accepted" ? "spycraft.mission.parts.bundle" : "spycraft.bundle.partProjected"),
+					value: signed(totals.xp.bundle)
+				}] : [])
 			],
 			base: totals.xp.total,
 			sceneTotals: Object.entries(totals.xp.scenes).map(([scene, xp]) => ({ scene, xp, over: xp > SCENE_XP_LIMIT })),
@@ -246,9 +256,35 @@ export class MissionLedger extends SingletonApp {
 		this.element.addEventListener("drop", (event) => this.#onDrop(event));
 	}
 
+	/**
+	 * Add a bundle pick with no item chosen yet, at the Caliber picked beside the button.
+	 * @this {MissionLedger}
+	 */
+	static #onAddBundlePick() {
+		const caliber = Number(this.element.querySelector("[data-new-bundle-caliber]")?.value) || 1;
+		return addBundleEntry("pick", { caliber });
+	}
+
+	/**
+	 * Add a Common Item to the bundle, by the name typed beside the button.
+	 * @this {MissionLedger}
+	 */
+	static #onAddBundleCommon() {
+		const input = this.element.querySelector("[data-new-bundle-common]");
+		return addBundleEntry("common", { name: String(input?.value ?? "").trim() });
+	}
+
 	/** @param {DragEvent} event */
 	async #onDrop(event) {
 		const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+		// Gear dropped on the bundle joins it, or fills the pick it was dropped on (p431).
+		const bundleZone = event.target.closest?.("[data-bundle-drop]");
+		if (data?.type === "Item" && data.uuid && bundleZone) {
+			event.preventDefault();
+			const into = event.target.closest?.("[data-bundle-entry]")?.dataset.bundleEntry ?? "";
+			await addBundleItem(await fromUuid(data.uuid), into);
+			return;
+		}
 		// A weapon or Mechanism dropped on a restricted-options row joins the GC's list (p439).
 		const row = event.target.closest?.("[data-restriction]");
 		if (data?.type === "Item" && data.uuid && row) {
@@ -281,7 +317,15 @@ export class MissionLedger extends SingletonApp {
 	static async #onChange(_event, _form, formData) {
 		if (!game.user.isGM) return;
 		const data = foundry.utils.expandObject(formData.object);
-		const ledger = foundry.utils.deepClone(currentMission());
+		await changeMission((ledger) => MissionLedger.#applyForm(ledger, data));
+	}
+
+	/**
+	 * Copy the form's fields onto the ledger.
+	 * @param {import("../rules/mission.js").Ledger} ledger Changed in place.
+	 * @param {object} data The form's data, expanded.
+	 */
+	static #applyForm(ledger, data) {
 		ledger.name = String(data.name ?? "").trim();
 		ledger.scenes = wholeNumber(data.scenes, { min: 1 });
 		ledger.dramaticScenes = wholeNumber(data.dramaticScenes);
@@ -314,10 +358,6 @@ export class MissionLedger extends SingletonApp {
 			...entry, pr: wholeNumber(entry.pr), dice: wholeNumber(entry.dice, { min: 1 }), scene: wholeNumber(entry.scene, { min: 1 }), ignored: Boolean(entry.ignored)
 		}));
 		ledger.timeLimit = data.timeLimit?.on ? { scene: wholeNumber(data.timeLimit.scene, { min: 1 }), ignored: Boolean(data.timeLimit.ignored) } : null;
-		ledger.bundle = {
-			calibers: CALIBERS.flatMap((caliber) => Array(wholeNumber(data.bundle?.[`c${caliber}`])).fill(caliber)),
-			commonItems: wholeNumber(data.bundle?.commonItems)
-		};
 		for (const [id, row] of Object.entries(data.agents ?? {})) {
 			ledger.agents[id] = {
 				...(ledger.agents[id] ?? {}),
@@ -327,7 +367,6 @@ export class MissionLedger extends SingletonApp {
 				adjustment: Math.trunc(Number(row.adjustment)) || 0
 			};
 		}
-		await saveMission(ledger);
 	}
 
 	static async #onAddRow(_event, target) {
@@ -366,13 +405,15 @@ export class MissionLedger extends SingletonApp {
 		await awardMission();
 	}
 
-	/** Start the ledger again without paying anything out. */
+	/** Start the ledger again without paying anything out. Bundle gear comes back first, while the ledger says who has it. */
 	static async #onClear() {
 		const confirmed = await foundry.applications.api.DialogV2.confirm({
 			window: { title: t("spycraft.mission.clear") },
 			content: `<p>${t("spycraft.mission.clearConfirm")}</p>`
 		});
-		if (confirmed) await saveMission(emptyMission());
+		if (!confirmed) return;
+		await reclaimBundle();
+		await saveMission(emptyMission());
 	}
 
 	/** Place a ledger row's security device on the map (Table 7.9). */

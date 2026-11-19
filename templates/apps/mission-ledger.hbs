@@ -162,13 +162,30 @@
 		</div>
 	</section>
 
-	<section class="spycraft-panel">
-		<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.mission.bundleHint"}}</span></h2>
+	<section class="spycraft-panel spycraft-ledger__drop" data-bundle-drop>
+		<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.bundle.ledgerHint"}}</span></h2>
 		<div class="spycraft-ledger__row">
-			{{#each bundle}}
-			<label>{{localize "spycraft.mission.bundlePicks" caliber=label}} <input type="number" name="bundle.c{{caliber}}" value="{{count}}" min="0" step="1"></label>
-			{{/each}}
-			<label>{{localize "spycraft.mission.commonItems"}} <input type="number" name="bundle.commonItems" value="{{ledger.bundle.commonItems}}" min="0" step="1"></label>
+			<span class="spycraft-tag spycraft-bundle-status spycraft-bundle-status--{{bundle.status}}">{{bundle.statusLabel}}</span>
+			<span class="spycraft-tag">{{bundle.costLabel}}</span>
+			<button type="button" data-action="openIntelPhase"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.intelPhase.open"}}</button>
+		</div>
+		{{#each bundle.items}}
+		<div class="spycraft-ledger__row spycraft-bundle-entry" data-bundle-entry="{{id}}">
+			{{#if img}}<img src="{{img}}" alt="" width="24" height="24">{{else}}<i class="fa-solid {{icon}}" inert></i>{{/if}}
+			<strong class="spycraft-ledger__name">{{label}}</strong>
+			<span class="spycraft-muted">{{detail}}</span>
+			<span class="spycraft-tag">{{cost}}</span>
+			{{#if issuedTo}}<span class="spycraft-tag spycraft-tag--muted">{{issuedTo}}</span>{{/if}}
+			<a class="spycraft-icon" data-action="removeBundleEntry" data-id="{{id}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+		</div>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.bundle.none"}}</p>
+		{{/each}}
+		<div class="spycraft-ledger__row">
+			<select data-new-bundle-caliber aria-label="{{localize 'spycraft.bundle.pickCaliber'}}">{{selectOptions caliberOptions selected=bundleCaliber valueAttr="value" labelAttr="label"}}</select>
+			<button type="button" data-action="addBundlePick" data-tooltip="{{localize 'spycraft.bundle.addPickHint'}}"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.bundle.addPick"}}</button>
+			<input type="text" data-new-bundle-common placeholder="{{localize 'spycraft.bundle.commonPlaceholder'}}" aria-label="{{localize 'spycraft.bundle.commonItem'}}">
+			<button type="button" data-action="addBundleCommon"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.bundle.addCommon"}}</button>
 		</div>
 	</section>
 

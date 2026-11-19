@@ -21,6 +21,7 @@ p56). module/sheets/toolkit-agents.js --}}
 	<section class="spycraft-gm-toolkit__agents">
 		<h2 class="spycraft-heading">
 			<span>{{localize "spycraft.gmToolkit.agents.title"}}</span>
+			<button type="button" class="spycraft-icon-button" data-action="openIntelPhase" data-tooltip="{{localize 'spycraft.intelPhase.openHint'}}" aria-label="{{localize 'spycraft.intelPhase.open'}}"><i class="fa-solid fa-satellite-dish" inert></i></button>
 		</h2>
 		<p class="hint">{{localize "spycraft.gmToolkit.agents.intro"}}</p>
 		{{#if agents.routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}

@@ -53,7 +53,8 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
 3. **Charisma adjustment.** The Cha modifier adds or removes picks. Freelance characters take bonus
    picks from E/S/V/W; Faction characters from G/T/V/R, limited by their organization's Tools
    rating.
-4. **Team pick.** Three players each give up 1 pick to get 1 pick at Caliber + 1.
+4. **Team pick.** Once per mission, three characters each give up 1 pick from any category to get 1 pick
+   at Caliber + 1, from any of the categories they gave (p221).
 5. **Common Items.** Wis score at creation, then ceil(Wis/3) each mission, at least 1. They are
    limited to a ±1 gear modifier.
 6. **Reserve picks and Reserve Items.** Held back for use in the field, up to the Wis modifier in

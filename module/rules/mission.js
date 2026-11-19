@@ -8,6 +8,7 @@
 import { THREAT_LEVEL_ADJUSTMENT, awardedDiceXp } from "./action-dice.js";
 import { attackKind } from "./combat.js";
 import { bundleXpCost, restrictedName } from "./gear.js";
+import { bundleXpInput, normalizeBundle } from "./intel-phase.js";
 import { deviceNumbers } from "./security.js";
 import { wholeNumber } from "./modifiers.js";
 
@@ -684,7 +685,7 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  * @property {{id: string, key: string, pr: number, dice: number, scene: number, ignored: boolean}[]} security
  * @property {{scene: number, ignored: boolean}|null} timeLimit
  * @property {{key: string, scripted: boolean}[]} qualities Scripted into the mission (XP counts), or added in play (p400).
- * @property {{calibers: number[], commonItems: number}} bundle
+ * @property {import("./intel-phase.js").Bundle} bundle The mission bundle the GC offers in the Intel Phase (p219, p431).
  * @property {boolean} triumph Someone on the team scored a Triumph this mission (p99).
  * @property {"split"|"defeated"|"lump"} distribution How the XP is handed out (p442); NPCs and objectives carry
  *   `done` (defeated or met) and, when split, a `share` the GC may set.
@@ -707,7 +708,7 @@ export function emptyMission() {
 		security: [],
 		timeLimit: null,
 		qualities: [],
-		bundle: { calibers: [], commonItems: 0 },
+		bundle: { items: [], status: "draft", votes: {} },
 		triumph: false,
 		distribution: "lump",
 		agents: {},
@@ -734,7 +735,7 @@ export function normalizeMission(stored) {
 		gearRestrictions: list("gearRestrictions"),
 		security: list("security"),
 		qualities: list("qualities"),
-		bundle: { ...base.bundle, ...(value.bundle ?? {}) },
+		bundle: normalizeBundle(value.bundle),
 		distribution: XP_DISTRIBUTIONS.includes(value.distribution) ? value.distribution : base.distribution,
 		agents: value.agents && typeof value.agents === "object" ? value.agents : {},
 		// A ledger saved before the Intel Phase was tracked, or none at all, counts as in it, so nothing it gates is
@@ -748,9 +749,10 @@ export function normalizeMission(stored) {
  * @param {Ledger} ledger
  * @param {object} [options]
  * @param {number} [options.qualitiesXp=0] The scripted qualities' XP, the season's included.
+ * @param {boolean} [options.projected=false] Count a bundle not yet accepted, to show what it would cost.
  * @returns {MissionInput}
  */
-export function ledgerInput(ledger, { qualitiesXp = 0 } = {}) {
+export function ledgerInput(ledger, { qualitiesXp = 0, projected = false } = {}) {
 	return {
 		scenes: ledger.scenes,
 		npcs: ledger.npcs,
@@ -761,7 +763,7 @@ export function ledgerInput(ledger, { qualitiesXp = 0 } = {}) {
 		security: ledger.security,
 		timeLimit: ledger.timeLimit,
 		qualitiesXp,
-		bundle: ledger.bundle
+		bundle: bundleXpInput(ledger.bundle, { projected })
 	};
 }
 

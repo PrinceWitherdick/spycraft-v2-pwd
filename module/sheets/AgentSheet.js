@@ -755,6 +755,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			standingPickLabel: standingPickLabel(system),
 			personalItems: [...system.gear.commonItems].join(","),
 			missionItems: [...system.gear.missionItems].join(","),
+			// The mission bundle's Common Items this agent carries for the team (p431), handed out by the GC (M127).
+			bundleItems: [...system.gear.bundleItems].join(", "),
 			personalLabel: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
 			missionLabel: t("spycraft.loadout.missionItems", { count: taken.mission, allowed: allowed.mission }),
 			// Ammunition bought with Common Items takes some of this mission's (p322).

@@ -23,9 +23,87 @@
       "subplot": "Subplot",
       "contact": "Contact",
       "strategy": "Strategy"
+    },
+    "JournalEntryPage": {
+      "briefing": "Briefing"
     }
   },
   "spycraft": {
+    "briefing": {
+      "viewerTitle": "Briefing",
+      "controls": "Briefing controls",
+      "skip": "Skip",
+      "replay": "Replay",
+      "speed": "{speed}×",
+      "soundOn": "Sound on",
+      "soundOff": "Sound off",
+      "showNow": "Show it",
+      "previewNote": "Preview: as the players will see it",
+      "missing": "This briefing's page is gone.",
+      "standingBy": "Standing by: {name} is reading the briefing.",
+      "styleLine": "Briefing, played as {style}",
+      "style": "Style",
+      "styles": {
+        "terminal": "Green-screen terminal",
+        "typewriter": "Typewriter on paper",
+        "dossier": "Classified dossier",
+        "cipher": "Encrypted transmission"
+      },
+      "classification": "Classification",
+      "classifications": {
+        "none": "None",
+        "confidential": "Confidential",
+        "secret": "Secret",
+        "topSecret": "Top Secret",
+        "eyesOnly": "Eyes Only"
+      },
+      "stampsLegend": "Stamps (dossier and typewriter)",
+      "stamps": {
+        "topSecret": "Top Secret",
+        "classified": "Classified",
+        "eyesOnly": "Eyes Only",
+        "urgent": "Urgent",
+        "burnAfterReading": "Burn After Reading",
+        "approved": "Approved"
+      },
+      "memo": {
+        "from": "From",
+        "to": "To",
+        "subject": "Subject"
+      },
+      "pageSpeed": "Speed",
+      "preamble": "Opening line",
+      "preamblePlaceholder": "A login line, a channel or a file reference",
+      "boot": {
+        "terminal": "> SECURE TERMINAL v2.0 — AUTHENTICATING…",
+        "terminalLink": "> LINK ESTABLISHED. INCOMING BRIEFING.",
+        "cipher": "INCOMING TRANSMISSION // CHANNEL 7",
+        "cipherKey": "KEY ACCEPTED — DECRYPTING"
+      },
+      "end": {
+        "terminal": "> END OF BRIEFING. CONNECTION CLOSED.",
+        "cipher": "// END OF TRANSMISSION //"
+      },
+      "redact": "Redact the selected words",
+      "redacted": "Redacted",
+      "redactedForPlayers": "Players see a black bar here",
+      "redactHint": "Select words and press the highlighter in the editor's toolbar, or write @Redact[words], to show players a black bar in their place. The GC sees the words. It only hides them on screen.",
+      "preview": "Preview",
+      "transmit": "Transmit",
+      "transmitTitle": "Transmit {name}",
+      "audience": "Send it to",
+      "audienceAll": "Every player",
+      "audienceChosen": "Only these players:",
+      "audienceGc": "Only me (to read it aloud)",
+      "away": "(not logged in)",
+      "reader": "Read aloud by",
+      "readerHint": "A player named here is sent it too. Everyone else sees a placard until they choose to look.",
+      "noReader": "Nobody: everyone watches it play",
+      "nobodyChosen": "Tick at least one player to send the briefing to.",
+      "gcOnly": "Only the GC can send briefings.",
+      "newName": "Mission briefing",
+      "newText": "Write the mission briefing here."
+    },
     "classDice": {
       "refused": {
         "noDice": "{source} gives {name} no dice now.",
@@ -3619,7 +3697,7 @@
       "charismaPenalty": "Charisma removes {count} pick(s), from any category.",
       "total": "{spent} of {allowed} picks spent.",
       "teamPick": "Team pick given",
-      "teamPickHint": "Three agents each give up a pick for one team pick, chosen as if the Caliber were 1 higher.",
+      "teamPickHint": "Once a mission, three agents may each give up a pick from any category for one team pick. It comes from one of the categories they gave, as if the Caliber were 1 higher.",
       "none": "None",
       "reserveTitle": "Reserve",
       "reserveItems": "Reserve Common Items",
@@ -5597,6 +5675,18 @@
       "linguistics": {
         "name": "Linguistics checks (optional)",
         "hint": "Track languages apart from Cultures (p126). Each agent knows Int bonus + 1 languages, and makes a Cultures/Linguistics check, once, for each new language met. Characters share a tongue when both record languages and one matches."
+      },
+      "briefingSound": {
+        "name": "Briefing sounds",
+        "hint": "Play the key clicks, bells and beeps of an Intel Phase briefing, at the interface volume. Only affects this browser."
+      },
+      "briefingMotion": {
+        "name": "Briefing animation",
+        "hint": "How an Intel Phase briefing plays out. Automatic follows your system's reduced-motion setting. Only affects this browser.",
+        "auto": "Automatic",
+        "full": "Full",
+        "reduced": "Reduced (fades, no flicker)",
+        "off": "Off (show it finished)"
       }
     },
     "targeting": {
@@ -7366,9 +7456,6 @@
       "qualityTwice": "That quality is already in play.",
       "noGcCost": "That quality can't be added during a mission for GC dice.",
       "bundle": "Mission bundle",
-      "bundleHint": "Each pick takes 10 × its Caliber off the base XP, each Common Item 1 (p431).",
-      "bundlePicks": "Caliber {caliber} picks",
-      "commonItems": "Common Items",
       "baseXp": "Base XP",
       "sceneTotal": "Scene {scene}: {xp}",
       "rewards": "Rewards",
@@ -7389,7 +7476,7 @@
       "exposureHint": "Charge this agent with an exposure infraction.",
       "noAgents": "No player owns an agent yet.",
       "clear": "Clear",
-      "clearConfirm": "Clear the ledger without paying anything out?",
+      "clearConfirm": "Clear the ledger without paying anything out? Bundle gear already handed out comes back from the agents.",
       "award": "Award",
       "awardConfirm": "Pay this mission out to {count} agents? Their XP and Reputation or Net Worth rise, their awarded dice start again, and the ledger clears.",
       "cardTitle": "Mission complete: {name}",
@@ -7646,6 +7733,128 @@
         "burned": "{name} is burned: they lose all access to mission gear and resources until their standing rises above 0 (p442).",
         "targeted": "{name} is targeted for liquidation: no mission gear, and each mission may bring Marked for Death (p442)."
       }
+    },
+    "bundle": {
+      "hint": "Gear the team is handed for the mission. Accepting it costs 10 × Caliber XP a pick and 1 a Common Item (p219, p431).",
+      "ledgerHint": "Drop gear here, or on a pick with nothing chosen. Each pick takes 10 × its Caliber off the base XP, each Common Item 1 (p431). The team shares one of each.",
+      "none": "Nothing in the bundle yet.",
+      "noneGc": "Nothing in the bundle yet. Drop gear on the mission ledger's Mission bundle section to add it.",
+      "noneOffered": "No bundle has been offered for this mission.",
+      "empty": "Put something in the mission bundle before offering it.",
+      "notPickable": "{name} isn't gear a pick buys, so it can't go in the bundle.",
+      "pickCaliber": "Caliber of the pick",
+      "addPick": "Add a pick",
+      "addPickHint": "A pick at this Caliber with no item chosen yet. It counts toward the XP cost now; drop an item on it to choose one.",
+      "commonPlaceholder": "Common Item",
+      "commonItem": "Common Item",
+      "addCommon": "Add a Common Item",
+      "unchosen": "Caliber {caliber} pick (not chosen)",
+      "caliber": "Caliber {caliber}",
+      "entryCost": "−{xp} XP",
+      "cost": "Costs {xp} XP",
+      "projected": "Would cost {xp} XP",
+      "costRefused": "Refused: costs nothing",
+      "partProjected": "Mission bundle (if accepted)",
+      "holder": "Carried by",
+      "noHolder": "Who carries it?",
+      "carriedBy": "Carried by {name}",
+      "issuedTo": "With {name}",
+      "votes": "The team's votes",
+      "accept": "Accept",
+      "refuse": "Refuse",
+      "tally": "{accept} accept · {refuse} refuse · {waiting} waiting",
+      "vote": {
+        "accept": "Accepts",
+        "refuse": "Refuses",
+        "waiting": "Hasn't voted"
+      },
+      "status": {
+        "draft": "Not offered yet",
+        "offered": "Offered: the team is voting",
+        "accepted": "Accepted",
+        "refused": "Refused"
+      },
+      "offer": "Offer to the team",
+      "withdraw": "Withdraw the offer",
+      "confirmAccept": "The team accepts",
+      "confirmRefuse": "The team refuses",
+      "reopen": "Change the bundle",
+      "issue": "Hand it out",
+      "reclaim": "Take back",
+      "reclaimHint": "Take this back from whoever carries it, to give it to someone else.",
+      "editInLedger": "Edit in the mission ledger",
+      "notOffered": "The bundle isn't offered for a vote right now.",
+      "notAccepted": "The team hasn't accepted the bundle.",
+      "cantIssue": "{count} bundle entries can't be handed out yet: choose an item for each pick and someone to carry it.",
+      "issueFailed": "Some of the bundle couldn't be handed out. What went out is recorded, so Hand it out again for the rest.",
+      "decided": {
+        "accepted": "The team accepted the mission bundle ({count} items, −{xp} XP).",
+        "refused": "The team refused the mission bundle."
+      },
+      "issuedNote": "Mission bundle handed out: {lines}.",
+      "problems": {
+        "unchosen": "No item is chosen for this pick yet.",
+        "aboveCaliber": "Above the mission's Caliber; the GC may still add it.",
+        "noHolder": "No one is chosen to carry it."
+      },
+      "bundleItems": "From the mission bundle",
+      "bundleItemsHint": "Common Items the mission bundle gave this agent to carry for the team (p431). They don't count against the agent's own, and go back at the end of the mission."
+    },
+    "intelPhase": {
+      "title": "Intel Phase",
+      "open": "Open the Intel Phase",
+      "untitled": "This mission",
+      "status": "The Intel Phase",
+      "caliber": "Caliber {caliber}",
+      "on": "Intel Phase under way",
+      "over": "Intel Phase over",
+      "readyCount": "{ready} of {count} ready",
+      "everyone": "everyone",
+      "briefings": "Briefings",
+      "briefingsHint": "What the GC has sent you. Play one again at any time.",
+      "noBriefings": "No briefings have been sent yet.",
+      "toSend": "Briefings to send",
+      "noPages": "No briefing pages yet. Make one, or add a Briefing page to any journal entry.",
+      "newBriefing": "New briefing",
+      "play": "Play",
+      "preview": "Preview",
+      "transmit": "Transmit",
+      "team": "The team's gear",
+      "teamHint": "Everyone sees what everyone picks (p220–221).",
+      "noAgents": "No agents belong to players yet.",
+      "nothingPicked": "No mission gear picked yet.",
+      "picksSpent": "Picks spent in each category",
+      "gaveTeam": "Team pick: {category}",
+      "warnings": "{count} to check",
+      "ready": "Ready",
+      "isReady": "Ready",
+      "notReady": "Picking",
+      "pickGear": "Pick gear",
+      "picks": "Reserve and Common Items",
+      "pickerTitle": "Mission gear: {name}",
+      "putBack": "Put it back",
+      "take": {
+        "mission": "Take it as a mission pick",
+        "team": "Take it as the team pick"
+      },
+      "fit": {
+        "phaseOver": "The Intel Phase is over: gear comes by Request check now (p221).",
+        "noRoom": "No picks are left in its category.",
+        "aboveCaliber": "It's above Caliber {caliber}, the most this pick may reach (p221).",
+        "aboveTools": "It's above what your organization's Tools offer (p221, p396)."
+      },
+      "categoryLine": "{category}: {left} of {class} left",
+      "charismaLine": "Charisma: {left} of {bonus} left",
+      "left": "{count} left",
+      "kitCategory": "Category",
+      "kitCategoryHint": "A kit may come from any category (p213). Which pick pays for {name}?",
+      "end": "End the Intel Phase",
+      "endHint": "Picks are made now. Once it ends, gear comes by Request check (p221).",
+      "overHint": "The Intel Phase is over for this mission.",
+      "endConfirm": "Not everyone is ready: {names}. End the Intel Phase anyway?",
+      "refused": "That can't be done from the Intel Phase.",
+      "notYours": "You can only answer for your own agents.",
+      "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221)."
     },
     "threat": {
       "title": "Threat Level {from} → {to}",

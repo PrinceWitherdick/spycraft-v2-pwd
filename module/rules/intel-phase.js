@@ -1,0 +1,308 @@
+import { CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
+import { TEAM_PICK_SIZE, bundleXpCost } from "./gear.js";
+import { wholeNumber } from "./modifiers.js";
+
+/**
+ * The Intel Phase as a team plays it (p219–221, p430–431): the mission bundle the GC offers and the team accepts or
+ * refuses, the briefings sent to the players, the agents' Ready ticks, and what still fits each agent's mission picks.
+ * Pure: the Intel Phase window (module/apps/IntelPhaseApp.js) and its actions (module/actions/intel-phase.js) call it.
+ */
+
+/**
+ * Where a mission bundle stands (p219): the GC builds it as a draft, offers it, and records the team's answer. The
+ * players' votes only advise: the characters may refuse it, and the GC confirms what the team decided.
+ */
+export const BUNDLE_STATUSES = Object.freeze(["draft", "offered", "accepted", "refused"]);
+
+/** What a bundle entry is: any gear pick, or a Common Item (p431). */
+export const BUNDLE_KINDS = Object.freeze(["pick", "common"]);
+
+/** The votes an agent may cast on an offered bundle. */
+export const BUNDLE_VOTES = Object.freeze(["accept", "refuse"]);
+
+/**
+ * @typedef {object} BundleEntry One item in the mission bundle.
+ * @property {string} id
+ * @property {"pick"|"common"} kind
+ * @property {string} uuid The item it hands out; empty for a pick the GC hasn't chosen yet, or a Common Item.
+ * @property {string} name
+ * @property {string} img
+ * @property {string} type The item type.
+ * @property {number} caliber A pick's Caliber, which sets its cost (p431).
+ * @property {string} category Its gear category letter.
+ * @property {string} holder The actor id of the agent who carries it for the team.
+ * @property {{actor: string, item: string}|null} issued The item made for the holder, once handed out.
+ */
+
+/**
+ * @typedef {object} Bundle
+ * @property {BundleEntry[]} items
+ * @property {"draft"|"offered"|"accepted"|"refused"} status
+ * @property {Record<string, "accept"|"refuse">} votes By actor id.
+ */
+
+const text = (value) => (typeof value === "string" ? value : "");
+
+/**
+ * One stored bundle entry with anything missing filled in.
+ * @param {object} entry
+ * @param {string} fallbackId
+ * @returns {BundleEntry}
+ */
+export function normalizeEntry(entry, fallbackId) {
+	const kind = BUNDLE_KINDS.includes(entry?.kind) ? entry.kind : "pick";
+	const issued = entry?.issued && typeof entry.issued === "object" && entry.issued.actor ? { actor: String(entry.issued.actor), item: text(entry.issued.item) } : null;
+	return {
+		id: text(entry?.id) || fallbackId,
+		kind,
+		uuid: text(entry?.uuid),
+		name: text(entry?.name),
+		img: text(entry?.img),
+		type: text(entry?.type),
+		caliber: kind === "pick" ? wholeNumber(entry?.caliber, { min: 1, max: MAX_CALIBER }) : 0,
+		category: CATEGORY_LETTERS.includes(entry?.category) ? entry.category : "",
+		holder: text(entry?.holder),
+		issued
+	};
+}
+
+/**
+ * A stored bundle, old or new. A ledger from before the bundle held items kept only its picks' Calibers and a count of
+ * Common Items: they become entries with nothing chosen, with ids fixed by their place so that reading the ledger
+ * twice gives the same ids, and since its cost was already counted it stays accepted.
+ * @param {object} [stored]
+ * @returns {Bundle}
+ */
+export function normalizeBundle(stored) {
+	const value = stored && typeof stored === "object" ? stored : {};
+	if (!Array.isArray(value.items)) {
+		const calibers = Array.isArray(value.calibers) ? value.calibers.map((caliber) => wholeNumber(caliber, { min: 1 })) : [];
+		const commons = wholeNumber(value.commonItems);
+		const items = [
+			...calibers.map((caliber, index) => normalizeEntry({ kind: "pick", caliber }, `legacy-pick-${index}`)),
+			...Array.from({ length: commons }, (_unused, index) => normalizeEntry({ kind: "common" }, `legacy-common-${index}`))
+		];
+		return { items, status: items.length ? "accepted" : "draft", votes: {} };
+	}
+	const items = value.items.map((entry, index) => normalizeEntry(entry, `entry-${index}`));
+	const votes = Object.fromEntries(Object.entries(value.votes && typeof value.votes === "object" ? value.votes : {})
+		.filter(([, vote]) => BUNDLE_VOTES.includes(vote)));
+	return { items, status: BUNDLE_STATUSES.includes(value.status) ? value.status : "draft", votes };
+}
+
+/**
+ * What the bundle costs the mission's base XP reward (p431): 10 × Caliber a pick, 1 a Common Item. Example (p220):
+ * a Caliber I pick and three Caliber II picks cost 70.
+ * @param {Bundle} bundle
+ * @returns {{calibers: number[], commonItems: number, xp: number}}
+ */
+export function bundleCost(bundle) {
+	const calibers = bundle.items.filter((entry) => entry.kind === "pick").map((entry) => entry.caliber);
+	const commonItems = bundle.items.filter((entry) => entry.kind === "common").length;
+	return { calibers, commonItems, xp: bundleXpCost(calibers, commonItems) };
+}
+
+/**
+ * The bundle as the mission's XP reads it (module/rules/mission.js missionXp): only an accepted bundle costs the team
+ * (p219). `projected` also counts a draft or an offer, for the ledger to show what it would cost.
+ * @param {Bundle} bundle
+ * @param {object} [options]
+ * @param {boolean} [options.projected=false]
+ * @returns {{calibers: number[], commonItems: number}}
+ */
+export function bundleXpInput(bundle, { projected = false } = {}) {
+	const counted = bundle.status === "accepted" || (projected && bundle.status !== "refused");
+	if (!counted) return { calibers: [], commonItems: 0 };
+	const { calibers, commonItems } = bundleCost(bundle);
+	return { calibers, commonItems };
+}
+
+/**
+ * What's wrong with a bundle entry, as i18n keys under spycraft.bundle.problems: a pick with no item chosen can't be
+ * handed out, and nor can one without an agent to carry it. A pick above the mission's Caliber is allowed (the GC may
+ * add any gear pick, p431), but noted.
+ * @param {BundleEntry} entry
+ * @param {number} missionCaliber
+ * @param {(id: string) => boolean} [holderExists] Whether the agent named still exists: one since deleted carries nothing.
+ * @returns {string[]}
+ */
+export function bundleEntryProblems(entry, missionCaliber, holderExists = () => true) {
+	const problems = [];
+	if (entry.kind === "pick" && !entry.uuid) problems.push("unchosen");
+	if (entry.kind === "pick" && entry.caliber > missionCaliber) problems.push("aboveCaliber");
+	if (!entry.holder || !holderExists(entry.holder)) problems.push("noHolder");
+	return problems;
+}
+
+/**
+ * The team's votes on an offered bundle: who accepts, who refuses, and who hasn't said. The GC's
+ * call decides; a refusal by anyone is shown, since the book has the characters refuse as one (p219).
+ * @param {Record<string, string>} votes By actor id.
+ * @param {string[]} agentIds The agents asked.
+ * @returns {{accept: string[], refuse: string[], waiting: string[]}}
+ */
+export function voteTally(votes, agentIds) {
+	const accept = agentIds.filter((id) => votes[id] === "accept");
+	const refuse = agentIds.filter((id) => votes[id] === "refuse");
+	const waiting = agentIds.filter((id) => !BUNDLE_VOTES.includes(votes[id]));
+	return { accept, refuse, waiting };
+}
+
+/* -------------------------------------------- */
+/*  The board: briefings sent and agents ready    */
+/* -------------------------------------------- */
+
+/** How many briefings sent the board keeps, newest last. */
+export const MAX_TRANSMISSIONS = 10;
+
+/**
+ * @typedef {object} Transmission A briefing sent to the players (module/actions/briefing.js).
+ * @property {string} id
+ * @property {string} page The briefing page's uuid: each client reads its text itself.
+ * @property {string} title
+ * @property {string} style The style it plays in (module/rules/briefing.js BRIEFING_STYLES).
+ * @property {string[]} to User ids; empty for everyone.
+ * @property {string} reader The user id of whoever reads it aloud, if anyone.
+ * @property {number} at When it was sent (ms).
+ * @property {string} by The user id of the GC who sent it.
+ */
+
+/**
+ * @typedef {object} Board
+ * @property {number} mission The mission count it belongs to.
+ * @property {Transmission[]} transmissions
+ * @property {Record<string, boolean>} ready By actor id.
+ */
+
+/**
+ * The stored board for this mission: a board from an earlier mission reads as empty, so New Mission needs no write
+ * to clear it.
+ * @param {object} [stored]
+ * @param {number} mission The mission count now.
+ * @returns {Board}
+ */
+export function normalizeBoard(stored, mission) {
+	const value = stored && typeof stored === "object" ? stored : {};
+	if (Number(value.mission) !== mission) return { mission, transmissions: [], ready: {} };
+	const transmissions = (Array.isArray(value.transmissions) ? value.transmissions : [])
+		.filter((record) => record && typeof record === "object" && record.id && record.page)
+		.map((record) => ({
+			id: String(record.id),
+			page: String(record.page),
+			title: text(record.title),
+			style: text(record.style),
+			to: Array.isArray(record.to) ? record.to.map(String) : [],
+			reader: text(record.reader),
+			at: Number(record.at) || 0,
+			by: text(record.by)
+		}));
+	const ready = Object.fromEntries(Object.entries(value.ready && typeof value.ready === "object" ? value.ready : {}).filter(([, on]) => on === true));
+	return { mission, transmissions, ready };
+}
+
+/**
+ * The board with a briefing added, the oldest dropped past MAX_TRANSMISSIONS.
+ * @param {Board} board
+ * @param {Transmission} record
+ * @returns {Board}
+ */
+export function addTransmission(board, record) {
+	return { ...board, transmissions: [...board.transmissions, record].slice(-MAX_TRANSMISSIONS) };
+}
+
+/**
+ * Whether a briefing was sent to a user: everyone's, or theirs by name. The GC sees every one, to read along.
+ * @param {Transmission} record
+ * @param {string} userId
+ * @param {boolean} isGM
+ * @returns {boolean}
+ */
+export const sentTo = (record, userId, isGM) => isGM || !record.to.length || record.to.includes(userId);
+
+/**
+ * The briefings a user may play, newest first.
+ * @param {Board} board
+ * @param {string} userId
+ * @param {boolean} isGM
+ * @returns {Transmission[]}
+ */
+export const transmissionsFor = (board, userId, isGM) => board.transmissions.filter((record) => sentTo(record, userId, isGM)).reverse();
+
+/** How long after it's sent a briefing still opens for someone who logs in late (ms). */
+export const LATE_JOIN_WINDOW = 30 * 60_000;
+
+/**
+ * The briefing to show someone who logged in after it was sent: the newest sent to them that they haven't seen, if
+ * it's recent. Older ones stay in the window's list.
+ * @param {Board} board
+ * @param {string} userId
+ * @param {boolean} isGM
+ * @param {string[]} seen Transmission ids already played here.
+ * @param {number} now
+ * @param {number} [window=LATE_JOIN_WINDOW]
+ * @returns {Transmission|null}
+ */
+export function missedTransmission(board, userId, isGM, seen, now, window = LATE_JOIN_WINDOW) {
+	const newest = transmissionsFor(board, userId, isGM)[0];
+	if (!newest || seen.includes(newest.id) || now - newest.at > window) return null;
+	return newest;
+}
+
+/* -------------------------------------------- */
+/*  What still fits an agent's mission picks      */
+/* -------------------------------------------- */
+
+/**
+ * The mission picks an agent has left for a category (p220–221): its class picks not yet spent, plus the Charisma
+ * bonus picks left when the category is one Charisma may draw on.
+ * @param {{categories: {key: string, class: number, spent: number}[], charisma: {bonus: number, used: number, categories: readonly string[]}}} picks
+ *   module/rules/gear.js missionPicks' output.
+ * @param {string} category A category letter.
+ * @returns {{class: number, charisma: number, total: number}}
+ */
+export function pickRoom(picks, category) {
+	const entry = picks.categories.find((row) => row.key === category);
+	const own = entry ? Math.max(0, entry.class - entry.spent) : 0;
+	const charisma = picks.charisma.categories.includes(category) ? Math.max(0, picks.charisma.bonus - picks.charisma.used) : 0;
+	return { class: own, charisma, total: own + charisma };
+}
+
+/**
+ * Whether an item may be taken as a mission pick or the team pick now, and if not, why (an i18n key under
+ * spycraft.intelPhase.fit). Picks are made in the Intel Phase (p219); one needs a pick left in its category (p220),
+ * and mission gear can't be above the mission's Caliber, or 1 above for the team pick, nor above the Faction's Tools
+ * (p221, p396).
+ * @param {object} input
+ * @param {number} input.caliber The item's Caliber.
+ * @param {number} input.room The picks left that it could use.
+ * @param {number} input.caliberLimit The highest Caliber it may have.
+ * @param {number} [input.toolLimit=5] The Faction's Tools in its category.
+ * @param {boolean} [input.inPhase=true]
+ * @returns {{fits: boolean, reason: string}}
+ */
+export function missionPickFit({ caliber, room, caliberLimit, toolLimit = 5, inPhase = true }) {
+	if (!inPhase) return { fits: false, reason: "phaseOver" };
+	if (room <= 0) return { fits: false, reason: "noRoom" };
+	if (caliber > caliberLimit) return { fits: false, reason: "aboveCaliber" };
+	if (caliber > toolLimit) return { fits: false, reason: "aboveTools" };
+	return { fits: true, reason: "" };
+}
+
+/**
+ * The team pick (p221): three agents each give up a pick from any category for one item, at the mission's Caliber + 1,
+ * from any of the categories they gave. It may be taken once a mission. For each category given or holding a team item:
+ * who gave it, whether three agents have given a pick between them, who holds a team item of it, and whether the team
+ * pick may still be taken from it.
+ * @param {{id: string, teamPick: string, teamItems: {category: string}[]}[]} agents Each agent's id, the category
+ *   their pick went to, and the team items they hold.
+ * @returns {{category: string, contributors: string[], complete: boolean, holders: string[], open: boolean}[]}
+ */
+export function teamPickPool(agents) {
+	const complete = agents.filter((agent) => agent.teamPick).length >= TEAM_PICK_SIZE;
+	const taken = agents.some((agent) => agent.teamItems.length);
+	return CATEGORY_LETTERS.map((category) => {
+		const contributors = agents.filter((agent) => agent.teamPick === category).map((agent) => agent.id);
+		const holders = agents.filter((agent) => agent.teamItems.some((item) => item.category === category)).map((agent) => agent.id);
+		return { category, contributors, complete, holders, open: complete && !taken && contributors.length > 0 };
+	}).filter((row) => row.contributors.length || row.holders.length);
+}

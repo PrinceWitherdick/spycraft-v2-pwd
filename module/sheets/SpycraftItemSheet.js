@@ -357,9 +357,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const value = this.item.system[key];
 		const owned = actor.items.filter((other) => other.id !== this.item.id && types.includes(other.type))
 			.map((other) => ({ value: other.id, label: other.name }));
-		const common = commonItems && actor.system.gear
-			? [...actor.system.gear.commonItems, ...actor.system.gear.missionItems].map((name) => ({ value: name, label: name }))
-			: [];
+		const common = commonItems ? (actor.system.gear?.carriedCommonItems ?? []).map((name) => ({ value: name, label: name })) : [];
 		const choices = [{ value: "", label: t(none) }, ...owned, ...common];
 		// Keep a value that no longer matches anything, so it isn't lost silently.
 		if (value && !choices.some((choice) => choice.value === value)) choices.push({ value, label: value });

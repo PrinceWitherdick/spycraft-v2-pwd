@@ -609,6 +609,28 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   Accomplishment and quick hack DCs, the Security Device limit, the NPCs rebuilt at the new level, and each agent's
   XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. The action dice panel's
   Threat Level field goes through the same dialog. A world that had set a Threat Level has it turned into a step once.
+- An Intel Phase window for the whole table (M127), opened from the Token tools, the action dice panel or the
+  mission ledger. It opens for the players when a mission starts and when the GC offers a bundle.
+  - The mission bundle holds real items (p431). The GC drops gear on the ledger's Mission bundle section, or adds a
+    pick by Caliber to fill later and Common Items by name. The ledger shows what the bundle would cost until the
+    team accepts it.
+  - The GC offers the bundle, and each player votes Accept or Refuse for their agent; everyone sees the votes. The GC
+    then confirms the team's answer (p219). Accepted, the GC picks who carries each item and hands it out with pick
+    source "bundle", which End Mission takes back. Refused, it costs nothing.
+  - A card for each agent shows the picks spent in each category, the mission gear held with where each came from,
+    the Common Items and a Ready tick. Everyone sees every card. "Pick gear" opens the gear picker on the agent's
+    mission picks, holding each pick to its category, the mission's Caliber (+1 for the team pick) and the Faction's
+    Tools (p221). "Reserve and Common Items" opens the picks window.
+  - The GC ends the Intel Phase from the window, after a check when someone isn't ready.
+- Briefings (M128): the GC writes a mission's briefing as a Briefing journal page and transmits it to every player,
+  to some, or to themself to read aloud. It opens for each player it was sent to and plays out in its style.
+  - Four styles: a green-screen terminal, a typewriter on paper, a classified dossier with stamps, and an encrypted
+    transmission. The words land in place, with headings, images and lists kept.
+  - `@Redact[words]`, or the editor's Redact button, shows players a black bar in place of the words.
+  - Skip, Replay, three speeds and a mute, with sounds made in code at the interface volume. Each browser can turn the
+    sounds off or the animation down (Briefing sounds, Briefing animation), and follows its reduced-motion choice.
+  - A player who logs in after a briefing was sent sees it, finished. With a reader named, the others wait on a
+    placard until they choose to look.
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
 - Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.

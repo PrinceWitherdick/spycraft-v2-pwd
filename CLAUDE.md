@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M106 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
+Milestones M1–M53, M55–M119, M127 and M128 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
 tooling is in place, but the rename the Spycraft name needs waits on the IP owners, and Alex handles that.
 
 ## Legal rules (read before touching data)
@@ -87,6 +87,6 @@ These match `../mythic-bastionland-pwd`.
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
-- `docs/ROADMAP.md`: milestones M0–M104.
+- `docs/ROADMAP.md`: milestones M0–M128.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

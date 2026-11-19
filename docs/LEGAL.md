@@ -64,6 +64,12 @@ It keeps the repo well clear of PI mixed into the prose, and it reads better on 
 - [ ] `npm run overlap` flags no sentences shared with the book, only lists of names and stock
       phrases (`docs/extraction.md`).
 
+## Fonts
+
+The briefing viewer's fonts are bundled in `assets/fonts/` under the SIL Open Font License 1.1, each with its license
+beside it: VT323 (`VT323-OFL.txt`) and Courier Prime (`CourierPrime-OFL.txt`). The OFL lets us bundle and ship them
+with the system, but not sell them on their own. We converted them to WOFF, which the OFL allows, and kept their names.
+
 ## License obligations we meet
 
 - **Full license text:** `LICENSE-OGL.md` includes the complete OGL v1.0a.

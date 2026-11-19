@@ -1,0 +1,53 @@
+<div class="spycraft-briefing-viewer__body">
+	<div class="spycraft-briefing-viewer__bar" role="toolbar" aria-label="{{localize "spycraft.briefing.controls"}}">
+		<button type="button" class="spycraft-pill spycraft-briefing-viewer__control" data-action="skip">
+			<i class="fa-solid fa-forward-fast" inert></i><span>{{localize "spycraft.briefing.skip"}}</span>
+		</button>
+		<button type="button" class="spycraft-pill spycraft-briefing-viewer__control" data-action="replay">
+			<i class="fa-solid fa-rotate-left" inert></i><span>{{localize "spycraft.briefing.replay"}}</span>
+		</button>
+		<button type="button" class="spycraft-pill spycraft-briefing-viewer__control" data-action="speed">
+			<i class="fa-solid fa-gauge-high" inert></i><span data-speed-label>{{speedLabel}}</span>
+		</button>
+		<button type="button" class="spycraft-pill spycraft-briefing-viewer__control" data-action="sound" aria-pressed="{{#if soundOn}}true{{else}}false{{/if}}">
+			<i class="fa-solid {{soundIcon}}" inert></i><span>{{soundLabel}}</span>
+		</button>
+		{{#if preview}}<span class="spycraft-briefing-viewer__note">{{localize "spycraft.briefing.previewNote"}}</span>{{/if}}
+	</div>
+	{{#if missing}}
+	<p class="spycraft-briefing-viewer__missing">{{localize "spycraft.briefing.missing"}}</p>
+	{{else}}
+	<div class="spycraft-briefing spycraft-briefing--{{style}}" data-stage tabindex="0">
+		{{#if folder}}<div class="spycraft-briefing__folder-tab">{{folder}}</div>{{/if}}
+		{{#if stamps.length}}
+		<div class="spycraft-briefing__stamps" aria-hidden="true">
+			{{#each stamps}}<span class="spycraft-briefing__stamp spycraft-briefing__stamp--{{key}}" style="--spycraft-stamp-index: {{index}}">{{label}}</span>{{/each}}
+		</div>
+		{{/if}}
+		<div class="spycraft-briefing__sheet" data-reveal>
+			{{#if boot.length}}
+			<div class="spycraft-briefing__boot">
+				{{#each boot}}<p>{{this}}</p>{{/each}}
+			</div>
+			{{/if}}
+			{{#if classification}}<p class="spycraft-briefing__classification">{{classification}}</p>{{/if}}
+			{{#if memo.length}}
+			<div class="spycraft-briefing__memo">
+				{{#each memo}}<p class="spycraft-briefing__memo-row"><span class="spycraft-briefing__memo-key">{{label}}</span> {{value}}</p>{{/each}}
+			</div>
+			{{/if}}
+			<h1 class="spycraft-briefing__title">{{title}}</h1>
+			<div class="spycraft-briefing__body">{{{html}}}</div>
+			{{#if endLine}}<p class="spycraft-briefing__end">{{endLine}}</p>{{/if}}
+		</div>
+		{{#if waiting}}
+		<div class="spycraft-briefing__placard">
+			<p class="spycraft-briefing__placard-line">{{readerLine}}</p>
+			<button type="button" class="spycraft-pill spycraft-briefing-viewer__control" data-action="showNow">
+				<i class="fa-solid fa-eye" inert></i><span>{{localize "spycraft.briefing.showNow"}}</span>
+			</button>
+		</div>
+		{{/if}}
+	</div>
+	{{/if}}
+</div>

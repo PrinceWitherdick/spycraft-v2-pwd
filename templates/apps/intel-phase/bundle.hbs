@@ -1,0 +1,73 @@
+{{!-- The mission bundle (p219, p431): what the GC offers, what it costs the mission's XP, and each agent's vote. The
+      GC confirms the team's answer and hands it out (module/actions/intel-phase.js). --}}
+<section class="spycraft-panel spycraft-intel-phase__bundle">
+	<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.bundle.hint"}}</span></h2>
+	<ul class="spycraft-list spycraft-intel-phase__chips">
+		<li class="spycraft-pill spycraft-tag spycraft-bundle-status--{{bundle.status}}">{{bundle.statusLabel}}</li>
+		<li class="spycraft-pill spycraft-tag">{{bundle.costLabel}}</li>
+		{{#if bundle.offered}}<li class="spycraft-pill spycraft-tag">{{bundle.tally.line}}</li>{{/if}}
+	</ul>
+	{{#if bundle.empty}}
+	<p class="spycraft-placeholder">{{#if gm}}{{localize "spycraft.bundle.noneGc"}}{{else}}{{localize "spycraft.bundle.noneOffered"}}{{/if}}</p>
+	{{else}}
+	<ul class="spycraft-list spycraft-intel-phase__list">
+		{{#each bundle.items}}
+		<li class="spycraft-intel-phase__line" data-bundle-entry="{{id}}">
+			{{#if img}}<img src="{{img}}" alt="" width="28" height="28">{{else}}<i class="fa-solid {{icon}}" inert></i>{{/if}}
+			<strong class="spycraft-intel-phase__grow"{{#if problems}} data-tooltip="{{problems}}"{{/if}}>{{label}}</strong>
+			<span class="spycraft-muted">{{detail}} · {{cost}}</span>
+			{{#if @root.gm}}
+			{{#if issued}}
+			<span class="spycraft-pill spycraft-tag spycraft-tag--good">{{issuedTo}}</span>
+			<button type="button" class="spycraft-button" data-action="reclaim" data-id="{{id}}" data-tooltip="{{localize 'spycraft.bundle.reclaimHint'}}"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.bundle.reclaim"}}</button>
+			{{else}}
+			{{#if kit}}<select data-bundle-field="category" data-id="{{id}}" aria-label="{{localize 'spycraft.intelPhase.kitCategory'}}">{{selectOptions @root.categoryOptions selected=category valueAttr="value" labelAttr="label" blank=""}}</select>{{/if}}
+			<select data-bundle-field="holder" data-id="{{id}}" aria-label="{{localize 'spycraft.bundle.holder'}}">{{selectOptions holderOptions selected=holder valueAttr="value" labelAttr="label"}}</select>
+			<a class="spycraft-icon" data-action="removeEntry" data-id="{{id}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{/if}}
+			{{else if issuedTo}}
+			<span class="spycraft-pill spycraft-tag spycraft-tag--good">{{issuedTo}}</span>
+			{{else if holderName}}
+			<span class="spycraft-pill spycraft-tag">{{localize "spycraft.bundle.carriedBy" name=holderName}}</span>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if bundle.offered}}
+	<ul class="spycraft-list spycraft-intel-phase__votes" aria-label="{{localize 'spycraft.bundle.votes'}}">
+		{{#each bundle.votes}}
+		<li class="spycraft-intel-phase__line">
+			<img src="{{img}}" alt="" width="28" height="28">
+			<span class="spycraft-intel-phase__grow">{{name}}</span>
+			{{#if mine}}
+			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
+			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
+			{{else}}
+			<span class="spycraft-pill spycraft-tag{{#if vote}} spycraft-intel-vote--{{vote}}{{else}} spycraft-tag--muted{{/if}}">{{voteLabel}}</span>
+			{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{/if}}
+	{{#if gm}}
+	<div class="spycraft-intel-phase__actions">
+		{{#if bundle.draft}}
+		<button type="button" class="spycraft-button" data-action="offer"{{#if bundle.empty}} disabled{{/if}}><i class="fa-solid fa-hand-holding" inert></i> {{localize "spycraft.bundle.offer"}}</button>
+		{{/if}}
+		{{#if bundle.offered}}
+		<button type="button" class="spycraft-button" data-action="decide" data-status="accepted"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.confirmAccept"}}</button>
+		<button type="button" class="spycraft-button" data-action="decide" data-status="refused"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.confirmRefuse"}}</button>
+		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.bundle.withdraw"}}</button>
+		{{/if}}
+		{{#if bundle.accepted}}
+		<button type="button" class="spycraft-button" data-action="issue"{{#unless bundle.waiting}} disabled{{/unless}}><i class="fa-solid fa-box-open" inert></i> {{localize "spycraft.bundle.issue"}}</button>
+		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.bundle.reopen"}}</button>
+		{{/if}}
+		{{#if bundle.refused}}
+		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.bundle.reopen"}}</button>
+		{{/if}}
+		<button type="button" class="spycraft-button" data-action="openLedger"><i class="fa-solid fa-book-journal-whills" inert></i> {{localize "spycraft.bundle.editInLedger"}}</button>
+	</div>
+	{{/if}}
+</section>

@@ -697,7 +697,7 @@ export async function returnMissionGear(actor) {
 }
 
 /** The Intel Phase leftovers an agent records, reset to their defaults at the end of a mission. */
-const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems", "sold"];
+const MISSION_GEAR_FIELDS = ["reserve", "teamPick", "upgradeTrades", "missionItems", "bundleItems", "sold"];
 
 /**
  * What selling mission gear and Common Items costs an agent at the mission's end (p224): Reputation or Net Worth
@@ -784,6 +784,9 @@ export async function newMission() {
 	// The mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57).
 	const { setIntelPhase } = await import("./mission.js");
 	await setIntelPhase(true);
+	// The mission bundle is offered afresh (p219), and the Intel Phase board starts empty (module/actions/intel-phase.js).
+	const { startMissionBundle } = await import("./intel-phase.js");
+	await startMissionBundle();
 	const { startMissionSubplots } = await import("./subplot-play.js");
 	await startMissionSubplots();
 	return caliber;

@@ -125,6 +125,11 @@ import { registerCombatWindow } from "./module/apps/combat-window.js";
 import { SpycraftCombatTracker } from "./module/apps/CombatTracker.js";
 import { ConflictTracker, registerConflictTracker } from "./module/apps/ConflictTracker.js";
 import { IntelApp, registerIntelApp } from "./module/apps/IntelApp.js";
+import { IntelPhaseApp, registerIntelPhaseApp } from "./module/apps/IntelPhaseApp.js";
+import { registerIntelPhase } from "./module/actions/intel-phase.js";
+import { BRIEFING_TYPE, openBriefing, registerBriefings, transmitBriefing } from "./module/actions/briefing.js";
+import { BriefingPageModel } from "./module/data-models/briefing.js";
+import { BriefingPageSheet } from "./module/sheets/BriefingPageSheet.js";
 import { registerPackEntries } from "./module/apps/pack-entries.js";
 import { registerFluidInitiativeApp } from "./module/apps/FluidInitiativeApp.js";
 import { AgentBuilder, registerAgentBuilder } from "./module/apps/AgentBuilder.js";
@@ -257,6 +262,9 @@ Hooks.once("init", () => {
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
 	CONFIG.Combatant.dataModels.base = CombatantModel;
+	// Intel Phase briefings, written as journal pages and played out for the players (M128, module/actions/briefing.js).
+	CONFIG.JournalEntryPage.dataModels[BRIEFING_TYPE] = BriefingPageModel;
+	CONFIG.JournalEntryPage.typeIcons[BRIEFING_TYPE] = "fa-solid fa-satellite-dish";
 	CONFIG.Combat.initiative = { formula: "1d20", decimals: 0 };
 	CONFIG.ui.combat = SpycraftCombatTracker;
 
@@ -304,6 +312,11 @@ Hooks.once("init", () => {
 	DocumentSheetConfig.registerSheet(Item, SYSTEM_ID, SpycraftItemSheet, {
 		types: Object.keys(ITEM_MODELS),
 		makeDefault: true
+	});
+	DocumentSheetConfig.registerSheet(foundry.documents.JournalEntryPage, SYSTEM_ID, BriefingPageSheet, {
+		types: [BRIEFING_TYPE],
+		makeDefault: true,
+		label: "TYPES.JournalEntryPage.briefing"
 	});
 
 	registerSettings();
@@ -411,6 +424,10 @@ Hooks.once("init", () => {
 	// What sides learn in conflicts, and what outlasts them (module/actions/intel.js).
 	registerIntel();
 	registerIntelApp();
+	// The Intel Phase: the bundle's votes and the Ready ticks reach the GC, and its window opens for the players (M127).
+	registerIntelPhase();
+	registerIntelPhaseApp();
+	registerBriefings();
 	registerCampaign();
 	registerCampaignPlay();
 	// Mission tools for the GC (M32): events, security devices, exposure as it happens, and dispositions.
@@ -506,6 +523,7 @@ Hooks.once("init", () => {
 	}
 	registerRestorableWindow(ConflictTracker.name, () => ConflictTracker.instance ?? new ConflictTracker());
 	registerRestorableWindow(IntelApp.name, () => IntelApp.instance ?? new IntelApp());
+	registerRestorableWindow(IntelPhaseApp.name, () => IntelPhaseApp.instance ?? new IntelPhaseApp());
 	registerRestorableWindow(CatalogBrowser.name, () => CatalogBrowser.instance ?? new CatalogBrowser());
 	registerRestorableWindow(BookReader.name, () => reopenableReader());
 	// An open book follows the world's file, whichever GM changes it (module/rulebook/BookReader.js).
@@ -561,6 +579,10 @@ Hooks.once("init", () => {
 		openRollRequest: (options) => RollRequestApp.open(options),
 		openConflicts: () => ConflictTracker.open(),
 		openIntel: () => IntelApp.open(),
+		openIntelPhase: () => IntelPhaseApp.open(),
+		// A briefing by its page's uuid (the newest sent of it, or the GC's preview), and sending one: game.system.api.transmitBriefing(page, { to: [userId] }).
+		openBriefing,
+		transmitBriefing,
 		// A Complex Task's card, from a dialog that may start from some values: game.system.api.startComplexTask({ challenges: 5 }).
 		startComplexTask,
 		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").
@@ -673,6 +695,16 @@ Hooks.on("getSceneControlButtons", (controls) => {
 		button: true,
 		visible: true,
 		onChange: () => IntelApp.open()
+	};
+	// Everyone takes part in the Intel Phase: the briefings, the bundle's vote and the team's gear (M127).
+	tools.spycraftIntelPhase = {
+		name: "spycraftIntelPhase",
+		title: "spycraft.intelPhase.title",
+		icon: "fa-solid fa-satellite-dish",
+		order: Object.keys(tools).length,
+		button: true,
+		visible: true,
+		onChange: () => IntelPhaseApp.open()
 	};
 	// Everyone may browse the gear and feats; the NPC lists are the GC's alone (module/rules/catalog.js).
 	tools.spycraftCatalog = {

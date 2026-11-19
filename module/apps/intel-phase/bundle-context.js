@@ -1,0 +1,79 @@
+import { t } from "../../i18n.js";
+import { bundleCost, bundleEntryProblems, voteTally } from "../../rules/intel-phase.js";
+import { bundleXpCost } from "../../rules/gear.js";
+import { caliberNumeral } from "../../rules/wealth.js";
+import { categoryLabel } from "../../sheets/gear-labels.js";
+
+/**
+ * The mission bundle as the ledger (module/apps/MissionLedger.js) and the Intel Phase window
+ * (module/apps/IntelPhaseApp.js) show it: each entry's name, Caliber and category, what it costs, who carries it, and
+ * what still keeps it from being handed out.
+ * @param {import("../../rules/intel-phase.js").Bundle} bundle
+ * @param {object} options
+ * @param {number} options.missionCaliber
+ * @param {Actor[]} [options.agents] The team, for the votes and the choice of who carries each entry. The ledger shows
+ *   neither, and leaves it out.
+ */
+export function bundleContext(bundle, { missionCaliber, agents = null }) {
+	const cost = bundleCost(bundle);
+	const nameOf = (id) => game.actors.get(id)?.name ?? "";
+	const counted = bundle.status !== "refused";
+	const holderOptions = agents && [{ value: "", label: t("spycraft.bundle.noHolder") }, ...agents.map((actor) => ({ value: actor.id, label: actor.name }))];
+	return {
+		status: bundle.status,
+		statusLabel: t(`spycraft.bundle.status.${bundle.status}`),
+		offered: bundle.status === "offered",
+		accepted: bundle.status === "accepted",
+		refused: bundle.status === "refused",
+		draft: bundle.status === "draft",
+		empty: !bundle.items.length,
+		costLabel: t(counted ? (bundle.status === "accepted" ? "spycraft.bundle.cost" : "spycraft.bundle.projected") : "spycraft.bundle.costRefused", { xp: cost.xp }),
+		waiting: bundle.items.some((entry) => !entry.issued),
+		items: bundle.items.map((entry) => {
+			const problems = bundleEntryProblems(entry, missionCaliber, (id) => game.actors.has(id));
+			const pick = entry.kind === "pick";
+			return {
+				...entry,
+				icon: pick ? "fa-box" : "fa-paperclip",
+				label: entry.name || t(pick ? "spycraft.bundle.unchosen" : "spycraft.bundle.commonItem", { caliber: caliberNumeral(entry.caliber) }),
+				detail: pick
+					? [t("spycraft.bundle.caliber", { caliber: caliberNumeral(entry.caliber) }), entry.category ? categoryLabel(entry.category) : ""].filter(Boolean).join(" · ")
+					: t("spycraft.bundle.commonItem"),
+				cost: t("spycraft.bundle.entryCost", { xp: pick ? bundleXpCost([entry.caliber]) : bundleXpCost([], 1) }),
+				kit: entry.type === "kit",
+				holderName: nameOf(entry.holder),
+				issuedTo: entry.issued ? t("spycraft.bundle.issuedTo", { name: nameOf(entry.issued.actor) }) : "",
+				problems: problems.map((key) => t(`spycraft.bundle.problems.${key}`)).join(" "),
+				holderOptions
+			};
+		}),
+		...(agents ? votingContext(bundle, agents) : {})
+	};
+}
+
+/**
+ * How the team has voted on the bundle.
+ * @param {import("../../rules/intel-phase.js").Bundle} bundle
+ * @param {Actor[]} agents
+ * @returns {{tally: {line: string}, votes: object[]}}
+ */
+function votingContext(bundle, agents) {
+	const tally = voteTally(bundle.votes, agents.map((actor) => actor.id));
+	return {
+		tally: { line: t("spycraft.bundle.tally", { accept: tally.accept.length, refuse: tally.refuse.length, waiting: tally.waiting.length }) },
+		votes: agents.map((actor) => {
+			const vote = bundle.votes[actor.id] ?? "";
+			return {
+				id: actor.id,
+				name: actor.name,
+				img: actor.img,
+				vote,
+				voteLabel: t(vote ? `spycraft.bundle.vote.${vote}` : "spycraft.bundle.vote.waiting"),
+				// The GC owns every agent, and may vote for a player who's away.
+				mine: actor.isOwner,
+				accepted: vote === "accept",
+				refused: vote === "refuse"
+			};
+		})
+	};
+}

@@ -75,8 +75,20 @@ export const SETTINGS = Object.freeze({
 	// The codes made with Science (Mathematics) checks (module/actions/codes.js): {id: record}.
 	codes: "codes",
 	// The optional Linguistics rule: languages tracked apart from cultures, and gained with Linguistics checks (p126).
-	linguistics: "linguistics"
+	linguistics: "linguistics",
+	// The Intel Phase's shared board (module/actions/intel-phase.js): {mission, transmissions, ready}, kept by the GC.
+	intelPhaseBoard: "intelPhaseBoard",
+	// Per client: whether briefings make their sounds, how much they move, and the transmissions this browser has seen.
+	briefingSound: "briefingSound",
+	briefingMotion: "briefingMotion",
+	briefingsSeen: "briefingsSeen"
 });
+
+/** Hook fired on every client when the Intel Phase board changes: briefings sent, agents ready (module/actions/intel-phase.js). */
+export const INTEL_PHASE_HOOK = `${SYSTEM_ID}.intelPhase`;
+
+/** How much a briefing moves: "auto" follows the browser's reduced-motion choice, "off" shows it finished. */
+export const BRIEFING_MOTIONS = Object.freeze(["auto", "full", "reduced", "off"]);
 
 /** Hook fired when the conflicts or their linked cards change (module/actions/conflict.js). */
 export const CONFLICT_HOOK = `${SYSTEM_ID}.conflicts`;
@@ -152,8 +164,28 @@ export function registerSettings() {
 			// The mission's own qualities are in play too.
 			Hooks.callAll(CAMPAIGN_HOOK);
 		},
-		[SETTINGS.inventions]: (value) => setInventedContagions(value?.contagions)
+		[SETTINGS.inventions]: (value) => setInventedContagions(value?.contagions),
+		[SETTINGS.intelPhaseBoard]: () => Hooks.callAll(INTEL_PHASE_HOOK)
 	});
+	game.settings.register(SYSTEM_ID, SETTINGS.briefingSound, {
+		name: "spycraft.settings.briefingSound.name",
+		hint: "spycraft.settings.briefingSound.hint",
+		scope: "client",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.briefingMotion, {
+		name: "spycraft.settings.briefingMotion.name",
+		hint: "spycraft.settings.briefingMotion.hint",
+		scope: "client",
+		config: true,
+		type: new foundry.data.fields.StringField({
+			required: true,
+			initial: BRIEFING_MOTIONS[0],
+			choices: Object.fromEntries(BRIEFING_MOTIONS.map((motion) => [motion, `spycraft.settings.briefingMotion.${motion}`]))
+		})
+	});
+	game.settings.register(SYSTEM_ID, SETTINGS.briefingsSeen, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",

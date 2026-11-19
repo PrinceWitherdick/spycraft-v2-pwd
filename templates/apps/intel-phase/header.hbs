@@ -1,0 +1,10 @@
+{{!-- The Intel Phase window's head: the mission, its Caliber, whether the phase is on, and how many agents are ready
+      (module/apps/IntelPhaseApp.js). --}}
+<header class="spycraft-intel-phase__head">
+	<h2 class="spycraft-intel-phase__mission">{{missionName}}</h2>
+	<ul class="spycraft-list spycraft-intel-phase__chips" aria-label="{{localize 'spycraft.intelPhase.status'}}">
+		<li class="spycraft-pill spycraft-tag">{{caliberLabel}}</li>
+		<li class="spycraft-pill spycraft-tag spycraft-tag--{{#if inPhase}}good{{else}}bad{{/if}}">{{phaseLabel}}</li>
+		<li class="spycraft-pill spycraft-tag{{#if allReady}} spycraft-tag--good{{/if}}">{{readyLabel}}</li>
+	</ul>
+</header>

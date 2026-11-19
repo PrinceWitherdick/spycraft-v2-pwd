@@ -20,6 +20,7 @@ import {
 import { missionFeatures } from "../rules/gear-feats.js";
 import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
+import { serialQueue } from "../queries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
@@ -37,16 +38,30 @@ import { awardCompletions, projectedCompletions } from "./subplot-play.js";
 const BURNED_FLAG = "burned";
 
 /**
- * Save the ledger. GM only. An objective newly met or failed moves a review
- * on (p406), and a critical one failed is flagged as exposure for each agent
- * (Table 7.7).
- * @param {import("../rules/mission.js").Ledger} ledger
+ * Writes to the ledger, one at a time: each reads it and saves its copy, so two at once would lose one's change. Only
+ * the read and the write go in the queue. What follows from a save runs after, and may change the ledger itself.
  */
-export async function saveMission(ledger) {
-	if (!game.user.isGM) return;
+const ledgerWrites = serialQueue();
+
+/**
+ * Store a ledger.
+ * @param {import("../rules/mission.js").Ledger} ledger
+ * @returns {Promise<{before: Map<string, object>, next: import("../rules/mission.js").Ledger}>} The objectives it
+ *   replaced, by id, and the ledger as stored.
+ */
+async function writeMission(ledger) {
 	const before = new Map(currentMission().objectives.map((objective) => [objective.id, objective]));
 	const next = normalizeMission(ledger);
 	await setSetting(SETTINGS.mission, next);
+	return { before, next };
+}
+
+/**
+ * What a save sets off: an objective newly met or failed moves a review on (p406), and a critical one failed is
+ * flagged as exposure for each agent (Table 7.7).
+ * @param {{before: Map<string, object>, next: import("../rules/mission.js").Ledger}} saved
+ */
+async function objectivesMoved({ before, next }) {
 	const { reviewObjective } = await import("./events.js");
 	const { flagInfraction } = await import("./exposure-flags.js");
 	for (const objective of next.objectives) {
@@ -60,6 +75,15 @@ export async function saveMission(ledger) {
 			for (const actor of playerAgents()) await flagInfraction(actor, "critical", failedObjectiveInfraction(objective.grade), why);
 		}
 	}
+}
+
+/**
+ * Save the ledger, in place of what's stored. GM only.
+ * @param {import("../rules/mission.js").Ledger} ledger
+ */
+export async function saveMission(ledger) {
+	if (!game.user.isGM) return;
+	await objectivesMoved(await ledgerWrites(() => writeMission(ledger)));
 }
 
 /**
@@ -135,13 +159,16 @@ export function registerMission() {
 }
 
 /**
- * Change the ledger. GM only.
+ * Change the ledger, after any change already under way. GM only.
  * @param {(ledger: import("../rules/mission.js").Ledger) => void} change Changes the copy it's given.
  */
 export async function changeMission(change) {
-	const ledger = foundry.utils.deepClone(currentMission());
-	change(ledger);
-	await saveMission(ledger);
+	if (!game.user.isGM) return;
+	await objectivesMoved(await ledgerWrites(() => {
+		const ledger = foundry.utils.deepClone(currentMission());
+		change(ledger);
+		return writeMission(ledger);
+	}));
 }
 
 /**
@@ -289,11 +316,14 @@ function completedEntries(actor, completes) {
  * Everything the ledger works out: the base XP, the Threat Level, and each
  * agent's XP and Reputation or Net Worth.
  * @param {import("../rules/mission.js").Ledger} [ledger]
+ * @param {object} [options]
+ * @param {boolean} [options.projected=false] Count a bundle the team hasn't accepted yet, as the ledger shows it. What's
+ *   paid never does (p219).
  */
-export function missionTotals(ledger = currentMission()) {
+export function missionTotals(ledger = currentMission(), { projected = false } = {}) {
 	const campaign = activeCampaign();
 	const npcs = liveNpcs(ledger);
-	const xp = missionXp({ ...ledgerInput(ledger, { qualitiesXp: scriptedQualitiesXp() }), npcs });
+	const xp = missionXp({ ...ledgerInput(ledger, { qualitiesXp: scriptedQualitiesXp(), projected }), npcs });
 	// Only what the antagonists and objectives beaten or met carry, unless it's all paid as one (p442).
 	const distributed = distributedXp(xp, { distribution: ledger.distribution, npcs, objectives: ledger.objectives });
 	const threat = missionThreatLevel(activeAgents());

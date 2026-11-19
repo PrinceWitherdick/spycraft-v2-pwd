@@ -14,6 +14,7 @@ const OPENERS = {
 	openGroupCheck: `${SYSTEM_ID}-group-check`,
 	openConflicts: `${SYSTEM_ID}-conflicts`,
 	openLedger: `${SYSTEM_ID}-mission-ledger`,
+	openIntelPhase: `${SYSTEM_ID}-intel-phase`,
 	openCampaign: `${SYSTEM_ID}-campaign-qualities`,
 	openBookImport: `${SYSTEM_ID}-book-import`
 };
@@ -23,7 +24,8 @@ const TOOLS = {
 	spycraftGcDice: `${SYSTEM_ID}-gc-dice`,
 	spycraftLedger: `${SYSTEM_ID}-mission-ledger`,
 	spycraftGroupCheck: `${SYSTEM_ID}-group-check`,
-	spycraftConflicts: `${SYSTEM_ID}-conflicts`
+	spycraftConflicts: `${SYSTEM_ID}-conflicts`,
+	spycraftIntelPhase: `${SYSTEM_ID}-intel-phase`
 };
 
 /** The system's tools on the Token controls. */

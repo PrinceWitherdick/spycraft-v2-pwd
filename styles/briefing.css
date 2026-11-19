@@ -1,0 +1,662 @@
+/*
+ * Intel Phase briefings (M128): the viewer that plays one out (module/apps/BriefingViewer.js), in its four looks, the
+ * briefing journal page's settings and view (module/sheets/BriefingPageSheet.js), the Transmit dialog, and the
+ * redaction bars @Redact[...] makes anywhere text is enriched.
+ *
+ * Each look sets its own paper and ink, whatever Foundry's theme: a green screen is green in either. The window's
+ * control bar follows the theme.
+ */
+
+/*
+ * The fonts, bundled (SIL Open Font License, assets/fonts/*-OFL.txt). Each line box is balanced on its capitals,
+ * ascent − descent = cap height, so a word sits on the middle of its line: VT323's capitals are 560 of its 1000
+ * units, Courier Prime's 1187 of 2048, and each keeps its own ascent + descent.
+ */
+@font-face {
+	font-family: "Spycraft VT323";
+	src: url("../assets/fonts/VT323-Regular.woff") format("woff");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	ascent-override: 78%;
+	descent-override: 22%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Spycraft Courier Prime";
+	src: url("../assets/fonts/CourierPrime-Regular.woff") format("woff");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+	ascent-override: 85.13%;
+	descent-override: 27.17%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Spycraft Courier Prime";
+	src: url("../assets/fonts/CourierPrime-Bold.woff") format("woff");
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+	ascent-override: 85.13%;
+	descent-override: 27.17%;
+	line-gap-override: 0%;
+}
+
+/* ---------- Redactions, anywhere ---------- */
+
+/* What players see: a bar the length of the words, the filler glyphs drawn in the bar's own colour. */
+.spycraft-redact {
+	padding-inline: 0.08em;
+	border-radius: 2px;
+	background: #111;
+	color: #111;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	user-select: none;
+}
+
+/* What the GC sees: the words, marked as hidden from players. */
+.spycraft-redact.spycraft-redact--shown {
+	background: color-mix(in srgb, currentColor 14%, transparent);
+	color: inherit;
+	outline: 1px dashed color-mix(in srgb, currentColor 55%, transparent);
+	user-select: text;
+}
+
+/* ---------- The viewer's window and control bar ---------- */
+
+.spycraft-briefing-viewer .window-content {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+}
+
+.spycraft-briefing-viewer__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.spycraft-briefing-viewer__bar {
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.45rem 0.6rem;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft .spycraft-briefing-viewer__control {
+	padding: 0.45rem 0.75rem;
+	font-size: 0.85rem;
+}
+
+.spycraft .spycraft-briefing-viewer__control:hover,
+.spycraft .spycraft-briefing-viewer__control:focus-visible {
+	background: var(--spycraft-faint);
+}
+
+.spycraft .spycraft-briefing-viewer__control[aria-pressed="false"] {
+	opacity: 0.7;
+}
+
+.spycraft .spycraft-briefing-viewer__control > i {
+	margin-inline-end: 0.4em;
+}
+
+.spycraft-briefing-viewer__note {
+	margin-inline-start: auto;
+	font-size: 0.8rem;
+	opacity: 0.75;
+}
+
+.spycraft-briefing-viewer__missing {
+	margin: 2rem;
+	text-align: center;
+}
+
+/* ---------- The stage, and how text lands ---------- */
+
+.spycraft-briefing {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 1.5rem;
+	outline: none;
+}
+
+/* Nothing shows until the reveal has hidden what's to come, or it's shown finished. */
+.spycraft-briefing:not(.spycraft-briefing--playing, .spycraft-briefing--done) .spycraft-briefing__sheet {
+	visibility: hidden;
+}
+
+.spycraft-briefing__sheet {
+	position: relative;
+}
+
+.spycraft-briefing__sheet img {
+	max-width: 100%;
+	height: auto;
+}
+
+.spycraft-briefing__sheet p {
+	margin: 0 0 0.7em;
+}
+
+/* Headings take the look's ink, not Foundry's. */
+.spycraft-briefing__sheet :is(h1, h2, h3, h4, h5, h6) {
+	color: inherit;
+}
+
+/* A list's bullets wait for their entries. */
+.spycraft-briefing--playing li:not(.spycraft-briefing__started)::marker {
+	color: transparent;
+}
+
+.spycraft-briefing__pending {
+	visibility: hidden;
+}
+
+.spycraft-briefing__pending.spycraft-briefing__pending--scrambled {
+	visibility: visible;
+	color: var(--spycraft-briefing-scramble, currentColor);
+}
+
+.spycraft-briefing .spycraft-briefing__hidden {
+	visibility: hidden;
+}
+
+.spycraft-briefing__landed {
+	animation: spycraft-briefing-land 260ms ease-out;
+}
+
+/* A block cursor that takes no room, so the words don't move as it does. */
+.spycraft-briefing__cursor {
+	position: relative;
+	display: inline-block;
+	width: 0;
+	height: 1em;
+	vertical-align: text-top;
+}
+
+.spycraft-briefing__cursor::after {
+	position: absolute;
+	inset-block: 0;
+	left: 0.04em;
+	width: 0.55em;
+	background: currentColor;
+	content: "";
+	animation: spycraft-briefing-blink 900ms steps(1) infinite;
+}
+
+/* A typewriter's letters: each frame's struck a little high or low, a little lighter or darker. */
+.spycraft-briefing__ink {
+	position: relative;
+	top: var(--spycraft-ink-y, 0);
+	opacity: var(--spycraft-ink, 1);
+	animation: spycraft-briefing-strike 140ms ease-out;
+}
+
+.spycraft-briefing__placard {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1rem;
+	padding: 2rem;
+	background: color-mix(in srgb, var(--spycraft-briefing-paper, #000) 92%, transparent);
+	text-align: center;
+}
+
+.spycraft-briefing__placard-line {
+	margin: 0;
+	font-size: 1.2em;
+}
+
+.spycraft-briefing__title {
+	margin: 0.4em 0 0.6em;
+	border: none;
+	font-family: inherit;
+	font-size: 1.5em;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+.spycraft-briefing__body :is(h1, h2, h3, h4) {
+	border: none;
+	font-family: inherit;
+	text-transform: uppercase;
+}
+
+.spycraft-briefing__memo {
+	margin-bottom: 0.8em;
+}
+
+.spycraft-briefing__sheet .spycraft-briefing__memo-row {
+	margin: 0 0 0.15em;
+}
+
+.spycraft-briefing__memo-key {
+	display: inline-block;
+	min-width: 6em;
+	font-weight: 700;
+	text-transform: uppercase;
+}
+
+.spycraft-briefing__sheet .spycraft-briefing__classification {
+	margin: 0 0 0.6em;
+	font-weight: 700;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+}
+
+.spycraft-briefing__sheet .spycraft-briefing__boot p {
+	margin: 0 0 0.25em;
+}
+
+.spycraft-briefing__end {
+	margin-top: 1.2em;
+}
+
+/* ---------- Green-screen terminal ---------- */
+
+.spycraft-briefing.spycraft-briefing--terminal {
+	--spycraft-briefing-paper: #030803;
+	--spycraft-briefing-glow: rgb(57 255 106 / 55%);
+	background:
+		repeating-linear-gradient(0deg, rgb(0 0 0 / 28%) 0 1px, transparent 1px 3px) local,
+		radial-gradient(ellipse at 50% 40%, #0c1f0f 0%, #030803 85%);
+	color: #3dff72;
+	font-family: "Spycraft VT323", "Courier New", monospace;
+	font-size: 1.45rem;
+	line-height: 1.35;
+	text-shadow: 0 0 3px var(--spycraft-briefing-glow), 0 0 12px rgb(57 255 106 / 20%);
+}
+
+.spycraft-briefing--terminal.spycraft-briefing--playing .spycraft-briefing__sheet {
+	animation: spycraft-briefing-flicker 4s linear infinite;
+}
+
+.spycraft-briefing--terminal .spycraft-briefing__boot {
+	opacity: 0.8;
+}
+
+.spycraft-briefing--terminal .spycraft-briefing__sheet img {
+	filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(0.85) contrast(1.2);
+	border: 1px solid #3dff72;
+}
+
+.spycraft-briefing--terminal .spycraft-redact {
+	background: #3dff72;
+	color: #3dff72;
+	text-shadow: none;
+}
+
+.spycraft-briefing--terminal :is(table, td, th, hr) {
+	border-color: #3dff72;
+}
+
+/* ---------- Typewriter on paper ---------- */
+
+.spycraft-briefing.spycraft-briefing--typewriter {
+	--spycraft-briefing-paper: #f2e8d2;
+	background: #3a332b;
+	color: #1c1915;
+	font-family: "Spycraft Courier Prime", "Courier New", monospace;
+	font-size: 1.05rem;
+	line-height: 1.6;
+}
+
+.spycraft-briefing--typewriter .spycraft-briefing__sheet {
+	max-width: 42rem;
+	margin: 0 auto;
+	padding: 2.6rem 3rem 3rem;
+	background:
+		radial-gradient(circle at 20% 15%, rgb(255 255 255 / 35%), transparent 60%),
+		linear-gradient(#f4ebd6, #ece0c4);
+	box-shadow: 0 6px 24px rgb(0 0 0 / 45%);
+}
+
+.spycraft-briefing--typewriter .spycraft-briefing__sheet img {
+	padding: 0.4rem;
+	background: #fff;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+	filter: sepia(0.35) contrast(1.05);
+	rotate: -1.2deg;
+}
+
+.spycraft-briefing--typewriter .spycraft-briefing__classification {
+	text-align: center;
+	text-decoration: underline;
+}
+
+/* ---------- Classified dossier ---------- */
+
+.spycraft-briefing.spycraft-briefing--dossier {
+	--spycraft-briefing-paper: #2b2620;
+	padding-top: 3.2rem;
+	background: linear-gradient(160deg, #3a3129, #231e19);
+	color: #1e1a14;
+	font-family: "Spycraft Courier Prime", "Courier New", monospace;
+	font-size: 1.02rem;
+	line-height: 1.55;
+	perspective: 1200px;
+}
+
+.spycraft-briefing--dossier .spycraft-briefing__folder-tab {
+	position: absolute;
+	top: 1.4rem;
+	left: 2.2rem;
+	min-width: 9rem;
+	padding: 0.55rem 1rem;
+	border-radius: 6px 6px 0 0;
+	background: #d4b06a;
+	color: #3b2c12;
+	font-family: "Spycraft Courier Prime", "Courier New", monospace;
+	font-weight: 700;
+	letter-spacing: 0.15em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.spycraft-briefing--dossier .spycraft-briefing__sheet {
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: 2.2rem 2.6rem 2.8rem;
+	border-radius: 0 6px 6px;
+	background:
+		linear-gradient(#f3ecdc, #f3ecdc) padding-box,
+		#d4b06a border-box;
+	border: 0.9rem solid transparent;
+	box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
+	transform-origin: top center;
+}
+
+/* The folder's tab names the classification already. */
+.spycraft-briefing--dossier .spycraft-briefing__classification {
+	display: none;
+}
+
+.spycraft-briefing--dossier.spycraft-briefing--playing .spycraft-briefing__sheet {
+	animation: spycraft-briefing-fold 650ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.spycraft-briefing--dossier .spycraft-briefing__sheet img {
+	filter: grayscale(1) contrast(1.1);
+	border: 0.35rem solid #fff;
+	box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+	rotate: 1.5deg;
+}
+
+.spycraft-briefing--dossier .spycraft-redact.spycraft-briefing__landed {
+	animation: spycraft-briefing-bar 380ms ease-out;
+}
+
+/* Stamps, over the dossier's top right, struck one after another. */
+.spycraft-briefing__stamps {
+	position: absolute;
+	top: 1.6rem;
+	right: 1.6rem;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.6rem;
+	pointer-events: none;
+}
+
+.spycraft-briefing__stamp {
+	display: inline-block;
+	padding: 0.5rem 0.8rem;
+	border: 3px solid #b3261e;
+	border-radius: 4px;
+	color: #b3261e;
+	font-family: var(--font-body, sans-serif);
+	font-size: 1.1rem;
+	font-weight: 900;
+	letter-spacing: 0.12em;
+	line-height: 1;
+	text-transform: uppercase;
+	opacity: 0.85;
+	mix-blend-mode: multiply;
+	rotate: calc(-10deg + var(--spycraft-stamp-index, 0) * 7deg);
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-briefing__stamp,
+	.spycraft-briefing--dossier .spycraft-briefing__folder-tab {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-briefing--playing .spycraft-briefing__stamp {
+	animation: spycraft-briefing-stamp 260ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+	animation-delay: calc(550ms + var(--spycraft-stamp-index, 0) * 350ms);
+}
+
+.spycraft-briefing--typewriter .spycraft-briefing__stamps {
+	top: 2.4rem;
+	right: max(2rem, calc(50% - 19rem));
+}
+
+/* ---------- Encrypted transmission ---------- */
+
+.spycraft-briefing.spycraft-briefing--cipher {
+	--spycraft-briefing-paper: #03101b;
+	--spycraft-briefing-scramble: #2f86a8;
+	background:
+		linear-gradient(rgb(127 231 255 / 5%) 1px, transparent 1px) local 0 0 / 100% 1.6rem,
+		radial-gradient(ellipse at 50% 30%, #0a2236, #03101b 80%);
+	color: #8beaff;
+	font-family: "Spycraft VT323", "Courier New", monospace;
+	font-size: 1.35rem;
+	line-height: 1.4;
+	text-shadow: 0 0 4px rgb(139 234 255 / 45%);
+}
+
+.spycraft-briefing--cipher .spycraft-briefing__boot {
+	color: #4fb3d9;
+	letter-spacing: 0.08em;
+}
+
+.spycraft-briefing--cipher .spycraft-briefing__sheet img {
+	filter: grayscale(1) sepia(1) hue-rotate(160deg) saturate(2.5) brightness(0.9);
+	border: 1px solid #4fb3d9;
+}
+
+.spycraft-briefing--cipher .spycraft-briefing__landed {
+	animation: spycraft-briefing-glitch 300ms steps(3);
+}
+
+.spycraft-briefing--cipher .spycraft-redact {
+	background: #4fb3d9;
+	color: #4fb3d9;
+	text-shadow: none;
+}
+
+/* ---------- Reduced motion: fades, nothing that flickers, jitters or shakes ---------- */
+
+.spycraft-briefing.spycraft-briefing--reduced :is(.spycraft-briefing__sheet, .spycraft-briefing__stamp, .spycraft-briefing__landed, .spycraft-briefing__ink) {
+	animation: none;
+}
+
+.spycraft-briefing.spycraft-briefing--reduced .spycraft-briefing__ink {
+	top: 0;
+	opacity: 1;
+}
+
+.spycraft-briefing.spycraft-briefing--reduced .spycraft-briefing__faded {
+	animation: spycraft-briefing-fade 450ms ease-out;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes spycraft-briefing-blink {
+	50% { opacity: 0; }
+}
+
+@keyframes spycraft-briefing-flicker {
+	0%, 100% { opacity: 1; }
+	47% { opacity: 1; }
+	48% { opacity: 0.9; }
+	49% { opacity: 1; }
+	83% { opacity: 0.96; }
+}
+
+@keyframes spycraft-briefing-strike {
+	from { opacity: 0.15; text-shadow: 0 0 2px currentColor; }
+}
+
+@keyframes spycraft-briefing-land {
+	from { opacity: 0; }
+}
+
+@keyframes spycraft-briefing-fade {
+	from { opacity: 0; }
+}
+
+@keyframes spycraft-briefing-fold {
+	from { opacity: 0; transform: rotateX(65deg); }
+}
+
+@keyframes spycraft-briefing-stamp {
+	from { opacity: 0; scale: 2.6; }
+}
+
+@keyframes spycraft-briefing-bar {
+	from { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes spycraft-briefing-glitch {
+	0% { opacity: 0; translate: -3px 0; }
+	50% { opacity: 1; translate: 2px 0; }
+}
+
+/* ---------- The briefing page: its settings, and its line in the Journal ---------- */
+
+.spycraft-briefing-settings {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.5rem 1rem 0.7rem;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-briefing-settings__grid {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.3rem 1rem;
+}
+
+.spycraft-briefing-settings__grid .form-group {
+	margin: 0;
+}
+
+.spycraft-briefing-settings__wide {
+	grid-column: 1 / -1;
+}
+
+.spycraft-briefing-settings__stamps {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem 1rem;
+	margin: 0;
+}
+
+.spycraft-briefing-settings__stamps > legend {
+	padding-inline: 0.3rem;
+}
+
+.spycraft-briefing-settings .hint {
+	margin: 0;
+	font-size: 0.8rem;
+	opacity: 0.8;
+}
+
+.spycraft-briefing-settings__buttons,
+.spycraft-briefing-page__line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.spycraft-briefing-page__line {
+	margin-bottom: 0.6rem;
+}
+
+.spycraft-briefing-page__style {
+	margin-inline-end: auto;
+	opacity: 0.8;
+}
+
+.spycraft-briefing-page__style > i {
+	margin-inline-end: 0.4em;
+}
+
+/* The page's buttons, blocks trimmed to their capitals, as the viewer's controls are. */
+:is(.spycraft-briefing-settings__buttons, .spycraft-briefing-page__line) > button {
+	display: inline-block;
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.45rem 0.8rem;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+:is(.spycraft-briefing-settings__buttons, .spycraft-briefing-page__line) > button > i {
+	margin-inline-end: 0.4em;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	:is(.spycraft-briefing-settings__buttons, .spycraft-briefing-page__line) > button {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+/* ---------- The Transmit dialog ---------- */
+
+.spycraft-transmit {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.spycraft-transmit__audience {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+.spycraft-transmit__players {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	padding-inline-start: 1.6rem;
+}
+
+.spycraft-transmit__away {
+	opacity: 0.65;
+}
+
+.spycraft-transmit .hint {
+	flex-basis: 100%;
+	margin: 0.2rem 0 0;
+	font-size: 0.8rem;
+	opacity: 0.8;
+}
