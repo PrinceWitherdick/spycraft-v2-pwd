@@ -13,7 +13,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { facadeObserver } from "../../module/rules/falsify.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
-import { applyResult, fillNext, linked, pause, releaseTargets, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice } from "./helpers.js";
+import { applyResult, fillNext, linked, releaseTargets, rollGcCheck, setDc, tokenOf, tokensDrawn, withDice } from "./helpers.js";
 
 /** The parts of an object the expected one names, for comparing with it. */
 const like = (actual, expected) => Object.fromEntries(Object.keys(expected).map((key) => [key, expected[key] && typeof expected[key] === "object" ? like(actual?.[key], expected[key]) : actual?.[key]]));
@@ -89,7 +89,6 @@ describe("falsify", () => {
 		const friend = await makeActor("npc", { name: "Smoke Friend", ...linked });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: mark, x: 3, y: 2 }, { actor: friend, x: 4, y: 2 }]);
 		await tokensDrawn(agent, mark, friend);
-		await pause(500);
 		tokenOf(mark).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(agent, "networking", "endorsement", { more: [{ choice: friend.uuid }] });
 		expectLike(cardState(card).apply, { social: "endorsement", second: { id: friend.id } });

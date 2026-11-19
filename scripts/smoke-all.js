@@ -8,6 +8,7 @@
  *   npm run smoke:all -- --jobs 3      more at once
  *   npm run smoke:all -- --group 12    at most 12 batches a group (default 18)
  *   npm run smoke:all -- --no-retry    report the group runs' failures as they are
+ *   npm run smoke:all -- --full        the long sweeps over every entry (smoke.js --full)
  *   npm run smoke:all -- --modules sequencer,socketlib,autoanimations,JB2A_DnD5e   with animations
  *
  * It holds the lock folder SMOKE_LOCK (default SMOKE_ROOT + "-lock") while it runs, as parallel
@@ -26,6 +27,7 @@ const { values: args } = parseArgs({
 		jobs: { type: "string", default: "2" },
 		group: { type: "string", default: "18" },
 		"no-retry": { type: "boolean", default: false },
+		full: { type: "boolean", default: false },
 		modules: { type: "string" }
 	}
 });
@@ -66,6 +68,7 @@ function smoke(label, extra) {
 	mkdirSync(out, { recursive: true });
 	const argv = ["scripts/smoke.js", "--out", join(".smoke/all", label), ...extra];
 	if (args.modules) argv.push("--modules", args.modules);
+	if (args.full) argv.push("--full");
 	return new Promise((resolve) => {
 		const child = spawn(process.execPath, argv, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
 		let text = "";

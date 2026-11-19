@@ -8,7 +8,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { countedGrades } from "../../module/rules/npc.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, sceneWithTokens, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, messagesSince, sceneWithTokens, stage, sweep, waitFor } from "./harness.js";
 import {
 	change, click, clickCard, editToggle, everyDie, expectClassicDefault, expectNamesOnce, expectPairsLevel, expectPortraitTopLeft, WORKSHEET_BANNERS, expectScrollsUnsquashed, fight, fill, fillNext, flagOf, inked, loc, newMessage, onModern, openTab, pause,
 	rendered, setEditMode, setSetting, setting, sheetOn, SLOW, tokenOf, tokensDrawn, withDice
@@ -27,10 +27,15 @@ async function facingAgent(npcActor) {
 	await sceneWithTokens([agent, npcActor]);
 	// Let the tokens finish drawing before targeting, or Foundry's target arrows have nothing to draw on.
 	await tokensDrawn(agent, npcActor);
-	await pause(250);
 	tokenOf(agent).setTarget(true, { releaseOthers: true });
 	return { agent, agentToken: tokenOf(agent), npcToken: tokenOf(npcActor), npc: tokenOf(npcActor).actor };
 }
+
+/**
+ * The sample NPCs whose sheets are checked besides the Classic samples: a construct, a flier, a mastermind, a minion,
+ * a swarm, a legless swimmer, a commander, a non-combatant and an undead construct (all 79 under --full).
+ */
+const SHEET_SAMPLES = ["Android", "Bat, Vampire", "Crime Lord", "Cyborg", "Rat", "Shark", "Special Forces Trooper", "Academic", "Zombie"];
 
 /** The sample NPCs the Classic sheet is checked with: standard, special, animals and a construct. */
 const CLASSIC_SAMPLES = ["Thug", "Hitman", "Werewolf", "Wolf", "Security Drone", "Giant Brute"];
@@ -60,13 +65,18 @@ function expectNumbers(actor) {
 // ---- Tests ----
 
 describe("npc", () => {
-	it("every sample NPC imports with finite numbers and a clean sheet", async () => {
+	it("every sample NPC imports with finite numbers, and a spread of them with a clean sheet", async () => {
 		const names = sampleNames();
 		// 51 sample NPCs, 26 animals, the security drone and the vehicle crew member (p285, p291, p455–458).
 		expect(names.length).toBe(79);
-		for (const name of names) {
-			const actor = await importFromPack("npcs", name);
-			expectNumbers(actor);
+		const pack = game.packs.get(`${SYSTEM_ID}.npcs`);
+		const sources = (await pack.getDocuments()).filter((document) => document.type === "npc");
+		const actors = await Actor.implementation.createDocuments(sources.map((document) => document.toObject()));
+		expect(actors.length).toBe(79);
+		for (const actor of actors) expectNumbers(actor);
+		// Every sheet is the same template; these reach the parts that differ (the Classic samples are checked below).
+		for (const actor of sweep(actors, (entry) => SHEET_SAMPLES.includes(entry.name))) {
+			stage(`${actor.name}'s sheet`);
 			const sheet = await checkSheet(actor);
 			await sheet.close({ animate: false });
 		}
@@ -377,7 +387,9 @@ describe("npc", () => {
 		expectClean(sheet.element, "the Classic sheet");
 	}, SLOW);
 
-	it("the sample NPCs render clean on the Classic sheet, locked and unlocked, and on Modern", async () => {
+	it("the sample NPCs render clean on the Classic sheet, locked and unlocked, and some on Modern", async () => {
+		// Modern is on hold: a standard NPC, a special one and an animal check it (every sample under --full).
+		const onModernToo = new Set(sweep(CLASSIC_SAMPLES, (name) => ["Thug", "Hitman", "Wolf"].includes(name)));
 		for (const name of CLASSIC_SAMPLES) {
 			const actor = await importFromPack("npcs", name);
 			const system = actor.system;
@@ -399,6 +411,7 @@ describe("npc", () => {
 			expect(sheet.element.querySelectorAll("[name^='system.grades.']"), `${name}'s grades, on the Record only`).toHaveLength(countedGrades(system.category).length);
 			expectNamesOnce(sheet, `${name} unlocked`);
 			await sheet.close({ animate: false });
+			if (!onModernToo.has(name)) continue;
 			// The Modern sheet, locked as text and then with its fields.
 			await onModern(actor);
 			const modern = await checkSheet(actor);
@@ -530,7 +543,8 @@ describe("npc", () => {
 			for (const on of [false, true]) {
 				await setEditMode(sheet, on);
 				sheet.setPosition({ width });
-				await pause(300);
+				// The narrow layout is the stylesheet's own, so it holds as soon as the window has its width.
+				await waitFor(() => Math.round(sheet.element.getBoundingClientRect().width) === width, { message: `the sheet at ${width}px` });
 				for (const part of [".spycraft-worksheet__identity", ".spycraft-npc-record__stats", ".spycraft-npc-record__wealth", ".spycraft-worksheet__top"]) {
 					const element = record().querySelector(part);
 					expect(element.scrollWidth - element.clientWidth, `${width}px${on ? ", editing" : ""}: ${part} fits`).toBeLessThan(2);

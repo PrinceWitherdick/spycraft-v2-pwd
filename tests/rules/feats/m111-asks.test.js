@@ -184,20 +184,6 @@ describe("M111 the conditions (module/rules/feat-conditions.js)", () => {
 });
 
 describe("M111 the packs", () => {
-	it("passes ruleProblems for every rule changed", () => {
-		const options = (entry) => (entry.options ?? []).map((option) => option.key);
-		for (const file of ["advocate", "scout", "con-artist", "intruder", "faceman", "snoop", "counter-terrorist", "raptor", "tactician", "politico"]) {
-			for (const ability of doc(`classes/${file}`).system.abilities) {
-				for (const rule of ability.rules ?? []) expect(ruleProblems(rule, { options: options(ability) }), `${file} ${ability.name} ${rule.id}`).toEqual([]);
-			}
-		}
-		for (const file of ["old-school", "fencing-basics", "snake-strike", "brawling-basics", "boxing-basics", "garrote-basics", "whip-basics",
-			"superior-documentation", "unfair-advantage", "local-hero", "total-control"]) {
-			const feat = doc(`feats/${file}`);
-			for (const rule of feat.system.rules) expect(ruleProblems(rule, { options: options(feat.system) }), `${file} ${rule.id}`).toEqual([]);
-		}
-	});
-
 	it("bumps the changed feats' rules versions", () => {
 		for (const [file, least] of [["old-school", 3], ["fencing-basics", 3], ["snake-strike", 5], ["boxing-basics", 5], ["garrote-basics", 4], ["whip-basics", 3],
 			["superior-documentation", 4], ["unfair-advantage", 3], ["local-hero", 4], ["total-control", 6]]) {

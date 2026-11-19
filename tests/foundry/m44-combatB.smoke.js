@@ -9,7 +9,7 @@ import { applyDamage } from "../../module/actions/damage.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	PISTOL, agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, newMessage, pause, releaseTargets, setDc, tokenOf, tokensDrawn, viewScene, withDice
+	PISTOL, agentWithGear, clickCard, everyDie, fight, fillNext, flagOf, newMessage, releaseTargets, setDc, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -34,7 +34,6 @@ async function faceOff(agent) {
 	const npc = await makeActor("npc", { system: { category: "special" } });
 	await viewScene([{ actor: agent, x: 2, y: 2, disposition: FRIENDLY }, { actor: npc, x: 3, y: 2, disposition: HOSTILE }]);
 	await tokensDrawn(agent, npc);
-	await pause(250);
 	const combat = await fight([tokenOf(agent), tokenOf(npc)], [20, 10]);
 	await combat.startCombat();
 	tokenOf(npc).setTarget(true, { releaseOthers: true });

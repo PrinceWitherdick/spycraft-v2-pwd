@@ -181,10 +181,9 @@ describe("m106 actions", () => {
 		// Every prerequisite counts as met here; the GC checks them in play.
 		answerDialog(() => undefined);
 		answerDialog(() => undefined);
-		const before = scientist.items.filter((item) => item.type === "feat").length;
 		expect(await useFeatAction(scientist, action.ref)).toBe(true);
-		await waitFor(() => scientist.items.filter((item) => item.type === "feat" && item.flags?.[SYSTEM_ID]?.lent?.per === "mission").length === 2
-			|| scientist.items.filter((item) => item.type === "feat").length === before, { message: "the temporary feats" });
+		await waitFor(() => scientist.items.filter((item) => item.type === "feat" && item.flags?.[SYSTEM_ID]?.lent?.per === "mission").length === 2,
+			{ message: "the temporary feats" });
 	}, SLOW);
 
 	it("Serendipity asks the GC for a lucky break, refused for 4 action dice (p43)", async () => {

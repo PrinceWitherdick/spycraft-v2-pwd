@@ -9,7 +9,7 @@ import { multitaskLong } from "../../module/rules/concentration.js";
 import { ERRED_TO_ZERO, covertResult, pointedOut } from "../../module/rules/detection.js";
 import { GROUP_BARRED_CHECKS, cooperativeSizeAllows, summarizeCooperative } from "../../module/rules/group-checks.js";
 import { TRAIL_LOST, TRAIL_RETRY_MINUTES, trailStreak } from "../../module/rules/hiding.js";
-import { KEPT_RESULTS, KEPT_SOURCES, RESIST_CHECKS, keptOutcome, keptResult, keptRuleOf, keptSeconds } from "../../module/rules/kept-results.js";
+import { KEPT_RESULTS, KEPT_SOURCES, RESIST_CHECKS, keptOutcome, keptResult, keptSeconds } from "../../module/rules/kept-results.js";
 import { CONDITIONING, clearedEpisodes } from "../../module/rules/medicine.js";
 import { accomplishmentOf, accomplishmentWhen } from "../../module/rules/mission.js";
 
@@ -39,13 +39,14 @@ describe("kept results (p148, p151, p158, p160–161, p163, p170)", () => {
 
 	it("keeps Awareness and Perception apart, as the book words them (p148, p158)", () => {
 		expect(keptResult("perception", [earlier("notice.awareness", "criticalSuccess", 100)], { at: 110 })).toBeNull();
-		expect(keptRuleOf("notice.awareness")).toBe("awareness");
-		expect(keptRuleOf("search.perception")).toBe("perception");
+		expect(KEPT_RESULTS.awareness.checks).toEqual(["notice.awareness"]);
+		expect(KEPT_RESULTS.perception.checks).toEqual(["search.perception"]);
 	});
 
 	it("lets one kept Resist result count for every Resist check (p151, p161)", () => {
 		const cards = [earlier("resolve.resistIntimidate", "criticalSuccess", 100)];
-		for (const key of RESIST_CHECKS) expect(keptRuleOf(key)).toBe("resist");
+		const rulesTaking = (key) => Object.keys(KEPT_RESULTS).filter((name) => KEPT_RESULTS[name].checks.includes(key));
+		for (const key of RESIST_CHECKS) expect(rulesTaking(key), key).toEqual(["resist"]);
 		expect(keptResult("resist", cards, { at: 130 })).toMatchObject({ result: 27 });
 	});
 

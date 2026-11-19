@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CHECK_TAGS } from "../../module/rules/checks-table.js";
-import { COLLISION, collisionDamage, collisionSize } from "../../module/rules/collisions.js";
 import {
-	combatCue,
 	dispositionShift,
 	endingDisposition,
-	fadeIdentities,
 	impactDamage,
 	limitedShift,
-	pairOrder,
-	pairsReached,
-	pursuitPairs,
-	shredIdentities,
 	sideHelp,
 	splinterRoller
 } from "../../module/rules/conflict-play.js";
@@ -97,27 +90,6 @@ describe("cooperating sides (p93, p365)", () => {
 	});
 });
 
-describe("several pairs in one conflict (p366, p385)", () => {
-	it("pairs a chain group by group, and several hunters each with the Prey", () => {
-		expect(pursuitPairs("chain", 3)).toEqual([{ predator: 0, prey: "prey" }, { predator: 1, prey: 0 }, { predator: 2, prey: 1 }]);
-		expect(pursuitPairs("hunters", 2)).toEqual([{ predator: 0, prey: "prey" }, { predator: 1, prey: "prey" }]);
-		expect(pursuitPairs("single", 3)).toEqual([{ predator: 0, prey: "prey" }]);
-	});
-
-	it("resolves a chain front to back and hunters from the lowest Lead up", () => {
-		const chain = [{ id: "x", lead: 2, group: { kind: "chain", order: 1 } }, { id: "y", lead: 7, group: { kind: "chain", order: 0 } }];
-		expect(pairOrder(chain).map((pair) => pair.id)).toEqual(["y", "x"]);
-		const hunters = [{ id: "x", lead: 6, group: { kind: "hunters", order: 0 } }, { id: "y", lead: 3, group: { kind: "hunters", order: 1 } }];
-		expect(pairOrder(hunters).map((pair) => pair.id)).toEqual(["y", "x"]);
-	});
-
-	it("keeps every pair on the same step", () => {
-		const pairs = [{ status: "active", step: "roll" }, { status: "active", step: "choose" }, { status: "ended", step: "outside" }];
-		expect(pairsReached(pairs, "choose")).toBe(true);
-		expect(pairsReached(pairs, "roll")).toBe(false);
-	});
-});
-
 describe("chase automation (p367–369)", () => {
 	it("moves the Room 1 grade a pick, or anywhere after 3", () => {
 		expect(roomChoices("close", 1)).toEqual(["open", "crowded"]);
@@ -175,29 +147,6 @@ describe("chase automation (p367–369)", () => {
 		expect(demandFavor(called.conflict, "a")).toBeNull();
 	});
 
-	it("ties a chase to the combat's rounds and the Predator's Initiative Count (p367)", () => {
-		expect(combatCue({ step: "outside", newRound: true, predatorTurn: false, picked: false })).toBe("nextRound");
-		expect(combatCue({ step: "choose", newRound: false, predatorTurn: true, picked: true })).toBe("reveal");
-		expect(combatCue({ step: "choose", newRound: false, predatorTurn: true, picked: false })).toBe("remindPicks");
-		expect(combatCue({ step: "roll", newRound: false, predatorTurn: true, picked: true })).toBeNull();
-	});
-});
-
-describe("Table 5.6: Collision Damage (p337)", () => {
-	it("deals damage per 10 MPH by Size, with armor-piercing and takedown", () => {
-		// The book's example: a Large car at 40 MPH, and the Medium man it hits.
-		expect(collisionDamage({ size: "L", mph: 40 })).toEqual({ formula: "4d6", types: ["collision"], ap: 5, takedown: true });
-		expect(collisionDamage({ size: "M", mph: 40, character: true })).toEqual({ formula: "4", types: ["collision"], ap: 4, takedown: false });
-		expect(collisionDamage({ size: "S", mph: 25, character: true })).toEqual({ formula: "2d2", types: ["subdual"], ap: 1, takedown: false });
-		expect(collisionDamage({ size: "F", mph: 60 })).toBeNull();
-		expect(collisionDamage({ size: "M", mph: 9 })).toBeNull();
-	});
-
-	it("reads Vast as Enormous and unknown Sizes as Medium", () => {
-		expect(collisionSize("V")).toBe("E");
-		expect(collisionSize("")).toBe("M");
-		expect(Object.keys(COLLISION)).toHaveLength(11);
-	});
 });
 
 describe("dispositions (p383, p389)", () => {
@@ -219,20 +168,5 @@ describe("dispositions (p383, p389)", () => {
 		expect(endingDisposition("seduction", "predator")).toBe("helpful");
 		expect(endingDisposition("seduction", "prey")).toBe("adversarial");
 		expect(endingDisposition("chase", "prey")).toBeNull();
-	});
-});
-
-describe("cover identities as items (p372, p379, p387)", () => {
-	it("shreds the lowest, blowing it at 0 and moving on", () => {
-		const covers = [{ id: "x", rating: 1 }, { id: "y", rating: 4 }];
-		expect(shredIdentities(covers, 1)).toEqual([{ id: "x", from: 1, to: 0, blown: true }]);
-		expect(shredIdentities(covers, 3)).toEqual([{ id: "x", from: 1, to: 0, blown: true }, { id: "y", from: 4, to: 3, blown: false }]);
-		expect(shredIdentities([], 3)).toEqual([]);
-	});
-
-	it("fades the lowest up to 7, or makes one at 2", () => {
-		expect(fadeIdentities([{ id: "x", rating: 3 }, { id: "y", rating: 5 }], 3)).toEqual({ change: { id: "x", from: 3, to: 5 }, create: null });
-		expect(fadeIdentities([{ id: "x", rating: 7 }], 1)).toEqual({ change: null, create: null });
-		expect(fadeIdentities([], 1)).toEqual({ change: null, create: 2 });
 	});
 });

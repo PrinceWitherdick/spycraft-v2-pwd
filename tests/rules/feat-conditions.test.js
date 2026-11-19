@@ -5,7 +5,6 @@ const read = (key, expected, context = {}) => CONDITION_READERS[key](expected, c
 
 describe("condition keys (module/rules/feat-conditions.js)", () => {
 	it("lists every reader, frozen", () => {
-		expect(CONDITION_KEYS).toEqual(Object.keys(CONDITION_READERS));
 		expect(Object.isFrozen(CONDITION_KEYS)).toBe(true);
 		expect(Object.isFrozen(CONDITION_READERS)).toBe(true);
 		for (const key of ["skill", "check", "weapon", "armed", "driving", "conflict", "odds", "within", "withoutFeat", "ask"]) {

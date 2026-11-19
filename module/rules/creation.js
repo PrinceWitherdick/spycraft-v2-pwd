@@ -5,11 +5,9 @@
  * numbers are PDF page indexes (printed page + 2).
  */
 
-import { ATTRIBUTES, CLASS_TIERS, FEAT_TREES } from "../config.js";
-import { NO_CAMPAIGN } from "./campaign-qualities.js";
-import { tierRules } from "./classes.js";
+import { ATTRIBUTES, FEAT_TREES } from "../config.js";
 import { gradeAt, gradeIndex } from "./contacts.js";
-import { MAX_LEVEL, XP_BY_LEVEL, actionDice, maxSkillRank, pointBuyCost, POINT_BUY_BUDGET, subplotLimit } from "./core-tables.js";
+import { MAX_LEVEL, XP_BY_LEVEL, pointBuyCost, POINT_BUY_BUDGET } from "./core-tables.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION } from "./wealth.js";
 
 /**
@@ -211,43 +209,6 @@ export function originFeatTree(text) {
 	if (!match) return null;
 	const key = match[1].toLowerCase().replace(/\s+(\w)/g, (_, letter) => letter.toUpperCase());
 	return FEAT_TREES.includes(key) ? key : null;
-}
-
-/**
- * @typedef {object} LevelGains  What gaining a Career Level brings (Table 1.3, p29).
- * @property {number} level
- * @property {number|null} xp            XP the level needs, at the campaign's pace; null past Level 20.
- * @property {boolean} feat              A feat of any tree.
- * @property {boolean} attribute         1 attribute point.
- * @property {boolean} proficiency       1 weapon proficiency (Level 1's come from the base class, p30).
- * @property {boolean} interest          1 Interest.
- * @property {number} maxRanks
- * @property {{count: number, die: number}} actionDice
- * @property {number} subplots           Subplots that may be open at once.
- * @property {string[]} tiers            The class tiers the level may go to (p29).
- */
-
-/**
- * What a Career Level brings, at the campaign's pace (p29, p409–410). Level 0
- * brings the origin only.
- * @param {number} level
- * @param {import("./campaign-qualities.js").CampaignEffects} [campaign]
- * @returns {LevelGains}
- */
-export function levelGains(level, campaign = NO_CAMPAIGN) {
-	const xp = XP_BY_LEVEL[level];
-	return {
-		level,
-		xp: xp == null ? null : Math.floor(xp * campaign.xpScale),
-		feat: campaign.levels.feats.includes(level),
-		attribute: campaign.levels.attributes.includes(level),
-		proficiency: campaign.levels.proficiencies.includes(level),
-		interest: campaign.levels.interests.includes(level),
-		maxRanks: maxSkillRank(level),
-		actionDice: actionDice(level),
-		subplots: subplotLimit(level) + (level > 0 ? campaign.subplots : 0),
-		tiers: level < 1 ? [] : CLASS_TIERS.filter((tier) => level >= tierRules(tier).minCareerLevel)
-	};
 }
 
 /** The builder's steps, in the book's order (p14). */

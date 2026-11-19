@@ -11,7 +11,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { dialogLog, describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
 import {
-	PISTOL, SLOW, clickCard, everyDie, fight, fillNext, giveFeats, newMessage, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	PISTOL, SLOW, clickCard, everyDie, fight, fillNext, giveFeats, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -67,7 +67,7 @@ async function finalFrom(agent, ref, natural = 15, answers = []) {
 	return withDice(everyDie(natural), () => useFeatAction(agent, ref));
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -77,8 +77,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		// A card button's handler runs after the click returns.
-		await pause(1500);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -173,7 +173,6 @@ describe("M74 final attacks and special strikes", () => {
 		expect(await withDice(everyDie(15), () => useFeatAction(agent, tempo.ref))).toBe(true);
 		const card = await newMessage(count, isAttack, "the surge's final attack");
 		expect(cardState(card).attack.finalFrom).toBe("feat");
-		await pause();
 		expect(mine.system.spent, "no extra half action for a final attack").toBe(1);
 	}, SLOW);
 
@@ -211,7 +210,6 @@ describe("M74 final attacks and special strikes", () => {
 		const healed = teammate.system.vitality.value;
 		const again = await attack(agent, 19, { action: "standardAttack", trick: "vitalize" });
 		const shown = await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
-		await pause();
 		expect(shown.some((text) => text.includes(teammate.name)), "the once-a-scene warning").toBe(true);
 		expect(teammate.system.wounds.value).toBe(wounds + 1);
 		expect(teammate.system.vitality.value).toBe(healed);
@@ -233,7 +231,6 @@ describe("M74 final attacks and special strikes", () => {
 		await newMessage(count, (message) => cardState(message)?.save, "the Fortitude save");
 		const again = await attack(agent, 19, { action: "standardAttack", trick: "blackPalm" });
 		await warningsDuring(() => clickCard(again, "[data-card-extra^=reaction]"));
-		await pause();
 		expect(agent.system.actionDice.value, "no die for an immune target").toBe(dice - 1);
 		expect(hazardsOf(target).contagions.filter((entry) => entry.contagion === "exotic.blackPalm").length).toBe(1);
 	}, SLOW);

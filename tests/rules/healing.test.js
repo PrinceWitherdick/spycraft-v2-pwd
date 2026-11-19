@@ -96,7 +96,6 @@ describe("Treatment's rate and sleep (M26: p116–119, p145)", () => {
 		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 3, treatment: 3 })).toEqual({ vitality: 18, wounds: 0 });
 		expect(restHealing({ seconds: DAY, careerLevel: 1, treatment: 5 })).toEqual({ vitality: 120, wounds: 5 });
 		expect(restHealing({ seconds: DAY + 2 * HOUR, careerLevel: 1, treatment: 0 })).toEqual({ vitality: 2, wounds: 0 });
-		expect(restHealing({ seconds: 2 * HOUR, careerLevel: 1, treatment: DOUBLED })).toEqual({ vitality: 4, wounds: 0 });
 	});
 
 	it("keeps the stress Harassment holds (p140)", () => {

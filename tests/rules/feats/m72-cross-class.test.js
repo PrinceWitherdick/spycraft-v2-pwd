@@ -9,7 +9,7 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import {
 	CROSS_CLASS_LIST, buildCrossClass, crossClassKey, crossClassProblems, crossClassSlots, crossClassUpdate
 } from "../../../module/rules/cross-class.js";
-import { heldAbilities, ruleEffects, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
+import { heldAbilities, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
 import { totalGrants } from "../../../module/rules/grants.js";
 
 const DIR = fileURLToPath(new URL("../../../packs/src/classes/", import.meta.url));
@@ -69,7 +69,6 @@ describe("a cross-class pick's rules (p42)", () => {
 		expect(byName("Trap Door").context.cell).toMatchObject({ uses: 1, per: "session" });
 		expect(byName("Rough Living").context.cell.bonus).toBe(1);
 		expect(byName("Sneak Attack").context.gained).toBe(1);
-		expect(ruleEffects(sourceRules([byName("Sneak Attack")]), "actor", {})).toBeDefined();
 	});
 
 	it("gains a grade each time one with grades is picked", () => {

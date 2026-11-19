@@ -545,12 +545,13 @@ describe("queries", () => {
 		const combat = await fight([agentToken, npcToken], [10, 30]);
 		await combat.startCombat();
 		expect(combat.combatant.tokenId, "the NPC's turn").toBe(npcToken.id);
+		// The player's nextRound resolves once the GM's client has answered, and warns of a refusal before it does
+		// (module/documents/combat.js): a refused round changes nothing.
 		await asPlayer((id) => game.combats.get(id).nextRound().then(() => true), combat.id);
-		await pause(500);
-		expect(combat.round, "still round 1").toBe(1);
-		expect(combat.combatant.tokenId, "still the NPC's turn").toBe(npcToken.id);
 		const { warnings } = await playerLog();
 		expect(warnings, "the player is told").toContain(loc("spycraft.combat.notYourRound"));
+		expect(combat.round, "still round 1").toBe(1);
+		expect(combat.combatant.tokenId, "still the NPC's turn").toBe(npcToken.id);
 	});
 
 	playerTest("the player spends a Refresh the GM's client offered, and only once (p361)", async () => {

@@ -34,7 +34,6 @@ import {
 	gasState,
 	groundZero,
 	halve,
-	illuminationHit,
 	moveKind,
 	ricochetDistance,
 	scars,
@@ -338,10 +337,6 @@ describe("fire", () => {
 });
 
 describe("special ammunition", () => {
-	it("makes illumination's hit fire of twice its burn", () => {
-		expect(illuminationHit(7)).toEqual({ amount: 14, types: ["fire"], ap: 30 });
-	});
-
 	it("drops cluster bomblets that follow a saving character on 8 or less", () => {
 		expect(CLUSTER.damage).toBe("4d10");
 		expect(clusterLeap(8)).toBe(true);

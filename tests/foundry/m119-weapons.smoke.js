@@ -17,7 +17,7 @@ import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import {
-	clickCard, everyDie, fight, fillNext, loc, makePlayer, newMessage, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	clickCard, everyDie, fight, fillNext, loc, makePlayer, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -63,7 +63,7 @@ async function attack(actor, weapon, values = {}, natural = 15) {
 	return newMessage(count, isAttack, "the attack card");
 }
 
-/** Warnings shown while the body runs. */
+/** Warnings shown while the body runs, once one has been. */
 async function warningsDuring(body) {
 	const shown = [];
 	const original = ui.notifications.warn;
@@ -73,7 +73,8 @@ async function warningsDuring(body) {
 	};
 	try {
 		await body();
-		await pause(300);
+		// The warning that marks the refusal, which a card button's handler shows after the click returns.
+		await waitFor(() => shown.length, { message: "the refusal's warning" });
 	} finally {
 		ui.notifications.warn = original;
 	}
@@ -220,8 +221,8 @@ describe("m119 weapons in the packs", () => {
 		const gathered = () => canvas.scene.regions.get(region.id)?.getFlag(SYSTEM_ID, "caltrops")?.gathered ?? 0;
 		await clickCard(card, "[data-card-extra=gatherCaltrops]");
 		await waitFor(() => gathered() === 1, { message: "a round's gathering" });
-		await clickCard(card, "[data-card-extra=gatherCaltrops]");
-		await pause(300);
+		// Refused with a warning before anything is spent (module/actions/weapon-handling.js gatherCaltrops).
+		await warningsDuring(() => clickCard(card, "[data-card-extra=gatherCaltrops]"));
 		expect(gathered(), "no second round's worth in the same round").toBe(1);
 		await combat.nextRound();
 		await clickCard(card, "[data-card-extra=gatherCaltrops]");

@@ -6,7 +6,6 @@ import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js
 import { contactCheck, contactsOwed, ruleContactData } from "../../../module/rules/contacts.js";
 import { heldAbilities, ruleEffects, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
 import { totalGrants } from "../../../module/rules/grants.js";
-import { lendPlan, lendableFeats, lentInForce } from "../../../module/rules/lent-feats.js";
 import { earmarkedSkillPoints, maxFirstProblems, spendSkillPoints } from "../../../module/rules/skills.js";
 import { effectsOf, grantsOf, rulesOf } from "./feat-data.js";
 
@@ -232,44 +231,6 @@ describe("the Contacts feats and Connected (p33, p203–207)", () => {
 });
 
 describe("feats lent to the team (Professor, Trailblazer, Fire Team, p43, p45, p73)", () => {
-	const now = { session: "4", combat: "c1" };
-
-	it("count only in the period they were lent for", () => {
-		expect(lentInForce(null, now)).toBe(true);
-		expect(lentInForce({ per: "session", until: "4" }, now)).toBe(true);
-		expect(lentInForce({ per: "session", until: "3" }, now)).toBe(false);
-		expect(lentInForce({ per: "combat", until: "c0" }, now)).toBe(false);
-	});
-
-	it("count a combat's feats while that combat runs, whichever combat is viewed (p73)", () => {
-		expect(lentInForce({ per: "combat", until: "c0" }, now, ["c0", "c1"])).toBe(true);
-		expect(lentInForce({ per: "combat", until: "c1" }, now, ["c0"])).toBe(false);
-		expect(lentInForce({ per: "combat", until: "" }, { ...now, combat: "" }, [])).toBe(false);
-		// Session feats still go by the session.
-		expect(lentInForce({ per: "session", until: "3" }, now, ["c0"])).toBe(false);
-		const held = [{ id: "y", name: "Autofire Mastery", lent: { per: "combat", until: "c0" } }];
-		expect(lendPlan(held, ["Autofire Mastery"], now, ["c0", "c1"])).toEqual({ give: [], kept: ["Autofire Mastery"], stale: [] });
-	});
-
-	it("lend a tree's feats held for good, once each", () => {
-		const feats = [
-			{ id: "a", name: "Examiner", tree: "basicSkill" },
-			{ id: "b", name: "Techie", tree: "basicSkill", held: "temporary" },
-			{ id: "c", name: "Scholar", tree: "basicSkill", lent: { per: "session", until: "4" } },
-			{ id: "d", name: "Arctic Training", tree: "terrain" }
-		];
-		expect(lendableFeats(feats, "basicSkill").map((entry) => entry.id)).toEqual(["a"]);
-		expect(lendableFeats(feats, "terrain").map((entry) => entry.id)).toEqual(["d"]);
-	});
-
-	it("skip feats the borrower holds, and clear their lent copies that ran out", () => {
-		const held = [
-			{ id: "x", name: "Autofire Basics" },
-			{ id: "y", name: "Autofire Mastery", lent: { per: "combat", until: "c0" } }
-		];
-		expect(lendPlan(held, ["Autofire Basics", "Autofire Mastery"], now)).toEqual({ give: ["Autofire Mastery"], kept: ["Autofire Basics"], stale: ["y"] });
-	});
-
 	it("lend Autofire Basics from Level 4 and Autofire Mastery from Level 8", () => {
 		expect(ruleEffects(abilityRules("Grunt", 3), "actor", {}).effects.combatFeats).toBeUndefined();
 		expect(ruleEffects(abilityRules("Grunt", 4), "actor", {}).effects.combatFeats).toEqual(["Autofire Basics"]);

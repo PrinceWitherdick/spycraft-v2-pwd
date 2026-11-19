@@ -12,8 +12,7 @@ import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID, packId } from "../../module/system-id.js";
-import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { expectClean } from "./sheet-checks.js";
+import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
 import {
 	advanceClock, applyResult, clickCard, fillNext, loc, makePlayer, newMessage, releaseTargets, setSetting, tokenOf, tokensDrawn, viewScene,
 	withDice, everyDie, SLOW
@@ -41,23 +40,17 @@ async function sample(name) {
 }
 
 describe("covert-gear", () => {
-	it("the npcs compendium holds the 26 sample animals, the security drone and the vehicle crew member (p285, p291, p458)", async () => {
-		const pack = game.packs.get(packId("npcs"));
-		const actors = (await pack.getDocuments()).filter((actor) => actor.type === "npc");
-		expect(actors.filter((actor) => actor.system.category === "animal").length).toBe(26);
-		const drone = actors.find((actor) => actor.name === "Security Drone");
+	// tests/packs.test.js counts the pack's entries, and npc.smoke.js checks every sample NPC's numbers and sheets.
+	it("the security drone, the vehicle crew member and a bat derive their printed numbers (p285, p291, p458)", async () => {
+		const drone = await sample("Security Drone");
 		expect(drone.system.construct, "a construct").toBe(true);
 		expect(drone.system.dr).toBe(2);
-		const crew = actors.find((actor) => actor.name === "Vehicle Crew Member");
+		const crew = await sample("Vehicle Crew Member");
 		expect(crew.system.xp.total, "6 XP as printed").toBe(6);
-		const bat = actors.find((actor) => actor.name === "Bat, Standard");
+		const bat = await sample("Bat, Standard");
 		expect(bat.system.speed, "–20 ft. on foot").toBe(10);
 		expect(bat.system.flightSpeed).toBe(40);
-		const wolf = await importFromPack("npcs", "Wolf");
-		const sheet = await renderSheet(wolf);
-		expectClean(sheet.element, "the wolf's sheet");
-		await sheet.close();
-	}, SLOW);
+	});
 
 	it("a translator comes with 2 Cultures focuses, and leaves as the scene ends (p285)", async () => {
 		const agent = await makeActor("agent");

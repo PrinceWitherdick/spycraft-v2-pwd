@@ -16,7 +16,7 @@ import { deviceState, placeDevice } from "../../module/actions/security.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import {
-	PISTOL, attackFromSheet, clickCard, everyDie, flagOf, loc, makePlayer, newMessage, pause, rollGcCheck, setSetting, setting, tokenOf, viewScene,
+	PISTOL, attackFromSheet, clickCard, everyDie, flagOf, loc, makePlayer, newMessage, rollGcCheck, setSetting, setting, tokenOf, viewScene,
 	warningKeys, withDice, SLOW
 } from "./helpers.js";
 
@@ -175,8 +175,8 @@ describe("mission tools", () => {
 		await newMessage(count, (message) => message.content.includes(npc.name), "the loyalty note");
 		expect(await automaticShift(npc, agent, 1), "the first shift").toBe(true);
 		expect(npc.system.dispositionToward(agent.id)).toBe("intrigued");
+		// automaticShift resolves once it has shifted, or refused (module/actions/disposition.js).
 		await automaticShift(npc, agent, 1);
-		await pause();
 		expect(npc.system.dispositionToward(agent.id), "no second shift this mission").toBe("intrigued");
 	}, SLOW);
 

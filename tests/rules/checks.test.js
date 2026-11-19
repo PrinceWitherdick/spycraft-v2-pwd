@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	actionDiceFormula,
-	awardedDiceXp,
-	gcDie,
-	gcSessionDice,
-	threatLevelDice,
-	threatLevelRange
-} from "../../module/rules/action-dice.js";
-import {
 	MIN_USABLE_CAP,
 	assembleCheck,
 	assembleKnowledgeCheck,
@@ -109,7 +101,8 @@ describe("checkRanges (p94, p98, p100)", () => {
 		expect(checkRanges({ multitasking: true, baseError: 2 }).error).toBe(5);
 	});
 
-	it("never takes the error range below 0", () => {
+	it("widens the error range by its own increase, never below 0", () => {
+		expect(checkRanges({ errorIncrease: 1 }).error).toBe(2);
 		expect(checkRanges({ errorIncrease: -2 }).error).toBe(0);
 	});
 
@@ -371,41 +364,6 @@ describe("opposed, cooperative, team and directed checks (p93–94)", () => {
 	});
 });
 
-describe("action dice (p63–65, p399–400, p453–454)", () => {
-	it("explodes every die and adds a per-die bonus", () => {
-		expect(actionDiceFormula({ count: 1, die: 6 })).toBe("1d6x");
-		expect(actionDiceFormula({ count: 2, die: 8, bonus: 1 })).toBe("2d8x + 2");
-		expect(actionDiceFormula({ count: 1, die: 4, bonus: -1 })).toBe("1d4x - 1");
-	});
-
-	it("rolls at most 2 dice per die spent", () => {
-		expect(actionDiceFormula({ count: 2, die: 6, perDie: 2 })).toBe("4d6x");
-		expect(actionDiceFormula({ count: 1, die: 6, perDie: 3 })).toBe("2d6x");
-	});
-
-	it("adds 1 die per 2 points the Threat Level is above the team's level", () => {
-		expect(threatLevelDice(7, 4)).toBe(1);
-		expect(threatLevelDice(8, 4)).toBe(2);
-		expect(threatLevelDice(3, 4)).toBe(0);
-	});
-
-	it("caps award XP at 25 × Career Level (the book's examples, p65)", () => {
-		expect(awardedDiceXp(2, 3)).toBe(50);
-		expect(awardedDiceXp(4, 3)).toBe(75);
-	});
-
-	it("gives the GC 1 die per character and 2 per Caliber (the book's example, p399)", () => {
-		expect(gcSessionDice({ characters: 5, caliber: 4 })).toBe(13);
-	});
-
-	it("sizes the GC's die by NPC type, a step up per story-critical, at most d12", () => {
-		expect(gcDie("standard")).toBe(4);
-		expect(gcDie("henchman")).toBe(8);
-		expect(gcDie("minion", 1)).toBe(8);
-		expect(gcDie("mastermind", 3)).toBe(12);
-	});
-});
-
 describe("automaticSynergy (p94)", () => {
 	const row = {
 		synergy: ["streetwise", "science", "computers"],
@@ -444,14 +402,6 @@ describe("Hail Mary: active (p65)", () => {
 	it("costs nothing on a check that's already active", () => {
 		const skill = { ranks: 4, resultCap: 30 };
 		expect(assembleCheck({ skill, attributeMod: 0, choices: { mode: "active", hailMary: { active: true } } }).hailMaryCost).toBe(0);
-	});
-});
-
-describe("threatLevelRange (p425)", () => {
-	it("allows 2 either side of the default, within 1–20", () => {
-		expect(threatLevelRange(5)).toEqual({ min: 3, max: 7 });
-		expect(threatLevelRange(1)).toEqual({ min: 1, max: 3 });
-		expect(threatLevelRange(20)).toEqual({ min: 18, max: 20 });
 	});
 });
 

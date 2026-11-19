@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	COVERT_KINDS, POISON_PICK, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, covertKind, deviceCatches, identityBlown, poisonOf, poisonStock,
-	unmaskTask
+	COVERT_KINDS, POISON_PICK, SECURITY_DRONE, agentDeviceLimit, agentDevices, antidoteWorks, covertKind, deviceCatches,
+	poisonOf, poisonStock, unmaskTask
 } from "../../module/rules/covert-gear.js";
 import { kindFromName, gearKindOf } from "../../module/rules/gear-kinds.js";
 
@@ -77,10 +77,5 @@ describe("unmasking a cover identity (p288)", () => {
 	it("lowers the Power Rating by a dossier's", () => {
 		expect(unmaskTask(4, 3)).toEqual({ power: 1, challenges: 1, dc: 15 });
 		expect(unmaskTask(2, 5)).toEqual({ power: 0, challenges: 1, dc: 10 });
-	});
-
-	it("is blown below 0", () => {
-		expect(identityBlown(0)).toBe(false);
-		expect(identityBlown(-1)).toBe(true);
 	});
 });

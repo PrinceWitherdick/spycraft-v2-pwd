@@ -16,6 +16,19 @@ export { renderSheet, waitFor };
 const tests = [];
 let batch = "";
 
+/** Whether the long sweeps run in full (npm run smoke -- --full, or any --grep), set before the batches load. */
+export const sweeps = { full: false };
+
+/**
+ * What a sweep runs over: every entry under --full or --grep, otherwise the entries `pick` keeps. Use it for tests
+ * that repeat one flow across a whole list (every archetype, every sample NPC), where a few entries check the flow.
+ * @template T
+ * @param {T[]} all
+ * @param {(entry: T, index: number) => boolean} pick
+ * @returns {T[]}
+ */
+export const sweep = (all, pick) => (sweeps.full ? [...all] : all.filter(pick));
+
 /** @param {string} name @param {() => void} body */
 export function describe(name, body) {
 	batch = name;

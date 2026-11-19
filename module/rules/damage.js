@@ -205,31 +205,6 @@ export function sneakTaken(sneak, effects) {
 	return Math.max(0, halved - Math.max(0, Number(effects?.sneakResistance) || 0));
 }
 
-/**
- * Multipliers add rather than multiply: each one past the first adds its
- * value less 1, so ×2 and ×5 make ×6 (p331).
- * @param {number[]} multipliers
- * @returns {number}
- */
-export function combineMultipliers(multipliers) {
-	return multipliers.filter((value) => value > 0).reduce((total, value) => total + value - 1, 1);
-}
-
-/**
- * A damage total (p331): flat bonuses go on before multipliers and rolled
- * bonuses (sneak attack dice) after, and no penalty takes it below 1.
- * @param {object} input
- * @param {number} input.rolled        The weapon's dice.
- * @param {number} [input.flat=0]      Flat bonuses and penalties, the Str modifier among them.
- * @param {number[]} [input.multipliers=[]]
- * @param {number} [input.extra=0]     Rolled bonuses, such as sneak attack dice.
- * @param {number} [input.min=1]
- * @returns {number}
- */
-export function damageTotal({ rolled, flat = 0, multipliers = [], extra = 0, min = 1 }) {
-	return Math.max(min, (rolled + flat) * combineMultipliers(multipliers) + extra);
-}
-
 /* -------------------------------------------- */
 /*  Special characters                           */
 /* -------------------------------------------- */
@@ -658,16 +633,6 @@ export function thresholdSave({ total, score, track, critical = false, dcBonus =
  */
 export function knockoutTime(row, dc, result) {
 	return { count: Math.max(1, Math.ceil((dc - result) / 2)), unit: (row ?? SUBDUAL_THRESHOLDS[0]).knockout };
-}
-
-/**
- * The fluid Initiative a failed save costs (Table 5.2, p326): −5 against
- * stress or to reduce explosive damage, −2 otherwise.
- * @param {"stress"|"explosive"|string} [against]
- * @returns {number}
- */
-export function failedSaveFluid(against) {
-	return against === "stress" || against === "explosive" ? -5 : -2;
 }
 
 /* -------------------------------------------- */

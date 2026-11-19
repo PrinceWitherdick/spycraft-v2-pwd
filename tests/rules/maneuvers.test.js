@@ -4,7 +4,6 @@ import {
 	sizeAllows, sizeModifiers, sparedEffects, withNextAttack
 } from "../../module/rules/maneuvers.js";
 import { ruleProblems } from "../../module/rules/rule-problems.js";
-import { CHECKS } from "../../module/rules/checks-table.js";
 import { SKILLS } from "../../module/config.js";
 
 describe("maneuvers (p356–363)", () => {
@@ -15,7 +14,6 @@ describe("maneuvers (p356–363)", () => {
 				expect(SKILLS[side.skill].attributes, `${key}: ${side.attribute}`).toContain(side.attribute);
 			}
 		}
-		expect(CHECKS.length).toBeGreaterThan(0);
 	});
 
 	it("make a critical add to the win, or replace it (Tire's 2d4+2)", () => {

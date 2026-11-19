@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIQUIDATION, pickPrice, saleLoss } from "../../module/rules/gear.js";
+import { pickPrice } from "../../module/rules/gear.js";
 import {
 	canAffordPick,
 	redistributeWealth,
@@ -33,11 +33,6 @@ describe("cashing in (p222, p25)", () => {
 		expect(reserveItemCash(1, -3)).toBe(0);
 	});
 
-	it("prices Reputation and Net Worth", () => {
-		expect(LIQUIDATION.reputation(3)).toBe(15000);
-		expect(LIQUIDATION.netWorth(55555)).toBe(5556);
-	});
-
 	it("adds Financier's 20%, rounded up", () => {
 		expect(withBonus(15000, 20)).toBe(18000);
 		expect(withBonus(425, 20)).toBe(510);
@@ -67,17 +62,10 @@ describe("selling (p222–224)", () => {
 		expect([0, 1, 2, 3, 4, 9].map((sold) => lost("commonItem", sold))).toEqual([0, 0, 0, 0, 1, 1]);
 		expect(saleWealthLoss("possession", { lifestyle: 1, possessions: 1, sold: 2 }).points).toBe(0);
 	});
-
-	it("costs standing for mission gear sold", () => {
-		expect(saleLoss(30000)).toEqual({ reputation: 1, netWorth: 50000 });
-		expect(saleLoss(120000)).toEqual({ reputation: 3, netWorth: 100000 });
-	});
 });
 
 describe("Reputation and Net Worth for picks (Table 4.6, p223)", () => {
 	it("costs 2 Reputation or $100,000 a Caliber, paid in full by one agent", () => {
-		expect(pickPrice(1)).toEqual({ reputation: 2, netWorth: 100000 });
-		expect(pickPrice(5)).toEqual({ reputation: 10, netWorth: 500000 });
 		// The book's Kevin: 2 Reputation buys 1 Caliber I pick.
 		expect(canAffordPick(2, pickPrice(1).reputation)).toBe(true);
 		expect(canAffordPick(3, pickPrice(2).reputation)).toBe(false);

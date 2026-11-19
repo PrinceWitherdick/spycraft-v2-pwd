@@ -70,8 +70,8 @@ describe("m47-subplots", () => {
 		expect(await commitCheckChange(triumph, { type: "threat", dice: 1 }), "the critical success").toBe(true);
 		await waitFor(() => fear.system.immune && fear.system.progress === 2, { message: "immune with 2 saves" });
 		const count = game.messages.size;
+		// Refused before any card, inside rollSubplot (module/actions/subplot-play.js rollSubplotSave).
 		await rollSubplot(fear);
-		await pause();
 		expect(game.messages.size, "no save while immune").toBe(count);
 		// Deleting the card takes it back.
 		await game.messages.get(triumph.id).delete();
@@ -132,8 +132,8 @@ describe("m47-subplots", () => {
 		expect(setting("gcActionDice")).toBe(2);
 		// More than 4 dice is refused.
 		fillNext({ moreThugs: 3, higherTier: 2 });
+		// Refused before any die is spent, inside rollSubplot (module/actions/subplot-play.js sendCollectors).
 		await rollSubplot(debt);
-		await pause();
 		expect(setting("gcActionDice")).toBe(2);
 		// Ending the mission holding the debt completes it, and pays its completion XP.
 		const owed = 50000;

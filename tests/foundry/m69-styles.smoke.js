@@ -1,8 +1,8 @@
 /**
  * M69: style moves, third pass. Tricks that move before their attack (p187, p189), Turning Punch's doubled dodge
  * (p187), One Finger and Curb Stomp's targets (p187, p190), DR against an opponent close by (p186, p189), Whirling
- * Stance's flanks (p181), Guard Stance's Tumble (p190), Open Stance's free Trip (p191) and Striking Stance's attack as
- * an opponent comes near (p181).
+ * Stance's flanks (p181), Guard Stance's Tumble (p190) and Striking Stance's attack as an opponent comes near (p181).
+ * Open Stance's free Trip (p191) is in m83-close-combat.smoke.js.
  */
 import { rollAttack, targetSituation } from "../../module/actions/attack.js";
 import { rollSkillCheck } from "../../module/actions/check.js";
@@ -16,7 +16,7 @@ import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import { giveItems } from "./harness.js";
 import {
-	agentWithGear, cardElement, clickCard, everyDie, fight, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene,
+	agentWithGear, clickCard, everyDie, fight, fillNext, giveFeats, linked, loc, newMessage, releaseTargets, tokenOf, tokensDrawn, viewScene,
 	withDice
 } from "./helpers.js";
 
@@ -36,13 +36,6 @@ async function clickSquare(prompt, square) {
 	await waitFor(() => document.querySelector("#notifications")?.textContent.includes(prompt), { message: "the square prompt" });
 	const client = canvas.clientCoordinatesFromCanvas(canvas.grid.getCenterPoint({ i: square.y, j: square.x }));
 	canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", { clientX: client.x, clientY: client.y, button: 0, bubbles: true }));
-}
-
-/** Click the enabled button on a message's card whose words include `text`. */
-async function clickCardText(message, text) {
-	const button = await waitFor(() => [...(cardElement(message)?.querySelectorAll("button") ?? [])]
-		.find((entry) => !entry.disabled && entry.textContent.includes(text)), { message: `"${text}" on the card` });
-	button.click();
 }
 
 /** An agent holding the feats, waiting for a rule they give; with three Soldier levels when `levels`. */
@@ -195,19 +188,6 @@ describe("M69 style moves", () => {
 		fillNext({});
 		await rollSkillCheck(agent, "acrobatics", { check: "jump" });
 		await newMessage(count, (message) => cardState(message), "the Jump check's card");
-	});
-
-	it("Open Stance answers a miss with a free Trip (p191)", async () => {
-		const agent = await agentWith(["Wrestling Basics"], (rule) => rule.key === "openStance");
-		const { foes } = await face(agent);
-		await enterStance(agent, agent.system.rules.find((rule) => rule.key === "openStance").ref);
-		tokenOf(agent).setTarget(true, { releaseOthers: true });
-		const card = await attack(foes[0], 2, { action: "standardAttack" });
-		expect(cardOutcome(cardState(card)).success).toBe(false);
-		const before = game.messages.size;
-		await clickCardText(card, "Trip the attacker");
-		// Open Stance draws the attacker in first (M83), and the free Trip takes some seconds on a busy page.
-		await waitFor(() => messagesSince(before).some((message) => message.flags?.[SYSTEM_ID]?.contest?.maneuver === "trip"), { timeout: 30_000, message: "the Trip contest" });
 	});
 
 	it("Striking Stance offers a final attack on an opponent who comes near, once (p181)", async () => {

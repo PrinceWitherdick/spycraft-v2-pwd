@@ -6,11 +6,11 @@ import { describe, expect, it, waitFor } from "./harness.js";
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 
-/** Run a test macro's script, as a script macro runs its command. */
-async function runMacro(file) {
+/** Run a test macro's script, as a script macro runs its command, with `scope` in reach as Macro#execute gives it. */
+async function runMacro(file, scope = {}) {
 	const response = await fetch(foundry.utils.getRoute(`systems/${game.system.id}/tests/macros/${file}`));
 	expect(response.ok, `the ${file} script`).toBe(true);
-	await new AsyncFunction(await response.text())();
+	await new AsyncFunction("scope", await response.text())(scope);
 }
 
 describe("test-macros", () => {
@@ -58,9 +58,12 @@ describe("test-macros", () => {
 			await actor.sheet.close();
 		}
 
-		// A second run replaces everything rather than adding to it.
-		await runMacro("level-5-agents.js");
+		// A second run replaces everything rather than adding to it. One class is enough to show that.
+		const [first] = bases;
+		await runMacro("level-5-agents.js", { classes: [first.name] });
+		expect(agents.some((actor) => game.actors.has(actor.id)), "the first run's agents gone").toBe(false);
 		const flagged = game.actors.filter((actor) => actor.getFlag(game.system.id, "testAgent"));
-		expect(flagged.length, "one set of test actors").toBe(agents.length + 2 + 5 + 4);
-	}, { timeout: 600_000 });
+		expect(flagged.filter((actor) => actor.type === "agent").length, "the second run's one agent").toBe(1);
+		expect(flagged.length, "one set of test actors").toBe(1 + 2 + 5 + 4);
+	}, { timeout: 420_000 });
 });

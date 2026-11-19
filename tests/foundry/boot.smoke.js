@@ -1,4 +1,4 @@
-import { SYSTEM_ID } from "../../module/system-id.js";
+import { SYSTEM_ID, SYSTEM_PATH } from "../../module/system-id.js";
 import { describe, expect, it } from "./harness.js";
 
 const API = [
@@ -43,7 +43,8 @@ describe("boot", () => {
 		const images = new Set(CONFIG.statusEffects.map((effect) => effect.img));
 		for (const pack of game.packs.filter((entry) => entry.metadata.packageName === SYSTEM_ID)) {
 			const index = await pack.getIndex({ fields: ["img"] });
-			for (const entry of index) if (entry.img) images.add(entry.img);
+			// The system's own pictures are checked on disk by tests/packs.test.js; core's can only be checked here.
+			for (const entry of index) if (entry.img && !entry.img.startsWith(`${SYSTEM_PATH}/`)) images.add(entry.img);
 		}
 		const missing = [];
 		await Promise.all([...images].map(async (img) => {

@@ -99,8 +99,8 @@ describe("m80 guarding others, Defense and cover", () => {
 		// The soldier's own DR (Fortunes of War's 1/—, p51), and Foibles' 1 beside it.
 		const own = drAgainstHit(soldier.system.combat, { against: flagOf(damageCard, "damage").against ?? "ranged" });
 		await clickCard(damageCard, "[data-damage-action=apply]");
+		// The card records the hit once the damage is dealt (module/chat/damage-card.js applyTo).
 		await waitFor(() => flagOf(game.messages.get(damageCard.id), "damage").applied.length === 1, { message: "the damage applied" });
-		await pause(300);
 		expect(before - soldier.system.vitality.value, `${total} damage less DR ${own} and Foibles' 1`).toBe(Math.max(0, total - own - 1));
 		releaseTargets();
 	}, SLOW);
@@ -243,8 +243,8 @@ describe("m80 guarding others, Defense and cover", () => {
 		answerDialog(() => "yes");
 		await withDice(everyDie(15), () => rollAttack(shooter, { weapon: pistol.id }));
 		const line = loc("spycraft.guarding.thinkAgainStarted", { name: tokenOf(transporter).name, attacker: tokenOf(shooter).name, cargo: tokenOf(cargo).name });
+		// The attack gives way to the Stand Off inside rollAttack, before any card or die (module/actions/attack/roll.js).
 		await newMessage(count, (message) => message.content.includes(line), "the stand off");
-		await pause(300);
 		expect(game.messages.contents.slice(count).some(isAttack), "the attack is cancelled").toBe(false);
 		expect(transporter.system.actionDice.value, "no action die spent").toBe(dice);
 		releaseTargets();

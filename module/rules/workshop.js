@@ -178,13 +178,6 @@ export function falseStartPoint(time) {
 }
 
 /**
- * What an aborted check spends of its money or materials (p202): half, rounded down.
- * @param {number} cost
- * @returns {number}
- */
-export const falseStartCost = (cost) => Math.floor(Math.max(0, Number(cost) || 0) / 2);
-
-/**
  * Whether a card's check may be stopped and begun again under False Start (p202): one the rule covers, unopposed
  * (against a DC, not marked opposed, outside a contest, a Dramatic Conflict or a Complex Task), failed, and taking
  * longer than 1 round.

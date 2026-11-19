@@ -488,10 +488,11 @@ describe("agent", () => {
 		expect(actor.system.allowances.proficiencies.allowed).toBe(6);
 		const boxes = [...sheet.element.querySelectorAll("input[data-toggle-set='system.proficiencies']")];
 		expect(boxes.length).toBeGreaterThan(6);
-		for (let index = 0; index < 7; index++) {
-			const value = boxes[index].value;
-			await redraw(sheet, () => change(find(sheet, `input[data-toggle-set='system.proficiencies'][value='${value}']`), true));
-		}
+		// Six at once, then the seventh ticked on the sheet goes over.
+		const values = boxes.slice(0, 7).map((box) => box.value);
+		await redraw(sheet, () => actor.update({ "system.proficiencies": values.slice(0, 6) }));
+		expect(boxes.length && sheet.element.querySelectorAll("input[data-toggle-set='system.proficiencies']:checked").length, "the six shown ticked").toBe(6);
+		await redraw(sheet, () => change(find(sheet, `input[data-toggle-set='system.proficiencies'][value='${values[6]}']`), true));
 		expect(actor.system.proficiencies.size).toBe(7);
 		expect(warningKeys(actor)).toContain("spycraft.warnings.proficienciesOver");
 		const unticked = boxes[0].value;
@@ -640,7 +641,8 @@ describe("agent", () => {
 		await openTab(sheet, "main");
 		expect(find(sheet, `.spycraft-armor tr[data-item-id="${vest.id}"]`)).toBeTruthy();
 		expect(find(sheet, `.spycraft-weapons [data-item-id="${pistol.id}"]`)).toBeTruthy();
-		for (const item of actor.items) {
+		// The build's own items; gear.smoke.js's full loadout checks the gear items' sheets.
+		for (const item of actor.items.filter((entry) => ["class", "talent", "specialty", "feat"].includes(entry.type))) {
 			const itemSheet = await checkSheet(item);
 			await itemSheet.close({ animate: false });
 		}

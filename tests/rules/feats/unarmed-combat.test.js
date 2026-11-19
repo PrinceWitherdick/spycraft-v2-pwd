@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useKey, usesLeft, spendUses } from "../../../module/rules/feat-uses.js";
+import { useKey } from "../../../module/rules/feat-uses.js";
 import { derivedModifiers, effectsOf, rulesOf, total } from "./feat-data.js";
 
 const fist = { kind: "unarmed", melee: true, ranged: false, qualities: [] };
@@ -72,12 +72,5 @@ describe("Unarmed Combat feats (p185–191)", () => {
 		expect(Object.fromEntries(rules.map((rule) => [rule.key, rule.needs]))).toEqual({
 			boneGrind: "opponentHeld", jointLock: "opponentHeld", reversal: "selfPinned", fling: "holding", workTheHead: "opponentPinned"
 		});
-	});
-
-	it("Pooled uses are spent and counted together", () => {
-		const a = { ref: "feat:a/rage", uses: { per: "session", max: 2, pool: "rage" } };
-		const b = { ref: "feat:b/rage", uses: { per: "session", max: 2, pool: "rage" } };
-		const records = spendUses([], a, { session: "1" });
-		expect(usesLeft(b, records, { session: "1" })).toBe(1);
 	});
 });

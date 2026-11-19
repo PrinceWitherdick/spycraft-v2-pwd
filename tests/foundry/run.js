@@ -4,11 +4,13 @@
  * on import.
  */
 import { quickMoves } from "./dom.js";
-import { runTests } from "./harness.js";
+import { runTests, sweeps } from "./harness.js";
 
-/** @param {{ batches: string[], grep?: string|null }} options */
-export async function run({ batches, grep = null }) {
+/** @param {{ batches: string[], grep?: string|null, full?: boolean }} options */
+export async function run({ batches, grep = null, full = false }) {
 	quickMoves();
+	// A --grep can name any test of a sweep, so it registers them all; the grep still picks which run.
+	sweeps.full = full || Boolean(grep);
 	const broken = [];
 	for (const name of batches) {
 		try {

@@ -347,15 +347,6 @@ export function strongestDisposition(grades) {
 }
 
 /**
- * A Disposition-tagged check's time against an NPC (p460): the usual time
- * times the disposition's Priority, rounded up.
- * @param {number} time
- * @param {string} grade
- * @returns {number}
- */
-export const priorityTime = (time, grade) => Math.ceil(time * DISPOSITIONS[dispositionOrNeutral(grade)].priority);
-
-/**
  * Table 7.15: NPC Knowledge (p462): the lowest opposed check margin for each
  * Competence grade's knowledge. Anyone but the mission's villains knows no
  * more than grade III's.

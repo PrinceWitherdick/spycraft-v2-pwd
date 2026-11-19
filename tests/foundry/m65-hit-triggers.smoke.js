@@ -194,7 +194,8 @@ describe("M65 hits, threats and drops", () => {
 	});
 
 	it("Cheap Shot: doubled and crippling penalties add to the status, and Submission Supremacy lands another (p190, p196)", async () => {
-		const { foes: [foe] } = await scene({ agents: [await makeActor("agent")], special: true });
+		// Cheap Shots count scenes by End Scene, not the map, so the NPC needs no token.
+		const foe = await makeActor("npc", { system: { category: "special" } });
 		await landCheapShot(foe, "dex", "Smoke", { doubled: true, crippling: true });
 		await waitFor(() => foe.system.conditionEffects.skillAttributes?.dex === -5, { message: `−5 Dex (${JSON.stringify(foe.system.conditionEffects.skillAttributes)})` });
 		// Without Submission Supremacy, a second one this scene is refused.
@@ -231,7 +232,7 @@ describe("M65 hits, threats and drops", () => {
 	});
 
 	it("Atemi: a point off the attribute picked until the scene ends, not below half (p190)", async () => {
-		const { foes: [foe] } = await scene({ agents: [await makeActor("agent")], special: true });
+		const foe = await makeActor("npc", { system: { category: "special" } });
 		const str = foe.system.attributes.str.value;
 		fillNext({ choice: "str" });
 		await attributeHit(foe, { name: "Atemi", attacker: "Smoke", attributeHit: { choose: ["str", "dex", "wis"], amount: 1 } });

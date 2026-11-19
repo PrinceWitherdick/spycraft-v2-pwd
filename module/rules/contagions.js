@@ -318,24 +318,6 @@ export function toSeconds(count, unit) {
 }
 
 /**
- * A contagion's name from Table 4.70's row for it: a pack entry's name
- * ("Poison, knockout (basic)") or anything that names the row.
- * @param {string} text
- * @returns {string|null} An id, or null when none matches.
- */
-export function contagionFromName(text) {
-	const value = String(text ?? "").toLowerCase().replace(/[^a-z ]/g, " ");
-	const group = /advanced/.test(value) ? "advanced" : /improved/.test(value) ? "improved" : "basic";
-	const words = (key) => key.replace(/([A-Z])/g, " $1").toLowerCase().split(" ").filter((word) => word && word !== "poison" && word !== "agent");
-	for (const id of Object.keys(CONTAGIONS)) {
-		const [entryGroup, key] = id.split(".");
-		if (entryGroup !== "disease" && entryGroup !== group) continue;
-		if (words(key).every((word) => value.includes(word))) return id;
-	}
-	return null;
-}
-
-/**
  * How far and how long a contagious disease carried through the air reaches
  * (p337): anyone who stays within 100 ft. of the carrier for 10 rounds.
  */

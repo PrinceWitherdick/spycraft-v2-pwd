@@ -15,7 +15,7 @@ import { money } from "../../module/i18n.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, dialogLog, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, applyResult, clickCard, fight, fillNext, linked, loc, makePlayer, newMessage, pause, releaseTargets, rollGcCheck, setDc,
+	agentWithGear, applyResult, clickCard, fight, fillNext, linked, loc, makePlayer, newMessage, releaseTargets, rollGcCheck, setDc,
 	setSetting, tokenOf, tokensDrawn, viewScene, SLOW
 } from "./helpers.js";
 
@@ -102,8 +102,8 @@ describe("social-checks", () => {
 		await setDc(slow, 1);
 		await applyResult(slow);
 		await waitFor(() => mark.system.dispositionToward(agent.id) === "intrigued", { message: "Intrigued" });
+		// endScene ends the scene's shifts before it resolves (module/actions/scene.js), so what's left is what lasts.
 		await endScene();
-		await pause(300);
 		expect(mark.system.dispositionToward(agent.id), "for the mission").toBe("intrigued");
 		stage("Supportive already");
 		aimAt(fan);
@@ -164,7 +164,6 @@ describe("social-checks", () => {
 		await waitFor(() => mark.system.dispositionToward(rival.id) === "aloof", { message: "Aloof toward the rival" });
 		expect(mark.system.dispositionToward(agent.id), "the slanderer is no part of it").toBe("neutral");
 		await endScene();
-		await pause(300);
 		expect(mark.system.dispositionToward(rival.id), "for the mission").toBe("aloof");
 		stage("the critical failure");
 		aimAt(other);
@@ -234,7 +233,6 @@ describe("social-checks", () => {
 		await waitFor(() => mark.system.dispositionToward(agent.id) === "aloof", { message: "Aloof" });
 		await waitFor(() => game.settings.get(SYSTEM_ID, "gcActionDice") === 2, { message: "the GC's 2 dice spent" });
 		await endScene();
-		await pause(300);
 		expect(mark.system.dispositionToward(agent.id), "for good").toBe("aloof");
 		stage("again");
 		const offered = optionsOffered();

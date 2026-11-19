@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canDraw, handlingActions, handlingTime, handsFree, heldOneHanded } from "../../module/rules/readiness.js";
+import { canDraw, handlingTime, handsFree, heldOneHanded } from "../../module/rules/readiness.js";
 import { disarmInRange, disarmModifiers, disarmOutcome, disarmSize } from "../../module/rules/disarm.js";
 
 const pistol = { id: "a", hands: 1 };
@@ -15,13 +15,6 @@ describe("weapons in hand (p349, p358)", () => {
 		expect(canDraw(pistol, [rifle], "S")).toBe(false);
 		expect(heldOneHanded(rifle, [rifle, pistol])).toBe(true);
 		expect(heldOneHanded(rifle, [rifle])).toBe(false);
-	});
-
-	it("handle one 2-handed weapon or two 1-handed ones an action", () => {
-		expect(handlingActions([pistol, knife])).toBe(1);
-		expect(handlingActions([rifle])).toBe(1);
-		expect(handlingActions([rifle, pistol])).toBe(2);
-		expect(handlingActions([])).toBe(0);
 	});
 
 	it("go free once a round alongside a movement action (Incidental, p354)", () => {

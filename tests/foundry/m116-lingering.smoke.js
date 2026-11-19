@@ -19,7 +19,7 @@ import { canvassStatements } from "../../module/rules/check-dcs.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	advanceClock, applyResult, cardWith, change, clickCard, everyDie, fillNext, linked, loc, newMessage, pause, releaseTargets, rollGcCheck, setDc,
+	advanceClock, applyResult, cardWith, change, clickCard, everyDie, fillNext, linked, loc, newMessage, releaseTargets, rollGcCheck, setDc,
 	tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
@@ -195,8 +195,20 @@ describe("m116 results that linger", () => {
 		const count = game.messages.size;
 		let app = await open("cooperative", "athletics|smash|str");
 		fillNext({ choice: "T" });
-		app.element.querySelector("button[type=submit]").click();
-		await pause(1500);
+		// The window warns as it refuses, and posts nothing after (module/apps/GroupCheckApp.js).
+		const tooSmall = loc("spycraft.group.itemSize.tooSmall", { size: loc("spycraft.sizes.T") });
+		const shown = [];
+		const warn = ui.notifications.warn;
+		ui.notifications.warn = (message, ...rest) => {
+			shown.push(String(message));
+			return warn.call(ui.notifications, message, ...rest);
+		};
+		try {
+			app.element.querySelector("button[type=submit]").click();
+			await waitFor(() => shown.includes(tooSmall), { message: `the warning "${tooSmall}"` });
+		} finally {
+			ui.notifications.warn = warn;
+		}
 		expect(game.messages.size, "no card for a Tiny item").toBe(count);
 		await app.close();
 		stage("a Medium item");

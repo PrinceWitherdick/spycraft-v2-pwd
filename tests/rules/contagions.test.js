@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
 	CONTAGIONS,
 	contagion,
-	contagionFromName,
 	contagionSave,
 	contagionStep,
 	dosePenalty,
@@ -63,13 +62,6 @@ describe("reading the table", () => {
 		});
 		expect(parseEffect("Drunk for 1d6 hours").condition).toEqual({ id: "drunk", duration: "1d6", unit: "hour" });
 		expect(parseEffect("2d6 lethal").lethal).toBe("2d6");
-	});
-
-	it("finds a contagion from a name", () => {
-		expect(contagionFromName("Poison, knockout (improved)")).toBe("improved.knockoutPoison");
-		expect(contagionFromName("Truth serum")).toBe("basic.truthSerum");
-		expect(contagionFromName("Anthrax")).toBe("disease.anthrax");
-		expect(contagionFromName("Nothing at all")).toBeNull();
 	});
 });
 

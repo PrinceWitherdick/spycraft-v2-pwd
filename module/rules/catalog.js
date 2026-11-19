@@ -110,17 +110,6 @@ export function buildFacetGroups(groups, rows, active = {}) {
 		.filter((group) => group.chips.length > 1 || group.anyActive);
 }
 
-/**
- * Chips for a group whose values only the rows know, alphabetical by label.
- * @param {object[]} rows
- * @param {string} groupKey
- * @param {(key: string) => string} [label]
- */
-export function chipsFromRows(rows, groupKey, label = (key) => key) {
-	const keys = new Set(rows.flatMap((row) => [].concat(row?.facets?.[groupKey] ?? [])).filter(Boolean));
-	return [...keys].map((key) => ({ key, label: label(key) })).sort((a, b) => a.label.localeCompare(b.label));
-}
-
 /** A row's lowercase search text, from whatever of it is worth finding. */
 export function searchIndex(...parts) {
 	return parts.flat().filter(Boolean).join(" ").toLowerCase();

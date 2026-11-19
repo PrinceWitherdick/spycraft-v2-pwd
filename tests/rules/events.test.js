@@ -12,7 +12,6 @@ import {
 	eventTask,
 	exposureReaches,
 	exposureTotal,
-	furyForDice,
 	furyIntensity,
 	furyOutcome,
 	furyWorsens,
@@ -85,8 +84,8 @@ describe("Table 7.2: Hazards (p402)", () => {
 describe("Table 7.3: Nature's Fury (p403–404)", () => {
 	it("has each kind and its intensities by cost", () => {
 		expect(FURY_KINDS).toEqual(["earthquake", "fog", "landslide", "lightning", "rainSnow", "volcano", "wind"]);
-		expect(furyForDice("earthquake", 3)).toMatchObject({ key: "moderate", penalty: -6, save: { key: "reflex", dc: 20 }, each: true });
-		expect(furyForDice("fog", 4)).toBeNull();
+		expect(furyIntensity("earthquake", "moderate")).toMatchObject({ dice: 3, penalty: -6, save: { key: "reflex", dc: 20 }, each: true });
+		expect(NATURES_FURY.fog.some((entry) => entry.dice === 4)).toBe(false);
 		expect(furyIntensity("rainSnow", "flashFlood").dice).toBeNull();
 		expect(NATURES_FURY.landslide.map((entry) => entry.dice)).toEqual([1, 2, 3, 4]);
 	});

@@ -12,7 +12,7 @@ import { rangeIncrements, senseModifier } from "../../module/actions/map-reading
 import { perceivesToken, speedInSight } from "../../module/actions/senses.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	BUY, boughtAttributes, cardElement, everyDie, fight, fillNext, giveFeats, pause, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
+	BUY, boughtAttributes, cardElement, everyDie, fight, fillNext, giveFeats, releaseTargets, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -112,8 +112,8 @@ describe("m75 sight, hearing and the senses", () => {
 			const roll = async () => {
 				fillNext({});
 				const card = await withDice(everyDie(10), () => rollSkillCheck(roller, "athletics", { check: "climb" }));
+				// The extra buttons, Generous's among them, go on in the same pass as these (module/chat/check-card.js).
 				await waitFor(() => cardElement(card)?.querySelector("[data-check-action]"), { message: "the card's buttons" });
-				await pause(500);
 				return cardElement(card).querySelector("[data-card-extra=generous]");
 			};
 			expect(Boolean(await roll()), "in touch").toBe(true);

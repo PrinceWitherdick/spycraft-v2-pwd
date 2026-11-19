@@ -9,7 +9,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	applyResult, cardWith, clickCard, giveFeats, linked, loc, makePlayer, newMessage, pause, rollGcCheck, tokenOf, withDice
+	applyResult, cardWith, clickCard, giveFeats, linked, loc, makePlayer, newMessage, rollGcCheck, tokenOf, withDice
 } from "./helpers.js";
 
 /** An agent holding written feats, once their rules are worked out. */
@@ -41,7 +41,6 @@ describe("m44-against", () => {
 		const npc = await makeActor("npc", { name: "Smoke Lookout", ...linked });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 4, y: 2 }]);
 		await waitFor(() => tokenOf(agent)?.targetArrows && tokenOf(npc)?.targetArrows, { message: "the tokens drawn" });
-		await pause(250);
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		const card = await rollGcCheck(agent, "blend", "stealth", { natural: 18, more: [{ g__movement: "running", crowdPeople: 600 }] });
 		const state = cardState(card);
@@ -72,7 +71,6 @@ describe("m44-against", () => {
 		const npc = await makeActor("npc", { name: "Smoke Mark", ...linked });
 		await sceneWithTokens([{ actor: agent, x: 2, y: 2 }, { actor: npc, x: 4, y: 2 }]);
 		await waitFor(() => tokenOf(agent)?.targetArrows && tokenOf(npc)?.targetArrows, { message: "the tokens drawn" });
-		await pause(250);
 		tokenOf(npc).setTarget(true, { releaseOthers: true });
 		const before = npc.system.dispositionToward(agent.id);
 		answerDialog((_dialog, element) => {

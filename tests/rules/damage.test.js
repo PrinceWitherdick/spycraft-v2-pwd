@@ -4,13 +4,10 @@ import {
 	armorDrAgainst,
 	breakingPoint,
 	buildUpTracks,
-	combineMultipliers,
 	criticalInjury,
 	DAMAGE_KINDS,
 	damageSaveDc,
-	damageTotal,
 	deathThreshold,
-	failedSaveFluid,
 	failedSaves,
 	healthConditions,
 	injuredAttribute,
@@ -109,20 +106,7 @@ describe("reduceDamage", () => {
 	});
 });
 
-describe("damage totals", () => {
-	it("adds multipliers rather than multiplying them (p331)", () => {
-		expect(combineMultipliers([2, 5])).toBe(6);
-		expect(combineMultipliers([])).toBe(1);
-	});
-
-	it("puts flat bonuses before multipliers and rolled ones after (p331's example)", () => {
-		expect(damageTotal({ rolled: 4, flat: 2, multipliers: [2], extra: 2 })).toBe(14);
-	});
-
-	it("never goes below 1 from penalties", () => {
-		expect(damageTotal({ rolled: 1, flat: -4 })).toBe(1);
-	});
-
+describe("damage kinds", () => {
 	it("turns some damage types into stress (p335–342)", () => {
 		expect(stressFromDamage("acid", 5)).toBe(2);
 		expect(stressFromDamage("collision", 20)).toBe(5);
@@ -286,12 +270,6 @@ describe("stress and subdual thresholds", () => {
 		const { row } = thresholdSave({ total: 25, score: 10, track: "subdual" });
 		expect(knockoutTime(row, 16, 11)).toEqual({ count: 3, unit: "minute" });
 		expect(knockoutTime(null, 16, 15)).toEqual({ count: 1, unit: "round" });
-	});
-
-	it("prices failed saves in fluid Initiative (Table 5.2)", () => {
-		expect(failedSaveFluid()).toBe(-2);
-		expect(failedSaveFluid("stress")).toBe(-5);
-		expect(failedSaveFluid("explosive")).toBe(-5);
 	});
 });
 

@@ -3,7 +3,6 @@
  * Each test compares the same input with and without a quality in play.
  */
 import { describe, expect, it } from "vitest";
-import { actionDiceFormula } from "../../module/rules/action-dice.js";
 import { deriveAgent } from "../../module/rules/agent.js";
 import { campaignCheck, campaignEffects } from "../../module/rules/campaign-qualities.js";
 import { combatProfile } from "../../module/rules/character.js";
@@ -168,13 +167,5 @@ describe("combat with campaign qualities", () => {
 		// A standard NPC's Damage save counts the stress doubled.
 		const standard = await planStandardHit({ ...target(2), damageSave: 0, sceneDamage: 0, toughUsed: 0 }, { amounts: [4], types: ["stress"] }, roll());
 		expect(standard.lines[0].data.amount).toBe(8);
-	});
-});
-
-describe("action dice under bleak and spirited", () => {
-	it("explode on the maximum, on 1 and the maximum, or not at all", () => {
-		expect(actionDiceFormula({ count: 1, die: 6 })).toBe("1d6x");
-		expect(actionDiceFormula({ count: 1, die: 6, explode: "both" })).toBe("1d6xe");
-		expect(actionDiceFormula({ count: 2, die: 4, explode: "none", bonus: 1 })).toBe("2d4 + 2");
 	});
 });

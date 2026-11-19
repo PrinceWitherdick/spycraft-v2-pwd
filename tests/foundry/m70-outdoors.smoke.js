@@ -14,7 +14,7 @@ import { cardOutcome } from "../../module/rules/check-card.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
-	applyResult, cardElement, cardWith, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, loc, newMessage, pause, rollGcCheck, setDc,
+	applyResult, cardElement, cardWith, change, clickCard, everyDie, fight, fill, fillNext, flagOf, giveFeats, linked, loc, newMessage, rollGcCheck, setDc,
 	tokenOf, viewScene, withDice
 } from "./helpers.js";
 
@@ -68,8 +68,8 @@ describe("M70 climbing, footing and the outdoors", () => {
 		const agent = await agentWith(["Spider Basics", "Spider Mastery", "Spider Supremacy"], (actor) => effects(actor).climbSteady);
 		await addStatus(agent, "climbing");
 		const count = game.messages.size;
+		// applyDamage waits on its damage listeners, the footing card's among them (module/actions/footing.js).
 		await applyDamage(agent, { amounts: [3], types: ["lethal"], ignoreDr: true });
-		await pause(1000);
 		expect(messagesSince(count).some((message) => flagOf(message, "footing")), "no Climb card again").toBe(false);
 		fillWithBox({ dc: "25" }, "You carry a climbing kit");
 		const climb = await withDice(everyDie(15), () => rollSkillCheck(agent, "athletics", { check: "climb" }));
