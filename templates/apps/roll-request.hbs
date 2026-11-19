@@ -45,7 +45,7 @@
 	<fieldset>
 		<legend>{{localize "spycraft.rollRequest.agents"}}</legend>
 		{{#if agents.length}}
-		<ul class="spycraft-roll-request__agents">
+		<ul class="spycraft-list spycraft-roll-request__agents">
 			{{#each agents}}
 			<li>
 				<input type="checkbox" name="agents.{{id}}.include" {{checked included}} aria-label="{{name}}">

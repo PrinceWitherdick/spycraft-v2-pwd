@@ -51,6 +51,36 @@ body.theme-dark .spycraft.application:not(.theme-light) input:is([type="checkbox
 	--checkbox-checkmark-color: var(--color-dark-1, #111);
 }
 
+/*
+ * A tick is exactly its square. Foundry draws the square as a glyph on a line of the input's own text, so the
+ * input's box runs a couple of pixels past it, and further when a rule resizes the box. As a flex box the input
+ * is just the glyph's --checkbox-size square, with the glyph centred in it. Size a tick with --checkbox-size,
+ * not width and height. Kept to no specificity, so a sheet's own tick (classic.css's ink squares) still wins.
+ */
+:where(.spycraft) :where(input:is([type="checkbox"], [type="radio"])) {
+	display: inline-flex;
+	flex: none;
+	/* The square, and a ticked box's mark laid over it, in the middle of whatever box a rule gives the input. */
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+}
+
+/*
+ * A tick and its words, in one label, make a centred row, so the words sit on the square's middle (inline,
+ * the square rides about 2px above them). Measured by tests/foundry/layout.smoke.js. No specificity, so a
+ * label a sheet lays out itself (a grid cell, a trimmed .spycraft-tick-label) keeps its own display.
+ */
+:where(.spycraft) :where(label:has(> input:is([type="checkbox"], [type="radio"]))) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+:where(.spycraft) :where(label > input:is([type="checkbox"], [type="radio"])) {
+	margin: 0;
+}
+
 /* No text shadows anywhere; Foundry's core styles add them to headings and labels. */
 .spycraft,
 .spycraft * {
@@ -72,6 +102,108 @@ body.theme-light .spycraft.application:not(.theme-dark),
 }
 
 /* ---------- Shared pieces ---------- */
+
+/*
+ * Foundry's styles sit in cascade layers, so a rule with no specificity (:where) still beats them, while any class
+ * rule in a window's own stylesheet beats it in turn. The resets and pieces here are written that way: a window
+ * adjusts one with a plain rule, and needs no long selector to do it.
+ *
+ * A panel spaces its parts with its gap, so their own block margins would stack on it. A hint's margin is here,
+ * ahead of the panel's rule, so a hint in a panel loses it too.
+ */
+:where(.spycraft) :where(.spycraft-hint) {
+	margin: 0.25rem 0;
+}
+
+:where(.spycraft) :where(.spycraft-panel > *) {
+	margin-block: 0;
+}
+
+/*
+ * One of the system's own lists: no bullets, and no margin from Foundry under its entries, so its gap alone spaces
+ * them. Opt-in by class, so the lists in rich text (descriptions, journals, briefings) keep their bullets and margins.
+ */
+:where(.spycraft) :where(.spycraft-list) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+:where(.spycraft) :where(.spycraft-list > li) {
+	margin: 0;
+}
+
+/* A small outlined label that isn't a button: a cost, a status, who holds something. */
+:where(.spycraft) :where(.spycraft-tag) {
+	padding: 0 0.375rem;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+	font-size: var(--font-size-12, 12px);
+}
+
+/*
+ * A pill: a round-ended chip, as a button or a plain label. A block, not core's flex button, so its line can be trimmed
+ * to the capitals and the words sit in its middle (docs/design/classic-style.md). Each use sets its padding and size.
+ * A plain button is the same reset for a button drawn as nothing but its words.
+ */
+:where(.spycraft) :where(.spycraft-pill, .spycraft-plain-button) {
+	display: inline-block;
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	background: none;
+}
+
+:where(.spycraft) :where(.spycraft-pill) {
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 999px;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	:where(.spycraft) :where(.spycraft-pill) {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+:where(.spycraft) :where(.spycraft-plain-button) {
+	padding: 0;
+	border: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	line-height: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+}
+
+/* The state of a pill or a window's choice buttons is aria-pressed, which also tells a screen reader. */
+:where(.spycraft) :where(.spycraft-pill[aria-pressed="true"]),
+:where(.spycraft-gear-picker, .spycraft-intel-phase) :where(.spycraft-button[aria-pressed="true"]) {
+	border-color: var(--spycraft-selected);
+	box-shadow: inset 0 0 0 1px var(--spycraft-selected);
+	background: color-mix(in srgb, var(--spycraft-selected) 15%, transparent);
+	font-weight: bold;
+}
+
+/* After the pill, so a pill can carry them. */
+:where(.spycraft) :where(.spycraft-tag--muted) {
+	opacity: 0.65;
+	border-style: dashed;
+}
+
+:where(.spycraft) :where(.spycraft-tag--good) {
+	border-color: var(--spycraft-good);
+	color: var(--spycraft-good);
+}
+
+:where(.spycraft) :where(.spycraft-tag--bad) {
+	border-color: var(--spycraft-bad);
+	color: var(--spycraft-bad);
+}
 
 /* Text for screen readers only, such as a table's label for a column of names. */
 .spycraft .sr-only {
@@ -131,8 +263,24 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	border-bottom: 1px solid var(--spycraft-rule);
 }
 
-.spycraft .spycraft-heading .spycraft-icon:last-child {
+/*
+ * What ends a heading stands at its far end: an icon, an icon button, or words marked .spycraft-heading__end. The heading
+ * then centres its row on the middle of its words: a title in a span is a flex item, so a block, and trimmed to its
+ * capitals its box is the capitals. The trim would shorten a row of words alone, so the row keeps a line's height.
+ */
+.spycraft .spycraft-heading :is(.spycraft-icon, .spycraft-icon-button, .spycraft-heading__end):last-child {
 	margin-left: auto;
+}
+
+.spycraft .spycraft-heading:has(> :is(.spycraft-icon, .spycraft-icon-button, .spycraft-heading__end):last-child) {
+	align-items: center;
+	min-height: 1lh;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft .spycraft-heading:has(> :is(.spycraft-icon, .spycraft-icon-button, .spycraft-heading__end):last-child) > span:not(.spycraft-muted, .spycraft-heading__box) {
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft .spycraft-subheading {
@@ -173,6 +321,23 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	min-height: 8rem;
 }
 
+/* The description sits just under its heading, the section's gap alone between them: the heading's margin and the
+first paragraph's would stack on it. */
+.spycraft .spycraft-notes {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.spycraft .spycraft-notes > .spycraft-heading {
+	margin-bottom: 0;
+}
+
+.spycraft .spycraft-notes > .spycraft-heading + :is(prose-mirror, .editor-content) :is(.editor-content, .editor-container) > :first-child,
+.spycraft .spycraft-notes > .spycraft-heading + .editor-content > :first-child {
+	margin-top: 0;
+}
+
 .spycraft .spycraft-placeholder {
 	font-style: italic;
 	opacity: 0.6;
@@ -189,7 +354,6 @@ body.theme-light .spycraft.application:not(.theme-dark),
 }
 
 .spycraft .spycraft-hint {
-	margin: 0.25rem 0;
 	font-size: 0.85rem;
 	opacity: 0.8;
 }
@@ -270,7 +434,8 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	font-weight: normal;
 }
 
-.spycraft .spycraft-table tr:nth-child(even) {
+/* Clears core's stripe, with no specificity, so a table that wants stripes or a marked row just sets them. */
+:where(.spycraft .spycraft-table tr:nth-child(even)) {
 	background: none;
 }
 

@@ -76,10 +76,10 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
+/* Sized by Foundry's own --checkbox-size, so the drawn square and the box stay one (spycraft.css). */
 .spycraft-agent .spycraft-tick-list input,
 .spycraft-agent .spycraft-tick-table input {
-	width: 1rem;
-	height: 1rem;
+	--checkbox-size: 1rem;
 	margin: 0;
 }
 
@@ -622,13 +622,6 @@ drops its rules under the heads and under its last row. */
 .spycraft .spycraft-ability-editor textarea {
 	width: 100%;
 	font-family: monospace;
-	font-size: var(--font-size-12, 12px);
-}
-
-.spycraft .spycraft-tag {
-	padding: 0 0.375rem;
-	border: 1px solid var(--spycraft-rule);
-	border-radius: 3px;
 	font-size: var(--font-size-12, 12px);
 }
 

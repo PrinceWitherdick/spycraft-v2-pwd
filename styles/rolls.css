@@ -597,9 +597,6 @@ the border instead. */
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 
 .spycraft-group-check .spycraft-group-check__agents li,
@@ -619,7 +616,6 @@ the border instead. */
 .spycraft-roll-request .spycraft-roll-request__agents li {
 	flex: none;
 	height: var(--spycraft-agent-row);
-	margin: 0;
 }
 
 /* The window already pads its content, and the page's gap spaces the hints. */

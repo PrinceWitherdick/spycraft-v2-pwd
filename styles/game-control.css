@@ -4,11 +4,6 @@
 /*  Game Control tools (M8)                      */
 /* -------------------------------------------- */
 
-.spycraft .spycraft-tag--muted {
-	opacity: 0.65;
-	border-style: dashed;
-}
-
 .spycraft-campaign .spycraft-campaign__row,
 .spycraft-ledger .spycraft-ledger__row,
 .spycraft-ledger .spycraft-ledger__mission {
@@ -159,6 +154,11 @@
 	margin-top: 0.75rem;
 	border-top: 1px solid var(--spycraft-rule);
 	padding-top: 0.5rem;
+}
+
+/* Clear of the description above it, past the section's small gap. */
+.spycraft .spycraft-notes > * + .spycraft-book-text {
+	margin-top: 1.15rem;
 }
 
 .spycraft .spycraft-book-text summary {

@@ -227,8 +227,6 @@ the agent sheet does, so the window mustn't clip it. */
 	display: grid;
 	gap: 0.25rem;
 	margin: 0 0 0.35rem;
-	padding: 0;
-	list-style: none;
 }
 
 .spycraft-vehicle .spycraft-vehicle__upgrades > li {
@@ -236,7 +234,6 @@ the agent sheet does, so the window mustn't clip it. */
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.35rem;
-	margin: 0;
 }
 
 .spycraft-vehicle .spycraft-vehicle__upgrades input[type="text"] {

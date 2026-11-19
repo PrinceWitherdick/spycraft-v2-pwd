@@ -23,7 +23,8 @@ This guide names the pieces and the rules for using them. Use it when adding a C
 
 | File | What it holds |
 |---|---|
-| `styles/classic.css` | The tokens, and every shared piece below. Loaded straight after `spycraft.css`, so the files after it can adjust a piece in context. |
+| `styles/spycraft.css` | What every window shares, Classic or not: the pill, tag, plain button, `.spycraft-list` and the panel's margin reset, all without specificity. |
+| `styles/classic.css` | The tokens, and every shared Classic piece below. Loaded straight after `spycraft.css`, so the files after it can adjust a piece in context. |
 | `styles/agent-sheet.css`, `agent-sheet-sections.css`, `classic-sheet.css` | The agent sheet's own layout: the record grid, the attribute table, the weapon and armor boxes, the skills, Wealth and contacts. |
 | `styles/classic-worksheet.css` | The worksheets' own layout: their identity panels, ruled tables, label tables, column widths, and each sheet's section. |
 
@@ -31,7 +32,7 @@ Every Classic window carries the class `spycraft-classic`, beside its family's c
 - `spycraft-agent-classic` for the agent sheet and Gear Picks;
 - `spycraft-worksheet-sheet` for the worksheets, plus each sheet's own class (`spycraft-npc-classic` and the like).
 
-Shared pieces are scoped to `.spycraft-classic`. A family's layout is scoped to its family's class.
+Shared Classic pieces are scoped to `.spycraft-classic`. A family's layout is scoped to its family's class.
 
 ## Principles
 
@@ -113,6 +114,7 @@ The agent's record sets its own sizes from the book: chips at 1.1rem, captions a
   - a solid ink block reaching across the inset, with paper capitals centred on their capitals;
   - a count (`.spycraft-muted`) sits just right of the title without moving it;
   - a trailing `.spycraft-icon` is pinned to the right end.
+- Outside the Classic banners, a plain `.spycraft-heading` ending in a `.spycraft-icon`, a `.spycraft-icon-button` or words marked `.spycraft-heading__end` puts that at its far end and centres the row on it, a title in a `<span>` trimmed to its capitals.
 - Variants:
   - `.spycraft-heading--medium` and `.spycraft-heading--large` for bigger banners, and for a worksheet's title bar.
   - `.spycraft-panel--bare`: no border or banner, like the record's unboxed lines.
@@ -185,6 +187,26 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
 
 **`.spycraft-tick-label`** is a tick and its label in a row. The box sits on the middle of the label's capitals.
 
+### Pill and tag
+
+```html
+<button type="button" class="spycraft-pill spycraft-catalog__chip" aria-pressed="true">Pistols</button>
+<li class="spycraft-pill spycraft-tag spycraft-tag--good">Ready</li>
+```
+
+These are for every window, so they live in `spycraft.css`, written with `:where`. Foundry's styles sit in cascade layers, so a rule with no specificity still beats them, and a window's plain class rule beats it in turn.
+
+**`.spycraft-pill`** is a round-ended chip, as a button or a label:
+- an `inline-block`, never core's flex button, with core's button sizing, margin and fill reset;
+- a 1px rule and fully round ends;
+- one line, trimmed to its capitals inside `@supports`.
+
+Each use sets only its padding and font size. **`[aria-pressed="true"]` is the on state**, and the only one: don't add a class for it. The same look marks a pressed `.spycraft-button` in the gear picker and the Intel Phase.
+
+**`.spycraft-tag`** is a small outlined label that isn't a button. `--muted` dashes and fades it; `--good` and `--bad` colour it. With `.spycraft-pill` it takes the round ends and the trim, as the Intel Phase's chips do.
+
+**`.spycraft-plain-button`** is the same reset for a button drawn as nothing but its words, like a sortable column head.
+
 ### Add bar
 
 ```html
@@ -198,7 +220,7 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
 
 ### Ink column heads and ruled tables
 
-- **Ink column heads.** Heads over the agent's grid tables (`.spycraft-grid-table`), a worksheet's ruled table (`.spycraft-worksheet__table`) and the Members list are ink, with paper capitals at 0.65rem.
+- **Ink column heads.** Heads over the agent's grid tables (`.spycraft-grid-table`), a worksheet's ruled table (`.spycraft-worksheet__table`), the Members list and the builder's tables (`.spycraft-builder__table`) are ink, with paper capitals at 0.65rem.
   - On a worksheet they run on from the banner as one black block, and trim to their capitals.
 - **Ruled rows.**
   - A worksheet row is `--spycraft-row-height` tall, ruled in 1px ink.
@@ -243,7 +265,9 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
   | Vehicle | 640px |
 
 - The worksheets' boxes keep their full height and the tab scrolls, so a short window never clips a box's rows.
-- Rows laid out across use `gap`, never margins. Zero any framework margin under list entries.
+- Rows laid out across use `gap`, never margins.
+- A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
+- A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
 
 ## Edit mode
 

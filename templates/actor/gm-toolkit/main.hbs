@@ -9,7 +9,7 @@ p56). module/sheets/toolkit-agents.js --}}
 		{{!-- A card per agent: portrait, name and players, with their level and completed Subplots beneath, their
 		      attributes as they stand, and the weapons and armor they carry; then the Title, with what it gives or what
 		      the next needs; then the bullhorn that asks them alone for a roll. --}}
-		<ul class="spycraft-gm-toolkit__agent-list">
+		<ul class="spycraft-list spycraft-gm-toolkit__agent-list">
 			{{#each agents.rows}}
 			<li class="spycraft-gm-toolkit__agent-row" data-agent-id="{{id}}">
 				<div class="spycraft-gm-toolkit__agent-info">
@@ -30,7 +30,7 @@ p56). module/sheets/toolkit-agents.js --}}
 						</div>
 						{{/each}}
 					</dl>
-					<ul class="spycraft-gm-toolkit__kit">
+					<ul class="spycraft-list spycraft-gm-toolkit__kit">
 						<li>
 							<i class="fa-solid fa-gun" inert></i>
 							{{#if kit.primary}}
