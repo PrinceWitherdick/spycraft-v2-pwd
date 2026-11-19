@@ -1,6 +1,8 @@
 import { CATEGORY_LETTERS } from "../config.js";
 import { t } from "../i18n.js";
 import { PICK_SOURCES } from "../rules/gear.js";
+import { KEPT_SOURCE } from "../rules/long-term-gear.js";
+import { SETTINGS, safeSetting } from "../settings.js";
 import { caliberNumeral } from "../rules/wealth.js";
 
 /**
@@ -19,7 +21,9 @@ export const categoryOptions = () => CATEGORY_LETTERS.map((letter) => ({ value: 
 /** @returns {{value: string, label: string}[]} Where an owned item came from, none first, as options for a select. */
 export const pickSourceOptions = () => [
 	{ value: "", label: t("spycraft.pickSources.none") },
-	...PICK_SOURCES.map((source) => ({ value: source, label: t(`spycraft.pickSources.${source}`) }))
+	// Kept gear is only a choice where the world plays Long-Term Gear (p224).
+	...PICK_SOURCES.filter((source) => source !== KEPT_SOURCE || safeSetting(SETTINGS.longTermGear, false))
+		.map((source) => ({ value: source, label: t(`spycraft.pickSources.${source}`) }))
 ];
 
 /**

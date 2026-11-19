@@ -20,7 +20,7 @@ import { contactAllowance, contactsOwed, originContactsHeld } from "../rules/con
 import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
-import { SETTINGS, getSetting } from "../settings.js";
+import { SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import {
 	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField
@@ -495,6 +495,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			peakCaliber: reviewCaliber(Math.clamp(peakCaliber(missionCaliber()) + caliberShift, Math.min(...CALIBERS), Math.max(...CALIBERS)), review.dice),
 			caliberFellAt: caliberFellAt(),
 			restrictions,
+			// The optional Long-Term Gear rule, which holds for Freelance agents (p224), and the Net Worth it reads.
+			longTermGear: safeSetting(SETTINGS.longTermGear, false),
+			netWorth: this.netWorth,
 			burned: this.burned,
 			modularFeats: this.modularFeats,
 			purchasedFeats: this.purchasedFeats,
@@ -652,6 +655,8 @@ function inventoryEntry(item) {
 		// What it works as, for the feats' Possessions of one kind (module/rules/requested-gear.js, p210–211).
 		gearKind: system.itemKind ?? "",
 		source: system.pick.source,
+		// Its street value in dollars, which Long-Term Gear counts against Net Worth (p224).
+		price: system.price ?? 0,
 		mode: system.pick.mode ?? "",
 		// Gear picked after the Caliber fell reaches only the lower Caliber (p223).
 		pickedAt: item._stats?.createdTime ?? 0,

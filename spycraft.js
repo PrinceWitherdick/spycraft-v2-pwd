@@ -32,6 +32,7 @@ import { registerSweeps } from "./module/actions/sweeps.js";
 import { registerCoverFeats } from "./module/actions/cover-feats.js";
 import { registerHolds } from "./module/actions/holds.js";
 import { registerBackChannels } from "./module/actions/back-channels.js";
+import { registerSumUp } from "./module/actions/sum-up.js";
 import { registerOwnGear } from "./module/actions/own-gear.js";
 import { registerWorkbench } from "./module/actions/workbench.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
@@ -468,6 +469,7 @@ Hooks.once("init", () => {
 	registerHolds();
 	// M91: back channels (Sources, Total Control's Caliber rise).
 	registerBackChannels();
+	registerSumUp();
 	registerOwnGear();
 	registerWorkbench();
 	registerTeamwork();

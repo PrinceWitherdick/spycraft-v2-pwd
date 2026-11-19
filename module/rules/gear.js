@@ -7,6 +7,7 @@
  */
 
 import { CATEGORY_LETTERS, GEAR_TYPES } from "../config.js";
+import { KEPT_SOURCE, keptGearValue } from "./long-term-gear.js";
 import { WORTHLESS } from "./events.js";
 import { housingMax } from "./gear-feats.js";
 import { unbuckledDr } from "./grapple.js";
@@ -28,10 +29,12 @@ import { possessionKindOf } from "./requested-gear.js";
  * - `lifestyle`: the personal vehicle Lifestyle grants;
  * - `origin`: what a Talent or Specialty hands out for the mission with no pick
  *   spent and no Request check, at the Caliber it names (p20, p23–28);
- * - `assembly`: what an Inventor builds from Reserve Common Items (p77; M93).
+ * - `assembly`: what an Inventor builds from Reserve Common Items (p77; M93);
+ * - `kept`: under Long-Term Gear (p224, module/rules/long-term-gear.js), gear a Freelance agent owns and has left
+ *   behind this mission.
  * An item with no source (found in the field, say) counts against nothing.
  */
-export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "assembly", "possession", "lifestyle"]);
+export const PICK_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "assembly", "possession", "lifestyle", KEPT_SOURCE]);
 
 /** Sources whose gear goes back at the end of the mission (p224). */
 export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "reputation", "bundle", "origin", "assembly"]);
@@ -44,7 +47,14 @@ export const MISSION_SOURCES = Object.freeze(["mission", "team", "request", "rep
 export const LIMITED_SOURCES = Object.freeze(MISSION_SOURCES.filter((source) => source !== "origin" && source !== "assembly"));
 
 /** Sources whose gear the agent keeps: Possessions and the Lifestyle vehicle (p219, p224). */
-export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source)));
+export const PERSONAL_SOURCES = Object.freeze(PICK_SOURCES.filter((source) => !MISSION_SOURCES.includes(source) && source !== KEPT_SOURCE));
+
+/**
+ * Whether gear from a source is the agent's to keep when a mission ends: Wealth's, or what Long-Term Gear keeps (p224).
+ * @param {string} source
+ * @returns {boolean}
+ */
+export const isKeptSource = (source) => PERSONAL_SOURCES.includes(source) || source === KEPT_SOURCE;
 
 /**
  * The category an item's pick counts against, from its type (p213): a
@@ -545,6 +555,17 @@ export const DELIVERY_TIMES = Object.freeze({
 
 /** What each quick delivery divides the time by (p222). */
 export const DELIVERY_DIVISORS = Object.freeze({ standard: 1, delayedDetails: 2, electronicFunds: 4 });
+
+/**
+ * Whether a piece of mission gear's details may be left for later (the sidebar on p222): declared when it's chosen,
+ * so only in the Intel Phase, and only for gear the mission or the team's pick gave. Which gear can sensibly be
+ * prepared in stages (a cover identity, a tap) is the GC's to say; this only keeps it to when and what the book allows.
+ * @param {object} input
+ * @param {boolean} input.inPhase Whether the Intel Phase is on.
+ * @param {string} input.source The item's pick source.
+ * @returns {boolean}
+ */
+export const mayDelayDetails = ({ inPhase, source }) => Boolean(inPhase) && ["mission", "team", "bundle"].includes(source);
 
 /**
  * A delivery time after a divisor, rounded up.
@@ -1078,11 +1099,14 @@ export function raisedPickUpgrades(allowed = [], startingDice = 0) {
  * @param {object|null} [input.featPicks] What feats and abilities add to the picks (module/rules/gear-feats.js pickFeatures).
  * @param {number} [input.startingDice=0] The starting action dice: the upgrades a raised pick gives at Caliber V (p39).
  * @param {number} [input.extraMechanisms=0] Mechanisms a gadget Housing holds beyond Table 4.66's (Micro-Miniaturized, p199).
+ * @param {{netWorth: number}|null} [input.longTerm=null] Set for a Freelance agent under Long-Term Gear (p224,
+ *   module/rules/long-term-gear.js): the picks brought are held to their total alone, with no Caliber limit; every
+ *   Common Item is gained in the Intel Phase; and the gear kept is held to the Net Worth in street value.
  */
 export function deriveLoadout({
 	inventory, stored, classPicks: tablePicks, strength, size = "M", wisdom, wisMod, chaMod, allegiance, missionCaliber, possessions, lifestyle = null,
 	toolLimits = null, pickCaliber = missionCaliber, peakCaliber = missionCaliber, caliberFellAt = 0, restrictions = null, burned = false,
-	noMissionGear = false, featPicks = null, startingDice = 0, extraMechanisms = 0
+	noMissionGear = false, featPicks = null, startingDice = 0, extraMechanisms = 0, longTerm = null
 }) {
 	const warnings = [];
 	const warning = (key, data = {}) => warnings.push({ key, data });
@@ -1111,7 +1135,7 @@ export function deriveLoadout({
 		if (burned) warning("spycraft.warnings.burned", { count: held });
 		else if (held) warning("spycraft.warnings.lieutenant.gear", { count: held });
 	}
-	const picks = missionPicks({
+	const counts = missionPicks({
 		classPicks: picksLost ? {} : classPicks,
 		chaMod: picksLost ? Math.min(0, chaMod) : chaMod,
 		allegiance,
@@ -1121,6 +1145,12 @@ export function deriveLoadout({
 		trades: stored.upgradeTrades,
 		restricted: picksLost ? {} : { picks: restrictions?.picks ?? 0, categories: restrictions?.categories ?? {} }
 	});
+	// Under Long-Term Gear the picks brought are held to their total alone, whatever their categories (p224).
+	const picks = longTerm ? {
+		...counts,
+		categories: counts.categories.map((category) => ({ ...category, over: 0 })),
+		over: counts.total.spent > counts.total.allowed
+	} : counts;
 	if (picks.over) warning("spycraft.warnings.picksOver", { allowed: picks.total.allowed });
 	if (picks.restricted.taken) warning("spycraft.warnings.picksRestricted", { count: picks.restricted.taken });
 	// Only the weapons or Mechanisms the GC allowed may be taken on the mission, however they came (p439).
@@ -1142,7 +1172,8 @@ export function deriveLoadout({
 	const caliberLimit = (item) => (item.source === "team" ? teamPickCaliber(baseLimit(item))
 		: pickModeCaliber(item.source === "mission" ? item.mode ?? "" : "", baseLimit(item)));
 	// The mission bundle is the GC's to fill with any gear pick (p431), so neither limit reaches it.
-	const heldToLimits = (item) => LIMITED_SOURCES.includes(item.source) && item.source !== "bundle";
+	// Nor is gear an agent owns under Long-Term Gear, whose count of picks is its only limit (p224).
+	const heldToLimits = (item) => !longTerm && LIMITED_SOURCES.includes(item.source) && item.source !== "bundle";
 	const over = counted.filter((item) => heldToLimits(item) && item.caliber > caliberLimit(item));
 	const tooHigh = over.map((item) => item.id);
 	if (tooHigh.length) warning("spycraft.warnings.caliberOver", { count: tooHigh.length, caliber: Math.min(...over.map(baseLimit)) });
@@ -1205,8 +1236,15 @@ export function deriveLoadout({
 		if (item.type === "weapon" && item.scale === "large") charges.push({ host: item.id, category: item.category, cost: LARGE_SCALE_UPGRADES });
 	}
 
-	// Common Items and the Reserve (p219–221).
-	const allowance = commonItemAllowance(wisdom);
+	// Common Items and the Reserve (p219–221). Under Long-Term Gear there are no Gear checks, so every Common Item is
+	// gained in the Intel Phase (p224): those a Caliber rise gives are chosen then and there, as this mission's.
+	const wisdomItems = commonItemAllowance(wisdom);
+	const allowance = longTerm ? { ...wisdomItems, mission: wisdomItems.mission + (stored.reserve.bonusItems ?? 0) } : wisdomItems;
+	if (longTerm && stored.reserve.items > 0) warning("spycraft.warnings.longTerm.reserveItems", { count: stored.reserve.items });
+	// What's kept is held to the Net Worth in street value (p224).
+	const keptValue = longTerm ? keptGearValue(inventory.map((item) => ({ source: item.source, price: item.price, quantity: item.quantity }))) : 0;
+	const keptOver = Boolean(longTerm) && keptValue > Math.max(0, longTerm.netWorth);
+	if (keptOver) warning("spycraft.warnings.longTerm.overNetWorth", { value: keptValue.toLocaleString("en-US"), netWorth: Math.max(0, longTerm.netWorth).toLocaleString("en-US") });
 	const missionItems = stored.missionItems + ammoItems;
 	if (stored.commonItems > allowance.creation) warning("spycraft.warnings.commonItemsOver", { allowed: allowance.creation });
 	if (missionItems > allowance.mission) warning("spycraft.warnings.missionItemsOver", { allowed: allowance.mission });
@@ -1365,6 +1403,8 @@ export function deriveLoadout({
 		vehicles,
 		commonItems: { allowed: allowance, taken: { creation: stored.commonItems, mission: missionItems }, ammunition: ammoItems },
 		reserve: { limit, held, extraItems },
+		// Under Long-Term Gear: the street value of the gear kept, against the Net Worth it's held to (p224).
+		longTerm: longTerm ? { value: keptValue, netWorth: Math.max(0, longTerm.netWorth), over: keptOver } : null,
 		upgrades,
 		itemUpgrades,
 		carrying: { weight, load, size, capacity: carryingCapacity(strength, size), encumbrance: ENCUMBRANCE[load] },

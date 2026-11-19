@@ -1,5 +1,6 @@
 import { markInForce } from "./feat-uses.js";
 import { MISSION_SOURCES } from "./gear.js";
+import { KEPT_SOURCE } from "./long-term-gear.js";
 import { bugIncrement, kindPossessions } from "./requested-gear.js";
 import { withBonus } from "./wealth.js";
 
@@ -25,7 +26,7 @@ export const BOOST_PERIODS = Object.freeze(["scene", "mission"]);
  * @param {string} source
  * @returns {boolean}
  */
-export const ownGear = (source) => source === "possession" || MISSION_SOURCES.includes(source);
+export const ownGear = (source) => source === "possession" || source === KEPT_SOURCE || MISSION_SOURCES.includes(source);
 
 /**
  * A signal's Power Rating (its Signal Rating) and range increment for its owner (Electronic Warrior, p199): +2 Signal

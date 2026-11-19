@@ -76,16 +76,25 @@ export const SETTINGS = Object.freeze({
 	codes: "codes",
 	// The optional Linguistics rule: languages tracked apart from cultures, and gained with Linguistics checks (p126).
 	linguistics: "linguistics",
+	// The optional Long-Term Gear rule, for Freelance agents (p224, module/rules/long-term-gear.js).
+	longTermGear: "longTermGear",
 	// The Intel Phase's shared board (module/actions/intel-phase.js): {mission, transmissions, ready}, kept by the GC.
 	intelPhaseBoard: "intelPhaseBoard",
+	// The GC's Intel files (module/actions/briefing.js): {files: {pageUuid: {shown, sent: [...]}}}, kept across missions.
+	intelFiles: "intelFiles",
 	// Per client: whether briefings make their sounds, how much they move, and the transmissions this browser has seen.
 	briefingSound: "briefingSound",
 	briefingMotion: "briefingMotion",
-	briefingsSeen: "briefingsSeen"
+	briefingsSeen: "briefingsSeen",
+	// Per client: receipts for briefings this browser played while no GC was logged in, to send when one is.
+	briefingReceiptsPending: "briefingReceiptsPending"
 });
 
 /** Hook fired on every client when the Intel Phase board changes: briefings sent, agents ready (module/actions/intel-phase.js). */
 export const INTEL_PHASE_HOOK = `${SYSTEM_ID}.intelPhase`;
+
+/** Hook fired on every client when the GC's Intel files change: a briefing sent, marked shown, or opened by a player. */
+export const INTEL_FILES_HOOK = `${SYSTEM_ID}.intelFiles`;
 
 /** How much a briefing moves: "auto" follows the browser's reduced-motion choice, "off" shows it finished. */
 export const BRIEFING_MOTIONS = Object.freeze(["auto", "full", "reduced", "off"]);
@@ -165,7 +174,8 @@ export function registerSettings() {
 			Hooks.callAll(CAMPAIGN_HOOK);
 		},
 		[SETTINGS.inventions]: (value) => setInventedContagions(value?.contagions),
-		[SETTINGS.intelPhaseBoard]: () => Hooks.callAll(INTEL_PHASE_HOOK)
+		[SETTINGS.intelPhaseBoard]: () => Hooks.callAll(INTEL_PHASE_HOOK),
+		[SETTINGS.intelFiles]: () => Hooks.callAll(INTEL_FILES_HOOK)
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingSound, {
 		name: "spycraft.settings.briefingSound.name",
@@ -186,6 +196,7 @@ export function registerSettings() {
 		})
 	});
 	game.settings.register(SYSTEM_ID, SETTINGS.briefingsSeen, { scope: "client", config: false, type: Array, default: [] });
+	game.settings.register(SYSTEM_ID, SETTINGS.briefingReceiptsPending, { scope: "client", config: false, type: Array, default: [] });
 	game.settings.register(SYSTEM_ID, SETTINGS.conflictPicks, { scope: "client", config: false, type: Object, default: {} });
 	game.settings.register(SYSTEM_ID, SETTINGS.campaign, {
 		scope: "world",
@@ -238,6 +249,21 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
 
+	game.settings.register(SYSTEM_ID, SETTINGS.longTermGear, {
+		name: "spycraft.settings.longTermGear.name",
+		hint: "spycraft.settings.longTermGear.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: false }),
+		// Every agent's picks, Common Items and cash read it.
+		onChange: () => {
+			for (const actor of game.actors) {
+				if (actor.type !== "agent") continue;
+				actor.reset();
+				actor.render();
+			}
+		}
+	});
 	game.settings.register(SYSTEM_ID, SETTINGS.linguistics, {
 		name: "spycraft.settings.linguistics.name",
 		hint: "spycraft.settings.linguistics.hint",

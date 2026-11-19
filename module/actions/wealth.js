@@ -8,7 +8,7 @@ import {
 import { cashUpdate } from "./cash.js";
 import { formDialog, rollSkillCheck } from "./check.js";
 import { missionEpoch } from "./check-results.js";
-import { controls, formatStanding, hasMissionAccess, removeGear, reserveItemCount, spendReserveItems } from "./gear.js";
+import { controls, formatStanding, hasMissionAccess, keepsGear, removeGear, reserveItemCount, spendReserveItems } from "./gear.js";
 
 /**
  * An agent's Wealth and standing turned into money, or moved about (p217, p222–224):
@@ -223,6 +223,15 @@ const KIND_BY_SOURCE = Object.freeze({ possession: "possession", lifestyle: "veh
 const itemKind = (item) => KIND_BY_SOURCE[item.system.pick?.source] ?? (item.system.pick?.source ? "missionGear" : "foundGear");
 
 /**
+ * Whether a sale costs the seller nothing but the thing sold: under Long-Term Gear, a Freelance agent sells the gear
+ * they keep and bring as they like, with no Net Worth lost (p224).
+ * @param {Actor} actor
+ * @param {Sale} sale
+ * @returns {boolean}
+ */
+const sellsFreely = (actor, sale) => ["missionGear", "missionItem"].includes(sale.kind) && keepsGear(actor);
+
+/**
  * The SALES row a kind of sale prices by: mission and found gear as Possessions, mission Common Items as Common Items
  * (p223).
  * @param {Sale["kind"]} kind
@@ -332,7 +341,9 @@ export async function completeSale(actor, sale) {
 	const lines = [];
 	if (sale.restricted) lines.push(t(sale.channel === "government" ? "spycraft.sell.legalChannel" : "spycraft.sell.illegalLine", { name: sale.name }));
 	const update = {};
-	if (sale.kind === "missionGear" || sale.kind === "missionItem") {
+	if (sellsFreely(actor, sale)) {
+		lines.push(t("spycraft.longTerm.soldFreely", { name: actor.name }));
+	} else if (sale.kind === "missionGear" || sale.kind === "missionItem") {
 		// Gear on loan costs standing, for each item, whatever helps (p224).
 		const key = standingKey(actor.system.allegiance);
 		const loss = saleLoss(sale.value);

@@ -12,6 +12,7 @@ import {
 	commonItemAllowance,
 	defaultPickCategory,
 	deliveryTime,
+	mayDelayDetails,
 	deriveLoadout,
 	fitPossessions,
 	gadgetKnowledgeDc,
@@ -42,7 +43,8 @@ import {
 describe("pick sources (p219–224)", () => {
 	it("keeps Possessions and the Lifestyle vehicle, and returns the rest", () => {
 		expect(PERSONAL_SOURCES).toEqual(["possession", "lifestyle"]);
-		expect([...MISSION_SOURCES, ...PERSONAL_SOURCES].sort()).toEqual([...PICK_SOURCES].sort());
+		// Every source is one or the other, but for the gear Long-Term Gear keeps (p224, module/rules/long-term-gear.js).
+		expect([...MISSION_SOURCES, ...PERSONAL_SOURCES, "kept"].sort()).toEqual([...PICK_SOURCES].sort());
 	});
 
 	it("gives each item type the category its pick counts against (p213)", () => {
@@ -257,6 +259,12 @@ describe("in the field (p221–223)", () => {
 		expect(deliveryTime(7, "delayedDetails")).toBe(4);
 		expect(deliveryTime(7, "electronicFunds")).toBe(2);
 		expect(deliveryTime(7)).toBe(7);
+	});
+
+	it("lets mission gear's details be left for later only as it's chosen, in the Intel Phase (p222)", () => {
+		for (const source of ["mission", "team", "bundle"]) expect(mayDelayDetails({ inPhase: true, source }), source).toBe(true);
+		expect(mayDelayDetails({ inPhase: false, source: "mission" }), "after the phase").toBe(false);
+		for (const source of ["possession", "lifestyle", "request", "reputation", ""]) expect(mayDelayDetails({ inPhase: true, source }), source).toBe(false);
 	});
 
 	it("prices picks in Reputation or Net Worth (Table 4.6)", () => {

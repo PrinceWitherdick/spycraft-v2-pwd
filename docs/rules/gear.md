@@ -61,6 +61,19 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
    total. Each rise in Caliber adds 1 Reserve pick (any category) and 3 Reserve Items beyond that
    limit (p223).
 
+The book's own order is: answer the bundle, choose gear picks, choose Common Items, check carrying capacity, then
+record the Reserve (p219–221). The Intel Phase window shows each agent's steps in that order (`intelSteps`).
+
+- **The bundle is the team's to accept or refuse**, as one (p219). Accepted, it costs base XP; refused, nothing.
+- **Planning time.** After the briefing the team gets a short time to plan and pick gear; the book suggests no more
+  than 10 minutes (p425).
+- **Only in the Intel Phase:** Feat Training (p283) and Skill Training (p284) are gained then and no later.
+- **Delaying the details** (the sidebar on p222). With the GC's leave, gear that has to be "set" before use, such as
+  a cover identity or a tap, may have its details left for later.
+  - It's declared when the gear is chosen.
+  - It can't be gear that isn't prepared in stages, nor gear the agent carries with them.
+  - Later the agent contacts their backers to finalize it, and it arrives in half Table 4.5's time, rounded up.
+
 **In the field (p221–224):**
 - **Request check.** Spend a Reserve pick and action dice equal to the item's Caliber. Roll d20 +
   Request bonus against **DC 10 × Caliber** (`requestDc`).
@@ -101,6 +114,14 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
     - each rise gives every agent 1 Reserve pick and 3 Reserve Common Items, and the GC 2 dice;
     - at the end of a scene the Caliber rose in, each piece of mission gear turned in buys a new pick from its
       category, at no cost and with no check, in a Request's delivery time.
+
+**Long-Term Gear** (the sidebar on p224), an optional variant for Freelance characters only (M135):
+- gear is kept from mission to mission, up to the Net Worth in street value, not counting what Wealth gives;
+- each mission the character brings as many picks as their class and Charisma picks come to, chosen from what they
+  own; the book calls this total the variant's only concession to balance;
+- mission gear is sold with no Reputation or Net Worth lost;
+- Gear checks aren't used, and every Common Item is gained in the Intel Phase;
+- cash on hand is kept, growing by Spending Cash at the start of each mission.
 
 **Between missions (p217):** Wealth moves between statistics at 2 points for 1. The point lost stays lost until
 levels raise Wealth.

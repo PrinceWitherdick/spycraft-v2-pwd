@@ -26,6 +26,7 @@
   "styles": [
     "styles/spycraft.css",
     "styles/classic.css",
+    "styles/ops.css",
     "styles/agent-sheet.css",
     "styles/agent-sheet-sections.css",
     "styles/modern-sheet.css",
@@ -46,7 +47,8 @@
     "styles/combat-rounds.css",
     "styles/readouts.css",
     "styles/briefing.css",
-    "styles/intel-phase.css"
+    "styles/intel-phase.css",
+    "styles/intel-files.css"
   ],
   "languages": [
     {

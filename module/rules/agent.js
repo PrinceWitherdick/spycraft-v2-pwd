@@ -68,6 +68,7 @@ import {
 import { deriveLoadout, withFavoredGear } from "./gear.js";
 import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
+import { longTermGearApplies } from "./long-term-gear.js";
 import { userBurrow } from "./gadgets.js";
 import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
 import { originPickProblems } from "./origin-options.js";
@@ -553,7 +554,8 @@ function deriveOnce(input, lapsed) {
 		noMissionGear: !profile.missionGear,
 		featPicks,
 		startingDice: abilityDice,
-		extraMechanisms: Number(levelEffects.extraMechanisms) || 0
+		extraMechanisms: Number(levelEffects.extraMechanisms) || 0,
+		longTerm: longTermGearApplies({ setting: input.longTermGear, allegiance: input.allegiance ?? "faction" }) ? { netWorth: Number(input.netWorth) || 0 } : null
 	});
 	warnings.push(...loadout.warnings);
 	const { protection } = loadout;

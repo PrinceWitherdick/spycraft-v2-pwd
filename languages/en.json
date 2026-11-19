@@ -1242,6 +1242,10 @@
       "classPrerequisites": "{name}'s prerequisites aren't met, so its abilities don't work until they are.",
       "pickCategory": "{count} mission pick(s) need a category to count against. Open the item to choose one.",
       "picksOver": "More mission picks are spent than the {allowed} the classes and Charisma allow.",
+      "longTerm": {
+        "reserveItems": "{count} Common Items are held in Reserve, but Gear checks aren't used under Long-Term Gear: choose every Common Item in the Intel Phase (p224).",
+        "overNetWorth": "The gear kept is worth ${value} in street value, more than the ${netWorth} Net Worth allows (p224)."
+      },
       "caliberOver": "{count} mission item(s) are above what their pick allows at the mission's Caliber {caliber}.",
       "pickModeCategory": "{count} item(s) use a split pick or a traded-down pick their category doesn't offer.",
       "raisedPicksOver": "{count} mission pick(s) are taken a Caliber higher than the feats and abilities allow. At Caliber V they give upgrades instead.",
@@ -1828,6 +1832,7 @@
       "remove": "Remove a die",
       "caliber": "Mission Caliber {caliber}",
       "raiseCaliber": "Raise",
+      "lastSceneConfirm": "The ledger plans {scenes} scenes, so this looks like the mission's last. The Caliber may rise during any scene but the last (p400). Raise it anyway?",
       "raiseCaliberHint": "Raise the mission Caliber by one. The GC gains 2 dice, and the agents may swap mission gear when the scene ends.",
       "lowerCaliber": "Lower",
       "lowerCaliberHint": "Lower the mission Caliber by one. Gear already chosen stays, but Reserve picks, Requests and Reputation picks only reach the lower Caliber. The GC gains no dice.",
@@ -2839,7 +2844,8 @@
       "origin": "Origin",
       "possession": "Possession",
       "lifestyle": "Lifestyle",
-      "assembly": "Assembly"
+      "assembly": "Assembly",
+      "kept": "Kept (Long-Term Gear)"
     },
     "weaponCategories": {
       "unarmed": "Unarmed",
@@ -3776,7 +3782,6 @@
       "diceSpent": "Action dice this agent pays",
       "cash": "Ask for money instead (result × $200)",
       "electronic": "As electronic funds (a quarter of the delivery time)",
-      "delayed": "Details were delayed (half the delivery time)",
       "location": "Where the agent is",
       "roll": "Request",
       "noReserve": "This agent has no Reserve pick in that category.",
@@ -5672,6 +5677,10 @@
         "name": "Track Sleep, Food and Water",
         "hint": "As the game clock moves, count each agent's hours awake and days without food or fluids, and post the Fortitude saves going without calls for (p351). Resting with sleep, a meal or a drink starts a count over."
       },
+      "longTermGear": {
+        "name": "Long-Term Gear (optional, Freelance)",
+        "hint": "The book's variant for tables that itemize what agents own (p224). A Freelance agent keeps mission gear between missions, up to their Net Worth in street value; brings as many picks each mission as their class and Charisma picks come to, with no other limit; sells that gear with no Net Worth lost; makes no Gear checks, choosing every Common Item in the Intel Phase; and keeps cash on hand from mission to mission. Faction agents play as usual."
+      },
       "linguistics": {
         "name": "Linguistics checks (optional)",
         "hint": "Track languages apart from Cultures (p126). Each agent knows Int bonus + 1 languages, and makes a Cultures/Linguistics check, once, for each new language met. Characters share a tongue when both record languages and one matches."
@@ -7423,6 +7432,8 @@
       "xpValue": "{xp} XP",
       "scene": "Scene",
       "objectives": "Objectives",
+      "briefed": "Briefed",
+      "briefedHint": "The team has been told of this objective, so players see it in the Intel Phase window.",
       "addObjective": "Add an objective",
       "noObjectives": "No objectives yet.",
       "objectiveType": "Type",
@@ -7738,7 +7749,12 @@
       "hint": "Gear the team is handed for the mission. Accepting it costs 10 × Caliber XP a pick and 1 a Common Item (p219, p431).",
       "ledgerHint": "Drop gear here, or on a pick with nothing chosen. Each pick takes 10 × its Caliber off the base XP, each Common Item 1 (p431). The team shares one of each.",
       "none": "Nothing in the bundle yet.",
-      "noneGc": "Nothing in the bundle yet. Drop gear on the mission ledger's Mission bundle section to add it.",
+      "noneGc": "Nothing in the bundle yet. Drop gear here, or add a pick or a Common Item below.",
+      "settles": "Once every agent has voted the same way, the bundle is settled: accepted, it's handed out at once (p219).",
+      "decideHint": "Decide for the team now, whatever the votes.",
+      "assign": "Assign carriers",
+      "assignHint": "Give each item no one carries yet to an agent whose classes use its kind of gear. Change any of them after.",
+      "reopenConfirm": "{count} bundle items are out with the team. Changing the bundle takes them all back. Go on?",
       "noneOffered": "No bundle has been offered for this mission.",
       "empty": "Put something in the mission bundle before offering it.",
       "notPickable": "{name} isn't gear a pick buys, so it can't go in the bundle.",
@@ -7812,8 +7828,9 @@
       "everyone": "everyone",
       "briefings": "Briefings",
       "briefingsHint": "What the GC has sent you. Play one again at any time.",
+      "briefingsHintGc": "What you've sent this mission, and who has read it.",
+      "unread": "New",
       "noBriefings": "No briefings have been sent yet.",
-      "toSend": "Briefings to send",
       "noPages": "No briefing pages yet. Make one, or add a Briefing page to any journal entry.",
       "newBriefing": "New briefing",
       "play": "Play",
@@ -7854,7 +7871,161 @@
       "endConfirm": "Not everyone is ready: {names}. End the Intel Phase anyway?",
       "refused": "That can't be done from the Intel Phase.",
       "notYours": "You can only answer for your own agents.",
-      "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221)."
+      "openHint": "The briefings, the mission bundle and the team's gear picks, in one window everyone can open (p219–221).",
+      "start": "Start the Intel Phase",
+      "startHint": "Open the Intel Phase again without starting a new mission.",
+      "newMissionHint": "Set the Caliber and begin a new mission, which opens with its Intel Phase.",
+      "gcAway": "GC offline",
+      "gcAwayHint": "Votes and Ready ticks go through the GC's browser. They work again once a GC is logged in. Gear picks still work.",
+      "morePicks": "Trades and upgrades",
+      "morePicksHint": "The picks window: picks traded for upgrades, and everything about the Reserve in one place.",
+      "missionItems": "This mission's Common Items",
+      "reserveItemsShort": "Items",
+      "teamPickHint": "Three agents each give up a pick for one item at the mission's Caliber + 1 (p221). Name the category your pick comes from.",
+      "timer": {
+        "label": "Planning time",
+        "hint": "The time the team has to plan and pick gear (p425). When it runs out it only warns: the GC ends the phase.",
+        "up": "Time",
+        "upNotice": "The planning time is up.",
+        "minutes": "Minutes",
+        "minutesHint": "How long the team gets to plan and pick gear. The book suggests no more than 10 (p425).",
+        "start": "Start the countdown",
+        "stop": "Stop the countdown"
+      },
+      "facts": {
+        "title": "The mission",
+        "hint": "What the team has been told (p425).",
+        "caliber": "Caliber",
+        "picksHeld": "Picks held to Caliber",
+        "reviewHint": "The team is under review, so its picks are held to a lower Caliber (p406).",
+        "threat": "Threat Level",
+        "timeLimit": "Time limit",
+        "byScene": "By the end of scene {scene}",
+        "none": "None",
+        "gear": "Gear restrictions",
+        "scene": "Scene {scene}",
+        "briefHint": "Tick the ones the team has been told. Players see only those.",
+        "briefed": "Briefed",
+        "noneBriefed": "No objectives have been briefed yet.",
+        "noObjectivesGc": "The mission ledger has no objectives yet."
+      },
+      "steps": {
+        "title": "Steps of the Intel Phase",
+        "bundle": {
+          "label": "Bundle",
+          "todo": "The mission bundle is offered: accept it or refuse it (p219).",
+          "done": "The mission bundle is answered.",
+          "warn": "The mission bundle needs a look.",
+          "skip": "No mission bundle is offered."
+        },
+        "picks": {
+          "label": "Picks",
+          "todo": "{left} mission picks still to spend (p220).",
+          "done": "Every mission pick is spent or held.",
+          "warn": "{over} more picks spent than you have.",
+          "skip": "No mission picks this mission."
+        },
+        "commons": {
+          "label": "Items",
+          "todo": "{left} Common Items still to choose (p221).",
+          "done": "This mission's Common Items are chosen.",
+          "warn": "{over} more Common Items than you may take.",
+          "skip": "No Common Items this mission."
+        },
+        "load": {
+          "label": "Load",
+          "todo": "Check your carrying capacity (p220).",
+          "done": "A light load.",
+          "warn": "A {load} load: check your carrying capacity (p220).",
+          "skip": "Nothing to carry."
+        },
+        "reserve": {
+          "label": "Reserve",
+          "todo": "Up to {left} of what's unchosen can be held in Reserve (p221).",
+          "done": "The Reserve is set.",
+          "warn": "{over} more held in Reserve than your Wisdom modifier allows (p221).",
+          "skip": "No Wisdom bonus, so nothing can be held in Reserve (p221)."
+        },
+        "ready": {
+          "label": "Ready",
+          "todo": "Tick Ready when you're done.",
+          "done": "Ready.",
+          "warn": "{lost} picks or Common Items are neither chosen nor held in Reserve, and will be lost (p221).",
+          "skip": "Nothing to do."
+        }
+      }
+    },
+    "delayedDetails": {
+      "chip": "Details later",
+      "note": "(details later)",
+      "hint": "Its details were left to be set later (p222). It isn't carried. Send to have it finalized from the Intel Phase window, and it comes in half the delivery time.",
+      "declare": "Leave its details for later: it isn't carried, and comes in half the delivery time once finalized (p222)",
+      "undo": "Set its details now after all",
+      "finalize": "Finalize",
+      "finalizeTip": "Send to have it finalized: it comes in half the delivery time (p222)",
+      "finalizeTitle": "Finalize {name}",
+      "finalizeHint": "Gear whose details were delayed comes in half Table 4.5's delivery time, rounded up, with no Request check (p222).",
+      "onlyInPhase": "Details are left for later when gear is chosen, in the Intel Phase, and only for mission gear (p222).",
+      "card": "{name} sends for {item}",
+      "outcome": "Its details are set, and it arrives in {time} (half the usual delivery, p222)."
+    },
+    "longTerm": {
+      "kept": "Kept gear",
+      "keptLine": "{value} of {netWorth} Net Worth",
+      "noneKept": "Nothing is left behind.",
+      "bring": "Bring",
+      "bringHint": "Bring it on this mission, as one of your picks. Put it back in the picker to leave it behind again (p224).",
+      "noGearChecks": "Gear checks aren't used under Long-Term Gear: every Common Item is chosen in the Intel Phase (p224).",
+      "soldFreely": "{name} sells their own gear, and loses no Net Worth for it (Long-Term Gear, p224)."
+    },
+    "sumUp": {
+      "inPhase": "The Intel Phase is already under way, so there's nothing for Sum Up to add.",
+      "done": "{name} sums up: an extra Intel Phase begins (1 hour). {name} may exchange the gear they chose this mission, Intel Phase abilities work again, and a new session starts with everyone's action dice (p73).",
+      "exchange": "Sum Up: {count} to replace. Put gear back to choose its replacement (p73).",
+      "notYours": "Sum Up: only the analyst exchanges gear in this Intel Phase (p73).",
+      "status": "Sum Up: {name}'s extra Intel Phase"
+    },
+    "intelFiles": {
+      "title": "Intel files",
+      "hint": "Every briefing you've written, filed by its Journal folder. Tick a folder once the players have been shown it; sending one ticks it for you.",
+      "readout": "{total} on file // {shown} shown // {left} to go",
+      "filter": "Which briefings to list",
+      "filters": {
+        "all": "All",
+        "unshown": "Not shown",
+        "shown": "Shown"
+      },
+      "noneMatch": "No briefings match that filter.",
+      "unfiled": "Unfiled",
+      "drawerCount": "{shown} of {total} shown",
+      "shown": "Shown",
+      "shownHint": "Whether the players have been shown this briefing. Sending it ticks this. Tick it yourself for one you read aloud.",
+      "stamp": "Shown",
+      "notShown": "Not shown yet",
+      "shownBy": {
+        "sent": "Shown: sent in mission {mission}, {when}",
+        "hand": "Shown: marked by hand in mission {mission}, {when}"
+      },
+      "status": "Status",
+      "sendings": "Sent",
+      "notSent": "Not sent yet.",
+      "mission": "Mission {mission}",
+      "sentTo": "to {names}",
+      "sentToAll": "to every player",
+      "readAloudBy": "read aloud by {name}",
+      "read": "Read {finished}/{audience}",
+      "stages": {
+        "sent": "Not opened",
+        "opened": "Opened",
+        "finished": "Read"
+      },
+      "gonePlayer": "a player since removed",
+      "openPage": "Open the page",
+      "open": "Intel files",
+      "nextUp": "Next up",
+      "sentThisMission": "Sent this mission",
+      "nothingSent": "Nothing sent yet this mission.",
+      "allShown": "Every briefing on file has been shown."
     },
     "threat": {
       "title": "Threat Level {from} → {to}",
@@ -7933,7 +8104,8 @@
       "name": "GC Toolkit",
       "tabs": {
         "main": "Toolkit",
-        "dice": "Action dice"
+        "dice": "Action dice",
+        "intel": "Intel files"
       },
       "rulebook": "Open the rulebook",
       "rulebookSetup": "Choose the rulebook PDF to open here",
@@ -11097,6 +11269,7 @@
         "bribe": "Bribe to {name}",
         "liquidated": "Liquidated {stat}",
         "request": "Request for money",
+        "carried": "Carried over from the last mission (Long-Term Gear)",
         "reputation": "Reputation cashed in",
         "netWorth": "Net Worth cashed in",
         "reserveItems": "{count} Reserve Common Item(s) given up"

@@ -10,13 +10,16 @@ import {
 	DELIVERY_TIMES,
 	GEAR_CHECK_TARGET,
 	MISSION_SOURCES,
-	PERSONAL_SOURCES,
+	isKeptSource,
 	REQUEST_CASH_PER_POINT,
 	caliberRiseReserve,
 	deliveryTime,
+	mayDelayDetails,
 	requestCalibers
 } from "../rules/gear.js";
+import { KEPT_SOURCE, atMissionEnd, carriedCash, longTermGearApplies } from "../rules/long-term-gear.js";
 import { liquidationTarget, standingKey } from "../rules/mission.js";
+import { inIntelPhase } from "./campaign.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
@@ -130,13 +133,60 @@ export const deliveryLocationOptions = () => Object.keys(DELIVERY_TIMES).map((ke
  * @param {Actor} actor
  * @param {string} location A key of DELIVERY_TIMES.
  * @param {(time: string) => {title: string, result: string, outcome: string}} card The card's text, given the time.
- * @param {object} [options] postCard's.
+ * @param {object} [options] postCard's, and `kind`: what the delivery is divided by (rollDelivery's), "standard" if
+ *   left out.
  * @returns {Promise<ChatMessage>}
  */
-export async function postDelivery(actor, location, card, options = {}) {
-	const delivery = await rollDelivery(String(location), "standard");
+export async function postDelivery(actor, location, card, { kind = "standard", ...options } = {}) {
+	const delivery = await rollDelivery(String(location), kind);
 	const content = await renderCard("gear-card", { ...card(delivery.text), success: true });
 	return postCard(actor, content, { ...options, rolls: [delivery.roll] });
+}
+
+/**
+ * Leave a piece of mission gear's details to be set later, or take that back (the sidebar on p222). It's declared when
+ * the gear is chosen, so only in the Intel Phase; gear held that way isn't carried into the field.
+ * @param {Item} item An agent's mission gear.
+ * @param {boolean} on
+ * @returns {Promise<boolean>} Whether it changed.
+ */
+export async function delayGearDetails(item, on) {
+	const actor = item?.parent;
+	if (!actor?.isOwner) return false;
+	if (on && !mayDelayDetails({ inPhase: inIntelPhase(), source: item.system.pick?.source ?? "" })) {
+		warn("spycraft.delayedDetails.onlyInPhase");
+		return false;
+	}
+	if (Boolean(item.system.pick?.delayed) === Boolean(on)) return false;
+	await item.update({ "system.pick.delayed": Boolean(on), "system.carried": !on });
+	return true;
+}
+
+/**
+ * Send to have delayed gear finalized (p222): it comes in half Table 4.5's delivery time, rounded up, with no Request
+ * check, and is carried from then on.
+ * @param {Item} item An agent's gear whose details were delayed.
+ * @returns {Promise<ChatMessage|null>} Its delivery card, or null if it wasn't sent for.
+ */
+export async function finalizeDelayedGear(item) {
+	const actor = item?.parent;
+	if (!actor?.isOwner || !item.system.pick?.delayed) return null;
+	const { chooseOption } = await import("./check.js");
+	const location = await chooseOption({
+		title: t("spycraft.delayedDetails.finalizeTitle", { name: item.name }),
+		label: t("spycraft.request.location"),
+		options: deliveryLocationOptions(),
+		hint: t("spycraft.delayedDetails.finalizeHint"),
+		ok: t("spycraft.delayedDetails.finalize")
+	});
+	if (!location) return null;
+	const message = await postDelivery(actor, location, (time) => ({
+		title: t("spycraft.delayedDetails.card", { name: actor.name, item: item.name }),
+		result: "",
+		outcome: t("spycraft.delayedDetails.outcome", { time })
+	}), { kind: "delayedDetails" });
+	await item.update({ "system.pick.delayed": false, "system.carried": true });
+	return message;
 }
 
 /**
@@ -412,7 +462,8 @@ export async function requestCheck(actor) {
 	const success = cash || Boolean(bought) || sure || total >= dc;
 	let delivery = null;
 	if (success) {
-		const kind = cash && form.electronic ? "electronicFunds" : form.delayed ? "delayedDetails" : "standard";
+		// Gear whose details were delayed isn't asked for here: it's finalized from the gear itself (finalizeDelayedGear, p222).
+		const kind = cash && form.electronic ? "electronicFunds" : "standard";
 		// Procure's Reserve picks arrive in half the time; money isn't a pick (p40). The Political feats' are there at once
 		// (p206; M106).
 		delivery = free?.noDelay ? { roll: null, text: t("spycraft.request.atOnce") }
@@ -498,6 +549,11 @@ const GEAR_CHECK_SCOPES = Object.freeze(["fieldGear", "gearCheck"]);
  */
 export async function gearCheck(actor) {
 	if (!controls(actor) || !hasMissionAccess(actor)) return null;
+	// Under Long-Term Gear, Gear checks aren't used: every Common Item is gained in the Intel Phase (p224).
+	if (keepsGear(actor)) {
+		warn("spycraft.longTerm.noGearChecks");
+		return null;
+	}
 	// The "fieldGear" rules it shares with Request checks, asked about as boxes: Technophile's die buys the success (p77).
 	// A Gear check names no category, so theirs never rules one out.
 	const { actorRules, ruleToggles, spendRuleUses, tickedRules, usesLeftFor } = await import("./feat-rules.js");
@@ -631,9 +687,50 @@ const ATTACHMENT_FIELDS = ["installedIn", "weapon", "housing", "includedWith"];
  * @returns {{ids: string[], detach: object[]}} Items to delete, and updates for the ones to detach.
  */
 function missionGearOf(actor) {
+	// Under Long-Term Gear a Freelance agent keeps what they chose, were sent or built (p224): only the bundle's and
+	// an origin's gear goes back.
+	const returned = (source) => (keepsGear(actor) ? atMissionEnd(source) === "return" : MISSION_SOURCES.includes(source));
 	// 1,000 Faces' personas last until the mission ends (p36; M109).
-	const forMission = (item) => MISSION_SOURCES.includes(item.system.pick?.source) || Boolean(item.flags?.[SYSTEM_ID]?.persona?.untilMission);
+	const forMission = (item) => returned(item.system.pick?.source ?? "") || Boolean(item.flags?.[SYSTEM_ID]?.persona?.untilMission);
 	return withAttachments(actor, actor.items.filter(forMission));
+}
+
+/**
+ * Whether Long-Term Gear holds for an agent (p224): the world's optional rule is on, and they're Freelance.
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+export const keepsGear = (actor) => actor?.type === "agent"
+	&& longTermGearApplies({ setting: getSetting(SETTINGS.longTermGear), allegiance: actor.system.allegiance });
+
+/**
+ * At a mission's end under Long-Term Gear (p224): the gear an agent chose, was sent or built is theirs from now on,
+ * left behind until they bring it on a mission again.
+ * @param {Actor} actor
+ * @returns {Promise<number>} The items kept.
+ */
+async function keepMissionGear(actor) {
+	if (!keepsGear(actor)) return 0;
+	const updates = actor.items.filter((item) => atMissionEnd(item.system.pick?.source ?? "") === "keep")
+		.map((item) => ({ _id: item.id, "system.pick.source": KEPT_SOURCE, "system.pick.delayed": false, "system.carried": false }));
+	if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+	return updates.length;
+}
+
+/**
+ * Bring a piece of kept gear on the mission, as one of the agent's picks, or leave it behind again (p224). The picks
+ * brought are held to the class and Charisma picks in all, which the loadout warns of.
+ * @param {Item} item An agent's gear.
+ * @param {boolean} bring
+ * @returns {Promise<boolean>} Whether it changed.
+ */
+export async function bringKeptGear(item, bring) {
+	const actor = item?.parent;
+	if (!actor?.isOwner || !keepsGear(actor)) return false;
+	const source = item.system.pick?.source ?? "";
+	if (bring ? source !== KEPT_SOURCE : atMissionEnd(source) !== "keep") return false;
+	await item.update({ "system.pick.source": bring ? "mission" : KEPT_SOURCE, "system.carried": bring });
+	return true;
 }
 
 /**
@@ -649,7 +746,7 @@ function withAttachments(actor, items) {
 	// Follow the attachments down: a face shield in a helmet that came with a returned vest goes too.
 	let more;
 	do {
-		more = actor.items.filter((item) => !ids.has(item.id) && !PERSONAL_SOURCES.includes(item.system.pick?.source) && attachedTo(item).length);
+		more = actor.items.filter((item) => !ids.has(item.id) && !isKeptSource(item.system.pick?.source) && attachedTo(item).length);
 		for (const item of more) ids.add(item.id);
 	} while (more.length);
 	const detach = actor.items.filter((item) => !ids.has(item.id) && attachedTo(item).length)
@@ -737,6 +834,8 @@ export async function endMission() {
 	if (!confirmed) return null;
 	// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
 	await Promise.all(gear.map(({ actor }) => returnMissionGear(actor)));
+	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
+	await Promise.all(gear.map(({ actor }) => keepMissionGear(actor)));
 	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
 	const healed = healedAttributes();
 	const cleared = { ...clearedGear(), ...healed };
@@ -770,10 +869,14 @@ export async function newMission() {
 	}, label, { label, icon: "fa-solid fa-flag", okIcon: "fa-solid fa-flag" });
 	if (!form) return null;
 	const caliber = Math.clamp(Number(form.caliber) || current, Math.min(...CALIBERS), Math.max(...CALIBERS));
+	// Under Long-Term Gear a Freelance agent's cash on hand is kept (p224): what's left now is carried into the mission.
+	const carried = game.actors.filter(keepsGear).map((actor) => ({ actor, amount: carriedCash(actor.system.cashOnHand) }));
 	await setSetting(SETTINGS.missionCaliber, caliber);
 	// A new mission: what feats and abilities allow once a mission may happen again.
 	await setSetting(SETTINGS.missionCount, (getSetting(SETTINGS.missionCount) ?? 1) + 1);
 	await startMissionThreat();
+	// The new mission's Spending Cash comes on top of what was carried (p224).
+	for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
 	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
 	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
 	// Access Points and Free Time (p375, p379).
@@ -782,8 +885,13 @@ export async function newMission() {
 	await reviveFallen();
 	await clearCakewalkPicks();
 	// The mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57).
-	const { setIntelPhase } = await import("./mission.js");
+	const { changeMission, setIntelPhase } = await import("./mission.js");
 	await setIntelPhase(true);
+	// Its scenes in the field are counted from when this Intel Phase ends (module/rules/mission.js missionScene).
+	await changeMission((ledger) => {
+		ledger.fieldSince = null;
+		ledger.sumUp = null;
+	});
 	// The mission bundle is offered afresh (p219), and the Intel Phase board starts empty (module/actions/intel-phase.js).
 	const { startMissionBundle } = await import("./intel-phase.js");
 	await startMissionBundle();
