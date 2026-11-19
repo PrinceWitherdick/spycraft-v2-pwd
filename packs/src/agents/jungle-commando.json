@@ -1530,7 +1530,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "boltActionRifle",
@@ -1609,7 +1610,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "edged",
@@ -1688,7 +1690,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "exoticHurled",
@@ -1769,7 +1772,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "personalGround",
@@ -1864,7 +1868,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"slot": "helmet",

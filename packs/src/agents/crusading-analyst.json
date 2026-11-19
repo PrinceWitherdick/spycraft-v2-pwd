@@ -2780,7 +2780,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "E",
@@ -2850,7 +2851,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "servicePistol",
@@ -2929,7 +2931,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "First Aid Kit",
@@ -2978,7 +2981,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "standardGround",
@@ -3053,6 +3057,77 @@
 			"_key": "!actors.items!ce61bc5fc02c5895.aaae1d96238e17d5"
 		},
 		{
+			"name": "Legal help, immunity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1–3",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "1 use",
+				"damageSave": "",
+				"reputation": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "e97e799a585fc0c8",
+			"sort": 0,
+			"_key": "!actors.items!ce61bc5fc02c5895.e97e799a585fc0c8",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.16c99d69fc7d1ff9"
+			}
+		},
+		{
 			"name": "Dossier",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
@@ -3069,7 +3144,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -3146,76 +3222,6 @@
 			"_key": "!actors.items!ce61bc5fc02c5895.099d8988faad2206",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
-			}
-		},
-		{
-			"name": "Legal help, immunity",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 0,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"category": "T",
-				"powerRating": "1–3",
-				"cap": "",
-				"range": "",
-				"sizeHands": "",
-				"battery": "1 use",
-				"damageSave": "",
-				"reputation": "",
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "e97e799a585fc0c8",
-			"sort": 0,
-			"_key": "!actors.items!ce61bc5fc02c5895.e97e799a585fc0c8",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.16c99d69fc7d1ff9"
 			}
 		},
 		{

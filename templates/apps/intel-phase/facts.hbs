@@ -1,0 +1,28 @@
+{{!-- What the team has been told about the mission (p425–426): its Caliber, Threat Level, time limit and gear
+      restrictions, and the objectives the GC has marked as briefed. The GC sees every objective, each with the tick
+      that tells the team of it (module/apps/IntelPhaseApp.js, module/rules/mission.js briefedObjectives). --}}
+<section class="spycraft-panel spycraft-intel-phase__facts">
+	<h2 class="spycraft-heading">{{localize "spycraft.intelPhase.facts.title"}} <span class="spycraft-muted">{{localize "spycraft.intelPhase.facts.hint"}}</span></h2>
+	<div class="spycraft-intel-phase__fact-grid">
+		{{#each facts.rows}}
+		<p class="spycraft-ops__fact" data-fact="{{key}}"{{#if hint}} data-tooltip="{{hint}}"{{/if}}><span class="spycraft-ops__fact-name">{{name}}</span><span class="spycraft-ops__leader"></span><span class="spycraft-ops__fact-value">{{value}}</span></p>
+		{{/each}}
+	</div>
+	<h3 class="spycraft-intel-phase__subhead">{{localize "spycraft.mission.objectives"}}{{#if gm}} <span class="spycraft-muted">{{localize "spycraft.intelPhase.facts.briefHint"}}</span>{{/if}}</h3>
+	{{#if facts.objectives.length}}
+	<ul class="spycraft-list spycraft-intel-phase__list spycraft-intel-phase__objectives">
+		{{#each facts.objectives}}
+		<li class="spycraft-intel-phase__line spycraft-intel-objective--{{state}}" data-objective="{{id}}">
+			<i class="fa-solid {{icon}}" inert></i>
+			<strong class="spycraft-intel-phase__grow">{{label}}</strong>
+			{{#if type}}<span class="spycraft-muted">{{type}}</span>{{/if}}
+			<span class="spycraft-muted">{{scene}}</span>
+			{{#if stateLabel}}<span class="spycraft-pill spycraft-tag {{chip}}">{{stateLabel}}</span>{{/if}}
+			{{#if @root.gm}}<label class="spycraft-intel-phase__tick"><input type="checkbox" data-briefed="{{id}}"{{#if briefed}} checked{{/if}}> {{localize "spycraft.intelPhase.facts.briefed"}}</label>{{/if}}
+		</li>
+		{{/each}}
+	</ul>
+	{{else}}
+	<p class="spycraft-placeholder">{{#if gm}}{{#if facts.anyObjectives}}{{localize "spycraft.intelPhase.facts.noneBriefed"}}{{else}}{{localize "spycraft.intelPhase.facts.noObjectivesGc"}}{{/if}}{{else}}{{localize "spycraft.intelPhase.facts.noneBriefed"}}{{/if}}</p>
+	{{/if}}
+</section>

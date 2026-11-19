@@ -3,7 +3,17 @@ import { ownedCopy } from "./pick-items.js";
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
 import { defaultPickCategory, isPickable } from "../rules/gear.js";
-import { BUNDLE_VOTES, addTransmission, bundleCost, bundleEntryProblems, normalizeBoard, normalizeEntry } from "../rules/intel-phase.js";
+import {
+	BUNDLE_VOTES,
+	addTransmission,
+	bundleCost,
+	bundleEntryProblems,
+	defaultHolders,
+	normalizeBoard,
+	normalizeEntry,
+	startTimer,
+	unanimousAnswer
+} from "../rules/intel-phase.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { askOrRun, serialQueue } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -140,13 +150,39 @@ export function removeBundleEntry(id) {
 	});
 }
 
-/** Offer the bundle to the team: their windows open, and the votes start afresh. GM only. */
+/**
+ * The team as defaultHolders reads it: each player's agent with their class picks by category.
+ * @returns {{id: string, picks: Record<string, number>}[]}
+ */
+const teamPicks = () => playerAgents().map((actor) => ({
+	id: actor.id,
+	picks: Object.fromEntries((actor.system.loadout?.picks?.categories ?? []).map((entry) => [entry.key, entry.class]))
+}));
+
+/**
+ * Give each entry no one carries yet someone to carry it (module/rules/intel-phase.js defaultHolders). The GC may
+ * change any of them. GM only.
+ * @param {import("../rules/intel-phase.js").Bundle} bundle Changed in place.
+ */
+function fillHolders(bundle) {
+	const holders = defaultHolders(bundle.items, teamPicks());
+	for (const entry of bundle.items) if (holders[entry.id]) entry.holder = holders[entry.id];
+}
+
+/** Give every bundle entry no one carries yet someone to carry it. GM only. */
+export const assignHolders = () => changeBundle(fillHolders);
+
+/**
+ * Offer the bundle to the team: their windows open, and the votes start afresh. Each entry is given someone to carry
+ * it, so an accepted bundle can be handed out at once. GM only.
+ */
 export function offerBundle() {
 	if (!currentBundle().items.length) {
 		warn("spycraft.bundle.empty");
 		return Promise.resolve();
 	}
 	return changeBundle((bundle) => {
+		fillHolders(bundle);
 		bundle.status = "offered";
 		bundle.votes = {};
 	});
@@ -193,15 +229,42 @@ export function reclaimBundle() {
  */
 export async function decideBundle(status) {
 	if (!game.user.isGM || !["accepted", "refused"].includes(status)) return;
-	await bundleGear(async () => {
-		const before = currentBundle();
-		if (status === "refused") await reclaimEntries(before.items.filter((row) => row.issued));
-		await changeBundle((bundle) => {
-			bundle.status = status;
-			if (status === "refused") for (const entry of bundle.items) entry.issued = null;
-		});
-		const { xp } = bundleCost(before);
-		await postNote(null, t(`spycraft.bundle.decided.${status}`, { count: before.items.length, xp }));
+	await bundleGear(() => decideNow(status));
+}
+
+/**
+ * The work of decideBundle, for a task already on the bundle's queue: queued again from inside one, it would wait on
+ * itself.
+ * @param {"accepted"|"refused"} status
+ */
+async function decideNow(status) {
+	const before = currentBundle();
+	if (status === "refused") await reclaimEntries(before.items.filter((row) => row.issued));
+	await changeBundle((bundle) => {
+		bundle.status = status;
+		if (status === "refused") for (const entry of bundle.items) entry.issued = null;
+	});
+	const { xp } = bundleCost(before);
+	await postNote(null, t(`spycraft.bundle.decided.${status}`, { count: before.items.length, xp }));
+}
+
+/**
+ * Settle an offered bundle once the whole team has voted the same way (p219): accepted, it's recorded and handed out
+ * at once; refused, it's recorded. A split vote, or anyone still to vote, leaves it to the GC. Run after each vote, in
+ * turn with whatever else moves the bundle's gear, so two votes arriving together settle it once: the second finds it
+ * no longer offered. GM only.
+ * @returns {Promise<"accepted"|"refused"|null>} The team's answer, if they gave one.
+ */
+export function settleBundle() {
+	if (!game.user.isGM) return Promise.resolve(null);
+	return bundleGear(async () => {
+		const bundle = currentBundle();
+		if (bundle.status !== "offered") return null;
+		const answer = unanimousAnswer(bundle.votes, playerAgents().map((actor) => actor.id));
+		if (!answer) return null;
+		await decideNow(answer);
+		if (answer === "accepted") await handOutBundle();
+		return answer;
 	});
 }
 
@@ -381,7 +444,43 @@ export async function endIntelPhase() {
 	}
 	const { setIntelPhase } = await import("./mission.js");
 	await setIntelPhase(false);
+	// The planning countdown has nothing left to count.
+	await stopPlanningTimer();
 	return true;
+}
+
+/**
+ * Start the team's planning countdown (p425), from now, for everyone to watch. It only warns when it runs out: the GC
+ * ends the phase. GM only.
+ * @param {number} [minutes] How long; the book's 10 by default.
+ */
+export function startPlanningTimer(minutes) {
+	return changeBoard((board) => {
+		board.timer = startTimer(minutes, game.time.serverTime);
+	});
+}
+
+/** Stop the planning countdown. GM only. */
+export function stopPlanningTimer() {
+	if (!currentBoard().timer) return Promise.resolve();
+	return changeBoard((board) => {
+		board.timer = null;
+	});
+}
+
+/**
+ * Mark an objective as told to the team, or not (module/rules/mission.js briefedObjectives): the Intel Phase window
+ * shows the players the ones that are. GM only.
+ * @param {string} id The objective's id in the ledger.
+ * @param {boolean} on
+ */
+export async function setObjectiveBriefed(id, on) {
+	if (!game.user.isGM) return;
+	const { changeMission } = await import("./mission.js");
+	await changeMission((ledger) => {
+		const objective = ledger.objectives.find((entry) => entry.id === id);
+		if (objective) objective.briefed = Boolean(on);
+	});
 }
 
 /**
@@ -405,6 +504,8 @@ const HANDLERS = {
 			if (vote) bundle.votes[actor.id] = vote;
 			else delete bundle.votes[actor.id];
 		});
+		// The last vote of a team that agrees settles it. The vote stands whatever becomes of that.
+		await settleBundle().catch((error) => console.error(error));
 		return { done: true };
 	},
 	/** An agent's Ready tick. */

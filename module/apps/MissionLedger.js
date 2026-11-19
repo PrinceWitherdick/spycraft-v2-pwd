@@ -344,7 +344,9 @@ export class MissionLedger extends SingletonApp {
 			...objective, ...progress(ledger.objectives[index], objectiveRows[index]),
 			grade: objectiveGrade(objective.grade), scene: wholeNumber(objective.scene, { min: 1 }),
 			critical: Boolean(objective.critical), secondary: Boolean(objective.secondary), label: String(objective.label ?? ""),
-			failed: "failed" in (objectiveRows[index] ?? {}) ? Boolean(objectiveRows[index].failed) : Boolean(ledger.objectives[index]?.failed)
+			failed: "failed" in (objectiveRows[index] ?? {}) ? Boolean(objectiveRows[index].failed) : Boolean(ledger.objectives[index]?.failed),
+			// Told to the team, so the Intel Phase window shows it to the players (module/rules/mission.js briefedObjectives).
+			briefed: "briefed" in (objectiveRows[index] ?? {}) ? Boolean(objectiveRows[index].briefed) : Boolean(ledger.objectives[index]?.briefed)
 		}));
 		ledger.exposure = Object.entries(data.exposure ?? {}).filter(([, on]) => on).map(([key]) => key);
 		ledger.gearRestrictions = merge(ledger.gearRestrictions, rowsOf(data.gearRestrictions)).map((entry) => ({

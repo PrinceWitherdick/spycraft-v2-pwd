@@ -1564,7 +1564,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "E",
@@ -1643,7 +1644,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": false,
 				"kit": "Electronics Kit",
@@ -1692,7 +1694,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "E",
@@ -1762,7 +1765,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": false,
 				"category": "E",
@@ -1832,7 +1836,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -1912,7 +1917,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "standardGround",
@@ -2003,7 +2009,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -2105,7 +2112,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "G",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "Disguise Kit",

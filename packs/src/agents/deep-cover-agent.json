@@ -1635,7 +1635,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -1714,7 +1715,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": false,
 				"kit": "Disguise Kit",
@@ -1763,7 +1765,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "servicePistol",
@@ -1842,7 +1845,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "Forgery Kit",
@@ -1891,7 +1895,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "Lockpicking Kit",
@@ -1940,7 +1945,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "E",
@@ -2010,7 +2016,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "standardGround",
@@ -2101,7 +2108,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -2197,7 +2205,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -2299,7 +2308,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",

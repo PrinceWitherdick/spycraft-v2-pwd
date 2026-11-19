@@ -2,11 +2,16 @@
  * M127: the Intel Phase window. The GC drops gear in the mission ledger's bundle and offers it, the players vote, the
  * GC confirms and hands it out (p219, p431); every agent's mission gear shows on the team's board, picked from the
  * gear picker (p220–221); and the agents say when they're ready before the GC ends the phase.
+ *
+ * M131–M132: the team's vote settles the bundle once they agree, the GC builds it in the window and starts the phase
+ * there, the mission's facts and briefed objectives show to everyone, a planning countdown runs for the table, and each
+ * agent's card carries their steps and, for its owner, the Reserve and Common Items.
  */
 import { currentMission, inIntelPhase } from "../../module/actions/campaign.js";
 import {
 	addBundleEntry,
 	addBundleItem,
+	castVote,
 	currentBoard,
 	currentBundle,
 	decideBundle,
@@ -25,9 +30,9 @@ import { ownedCopy } from "../../module/actions/pick-items.js";
 import { gearPickerCatalog } from "../../module/apps/GearPicker.js";
 import { chooseMissionGear, missionPickState, openMissionPicker } from "../../module/apps/intel-phase/mission-gear-host.js";
 import { pickRoom } from "../../module/rules/intel-phase.js";
-import { answerDialog, describe, expect, fromPack, importFromPack, it, makeActor, waitFor } from "./harness.js";
-import { PISTOL, change, drop, openWindow, redraw } from "./helpers.js";
-import { asPlayer, givePlayer } from "./player.js";
+import { answerDialog, describe, expect, fromPack, importFromPack, it, makeActor, messagesSince, waitFor } from "./harness.js";
+import { PISTOL, change, click, drop, fillNext, loc, makePlayer, openWindow, pause, redraw } from "./helpers.js";
+import { PLAYER_ID, asPlayer, givePlayer } from "./player.js";
 
 const WINDOW = "intel-phase";
 
@@ -283,7 +288,10 @@ describe("m127-intel-phase", () => {
 		await waitFor(() => app.element.querySelector(`[data-ready="${agent.id}"]`), { message: "the Ready tick" });
 		await setIntelPhase(false);
 		const box = app.element.querySelector(`[data-ready="${agent.id}"]`);
+		// With Common Items unchosen the agent is asked first (p221), and says yes; it's the phase being over that refuses.
+		answerDialog(() => "yes");
 		change(box, true);
+		await pause(400);
 		await waitFor(() => !box.checked, { message: "the tick taken back" });
 		expect(currentBoard().ready[agent.id]).toBe(undefined);
 	});
@@ -304,14 +312,10 @@ describe("m127-intel-phase", () => {
 			await castVote(game.actors.get(id), "accept");
 		}, agent.id);
 		await waitFor(() => currentBundle().votes[agent.id] === "accept", { message: "the player's vote on the GC's ledger" });
-		const app = await intelWindow();
-		await redraw(app, () => app.render());
-		expect(app.element.querySelector(".spycraft-intel-phase__votes")?.textContent ?? "").toContain(agent.name);
 		await asPlayer(() => foundry.applications.instances.get(`${game.system.id}-intel-phase`)?.close({ animate: false }));
-
-		await decideBundle("accepted");
-		for (const entry of currentBundle().items) await updateBundleEntry(entry.id, { holder: agent.id });
-		expect(await issueBundle()).toBe(2);
+		// The only agent on the team has accepted, so the team has: it's settled and handed out with no more from the GC.
+		await waitFor(() => currentBundle().status === "accepted" && currentBundle().items.every((entry) => entry.issued), { message: "the bundle settled and handed out" });
+		expect(await issueBundle(), "nothing left to hand out").toBe(0);
 		const item = agent.items.find((entry) => entry.name === pistol.name);
 		expect(item?.system.pick.source).toBe("bundle");
 		expect([...agent.system.gear.bundleItems]).toEqual(["Duct tape"]);
@@ -385,6 +389,366 @@ describe("m127-intel-phase", () => {
 		await addBundleEntry("common", { name: "Twine" });
 		await waitFor(() => part("bundle").textContent.includes("Twine"), { message: "the new entry in the bundle" });
 		expect(part("board"), "the board left as drawn").toBe(board);
+	});
+
+	/** A plain agent on the team: one the player owns. */
+	const teamAgent = async () => {
+		const actor = await makeActor("agent");
+		await actor.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+		return actor;
+	};
+
+	it("settles the bundle once every agent has voted the same way, and hands it out once, even with the last votes at once (p219)", async () => {
+		await setIntelPhase(true);
+		const team = [await teamAgent(), await teamAgent(), await teamAgent()];
+		const pistol = await fromPack("weapons", PISTOL);
+		await addBundleItem(pistol);
+		await addBundleEntry("common", { name: "Rope" });
+		await offerBundle();
+		// Offering gave each entry someone to carry it.
+		expect(currentBundle().items.every((entry) => team.some((actor) => actor.id === entry.holder)), "carriers given").toBe(true);
+		const count = game.messages.size;
+		await castVote(team[0], "accept");
+		expect(currentBundle().status, "one vote of three decides nothing").toBe("offered");
+		// The window shows the votes while it's offered.
+		const app = await intelWindow();
+		await redraw(app, () => app.render());
+		expect(app.element.querySelector(".spycraft-intel-phase__votes")?.textContent ?? "").toContain(team[0].name);
+		await Promise.all([castVote(team[1], "accept"), castVote(team[2], "accept")]);
+		await waitFor(() => currentBundle().status === "accepted" && currentBundle().items.every((entry) => entry.issued), { message: "settled and handed out" });
+		await pause(400);
+		const pistols = team.flatMap((actor) => actor.items.filter((item) => item.system.pick?.source === "bundle"));
+		expect(pistols, "one pistol for the team").toHaveLength(1);
+		expect(team.flatMap((actor) => [...actor.system.gear.bundleItems])).toEqual(["Rope"]);
+		const decided = messagesSince(count).filter((message) => message.content.includes(loc("spycraft.bundle.decided.accepted", { count: 2, xp: 10 * pistol.system.caliber + 1 })));
+		expect(decided, "told once").toHaveLength(1);
+	});
+
+	it("settles a refusal the same way, and leaves a split vote to the GC", async () => {
+		await setIntelPhase(true);
+		const team = [await teamAgent(), await teamAgent()];
+		await addBundleEntry("common", { name: "Chalk" });
+		await offerBundle();
+		await castVote(team[0], "accept");
+		await castVote(team[1], "refuse");
+		await pause(300);
+		expect(currentBundle().status, "a split vote waits").toBe("offered");
+		// The GC may decide for the team at any time.
+		await decideBundle("accepted");
+		expect(currentBundle().status).toBe("accepted");
+		await withdrawBundle();
+		await offerBundle();
+		await castVote(team[0], "refuse");
+		await castVote(team[1], "refuse");
+		await waitFor(() => currentBundle().status === "refused", { message: "the refusal settled" });
+		expect(team.flatMap((actor) => [...actor.system.gear.bundleItems]), "nothing handed out").toEqual([]);
+	});
+
+	it("builds the bundle in the window: a drop, a pick to choose later and a Common Item, and asks before taking handed-out gear back", async () => {
+		await setIntelPhase(true);
+		const agent = await teamAgent();
+		const app = await intelWindow();
+		const pistol = await fromPack("weapons", PISTOL);
+		drop(app.element.querySelector("[data-bundle-drop]"), pistol);
+		await waitFor(() => currentBundle().items.length === 1, { message: "the dropped pistol" });
+		await waitFor(() => app.element.querySelector("[data-action=addBundlePick]"), { message: "the add controls" });
+		app.element.querySelector("[data-new-bundle-caliber]").value = "2";
+		await click(app, "[data-action=addBundlePick]");
+		await waitFor(() => currentBundle().items.length === 2, { message: "the pick to choose later" });
+		expect(currentBundle().items[1]).toEqual({ ...currentBundle().items[1], kind: "pick", caliber: 2, uuid: "" });
+		await waitFor(() => app.element.querySelector("[data-new-bundle-common]"), { message: "the Common Item's box" });
+		app.element.querySelector("[data-new-bundle-common]").value = "Flare";
+		await click(app, "[data-action=addBundleCommon]");
+		await waitFor(() => currentBundle().items.length === 3, { message: "the Common Item" });
+		// A pistol dropped on the pick with nothing chosen fills it.
+		await waitFor(() => app.element.querySelector(`[data-bundle-entry="${currentBundle().items[1].id}"]`), { message: "the pick's row" });
+		drop(app.element.querySelector(`[data-bundle-entry="${currentBundle().items[1].id}"]`), pistol);
+		await waitFor(() => currentBundle().items[1].uuid === pistol.uuid, { message: "the pick filled" });
+		expect(currentBundle().items).toHaveLength(3);
+		await click(app, "[data-action=offer]");
+		await waitFor(() => currentBundle().status === "offered", { message: "offered" });
+		await castVote(agent, "accept");
+		await waitFor(() => currentBundle().items.every((entry) => entry.issued), { message: "handed out" });
+		// Changing an accepted bundle takes its gear back, so the GC is asked; the default answer leaves it.
+		await waitFor(() => app.element.querySelector("[data-action=withdraw]"), { message: "the Change button" });
+		await click(app, "[data-action=withdraw]");
+		await pause(500);
+		expect(currentBundle().status, "left alone on No").toBe("accepted");
+		answerDialog(() => "yes");
+		await click(app, "[data-action=withdraw]");
+		await waitFor(() => currentBundle().status === "draft", { message: "back to a draft" });
+		expect(agent.items.some((item) => item.system.pick?.source === "bundle"), "the gear taken back").toBe(false);
+	});
+
+	it("starts the phase from the window, and shows everyone the mission's facts with only the briefed objectives to players", async () => {
+		await setIntelPhase(false);
+		await changeMission((ledger) => {
+			ledger.timeLimit = { scene: 2, ignored: false };
+			ledger.gearRestrictions = [{ id: "g1", key: "onePickPlayer", ignored: false }];
+			ledger.objectives = [
+				{ id: "told", type: "infiltrate", grade: 2, scene: 1, label: "The customs house", briefed: true },
+				{ id: "kept", type: "neutralize", grade: 3, scene: 2, label: "The harbor master" }
+			];
+		});
+		await teamAgent();
+		const app = await intelWindow();
+		await click(app, "[data-action=startPhase]");
+		await waitFor(() => inIntelPhase(), { message: "the phase started" });
+		await waitFor(() => app.element.querySelector("[data-action=endPhase]"), { message: "the End button back" });
+		const fact = (key) => app.element.querySelector(`[data-fact="${key}"] .spycraft-ops__fact-value`)?.textContent ?? "";
+		expect(fact("time")).toContain("2");
+		expect(fact("gear")).toBe(loc("spycraft.mission.gearRestrictions.onePickPlayer"));
+		expect(Number(fact("threat")), "the Threat Level").toBeGreaterThan(0);
+		// The GC sees both objectives, each with its tick.
+		expect([...app.element.querySelectorAll("[data-objective]")].map((row) => row.dataset.objective)).toEqual(["told", "kept"]);
+		const seen = () => asPlayer(async (id) => {
+			await game.system.api.openIntelPhase();
+			const open = () => foundry.applications.instances.get(id);
+			for (let tries = 0; tries < 50 && !open()?.element?.querySelector("[data-fact]"); tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+			// Give a redraw in flight time to land.
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			return {
+				objectives: [...open().element.querySelectorAll("[data-objective]")].map((row) => row.dataset.objective),
+				ticks: open().element.querySelectorAll("[data-briefed]").length,
+				gc: Boolean(open().element.querySelector("[data-action=endPhase]"))
+			};
+		}, `${game.system.id}-intel-phase`);
+		expect(await seen(), "the player sees what was briefed").toEqual({ objectives: ["told"], ticks: 0, gc: false });
+		// Ticking the other tells the team of it.
+		change(app.element.querySelector("[data-briefed=kept]"), true);
+		await waitFor(() => currentMission().objectives.find((entry) => entry.id === "kept")?.briefed === true, { message: "the objective briefed" });
+		await waitFor(async () => (await seen()).objectives.length === 2, { message: "the player sees both" });
+		await asPlayer((id) => foundry.applications.instances.get(id)?.close({ animate: false }), `${game.system.id}-intel-phase`);
+	});
+
+	it("runs a planning countdown everyone sees, and stops it (p425)", async () => {
+		await setIntelPhase(true);
+		await teamAgent();
+		const app = await intelWindow();
+		expect(app.element.querySelector("[data-countdown]"), "no countdown yet").toBe(null);
+		app.element.querySelector("[data-timer-minutes]").value = "5";
+		await click(app, "[data-action=startTimer]");
+		await waitFor(() => currentBoard().timer?.minutes === 5, { message: "the countdown on the board" });
+		const digits = await waitFor(() => app.element.querySelector("[data-countdown]"), { message: "the countdown in the head" });
+		expect(digits.textContent).toMatch(/^0[45]:\d\d$/);
+		const theirs = await asPlayer(async (id) => {
+			await game.system.api.openIntelPhase();
+			const open = () => foundry.applications.instances.get(id);
+			for (let tries = 0; tries < 50 && !open()?.element?.querySelector("[data-countdown]"); tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+			const text = open().element.querySelector("[data-countdown]")?.textContent ?? "";
+			await open().close({ animate: false });
+			return text;
+		}, `${game.system.id}-intel-phase`);
+		expect(theirs, "the player's countdown").toMatch(/^0[45]:\d\d$/);
+		await waitFor(() => app.element.querySelector("[data-action=stopTimer]"), { message: "the Stop button" });
+		await click(app, "[data-action=stopTimer]");
+		await waitFor(() => !currentBoard().timer, { message: "the countdown stopped" });
+		await waitFor(() => !app.element.querySelector("[data-countdown]"), { message: "the countdown gone" });
+		// Ending the phase stops one that's running.
+		await click(app, "[data-action=startTimer]");
+		await waitFor(() => currentBoard().timer, { message: "running again" });
+		answerDialog(() => "yes");
+		expect(await endIntelPhase()).toBe(true);
+		await waitFor(() => !currentBoard().timer, { message: "stopped with the phase" });
+	});
+
+	it("shows each agent's steps in the book's order, and lets their owner fill in the Reserve on the card (p219–221)", async () => {
+		await setIntelPhase(true);
+		const agent = await premadeAgent();
+		await givePlayer(agent);
+		const app = await intelWindow();
+		const card = () => app.element.querySelector(`[data-actor-id="${agent.id}"]`);
+		await waitFor(() => card()?.querySelector("[data-step]"), { message: "the steps" });
+		expect([...card().querySelectorAll("[data-step]")].map((step) => step.dataset.step)).toEqual(["bundle", "picks", "commons", "load", "reserve", "ready"]);
+		// No bundle is offered, the picks are all to spend, and the GC, who owns the agent, has buttons.
+		expect(card().querySelector("[data-step=bundle]").dataset.state).toBe("skip");
+		expect(card().querySelector("[data-step=picks]").dataset.state).toBe("todo");
+		expect(card().querySelector("[data-step=picks]").tagName).toBe("BUTTON");
+		// The Items step opens the card's Reserve and Common Items.
+		await click(app, `[data-actor-id="${agent.id}"] [data-step=commons]`);
+		expect(card().querySelector("[data-gear-editor]").open, "the editor open").toBe(true);
+		const limit = agent.system.loadout.reserve.limit;
+		change(card().querySelector("[data-gear-field='system.gear.reserve.items']"), 1);
+		await waitFor(() => agent.system.gear.reserve.items === 1, { message: "the Reserve item saved" });
+		// It stays open through the redraw, and the step reads the Reserve.
+		await waitFor(() => card()?.querySelector("[data-gear-field='system.gear.reserve.items']")?.value === "1", { message: "the card redrawn" });
+		expect(card().querySelector("[data-gear-editor]").open, "still open").toBe(true);
+		expect(card().querySelector("[data-step=reserve]").dataset.state).toBe(limit >= 1 ? "todo" : "warn");
+		const select = card().querySelector("[data-gear-field='system.gear.teamPick']");
+		change(select, [...select.options].find((option) => option.value).value);
+		await waitFor(() => agent.system.gear.teamPick !== "", { message: "the team pick's category saved" });
+		// A player who doesn't own an agent sees its steps, with nothing to press.
+		const stranger = await makePlayer();
+		const other = await makeActor("agent");
+		await other.update({ [`ownership.${stranger.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER, [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER });
+		const theirs = await asPlayer(async ({ id, actor }) => {
+			await game.system.api.openIntelPhase();
+			const open = () => foundry.applications.instances.get(id);
+			for (let tries = 0; tries < 50 && !open()?.element?.querySelector(`[data-actor-id="${actor}"] [data-step]`); tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+			const card = open().element.querySelector(`[data-actor-id="${actor}"]`);
+			const found = { tag: card?.querySelector("[data-step=picks]")?.tagName ?? "", editor: Boolean(card?.querySelector("[data-gear-editor]")) };
+			await open().close({ animate: false });
+			return found;
+		}, { id: `${game.system.id}-intel-phase`, actor: other.id });
+		expect(theirs, "another's card, as a player sees it").toEqual({ tag: "SPAN", editor: false });
+	});
+
+	it("leaves a pick's details for later in the Intel Phase, and finalizes it for half the delivery time (p222)", async () => {
+		await setIntelPhase(true);
+		const agent = await teamAgent();
+		const pistol = await fromPack("weapons", PISTOL);
+		const [item] = await agent.createEmbeddedDocuments("Item", [ownedCopy(pistol, { source: "mission" })]);
+		const app = await intelWindow();
+		const row = () => app.element.querySelector(`[data-actor-id="${agent.id}"] [data-item-id="${item.id}"]`);
+		await waitFor(() => row()?.querySelector("[data-action=delayGear]"), { message: "the Details later control" });
+		row().querySelector("[data-action=delayGear]").click();
+		await waitFor(() => item.system.pick.delayed === true, { message: "its details delayed" });
+		expect(item.system.carried, "not carried into the field").toBe(false);
+		await waitFor(() => row()?.querySelector("[data-delayed]") && row().querySelector("[data-action=finalizeGear]"), { message: "the chip and the Finalize control" });
+		// Once the phase is over it can't be declared, but what was is still finalized.
+		await setIntelPhase(false);
+		await waitFor(() => row() && !row().querySelector("[data-action=delayGear]"), { message: "no declaring after the phase" });
+		const { delayGearDetails } = await import("../../module/actions/gear.js");
+		const [late] = await agent.createEmbeddedDocuments("Item", [ownedCopy(pistol, { source: "mission" })]);
+		expect(await delayGearDetails(late, true), "declared too late").toBe(false);
+		const count = game.messages.size;
+		answerDialog((_dialog, element) => {
+			element.querySelector("select[name=choice]").value = "city";
+		});
+		row().querySelector("[data-action=finalizeGear]").click();
+		const card = await waitFor(() => messagesSince(count).find((message) => message.content.includes(item.name)), { message: "the delivery card" });
+		expect(card.rolls).toHaveLength(1);
+		await waitFor(() => item.system.pick.delayed === false && item.system.carried === true, { message: "finalized, and carried" });
+		// Half of 3d20 minutes, rounded up.
+		const minutes = Math.ceil(card.rolls[0].total / 2);
+		expect(card.content).toContain(loc("spycraft.request.minutes", { count: minutes }));
+	});
+
+	it("asks the GC before raising the Caliber in what the ledger plans as the last scene (p400)", async () => {
+		const { GcDicePanel } = await import("../../module/apps/GcDicePanel.js");
+		const { setting, setSetting } = await import("./helpers.js");
+		await setSetting("missionCaliber", 2);
+		await setIntelPhase(true);
+		await changeMission((ledger) => {
+			ledger.scenes = 1;
+			ledger.fieldSince = null;
+		});
+		// The phase ends: the mission's only planned scene begins.
+		await setIntelPhase(false);
+		expect(currentMission().fieldSince, "the first scene in the field noted").toBe(setting("sceneCount") ?? 1);
+		await GcDicePanel.open();
+		const panel = await openWindow(`${game.system.id}-gc-dice`);
+		await click(panel, "[data-action=raiseCaliber]");
+		await pause(500);
+		expect(setting("missionCaliber"), "left alone on No").toBe(2);
+		answerDialog(() => "yes");
+		await click(panel, "[data-action=raiseCaliber]");
+		await waitFor(() => setting("missionCaliber") === 3, { message: "raised on Yes" });
+		// With scenes still to come, it isn't asked.
+		await changeMission((ledger) => { ledger.scenes = 4; });
+		await click(panel, "[data-action=raiseCaliber]");
+		await waitFor(() => setting("missionCaliber") === 4, { message: "raised with no question" });
+		await panel.close({ animate: false });
+	});
+
+	it("Sum Up opens an extra Intel Phase: a new session, and only the analyst exchanging gear they chose (p73)", async () => {
+		const { startSumUp } = await import("../../module/actions/sum-up.js");
+		const { setting } = await import("./helpers.js");
+		await setIntelPhase(false);
+		const analyst = await premadeAgent();
+		await givePlayer(analyst);
+		const other = await premadeAgent();
+		await other.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+		// The analyst chose one piece of gear in the mission's own Intel Phase.
+		const catalog = await gearPickerCatalog();
+		const fits = (actor) => {
+			const state = missionPickState(actor);
+			return catalog.filter((row) => row.type !== "kit" && state.stateOf(row).fits);
+		};
+		await setIntelPhase(true);
+		const [first] = fits(analyst);
+		expect(first, "something the analyst may pick").toBeTruthy();
+		await chooseMissionGear(analyst, first, { source: "mission", itemId: "", pressed: false });
+		const held = () => analyst.items.filter((item) => item.system.pick?.source === "mission");
+		await waitFor(() => held().length === 1, { message: "the analyst's pick" });
+		await setIntelPhase(false);
+		const session = setting("session");
+		expect(await startSumUp({ actor: analyst.uuid }), "the extra Intel Phase opens").toBe(true);
+		expect(inIntelPhase()).toBe(true);
+		expect(currentMission().sumUp).toEqual({ by: analyst.id, held: 1 });
+		await waitFor(() => setting("session") !== session, { message: "a new session" });
+		// It can't be opened over a phase already under way.
+		expect(await startSumUp({ actor: analyst.uuid })).toBe(false);
+		// Nothing new: with their gear still held nothing fits, for the analyst or anyone.
+		expect(fits(analyst), "nothing new for the analyst").toHaveLength(0);
+		expect(fits(other), "nothing for anyone else").toHaveLength(0);
+		// Put back, it may be replaced, by one piece and no more.
+		await chooseMissionGear(analyst, first, { source: "mission", itemId: held()[0].id, pressed: true });
+		await waitFor(() => held().length === 0, { message: "the gear put back" });
+		const [swap] = fits(analyst).filter((row) => row.name !== first.name);
+		expect(swap, "a replacement fits").toBeTruthy();
+		expect(fits(other), "still nothing for anyone else").toHaveLength(0);
+		await chooseMissionGear(analyst, swap, { source: "mission", itemId: "", pressed: false });
+		await waitFor(() => held().length === 1 && held()[0].name === swap.name, { message: "the replacement" });
+		expect(fits(analyst), "one exchanged for one").toHaveLength(0);
+		// The window says whose phase it is.
+		const app = await intelWindow();
+		await waitFor(() => app.element.querySelector("[data-sum-up]")?.textContent.includes(analyst.name), { message: "the Sum Up line" });
+		// Ending the phase ends the Sum Up.
+		answerDialog(() => "yes");
+		expect(await endIntelPhase()).toBe(true);
+		expect(currentMission().sumUp).toBe(null);
+	});
+
+	it("Long-Term Gear: a Freelance agent keeps and brings their gear, sells it freely, makes no Gear checks and carries their cash (p224)", async () => {
+		const { setSetting } = await import("./helpers.js");
+		const { gearCheck } = await import("../../module/actions/gear.js");
+		const { recordCash } = await import("../../module/actions/cash.js");
+		const { completeSale } = await import("../../module/actions/wealth.js");
+		await setSetting("longTermGear", true);
+		await setIntelPhase(true);
+		const agent = await teamAgent();
+		await agent.update({ "system.allegiance": "freelance", "system.netWorth": 200000 });
+		const company = await teamAgent();
+		await company.update({ "system.allegiance": "faction" });
+		const pistol = await fromPack("weapons", PISTOL);
+		const [gun, spare] = await agent.createEmbeddedDocuments("Item", [ownedCopy(pistol, { source: "mission" }), ownedCopy(pistol, { source: "mission" })]);
+		const [theirs] = await company.createEmbeddedDocuments("Item", [ownedCopy(pistol, { source: "mission" })]);
+		await waitFor(() => agent.system.loadout.longTerm, { message: "the variant on the Freelance agent" });
+		expect(company.system.loadout.longTerm, "not on the Faction agent").toBe(null);
+		// Gear checks aren't used.
+		expect(await gearCheck(agent), "no Gear check").toBe(null);
+		await recordCash(agent, 500, "Smoke takings");
+		const onHand = agent.system.cashOnHand;
+		// The mission ends: the Freelance agent's gear is theirs, left behind; the Faction agent's goes back.
+		answerDialog(() => "yes");
+		await endMission();
+		await waitFor(() => gun.system.pick.source === "kept" && spare.system.pick.source === "kept", { message: "the gear kept" });
+		expect(gun.system.carried, "left behind").toBe(false);
+		expect(company.items.has(theirs.id), "the Faction agent's gear returned").toBe(false);
+		// A new mission: what was on hand is carried over, on top of the new Spending Cash.
+		fillNext({});
+		await newMission();
+		await waitFor(() => agent.system.cashOnHand === (agent.system.wealth.cash ?? 0) + onHand, { message: `cash carried (${agent.system.cashOnHand})` });
+		// Kept gear is brought from the agent's card, as one of their picks.
+		const app = await intelWindow();
+		const row = (item) => app.element.querySelector(`[data-actor-id="${agent.id}"] [data-item-id="${item.id}"]`);
+		await waitFor(() => row(gun)?.querySelector("[data-action=bringGear]"), { message: "the kept gear on the card" });
+		expect(app.element.querySelector(`[data-actor-id="${company.id}"] [data-long-term]`), "no kept gear for the Faction agent").toBe(null);
+		expect(agent.system.loadout.picks.total.spent, "kept gear is no pick").toBe(0);
+		row(gun).querySelector("[data-action=bringGear]").click();
+		await waitFor(() => gun.system.pick.source === "mission" && gun.system.carried, { message: "the gun brought" });
+		expect(agent.system.loadout.picks.total.spent).toBe(1);
+		// Put back in the picker, it's left behind again, not handed in.
+		const entry = (await gearPickerCatalog()).find((candidate) => candidate.name === pistol.name);
+		await chooseMissionGear(agent, entry, { source: "mission", itemId: gun.id, pressed: true });
+		await waitFor(() => gun.system.pick.source === "kept", { message: "left behind again" });
+		expect(agent.items.has(gun.id), "still theirs").toBe(true);
+		// Sold, it costs no Net Worth.
+		const lines = await completeSale(agent, { kind: "missionGear", item: spare.id, name: spare.name, value: 800 });
+		expect(agent.items.has(spare.id), "sold").toBe(false);
+		expect(agent.system.gear.sold, "nothing charged at the mission's end").toHaveLength(0);
+		expect(lines.join(" ")).toContain(loc("spycraft.longTerm.soldFreely", { name: agent.name }));
 	});
 
 	it("a player's vote for an agent they don't own is refused", async () => {

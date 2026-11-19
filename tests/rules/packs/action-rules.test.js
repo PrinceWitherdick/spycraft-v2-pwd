@@ -24,7 +24,6 @@ const COUNTERS = {
 	// Left by M110, whose brief has only the Chance feats' reactions.
 	jinx: "M126: a cheaper error activation for whoever activates it, which the card's error flow doesn't know yet",
 	// M126: the long tail.
-	sumUp: "M126: a personal Intel Phase, swapping gear picks and starting a session for one agent, needs new state",
 	redHerrings: "M126: the system keeps no record of which checks examine the spoiled square",
 	breakthrough: "M126: the Virtuoso's breakthrough",
 	nimbleAcrobatics: "M126: the Raptor's acrobatics",

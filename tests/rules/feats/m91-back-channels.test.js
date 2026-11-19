@@ -72,6 +72,9 @@ describe("M91 Sources: Request checks through informants (Sleuth, p47)", () => {
 		expect(pickAllowedNow("skillTraining", { intelPhase: true })).toBe(true);
 		expect(pickAllowedNow("skillTraining", { intelPhase: false })).toBe(false);
 		expect(pickAllowedNow("skillTraining", { intelPhase: false, anyTime: true })).toBe(true);
+		// Feat Training too may only be gained during the Intel Phase (p283).
+		expect(pickAllowedNow("featTraining", { intelPhase: true })).toBe(true);
+		expect(pickAllowedNow("featTraining", { intelPhase: false })).toBe(false);
 		expect(pickAllowedNow("dossier", { intelPhase: false })).toBe(true);
 		expect(pickAllowedNow(null, { intelPhase: false })).toBe(true);
 	});

@@ -1332,7 +1332,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "exoticBlunt",
@@ -1411,7 +1412,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "serviceRevolver",
@@ -1490,7 +1492,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "Climbing Kit",
@@ -1539,7 +1542,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "First Aid Kit",
@@ -1588,7 +1592,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "standardGround",
@@ -1679,7 +1684,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",

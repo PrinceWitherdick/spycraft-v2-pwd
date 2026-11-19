@@ -5120,7 +5120,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"slot": "armor",
@@ -5185,7 +5186,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "backupPistol",
@@ -5264,7 +5266,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"kit": "Disguise Kit",
@@ -5313,7 +5316,8 @@
 				"pick": {
 					"source": "possession",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "E",
@@ -5383,7 +5387,8 @@
 				"pick": {
 					"source": "lifestyle",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"vehicleType": "standardGround",
@@ -5458,6 +5463,127 @@
 			"_key": "!actors.items!62634f6fc7745d8a.aa25d71ca47673db"
 		},
 		{
+			"name": "Bag full of guns",
+			"type": "gear",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>You receive a satchel of unregistered weapons seized on earlier missions. When the resource is gained, each character rolls once on the table below. The dice depend on the resource's Caliber:</p><ul><li>Caliber I: 2d4+8</li><li>Caliber II: 2d6+6</li><li>Caliber III: 2d8+4</li><li>Caliber IV: 2d10+2</li><li>Caliber V: 2d12</li></ul><p>These guns are worn or unreliable: each one's error range is increased by 1.</p><table><thead><tr><th>Roll</th><th>Weapon</th></tr></thead><tbody><tr><td>2</td><td>Barrett M82A1 semi-automatic rifle</td></tr><tr><td>3</td><td>Ruger Super Redhawk hunting revolver (.44 Magnum)</td></tr><tr><td>4</td><td>Taurus Model 608 service revolver</td></tr><tr><td>5</td><td>H&amp;K Mk. 23 service pistol</td></tr><tr><td>6</td><td>Benelli M1 Tactical semi-automatic shotgun (any caliber)*</td></tr><tr><td>7</td><td>H&amp;K P7 backup pistol (9mm P)</td></tr><tr><td>8</td><td>Colt Detective Special backup revolver (any caliber)*</td></tr><tr><td>9</td><td>Walther PPK backup pistol (.380 ACP)</td></tr><tr><td>10</td><td>Saiga 12K semi-automatic shotgun (20 gauge)</td></tr><tr><td>11</td><td>MAC M11 light SMG (any caliber)*</td></tr><tr><td>12</td><td>Beretta 92 service pistol (9mm P)</td></tr><tr><td>13</td><td>Glock 17 service pistol (9mm P)</td></tr><tr><td>14</td><td>Walther PP backup pistol (.380 ACP)</td></tr><tr><td>15</td><td>Colt M1911A1 service pistol (any caliber)*</td></tr><tr><td>16</td><td>MAC M10 light SMG (9mm P)</td></tr><tr><td>17</td><td>H&amp;K MP5K light SMG (any caliber)*</td></tr><tr><td>18</td><td>Colt M16A3 assault rifle (any caliber)*</td></tr><tr><td>19</td><td>IMI Uzi heavy SMG (any caliber)*</td></tr><tr><td>20</td><td>SiG-Sauer P239 backup pistol (.40 S&amp;W)</td></tr><tr><td>21</td><td>Smith &amp; Wesson Model 500 hunting revolver</td></tr><tr><td>22</td><td>Enfield L85A2 assault rifle</td></tr><tr><td>23</td><td>Steyr AUG Para assault rifle</td></tr><tr><td>24</td><td>Thompson M1928 heavy SMG (any caliber)*</td></tr></tbody></table><p>* The GC picks the caliber.</p>",
+				"source": "Spycraft 2.0 Rulebook p232",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"category": "R",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "2e226785cf2551ce",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.2e226785cf2551ce",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.82a781f61e116baa"
+			}
+		},
+		{
+			"name": "Demolitions Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"kit": "Demolitions Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "f4bfc6615f123fc1",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.f4bfc6615f123fc1",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd6e54fd5f4cf144"
+			}
+		},
+		{
 			"name": "Cover identity",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
@@ -5474,7 +5600,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "T",
@@ -5553,7 +5680,8 @@
 				"pick": {
 					"source": "mission",
 					"category": "",
-					"mode": ""
+					"mode": "",
+					"delayed": false
 				},
 				"carried": true,
 				"category": "S",
@@ -5609,125 +5737,6 @@
 			"_key": "!actors.items!62634f6fc7745d8a.ffb20de92c77a90e",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.ce5014cbd6bc1db7"
-			}
-		},
-		{
-			"name": "Bag full of guns",
-			"type": "gear",
-			"img": "icons/sundries/documents/document-bound-white.webp",
-			"system": {
-				"description": "<p>You receive a satchel of unregistered weapons seized on earlier missions. When the resource is gained, each character rolls once on the table below. The dice depend on the resource's Caliber:</p><ul><li>Caliber I: 2d4+8</li><li>Caliber II: 2d6+6</li><li>Caliber III: 2d8+4</li><li>Caliber IV: 2d10+2</li><li>Caliber V: 2d12</li></ul><p>These guns are worn or unreliable: each one's error range is increased by 1.</p><table><thead><tr><th>Roll</th><th>Weapon</th></tr></thead><tbody><tr><td>2</td><td>Barrett M82A1 semi-automatic rifle</td></tr><tr><td>3</td><td>Ruger Super Redhawk hunting revolver (.44 Magnum)</td></tr><tr><td>4</td><td>Taurus Model 608 service revolver</td></tr><tr><td>5</td><td>H&amp;K Mk. 23 service pistol</td></tr><tr><td>6</td><td>Benelli M1 Tactical semi-automatic shotgun (any caliber)*</td></tr><tr><td>7</td><td>H&amp;K P7 backup pistol (9mm P)</td></tr><tr><td>8</td><td>Colt Detective Special backup revolver (any caliber)*</td></tr><tr><td>9</td><td>Walther PPK backup pistol (.380 ACP)</td></tr><tr><td>10</td><td>Saiga 12K semi-automatic shotgun (20 gauge)</td></tr><tr><td>11</td><td>MAC M11 light SMG (any caliber)*</td></tr><tr><td>12</td><td>Beretta 92 service pistol (9mm P)</td></tr><tr><td>13</td><td>Glock 17 service pistol (9mm P)</td></tr><tr><td>14</td><td>Walther PP backup pistol (.380 ACP)</td></tr><tr><td>15</td><td>Colt M1911A1 service pistol (any caliber)*</td></tr><tr><td>16</td><td>MAC M10 light SMG (9mm P)</td></tr><tr><td>17</td><td>H&amp;K MP5K light SMG (any caliber)*</td></tr><tr><td>18</td><td>Colt M16A3 assault rifle (any caliber)*</td></tr><tr><td>19</td><td>IMI Uzi heavy SMG (any caliber)*</td></tr><tr><td>20</td><td>SiG-Sauer P239 backup pistol (.40 S&amp;W)</td></tr><tr><td>21</td><td>Smith &amp; Wesson Model 500 hunting revolver</td></tr><tr><td>22</td><td>Enfield L85A2 assault rifle</td></tr><tr><td>23</td><td>Steyr AUG Para assault rifle</td></tr><tr><td>24</td><td>Thompson M1928 heavy SMG (any caliber)*</td></tr></tbody></table><p>* The GC picks the caliber.</p>",
-				"source": "Spycraft 2.0 Rulebook p232",
-				"caliber": 1,
-				"weight": 0,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"category": "R",
-				"powerRating": "",
-				"cap": "",
-				"range": "",
-				"sizeHands": "",
-				"battery": "",
-				"damageSave": "",
-				"reputation": "",
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "2e226785cf2551ce",
-			"sort": 0,
-			"_key": "!actors.items!62634f6fc7745d8a.2e226785cf2551ce",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.82a781f61e116baa"
-			}
-		},
-		{
-			"name": "Demolitions Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 5,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "G",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "Demolitions Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "f4bfc6615f123fc1",
-			"sort": 0,
-			"_key": "!actors.items!62634f6fc7745d8a.f4bfc6615f123fc1",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd6e54fd5f4cf144"
 			}
 		}
 	],

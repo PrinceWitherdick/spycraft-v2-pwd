@@ -810,6 +810,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				...row,
 				category: item.system.pickCategory ? categoryLabel(item.system.pickCategory) : "",
 				unassigned: !row.source,
+				// Its details left for later (p222): it's finalized from the Intel Phase window.
+				delayed: Boolean(item.system.pick?.delayed),
 				ready: readyControl(this.actor, item)
 			}));
 	}

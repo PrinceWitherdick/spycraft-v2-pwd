@@ -5,16 +5,21 @@ import {
 	accomplishmentDc,
 	pushLimit,
 	attackInfraction,
+	briefedObjectives,
 	characterXp,
 	complicationXp,
 	crossroadsBenefits,
 	drawInfraction,
+	emptyMission,
 	exposureInPlay,
 	exposurePenalty,
 	failedObjectiveInfraction,
 	gearRestrictionEffects,
+	inLastScene,
 	liquidationTarget,
+	missionScene,
 	missionXp,
+	normalizeMission,
 	scriptedXp,
 	standing,
 	standingReward,
@@ -257,5 +262,35 @@ describe("Pushing Your Luck (p148)", () => {
 		expect(pushLimit(3)).toBe(3);
 		expect(pushLimit(-1)).toBe(1);
 		expect(pushLimit(2.7)).toBe(2);
+	});
+});
+
+describe("what the team is told, and the mission's scenes", () => {
+	it("counts an objective as briefed only once the GC marks it (p425)", () => {
+		const ledger = normalizeMission({ objectives: [{ id: "a", briefed: true }, { id: "b" }, { id: "c", briefed: false }, { id: "d", briefed: "yes" }] });
+		expect(briefedObjectives(ledger).map((objective) => objective.id)).toEqual(["a"]);
+		expect(briefedObjectives(emptyMission())).toEqual([]);
+		expect(briefedObjectives(undefined)).toEqual([]);
+	});
+
+	it("counts the mission's scenes from when its Intel Phase first ended", () => {
+		expect(emptyMission().fieldSince).toBe(null);
+		// Still in the Intel Phase: no scene yet.
+		expect(missionScene({ fieldSince: null, sceneNow: 7 })).toBe(null);
+		expect(missionScene({ fieldSince: 7, sceneNow: 7 })).toBe(1);
+		expect(missionScene({ fieldSince: 7, sceneNow: 9 })).toBe(3);
+	});
+
+	it("takes the last of the ledger's planned scenes for the one the Caliber may not rise in (p400)", () => {
+		const at = (sceneNow, scenes = 3) => inLastScene({ scenes, fieldSince: 7, sceneNow });
+		expect(at(7)).toBe(false);
+		expect(at(8)).toBe(false);
+		expect(at(9)).toBe(true);
+		// A mission that runs past its plan is still in its last scene.
+		expect(at(12)).toBe(true);
+		// One planned as a single scene is in its last from the start.
+		expect(at(7, 1)).toBe(true);
+		// In the Intel Phase there's no scene to be the last.
+		expect(inLastScene({ scenes: 1, fieldSince: null, sceneNow: 7 })).toBe(false);
 	});
 });

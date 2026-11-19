@@ -282,7 +282,8 @@ function actionProblems(rule) {
 	// Marks an action is or isn't: a lecture (p87); Total Control's Caliber rise (p211; M91); cleaning a Possession whose
 	// Clean and Polished lapsed (p199; M92); an action taken only in the Intel Phase (Custom 'Ware, Field Test, p37,
 	// p77), Field Test's picks under test and Assembly's build (p77; M93).
-	problems.push(...trueOrAbsent(rule, ["lecture", "caliberRise", "polish", "intelPhase", "fieldTest", "assemble"]));
+	// Sum Up's extra Intel Phase (p73; module/actions/sum-up.js).
+	problems.push(...trueOrAbsent(rule, ["lecture", "caliberRise", "polish", "intelPhase", "fieldTest", "assemble", "sumUp"]));
 	if (rule.conflict && !(MOVE_ALSO[rule.conflictMove]?.includes(rule.conflict))) problems.push(`no move is made in ${rule.conflict}`);
 	// A boost to one of the character's items for a while: a computer or cover identity, for a scene or mission
 	// (module/rules/gear-feats.js BOOST_PERIODS).

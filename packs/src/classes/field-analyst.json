@@ -398,6 +398,7 @@
 						"key": "sumUp",
 						"text": "Hold an extra Intel Phase (1 hour): swap gear, and it starts a new session",
 						"label": "Extra Intel Phase",
+						"sumUp": true,
 						"time": "free",
 						"uses": {
 							"per": "mission",
@@ -407,7 +408,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

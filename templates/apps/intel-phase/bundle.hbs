@@ -1,6 +1,8 @@
 {{!-- The mission bundle (p219, p431): what the GC offers, what it costs the mission's XP, and each agent's vote. The
-      GC confirms the team's answer and hands it out (module/actions/intel-phase.js). --}}
-<section class="spycraft-panel spycraft-intel-phase__bundle">
+      GC builds it here (gear dropped on the panel, a pick to choose later, a Common Item by name) or in the mission
+      ledger. Once every agent has voted the same way it settles by itself, and an accepted bundle is handed out; the
+      GC may decide for the team at any time (module/actions/intel-phase.js). --}}
+<section class="spycraft-panel spycraft-intel-phase__bundle"{{#if gm}} data-bundle-drop{{/if}}>
 	<h2 class="spycraft-heading">{{localize "spycraft.mission.bundle"}} <span class="spycraft-muted">{{localize "spycraft.bundle.hint"}}</span></h2>
 	<ul class="spycraft-list spycraft-intel-phase__chips">
 		<li class="spycraft-pill spycraft-tag spycraft-bundle-status--{{bundle.status}}">{{bundle.statusLabel}}</li>
@@ -34,6 +36,15 @@
 		{{/each}}
 	</ul>
 	{{/if}}
+	{{#if gm}}{{#if bundle.draft}}
+	{{!-- The GC adds to a bundle not yet offered: a pick to choose later, or a Common Item by name. --}}
+	<div class="spycraft-intel-phase__actions spycraft-intel-phase__build">
+		<select data-new-bundle-caliber aria-label="{{localize 'spycraft.bundle.pickCaliber'}}">{{selectOptions caliberOptions selected=missionCaliber valueAttr="value" labelAttr="label"}}</select>
+		<button type="button" class="spycraft-button" data-action="addBundlePick" data-tooltip="{{localize 'spycraft.bundle.addPickHint'}}"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.bundle.addPick"}}</button>
+		<input type="text" data-new-bundle-common placeholder="{{localize 'spycraft.bundle.commonPlaceholder'}}" aria-label="{{localize 'spycraft.bundle.commonItem'}}">
+		<button type="button" class="spycraft-button" data-action="addBundleCommon"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.bundle.addCommon"}}</button>
+	</div>
+	{{/if}}{{/if}}
 	{{#if bundle.offered}}
 	<ul class="spycraft-list spycraft-intel-phase__votes" aria-label="{{localize 'spycraft.bundle.votes'}}">
 		{{#each bundle.votes}}
@@ -41,32 +52,34 @@
 			<img src="{{img}}" alt="" width="28" height="28">
 			<span class="spycraft-intel-phase__grow">{{name}}</span>
 			{{#if mine}}
-			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
-			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
+			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
+			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
 			{{else}}
 			<span class="spycraft-pill spycraft-tag{{#if vote}} spycraft-intel-vote--{{vote}}{{else}} spycraft-tag--muted{{/if}}">{{voteLabel}}</span>
 			{{/if}}
 		</li>
 		{{/each}}
 	</ul>
+	<p class="spycraft-muted spycraft-intel-phase__note">{{localize "spycraft.bundle.settles"}}</p>
 	{{/if}}
 	{{#if gm}}
 	<div class="spycraft-intel-phase__actions">
 		{{#if bundle.draft}}
-		<button type="button" class="spycraft-button" data-action="offer"{{#if bundle.empty}} disabled{{/if}}><i class="fa-solid fa-hand-holding" inert></i> {{localize "spycraft.bundle.offer"}}</button>
+		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="offer"{{#if bundle.empty}} disabled{{/if}}><i class="fa-solid fa-hand-holding" inert></i> {{localize "spycraft.bundle.offer"}}</button>
 		{{/if}}
 		{{#if bundle.offered}}
-		<button type="button" class="spycraft-button" data-action="decide" data-status="accepted"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.confirmAccept"}}</button>
-		<button type="button" class="spycraft-button" data-action="decide" data-status="refused"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.confirmRefuse"}}</button>
+		<button type="button" class="spycraft-button" data-action="decide" data-status="accepted" data-tooltip="{{localize 'spycraft.bundle.decideHint'}}"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.confirmAccept"}}</button>
+		<button type="button" class="spycraft-button" data-action="decide" data-status="refused" data-tooltip="{{localize 'spycraft.bundle.decideHint'}}"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.confirmRefuse"}}</button>
 		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.bundle.withdraw"}}</button>
 		{{/if}}
 		{{#if bundle.accepted}}
-		<button type="button" class="spycraft-button" data-action="issue"{{#unless bundle.waiting}} disabled{{/unless}}><i class="fa-solid fa-box-open" inert></i> {{localize "spycraft.bundle.issue"}}</button>
+		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="issue"{{#unless bundle.waiting}} disabled{{/unless}}><i class="fa-solid fa-box-open" inert></i> {{localize "spycraft.bundle.issue"}}</button>
 		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.bundle.reopen"}}</button>
 		{{/if}}
 		{{#if bundle.refused}}
 		<button type="button" class="spycraft-button" data-action="withdraw"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.bundle.reopen"}}</button>
 		{{/if}}
+		{{#if needsHolders}}<button type="button" class="spycraft-button" data-action="assignHolders" data-tooltip="{{localize 'spycraft.bundle.assignHint'}}"><i class="fa-solid fa-people-carry-box" inert></i> {{localize "spycraft.bundle.assign"}}</button>{{/if}}
 		<button type="button" class="spycraft-button" data-action="openLedger"><i class="fa-solid fa-book-journal-whills" inert></i> {{localize "spycraft.bundle.editInLedger"}}</button>
 	</div>
 	{{/if}}

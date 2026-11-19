@@ -3,7 +3,7 @@
  * icons and rows. Each window is drawn with real content, and a finding names the piece and how far off it is.
  * CLAUDE.md asks for a window to be added here when its layout is added or restyled.
  */
-import { describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, importFromPack, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { BUILDING, builderWindow, change, click, openTab, openWindow, redraw } from "./helpers.js";
 import { auditLayout } from "./layout-audit.js";
 import { windowId } from "../../module/apps/AgentBuilder.js";
@@ -137,16 +137,32 @@ describe("layout", () => {
 		}, BUILDING);
 	}
 
-	// The Intel Phase window (M127), with a player's premade agent holding mission gear, a bundle offered with a pick,
-	// a pick still to choose and a Common Item, and the agent's vote cast, so every row, chip and button is drawn. The
-	// mission ledger's bundle section too.
+	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
+	// with a pick, a pick still to choose and a Common Item, and one of two agents' votes cast, so every row, chip and
+	// button is drawn; the mission's facts with objectives briefed, met and kept back; the planning countdown running;
+	// and the agent's steps, with their Reserve and Common Items open on the card. The mission ledger's bundle section too.
 	it("the Intel Phase window and the ledger's bundle", async () => {
-		const { addBundleEntry, addBundleItem, castVote, offerBundle } = await import("../../module/actions/intel-phase.js");
-		const { setIntelPhase } = await import("../../module/actions/mission.js");
-		const { givePlayer } = await import("./player.js");
+		const { addBundleEntry, addBundleItem, castVote, offerBundle, startPlanningTimer } = await import("../../module/actions/intel-phase.js");
+		const { changeMission, setIntelPhase } = await import("../../module/actions/mission.js");
+		const { PLAYER_ID, givePlayer } = await import("./player.js");
 		await setIntelPhase(true);
+		await changeMission((ledger) => {
+			ledger.name = "Operation Layout";
+			ledger.timeLimit = { scene: 2, ignored: false };
+			ledger.gearRestrictions = [{ id: "g1", key: "weapons", ignored: false, options: [] }];
+			ledger.objectives = [
+				{ id: "o1", type: "infiltrate", grade: 2, scene: 1, label: "The customs house", briefed: true },
+				{ id: "o2", type: "acquire", grade: 2, scene: 2, label: "", briefed: true, done: true },
+				{ id: "o3", type: "neutralize", grade: 3, scene: 2, label: "The harbor master" }
+			];
+		});
+		await startPlanningTimer(10);
 		const agent = await premadeAgent();
 		await givePlayer(agent);
+		await agent.update({ "system.gear.missionItems": ["Rope", "Chalk"], "system.gear.reserve.items": 1 });
+		// A second agent on the team, who hasn't voted, so the bundle stays offered with its votes showing.
+		const second = await makeActor("agent");
+		await second.update({ [`ownership.${PLAYER_ID}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
 		const { fromPack } = await import("./harness.js");
 		const { PISTOL } = await import("./helpers.js");
 		await addBundleItem(await fromPack("weapons", PISTOL));
@@ -160,6 +176,13 @@ describe("layout", () => {
 			return open?.rendered && open.element.querySelector(`[data-actor-id="${agent.id}"] .spycraft-intel-card__items`) && open;
 		}, { message: "the Intel Phase window with the agent's gear" });
 		await redraw(app, () => app.render());
+		// The agent's Reserve and Common Items, open on their card.
+		const editor = app.element.querySelector(`[data-actor-id="${agent.id}"] [data-gear-editor]`);
+		editor.open = true;
+		expect(app.element.querySelector("[data-countdown]"), "the countdown").toBeTruthy();
+		expect(app.element.querySelectorAll("[data-objective]").length, "the objectives").toBe(3);
+		expect(app.element.querySelectorAll(`[data-actor-id="${agent.id}"] [data-step]`).length, "the steps").toBe(6);
+		expect(app.element.querySelector(".spycraft-intel-phase__votes"), "the votes").toBeTruthy();
 		const findings = auditLayout(app.element).map((finding) => ({ ...finding, path: `intel phase: ${finding.path}` }));
 		const measured = new Map();
 		for (const { kind } of auditLayout(app.element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
@@ -173,14 +196,40 @@ describe("layout", () => {
 		await ledger.close({ animate: false });
 		expect(findings, listed(findings)).toEqual([]);
 		// The chips, the agent's card rows, the votes and the bundle's lines were measured, not skipped.
-		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(20);
-		expect(measured.get("tick") ?? 0, "the Ready tick").toBeGreaterThan(0);
+		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(40);
+		// The Ready ticks and the objectives' Briefed ticks; the steps, the countdown and the readout chips.
+		expect(measured.get("tick") ?? 0, "the Ready and Briefed ticks").toBeGreaterThan(3);
+		expect(measured.get("chip") ?? 0, "the chips").toBeGreaterThan(20);
 		expect(ledgerMeasured, "the ledger's bundle rows").toBeGreaterThan(3);
 	}, BUILDING);
 
 	// The GC Toolkit's pages, with a premade agent holding dice in every place an agent keeps them, so the Agents
-	// panel's cards and the Action dice page's totals, notes and lists are drawn.
+	// panel's cards and the Action dice page's totals, notes and lists are drawn. The Intel files page has a drawer of
+	// three briefings: one not sent, one sent and read by the player, and one marked shown by hand, with a folder open.
 	it("the GC Toolkit's pages", async () => {
+		const { setBriefingShown, transmitBriefing } = await import("../../module/actions/briefing.js");
+		const { asPlayer } = await import("./player.js");
+		const folder = await CONFIG.Folder.documentClass.create({ name: "Layout drawer", type: "JournalEntry" });
+		const briefing = async (name, system = {}) => (await CONFIG.JournalEntry.documentClass.create({
+			name,
+			folder: folder.id,
+			pages: [{ name, type: "briefing", text: { content: "<p>Meet the contact at the pier.</p>" }, system: { from: "Control", to: "The team", ...system } }]
+		})).pages.contents[0];
+		await briefing("Operation Unsent", { subject: "The pier", classification: "topSecret" });
+		const sent = await briefing("Operation Sent", { subject: "The ledger" });
+		await setBriefingShown(await briefing("Operation Aloud"), true);
+		const record = await transmitBriefing(sent);
+		// The player's browser plays it to the end, so the folder has a receipt to show.
+		await asPlayer(async ({ id, record }) => {
+			const open = () => foundry.applications.instances.get(id);
+			for (let tries = 0; tries < 80 && !(open()?.rendered && open().record?.id === record); tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+			open().skip();
+			await open().finished;
+			await open().close({ animate: false });
+			return true;
+		}, { id: `${game.system.id}-briefing`, record: record.id });
+		const { BriefingViewer } = await import("../../module/apps/BriefingViewer.js");
+		await (await waitFor(() => BriefingViewer.instance?.rendered && BriefingViewer.instance, { message: "the GC's copy of the briefing" })).close({ animate: false });
 		const agent = await premadeAgent();
 		await agent.update({
 			"system.actionDice.value": 3,
@@ -191,21 +240,40 @@ describe("layout", () => {
 		await waitFor(() => sheet?.rendered && sheet.element?.querySelector(`[data-agent-id="${agent.id}"]`), { message: "the toolkit with the agent" });
 		const findings = [];
 		let measured = 0;
+		const intel = new Map();
 		for (const { id } of sheet.constructor.TABS.primary.tabs) {
 			await openTab(sheet, id);
+			if (id === "intel") {
+				// The sent briefing's folder laid open, once its read count has come in, so its facts, receipts and buttons are drawn.
+				const file = await waitFor(() => {
+					const found = [...sheet.element.querySelectorAll("[data-file]")].find((entry) => entry.dataset.file === sent.uuid);
+					return found?.querySelector("[data-receipt=finished]") && found;
+				}, { message: "the sent briefing's folder, with its receipt" });
+				file.querySelector("[data-action=openFile]").click();
+				// The folder slides open: measured once it has.
+				await waitFor(() => file.querySelector(".spycraft-file__inside").getBoundingClientRect().height > 100, { message: "the folder open" });
+				await new Promise((resolve) => setTimeout(resolve, 400));
+				for (const { kind } of auditLayout(sheet.element, { all: true })) intel.set(kind, (intel.get(kind) ?? 0) + 1);
+			}
 			findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${id}: ${finding.path}` })));
 			measured += auditLayout(sheet.element, { all: true }).length;
 		}
 		await sheet.close({ animate: false });
 		await agent.delete();
+		await folder.delete({ deleteSubfolders: true, deleteContents: true });
 		expect(findings, listed(findings)).toEqual([]);
 		expect(measured, "pieces measured").toBeGreaterThan(10);
+		// The cabinet's chips (filters, the drawer's label and count, the folders' tabs, the receipts), its Shown ticks
+		// and its rows of an icon or a light beside words were measured, not skipped.
+		expect(intel.get("chip") ?? 0, "the cabinet's chips").toBeGreaterThan(8);
+		expect(intel.get("tick") ?? 0, "the Shown ticks").toBeGreaterThan(2);
+		expect(intel.get("row") ?? 0, "the cabinet's icon rows").toBeGreaterThan(3);
 	}, BUILDING);
 
 	// A briefing (M128): its viewer in each of the four looks, played to the end, with stamps, memo lines, a heading,
 	// a list and a redaction; and its page, in edit mode with its settings and in the Journal with its buttons.
 	it("a briefing's viewer and page", async () => {
-		const { previewBriefing } = await import("../../module/actions/briefing.js");
+		const { openTransmitDialog, previewBriefing } = await import("../../module/actions/briefing.js");
 		const entry = await CONFIG.JournalEntry.documentClass.create({
 			name: "Layout briefing",
 			pages: [{
@@ -239,6 +307,20 @@ describe("layout", () => {
 		await waitFor(() => entry.sheet.rendered && entry.sheet.element.querySelector("[data-briefing-button]"), { message: "the page in the Journal" });
 		audit(entry.sheet.element, "page view");
 		await entry.sheet.close({ animate: false });
+		// The Transmit dialog, in the ops look: its audience ticks, its fields and its foot's buttons.
+		let transmit = null;
+		answerDialog((_dialog, element) => {
+			transmit = auditLayout(element, { all: true }).length;
+			audit(element, "transmit dialog");
+			// Sent to the GC alone, so the player's page is left as it was.
+			element.querySelector("input[name=audience][value=gc]").checked = true;
+			return "ok";
+		});
+		await openTransmitDialog(page);
+		const { BriefingViewer } = await import("../../module/apps/BriefingViewer.js");
+		const playing = await waitFor(() => BriefingViewer.instance?.rendered && BriefingViewer.instance, { message: "the briefing sent to the GC" });
+		await playing.close({ animate: false });
+		expect(transmit ?? 0, "the Transmit dialog's pieces").toBeGreaterThan(3);
 		expect(findings, listed(findings)).toEqual([]);
 		// The viewer's controls, the stamps, the settings' stamp ticks and the page's buttons were measured, not skipped.
 		expect(measured.get("tick") ?? 0, "the stamp ticks").toBeGreaterThan(3);

@@ -95,7 +95,8 @@ describe("gc", () => {
 			&& !["spirited", "bleak"].includes(entry) && game.system.api.rules.campaign.qualityConflicts(["bleak", entry]).length === 0);
 		await setSetting("gcActionDice", 10);
 		const shown = await waitFor(() => app.element.querySelector(`[data-new-quality] option[value=${key}]`) && app, { message: `${key} offered` });
-		// Only during the Intel Phase (p400, M47).
+		// Only during the Intel Phase (p400, M47). A fresh ledger reads as in the phase, so it's ended first.
+		await setIntelPhase(false);
 		shown.element.querySelector("[data-new-quality]").value = key;
 		await click(shown, "[data-action=addQuality][data-how=play]");
 		await pause();

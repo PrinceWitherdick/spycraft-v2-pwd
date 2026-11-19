@@ -180,6 +180,10 @@ export async function setIntelPhase(on) {
 	if (!game.user.isGM || inIntelPhase() === Boolean(on)) return;
 	await changeMission((ledger) => {
 		ledger.intelPhase = Boolean(on);
+		// The mission's first scene in the field starts when its Intel Phase first ends (module/rules/mission.js missionScene).
+		if (!on && ledger.fieldSince == null) ledger.fieldSince = getSetting(SETTINGS.sceneCount) ?? 1;
+		// A Sum Up's extra Intel Phase is over with it (module/actions/sum-up.js).
+		if (!on) ledger.sumUp = null;
 	});
 }
 

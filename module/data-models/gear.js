@@ -148,7 +148,10 @@ function gearSchema() {
 			source: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...PICK_SOURCES] }),
 			category: new fields.StringField({ required: true, blank: true, initial: "", choices: CATEGORY_CHOICES }),
 			// A mission pick that was one half of a split pick, or traded down for a lower item and upgrades (p214, p228).
-			mode: new fields.StringField({ required: true, blank: true, initial: "", choices: PICK_MODES })
+			mode: new fields.StringField({ required: true, blank: true, initial: "", choices: PICK_MODES }),
+			// Its details were left to be set later, declared when it was chosen in the Intel Phase (p222): it isn't
+			// carried, and comes in half the delivery time once its owner sends to have it finalized.
+			delayed: new fields.BooleanField({ required: true, initial: false })
 		}),
 		// On an agent: whether it counts toward the weight carried (p219).
 		carried: new fields.BooleanField({ required: true, initial: true }),

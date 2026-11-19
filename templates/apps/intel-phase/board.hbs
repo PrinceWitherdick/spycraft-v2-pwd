@@ -1,20 +1,28 @@
-{{!-- The team's gear: a card per agent with the picks they've spent by category, the mission gear they hold, their
-      Common Items and their Ready tick (module/apps/IntelPhaseApp.js). Everyone sees every card. --}}
+{{!-- The team's gear: a card per agent with their steps through the phase in the book's order (p219–221), the picks
+      they've spent by category, the mission gear they hold, their Common Items and their Ready tick. Everyone sees
+      every card. An agent's owner presses a step to go where it's done, and fills in the Reserve and Common Items on
+      the card itself (module/apps/IntelPhaseApp.js). --}}
 <section class="spycraft-panel spycraft-intel-phase__board">
 	<h2 class="spycraft-heading">{{localize "spycraft.intelPhase.team"}} <span class="spycraft-muted">{{localize "spycraft.intelPhase.teamHint"}}</span></h2>
 	{{#unless agents.length}}<p class="spycraft-placeholder">{{localize "spycraft.intelPhase.noAgents"}}</p>{{/unless}}
 	<div class="spycraft-intel-phase__cards">
 		{{#each agents}}
-		<article class="spycraft-intel-card{{#if ready}} spycraft-intel-card--ready{{/if}}" data-actor-id="{{id}}">
+		<article class="spycraft-intel-card spycraft-ops__panel spycraft-ops__panel--navy{{#if ready}} spycraft-intel-card--ready{{/if}}" data-actor-id="{{id}}">
 			<header class="spycraft-intel-card__head">
 				<img src="{{img}}" alt="" width="36" height="36">
 				{{#if canView}}<a class="spycraft-intel-card__name" data-action="openSheet" data-actor="{{id}}">{{name}}</a>{{else}}<span class="spycraft-intel-card__name">{{name}}</span>{{/if}}
 				{{#if owner}}
-				<label class="spycraft-intel-card__ready"><input type="checkbox" data-ready="{{id}}"{{#if ready}} checked{{/if}}{{#unless @root.inPhase}} disabled{{/unless}}> {{localize "spycraft.intelPhase.ready"}}</label>
+				<label class="spycraft-intel-card__ready"{{#unless @root.canAsk}} data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><input type="checkbox" data-ready="{{id}}" data-lost="{{lost}}"{{#if ready}} checked{{/if}}{{#unless @root.inPhase}} disabled{{/unless}}{{#unless @root.canAsk}} disabled{{/unless}}> {{localize "spycraft.intelPhase.ready"}}</label>
 				{{else}}
 				<span class="spycraft-pill spycraft-tag{{#if ready}} spycraft-tag--good{{/if}}">{{#if ready}}{{localize "spycraft.intelPhase.isReady"}}{{else}}{{localize "spycraft.intelPhase.notReady"}}{{/if}}</span>
 				{{/if}}
 			</header>
+			{{!-- The steps, in order. Their owner's are buttons. --}}
+			<ol class="spycraft-list spycraft-intel-steps" aria-label="{{localize 'spycraft.intelPhase.steps.title'}}">
+				{{#each steps}}
+				<li>{{#if ../owner}}<button type="button" class="spycraft-ops__chip spycraft-intel-step {{chip}}{{#if now}} spycraft-intel-step--now{{/if}}" data-action="step" data-step="{{key}}" data-state="{{state}}" data-tooltip="{{hint}}">{{number}} {{label}}</button>{{else}}<span class="spycraft-ops__chip spycraft-intel-step {{chip}}{{#if now}} spycraft-intel-step--now{{/if}}" data-step="{{key}}" data-state="{{state}}" data-tooltip="{{hint}}">{{number}} {{label}}</span>{{/if}}</li>
+				{{/each}}
+			</ol>
 			<ul class="spycraft-list spycraft-intel-phase__chips" aria-label="{{localize 'spycraft.intelPhase.picksSpent'}}">
 				{{#each categories}}<li class="spycraft-pill spycraft-tag{{#if bad}} spycraft-tag--bad{{/if}}" data-tooltip="{{label}}">{{key}} {{line}}</li>{{/each}}
 				<li class="spycraft-pill spycraft-tag{{#if over}} spycraft-tag--bad{{/if}}">{{totalLine}}</li>
@@ -24,23 +32,65 @@
 			{{#if items.length}}
 			<ul class="spycraft-list spycraft-intel-card__items">
 				{{#each items}}
-				<li class="spycraft-intel-phase__line{{#if flagged}} spycraft-intel-card__item--bad{{/if}}">
+				<li class="spycraft-intel-phase__line{{#if flagged}} spycraft-intel-card__item--bad{{/if}}" data-item-id="{{id}}">
 					<img src="{{img}}" alt="" width="24" height="24">
-					<span class="spycraft-intel-phase__grow">{{name}}</span>
+					<span class="spycraft-intel-phase__grow" data-tooltip="{{name}}">{{name}}</span>
 					<span class="spycraft-muted">{{caliber}}{{#if category}} · {{category}}{{/if}}</span>
+					{{!-- Gear whose details were left for later (p222) says so in place of where it came from; its owner
+					      finalizes it from here, and while the phase lasts may leave a piece's details or take that back. --}}
+					{{#if delayed}}
+					<span class="spycraft-pill spycraft-tag spycraft-ops__chip--amber" data-delayed data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.chip"}}</span>
+					{{else}}
 					<span class="spycraft-pill spycraft-tag spycraft-intel-source--{{sourceKey}}">{{source}}</span>
+					{{/if}}
+					{{#if canDelay}}<a class="spycraft-icon" data-action="delayGear" aria-pressed="{{#if delayed}}true{{else}}false{{/if}}" data-tooltip="{{#if delayed}}{{localize 'spycraft.delayedDetails.undo'}}{{else}}{{localize 'spycraft.delayedDetails.declare'}}{{/if}}" aria-label="{{#if delayed}}{{localize 'spycraft.delayedDetails.undo'}}{{else}}{{localize 'spycraft.delayedDetails.declare'}}{{/if}}"><i class="fa-solid {{#if delayed}}fa-rotate-left{{else}}fa-hourglass-half{{/if}}" inert></i></a>{{/if}}
+					{{#if delayed}}{{#if ../owner}}<a class="spycraft-icon" data-action="finalizeGear" data-tooltip="{{localize 'spycraft.delayedDetails.finalizeTip'}}" aria-label="{{localize 'spycraft.delayedDetails.finalize'}}"><i class="fa-solid fa-truck-fast" inert></i></a>{{/if}}{{/if}}
 				</li>
 				{{/each}}
 			</ul>
 			{{else}}
 			<p class="spycraft-placeholder">{{localize "spycraft.intelPhase.nothingPicked"}}</p>
 			{{/if}}
+			{{!-- Under Long-Term Gear (p224): what the agent owns and has left behind, each to bring as one of their picks. --}}
+			{{#if longTerm}}
+			<p class="spycraft-intel-card__field-head" data-long-term><span class="spycraft-intel-phase__subhead">{{localize "spycraft.longTerm.kept"}}</span><span class="spycraft-muted{{#if longTerm.over}} spycraft-intel-card__over{{/if}}">{{longTerm.line}}</span></p>
+			{{#if longTerm.kept.length}}
+			<ul class="spycraft-list spycraft-intel-card__items spycraft-intel-card__kept">
+				{{#each longTerm.kept}}
+				<li class="spycraft-intel-phase__line" data-item-id="{{id}}">
+					<img src="{{img}}" alt="" width="24" height="24">
+					<span class="spycraft-intel-phase__grow" data-tooltip="{{name}}">{{name}}</span>
+					<span class="spycraft-muted">{{caliber}}</span>
+					{{#if ../longTerm.canBring}}<button type="button" class="spycraft-button" data-action="bringGear" data-tooltip="{{localize 'spycraft.longTerm.bringHint'}}"><i class="fa-solid fa-suitcase" inert></i> {{localize "spycraft.longTerm.bring"}}</button>{{/if}}
+				</li>
+				{{/each}}
+			</ul>
+			{{else}}
+			<p class="spycraft-placeholder">{{localize "spycraft.longTerm.noneKept"}}</p>
+			{{/if}}
+			{{/if}}
 			<p class="spycraft-intel-card__commons">{{commonsLine}}{{#if commons}} <span class="spycraft-muted">{{commons}}</span>{{/if}}</p>
 			{{#if owner}}
 			<div class="spycraft-intel-phase__actions">
-				<button type="button" class="spycraft-button" data-action="pickGear" data-actor="{{id}}"><i class="fa-solid fa-toolbox" inert></i> {{localize "spycraft.intelPhase.pickGear"}}</button>
-				<button type="button" class="spycraft-button" data-action="openPicks" data-actor="{{id}}"><i class="fa-solid fa-list-check" inert></i> {{localize "spycraft.intelPhase.picks"}}</button>
+				<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="pickGear" data-actor="{{id}}"{{#unless @root.inPhase}} disabled{{/unless}}><i class="fa-solid fa-toolbox" inert></i> {{localize "spycraft.intelPhase.pickGear"}}</button>
+				<button type="button" class="spycraft-button" data-action="openPicks" data-actor="{{id}}" data-tooltip="{{localize 'spycraft.intelPhase.morePicksHint'}}"><i class="fa-solid fa-list-check" inert></i> {{localize "spycraft.intelPhase.morePicks"}}</button>
 			</div>
+			{{!-- What the owner fills in here: the Reserve, this mission's Common Items, and the team pick. --}}
+			<details class="spycraft-intel-card__editor" data-gear-editor="{{id}}"{{#if editor.open}} open{{/if}}>
+				<summary class="spycraft-intel-card__summary"><i class="fa-solid fa-box-archive" inert></i><span>{{localize "spycraft.intelPhase.picks"}}</span></summary>
+				<div class="spycraft-intel-card__fields">
+					<p class="spycraft-intel-card__field-head"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.loadout.reservePicks"}}</span><span class="spycraft-muted{{#if editor.reserveOver}} spycraft-intel-card__over{{/if}}">{{editor.reserveLine}}</span></p>
+					<div class="spycraft-intel-card__reserve">
+						{{#each editor.categories}}
+						<label class="spycraft-intel-card__count" data-tooltip="{{label}}"><span class="spycraft-intel-card__letter">{{key}}</span><input type="number" data-gear-field="system.gear.reserve.picks.{{key}}" value="{{value}}" min="0" step="1" aria-label="{{label}}"></label>
+						{{/each}}
+						<label class="spycraft-intel-card__count" data-tooltip="{{localize 'spycraft.loadout.reserveItems'}}"><span class="spycraft-intel-card__letter">{{localize "spycraft.intelPhase.reserveItemsShort"}}</span><input type="number" data-gear-field="system.gear.reserve.items" value="{{editor.reserveItems}}" min="0" step="1" aria-label="{{localize 'spycraft.loadout.reserveItems'}}"></label>
+					</div>
+					<p class="spycraft-intel-card__field-head"><span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelPhase.missionItems"}}</span><span class="spycraft-muted">{{commonsLine}}</span></p>
+					<string-tags class="spycraft-rows" data-gear-field="system.gear.missionItems" value="{{editor.missionItems}}" aria-label="{{localize 'spycraft.intelPhase.missionItems'}}"></string-tags>
+					<label class="spycraft-intel-card__team"><span class="spycraft-intel-phase__subhead" data-tooltip="{{localize 'spycraft.intelPhase.teamPickHint'}}">{{localize "spycraft.loadout.teamPick"}}</span><select data-gear-field="system.gear.teamPick" aria-label="{{localize 'spycraft.loadout.teamPick'}}">{{selectOptions editor.teamPickOptions selected=editor.teamPick valueAttr="value" labelAttr="label"}}</select></label>
+				</div>
+			</details>
 			{{/if}}
 		</article>
 		{{/each}}

@@ -677,7 +677,8 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  * @property {number} scenes
  * @property {number} dramaticScenes
  * @property {{id: string, uuid: string, name: string, xp: number, scene: number}[]} npcs
- * @property {{id: string, type: string, grade: number, scene: number, critical: boolean, secondary: boolean, label: string}[]} objectives
+ * @property {{id: string, type: string, grade: number, scene: number, critical: boolean, secondary: boolean, label: string, briefed?: boolean}[]} objectives
+ *   `briefed`: the GC has told the team of it, so the Intel Phase window shows it to the players.
  * @property {string[]} exposure
  * @property {{id: string, key: string, ignored: boolean, categories?: string[], options?: string[]}[]} gearRestrictions
  *   Table 7.8's; a GC's-choice row names the category of each pick it takes, a restricted-options row the weapons or
@@ -690,10 +691,21 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  * @property {"split"|"defeated"|"lump"} distribution How the XP is handed out (p442); NPCs and objectives carry
  *   `done` (defeated or met) and, when split, a `share` the GC may set.
  * @property {Record<string, {accomplishment: string, active: number, completed: number, adjustment: number}>} agents
+ * @property {import("./intel-phase.js").SumUp|null} sumUp The Field Analyst's extra Intel Phase (p73), while it lasts.
+ * @property {number|null} fieldSince The world's scene count when the mission's Intel Phase first ended: its first
+ *   scene in the field. Null until then.
  * @property {boolean} intelPhase Whether the mission is still in its Intel Phase (p219, p400): from New Mission until
  *   the GC ends it or the first scene ends. Some rules apply only then: adding qualities for dice, Under Review, Subplot
  *   activations and raises, gear and cakewalk picks.
  */
+
+/**
+ * The objectives the team has been told of: the mission's briefing names what they're sent to do (p425–426), and the GC
+ * keeps the rest to spring on them. The Intel Phase window shows these to the players.
+ * @param {Ledger} ledger
+ * @returns {Ledger["objectives"]}
+ */
+export const briefedObjectives = (ledger) => (ledger?.objectives ?? []).filter((objective) => objective.briefed === true);
 
 /** @returns {Ledger} A new mission, with the exposure objectives the book recommends for every one (p439). */
 export function emptyMission() {
@@ -712,8 +724,38 @@ export function emptyMission() {
 		triumph: false,
 		distribution: "lump",
 		agents: {},
+		fieldSince: null,
+		sumUp: null,
 		intelPhase: false
 	};
+}
+
+/**
+ * Which of the mission's scenes is being played: 1 for the first in the field, and so on. Null during the Intel Phase
+ * of a mission that hasn't left it yet.
+ * @param {object} input
+ * @param {number|null} input.fieldSince The world's scene count when the mission's Intel Phase first ended.
+ * @param {number} input.sceneNow The world's scene count now.
+ * @returns {number|null}
+ */
+export function missionScene({ fieldSince, sceneNow }) {
+	if (!Number.isFinite(fieldSince) || fieldSince === null) return null;
+	return Math.max(1, Math.trunc(sceneNow) - Math.trunc(fieldSince) + 1);
+}
+
+/**
+ * Whether the mission looks to be in its last scene: the GC may raise its Caliber during any scene but that one
+ * (p400). The ledger's count of scenes is the GC's plan, and missions run long or short, so this is for a warning the
+ * GC may overrule, not a bar.
+ * @param {object} input
+ * @param {number} input.scenes The scenes the ledger plans.
+ * @param {number|null} input.fieldSince
+ * @param {number} input.sceneNow
+ * @returns {boolean}
+ */
+export function inLastScene({ scenes, fieldSince, sceneNow }) {
+	const scene = missionScene({ fieldSince, sceneNow });
+	return scene !== null && scene >= Math.max(1, Math.trunc(Number(scenes)) || 1);
 }
 
 /**
@@ -738,6 +780,8 @@ export function normalizeMission(stored) {
 		bundle: normalizeBundle(value.bundle),
 		distribution: XP_DISTRIBUTIONS.includes(value.distribution) ? value.distribution : base.distribution,
 		agents: value.agents && typeof value.agents === "object" ? value.agents : {},
+		sumUp: value.sumUp && typeof value.sumUp === "object" && value.sumUp.by
+			? { by: String(value.sumUp.by), held: Math.max(0, Math.trunc(Number(value.sumUp.held) || 0)) } : null,
 		// A ledger saved before the Intel Phase was tracked, or none at all, counts as in it, so nothing it gates is
 		// locked until the GC or the first scene's end closes it.
 		intelPhase: "intelPhase" in value ? value.intelPhase === true : true

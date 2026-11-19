@@ -1,11 +1,11 @@
-import { inIntelPhase } from "../../actions/campaign.js";
+import { currentMission, inIntelPhase } from "../../actions/campaign.js";
 import { formDialog } from "../../actions/check.js";
 import { playerAgents } from "../../actions/action-dice.js";
 import { CATEGORY_LETTERS } from "../../config.js";
 import { t, warn } from "../../i18n.js";
 import { ownedCopy } from "../../actions/pick-items.js";
 import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
-import { missionPickFit, pickRoom, teamPickPool } from "../../rules/intel-phase.js";
+import { missionPickFit, missionPicksHeld, pickRoom, sumUpRoom, teamPickPool } from "../../rules/intel-phase.js";
 import { toolLimit } from "../../rules/organizations.js";
 import { caliberNumeral } from "../../rules/wealth.js";
 import { categoryLabel } from "../../sheets/gear-labels.js";
@@ -49,13 +49,20 @@ export function missionPickState(actor) {
 		teamPick: agent.system.gear?.teamPick ?? "",
 		teamItems: agent.items.filter((item) => item.system.pick?.source === "team").map((item) => ({ category: item.system.pickCategory }))
 	})));
-	const teamOpen = (category) => Boolean(pool.find((entry) => entry.category === category)?.open);
+	// In a Sum Up's extra Intel Phase the analyst only exchanges gear they chose, and no one takes a team pick (p73).
+	const { sumUp } = currentMission();
+	const heldNow = missionPicksHeld(actor.items.map((item) => item.system.pick?.source ?? ""));
+	// Under Long-Term Gear the picks brought are held to their total alone, whatever their categories (p224).
+	const totalLeft = Math.max(0, picks.total.allowed - picks.total.spent);
+	const usualRoom = (category) => (loadout.longTerm ? totalLeft : pickRoom(picks, category).total);
+	const roomIn = (category) => sumUpRoom({ sumUp, actorId: actor.id, heldNow, room: usualRoom(category) });
+	const teamOpen = (category) => !sumUp && Boolean(pool.find((entry) => entry.category === category)?.open);
 	// A kit may come from any category (p213): it fits wherever there's room.
 	const categoriesOf = (entry) => (entry.type === "kit" ? CATEGORY_LETTERS : entry.category ? [entry.category] : []);
 	const caliberLimit = (source) => (source === "team" ? loadout.teamCaliber : loadout.missionCaliber);
 	const fitIn = (entry, source, category) => missionPickFit({
 		caliber: entry.caliber,
-		room: source === "team" ? (teamOpen(category) ? 1 : 0) : pickRoom(picks, category).total,
+		room: source === "team" ? (teamOpen(category) ? 1 : 0) : roomIn(category),
 		caliberLimit: caliberLimit(source),
 		toolLimit: toolLimit(toolLimits, category),
 		inPhase
@@ -99,6 +106,7 @@ export function missionPickState(actor) {
 				over: false
 			}] : []),
 			{ label: t("spycraft.loadout.total", picks.total), over: picks.total.spent > picks.total.allowed },
+			...(sumUp ? [{ label: t(sumUp.by === actor.id ? "spycraft.sumUp.exchange" : "spycraft.sumUp.notYours", { count: Math.max(0, sumUp.held - heldNow) }), over: sumUp.by !== actor.id }] : []),
 			...(inPhase ? [] : [{ label: t("spycraft.loadout.intelOver"), over: true }])
 		],
 		fitFor,
@@ -141,7 +149,9 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	if (pressed && itemId) {
 		const item = actor.items.get(itemId);
 		if (item) {
-			const { removeGear } = await import("../../actions/gear.js");
+			const { bringKeptGear, keepsGear, removeGear } = await import("../../actions/gear.js");
+			// Under Long-Term Gear the agent owns it: put back, it's left behind, not handed in (p224).
+			if (keepsGear(actor) && await bringKeptGear(item, false)) return;
 			await removeGear(actor, [item]);
 		}
 		return;

@@ -28,15 +28,18 @@ export function resourceKind(name) {
 	return null;
 }
 
+/** The resource picks that may only be gained during the Intel Phase: Feat Training (p283) and Skill Training (p284). */
+export const INTEL_ONLY_RESOURCES = Object.freeze(["skillTraining", "featTraining"]);
+
 /**
- * Whether a resource pick of this kind may be gained now: skill training only in the Intel Phase (p284), unless the
- * pick says it may come at any time (Sources II, p47; module/rules/back-channels.js).
+ * Whether a resource pick of this kind may be gained now: skill and feat training only in the Intel Phase (p283–284),
+ * unless the pick says it may come at any time (Sources II, p47; module/rules/back-channels.js).
  * @param {string|null} kind A resource kind (resourceKind's), or null for none.
  * @param {{intelPhase: boolean, anyTime?: boolean}} when
  * @returns {boolean}
  */
 export function pickAllowedNow(kind, { intelPhase, anyTime = false }) {
-	return kind !== "skillTraining" || Boolean(intelPhase) || Boolean(anyTime);
+	return !INTEL_ONLY_RESOURCES.includes(kind) || Boolean(intelPhase) || Boolean(anyTime);
 }
 
 /**

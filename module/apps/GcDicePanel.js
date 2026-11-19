@@ -12,7 +12,7 @@ import {
 	startSession,
 	startingDice
 } from "../actions/action-dice.js";
-import { chooseOption, formDialog } from "../actions/check.js";
+import { chooseOption, confirm, formDialog } from "../actions/check.js";
 import { terminalSituation } from "../actions/combat-actions.js";
 import { endMission, newMission } from "../actions/gear.js";
 import { lowerCaliber, raiseCaliber } from "../actions/field-picks.js";
@@ -25,10 +25,11 @@ import { moraleSelected } from "../actions/morale.js";
 import { CALIBERS, MAX_CALIBER } from "../config.js";
 import { qualityName, t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, threatLevelRange } from "../rules/action-dice.js";
+import { inLastScene } from "../rules/mission.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { activeCampaign, activeQualityKeys, inIntelPhase } from "../actions/campaign.js";
+import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase } from "../actions/campaign.js";
 import { setIntelPhase } from "../actions/mission.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { startComplexTask } from "../chat/task-card.js";
@@ -158,6 +159,11 @@ export class GcDicePanel extends SingletonApp {
 	 * ends the scene with a gear swap (p224).
 	 */
 	static async #onRaiseCaliber() {
+		// The Caliber may rise during any scene but the mission's last (p400). Which scene is the last is the GC's to
+		// say: the ledger's count is a plan, so the GC is asked, not stopped.
+		const ledger = currentMission();
+		if (inLastScene({ scenes: ledger.scenes, fieldSince: ledger.fieldSince, sceneNow: getSetting(SETTINGS.sceneCount) ?? 1 })
+			&& !await confirm(t("spycraft.dice.raiseCaliber"), t("spycraft.dice.lastSceneConfirm", { scenes: ledger.scenes }))) return;
 		await raiseCaliber();
 	}
 

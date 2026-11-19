@@ -7,14 +7,23 @@ import {
 	bundleCost,
 	bundleEntryProblems,
 	bundleXpInput,
+	defaultHolders,
+	intelSteps,
 	missedTransmission,
 	missionPickFit,
+	missionPicksHeld,
 	normalizeBoard,
 	normalizeBundle,
 	normalizeEntry,
+	normalizeTimer,
+	PLANNING_MINUTES,
 	pickRoom,
+	startTimer,
+	sumUpRoom,
 	teamPickPool,
+	timerLeft,
 	transmissionsFor,
+	unanimousAnswer,
 	voteTally
 } from "../../module/rules/intel-phase.js";
 import { emptyMission, ledgerInput, missionXp, normalizeMission } from "../../module/rules/mission.js";
@@ -85,14 +94,165 @@ describe("the mission bundle (p219, p431)", () => {
 	});
 });
 
+describe("the team's answer to the bundle (p219)", () => {
+	const team = ["a1", "a2", "a3"];
+
+	it("is given once every agent has voted the same way", () => {
+		expect(unanimousAnswer({ a1: "accept", a2: "accept", a3: "accept" }, team)).toBe("accepted");
+		expect(unanimousAnswer({ a1: "refuse", a2: "refuse", a3: "refuse" }, team)).toBe("refused");
+	});
+
+	it("waits while anyone has yet to vote, or the team is split", () => {
+		expect(unanimousAnswer({ a1: "accept", a2: "accept" }, team), "one still to vote").toBe(null);
+		expect(unanimousAnswer({ a1: "accept", a2: "accept", a3: "refuse" }, team), "split").toBe(null);
+		expect(unanimousAnswer({}, team)).toBe(null);
+	});
+
+	it("isn't given by no team at all, or by the votes of agents who aren't on it", () => {
+		expect(unanimousAnswer({ a1: "accept" }, [])).toBe(null);
+		expect(unanimousAnswer({ a1: "accept", gone: "refuse" }, ["a1"])).toBe("accepted");
+	});
+});
+
+describe("who carries the bundle's gear (p431)", () => {
+	const agents = [{ id: "soldier", picks: { W: 2 } }, { id: "hacker", picks: { E: 2, G: 1 } }, { id: "faceman", picks: {} }];
+	const entry = (id, extra = {}) => normalizeEntry({ kind: "pick", caliber: 1, uuid: "x", ...extra }, id);
+
+	it("gives a pick to an agent whose classes use its category", () => {
+		const holders = defaultHolders([entry("gun", { category: "W" }), entry("laptop", { category: "E" })], agents);
+		expect(holders).toEqual({ gun: "soldier", laptop: "hacker" });
+	});
+
+	it("spreads what anyone could carry to whoever carries least", () => {
+		const items = [entry("gun", { category: "W" }), normalizeEntry({ kind: "common", name: "rope" }, "rope"), normalizeEntry({ kind: "common", name: "tape" }, "tape"),
+			entry("car", { category: "V" })];
+		// The soldier has the gun, so the Common Items go to the other two, and the car (no one's category) back to the soldier.
+		expect(defaultHolders(items, agents)).toEqual({ gun: "soldier", rope: "hacker", tape: "faceman", car: "soldier" });
+	});
+
+	it("leaves alone what someone carries or already holds, and counts it against them", () => {
+		const items = [entry("held", { category: "E", holder: "hacker" }), entry("out", { category: "E", issued: { actor: "hacker", item: "i1" } }),
+			entry("second", { category: "E" }), entry("gone", { category: "W", holder: "deleted" })];
+		// The second Electronics pick still goes to the hacker, the only one who uses it; the entry whose holder is gone is given anew.
+		expect(defaultHolders(items, agents)).toEqual({ second: "hacker", gone: "soldier" });
+	});
+
+	it("gives nothing with no team", () => {
+		expect(defaultHolders([entry("gun", { category: "W" })], [])).toEqual({});
+	});
+});
+
+describe("Sum Up's extra Intel Phase (p73)", () => {
+	it("counts the gear an agent chose with their own mission picks", () => {
+		expect(missionPicksHeld(["mission", "possession", "mission", "team", "bundle", ""])).toBe(2);
+		expect(missionPicksHeld([])).toBe(0);
+	});
+
+	it("gives the analyst room only for what they've put back, and no one else any", () => {
+		const sumUp = { by: "analyst", held: 3 };
+		// Nothing put back yet: nothing new may be taken, whatever picks the count shows.
+		expect(sumUpRoom({ sumUp, actorId: "analyst", heldNow: 3, room: 2 })).toBe(0);
+		// One put back: one may replace it.
+		expect(sumUpRoom({ sumUp, actorId: "analyst", heldNow: 2, room: 2 })).toBe(1);
+		// Never more than the category's own picks leave.
+		expect(sumUpRoom({ sumUp, actorId: "analyst", heldNow: 0, room: 1 })).toBe(1);
+		expect(sumUpRoom({ sumUp, actorId: "other", heldNow: 0, room: 4 })).toBe(0);
+	});
+
+	it("leaves the usual room when no Sum Up is under way", () => {
+		expect(sumUpRoom({ sumUp: null, actorId: "anyone", heldNow: 1, room: 4 })).toBe(4);
+	});
+});
+
+describe("the planning countdown (p425)", () => {
+	it("runs 10 minutes unless the GC says otherwise", () => {
+		expect(PLANNING_MINUTES).toBe(10);
+		expect(startTimer(0, 1000)).toEqual({ endsAt: 1000 + 10 * 60_000, minutes: 10 });
+		expect(startTimer(3, 0)).toEqual({ endsAt: 180_000, minutes: 3 });
+		expect(startTimer(9999, 0).minutes).toBe(120);
+	});
+
+	it("shows the time left, turns urgent in its last minute, and is over at nothing", () => {
+		const timer = startTimer(10, 0);
+		expect(timerLeft(timer, 0)).toEqual({ ms: 600_000, text: "10:00", over: false, urgent: false });
+		expect(timerLeft(timer, 600_000 - 59_500)).toMatchObject({ text: "01:00", urgent: true, over: false });
+		expect(timerLeft(timer, 600_000 - 500)).toMatchObject({ text: "00:01", urgent: true });
+		expect(timerLeft(timer, 600_000)).toEqual({ ms: 0, text: "00:00", over: true, urgent: false });
+		expect(timerLeft(timer, 900_000).over).toBe(true);
+		expect(timerLeft(null, 0)).toBe(null);
+	});
+
+	it("stays on the board for its mission, and goes with it", () => {
+		const timer = startTimer(5, 100);
+		expect(normalizeBoard({ mission: 4, timer }, 4).timer).toEqual(timer);
+		expect(normalizeBoard({ mission: 4, timer }, 5).timer).toBe(null);
+		expect(normalizeBoard({ mission: 4 }, 4).timer).toBe(null);
+		for (const broken of [{ endsAt: "soon" }, { endsAt: 0 }, 7, null]) expect(normalizeTimer(broken)).toBe(null);
+	});
+});
+
+describe("an agent's steps through the Intel Phase (p219–221)", () => {
+	const base = { bundle: "draft", bundleEmpty: true, picks: { allowed: 4, spent: 0 }, commons: { allowed: 5, taken: 0 }, load: "light", reserve: { limit: 2, held: 0, items: 0 }, ready: false };
+	const states = (input) => Object.fromEntries(intelSteps({ ...base, ...input }).map((step) => [step.key, step.state]));
+	const stepOf = (input, key) => intelSteps({ ...base, ...input }).find((step) => step.key === key);
+
+	it("come in the book's order", () => {
+		expect(intelSteps(base).map((step) => step.key)).toEqual(["bundle", "picks", "commons", "load", "reserve", "ready"]);
+	});
+
+	it("skip the bundle until one is offered, wait on this agent's vote, and put it behind them once answered", () => {
+		expect(states({}).bundle).toBe("skip");
+		expect(states({ bundle: "draft", bundleEmpty: false }).bundle, "the GC is still building it").toBe("skip");
+		expect(states({ bundle: "offered", bundleEmpty: false }).bundle).toBe("todo");
+		expect(states({ bundle: "offered", bundleEmpty: false, voted: true }).bundle).toBe("done");
+		for (const bundle of ["accepted", "refused"]) expect(states({ bundle, bundleEmpty: false }).bundle, bundle).toBe("done");
+	});
+
+	it("count the picks still to spend, and flag more spent than there are", () => {
+		expect(stepOf({ picks: { allowed: 4, spent: 1 } }, "picks")).toEqual({ key: "picks", state: "todo", left: 3 });
+		expect(stepOf({ picks: { allowed: 4, spent: 4 } }, "picks")).toEqual({ key: "picks", state: "done", left: 0 });
+		expect(stepOf({ picks: { allowed: 4, spent: 6 }, picksOver: true }, "picks")).toEqual({ key: "picks", state: "warn", over: 2 });
+		// Over in one category while under in all still needs a look.
+		expect(stepOf({ picks: { allowed: 4, spent: 3 }, picksOver: true }, "picks").state).toBe("warn");
+		// A burned agent has no picks (p442).
+		expect(states({ picks: { allowed: 0, spent: 0 } }).picks).toBe("skip");
+	});
+
+	it("count Reserve Common Items toward this mission's Common Items", () => {
+		expect(stepOf({ commons: { allowed: 5, taken: 2 } }, "commons")).toEqual({ key: "commons", state: "todo", left: 3 });
+		expect(stepOf({ commons: { allowed: 5, taken: 3 }, reserve: { limit: 2, held: 2, items: 2 } }, "commons").state).toBe("done");
+		expect(stepOf({ commons: { allowed: 5, taken: 7 } }, "commons")).toEqual({ key: "commons", state: "warn", over: 2 });
+	});
+
+	it("pass a light load and flag any heavier", () => {
+		expect(states({}).load).toBe("done");
+		for (const load of ["medium", "heavy", "extreme", "overloaded"]) expect(states({ load }).load, load).toBe("warn");
+	});
+
+	it("offer the Reserve what's unchosen while it has room, and none with no Wisdom bonus (p221)", () => {
+		// Four picks and five Common Items unchosen, room for two.
+		expect(stepOf({}, "reserve")).toEqual({ key: "reserve", state: "todo", left: 2 });
+		expect(stepOf({ reserve: { limit: 2, held: 2, items: 0 } }, "reserve").state, "full").toBe("done");
+		expect(stepOf({ reserve: { limit: 2, held: 3, items: 0 } }, "reserve")).toEqual({ key: "reserve", state: "warn", over: 1 });
+		expect(states({ reserve: { limit: 0, held: 0, items: 0 } }).reserve).toBe("skip");
+		expect(states({ picks: { allowed: 4, spent: 4 }, commons: { allowed: 5, taken: 5 } }).reserve, "nothing left to hold").toBe("done");
+	});
+
+	it("count, at Ready, what's neither chosen nor held and so lost", () => {
+		expect(stepOf({ picks: { allowed: 4, spent: 3 }, commons: { allowed: 5, taken: 3 } }, "ready")).toEqual({ key: "ready", state: "todo", lost: 3 });
+		expect(stepOf({ picks: { allowed: 4, spent: 4 }, commons: { allowed: 5, taken: 5 } }, "ready")).toEqual({ key: "ready", state: "todo", lost: 0 });
+		expect(stepOf({ ready: true }, "ready")).toEqual({ key: "ready", state: "done" });
+	});
+});
+
 describe("the Intel Phase board", () => {
 	const record = (id, extra = {}) => ({ id, page: `JournalEntry.j.JournalEntryPage.${id}`, title: id, style: "terminal", to: [], reader: "", at: 1000, by: "gm", ...extra });
 
 	it("reads a board from an earlier mission as empty", () => {
 		const stored = { mission: 2, transmissions: [record("t1")], ready: { a: true } };
 		expect(normalizeBoard(stored, 2).transmissions).toHaveLength(1);
-		expect(normalizeBoard(stored, 3)).toEqual({ mission: 3, transmissions: [], ready: {} });
-		expect(normalizeBoard(undefined, 1)).toEqual({ mission: 1, transmissions: [], ready: {} });
+		expect(normalizeBoard(stored, 3)).toEqual({ mission: 3, transmissions: [], ready: {}, timer: null });
+		expect(normalizeBoard(undefined, 1)).toEqual({ mission: 1, transmissions: [], ready: {}, timer: null });
 	});
 
 	it("keeps only the newest briefings", () => {

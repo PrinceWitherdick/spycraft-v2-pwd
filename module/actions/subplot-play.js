@@ -150,7 +150,9 @@ async function syncSubplotSave(message, deleted = false) {
 		}));
 		if (count.immune !== Boolean(recorded?.immune)) update["system.immune"] = count.immune;
 	}
-	if (!foundry.utils.isEmpty(update)) await subplot.update(update);
+	// The agent may have been deleted while the dice and the note were dealt with, as when a card and its agent are
+	// cleared away together: then there's no Subplot left to update.
+	if (!foundry.utils.isEmpty(update) && fromUuidSync(link.subplot)) await subplot.update(update);
 }
 
 /**

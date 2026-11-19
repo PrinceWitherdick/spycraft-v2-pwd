@@ -148,6 +148,47 @@ export function voteTally(votes, agentIds) {
 	return { accept, refuse, waiting };
 }
 
+/**
+ * The team's answer to an offered bundle, once every agent has voted and they agree: the characters accept or refuse
+ * it as one (p219). A split, or anyone still to vote, is no answer yet; the GC may decide for the team at any time.
+ * @param {Record<string, string>} votes By actor id.
+ * @param {string[]} agentIds The agents asked.
+ * @returns {"accepted"|"refused"|null}
+ */
+export function unanimousAnswer(votes, agentIds) {
+	if (!agentIds.length) return null;
+	const { accept, refuse } = voteTally(votes, agentIds);
+	if (accept.length === agentIds.length) return "accepted";
+	if (refuse.length === agentIds.length) return "refused";
+	return null;
+}
+
+/**
+ * Who might carry each bundle entry that no one carries yet. The bundle's gear is the team's, one of each (p431), so
+ * someone has to hold it: a pick goes to an agent whose classes give picks in its category, as the one who uses such
+ * gear, and among those (or among everyone, for a Common Item or a category no one has) to whoever carries least so
+ * far. The GC may change any of it.
+ * @param {BundleEntry[]} items
+ * @param {{id: string, picks: Record<string, number>}[]} agents The team, each with their class picks by category letter.
+ * @returns {Record<string, string>} Actor ids by entry id, for the entries given a holder.
+ */
+export function defaultHolders(items, agents) {
+	if (!agents.length) return {};
+	const known = new Set(agents.map((agent) => agent.id));
+	const load = new Map(agents.map((agent) => [agent.id, 0]));
+	for (const entry of items) if (known.has(entry.holder)) load.set(entry.holder, load.get(entry.holder) + 1);
+	const holders = {};
+	for (const entry of items) {
+		if (entry.issued || known.has(entry.holder)) continue;
+		const users = entry.kind === "pick" && entry.category ? agents.filter((agent) => (agent.picks?.[entry.category] ?? 0) > 0) : [];
+		const pool = users.length ? users : agents;
+		const holder = pool.reduce((least, agent) => (load.get(agent.id) < load.get(least.id) ? agent : least));
+		holders[entry.id] = holder.id;
+		load.set(holder.id, load.get(holder.id) + 1);
+	}
+	return holders;
+}
+
 /* -------------------------------------------- */
 /*  The board: briefings sent and agents ready    */
 /* -------------------------------------------- */
@@ -168,10 +209,17 @@ export const MAX_TRANSMISSIONS = 10;
  */
 
 /**
+ * @typedef {object} PlanningTimer The team's planning countdown (p425).
+ * @property {number} endsAt When it runs out (ms, by the server's clock).
+ * @property {number} minutes How long it was set for.
+ */
+
+/**
  * @typedef {object} Board
  * @property {number} mission The mission count it belongs to.
  * @property {Transmission[]} transmissions
  * @property {Record<string, boolean>} ready By actor id.
+ * @property {PlanningTimer|null} timer The planning countdown, while one runs or has just run out.
  */
 
 /**
@@ -183,7 +231,7 @@ export const MAX_TRANSMISSIONS = 10;
  */
 export function normalizeBoard(stored, mission) {
 	const value = stored && typeof stored === "object" ? stored : {};
-	if (Number(value.mission) !== mission) return { mission, transmissions: [], ready: {} };
+	if (Number(value.mission) !== mission) return { mission, transmissions: [], ready: {}, timer: null };
 	const transmissions = (Array.isArray(value.transmissions) ? value.transmissions : [])
 		.filter((record) => record && typeof record === "object" && record.id && record.page)
 		.map((record) => ({
@@ -197,7 +245,146 @@ export function normalizeBoard(stored, mission) {
 			by: text(record.by)
 		}));
 	const ready = Object.fromEntries(Object.entries(value.ready && typeof value.ready === "object" ? value.ready : {}).filter(([, on]) => on === true));
-	return { mission, transmissions, ready };
+	return { mission, transmissions, ready, timer: normalizeTimer(value.timer) };
+}
+
+/* -------------------------------------------- */
+/*  Sum Up: an extra Intel Phase                  */
+/* -------------------------------------------- */
+
+/**
+ * @typedef {object} SumUp The Field Analyst's extra Intel Phase (p73), while it lasts.
+ * @property {string} by The analyst's actor id.
+ * @property {number} held How many mission picks' worth of gear they held as it began.
+ */
+
+/**
+ * How many pieces of gear an agent holds from their own mission picks: what a Sum Up may exchange (p73).
+ * @param {string[]} sources Each of the agent's items' pick source.
+ * @returns {number}
+ */
+export const missionPicksHeld = (sources) => sources.filter((source) => source === "mission").length;
+
+/**
+ * The room an agent has for a mission pick during a Sum Up (p73): the analyst may exchange the gear they chose this
+ * mission, replacing what they have and gaining nothing new, so they have room only for what they've put back since it
+ * began; no one else picks at all. With no Sum Up under way it's the room they have anyway.
+ * @param {object} input
+ * @param {SumUp|null} input.sumUp
+ * @param {string} input.actorId
+ * @param {number} input.heldNow The mission picks' worth of gear the agent holds now (missionPicksHeld).
+ * @param {number} input.room The picks left in the category by the usual count (pickRoom).
+ * @returns {number}
+ */
+export function sumUpRoom({ sumUp, actorId, heldNow, room }) {
+	if (!sumUp) return room;
+	if (sumUp.by !== actorId) return 0;
+	return Math.max(0, Math.min(room, sumUp.held - heldNow));
+}
+
+/* -------------------------------------------- */
+/*  The planning countdown                        */
+/* -------------------------------------------- */
+
+/** How long the team gets to plan and pick gear after the briefing, in minutes: the book suggests no more than 10 (p425). */
+export const PLANNING_MINUTES = 10;
+
+/** The longest countdown the GC may set, in minutes. */
+export const MAX_PLANNING_MINUTES = 120;
+
+/**
+ * A stored countdown, or null for none.
+ * @param {object} [stored]
+ * @returns {PlanningTimer|null}
+ */
+export function normalizeTimer(stored) {
+	const endsAt = Number(stored?.endsAt);
+	if (!stored || typeof stored !== "object" || !Number.isFinite(endsAt) || endsAt <= 0) return null;
+	return { endsAt, minutes: wholeNumber(stored.minutes, { min: 1, max: MAX_PLANNING_MINUTES }) };
+}
+
+/**
+ * A countdown started now.
+ * @param {number} minutes
+ * @param {number} now ms.
+ * @returns {PlanningTimer}
+ */
+export function startTimer(minutes, now) {
+	const length = wholeNumber(minutes || PLANNING_MINUTES, { min: 1, max: MAX_PLANNING_MINUTES });
+	return { endsAt: now + length * 60_000, minutes: length };
+}
+
+/**
+ * What a countdown shows now. It warns and no more: when it runs out nothing ends, and the GC ends the phase.
+ * @param {PlanningTimer|null} timer
+ * @param {number} now ms.
+ * @returns {{ms: number, text: string, over: boolean, urgent: boolean}|null} The time left, as "MM:SS"; `urgent`
+ *   in its last minute. Null with no countdown.
+ */
+export function timerLeft(timer, now) {
+	if (!timer) return null;
+	const ms = Math.max(0, timer.endsAt - now);
+	const seconds = Math.ceil(ms / 1000);
+	const text = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+	return { ms, text, over: ms <= 0, urgent: ms > 0 && ms <= 60_000 };
+}
+
+/* -------------------------------------------- */
+/*  An agent's steps through the phase            */
+/* -------------------------------------------- */
+
+/**
+ * The Intel Phase's steps for each agent, in the book's order (p219–221): answer the mission bundle, choose gear
+ * picks, choose Common Items, check carrying capacity, then record Reserve picks and Reserve Items. Ready is ours: the
+ * agent's player saying they're done.
+ */
+export const INTEL_STEPS = Object.freeze(["bundle", "picks", "commons", "load", "reserve", "ready"]);
+
+/** Where an agent may stand with a step: still to do, done, done but worth a look, or not theirs to do. */
+export const STEP_STATES = Object.freeze(["todo", "done", "warn", "skip"]);
+
+/**
+ * Where an agent stands with each step, from what their sheet already derives.
+ * @param {object} input
+ * @param {string} input.bundle The bundle's status, one of BUNDLE_STATUSES.
+ * @param {boolean} [input.bundleEmpty=false] Whether the bundle holds nothing.
+ * @param {boolean} [input.voted=false] Whether this agent has voted on an offered bundle.
+ * @param {{allowed: number, spent: number}} input.picks Mission picks in all, and those spent, held in Reserve, given
+ *   to the team pick or traded (module/rules/gear.js missionPicks' total).
+ * @param {boolean} [input.picksOver=false] Whether more are spent than allowed, in all or in a category.
+ * @param {{allowed: number, taken: number}} input.commons This mission's Common Items, and those chosen.
+ * @param {string} [input.load="light"] The load carried, one of module/rules/gear.js LOADS.
+ * @param {{limit: number, held: number, items: number}} input.reserve The Reserve's limit (the Wisdom modifier, p221),
+ *   what's held in it, and how many of those are Reserve Common Items.
+ * @param {boolean} [input.ready=false]
+ * @returns {{key: string, state: "todo"|"done"|"warn"|"skip", left?: number, over?: number, lost?: number}[]}
+ *   `left`: still to choose. `over`: past the limit. `lost`, on the Ready step: picks and Common Items neither
+ *   chosen nor held in Reserve, which are lost when the phase ends (p221). The step still only waits: most of the
+ *   phase is spent with something unchosen, so it's said when the agent goes to tick Ready, not flagged throughout.
+ */
+export function intelSteps({ bundle, bundleEmpty = false, voted = false, picks, picksOver = false, commons, load = "light", reserve, ready = false }) {
+	const picksLeft = Math.max(0, picks.allowed - picks.spent);
+	// Reserve Common Items are this mission's Common Items held back, so they count as dealt with.
+	const commonsDone = commons.taken + reserve.items;
+	const commonsLeft = Math.max(0, commons.allowed - commonsDone);
+	const lost = picksLeft + commonsLeft;
+	const room = Math.max(0, reserve.limit - reserve.held);
+	const step = (key, state, extra = {}) => ({ key, state, ...extra });
+	return [
+		// Nothing to answer until the GC offers one; once the team has answered, it's behind them.
+		bundle === "offered" ? step("bundle", voted ? "done" : "todo") : step("bundle", bundle === "draft" || bundleEmpty ? "skip" : "done"),
+		picks.allowed <= 0 && picks.spent <= 0 ? step("picks", "skip")
+			: picksOver ? step("picks", "warn", { over: Math.max(1, picks.spent - picks.allowed) })
+				: step("picks", picksLeft ? "todo" : "done", { left: picksLeft }),
+		commons.taken > commons.allowed ? step("commons", "warn", { over: commons.taken - commons.allowed })
+			: step("commons", commonsLeft ? "todo" : "done", { left: commonsLeft }),
+		step("load", load === "light" ? "done" : "warn"),
+		// With no Wisdom bonus nothing can be held back (p221). Otherwise what's unchosen may go in the Reserve while it has room.
+		reserve.held > reserve.limit ? step("reserve", "warn", { over: reserve.held - reserve.limit })
+			: reserve.limit <= 0 ? step("reserve", "skip")
+				: step("reserve", lost && room ? "todo" : "done", { left: Math.min(lost, room) }),
+		ready ? step("ready", "done") : step("ready", "todo", { lost })
+	];
 }
 
 /**

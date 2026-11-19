@@ -63,7 +63,8 @@ describe("mission tools", () => {
 		const agent = await ownedAgent();
 		await setSetting("missionCaliber", 4);
 		await setSetting("gcActionDice", 4);
-		// Only in the Intel Phase (p406, M47).
+		// Only in the Intel Phase (p406, M47). A fresh ledger reads as in the phase, so it's ended first.
+		await changeMission((ledger) => { ledger.intelPhase = false; });
 		await bringEvent("underReview", { dice: 2 });
 		expect(currentReview().dice, "a review outside the Intel Phase").toBeFalsy();
 		await changeMission((ledger) => { ledger.intelPhase = true; });
@@ -71,7 +72,8 @@ describe("mission tools", () => {
 		expect(currentReview().dice).toBe(2);
 		await waitFor(() => agent.system.loadout.missionCaliber === 2, { message: `picks at Caliber II (${agent.system.loadout.missionCaliber})` });
 		const card = await rollGcCheck(agent, "profession", "accomplishment");
-		expect(cardState(card).reason, "the review on the card").toBe(loc("spycraft.events.reviewCheck", { dice: 2 }));
+		// The card also notes that an agency agent's check comes as the mission ends, since the phase is still on.
+		expect(cardState(card).reason, "the review on the card").toContain(loc("spycraft.events.reviewCheck", { dice: 2 }));
 		expect(cardState(card).dc, "DC 15 + twice the Threat Level").toBeGreaterThan(15);
 		// A second review isn't allowed while one runs.
 		await bringEvent("underReview", { dice: 1 });
