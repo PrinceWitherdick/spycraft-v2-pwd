@@ -324,7 +324,7 @@ describe("gm-toolkit", () => {
 	it("opens on the main page, with a clean banner and Settings page", async () => {
 		const sheet = await openToolkit();
 		expect(sheet.element.classList.contains("spycraft-gm-toolkit"), "the toolkit's class").toBe(true);
-		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["main", "dice", "settings"]);
+		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["main", "dice", "intel", "settings"]);
 		expect(find(sheet, ".tab[data-tab=main]").classList.contains("active"), "main page shown first").toBe(true);
 		expectClean(find(sheet, ".spycraft-gm-toolkit__header"), "the toolkit's banner");
 

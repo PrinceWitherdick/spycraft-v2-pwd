@@ -627,36 +627,4 @@
 	}
 }
 
-/* ---------- The Transmit dialog ---------- */
-
-.spycraft-transmit {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-}
-
-.spycraft-transmit__audience {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.35rem;
-	margin: 0;
-}
-
-.spycraft-transmit__players {
-	display: flex;
-	flex-direction: column;
-	gap: 0.3rem;
-	padding-inline-start: 1.6rem;
-}
-
-.spycraft-transmit__away {
-	opacity: 0.65;
-}
-
-.spycraft-transmit .hint {
-	flex-basis: 100%;
-	margin: 0.2rem 0 0;
-	font-size: 0.8rem;
-	opacity: 0.8;
-}
+/* The Transmit dialog is drawn in the ops look: its rules are in styles/ops.css. */

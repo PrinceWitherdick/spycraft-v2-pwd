@@ -1,0 +1,662 @@
+/*
+ * The "ops" look (docs/design/ops-style.md): the Intel Phase window, the GC Toolkit's Intel files and the Transmit
+ * dialog, drawn as a field terminal. Dark and green in both of Foundry's themes: each surface carries
+ * `spycraft-ops themed theme-dark`, so core's dark variables apply under it. Every colour is a token here; the other
+ * ops stylesheets (intel-phase.css, intel-files.css) name none (tests/ops-style.test.js).
+ *
+ * Motion is opt-in: module/apps/ops/motion.js sets data-ops-motion on each surface from the Briefing animation
+ * setting and the browser's reduced-motion choice, and every animation is written under [data-ops-motion="full"].
+ */
+
+.spycraft-ops {
+	/* Surfaces, from the back forward. */
+	--spycraft-ops-void: #040a07;
+	--spycraft-ops-panel: #081b11;
+	--spycraft-ops-panel-raised: #0e2d1b;
+	--spycraft-ops-row-alt: rgb(255 210 74 / 7%);
+	--spycraft-ops-navy: #0a1730;
+	--spycraft-ops-navy-raised: #12264d;
+	--spycraft-ops-navy-edge: #3f6cba;
+	/* Ink. */
+	--spycraft-ops-text: #d9f0e0;
+	--spycraft-ops-dim: #8fb8a0;
+	--spycraft-ops-phosphor: #4dff88;
+	--spycraft-ops-amber: #ffd24a;
+	--spycraft-ops-alert: #ff6a5a;
+	--spycraft-ops-cyan: #74dcff;
+	--spycraft-ops-on-bright: #03140a;
+	/* The frame's brushed metal, light to dark. */
+	--spycraft-ops-chrome-hi: #f2f5f6;
+	--spycraft-ops-chrome: #a9b3b8;
+	--spycraft-ops-chrome-lo: #59646a;
+	/* Edges and light. */
+	--spycraft-ops-edge: #2fb060;
+	--spycraft-ops-edge-dim: #1c5c36;
+	--spycraft-ops-glow: rgb(77 255 136 / 45%);
+	--spycraft-ops-glow-amber: rgb(255 210 74 / 45%);
+	--spycraft-ops-scan: rgb(0 0 0 / 24%);
+	--spycraft-ops-grid: rgb(77 255 136 / 5%);
+	--spycraft-ops-tint: rgb(77 255 136 / 10%);
+	--spycraft-ops-tint-strong: rgb(77 255 136 / 22%);
+	--spycraft-ops-manila: #d9b56c;
+	--spycraft-ops-manila-lo: #b08a44;
+	--spycraft-ops-manila-ink: #2c2110;
+	--spycraft-ops-stamp: #c23a2e;
+	/* Shapes and type. */
+	--spycraft-ops-chamfer: 0.75rem;
+	--spycraft-ops-chamfer-small: 0.375rem;
+	--spycraft-ops-font-readout: "Spycraft VT323", ui-monospace, monospace;
+	--spycraft-ops-track: 0.12em;
+	/* Motion. */
+	--spycraft-ops-fast: 140ms;
+	--spycraft-ops-slide: 260ms;
+	--spycraft-ops-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	/* The shared tokens the plain pieces read (styles/spycraft.css), in this look's colours. */
+	--spycraft-rule: var(--spycraft-ops-edge-dim);
+	--spycraft-faint: var(--spycraft-ops-tint);
+	--spycraft-good: var(--spycraft-ops-phosphor);
+	--spycraft-bad: var(--spycraft-ops-alert);
+	--spycraft-warn: var(--spycraft-ops-amber);
+	--spycraft-selected: var(--spycraft-ops-amber);
+	color: var(--spycraft-ops-text);
+}
+
+/* ---------- The window ---------- */
+
+/* The frame: brushed metal across the title bar, and the void behind the panels, ruled with a faint grid. */
+.spycraft-ops.application {
+	--background: var(--spycraft-ops-void);
+	--color-header-background: transparent;
+	--color-border: var(--spycraft-ops-chrome-lo);
+	border-color: var(--spycraft-ops-chrome-lo);
+}
+
+.spycraft-ops.application > .window-header {
+	border-bottom: 1px solid var(--spycraft-ops-chrome-lo);
+	background: linear-gradient(180deg, var(--spycraft-ops-chrome-hi) 0%, var(--spycraft-ops-chrome) 46%, var(--spycraft-ops-chrome-lo) 100%);
+	color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-ops.application > .window-header :is(.window-title, .window-icon, .header-control) {
+	color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-ops.application > .window-header .window-title {
+	font-weight: 800;
+	letter-spacing: var(--spycraft-ops-track);
+	text-transform: uppercase;
+}
+
+.spycraft-ops.application > .window-content,
+.spycraft-ops.spycraft-ops--surface {
+	background:
+		linear-gradient(var(--spycraft-ops-grid) 1px, transparent 1px) 0 0 / 100% 1.5rem,
+		linear-gradient(90deg, var(--spycraft-ops-grid) 1px, transparent 1px) 0 0 / 1.5rem 100%,
+		var(--spycraft-ops-void);
+	color: var(--spycraft-ops-text);
+}
+
+/* Form controls on the dark panels. */
+.spycraft-ops :is(select, input[type="text"], input[type="number"]) {
+	--input-background-color: var(--spycraft-ops-void);
+	--input-border-color: var(--spycraft-ops-edge-dim);
+	--input-text-color: var(--spycraft-ops-text);
+	--input-focus-outline-color: var(--spycraft-ops-phosphor);
+	border-radius: 2px;
+}
+
+.spycraft-ops select option {
+	background: var(--spycraft-ops-void);
+	color: var(--spycraft-ops-text);
+}
+
+/* Ticks: an edge-green square, phosphor once ticked. The longer selectors outrank spycraft.css's dark-theme ticks, for
+a window in the look and for a page in it inside another window. */
+.spycraft-ops input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
+.spycraft.spycraft-ops.application.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]),
+.spycraft.application .spycraft-ops.themed.theme-dark input:is([type="checkbox"], [type="radio"]):not(:disabled, [readonly]) {
+	--checkbox-background-color: var(--spycraft-ops-edge);
+	--checkbox-checked-color: var(--spycraft-ops-phosphor);
+	--checkbox-checkmark-color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-ops a {
+	color: var(--spycraft-ops-cyan);
+}
+
+/* ---------- Panels ---------- */
+
+/*
+ * A panel with two cut corners. The edge and the fill are two layers behind the content, each clipped to the same
+ * shape, so the panel itself clips nothing: a focus ring or a menu may run past it.
+ */
+.spycraft-ops .spycraft-panel,
+.spycraft-ops .spycraft-ops__panel {
+	--spycraft-ops-cut: var(--spycraft-ops-chamfer);
+	--spycraft-ops-panel-edge: var(--spycraft-ops-edge-dim);
+	--spycraft-ops-panel-fill: linear-gradient(180deg, var(--spycraft-ops-panel-raised), var(--spycraft-ops-panel));
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.spycraft-ops :is(.spycraft-panel, .spycraft-ops__panel)::before,
+.spycraft-ops :is(.spycraft-panel, .spycraft-ops__panel)::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	clip-path: polygon(var(--spycraft-ops-cut) 0, 100% 0, 100% calc(100% - var(--spycraft-ops-cut)), calc(100% - var(--spycraft-ops-cut)) 100%, 0 100%, 0 var(--spycraft-ops-cut));
+	pointer-events: none;
+}
+
+.spycraft-ops :is(.spycraft-panel, .spycraft-ops__panel)::before {
+	inset: 0;
+	background: var(--spycraft-ops-panel-edge);
+}
+
+.spycraft-ops :is(.spycraft-panel, .spycraft-ops__panel)::after {
+	inset: 1px;
+	background:
+		repeating-linear-gradient(0deg, var(--spycraft-ops-scan) 0 1px, transparent 1px 3px),
+		var(--spycraft-ops-panel-fill);
+}
+
+/* A navy panel, for what stands apart from the green: an agent's card, a file laid open. */
+.spycraft-ops .spycraft-ops__panel--navy {
+	--spycraft-ops-panel-edge: var(--spycraft-ops-navy-edge);
+	--spycraft-ops-panel-fill: linear-gradient(180deg, var(--spycraft-ops-navy-raised), var(--spycraft-ops-navy));
+	--spycraft-ops-cut: var(--spycraft-ops-chamfer-small);
+}
+
+.spycraft-ops .spycraft-ops__panel--lit {
+	--spycraft-ops-panel-edge: var(--spycraft-ops-phosphor);
+	filter: drop-shadow(0 0 0.3rem var(--spycraft-ops-glow));
+}
+
+/* ---------- Headings ---------- */
+
+/* A heading: wide capitals in phosphor, a bar the height of the capitals before it, a dotted rule under it. */
+.spycraft-ops .spycraft-heading {
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0;
+	padding-bottom: 0.3rem;
+	border-bottom: 1px dotted var(--spycraft-ops-edge);
+	color: var(--spycraft-ops-phosphor);
+	font-family: var(--font-body);
+	font-size: 0.95rem;
+	font-weight: 800;
+	letter-spacing: var(--spycraft-ops-track);
+	text-transform: uppercase;
+}
+
+.spycraft-ops .spycraft-heading::before {
+	content: "";
+	flex: none;
+	width: 0.3rem;
+	height: 1cap;
+	background: var(--spycraft-ops-phosphor);
+	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow);
+}
+
+.spycraft-ops .spycraft-heading > .spycraft-muted {
+	opacity: 1;
+	color: var(--spycraft-ops-dim);
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.spycraft-ops .spycraft-muted {
+	opacity: 1;
+	color: var(--spycraft-ops-dim);
+}
+
+.spycraft-ops .spycraft-placeholder {
+	opacity: 1;
+	color: var(--spycraft-ops-dim);
+}
+
+/* ---------- Chips ---------- */
+
+/*
+ * A readout chip: capitals in the terminal's type on a tinted plate. A block, trimmed to its capitals, so its words sit
+ * in its middle; its small corner radius also keeps it a chip to the layout audit (tests/foundry/layout-audit.js).
+ */
+.spycraft-ops :where(.spycraft-pill.spycraft-tag, .spycraft-ops__chip) {
+	display: inline-block;
+	flex: 0 0 auto;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--spycraft-ops-edge);
+	border-radius: 2px;
+	background: var(--spycraft-ops-tint);
+	color: var(--spycraft-ops-text);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-ops .spycraft-ops__chip {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-ops :is(.spycraft-tag--good, .spycraft-ops__chip--good) {
+	border-color: var(--spycraft-ops-phosphor);
+	color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-ops :is(.spycraft-tag--bad, .spycraft-ops__chip--bad) {
+	border-color: var(--spycraft-ops-alert);
+	background: color-mix(in srgb, var(--spycraft-ops-alert) 12%, transparent);
+	color: var(--spycraft-ops-alert);
+}
+
+.spycraft-ops .spycraft-ops__chip--amber {
+	border-color: var(--spycraft-ops-amber);
+	background: color-mix(in srgb, var(--spycraft-ops-amber) 12%, transparent);
+	color: var(--spycraft-ops-amber);
+}
+
+.spycraft-ops :is(.spycraft-tag--muted, .spycraft-ops__chip--muted) {
+	opacity: 1;
+	border-style: dashed;
+	border-color: var(--spycraft-ops-edge-dim);
+	background: none;
+	color: var(--spycraft-ops-dim);
+}
+
+/* A chip that is a button: a filter, a step of a control. */
+.spycraft-ops button.spycraft-ops__chip {
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	cursor: pointer;
+	transition: border-color var(--spycraft-ops-fast), background-color var(--spycraft-ops-fast), color var(--spycraft-ops-fast);
+}
+
+.spycraft-ops button.spycraft-ops__chip:hover:not(:disabled) {
+	border-color: var(--spycraft-ops-phosphor);
+	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow);
+}
+
+.spycraft-ops button.spycraft-ops__chip[aria-pressed="true"] {
+	border-color: var(--spycraft-ops-amber);
+	background: color-mix(in srgb, var(--spycraft-ops-amber) 18%, transparent);
+	color: var(--spycraft-ops-amber);
+}
+
+/* ---------- Buttons ---------- */
+
+/* A button: core's centred flex row of an icon and its words, in this look's plate. */
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button) {
+	--button-background-color: var(--spycraft-ops-tint);
+	--button-border-color: var(--spycraft-ops-edge);
+	--button-text-color: var(--spycraft-ops-text);
+	--button-hover-background-color: var(--spycraft-ops-tint-strong);
+	--button-hover-border-color: var(--spycraft-ops-phosphor);
+	--button-hover-text-color: var(--spycraft-ops-phosphor);
+	--button-focus-outline-color: var(--spycraft-ops-phosphor);
+	flex: none;
+	gap: 0.375rem;
+	width: auto;
+	height: auto;
+	padding: 0.3rem 0.625rem;
+	border: 1px solid var(--button-border-color);
+	border-radius: 2px;
+	background: var(--button-background-color);
+	color: var(--button-text-color);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	transition: border-color var(--spycraft-ops-fast), background-color var(--spycraft-ops-fast), color var(--spycraft-ops-fast), box-shadow var(--spycraft-ops-fast);
+}
+
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button):hover:not(:disabled) {
+	border-color: var(--button-hover-border-color);
+	background: var(--button-hover-background-color);
+	box-shadow: 0 0 0.5rem var(--spycraft-ops-glow);
+	color: var(--button-hover-text-color);
+}
+
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button):disabled {
+	border-style: dashed;
+	border-color: var(--spycraft-ops-edge-dim);
+	color: var(--spycraft-ops-dim);
+	opacity: 0.6;
+}
+
+.spycraft-ops :is(.spycraft-button, .spycraft-ops__button)[aria-pressed="true"] {
+	border-color: var(--spycraft-ops-amber);
+	box-shadow: inset 0 0 0 1px var(--spycraft-ops-amber);
+	background: color-mix(in srgb, var(--spycraft-ops-amber) 18%, transparent);
+	color: var(--spycraft-ops-amber);
+}
+
+/* The one a panel wants pressed: lit. */
+.spycraft-ops .spycraft-ops__button--primary:not(:disabled) {
+	--button-background-color: var(--spycraft-ops-edge);
+	--button-border-color: var(--spycraft-ops-phosphor);
+	--button-text-color: var(--spycraft-ops-on-bright);
+	--button-hover-background-color: var(--spycraft-ops-phosphor);
+	--button-hover-text-color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-ops .spycraft-ops__button--danger:not(:disabled) {
+	--button-background-color: color-mix(in srgb, var(--spycraft-ops-alert) 12%, transparent);
+	--button-border-color: var(--spycraft-ops-alert);
+	--button-text-color: var(--spycraft-ops-alert);
+	--button-hover-background-color: color-mix(in srgb, var(--spycraft-ops-alert) 24%, transparent);
+	--button-hover-border-color: var(--spycraft-ops-alert);
+	--button-hover-text-color: var(--spycraft-ops-alert);
+}
+
+.spycraft-ops .spycraft-icon {
+	opacity: 1;
+	color: var(--spycraft-ops-dim);
+}
+
+.spycraft-ops .spycraft-icon:hover {
+	color: var(--spycraft-ops-phosphor);
+}
+
+/* ---------- Rows ---------- */
+
+/* A row of entries: centred, spaced by its gap, with every other row banded in amber. */
+.spycraft-ops .spycraft-ops__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0.25rem 0.375rem;
+	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
+}
+
+.spycraft-ops .spycraft-ops__rows > :nth-child(even) {
+	background: var(--spycraft-ops-row-alt);
+}
+
+.spycraft-ops .spycraft-ops__grow {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A fact: its name, a dotted leader, its value in the terminal's type. */
+.spycraft-ops .spycraft-ops__fact {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.spycraft-ops .spycraft-ops__fact-name {
+	flex: none;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-ops .spycraft-ops__leader {
+	flex: 1 1 1rem;
+	min-width: 1rem;
+	height: 0;
+	border-bottom: 1px dotted var(--spycraft-ops-edge);
+}
+
+.spycraft-ops .spycraft-ops__fact-value {
+	flex: 0 1 auto;
+	min-width: 0;
+	color: var(--spycraft-ops-amber);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 1.15rem;
+	line-height: 1;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+/* A status light beside its words. Named an icon, so the layout audit measures the row it makes. */
+.spycraft-ops .spycraft-ops__led-icon {
+	flex: none;
+	display: inline-block;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--spycraft-ops-edge-dim);
+}
+
+.spycraft-ops .spycraft-ops__led-icon--on {
+	background: var(--spycraft-ops-phosphor);
+	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow);
+}
+
+.spycraft-ops .spycraft-ops__led-icon--amber {
+	background: var(--spycraft-ops-amber);
+	box-shadow: 0 0 0.4rem var(--spycraft-ops-glow-amber);
+}
+
+.spycraft-ops .spycraft-ops__led-icon--alert {
+	background: var(--spycraft-ops-alert);
+}
+
+/* A line of the terminal's own small talk: what it's doing, in its type. */
+.spycraft-ops .spycraft-ops__readout {
+	margin: 0;
+	color: var(--spycraft-ops-dim);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 1rem;
+	line-height: 1;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* A countdown: big digits in the terminal's type on a dark plate. Amber in its last minute, red once it's out. */
+.spycraft-ops .spycraft-ops__countdown {
+	display: inline-block;
+	flex: none;
+	min-width: 5ch;
+	padding: 0.4rem 0.625rem;
+	border: 1px solid var(--spycraft-ops-edge);
+	border-radius: 2px;
+	background: var(--spycraft-ops-void);
+	box-shadow: inset 0 0 0.6rem var(--spycraft-ops-tint-strong);
+	color: var(--spycraft-ops-phosphor);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 2rem;
+	line-height: 1;
+	letter-spacing: 0.08em;
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-ops .spycraft-ops__countdown {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-ops .spycraft-ops__countdown--urgent {
+	border-color: var(--spycraft-ops-amber);
+	box-shadow: inset 0 0 0.6rem var(--spycraft-ops-glow-amber);
+	color: var(--spycraft-ops-amber);
+}
+
+.spycraft-ops .spycraft-ops__countdown--over {
+	border-color: var(--spycraft-ops-alert);
+	box-shadow: none;
+	color: var(--spycraft-ops-alert);
+}
+
+/* A rubber stamp: struck a little askew, in stamp-pad ink. Turned, so the layout audit leaves it out. */
+.spycraft-ops .spycraft-ops__stamp {
+	display: inline-block;
+	flex: none;
+	padding: 0.3rem 0.4rem;
+	border: 2px solid var(--spycraft-ops-stamp);
+	border-radius: 3px;
+	color: var(--spycraft-ops-stamp);
+	font-size: 0.75rem;
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: 0.12em;
+	rotate: -5deg;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-ops .spycraft-ops__stamp {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+/* ---------- Dialogs ---------- */
+
+/* A dialog in this look: its foot's buttons are ops buttons, the one that acts lit. */
+.spycraft-ops.application .form-footer > button {
+	--button-background-color: var(--spycraft-ops-tint);
+	--button-border-color: var(--spycraft-ops-edge);
+	--button-text-color: var(--spycraft-ops-text);
+	--button-hover-background-color: var(--spycraft-ops-tint-strong);
+	--button-hover-border-color: var(--spycraft-ops-phosphor);
+	--button-hover-text-color: var(--spycraft-ops-phosphor);
+	--button-focus-outline-color: var(--spycraft-ops-phosphor);
+	border-radius: 2px;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-ops.application .form-footer > button[data-action="ok"] {
+	--button-background-color: var(--spycraft-ops-edge);
+	--button-border-color: var(--spycraft-ops-phosphor);
+	--button-text-color: var(--spycraft-ops-on-bright);
+	--button-hover-background-color: var(--spycraft-ops-phosphor);
+	--button-hover-text-color: var(--spycraft-ops-on-bright);
+}
+
+.spycraft-ops .form-group > label,
+.spycraft-ops fieldset > legend {
+	color: var(--spycraft-ops-phosphor);
+	font-size: 0.8rem;
+	font-weight: 800;
+	letter-spacing: var(--spycraft-ops-track);
+	text-transform: uppercase;
+}
+
+.spycraft-ops .form-group .hint {
+	color: var(--spycraft-ops-dim);
+}
+
+.spycraft-ops fieldset {
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 2px;
+	background: var(--spycraft-ops-panel);
+}
+
+/* The Transmit dialog (templates/dialogs/transmit-briefing.hbs): who a briefing goes to, who reads it, and its look. */
+.spycraft-transmit {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+}
+
+.spycraft-transmit__audience {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0.5rem 0.75rem 0.625rem;
+}
+
+.spycraft-transmit__players {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding-inline-start: 1.6rem;
+}
+
+.spycraft-transmit__away {
+	color: var(--spycraft-ops-dim);
+}
+
+.spycraft-transmit .hint {
+	flex-basis: 100%;
+	margin: 0.2rem 0 0;
+	font-size: 0.8rem;
+}
+
+/* ---------- Motion ---------- */
+
+/* A light on: it breathes. */
+.spycraft-ops[data-ops-motion="full"] .spycraft-ops__led-icon--pulse,
+[data-ops-motion="full"] .spycraft-ops .spycraft-ops__led-icon--pulse {
+	animation: spycraft-ops-pulse 1.8s ease-in-out infinite;
+}
+
+/* A countdown in its last minute beats; one that has run out blinks. */
+.spycraft-ops[data-ops-motion="full"] .spycraft-ops__countdown--urgent {
+	animation: spycraft-ops-pulse 1s ease-in-out infinite;
+}
+
+.spycraft-ops[data-ops-motion="full"] .spycraft-ops__countdown--over {
+	animation: spycraft-ops-pulse 0.5s steps(2, jump-none) infinite;
+}
+
+/* A surface as it first opens: its panels power up one after another. The class is set once, by the surface's code. */
+.spycraft-ops[data-ops-motion="full"].spycraft-ops--boot :is(.spycraft-panel, .spycraft-ops__panel, .spycraft-ops__boot, .spycraft-transmit > *) {
+	animation: spycraft-ops-boot 420ms var(--spycraft-ops-ease) both;
+	animation-delay: calc(var(--spycraft-ops-order, 0) * 70ms);
+}
+
+@keyframes spycraft-ops-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@keyframes spycraft-ops-boot {
+	0% {
+		opacity: 0;
+		transform: translateY(0.5rem);
+		filter: brightness(2.2);
+	}
+
+	60% {
+		opacity: 1;
+		filter: brightness(1.4);
+	}
+
+	100% {
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
+}

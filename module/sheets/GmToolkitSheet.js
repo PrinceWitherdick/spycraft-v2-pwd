@@ -1,17 +1,22 @@
+import { createBriefing, onJournalChange, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
 import { IntelPhaseApp } from "../apps/IntelPhaseApp.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
+import { applyOpsMotion, bootOps, flashOps } from "../apps/ops/motion.js";
+import { playCue } from "../audio/synth.js";
 import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
-import { CAMPAIGN_HOOK, CONFLICT_HOOK, RULEBOOK_HOOK } from "../settings.js";
+import { FILE_FILTERS } from "../rules/intel-files.js";
+import { CAMPAIGN_HOOK, CONFLICT_HOOK, INTEL_FILES_HOOK, RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
 import { toolkitDiceContext } from "./toolkit-dice.js";
+import { toolkitIntelContext } from "./toolkit-intel.js";
 import { toolkitThreatContext } from "./toolkit-threat.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -25,7 +30,9 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * (module/sheets/toolkit-threat.js, module/actions/threat-adjust.js), and lists the world's agents with
  * the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js),
  * and asks them for rolls (module/apps/RollRequestApp.js); the Action dice page lists every place action dice are
- * kept and what each holds now (module/sheets/toolkit-dice.js); the Settings page holds the world's and the GM's own settings. Only GMs open it.
+ * kept and what each holds now (module/sheets/toolkit-dice.js); the Intel files page keeps the GC's briefings as folders
+ * in a filing cabinet, with whether each has been shown and who has read it (module/sheets/toolkit-intel.js); the
+ * Settings page holds the world's and the GM's own settings. Only GMs open it.
  */
 export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
@@ -42,7 +49,15 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			openDicePanel: () => GcDicePanel.open(),
 			// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
 			openIntelPhase: () => IntelPhaseApp.open(),
-			adjustThreat: GmToolkitSheet.#onAdjustThreat
+			adjustThreat: GmToolkitSheet.#onAdjustThreat,
+			// The Intel files page (module/sheets/toolkit-intel.js).
+			toggleDrawer: GmToolkitSheet.#onToggleDrawer,
+			openFile: GmToolkitSheet.#onOpenFile,
+			setIntelFilter: GmToolkitSheet.#onSetIntelFilter,
+			newBriefing: () => createBriefing(),
+			previewBriefing: GmToolkitSheet.#onPreviewBriefing,
+			transmitBriefing: GmToolkitSheet.#onTransmitBriefing,
+			openBriefingPage: GmToolkitSheet.#onOpenBriefingPage
 		}
 	};
 
@@ -51,6 +66,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		tabs: { template: templatePath("actor/tab-rail.hbs") },
 		main: { template: templatePath("actor/gm-toolkit/main.hbs"), scrollable: [""] },
 		dice: { template: templatePath("actor/gm-toolkit/dice.hbs"), scrollable: [""] },
+		intel: { template: templatePath("actor/gm-toolkit/intel.hbs"), scrollable: [""] },
 		settings: SETTINGS_TAB_PART
 	};
 
@@ -60,6 +76,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			tabs: [
 				{ id: "main", icon: "fa-solid fa-clipboard-list", label: "spycraft.gmToolkit.tabs.main" },
 				{ id: "dice", icon: "fa-solid fa-dice", label: "spycraft.gmToolkit.tabs.dice" },
+				{ id: "intel", icon: "fa-solid fa-folder-open", label: "spycraft.gmToolkit.tabs.intel" },
 				SETTINGS_TAB_ENTRY
 			]
 		}
@@ -82,6 +99,21 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 
 	/** @type {boolean} Whether something changed while the Action dice page was out of sight. */
 	#diceStale = false;
+
+	/** What the GC has open on the Intel files page: the drawers shut, the folder laid open, and the filter. */
+	#intelView = { closed: new Set(), file: "", filter: FILE_FILTERS[0] };
+
+	/** @type {string} The Intel files page's context as last drawn, to tell whether a change shows. */
+	#drawnIntel = "";
+
+	/** @type {boolean} Whether something changed while the Intel files page was out of sight. */
+	#intelStale = false;
+
+	/** @type {string} The briefing just marked shown, whose stamp is struck when the page next draws. */
+	#struck = "";
+
+	/** @type {(() => void)|null} Stops listening to the Journal. */
+	#journalOff = null;
 
 	/** @override */
 	get title() {
@@ -117,7 +149,48 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			this.#drawnDice = JSON.stringify(context.dice);
 			this.#diceStale = false;
 		}
+		if (partId === "intel") {
+			context.intel = toolkitIntelContext(this.#intelView);
+			this.#drawnIntel = JSON.stringify(context.intel);
+			this.#intelStale = false;
+		}
 		return context;
+	}
+
+	/** @returns {HTMLElement|null} The Intel files page. */
+	get #intelPage() {
+		return this.element?.querySelector(".spycraft-intel-files") ?? null;
+	}
+
+	/** Note what the Intel files page shows now, after a drawer or a folder was opened in place. */
+	#intelDrawn() {
+		this.#drawnIntel = JSON.stringify(toolkitIntelContext(this.#intelView));
+	}
+
+	/** Redraw the Intel files page if what it shows has changed; out of sight, it's only marked to catch up. */
+	#redrawIntel = foundry.utils.debounce(() => {
+		if (!this.rendered) return;
+		if (this.tabGroups.primary !== "intel") {
+			this.#intelStale = true;
+			return;
+		}
+		if (JSON.stringify(toolkitIntelContext(this.#intelView)) !== this.#drawnIntel) this.render({ parts: ["intel"] });
+	}, 50);
+
+	/** @override */
+	async _onRender(context, options) {
+		await super._onRender(context, options);
+		const page = this.#intelPage;
+		applyOpsMotion(page);
+		// The stamp of a briefing the GC just marked shown is struck as it's drawn.
+		if (this.#struck && page) {
+			const stamp = [...page.querySelectorAll("[data-file]")].find((file) => file.dataset.file === this.#struck)?.querySelector(".spycraft-file__stamp");
+			this.#struck = "";
+			if (stamp) {
+				flashOps(stamp, "spycraft-file__stamp--struck", 450);
+				playCue("thump");
+			}
+		}
 	}
 
 	/** @returns {boolean} Whether the Action dice page shows anything but what's true now. */
@@ -130,7 +203,16 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	 * @override
 	 */
 	changeTab(tab, group, options) {
+		const from = this.tabGroups[group];
 		super.changeTab(tab, group, options);
+		if (group === "primary" && tab === "intel") {
+			// The cabinet powers up each time the GC turns to it, and catches up with what changed out of sight.
+			if (from !== "intel") bootOps(this.#intelPage, ".spycraft-intel-files__head, .spycraft-drawer");
+			if (this.#intelStale) {
+				this.#intelStale = false;
+				if (JSON.stringify(toolkitIntelContext(this.#intelView)) !== this.#drawnIntel) this.render({ parts: ["intel"] });
+			}
+		}
 		if (group !== "primary" || tab !== "dice" || !this.#diceStale) return;
 		this.#diceStale = false;
 		if (this.#diceChanged()) this.render({ parts: ["dice"] });
@@ -193,6 +275,91 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		this.#agentHooks.push([CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => redrawAll(null))]);
 		// A player logging in or out changes who the team's default Threat Level counts (module/actions/threat-level.js).
 		for (const event of [`${SYSTEM_ID}.gcActionDice`, CONFLICT_HOOK, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, redrawThreat)]);
+		// The Intel files page shows the briefing pages, what's kept about each, and which players are logged in.
+		for (const event of [INTEL_FILES_HOOK, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, () => this.#redrawIntel())]);
+		this.#journalOff = onJournalChange(() => this.#redrawIntel());
+		// On the window, which lasts across renders: the tick that marks a briefing shown.
+		this.element.addEventListener("change", (event) => {
+			const box = event.target.closest?.("[data-shown]");
+			if (!box) return;
+			// It isn't one of the toolkit's own fields.
+			event.stopPropagation();
+			this.#onMarkShown(box);
+		});
+	}
+
+	/**
+	 * Mark a briefing shown, or not, from its folder's tick.
+	 * @param {HTMLInputElement} box
+	 */
+	async #onMarkShown(box) {
+		const page = await fromUuid(box.dataset.shown);
+		if (!page) return;
+		if (box.checked) this.#struck = page.uuid;
+		await setBriefingShown(page, box.checked);
+	}
+
+	/**
+	 * The briefing a control on the Intel files page belongs to.
+	 * @param {HTMLElement} target
+	 * @returns {Promise<JournalEntryPage|null>}
+	 */
+	static #briefingOf(target) {
+		return fromUuid(target.closest("[data-file]")?.dataset.file ?? "");
+	}
+
+	/** Slide a drawer open or shut, in place. @this {GmToolkitSheet} */
+	static #onToggleDrawer(_event, target) {
+		const drawer = target.closest("[data-drawer]");
+		if (!drawer) return;
+		const closed = drawer.classList.toggle("spycraft-drawer--closed");
+		target.setAttribute("aria-expanded", String(!closed));
+		if (closed) this.#intelView.closed.add(drawer.dataset.drawer);
+		else this.#intelView.closed.delete(drawer.dataset.drawer);
+		this.#intelDrawn();
+		playCue("swish");
+	}
+
+	/** Lay a folder open, or close the one that's open, in place. One lies open at a time. @this {GmToolkitSheet} */
+	static #onOpenFile(_event, target) {
+		const file = target.closest("[data-file]");
+		if (!file) return;
+		const opening = !file.classList.contains("spycraft-file--open");
+		for (const other of this.#intelPage?.querySelectorAll(".spycraft-file--open") ?? []) {
+			other.classList.remove("spycraft-file--open");
+			other.querySelector(".spycraft-file__tab")?.setAttribute("aria-expanded", "false");
+		}
+		file.classList.toggle("spycraft-file--open", opening);
+		target.setAttribute("aria-expanded", String(opening));
+		this.#intelView.file = opening ? file.dataset.file : "";
+		this.#intelDrawn();
+		playCue("swish", { volume: 0.6 });
+	}
+
+	/** Show every briefing, those not yet shown, or those shown. @this {GmToolkitSheet} */
+	static #onSetIntelFilter(_event, target) {
+		if (!FILE_FILTERS.includes(target.dataset.filter)) return;
+		this.#intelView.filter = target.dataset.filter;
+		playCue("key");
+		return this.render({ parts: ["intel"] });
+	}
+
+	/** Show the GC a briefing as the players will see it. */
+	static async #onPreviewBriefing(_event, target) {
+		const page = await GmToolkitSheet.#briefingOf(target);
+		if (page) return previewBriefing(page);
+	}
+
+	/** Ask who a briefing goes to, then send it. */
+	static async #onTransmitBriefing(_event, target) {
+		const page = await GmToolkitSheet.#briefingOf(target);
+		if (page && await openTransmitDialog(page)) playCue("chirp");
+	}
+
+	/** Open a briefing's page, to write in. */
+	static async #onOpenBriefingPage(_event, target) {
+		const page = await GmToolkitSheet.#briefingOf(target);
+		return page?.sheet?.render({ force: true });
 	}
 
 	/** Move the mission's Threat Level by one of Table 7.5's steps, after showing what it changes (p425). */
@@ -227,5 +394,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		this.#rulebookHook = null;
 		for (const [event, id] of this.#agentHooks) Hooks.off(event, id);
 		this.#agentHooks = [];
+		this.#journalOff?.();
+		this.#journalOff = null;
 	}
 }

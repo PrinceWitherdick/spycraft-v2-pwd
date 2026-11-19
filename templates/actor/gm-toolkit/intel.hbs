@@ -1,0 +1,95 @@
+{{!-- The toolkit's Intel files page: the GC's briefings as folders in a filing cabinet, a drawer for each folder of
+      the Journal, with whether each has been shown and who has read it (module/sheets/toolkit-intel.js). Drawn in the
+      ops look (styles/ops.css, styles/intel-files.css). --}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page spycraft-intel-files spycraft-ops spycraft-ops--surface themed theme-dark {{tabs.intel.cssClass}}" data-tab="intel" data-group="primary">
+	<header class="spycraft-ops__panel spycraft-intel-files__head">
+		<div class="spycraft-intel-files__ident">
+			<h2 class="spycraft-intel-files__title">{{localize "spycraft.intelFiles.title"}}</h2>
+			<p class="spycraft-intel-files__status"><i class="spycraft-ops__led-icon spycraft-ops__led-icon--on spycraft-ops__led-icon--pulse" inert></i><span class="spycraft-ops__readout">{{intel.readout}}</span></p>
+		</div>
+		<div class="spycraft-intel-files__tools">
+			<div class="spycraft-intel-files__filters" role="group" aria-label="{{localize 'spycraft.intelFiles.filter'}}">
+				{{#each intel.filters}}
+				<button type="button" class="spycraft-ops__chip" data-action="setIntelFilter" data-filter="{{key}}" aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">{{label}}</button>
+				{{/each}}
+			</div>
+			<button type="button" class="spycraft-ops__button spycraft-ops__button--primary" data-action="newBriefing"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.intelPhase.newBriefing"}}</button>
+			<button type="button" class="spycraft-ops__button" data-action="openIntelPhase" data-tooltip="{{localize 'spycraft.intelPhase.openHint'}}"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.intelPhase.title"}}</button>
+		</div>
+	</header>
+	<p class="spycraft-intel-files__hint">{{localize "spycraft.intelFiles.hint"}}</p>
+
+	{{#if intel.empty}}<p class="spycraft-placeholder">{{localize "spycraft.intelPhase.noPages"}}</p>{{/if}}
+	{{#if intel.emptyFilter}}<p class="spycraft-placeholder">{{localize "spycraft.intelFiles.noneMatch"}}</p>{{/if}}
+
+	<div class="spycraft-cabinet">
+		{{#each intel.drawers}}
+		<section class="spycraft-drawer{{#if closed}} spycraft-drawer--closed{{/if}}" data-drawer="{{id}}">
+			{{!-- The drawer's face: its label, its handle, and how many of its files are shown. --}}
+			<button type="button" class="spycraft-drawer__face" data-action="toggleDrawer" aria-expanded="{{#if closed}}false{{else}}true{{/if}}">
+				<span class="spycraft-drawer__label">{{name}}</span>
+				<span class="spycraft-drawer__handle" inert></span>
+				<span class="spycraft-drawer__count">{{count}}</span>
+			</button>
+			<div class="spycraft-drawer__body">
+				<ul class="spycraft-list spycraft-drawer__files">
+					{{#each files}}
+					<li class="spycraft-file{{#if open}} spycraft-file--open{{/if}}{{#if shown}} spycraft-file--shown{{/if}}" data-file="{{uuid}}" style="--spycraft-file-slot: {{slot}}">
+						{{!-- The folder's tab: the briefing's name. --}}
+						<button type="button" class="spycraft-file__tab" data-action="openFile" aria-expanded="{{#if open}}true{{else}}false{{/if}}">{{name}}</button>
+						{{!-- The folder's front: what it is, who has read it, and the tick that marks it shown. --}}
+						<div class="spycraft-file__front">
+							{{#if classification}}<span class="spycraft-file__class">{{classification}}</span>{{/if}}
+							<span class="spycraft-file__subject">{{#if subject}}{{subject}}{{else if entry}}{{entry}}{{else}}{{styleLabel}}{{/if}}</span>
+							{{#if stamp}}<span class="spycraft-ops__stamp spycraft-file__stamp">{{stamp}}</span>{{/if}}
+							{{#if tally}}<span class="spycraft-ops__chip {{#if allRead}}spycraft-ops__chip--good{{else}}spycraft-ops__chip--amber{{/if}}" data-receipts>{{tally}}</span>{{/if}}
+							<label class="spycraft-file__shown" data-tooltip="{{localize 'spycraft.intelFiles.shownHint'}}"><input type="checkbox" data-shown="{{uuid}}"{{#if shown}} checked{{/if}}> {{localize "spycraft.intelFiles.shown"}}</label>
+						</div>
+						{{!-- The folder laid open. --}}
+						<div class="spycraft-file__detail">
+							<div class="spycraft-file__inside spycraft-ops__panel spycraft-ops__panel--navy">
+								<div class="spycraft-file__facts">
+									{{#each memo}}
+									<p class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{label}}</span><span class="spycraft-ops__leader"></span><span class="spycraft-ops__fact-value">{{value}}</span></p>
+									{{/each}}
+									<p class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{localize "spycraft.briefing.style"}}</span><span class="spycraft-ops__leader"></span><span class="spycraft-ops__fact-value">{{styleLabel}}</span></p>
+									<p class="spycraft-ops__fact"><span class="spycraft-ops__fact-name">{{localize "spycraft.intelFiles.status"}}</span><span class="spycraft-ops__leader"></span><span class="spycraft-ops__fact-value" data-shown-line>{{shownLine}}</span></p>
+								</div>
+								<h3 class="spycraft-file__subhead">{{localize "spycraft.intelFiles.sendings"}}</h3>
+								{{#if sendings.length}}
+								<ul class="spycraft-list spycraft-file__sendings">
+									{{#each sendings}}
+									<li class="spycraft-file__sending" data-sending="{{id}}">
+										<p class="spycraft-file__sending-line"><i class="fa-solid fa-tower-broadcast" inert></i><span>{{line}}</span></p>
+										{{#if receipts.length}}
+										<ul class="spycraft-list spycraft-ops__rows spycraft-file__receipts">
+											{{#each receipts}}
+											<li class="spycraft-ops__row" data-receipt="{{stage}}">
+												<i class="spycraft-ops__led-icon {{led}}" inert></i>
+												<span class="spycraft-ops__grow">{{name}}{{#if away}} <span class="spycraft-muted">{{localize "spycraft.briefing.away"}}</span>{{/if}}</span>
+												<span class="spycraft-ops__chip {{chip}}">{{stageLabel}}</span>
+											</li>
+											{{/each}}
+										</ul>
+										{{/if}}
+									</li>
+									{{/each}}
+								</ul>
+								{{else}}
+								<p class="spycraft-placeholder">{{localize "spycraft.intelFiles.notSent"}}</p>
+								{{/if}}
+								<div class="spycraft-file__actions">
+									<button type="button" class="spycraft-ops__button" data-action="previewBriefing"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.intelPhase.preview"}}</button>
+									<button type="button" class="spycraft-ops__button spycraft-ops__button--primary" data-action="transmitBriefing"><i class="fa-solid fa-tower-broadcast" inert></i> {{localize "spycraft.intelPhase.transmit"}}</button>
+									<button type="button" class="spycraft-ops__button" data-action="openBriefingPage"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.intelFiles.openPage"}}</button>
+								</div>
+							</div>
+						</div>
+					</li>
+					{{/each}}
+				</ul>
+			</div>
+		</section>
+		{{/each}}
+	</div>
+</section>

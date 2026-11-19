@@ -1,4 +1,4 @@
-import { briefingHtml, isBriefing, markSeen } from "../actions/briefing.js";
+import { briefingHtml, isBriefing, markSeen, sendReceipt } from "../actions/briefing.js";
 import { t } from "../i18n.js";
 import { STYLE_TIMING, blockPause, briefingStyle, motionFor, nextSpeed, revealRate, seedOf, seededRandom } from "../rules/briefing.js";
 import { soundOn } from "../audio/synth.js";
@@ -160,6 +160,8 @@ export class BriefingViewer extends SingletonApp {
 		const motion = motionFor(getSetting(SETTINGS.briefingMotion), matchMedia("(prefers-reduced-motion: reduce)").matches);
 		stage.classList.toggle("spycraft-briefing--reduced", motion === "reduced");
 		if (this.waiting) return;
+		// The text is on screen from here: the GC's files note that this player opened it.
+		if (this.#sent) sendReceipt(this.record.id, "opened");
 		if (!this.animate || motion === "off") {
 			stage.classList.add("spycraft-briefing--done");
 			return this.#done();
@@ -214,10 +216,22 @@ export class BriefingViewer extends SingletonApp {
 		this.skip();
 	};
 
-	/** What's playing is all shown. */
-	#done() {
+	/** Whether what's showing is a transmission sent to this user, not the GC's preview, and past its placard. */
+	get #sent() {
+		return Boolean(this.record?.id) && !this.preview && !this.waiting;
+	}
+
+	/**
+	 * What's playing is over.
+	 * @param {object} [options]
+	 * @param {boolean} [options.shown=true] Whether all of it was shown: false when the window closes part-way.
+	 */
+	#done({ shown = true } = {}) {
 		this.#resolve();
-		if (this.record?.id && !this.preview) markSeen(this.record.id);
+		// Closed at the placard, it was never looked at: it isn't seen, and it opens again for a late joiner.
+		if (!this.#sent) return;
+		markSeen(this.record.id);
+		if (shown) sendReceipt(this.record.id, "finished");
 	}
 
 	/** Stop what's playing, without showing the rest. */
@@ -260,7 +274,8 @@ export class BriefingViewer extends SingletonApp {
 	/** @override */
 	async _onClose(options) {
 		this.#stop();
-		this.#done();
+		// Closing part-way isn't reading it to the end; one that had all been shown said so when it was.
+		this.#done({ shown: false });
 		this.element?.removeEventListener("keydown", this.#onKey);
 		await super._onClose?.(options);
 	}

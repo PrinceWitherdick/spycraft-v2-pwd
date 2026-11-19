@@ -1,8 +1,11 @@
+import { bootOps } from "../apps/ops/motion.js";
 import { t, warn } from "../i18n.js";
+import { serialQueue } from "../queries.js";
 import { BRIEFING_STYLES, REDACT_PATTERN, briefingStyle, redactable, redactionFiller } from "../rules/briefing.js";
+import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles } from "../rules/intel-files.js";
 import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-phase.js";
-import { INTEL_PHASE_HOOK, SETTINGS, safeSetting, setSetting } from "../settings.js";
-import { templatePath } from "../system-id.js";
+import { INTEL_PHASE_HOOK, SETTINGS, getSetting, safeSetting, setSetting } from "../settings.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { storeEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
 
@@ -14,6 +17,10 @@ import { currentBoard, recordTransmission } from "./intel-phase.js";
  *
  * `@Redact[words]` in the text shows players a black bar the length of the words, and the GC the words, marked.
  * Like Foundry's own secret blocks, it only hides them on screen: the page's text reaches every client that can see it.
+ *
+ * The GC's Intel files (module/rules/intel-files.js, the GC Toolkit's Intel files page) keep what became of each
+ * briefing across missions: when it was sent and to whom, whether the GC counts it as shown, and which players opened
+ * it and read it to the end. A player's browser reports those two moments to the GC's by a query of its own.
  */
 
 /** The page type. */
@@ -21,6 +28,15 @@ export const BRIEFING_TYPE = "briefing";
 
 /** How many played transmissions a browser remembers. */
 const SEEN_KEPT = 50;
+
+/** The query a player's browser tells the GC's by that it opened a briefing, or showed all of it. */
+export const BRIEFING_RECEIPT_QUERY = `${SYSTEM_ID}.briefingReceipt`;
+
+/** How many receipts a browser holds for a GC who isn't logged in. */
+const RECEIPTS_HELD = 40;
+
+/** How long a receipt waits for the GC's browser to take it (ms). */
+const RECEIPT_TIMEOUT = 10_000;
 
 /**
  * @param {*} page
@@ -40,17 +56,24 @@ export function briefingPages() {
 }
 
 /**
- * Run a function whenever a journal entry or page changes. The world store is a journal entry too (module/world-store.js),
- * written with every change to the ledger or the board, and holds no briefings, so its changes don't count.
+ * Run a function whenever a journal entry or page changes, or a folder of the Journal's (the Intel files' drawers).
+ * The world store is a journal entry too (module/world-store.js), written with every change to the ledger or the
+ * board, and holds no briefings, so its changes don't count.
  * @param {() => void} listener
+ * @returns {() => void} Stops listening.
  */
 export function onJournalChange(listener) {
 	const changed = (document) => {
+		if (document.documentName === "Folder" && document.type !== "JournalEntry") return;
 		if (document !== storeEntry()) listener();
 	};
-	for (const type of ["JournalEntry", "JournalEntryPage"]) {
-		for (const change of ["create", "update", "delete"]) Hooks.on(`${change}${type}`, changed);
+	const hooks = [];
+	for (const type of ["JournalEntry", "JournalEntryPage", "Folder"]) {
+		for (const change of ["create", "update", "delete"]) hooks.push([`${change}${type}`, Hooks.on(`${change}${type}`, changed)]);
 	}
+	return () => {
+		for (const [event, id] of hooks) Hooks.off(event, id);
+	};
 }
 
 /**
@@ -118,6 +141,120 @@ function addRedactItem(menu, items) {
 }
 
 /* -------------------------------------------- */
+/*  The GC's Intel files                          */
+/* -------------------------------------------- */
+
+/** Changes to the Intel files queued on this client: each reads them, then saves its copy, so they go one at a time. */
+const fileWrites = serialQueue();
+
+/** @returns {import("../rules/intel-files.js").IntelFiles} What's kept about each briefing. */
+export const currentIntelFiles = () => normalizeIntelFiles(getSetting(SETTINGS.intelFiles));
+
+/**
+ * Change the Intel files. GM only.
+ * @param {(state: import("../rules/intel-files.js").IntelFiles) => import("../rules/intel-files.js").IntelFiles} change
+ *   Returns the new files; the ones it was given back, for nothing to save.
+ */
+export function changeIntelFiles(change) {
+	if (!game.user.isGM) return Promise.resolve();
+	return fileWrites(async () => {
+		const state = currentIntelFiles();
+		const next = change(state);
+		if (next && next !== state) await setSetting(SETTINGS.intelFiles, next);
+	});
+}
+
+/**
+ * Mark a briefing as shown to the players, or not: for one read aloud at the table, or one sent by mistake. Sending
+ * a briefing marks it by itself (transmitBriefing). GM only.
+ * @param {JournalEntryPage} page
+ * @param {boolean} on
+ */
+export function setBriefingShown(page, on) {
+	if (!game.user.isGM || !isBriefing(page)) return Promise.resolve();
+	return changeIntelFiles((state) => markShown(state, page.uuid, on, { at: game.time.serverTime, mission: getSetting(SETTINGS.missionCount) ?? 1 }));
+}
+
+/**
+ * A player's receipt, on the GC's browser: recorded against the transmission if it was sent to them. It needs no agent
+ * and no Intel Phase, unlike the Intel Phase's own query: a briefing may be read at any time.
+ * @param {{id: string, stage: string}} data
+ * @param {{user: User}} context
+ * @returns {Promise<{done: boolean, known?: boolean}>} Done once it's on record, or can never be: the browser then
+ *   stops sending it.
+ */
+async function answerReceipt(data, { user }) {
+	const id = String(data?.id ?? "");
+	if (!user || user.isGM || !id || !RECEIPT_STAGES.includes(data?.stage)) return { done: true };
+	let known = false;
+	await changeIntelFiles((state) => {
+		const result = addReceipt(state, id, user.id, data.stage, game.time.serverTime);
+		known = result.known;
+		return result.state;
+	});
+	// A transmission the files don't know (one from before they were kept, or sent to others) has nowhere to go.
+	return { done: true, known };
+}
+
+/** @returns {{id: string, stage: string}[]} The receipts this browser still owes the GC. */
+const receiptsHeld = () => safeSetting(SETTINGS.briefingReceiptsPending, []).filter((entry) => entry?.id && RECEIPT_STAGES.includes(entry.stage));
+
+/**
+ * Hand a receipt to the GC's browser.
+ * @param {{id: string, stage: string}} receipt
+ * @returns {Promise<boolean>} Whether a GC took it.
+ */
+async function deliverReceipt(receipt) {
+	const gm = game.users.activeGM;
+	if (!gm) return false;
+	try {
+		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, receipt, { timeout: RECEIPT_TIMEOUT });
+		return Boolean(answer?.done);
+	} catch {
+		return false;
+	}
+}
+
+/** One hand-over at a time, so a receipt held and one just made don't both rewrite the held list. */
+const receiptSends = serialQueue();
+
+/**
+ * Tell the GC this player's browser opened a transmission, or showed all of it. Silent: with no GC logged in it's
+ * held in this browser and sent when one is (sendHeldReceipts). Nothing for a GC, whose own viewing isn't a receipt.
+ * @param {string} id The transmission's id.
+ * @param {"opened"|"finished"} stage
+ * @returns {Promise<void>}
+ */
+export function sendReceipt(id, stage) {
+	if (game.user.isGM || !id || !RECEIPT_STAGES.includes(stage)) return Promise.resolve();
+	return receiptSends(async () => {
+		const receipt = { id, stage };
+		if (await deliverReceipt(receipt)) return;
+		const held = receiptsHeld();
+		if (held.some((entry) => entry.id === id && entry.stage === stage)) return;
+		await setSetting(SETTINGS.briefingReceiptsPending, [...held, receipt].slice(-RECEIPTS_HELD));
+	}).catch((error) => console.error(error));
+}
+
+/** Send the receipts this browser held while no GC was logged in. */
+export function sendHeldReceipts() {
+	if (game.user.isGM) return Promise.resolve();
+	return receiptSends(async () => {
+		const held = receiptsHeld();
+		if (!held.length || !game.users.activeGM) return;
+		const kept = [];
+		for (const receipt of held) if (!await deliverReceipt(receipt)) kept.push(receipt);
+		if (kept.length !== held.length) await setSetting(SETTINGS.briefingReceiptsPending, kept);
+	}).catch((error) => console.error(error));
+}
+
+/** Forget the files of briefings that have been deleted. The active GC's browser does it, so it's done once. */
+function pruneIntelFiles() {
+	if (game.user !== game.users.activeGM) return Promise.resolve();
+	return changeIntelFiles((state) => pruneFiles(state, briefingPages().map((page) => page.uuid)));
+}
+
+/* -------------------------------------------- */
 /*  Sending                                       */
 /* -------------------------------------------- */
 
@@ -161,7 +298,8 @@ export async function transmitBriefing(page, { to = [], reader = "", style } = {
 	if (!isBriefing(page)) return null;
 	const readerUser = game.users.get(reader);
 	const audience = to.length && readerUser && !readerUser.isGM && !to.includes(reader) ? [...to, reader] : [...to];
-	await shareBriefing(page, game.users.filter((user) => !user.isGM && (!audience.length || audience.includes(user.id))));
+	const players = game.users.filter((user) => !user.isGM && (!audience.length || audience.includes(user.id)));
+	await shareBriefing(page, players);
 	const record = {
 		id: foundry.utils.randomID(),
 		page: page.uuid,
@@ -172,6 +310,16 @@ export async function transmitBriefing(page, { to = [], reader = "", style } = {
 		at: game.time.serverTime,
 		by: game.user.id
 	};
+	// On file before it's on the board, so a receipt can't come back for a sending the files don't hold yet.
+	await changeIntelFiles((state) => addSending(state, page.uuid, {
+		id: record.id,
+		at: record.at,
+		mission: getSetting(SETTINGS.missionCount) ?? 1,
+		to: record.to,
+		audience: players.map((user) => user.id),
+		reader: record.reader,
+		style: record.style
+	}));
 	await recordTransmission(record);
 	return record;
 }
@@ -192,9 +340,11 @@ export async function openTransmitDialog(page) {
 	});
 	const form = await foundry.applications.api.DialogV2.input({
 		window: { title: t("spycraft.briefing.transmitTitle", { name: page.name }), icon: "fa-solid fa-satellite-dish" },
-		classes: ["spycraft", "spycraft-dialog", "spycraft-transmit-dialog"],
-		position: { width: 420 },
+		// In the ops look, dark in both themes (styles/ops.css).
+		classes: ["spycraft", "spycraft-dialog", "spycraft-transmit-dialog", "spycraft-ops", "themed", "theme-dark"],
+		position: { width: 440 },
 		content,
+		render: (_event, dialog) => bootOps(dialog.element, ".spycraft-transmit > *"),
 		ok: { label: t("spycraft.briefing.transmit"), icon: "fa-solid fa-satellite-dish" },
 		rejectClose: false
 	});
@@ -265,13 +415,16 @@ export async function openBriefing(uuid) {
 
 /**
  * Start a new briefing: a journal entry holding one briefing page, open to write in. GM only.
+ * @param {object} [options]
+ * @param {string} [options.folder] The id of the Journal folder to file it in (a drawer of the Intel files).
  * @returns {Promise<JournalEntryPage|null>}
  */
-export async function createBriefing() {
+export async function createBriefing({ folder = "" } = {}) {
 	if (!game.user.isGM) return null;
 	const name = t("spycraft.briefing.newName");
 	const entry = await CONFIG.JournalEntry.documentClass.create({
 		name,
+		folder: game.folders.get(folder)?.type === "JournalEntry" ? folder : null,
 		pages: [{ name, type: BRIEFING_TYPE, text: { content: `<p>${t("spycraft.briefing.newText")}</p>` } }]
 	});
 	const page = entry?.pages.contents[0] ?? null;
@@ -307,14 +460,23 @@ export async function openMissedBriefing() {
 export function registerBriefings() {
 	CONFIG.TextEditor.enrichers.push({ pattern: REDACT_PATTERN, enricher: redaction });
 	Hooks.on("getProseMirrorMenuItems", addRedactItem);
+	CONFIG.queries[BRIEFING_RECEIPT_QUERY] = answerReceipt;
 	onJournalChange(() => {
 		allBriefings = null;
+	});
+	for (const event of ["deleteJournalEntry", "deleteJournalEntryPage"]) {
+		Hooks.on(event, () => pruneIntelFiles().catch((error) => console.error(error)));
+	}
+	// A GC logging in can take the receipts held for them.
+	Hooks.on("userConnected", (user, connected) => {
+		if (connected && user.isGM) sendHeldReceipts();
 	});
 	Hooks.on(INTEL_PHASE_HOOK, () => {
 		onBoardChange().catch((error) => console.error(error));
 	});
 	Hooks.once("ready", () => {
 		openMissedBriefing().catch((error) => console.error(error));
+		sendHeldReceipts();
 	});
 }
 

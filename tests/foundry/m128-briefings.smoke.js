@@ -3,12 +3,24 @@
  * style, stamps and memo lines above it; @Redact[...] hides words from players; the GC transmits it, and it opens and
  * plays for whoever it was sent to, in the viewer, which skips, replays, steps its speed and mutes. Someone who logs
  * in late sees it finished, and someone not sent it never sees it.
+ *
+ * M130: the GC's Intel files. Sending a briefing puts it on file as shown, each player's browser tells the GC's when it
+ * opens the briefing and when it has shown all of it, and the GC Toolkit's Intel files page keeps them as folders.
  */
-import { briefingHtml, createBriefing, openTransmitDialog, previewBriefing, transmitBriefing } from "../../module/actions/briefing.js";
+import {
+	briefingHtml,
+	createBriefing,
+	currentIntelFiles,
+	openTransmitDialog,
+	previewBriefing,
+	setBriefingShown,
+	transmitBriefing
+} from "../../module/actions/briefing.js";
+import { currentBoard } from "../../module/actions/intel-phase.js";
 import { playCue } from "../../module/audio/synth.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, it, waitFor } from "./harness.js";
-import { change, click, makePlayer, setSetting, setting } from "./helpers.js";
+import { change, click, makePlayer, openTab, pause, setSetting, setting } from "./helpers.js";
 import { PLAYER_ID, asPlayer } from "./player.js";
 
 const VIEWER_ID = `${SYSTEM_ID}-briefing`;
@@ -309,5 +321,144 @@ describe("m128-briefings", () => {
 		expect(page?.type).toBe("briefing");
 		await waitFor(() => page.sheet.rendered && page.sheet.element.querySelector(".spycraft-briefing-settings"), { message: "the new briefing's sheet" });
 		expect(page.parent.name).toBe(page.name);
+	});
+
+	/** What the GC's files keep about a briefing. */
+	const fileOf = (page) => currentIntelFiles().files[page.uuid];
+
+	it("puts a sent briefing on file as shown, with the player's receipts as they open it and read it to the end", async () => {
+		const page = await makeBriefing();
+		expect(fileOf(page), "nothing on file before it's sent").toBe(undefined);
+		const record = await transmitBriefing(page);
+		const file = fileOf(page);
+		expect(file.shown, "shown once sent").toBe(true);
+		expect(file.shownBy).toBe("sent");
+		expect(file.sent.map((sending) => sending.id)).toEqual([record.id]);
+		expect(file.sent[0].audience, "the players it went to").toContain(PLAYER_ID);
+		expect(file.sent[0].audience.includes(game.user.id), "the GC isn't counted").toBe(false);
+		// The player's browser draws it: opened. Skipped to its end: read.
+		await playerViewerOpen(record.id);
+		await waitFor(() => fileOf(page).sent[0].receipts[PLAYER_ID]?.opened, { message: "the player's opened receipt" });
+		await playerViewer(record.id);
+		await waitFor(() => fileOf(page).sent[0].receipts[PLAYER_ID]?.finished, { message: "the player's read receipt" });
+		// The GC's own copy, read along, is no receipt.
+		expect(Object.keys(fileOf(page).sent[0].receipts)).toEqual([PLAYER_ID]);
+		await closePlayerViewer();
+	});
+
+	it("takes no receipt from a player who closes the placard without looking", async () => {
+		const other = await makePlayer();
+		const page = await makeBriefing();
+		const record = await transmitBriefing(page, { reader: other.id });
+		await playerViewerOpen(record.id);
+		const placard = await asPlayer((id) => Boolean(foundry.applications.instances.get(id)?.element.querySelector(".spycraft-briefing__placard")), VIEWER_ID);
+		expect(placard, "the player waits at the placard").toBe(true);
+		await closePlayerViewer();
+		await pause(600);
+		expect(fileOf(page).sent[0].receipts[PLAYER_ID], "no receipt from the placard").toBe(undefined);
+		// Nor is it seen there: it would still open for them had they logged in late.
+		const seen = await asPlayer((key) => game.settings.get(game.system.id, key), "briefingsSeen");
+		expect(seen.includes(record.id), "not marked seen").toBe(false);
+	});
+
+	it("keeps a briefing's file across missions, marks one by hand, and forgets a deleted briefing's", async () => {
+		const page = await makeBriefing();
+		await transmitBriefing(page, { to: [game.user.id] });
+		expect(currentBoard().transmissions).toHaveLength(1);
+		await setSetting("missionCount", (setting("missionCount") ?? 1) + 1);
+		expect(currentBoard().transmissions, "the board starts afresh each mission").toHaveLength(0);
+		expect(fileOf(page).sent, "the file keeps the sending").toHaveLength(1);
+		// One read aloud, never sent, is marked by hand, and unmarked.
+		const aloud = await makeBriefing();
+		await setBriefingShown(aloud, true);
+		expect(fileOf(aloud).shownBy).toBe("hand");
+		expect(fileOf(aloud).sent).toHaveLength(0);
+		await setBriefingShown(aloud, false);
+		expect(fileOf(aloud).shown).toBe(false);
+		await aloud.parent.delete();
+		await waitFor(() => !fileOf(aloud), { message: "the deleted briefing's file gone" });
+		expect(fileOf(page), "the other kept").toBeTruthy();
+	});
+
+	it("the GC Toolkit's Intel files keep each briefing as a folder: opened, ticked shown, and filtered", async () => {
+		const folder = await CONFIG.Folder.documentClass.create({ name: "Smoke drawer", type: "JournalEntry" });
+		const filed = await makeBriefing({ subject: "The pier", classification: "topSecret" });
+		await filed.parent.update({ folder: folder.id });
+		const loose = await makeBriefing();
+		const record = await transmitBriefing(loose);
+		await playerViewer(record.id);
+		await closePlayerViewer();
+		await (await viewerOpen()).close({ animate: false });
+		const sheet = await game.system.api.openGmToolkit();
+		await openTab(sheet, "intel");
+		const fileEl = (page) => [...sheet.element.querySelectorAll("[data-file]")].find((entry) => entry.dataset.file === page.uuid);
+		await waitFor(() => fileEl(filed) && fileEl(loose), { message: "both folders" });
+		// A drawer for the Journal folder, and one for what's in none.
+		const drawers = [...sheet.element.querySelectorAll("[data-drawer]")].map((drawer) => drawer.dataset.drawer);
+		expect(drawers).toContain(folder.id);
+		expect(drawers).toContain("");
+		expect(fileEl(filed).closest("[data-drawer]").dataset.drawer).toBe(folder.id);
+		// The one sent is stamped, and counts the player who read it.
+		expect(fileEl(loose).querySelector(".spycraft-file__stamp"), "the sent one's stamp").toBeTruthy();
+		await waitFor(() => fileEl(loose)?.querySelector("[data-receipts]")?.textContent.includes("1/1"), { message: "the read count" });
+		expect(fileEl(loose).querySelector("[data-receipt=finished]"), "the player's receipt row").toBeTruthy();
+		expect(fileEl(filed).querySelector(".spycraft-file__stamp"), "no stamp on the unsent one").toBe(null);
+		// A folder opens in place; a second closes the first.
+		fileEl(filed).querySelector("[data-action=openFile]").click();
+		expect(fileEl(filed).classList.contains("spycraft-file--open"), "the folder open").toBe(true);
+		fileEl(loose).querySelector("[data-action=openFile]").click();
+		expect(fileEl(filed).classList.contains("spycraft-file--open"), "the first folder closed").toBe(false);
+		expect(fileEl(loose).classList.contains("spycraft-file--open")).toBe(true);
+		// A drawer shuts in place.
+		const face = fileEl(filed).closest("[data-drawer]").querySelector("[data-action=toggleDrawer]");
+		face.click();
+		expect(face.getAttribute("aria-expanded")).toBe("false");
+		face.click();
+		// The tick marks it shown, and its stamp is struck.
+		change(fileEl(filed).querySelector("[data-shown]"), true);
+		await waitFor(() => fileOf(filed)?.shown, { message: "marked shown" });
+		expect(fileOf(filed).shownBy).toBe("hand");
+		await waitFor(() => fileEl(filed)?.querySelector(".spycraft-file__stamp"), { message: "the stamp" });
+		// What was open stays open through the redraw.
+		expect(fileEl(loose).classList.contains("spycraft-file--open"), "still open after the redraw").toBe(true);
+		// The filters.
+		await setBriefingShown(filed, false);
+		await click(sheet, "[data-action=setIntelFilter][data-filter=unshown]");
+		await waitFor(() => fileEl(filed) && !fileEl(loose), { message: "only the one not shown" });
+		await click(sheet, "[data-action=setIntelFilter][data-filter=shown]");
+		await waitFor(() => fileEl(loose) && !fileEl(filed), { message: "only the one shown" });
+		await sheet.close({ animate: false });
+		await folder.delete();
+	});
+
+	it("the Intel Phase window shows the GC who has read what was sent, and the next briefing to send", async () => {
+		const sent = await makeBriefing();
+		const next = await makeBriefing();
+		await next.update({ name: "Smoke follow-up" });
+		const record = await transmitBriefing(sent);
+		await playerViewer(record.id);
+		await closePlayerViewer();
+		await (await viewerOpen()).close({ animate: false });
+		await game.system.api.openIntelPhase();
+		const app = await waitFor(() => {
+			const open = foundry.applications.instances.get(`${SYSTEM_ID}-intel-phase`);
+			return open?.rendered && open.element.querySelector("[data-transmission]") && open;
+		}, { message: "the Intel Phase window" });
+		await waitFor(() => app.element.querySelector(`[data-transmission="${record.id}"] [data-receipts]`)?.textContent.includes("1/1"), { message: "the read count" });
+		// Next up: the first briefing on file not yet shown.
+		const line = app.element.querySelector(".spycraft-intel-phase__next");
+		expect(line.querySelector("[data-action=transmit]")?.dataset.uuid, "the next briefing").toBe(next.uuid);
+		expect(line.querySelector("[data-action=openIntelFiles]"), "the way to the Intel files").toBeTruthy();
+		// The player's own list marks nothing new: they've played it.
+		const unread = await asPlayer(async (id) => {
+			await game.system.api.openIntelPhase();
+			for (let tries = 0; tries < 50 && !foundry.applications.instances.get(id)?.element?.querySelector("[data-transmission]"); tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+			const app = foundry.applications.instances.get(id);
+			const found = { rows: app.element.querySelectorAll("[data-transmission]").length, unread: app.element.querySelectorAll("[data-unread]").length, gc: Boolean(app.element.querySelector(".spycraft-intel-phase__next")) };
+			await app.close({ animate: false });
+			return found;
+		}, `${SYSTEM_ID}-intel-phase`);
+		expect(unread, "the player's list").toEqual({ rows: 1, unread: 0, gc: false });
+		await app.close({ animate: false });
 	});
 });

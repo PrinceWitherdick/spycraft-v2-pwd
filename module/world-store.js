@@ -21,7 +21,8 @@ export const STORE_DEFAULTS = Object.freeze({
 	missionLog: [],
 	codes: {},
 	inventions: { contagions: {} },
-	intelPhaseBoard: {}
+	intelPhaseBoard: {},
+	intelFiles: { files: {} }
 });
 
 /** @param {string} key */

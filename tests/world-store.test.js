@@ -18,7 +18,7 @@ function apply(target, changes) {
 
 describe("the world store's encoding (module/world-store.js)", () => {
 	it("keeps the keys the settings used to hold", () => {
-		expect(Object.keys(STORE_DEFAULTS).sort()).toEqual(["codes", "conflicts", "intel", "intelPhaseBoard", "inventions", "mission", "missionLog"]);
+		expect(Object.keys(STORE_DEFAULTS).sort()).toEqual(["codes", "conflicts", "intel", "intelFiles", "intelPhaseBoard", "inventions", "mission", "missionLog"]);
 		expect(isStoreKey("conflicts")).toBe(true);
 		expect(isStoreKey("gcActionDice")).toBe(false);
 		expect(isStoreKey("toString")).toBe(false);
