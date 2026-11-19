@@ -73,6 +73,22 @@ These match `../mythic-bastionland-pwd`.
 - **Git:** the default branch is `main`, and `git init -b` isn't available on this machine's git
   2.22.
 
+## Layout: words sit in the middle
+
+Off-centre words are bugs: words high or low in a chip, button or table head, beside a checkbox or icon, or
+against the next entry in a row. The rules are in `docs/design/classic-style.md`.
+
+- **After adding or restyling any window's markup or CSS,** run `npm run smoke -- --batch layout`. It draws
+  the window with real content and measures every chip, tick row, icon row and row of entries
+  (`tests/foundry/layout-audit.js`). Fix every finding. Don't raise the limits.
+- **Cover what you add.** If a window or step isn't in `tests/foundry/layout.smoke.js` yet, add it, with
+  enough content that the new rows are drawn. The batch counts what it measured, so a skipped piece can't pass.
+- **Ticks:** `spycraft.css` makes every checkbox a flex box that is exactly its square. It also makes every
+  label holding one a centred row. Put a tick and its words in one `label`. Size a tick with `--checkbox-size`,
+  never `width`/`height`: Foundry draws the square at `--checkbox-size`, whatever the box.
+- **Rows** set `align-items: center` and space entries with `gap`. Zero Foundry's margin under list entries.
+- The batch measures at 1×. For a new chip or button, also run the `text-centring` skill at 1.25× and 1.5×.
+
 ## Releases
 
 - A checkout loads the unbundled `spycraft.js`. A release loads `dist/spycraft.js`, and

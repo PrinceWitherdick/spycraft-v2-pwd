@@ -289,7 +289,8 @@ A new worksheet uses `EditModeMixin`.
 3. Put the sheet's layout in its family's file, under its own class. Adjust pieces only in context: sizes, widths, margins.
 4. Use tokens for colours, borders, radii and heights.
 5. Run `npm test` and `npm run lint`.
-6. Run the `text-centring` audit at 1×, 1.25× and 1.5× on the new markup.
-   - No chip, box, banner, tick or add bar may sit more than 1px off its middle.
-   - No icon row may be more than 1.5px off.
+6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows and rows of entries at 1× (`tests/foundry/layout-audit.js`).
+   - No chip or row of entries may sit more than 1px off its middle.
+   - No tick row or icon row may be more than 1.5px off.
+   - Then run the `text-centring` audit at 1.25× and 1.5× on the new markup.
 7. Run the sheet's smoke batch. The worksheets' smoke tests check chips and boxes stand level (`expectPairsLevel`, `tests/foundry/helpers.js`).

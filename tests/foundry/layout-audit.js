@@ -1,0 +1,222 @@
+/**
+ * The layout audit: words that sit off the middle of what they're centred in, measured in the page.
+ *
+ * A port of the text-centring skill's centre-audit.js for the smoke suite (layout.smoke.js), with two
+ * additions the skill's copy can't see:
+ *  - a tick row: a checkbox or radio beside its words, as in the builder's proficiency grid;
+ *  - a mixed line: the entries of one flex or grid row whose words share a line, whatever their class, so
+ *    a muted "Forte" is held to the same middle as the proficiency beside it.
+ *
+ * Each finding is { kind, path, text, off }, with `off` in CSS pixels and + meaning the words sit low. Words
+ * are centred on their capitals (or on the x-height, for all-lowercase words), found from the font's own
+ * metrics, not from the line box: the eye reads a word's middle there.
+ */
+
+/** How far off each kind may sit, in CSS pixels (the skill's limits; docs/design/classic-style.md). */
+export const LIMITS = { chip: 1, row: 1.5, tick: 1.5, line: 1 };
+
+const GLYPH = "i[class*='fa-'], svg, img, [class*=icon]:empty";
+const TICK = "input[type=checkbox], input[type=radio]";
+
+const canvas = document.createElement("canvas").getContext("2d");
+const metricsCache = new Map();
+
+/** A font's ascent, cap height and x-height, from a canvas set in the same font. */
+function fontMetrics(style) {
+	const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+	if (!metricsCache.has(font)) {
+		canvas.font = font;
+		const capital = canvas.measureText("H");
+		metricsCache.set(font, { ascent: capital.fontBoundingBoxAscent, cap: capital.actualBoundingBoxAscent, ex: canvas.measureText("x").actualBoundingBoxAscent });
+	}
+	return metricsCache.get(font);
+}
+
+const visible = (el) => el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0;
+const ownText = (el) => [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+
+/** The words an element shows as its label: its own text, or a lone child holding words. */
+function label(el) {
+	const own = ownText(el);
+	if (own.length) return { node: own[0], holder: el };
+	const words = [...el.children].filter((child) => !child.matches(`${GLYPH}, ${TICK}`) && visible(child) && child.textContent.trim());
+	if (words.length !== 1 || words[0].children.length) return null;
+	const inner = ownText(words[0]);
+	return inner.length ? { node: inner[0], holder: words[0] } : null;
+}
+
+/** The middle of a label's letters, or null for words over more than one line. */
+function lettersMiddle({ node, holder }) {
+	const range = document.createRange();
+	range.selectNodeContents(node);
+	const rects = [...range.getClientRects()].filter((rect) => rect.width > 0);
+	if (!rects.length || rects.some((rect) => Math.abs(rect.top - rects[0].top) > 1)) return null;
+	const style = getComputedStyle(holder);
+	const metrics = fontMetrics(style);
+	const raw = node.textContent.trim();
+	const words = style.textTransform === "uppercase" ? raw.toUpperCase() : style.textTransform === "lowercase" ? raw.toLowerCase() : raw;
+	// Figures and signs ("+2", "15") stand as tall as capitals, so only words of lowercase letters centre on the x-height.
+	const lower = /\p{Ll}/u.test(words) && !/\d/.test(words) && words === words.toLowerCase();
+	return rects[0].top + metrics.ascent - (lower ? metrics.ex : metrics.cap) / 2;
+}
+
+/** A short path to an element, for the report. */
+function path(el) {
+	const parts = [];
+	for (let node = el; node && parts.length < 3 && !node.classList?.contains("window-content"); node = node.parentElement) {
+		parts.unshift(node.tagName.toLowerCase() + [...node.classList].filter((name) => !name.startsWith("theme")).slice(0, 2).map((name) => `.${name}`).join(""));
+	}
+	return parts.join(" > ");
+}
+
+/** A chip: a one-line box with its own edge, a border or a fill, and rounded corners. */
+function isChip(el, style) {
+	if (/^(INPUT|SELECT|TEXTAREA|TD|TH|UL|OL|SECTION|FORM|HEADER|FOOTER|NAV|ASIDE|ARTICLE|LABEL)$/.test(el.tagName)) return false;
+	const rect = el.getBoundingClientRect();
+	if (el.tagName === "LI" && parseFloat(style.borderTopLeftRadius) < rect.height / 2) return false;
+	if (rect.height > parseFloat(style.fontSize) * 2.4 || rect.height < 8) return false;
+	const edged = parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0 && style.borderTopStyle !== "none" && !/rgba?\(.*,\s*0\)$|transparent/.test(style.borderTopColor);
+	const filled = style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== getComputedStyle(el.parentElement).backgroundColor;
+	return (edged || filled) && parseFloat(style.borderTopLeftRadius) > 0;
+}
+
+/** A font's content-area ascent and descent, and a glyph's inked ascent and descent, from a canvas. */
+function glyphMetrics(style, glyph) {
+	canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+	const m = canvas.measureText(glyph);
+	return { ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent, inkUp: m.actualBoundingBoxAscent, inkDown: m.actualBoundingBoxDescent };
+}
+
+/** How far above and below the baseline an inline box of this font and line height reaches. */
+function inlineReach(style, glyph = "H") {
+	const m = glyphMetrics(style, glyph);
+	const lineHeight = parseFloat(style.lineHeight) || (m.ascent + m.descent);
+	const half = (lineHeight - (m.ascent + m.descent)) / 2;
+	return { above: m.ascent + half, below: m.descent + half, ...m };
+}
+
+/**
+ * The middle of a checkbox's or radio's drawn square. Foundry draws it as a Font Awesome glyph, inline in the
+ * input's ::before, on one line with the input's own strut, so the square stands on that line's baseline: the
+ * line's top is the input's content top, and the baseline sits as far below it as the taller of the two reaches.
+ */
+function tickMiddle(input) {
+	const box = input.getBoundingClientRect();
+	const before = getComputedStyle(input, "::before");
+	const content = before.content.replace(/^"|"$/g, "");
+	if (before.display !== "inline" || !content || content === "none") return (box.top + box.bottom) / 2;
+	const style = getComputedStyle(input);
+	const glyph = inlineReach(before, content);
+	const strut = inlineReach(style);
+	const baseline = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + Math.max(glyph.above, strut.above);
+	return baseline - (glyph.inkUp - glyph.inkDown) / 2;
+}
+
+const round = (value) => Math.round(value * 10) / 10;
+
+/**
+ * Whether an element, or one it sits in, is turned, like a briefing's rubber stamps. Its boxes are then the turned
+ * box's bounds, not its edges, so its words' middle can't be read from them; it's left out.
+ */
+function turned(el, root) {
+	for (let node = el; node && node !== root.parentElement; node = node.parentElement) {
+		const style = getComputedStyle(node);
+		if (style.rotate && style.rotate !== "none" && parseFloat(style.rotate) !== 0) return true;
+		const matrix = style.transform.match(/^matrix\(([^)]+)\)/)?.[1].split(",").map(Number);
+		if (matrix && (Math.abs(matrix[1]) > 1e-6 || Math.abs(matrix[2]) > 1e-6)) return true;
+	}
+	return false;
+}
+
+/** How many lines of words an element shows, counted from its visible text's line boxes. */
+function textLines(el) {
+	const lines = [];
+	const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (!node.textContent.trim() || !visible(node.parentElement)) continue;
+		const range = document.createRange();
+		range.selectNodeContents(node);
+		for (const rect of range.getClientRects()) {
+			if (rect.width === 0) continue;
+			// Boxes overlapping by more than half the shorter one are on one line, whatever their type size.
+			if (!lines.some((line) => Math.min(line.bottom, rect.bottom) - Math.max(line.top, rect.top) > Math.min(line.height, rect.height) / 2)) lines.push(rect);
+		}
+	}
+	return lines.length;
+}
+
+/**
+ * Every place under `root` whose words sit further off their middle than LIMITS allows.
+ * @param {Element} root
+ * @param {{ all?: boolean }} [options]  all: report every measurement, not only those over the limits.
+ * @returns {{ kind: string, path: string, text: string, off: number }[]}
+ */
+export function auditLayout(root, { all = false } = {}) {
+	const found = [];
+	const report = (kind, el, text, off) => {
+		if ((all || Math.abs(off) > LIMITS[kind]) && !turned(el, root)) found.push({ kind, path: path(el), text, off: round(off) });
+	};
+	for (const el of root.querySelectorAll("*")) {
+		if (!visible(el) || el.matches(`${GLYPH}, ${TICK}`) || el.closest("svg")) continue;
+		const words = label(el);
+		const middle = words && lettersMiddle(words);
+		if (middle == null) continue;
+		const style = getComputedStyle(el);
+		const text = words.node.textContent.trim().slice(0, 30);
+		if (isChip(el, style)) {
+			const rect = el.getBoundingClientRect();
+			report("chip", el, text, middle - (rect.top + parseFloat(style.borderTopWidth) + rect.bottom - parseFloat(style.borderBottomWidth)) / 2);
+		}
+		if (/flex|grid/.test(style.display) && style.flexDirection.startsWith("column")) continue;
+		const range = document.createRange();
+		range.selectNodeContents(words.node);
+		const line = range.getBoundingClientRect();
+		const beside = (rect) => rect.bottom >= line.top && rect.top <= line.bottom;
+		// A tick beside its words: a label holding a checkbox, or a checkbox just before the words' holder.
+		const tick = [...el.children].find((child) => child.matches(TICK) && visible(child));
+		if (tick && beside(tick.getBoundingClientRect())) report("tick", el, text, middle - tickMiddle(tick));
+		const glyph = [...el.children].find((child) => child.matches(GLYPH) && visible(child));
+		if (!glyph) continue;
+		const g = glyph.getBoundingClientRect();
+		if (g.height < 6 || g.height > parseFloat(style.fontSize) * 2.2 || !beside(g)) continue;
+		report("row", el, text, middle - (g.top + g.bottom) / 2);
+	}
+
+	// The entries of a flex row whose words share a line: their letters share a middle, whatever each entry's class.
+	// A row set on its baseline, like a label and its value written on a rule, holds them to one baseline instead.
+	// (Grid cells are left out: a grid's columns are separate boxes, whose words needn't line up.)
+	for (const row of root.querySelectorAll("*")) {
+		if (!visible(row)) continue;
+		const style = getComputedStyle(row);
+		if (!/flex/.test(style.display) || style.flexDirection.startsWith("column")) continue;
+		const onBaseline = /baseline/.test(style.alignItems);
+		const entries = [];
+		for (const child of row.children) {
+			if (!visible(child) || child.matches(`${GLYPH}, ${TICK}`)) continue;
+			// An entry of several lines, such as a name over its details, is centred as a block, not on one line.
+			if (textLines(child) > 1) continue;
+			const words = [child, ...child.querySelectorAll("*")].map(label).find(Boolean);
+			const middle = words && lettersMiddle(words);
+			if (middle == null) continue;
+			const range = document.createRange();
+			range.selectNodeContents(words.node);
+			const rect = range.getBoundingClientRect();
+			const at = onBaseline ? rect.top + fontMetrics(getComputedStyle(words.holder)).ascent : middle;
+			entries.push({ child, middle: at, rect, text: words.node.textContent.trim().slice(0, 30) });
+		}
+		// Entries on one visual line: their words' boxes overlap by more than half the shorter one.
+		const lines = [];
+		for (const entry of entries) {
+			const line = lines.find((group) => group.some(({ rect }) => Math.min(rect.bottom, entry.rect.bottom) - Math.max(rect.top, entry.rect.top) > Math.min(rect.height, entry.rect.height) / 2));
+			if (line) line.push(entry);
+			else lines.push([entry]);
+		}
+		for (const line of lines) {
+			if (line.length < 2) continue;
+			const [first] = line;
+			const worst = line.reduce((a, b) => (Math.abs(b.middle - first.middle) > Math.abs(a.middle - first.middle) ? b : a));
+			if (worst !== first) report("line", worst.child, `${worst.text}" against "${first.text}`, worst.middle - first.middle);
+		}
+	}
+	return found;
+}

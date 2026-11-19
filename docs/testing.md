@@ -150,6 +150,31 @@ without the harness's dialog answering; `harness.js` and `helpers.js` re-export 
   checks an action was refused waits on this rather than a `pause`. Keep `pause` for a check that
   nothing happened when nothing shows that the action gave up.
 
+### The layout batch
+
+`layout.smoke.js` draws windows with real content and runs `auditLayout(root)` from
+`tests/foundry/layout-audit.js` over them. The audit finds words that sit off their middle, centred on
+their capitals from the font's own metrics:
+
+- **chip**: a one-line box with a border or fill and rounded corners, against the inside of its box (1px);
+- **tick**: a checkbox or radio beside its words, against the drawn square (1.5px);
+- **row**: an icon beside its words, against the icon (1.5px);
+- **line**: the entries of a flex or grid row whose words share a line, against each other (1px).
+
+`auditLayout(root, { all: true })` returns every measurement, not just the findings. The batch counts
+those, so a piece the audit skipped can't pass unnoticed. It measures at the harness's 1×. The
+`text-centring` skill covers 1.25× and 1.5×.
+
+### Briefings in tests
+
+A briefing's viewer plays for seconds. A test finishes it with `viewer.skip()` and then awaits `viewer.finished`, or
+opens it already finished with `BriefingViewer.show(record, { animate: false })`. Setting the client setting
+`briefingMotion` to `"off"` does the same for everything that opens. A test that changes a client setting puts it back
+itself, since the harness restores only world settings and the store. `m128-briefings.smoke.js` drives the player's
+viewer through `asPlayer`.
+
+The layout audit leaves out turned elements (a dossier's stamps): a rotated box's bounds aren't its edges.
+
 ## Checking by hand
 
 Some things the suite can't judge. Check these in a real world after a big change:
