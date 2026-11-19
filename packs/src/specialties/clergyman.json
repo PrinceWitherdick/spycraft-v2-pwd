@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You belong to 1 organized religion of your choice, real or invented; the GC must approve it before play begins.</li><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.4f1a2b81209cb5d6]{Iron Will} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 extra Cultures skill focus.</li><li>Once per mission you can obtain a Caliber II lodging Security pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 insight bonus on Intimidate and Networking checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p23",
+		"category": "status",
 		"grants": [
 			{
 				"type": "note",

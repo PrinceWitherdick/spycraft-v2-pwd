@@ -4924,6 +4924,12 @@ feat does. `heldOrigins` makes each a rule source (`origin:<id>`) with its rules
 through `input.grants`. `deriveAgent` and `deriveNpc` add them to the feats', so origin rules reach every roll, the
 derived numbers, uses and sheet buttons like any feat's.
 
+**Origin types.** `OriginModel.category` is a filter type of our own, not the book's. The keys for each half are in
+`ORIGIN_CATEGORIES` (config.js), and every pack entry has one (tests/packs.test.js). The parser keeps it, and the item
+sheet's header sets it. The builder's Origin step stacks the two halves, each with a row of type chips (`filterOrigins`,
+one on at a time like the catalog browser's `toggleChip`, with a count). `originShown` (steps-concept-to-class.js)
+hides cards in place, but never the chosen one. The filter is kept in `originFilter` across redraws.
+
 **Action parts.** An action rule's own fields (`shift`, `pockets`, `freePick`, `hint`, and from M61 `temporaryFeat` and
 `callIn`) are parts that modules such as `module/actions/disposition.js` and `module/actions/origin-rules.js` register
 at init (`registerActionPart`).
@@ -6320,6 +6326,13 @@ are in `docs/ROADMAP.md`.
   `OriginModel.migrateData` runs it on owned copies, so agents made before get the grants too.
 
 **The builder** (`module/apps/AgentBuilder.js`):
+- A blank agent's sheet (`AgentBuilder.offersStart`: `isBlank`, and no `byHand` flag) opens on a
+  first page, as Stonetop's sheet greets a new character: **Create an Agent** opens the builder,
+  and **Go to the sheet** sets the `byHand` flag (`BY_HAND_FLAG`) for good. The page is the
+  `start` part (`templates/actor/agent/start.hbs`), which `AgentSheet._configureRenderParts` draws
+  alone, in place of the layout's parts, and `_replaceHTML` takes away once it's left. The
+  header's Build button stays while the agent is blank. The smoke harness's `makeActor("agent")` sets the flag, so a test
+  opens on the sheet unless it passes `byHand: false`.
 - An ApplicationV2 per agent (the `FluidInitiativeApp` pattern) with three parts: a step rail with
   each step's status and a short summary, the step showing, and a footer with Back, Next and
   Finish. Each step is a partial, `templates/apps/builder/<step>.hbs`, registered as
@@ -6349,6 +6362,11 @@ are in `docs/ROADMAP.md`.
   those it changed, creates the new ones with `keepId`, and clears the flag. Finish stops the
   draft being saved again and waits for a save already under way. A player's Finish at creation
   sends the build to the GC instead (see "Approval" below); the GC's Finish is what writes it.
+- The rail under the steps shows the Career Level, Talent, Specialty and class, then the preview's
+  derived values (the book's Step 8, p61–62), so they follow every choice. Step 8 has no page of its
+  own. `railSections` (agent-builder/context.js) groups them under captions: Agent, Health, Combat,
+  Saves, Checks and Standing. An agent warning with no step in `WARNING_STEPS` (about play, such as `encumbered`) is
+  confirmed on the Gear step.
 - What each step offers:
   - **Concept:** name, code name, allegiance and Faction, campaign, and the starting level.
     Choosing Level 0 takes away the class, its Career Level and the ranks bought with it.
@@ -6367,7 +6385,6 @@ are in `docs/ROADMAP.md`.
     "any … feat" choice (`originFeatTree`) gets that `choiceTree`; a feat the Specialty names needs
     nothing, since its prerequisites are waived on their own.
   - **Interests, Subplots:** Interests as tags, and Subplot items with a name, kind and details.
-  - **Derived values:** the preview's statistics.
   - **Description:** the details, with the random ages (p62) and Table 1.18's rolls. The age shows
     its Table 1.17 category, and `sizeForAge` sets the Size.
   - **Gear:** the book's gear steps at creation (p217–219), on one page:
@@ -6375,12 +6392,26 @@ are in `docs/ROADMAP.md`.
       Possession picks, cash each mission);
     - Possessions and the personal vehicle, counted against Table 4.2 and Table 4.1. A vehicle has a
       select to count as either;
-    - a list of what a pick buys, from the gear, gadget, armor, weapon and vehicle compendiums and
-      then the world's items. Upgrades, ammunition and vehicle weapons cost upgrades (p214, p301),
-      so they aren't offered. The list is read the first time the step shows. Its search, category
-      and "only what still fits" filters hide rows in place, as the feat list's do, and "fits"
-      starts ticked. An item fits as a Possession up to `possessionRoom`'s Caliber
-      (`module/rules/gear.js`), or as the vehicle while Lifestyle has one left;
+    - the **gear picker** (`module/apps/GearPicker.js`, `module/rules/gear-picker.js` pure), a window
+      opened from the step's "Choose gear…" button for what a pick buys. Its entries come from the gear,
+      gadget, armor, weapon and vehicle compendiums, then the world's items (`pickCatalog`). Upgrades,
+      ammunition and vehicle weapons cost upgrades (p214, p301), so they aren't offered. The list is
+      read the first time it's needed.
+      - The tabs run down the side, one for each kind: Weapons, Armor, Electronics, Security,
+        Tradecraft, Resources, Kits, Gadgets and Vehicles (`pickerTab`). Under them, the Possession
+        slots and personal vehicle left.
+      - Each row is the catalog browser's (`catalogRow`, with its badges and summary), with a button for
+        each place it can be held. The pressed one puts the item back, and the other moves it
+        (`toggleGear`).
+      - The search, the tab's chips (the catalog browser's groups, trimmed to the tab) and "only what
+        still fits" hide rows in place. "Fits" starts ticked, and a held item always shows. An item
+        fits as a Possession up to `possessionRoom`'s Caliber (`module/rules/gear.js`), or as the
+        vehicle while Lifestyle has one left (`gearPickState`).
+      - A clicked row shows its stats and enriched description in the right-hand pane.
+      - The window stays open while gear is chosen. The builder redraws it after each change, and
+        closes it with itself. It knows nothing of the builder beyond a host object (`catalog`,
+        `state`, `choose`), so another pick flow can reuse it.
+      - An item the picker lists has no trash can on the step. Its name there opens the picker on it.
     - personal Common Items against the Wisdom score, the load carried, and the starting Reputation
       or Net Worth.
 

@@ -8,6 +8,7 @@ import {
 	FEAT_TREES,
 	GEAR_TYPES,
 	GRANT_TYPES,
+	ORIGIN_CATEGORIES,
 	ORIGIN_TYPES,
 	PROFICIENCIES,
 	SKILLS,
@@ -133,6 +134,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		if (item.type === "feat") Object.assign(context, this.#featContext());
 		if (ORIGIN_TYPES.includes(item.type)) {
 			context.grants = this.#grantsContext();
+			// Its kind, which the builder's Origin step filters by.
+			context.originCategories = ORIGIN_CATEGORIES[item.type].map((key) => ({ value: key, label: t(`spycraft.origin.categories.${key}`) }));
 			// Test Subject's NPC qualities to pick (p27; M112), and the rules of those picked with the rest.
 			context.originPicks = originPickContext(item.system);
 			const picked = new Set(item.system.picks.map((entry) => entry.option));

@@ -1,0 +1,228 @@
+/* The gear picker (module/apps/GearPicker.js): a tab for each kind of gear down the side, the search and chips over the
+   rows, and the chosen row's details at the right. Its rows, chips and search line are the catalog browser's
+   (styles/catalog.css styles them for both windows). system.json loads this after catalog.css. */
+
+.spycraft-gear-picker .window-content {
+	display: grid;
+	grid-template-columns: 11.5rem minmax(0, 1fr) minmax(14rem, 19rem);
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-areas:
+		"side controls detail"
+		"side list detail";
+	padding: 0;
+	overflow: hidden;
+}
+
+/* ---------- The tabs and the room left ---------- */
+
+.spycraft-gear-picker .spycraft-gear-picker__sidebar {
+	grid-area: side;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	border-right: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tabs {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	padding: 0.5rem;
+	overflow-y: auto;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tab {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+	height: auto;
+	margin: 0;
+	padding: 0.55rem 0.5rem;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: none;
+	font-size: var(--font-size-13, 0.8125rem);
+	line-height: 1.2;
+	text-align: left;
+}
+
+/* The words are flex items, centred by their line box, which sits high of the capitals: trimmed to them, they centre on
+   the icon and the tab. */
+.spycraft-gear-picker .spycraft-gear-picker__tab-label,
+.spycraft-gear-picker .spycraft-gear-picker__tab-count {
+	text-box: trim-both cap alphabetic;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tab i {
+	flex: 0 0 1.1em;
+	text-align: center;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tab-label {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tab-count {
+	flex: none;
+	font-size: 0.85em;
+	opacity: 0.6;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__tab.active {
+	border-color: var(--spycraft-rule);
+	background: var(--spycraft-faint);
+	box-shadow: inset 3px 0 0 var(--spycraft-selected);
+	font-weight: bold;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__status {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.5rem;
+	border-top: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__status h4 {
+	margin: 0;
+	border: none;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__status ul {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	font-size: 0.85em;
+}
+
+/* ---------- The search, the chips and the count ---------- */
+
+.spycraft-gear-picker .spycraft-gear-picker__controls {
+	grid-area: controls;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	padding: 0.5rem;
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__search {
+	flex: 1 1 auto;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__status-line {
+	align-items: center;
+	padding: 0;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__fits-line {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+/* ---------- The rows ---------- */
+
+.spycraft-gear-picker .spycraft-gear-picker__list-pane {
+	grid-area: list;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__list {
+	padding: 0 0.5rem 0.5rem;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__row {
+	align-items: center;
+	cursor: pointer;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__row.active {
+	background: color-mix(in srgb, var(--spycraft-selected) 12%, transparent);
+	box-shadow: inset 3px 0 0 var(--spycraft-selected);
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__buttons {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__empty {
+	margin: 1rem;
+	text-align: center;
+	opacity: 0.7;
+}
+
+/* ---------- The chosen row's details ---------- */
+
+.spycraft-gear-picker .spycraft-gear-picker__detail {
+	grid-area: detail;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-height: 0;
+	padding: 0.75rem;
+	overflow-y: auto;
+	border-left: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__detail-head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__detail-img {
+	flex: 0 0 56px;
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+	border: 1px solid var(--spycraft-rule);
+	border-radius: 3px;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__detail-title {
+	margin: 0;
+	border: none;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__stats {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.2rem 0.75rem;
+	margin: 0;
+	font-size: 0.9em;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__stats > div {
+	display: contents;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__stats dt {
+	font-weight: bold;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__stats dd {
+	margin: 0;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__description {
+	font-size: 0.9em;
+}
+
+.spycraft-gear-picker .spycraft-gear-picker__hint {
+	margin: 2rem 1rem;
+	text-align: center;
+	opacity: 0.7;
+}

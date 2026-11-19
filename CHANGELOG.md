@@ -14,7 +14,20 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Compendiums of classes, Talents, Specialties and feats, with their abilities and prerequisites as rules
   data (M3, M13, M40, M44).
 - A character builder that follows Chapter 1's steps, 14 archetypes that fill it in, and a Premade Agents
-  compendium with one Level 1 agent per archetype (M10, M35, M55).
+  compendium with one Level 1 agent per archetype (M10, M35, M55). A new agent's sheet opens on a choice
+  between the builder (Create an Agent) and the blank sheet, to fill in by hand.
+- The builder's Origin step shows Talents across the window and Specialties in their own section below, two cards to
+  a row. Each section has type chips to filter by, one on at a time, as in the catalog browser. Talents are Physical,
+  Mental, Social or Flexible. Specialties are Combat, Vehicles & Travel, Social & Status, Expertise, or Underworld &
+  Outsiders. The type is set on each item's sheet, so a GC can file their own entries too.
+- The builder's gear step chooses Possessions and the personal vehicle in a gear picker window rather than one long
+  table. Tabs down the side cover Weapons, Armor, Electronics, Security, Tradecraft, Resources, Kits, Gadgets and
+  Vehicles, with the Possession slots and vehicle left under them. Each tab has a search box, the catalog browser's
+  filter chips and "only what still fits". Rows show stats badges, and a clicked row shows its stats and description
+  beside the list. The window stays open while gear is chosen, and an item's pressed button puts it back.
+- The builder's derived values (vitality, wounds, Defense, saves, attacks, action dice and the rest) sit in the
+  rail under the steps instead of a step of their own, so they stay in sight while choices change them. The rail
+  groups them under captions: Agent, Health, Combat, Saves, Checks and Standing.
 - The 14 archetypes reworked for what the system now has. They waste no point buy or raise, start with a sidearm
   where the concept carries one, want no feat they can't reach, name each class ability's options, and want mission
   gear their picks can take. Archetype builds leave heavy Possessions at home rather than start encumbered, and their

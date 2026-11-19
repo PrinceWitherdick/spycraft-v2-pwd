@@ -11,7 +11,7 @@ import { GM_TOOLKIT_IMAGE } from "../module/actions/gm-toolkit.js";
 import { REQUEST_MACRO_COMMAND, REQUEST_MACRO_IMAGE, TOOLKIT_MACRO_COMMAND } from "../module/actions/toolkit-macro.js";
 import { NEW_AGENT_IMAGE, NEW_AGENT_MACRO_COMMAND } from "../module/apps/new-agent-macro.js";
 import { IMPORT_MACRO_COMMAND, IMPORT_MACRO_IMG } from "../module/importer/macro.js";
-import { ARMOR_SLOTS, ATTRIBUTES, FEAT_TREES, GRANT_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
+import { ARMOR_SLOTS, ATTRIBUTES, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, ORIGIN_TYPES, SKILLS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../module/config.js";
 import { CHECKS } from "../module/rules/checks-table.js";
 import { ARCHETYPES } from "../module/archetypes/index.js";
 import { abilityKey, abilityLevels, maxClassLevel } from "../module/rules/classes.js";
@@ -284,6 +284,14 @@ describe("origins (p19–28)", () => {
 			if (config.keys) expect(grantKeys(grant.type), `${doc.name}: ${grant.type}`).toContain(grant.key);
 			if (config.text) expect(grant.text, `${doc.name}: ${grant.type}`).not.toBe("");
 			expect(grant.choice).toBe("");
+		}
+	});
+
+	it("each have one of their half's types for the builder's filter, and every type is used", () => {
+		for (const type of ORIGIN_TYPES) {
+			const docs = items(type === "talent" ? "talents" : "specialties");
+			for (const doc of docs) expect(ORIGIN_CATEGORIES[type], doc.name).toContain(doc.system.category);
+			for (const category of ORIGIN_CATEGORIES[type]) expect(docs.some((doc) => doc.system.category === category), category).toBe(true);
 		}
 	});
 

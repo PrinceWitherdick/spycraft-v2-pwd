@@ -299,6 +299,12 @@
         "back": "Back",
         "notes": "Notes"
       },
+      "start": {
+        "lead": "How would you like to make this agent?",
+        "build": "Create an Agent",
+        "sheet": "Go to the sheet",
+        "sheetHint": "Skip the steps and fill the sheet in yourself. Its Build button stays, if you change your mind."
+      },
       "noClass": "No class yet",
       "characterName": "Agent name",
       "classLevels": "Class / level",
@@ -821,7 +827,20 @@
       "picksHeading": "NPC qualities",
       "picksHint": "Pick from the list, each with the GC's approval. A quality's rules apply once it's picked.",
       "pick": "Quality {number}",
-      "ownPick": "Terrain or damage type"
+      "ownPick": "Terrain or damage type",
+      "category": "Type",
+      "categoryHint": "What the agent builder's Origin step filters by. These groups are ours, not the book's.",
+      "categories": {
+        "physical": "Physical",
+        "mental": "Mental",
+        "social": "Social",
+        "flexible": "Flexible",
+        "combat": "Combat",
+        "travel": "Vehicles & Travel",
+        "status": "Social & Status",
+        "expertise": "Expertise",
+        "underworld": "Underworld & Outsiders"
+      }
     },
     "builder": {
       "title": "Build {name}",
@@ -905,6 +924,14 @@
       "unnamed": "New agent",
       "invalid": "That change isn't allowed, so it was undone.",
       "stepsLabel": "Creation steps",
+      "railSections": {
+        "agent": "Agent",
+        "health": "Health",
+        "combat": "Combat",
+        "saves": "Saves",
+        "checks": "Checks",
+        "standing": "Standing"
+      },
       "issuesLabel": "What this step still needs",
       "status": {
         "done": "Done",
@@ -944,10 +971,6 @@
           "title": "Subplots",
           "hint": "Subplots are optional personal stories. The GC may turn any of them down."
         },
-        "derived": {
-          "title": "Derived values",
-          "hint": "These come from the choices so far. Check them against what you expect."
-        },
         "description": {
           "title": "Description",
           "hint": "Describe how the agent looks. Age can change the attributes."
@@ -982,8 +1005,9 @@
       "lowerSkill": "Remove a rank of {skill}",
       "raiseSkill": "Buy a rank of {skill}",
       "choose": "Choose…",
-      "chosen": "Chosen",
-      "take": "Take",
+      "select": "Select",
+      "selected": "Selected",
+      "unchoose": "Click again to put it back",
       "remove": "Remove",
       "view": "Open to read",
       "classLine": "d{die} vitality · {points} skill points · {proficiencies} proficiencies",
@@ -1057,13 +1081,6 @@
       "vehicleLine": "Personal vehicle: {held} of {allowed}, up to Caliber {caliber}. It belongs to the agent's life away from missions unless the GC says otherwise.",
       "pickSource": "Counts as",
       "possessionsGc": "Possessions are the agent's own gear, on hand during every mission. The GC approves each one and may add more.",
-      "addGear": "Add gear",
-      "searchGear": "Search gear",
-      "gearCategory": "Category",
-      "allCategories": "Every category",
-      "anyCategory": "Any",
-      "onlyFits": "Only what still fits",
-      "item": "Item",
       "takePossession": "Take as a Possession",
       "takeVehicle": "Take as the personal vehicle Lifestyle gives",
       "addCommonItem": "Add a Common Item",
@@ -7859,6 +7876,32 @@
         "ammunition": "Ammunition"
       }
     },
+    "gearPicker": {
+      "title": "Choose gear: {name}",
+      "open": "Choose gear…",
+      "showHeld": "Show it in the gear picker, where its button puts it back",
+      "another": "Another",
+      "anotherHint": "Take one more of this item",
+      "tabsLabel": "Kinds of gear",
+      "tabs": {
+        "weapons": "Weapons",
+        "armor": "Armor",
+        "electronic": "Electronics",
+        "security": "Security",
+        "tradecraft": "Tradecraft",
+        "resource": "Resources",
+        "kits": "Kits",
+        "gadgets": "Gadgets",
+        "vehicles": "Vehicles"
+      },
+      "search": "Search {tab}…",
+      "onlyFits": "Only what still fits",
+      "room": "Room left",
+      "vehicleLine": "Personal vehicle: {held} of {allowed}, up to Caliber {caliber}",
+      "noRoom": "No room",
+      "openSheet": "Open sheet",
+      "pickHint": "Click an item to read about it here."
+    },
     "rulebook": {
       "title": "Spycraft 2.0 Rulebook",
       "openTab": "Open in a new browser tab",
@@ -12080,8 +12123,9 @@
     },
     "archetypes": {
       "heading": "Start from an archetype",
+      "unofficial": "(Unofficial inspiration)",
       "hint": "Pick a ready-made concept and every step is filled in for you, by the same rules a hand-made agent follows. Change anything you like afterwards. Each Level up to {levels} fills itself in from the archetype's plan too.",
-      "again": "Fill again",
+      "unchoose": "Click again to let the archetype go. What it filled in stays.",
       "following": "Built from the {name} archetype. Every step can still be changed.",
       "followingLevel": "This level follows the {name} archetype's plan. Change anything you like before finishing it.",
       "notesLabel": "What the archetype couldn't do as planned",

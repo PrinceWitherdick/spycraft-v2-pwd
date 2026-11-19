@@ -1,0 +1,12 @@
+{{!-- The gear picker's search box, its tab's filter chips (the catalog browser's, module/apps/catalog-sources.js) and
+      the count. They hide rows in place (module/apps/GearPicker.js). --}}
+<div class="spycraft-gear-picker__controls">
+	{{> "spycraft-catalog-filters" searchClass="spycraft-gear-picker__search" clearClass="spycraft-gear-picker__clear"}}
+
+	<div class="spycraft-catalog__status spycraft-gear-picker__status-line">
+		<label class="spycraft-gear-picker__fits-line">
+			<input type="checkbox" class="spycraft-gear-picker__fits" {{checked fitsOnly}}> {{localize "spycraft.gearPicker.onlyFits"}}
+		</label>
+		<span class="spycraft-gear-picker__count"></span>
+	</div>
+</div>

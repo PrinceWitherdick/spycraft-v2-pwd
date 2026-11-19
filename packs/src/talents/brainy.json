@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p20",
+		"category": "mental",
 		"grants": [
 			{
 				"type": "attribute",

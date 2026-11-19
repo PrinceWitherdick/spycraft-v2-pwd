@@ -14,4 +14,15 @@
 		</div>
 		<p class="hint">{{localize "spycraft.item.sourceHint"}}</p>
 	</div>
+
+	{{#if originCategories}}
+	{{!-- A Talent's or Specialty's kind, which the builder's Origin step filters by (ORIGIN_CATEGORIES). --}}
+	<div class="form-group">
+		<label for="{{rootId}}-category">{{localize "spycraft.origin.category"}}</label>
+		<div class="form-fields">
+			<select id="{{rootId}}-category" name="system.category">{{selectOptions originCategories selected=system.category valueAttr="value" labelAttr="label" blank="—"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.origin.categoryHint"}}</p>
+	</div>
+	{{/if}}
 </div>

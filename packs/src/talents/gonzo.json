@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 to 1 attribute of your choice and –2 to 1 attribute of your choice.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>You gain 1 extra wound point at Career Level 1, plus 1 more at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p22",
+		"category": "flexible",
 		"grants": [
 			{
 				"type": "attribute",

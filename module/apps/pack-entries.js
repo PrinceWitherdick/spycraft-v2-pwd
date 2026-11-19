@@ -59,11 +59,11 @@ export function packDocumentByName(name, entryName) {
 /**
  * The world's own items of some types that this user can see, shaped like packEntries' entries.
  * @param {string[]} types
- * @returns {{uuid: string, name: string, type: string, system: object}[]}
+ * @returns {{uuid: string, name: string, img: string, type: string, system: object}[]}
  */
 export function worldEntries(types) {
 	return game.items.filter((item) => types.includes(item.type) && item.visible)
-		.map((item) => ({ uuid: item.uuid, name: item.name, type: item.type, system: item.system }));
+		.map((item) => ({ uuid: item.uuid, name: item.name, img: item.img, type: item.type, system: item.system }));
 }
 
 /**
@@ -76,17 +76,22 @@ const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicl
  * What a gear pick may take: the gear compendiums' items, and with `world`, the world's own the user can see.
  * @param {object} [options]
  * @param {boolean} [options.world=false]
- * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, category: string,
- *   qualities: string[]}[]>} `qualities` are the printed quality codes, such as INJ for Poison Basics' injector (p210).
+ * @param {string[]} [options.fields] More index fields, kept in each entry's `system` (the gear picker's rows read them).
+ * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object, world: boolean, vehicle: boolean,
+ *   caliber: number, category: string, qualities: string[]}[]>} `qualities` are the printed quality codes, such as INJ for
+ *   Poison Basics' injector (p210). `system` is the index's, or the world item's own.
  */
-export async function pickCatalog({ world = false } = {}) {
-	const fields = ["system.caliber", "system.category", "system.qualities", "system.gearKind"];
+export async function pickCatalog({ world = false, fields: more = [] } = {}) {
+	const fields = [...new Set(["system.caliber", "system.category", "system.qualities", "system.gearKind", ...more])];
 	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, fields, PICKED_TYPES)));
-	const own = world ? worldEntries(PICKED_TYPES) : [];
+	const own = world ? worldEntries(PICKED_TYPES).map((entry) => ({ ...entry, world: true })) : [];
 	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
 		uuid: entry.uuid,
 		name: entry.name,
+		img: entry.img,
 		type: entry.type,
+		system: entry.system,
+		world: Boolean(entry.world),
 		vehicle: entry.type === "vehicle",
 		caliber: entry.system.caliber,
 		category: defaultPickCategory(entry.type, entry.system.category),

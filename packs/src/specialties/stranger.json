@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 Chance feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Once per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>When working out your stress damage thresholds, treat your Wisdom as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p27",
+		"category": "underworld",
 		"grants": [
 			{
 				"type": "feat",

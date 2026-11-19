@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 Chase feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Once per mission you can obtain a Caliber II medical assistance Resource pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 insight bonus on Athletics and Medicine checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p26",
+		"category": "combat",
 		"grants": [
 			{
 				"type": "feat",

@@ -202,6 +202,8 @@ export function originDocument(origin, existing, { sort = 0 } = {}) {
 		system: {
 			description: existing?.system?.description ?? "",
 			source: sourceFor(origin.page),
+			// The builder's filter kind (ORIGIN_CATEGORIES) is ours, set by hand; a re-parse keeps it.
+			category: existing?.system?.category ?? "",
 			grants: existing?.system?.grants ?? [],
 			// Its rules are written by hand too (module/rules/feat-rules.js); a re-parse keeps them.
 			...(existing?.system?.rules?.length ? { rules: existing.system.rules } : {}),

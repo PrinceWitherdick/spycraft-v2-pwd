@@ -1,13 +1,15 @@
 import { archetypeByKey } from "../../archetypes/index.js";
-import { t } from "../../i18n.js";
+import { SAVES } from "../../config.js";
+import { signed, t } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
+import { standingKey } from "../../rules/mission.js";
 import { internals } from "./internals.js";
 import { LEVEL_PARTIALS, draftItems, startingLevelSetting } from "./shared.js";
 import {
 	attributesContext, classContext, conceptContext, levelAttributesContext, levelClassContext, originContext, reviewContext
 } from "./steps-concept-to-class.js";
 import {
-	derivedContext, descriptionContext, featsContext, gearContext, interestsContext, skillsContext, subplotsContext
+	descriptionContext, featsContext, gearContext, interestsContext, skillsContext, subplotsContext
 } from "./steps-skills-to-gear.js";
 
 /**
@@ -26,7 +28,6 @@ const STEP_ICONS = Object.freeze({
 	feats: "fa-star",
 	interests: "fa-heart",
 	subplots: "fa-masks-theater",
-	derived: "fa-calculator",
 	description: "fa-id-card",
 	gear: "fa-toolbox",
 	review: "fa-clipboard-check"
@@ -76,14 +77,14 @@ export async function windowContext(app, context) {
 			statusLabel: t(`spycraft.builder.status.${status.steps[key].status}`),
 			current: key === step
 		})),
-		summary: [
-			{ label: t("spycraft.agent.careerLevel"), value: system.careerLevel },
-			{ label: t("spycraft.agent.talent"), value: talent?.name ?? "—" },
-			{ label: t("spycraft.agent.specialty"), value: specialty?.name ?? "—" },
-			{ label: t(levelMode ? "spycraft.agent.classLevels" : "spycraft.agent.class"), value: classLine(app) },
-			{ label: t("spycraft.agent.vitality"), value: system.vitality.max },
-			{ label: t("spycraft.agent.defense"), value: system.defense.total }
-		],
+		summary: railSections(system, {
+			agent: [
+				["spycraft.agent.careerLevel", system.careerLevel],
+				["spycraft.agent.talent", talent?.name ?? "—"],
+				["spycraft.agent.specialty", specialty?.name ?? "—"],
+				[levelMode ? "spycraft.agent.classLevels" : "spycraft.agent.class", classLine(app)]
+			]
+		}),
 		first: index === 0,
 		last: index === steps.length - 1,
 		blocking: status.blocking,
@@ -179,10 +180,53 @@ async function stepContext(app, step) {
 		case "feats": return featsContext(app);
 		case "interests": return interestsContext(app);
 		case "subplots": return subplotsContext(app);
-		case "derived": return derivedContext(app);
 		case "description": return descriptionContext(app);
 		default: return gearContext(app);
 	}
+}
+
+/**
+ * The rail's summary under the steps: who the agent is, then the derived
+ * values (the book's Step 8, p61–62), worked out as the sheet does. They
+ * follow every choice, so they stay in sight rather than having a step of
+ * their own. Each section is captioned, so like values sit together.
+ * @param {object} system The preview's derived values.
+ * @param {{agent: [string, string|number][]}} rows The agent section's rows, as [label key, value].
+ * @returns {{key: string, label: string, rows: {label: string, value: string|number}[]}[]}
+ */
+function railSections(system, { agent }) {
+	const standing = standingKey(system.allegiance);
+	const sections = {
+		agent,
+		health: [
+			["spycraft.agent.vitality", system.vitality.max],
+			["spycraft.agent.wounds", system.wounds.max]
+		],
+		combat: [
+			["spycraft.agent.defense", system.defense.total],
+			["spycraft.agent.initiative", signed(system.initiative.total)],
+			["spycraft.agent.bab", signed(system.bab)],
+			["spycraft.agent.melee", signed(system.attack.melee)],
+			["spycraft.agent.ranged", signed(system.attack.ranged)],
+			["spycraft.agent.speed", t("spycraft.agent.feet", { value: system.speed })]
+		],
+		saves: Object.keys(SAVES).map((save) => [`spycraft.saves.${save}`, signed(system.saves[save].total)]),
+		checks: [
+			["spycraft.agent.knowledge", signed(system.knowledge)],
+			["spycraft.agent.request", signed(system.request)],
+			["spycraft.agent.gearCheck", signed(system.gearCheck)],
+			["spycraft.agent.actionDice", `${system.actionDice.count}d${system.actionDice.die}`]
+		],
+		standing: [
+			["spycraft.agent.wealth", system.wealth.total],
+			[`spycraft.agent.${standing}`, system[standing].toLocaleString(game.i18n.lang)]
+		]
+	};
+	return Object.entries(sections).map(([key, rows]) => ({
+		key,
+		label: t(`spycraft.builder.railSections.${key}`),
+		rows: rows.map(([label, value]) => ({ label: t(label), value }))
+	}));
 }
 
 /** @returns {string} The classes with levels, as the rail's summary shows them ("Soldier 2 / Scout 1" in level mode). */

@@ -1,8 +1,8 @@
-import { AGENT_LOOKS, CATEGORY_LETTERS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../../config.js";
+import { AGENT_LOOKS, FEAT_TREES, FOCUS_OPTIONS, ORIGIN_TYPES, PROFICIENCIES, SKILLS } from "../../config.js";
 import { signed, t } from "../../i18n.js";
 import { HEIGHT_WEIGHT, RANDOM_AGE, ageCategory, ageYears, contactMerges, originFeatTree } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit, possessionRoom } from "../../rules/gear.js";
-import { kindFromName } from "../../rules/gear-kinds.js";
+import { anotherButton, heldByKey, heldKey, pickButton } from "../../rules/gear-picker.js";
 import { SIZE_ORDER } from "../../rules/gear-codes.js";
 import { grantsToChoose } from "../../rules/grants.js";
 import { standingKey } from "../../rules/mission.js";
@@ -13,6 +13,7 @@ import { SUBPLOT_KINDS } from "../../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../../rules/wealth.js";
 import { featStatus, featTreeLabel } from "../../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
+import { featSortHeadings, sortFeats } from "./feat-sort.js";
 import { internals } from "./internals.js";
 import { draftItems } from "./shared.js";
 
@@ -157,7 +158,8 @@ export function featsContext(app) {
 	const system = app.preview.system;
 	const facts = system.prerequisiteFacts;
 	const owned = draftItems(app, "feat");
-	const ownedNames = new Set(owned.map((feat) => feat.name.toLowerCase()));
+	// Each feat held, by name: its catalog row's button, pressed, puts it back.
+	const ownedIds = new Map(owned.map((feat) => [feat.name.toLowerCase(), feat._id]).reverse());
 	const filter = kit.featFilter;
 	const bonus = system.allowances.feats.bonus ?? [];
 	// A pick of Intense Study's still open reads its trees' prerequisites at a higher career level (p44).
@@ -180,7 +182,7 @@ export function featsContext(app) {
 		const prerequisites = entry.system.prerequisites ?? "";
 		const { facts: treeFacts, boost } = forTree(tree);
 		const check = prerequisitesWithBoost(entry.requirements, treeFacts, boost).result;
-		const taken = ownedNames.has(entry.name.toLowerCase());
+		const taken = ownedIds.has(entry.name.toLowerCase());
 		return {
 			uuid: entry.uuid,
 			name: entry.name,
@@ -190,9 +192,11 @@ export function featsContext(app) {
 			met: check.met,
 			unmet: check.met ? "" : t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") }),
 			taken,
+			heldId: ownedIds.get(entry.name.toLowerCase()) ?? "",
 			hidden: !featShown({ name: entry.name, tree, met: check.met, taken }, filter)
 		};
 	});
+	const onShownRow = new Set(catalog.filter((entry) => entry.heldId && !entry.hidden).map((entry) => entry.heldId));
 	return {
 		featLine: t("spycraft.agent.taken", system.allowances.feats),
 		// Temporary feats may be held on top of the choices, as the rules' own warning allows.
@@ -209,7 +213,8 @@ export function featsContext(app) {
 			return {
 				text,
 				tree: tree && featTreeLabel(tree),
-				filled: tree ? owned.some((feat) => feat.system.choiceTree === tree) : ownedNames.has(text.toLowerCase()),
+				filled: tree ? owned.some((feat) => feat.system.choiceTree === tree) : ownedIds.has(text.toLowerCase()),
+				heldId: tree ? "" : ownedIds.get(text.toLowerCase()) ?? "",
 				uuid: entry?.uuid ?? ""
 			};
 		}),
@@ -219,11 +224,15 @@ export function featsContext(app) {
 			treeLabel: featTreeLabel(feat.system.tree),
 			choiceLabel: feat.system.choiceTree ? t("spycraft.builder.featFor", { tree: featTreeLabel(feat.system.choiceTree) })
 				: system.featChecks[feat._id]?.bonus ? t("spycraft.builder.featBonus", { name: system.featChecks[feat._id].bonus }) : "",
+			// One the list shows is put back from its row there. One it doesn't, because a filter hides the row or it has
+			// none (a world feat since deleted), from here. The filters keep this in step as they change (onFilterInput).
+			listed: onShownRow.has(feat._id),
 			...featStatus(system.featChecks[feat._id])
 		})),
 		filter,
 		treeOptions: [{ value: "", label: t("spycraft.builder.allTrees") }, ...FEAT_TREES.map((tree) => ({ value: tree, label: featTreeLabel(tree) }))],
-		catalog
+		sorts: featSortHeadings(filter),
+		catalog: sortFeats(catalog, filter)
 	};
 }
 
@@ -238,7 +247,6 @@ export function featShown(feat, filter) {
 	if (filter.available && (!feat.met || feat.taken)) return false;
 	return !filter.search || feat.name.toLowerCase().includes(filter.search.toLowerCase());
 }
-
 /** Step 6: Interests (p55), which the GC agrees to. */
 export function interestsContext(app) {
 	const system = app.preview.system;
@@ -260,32 +268,6 @@ export function subplotsContext(app) {
 			kind: item.system.kind ?? "custom",
 			details: item.system.details ?? ""
 		}))
-	};
-}
-
-/** Step 8: the derived values (p61–62), worked out as the sheet does. */
-export function derivedContext(app) {
-	const system = app.preview.system;
-	const standing = standingKey(system.allegiance);
-	const row = (label, value) => ({ label: t(label), value });
-	return {
-		derived: [
-			row("spycraft.agent.vitality", system.vitality.max),
-			row("spycraft.agent.wounds", system.wounds.max),
-			row("spycraft.agent.defense", system.defense.total),
-			row("spycraft.agent.initiative", signed(system.initiative.total)),
-			...Object.keys(SAVES).map((save) => row(`spycraft.saves.${save}`, signed(system.saves[save].total))),
-			row("spycraft.agent.bab", signed(system.bab)),
-			row("spycraft.agent.melee", signed(system.attack.melee)),
-			row("spycraft.agent.ranged", signed(system.attack.ranged)),
-			row("spycraft.agent.knowledge", signed(system.knowledge)),
-			row("spycraft.agent.request", signed(system.request)),
-			row("spycraft.agent.gearCheck", signed(system.gearCheck)),
-			row("spycraft.agent.actionDice", `${system.actionDice.count}d${system.actionDice.die}`),
-			row("spycraft.agent.speed", t("spycraft.agent.feet", { value: system.speed })),
-			row("spycraft.agent.wealth", system.wealth.total),
-			row(`spycraft.agent.${standing}`, system[standing].toLocaleString(game.i18n.lang))
-		]
 	};
 }
 
@@ -318,30 +300,13 @@ export function descriptionContext(app) {
  * Items, the load carried, and the starting Reputation or Net Worth.
  */
 export async function gearContext(app) {
-	const kit = internals(app);
 	const system = app.preview.system;
 	const { wealth, loadout } = system;
 	const lang = game.i18n.lang;
-	const personal = app.preview.items.filter((item) => PERSONAL_SOURCES.includes(item.system.pick?.source));
-	const slots = loadout.possessions.slots;
-	// A held bug, injector or cover identity may sit in a feat Possession of its kind (p210–211).
-	const held = personal.filter((item) => item.system.pick.source === "possession").map((item) => possessionFit(item.system));
-	// A bug or a cover identity, read from its name, or an injector (the INJ quality) also fits a feat Possession of its
-	// kind left open. The room depends only on the kind, so it's worked out once a kind.
-	const rooms = new Map();
-	const roomOf = (gearKind, injector) => {
-		const key = `${gearKind}|${injector}`;
-		if (!rooms.has(key)) rooms.set(key, possessionRoom(slots, held, gearKind, injector ? ["INJ"] : []));
-		return rooms.get(key);
-	};
-	const { vehicles } = loadout;
-	const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
-	const filter = kit.gearFilter;
-	const catalog = (await kit.gearCatalog()).map((entry) => {
-		const room = roomOf(kindFromName(entry.name) ?? "", Boolean(entry.qualities?.includes("INJ")));
-		const fits = entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom);
-		return { ...entry, fits, hidden: !gearShown({ ...entry, fits }, filter) };
-	});
+	const { personal, slots, vehicles } = gearPickState(app);
+	// What the gear picker lists is put back from its button there; what it doesn't, such as a world item since deleted,
+	// is deleted from here.
+	const listed = await internals(app).gearListed();
 	const standing = standingKey(system.allegiance);
 	const { taken, allowed } = loadout.commonItems;
 	const fact = (label, value) => ({ label: t(label), value });
@@ -370,17 +335,15 @@ export async function gearContext(app) {
 		personal: personal.sort((a, b) => b.system.caliber - a.system.caliber || a.name.localeCompare(b.name, lang)).map((item) => ({
 			id: item.id,
 			name: item.name,
+			type: item.type,
 			img: item.img,
 			caliber: caliberNumeral(item.system.caliber),
 			source: item.system.pick.source,
 			sourceLabel: t(`spycraft.pickSources.${item.system.pick.source}`),
 			// A vehicle may be a Possession or the Lifestyle's personal vehicle.
-			vehicle: item.type === "vehicle"
+			vehicle: item.type === "vehicle",
+			listed: listed.has(heldKey(item.type, item.name))
 		})),
-		filter,
-		categoryOptions: [{ value: "", label: t("spycraft.builder.allCategories") },
-			...CATEGORY_LETTERS.map((letter) => ({ value: letter, label: t(`spycraft.gearCategories.${letter}`) }))],
-		catalog,
 		commonItems: app.draft.system.gear.commonItems,
 		commonItemsLine: t("spycraft.loadout.personalItems", { count: taken.creation, allowed: allowed.creation }),
 		commonItemsOver: taken.creation > allowed.creation,
@@ -393,14 +356,76 @@ export async function gearContext(app) {
 	};
 }
 
+/** The draft's items held as personal gear. */
+const personalItems = (app) => app.preview.items.filter((item) => PERSONAL_SOURCES.includes(item.system.pick?.source));
+
 /**
- * Whether the gear list shows an entry under its filter.
- * @param {{name: string, category: string, fits: boolean}} entry
- * @param {{search: string, category: string, fits: boolean}} filter
- * @returns {boolean}
+ * Everything gearPickState's answers depend on, as a string to compare: the gear picker needs no redraw while it's the
+ * same, as when a name is typed or a skill rank changes.
+ * @returns {string}
  */
-export function gearShown(entry, filter) {
-	if (filter.category && entry.category !== filter.category) return false;
-	if (filter.fits && !entry.fits) return false;
-	return !filter.search || entry.name.toLowerCase().includes(filter.search.toLowerCase());
+export function gearPickSignature(app) {
+	const { possessions, vehicles } = app.preview.system.loadout;
+	const items = personalItems(app).map((item) => [item.id, item.name, item.system.pick.source, possessionFit(item.system)]);
+	return JSON.stringify([items, possessions.slots, vehicles]);
+}
+
+/**
+ * What the draft holds of the gear picks at creation, and what the gear picker (module/apps/GearPicker.js) shows
+ * against each entry: whether it still fits a Possession left open (Table 4.2, p219) or the Lifestyle's personal
+ * vehicle (Table 4.1, p218), and its buttons for where it's held.
+ * @returns {{personal: Item[], slots: object[], vehicles: object, stateOf: (entry: object) => {fits: boolean, held: boolean,
+ *   buttons: {source: string, label: string, pressed: boolean, tooltip: string, itemId: string}[]}, status: () => object[]}}
+ */
+export function gearPickState(app) {
+	const { loadout } = app.preview.system;
+	const personal = personalItems(app);
+	const slots = loadout.possessions.slots;
+	// A held bug, injector or cover identity may sit in a feat Possession of its kind (p210–211).
+	const held = personal.filter((item) => item.system.pick.source === "possession").map((item) => possessionFit(item.system));
+	// A bug or a cover identity, read from its name, or an injector (the INJ quality) also fits a feat Possession of its
+	// kind left open. The room depends only on the kind, so it's worked out once a kind.
+	const rooms = new Map();
+	const roomOf = (gearKind, injector) => {
+		const key = `${gearKind}|${injector}`;
+		if (!rooms.has(key)) rooms.set(key, possessionRoom(slots, held, gearKind, injector ? ["INJ"] : []));
+		return rooms.get(key);
+	};
+	const { vehicles } = loadout;
+	const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
+	// Each item held, by type and name: its row's button for where it's held, pressed, puts it back.
+	const heldItems = heldByKey(personal);
+	const button = (source, label, take, item) => pickButton(source, t(label), item, (pressed) => t(pressed ? "spycraft.builder.unchoose" : take));
+	return {
+		personal,
+		slots,
+		vehicles,
+		stateOf(entry) {
+			const room = roomOf(entry.nameKind, Boolean(entry.qualities?.includes("INJ")));
+			const item = heldItems.get(heldKey(entry.type, entry.name));
+			return {
+				fits: entry.caliber <= room || (entry.vehicle && entry.caliber <= vehicleRoom),
+				held: Boolean(item),
+				buttons: [
+					button("possession", "spycraft.pickSources.possession", "spycraft.builder.takePossession", item),
+					...(entry.vehicle ? [button("lifestyle", "spycraft.agent.vehicle", "spycraft.builder.takeVehicle", item)] : []),
+					// Two Possessions may be the same item, and the pressed button only puts one back.
+					...(item?.system.pick.source === "possession" && entry.caliber <= room
+						? [anotherButton("possession", t("spycraft.gearPicker.another"), t("spycraft.gearPicker.anotherHint"))] : [])
+				]
+			};
+		},
+		status: () => [
+			...slots.map((slot) => ({
+				label: t(slot.kind ? "spycraft.builder.possessionKindSlot" : "spycraft.builder.possessionSlot", {
+					caliber: caliberNumeral(slot.caliber), used: slot.used, count: slot.count, kind: slot.kind ? t(`spycraft.loadout.possessionKinds.${slot.kind}`) : ""
+				}),
+				over: slot.used > slot.count
+			})),
+			{
+				label: t("spycraft.gearPicker.vehicleLine", { held: vehicles.held, allowed: vehicles.allowed, caliber: caliberNumeral(vehicles.caliber) }),
+				over: vehicles.over > 0
+			}
+		]
+	};
 }

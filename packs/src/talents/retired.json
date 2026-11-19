@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 to your lowest attribute and –2 to your highest (you pick which one if scores are tied).</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>Once per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>Pick 1 skill: your threat range with it widens by 1, and by 1 more at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p22",
+		"category": "flexible",
 		"grants": [
 			{
 				"type": "attribute",

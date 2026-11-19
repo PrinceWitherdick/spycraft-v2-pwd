@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>This Specialty needs the GC's approval, as does each NPC quality you take from it.</li><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.2f28002456ab6843]{Great Fortitude} as a bonus feat, even if you don't meet its prerequisites.</li><li>Your highest attribute goes up by 2 and your lowest goes down by 2. This can't raise any attribute above 20.</li><li>You gain 2 of these NPC qualities: alternate identity (not alternate form), aquatic, augmented (Caliber I), burrow, camouflaged (1 terrain type), damage reduction (2 points), damage resistance (4 points), fast healing, fearless (1 grade), fleet (+10 ft.), hulking (Large (1×1)), improved hearing, improved scent, improved vision, low-light vision, natural attack (Caliber II), seductive, strong-minded (1 grade), unnerving I.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p27",
+		"category": "underworld",
 		"grants": [
 			{
 				"type": "note",

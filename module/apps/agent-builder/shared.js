@@ -17,6 +17,13 @@ export const DRAFT_FLAG = "draft";
 /** The flag that keeps a level being gained, in the same shape. */
 export const LEVEL_DRAFT_FLAG = "levelDraft";
 
+/**
+ * The actor flag set when a new agent's owner chose to fill the sheet in by
+ * hand: its sheet stops opening on the choice between the builder and the
+ * sheet (templates/actor/agent/start.hbs), and the Build button stays.
+ */
+export const BY_HAND_FLAG = "byHand";
+
 /** The shape of the draft kept; one in another shape is started again. */
 export const DRAFT_VERSION = 2;
 
@@ -64,8 +71,8 @@ export const newWindowId = (user) => `${SYSTEM_ID}-builder-new-${user.id}`;
 export const CATALOG_PACKS = Object.freeze({
 	class: { pack: "classes", fields: ["system.tier", "system.vitalityDie", "system.skillPoints", "system.proficiencies", "system.prerequisites",
 		"system.description", "system.classSkills", "system.coreAbility", "system.abilities"] },
-	talent: { pack: "talents", fields: ["system.description"] },
-	specialty: { pack: "specialties", fields: ["system.description"] },
+	talent: { pack: "talents", fields: ["system.description", "system.category"] },
+	specialty: { pack: "specialties", fields: ["system.description", "system.category"] },
 	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites"] }
 });
 

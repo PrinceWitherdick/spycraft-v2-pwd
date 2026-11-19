@@ -4,9 +4,9 @@
  * gaining one Career Level at a time from the Career tab.
  */
 import { answerDialog, describe, dialogLog, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
-import { BUILDING, builderWindow, change, click, fillNext, find, redraw, setSetting, setting, sheetOn } from "./helpers.js";
+import { BUILDING, builderWindow, change, click, fillNext, find, loc, redraw, setSetting, setting, sheetOn } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
-import { AgentBuilder, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
+import { AgentBuilder, BY_HAND_FLAG, DRAFT_FLAG, LEVEL_DRAFT_FLAG, windowId } from "../../module/apps/AgentBuilder.js";
 import { CREATION_STEPS } from "../../module/rules/creation.js";
 import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
@@ -70,6 +70,38 @@ describe("builder", () => {
 		expect(sheet.element.querySelector("[data-action=openBuilder]")).toBe(null);
 	}, BUILDING);
 
+	it("opens a new agent's sheet on a choice of the builder or the sheet, on both layouts", async () => {
+		for (const layout of ["ModernAgentSheet", "ClassicAgentSheet"]) {
+			const actor = await makeActor("agent", { flags: { core: { sheetClass: `${SYSTEM_ID}.${layout}` }, [SYSTEM_ID]: { [BY_HAND_FLAG]: false } } });
+			expect(AgentBuilder.offersStart(actor), `${layout}: offered`).toBe(true);
+			const sheet = await renderSheet(actor);
+			expect(sheet.constructor.name).toBe(layout);
+			const start = find(sheet, ".spycraft-agent-start");
+			const otherParts = () => sheet.element.querySelectorAll(".window-content > [data-application-part]:not([data-application-part=start])");
+			expect(start.checkVisibility(), `${layout}: the first page shows`).toBe(true);
+			// It stands alone: the sheet's parts aren't drawn.
+			expect(otherParts().length, `${layout}: the first page alone`).toBe(0);
+			expectClean(start, `${layout}'s first page`);
+			expect(find(start, "[data-action=openBuilder]").textContent.trim()).toBe(loc("spycraft.agent.start.build"));
+
+			// The builder: its window opens, and the page stays until the agent is built.
+			await click(start, "[data-action=openBuilder]");
+			const builder = await builderOf(actor);
+			expect(builder.step).toBe("concept");
+			await builder.close();
+			expect(sheet.element.querySelector(".spycraft-agent-start"), `${layout}: still offered`).not.toBe(null);
+
+			// The sheet: the page goes for good, its parts are drawn, and the header's Build button is still there.
+			await redraw(sheet, () => click(sheet.element, "[data-action=fillByHand]"));
+			expect(actor.getFlag(SYSTEM_ID, BY_HAND_FLAG)).toBe(true);
+			expect(sheet.element.querySelector(".spycraft-agent-start"), `${layout}: the page gone`).toBe(null);
+			expect(otherParts().length > 0, `${layout}: the sheet drawn`).toBe(true);
+			const build = sheet.element.querySelector(".spycraft-build-offer [data-action=openBuilder]");
+			expect(build?.checkVisibility(), `${layout}: the Build button`).toBe(true);
+			await sheet.close();
+		}
+	}, BUILDING);
+
 	it("shows every step without broken text", async () => {
 		const actor = await makeActor("agent");
 		const { builder } = await openBuilder(actor);
@@ -102,17 +134,44 @@ describe("builder", () => {
 		await goTo(builder, "origin");
 		await chooseOrigin(builder, "talent", "Brainy");
 		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
-		// A chosen half can be put back.
-		await redraw(builder, () => find(builder, "[data-name='Soldier of Fortune'] [data-action=removeItem]").click());
-		expect(builder.draft.items.some((item) => item.type === "specialty")).toBe(false);
-		expect(find(builder, "[data-name='Soldier of Fortune'] [data-action=chooseOrigin]").disabled).toBe(false);
+		// A chosen half has no trash icon; its button, clicked again, puts it back.
+		expect(builder.element.querySelector("[data-origin-card] [data-action=removeItem]")).toBe(null);
+		expect(find(builder, "[data-name='Soldier of Fortune'] [data-action=chooseOrigin]").getAttribute("aria-pressed")).toBe("true");
 		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
-		expect(find(builder, "[data-action=chooseOrigin][data-type=talent]:disabled").closest("[data-name]").dataset.name).toBe("Brainy");
+		expect(builder.draft.items.some((item) => item.type === "specialty")).toBe(false);
+		expect(find(builder, "[data-name='Soldier of Fortune'] [data-action=chooseOrigin]").getAttribute("aria-pressed")).toBe("false");
+		await chooseOrigin(builder, "specialty", "Soldier of Fortune");
+		expect(find(builder, "[data-action=chooseOrigin][data-type=talent][aria-pressed=true]").closest("[data-name]").dataset.name).toBe("Brainy");
 		await chooseGrants(builder);
 		expect(builder.draft.items.filter((item) => ["talent", "specialty"].includes(item.type)).length).toBe(2);
 		// Brainy raises Int (p20).
 		expect(builder.preview.system.attributes.int.talent).toBeGreaterThan(0);
 		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.grantsUnchosen");
+		// Each half's type chips filter it in place, one chip on at a time and a second click off; the one chosen
+		// always shows, and the filter lasts across a redraw.
+		const chip = (type, key) => find(builder, `[data-action=filterOrigins][data-origin-filter=${type}][data-key=${key}]`);
+		const shown = (name) => !find(builder, `[data-origin-card][data-name="${name}"]`).hidden;
+		expect(chip("talent", "physical").textContent).toContain("9");
+		chip("talent", "mental").click();
+		chip("talent", "physical").click();
+		expect(chip("talent", "physical").getAttribute("aria-pressed")).toBe("true");
+		expect(chip("talent", "mental").getAttribute("aria-pressed")).toBe("false");
+		expect(shown("Agile")).toBe(true);
+		expect(shown("Clever")).toBe(false);
+		expect(shown("Brainy")).toBe(true);
+		expect(shown("Hunter")).toBe(true);
+		chip("specialty", "expertise").click();
+		expect(shown("Doctor")).toBe(true);
+		expect(shown("Hunter")).toBe(false);
+		expect(shown("Soldier of Fortune")).toBe(true);
+		await redraw(builder, () => builder.render());
+		expect(chip("talent", "physical").classList.contains("active")).toBe(true);
+		expect(shown("Clever")).toBe(false);
+		chip("talent", "physical").click();
+		chip("specialty", "expertise").click();
+		expect(chip("talent", "physical").getAttribute("aria-pressed")).toBe("false");
+		expect(shown("Clever")).toBe(true);
+		expect(shown("Hunter")).toBe(true);
 
 		// Step 3: the class. A second choice replaces the first.
 		await goTo(builder, "class");
@@ -125,6 +184,12 @@ describe("builder", () => {
 		await new Promise((resolve) => setTimeout(resolve, 50));
 		await chooseClass(builder, "Scout");
 		expect(about().open).toBe(true);
+		await chooseClass(builder, "Soldier");
+		// The chosen card's button, clicked again, puts the class back; there's no trash can.
+		expect(builder.element.querySelector(".spycraft-builder__chosen [data-action=removeItem]")).toBe(null);
+		await chooseClass(builder, "Soldier");
+		expect(builder.draft.items.some((item) => item.type === "class")).toBe(false);
+		expect(builder.draft.system.advancement).toEqual([]);
 		await chooseClass(builder, "Soldier");
 		const classes = builder.draft.items.filter((item) => item.type === "class");
 		expect(classes.length).toBe(1);
@@ -167,8 +232,42 @@ describe("builder", () => {
 		await goTo(builder, "feats");
 		const row = await waitFor(() => builder.element.querySelector("[data-feat-row][data-tree=rangedCombat][data-met=true]"), { message: "a Ranged Combat feat to take" });
 		await redraw(builder, () => row.querySelector("[data-action=addFeat]").click());
-		const feat = builder.draft.items.find((item) => item.type === "feat");
+		let feat = builder.draft.items.find((item) => item.type === "feat");
 		expect(feat.system.choiceTree).toBe("rangedCombat");
+		// The feat's row button is pressed, and there's no trash can: a second click puts it back.
+		const featButton = () => find(builder, `[data-feat-row][data-name="${feat.name}"] button`);
+		expect(featButton().getAttribute("aria-pressed")).toBe("true");
+		const featTrash = () => builder.element.querySelector(".spycraft-builder__owned [data-action=removeItem]:not([hidden])");
+		expect(featTrash()).toBe(null);
+		// A filter that hides its row gives the trash can back, since the row was the way to put it back.
+		const onlyAvailable = find(builder, "[data-feat-filter=available]");
+		const filterAvailable = (on) => {
+			onlyAvailable.checked = on;
+			onlyAvailable.dispatchEvent(new Event("input", { bubbles: true }));
+		};
+		filterAvailable(true);
+		expect(find(builder, `[data-feat-row][data-name="${feat.name}"]`).hidden).toBe(true);
+		expect(featTrash(), "the trash can while the row is hidden").toBeTruthy();
+		filterAvailable(false);
+		expect(featTrash()).toBe(null);
+		await redraw(builder, () => featButton().click());
+		expect(builder.draft.items.some((item) => item.type === "feat")).toBe(false);
+		await redraw(builder, () => featButton().click());
+		feat = builder.draft.items.find((item) => item.type === "feat");
+		expect(feat.system.choiceTree).toBe("rangedCombat");
+		// The feat list sorts by its Feat heading, A to Z and then Z to A, and by its Tree heading.
+		const featNames = () => [...builder.element.querySelectorAll("[data-feat-row]")].map((entry) => entry.dataset.name);
+		await redraw(builder, () => click(builder, "[data-action=sortFeats][data-sort=name]"));
+		const aToZ = featNames();
+		expect(aToZ).toEqual([...aToZ].sort((a, b) => a.localeCompare(b)));
+		expect(find(builder, "th[aria-sort=ascending] [data-sort=name]")).toBeTruthy();
+		await redraw(builder, () => click(builder, "[data-action=sortFeats][data-sort=name]"));
+		expect(featNames()).toEqual([...aToZ].reverse());
+		expect(find(builder, "th[aria-sort=descending] [data-sort=name]")).toBeTruthy();
+		await redraw(builder, () => click(builder, "[data-action=sortFeats][data-sort=tree]"));
+		const trees = [...builder.element.querySelectorAll("[data-feat-row] > td:first-of-type")].map((cell) => cell.textContent.trim());
+		expect(trees).toEqual([...trees].sort((a, b) => a.localeCompare(b)));
+		expect(find(builder, "th[aria-sort=none] [data-sort=name]")).toBeTruthy();
 
 		// Step 9: an age in the Old category changes the attributes (Table 1.17).
 		await goTo(builder, "description");
@@ -276,23 +375,64 @@ describe("builder", () => {
 		expect(builder.draft.system.wealth.possessions).toBe(10);
 		await redraw(builder, () => change(find(builder, "[name='system.wealth.possessions']"), 2));
 
-		// The list shows only what still fits until told otherwise, and filters in place.
-		const search = find(builder, "[data-gear-filter=search]");
+		// The gear picker, opened from the step, shows only what still fits until told otherwise, and filters in place.
+		await click(builder, "[data-action=openGearPicker]");
+		const picker = await waitFor(() => {
+			const app = foundry.applications.instances.get(`${SYSTEM_ID}-gear-picker-${builder.id}`);
+			return app?.rendered ? app : null;
+		}, { message: "the gear picker" });
+		await redraw(picker, () => click(picker, "[data-action=pickTab][data-tab=vehicles]"));
+		const shownRows = () => [...picker.element.querySelectorAll(".spycraft-gear-picker__row:not([hidden])")];
+		const tabCount = (tab) => Number(find(picker, `.spycraft-gear-picker__tab-count[data-tab=${tab}]`).textContent);
+		expect(shownRows().length, "vehicles that fit").toBeGreaterThan(1);
+		expect(tabCount("vehicles"), "the tab counts its rows").toBe(shownRows().length);
+		const search = find(picker, ".spycraft-gear-picker__search");
 		search.value = "Airboat";
 		search.dispatchEvent(new Event("input", { bubbles: true }));
-		const row = find(builder, "[data-gear-row][data-name='Airboat']");
-		expect(row.hidden).toBe(false);
-		expect([...builder.element.querySelectorAll("[data-gear-row]:not([hidden])")].every((entry) => entry.dataset.name.includes("Airboat"))).toBe(true);
-		expect(builder.element.querySelectorAll("[data-gear-row][data-fits=false]:not([hidden])").length).toBe(0);
+		expect(find(picker, ".spycraft-gear-picker__row[data-name='Airboat']").hidden).toBe(false);
+		expect(shownRows().every((entry) => entry.dataset.name.includes("Airboat"))).toBe(true);
+		expect(picker.element.querySelectorAll(".spycraft-gear-picker__row[data-fits=false]:not([hidden])").length).toBe(0);
+		expect(tabCount("vehicles"), "the count follows the search").toBe(shownRows().length);
+
+		// Clicking a row shows its details, without taking it.
+		find(picker, ".spycraft-gear-picker__row[data-name='Airboat'] .spycraft-catalog__title").click();
+		await waitFor(() => picker.element.querySelector(".spycraft-gear-picker__detail-title")?.textContent === "Airboat", { message: "the Airboat's details" });
+		expect(picker.element.querySelectorAll(".spycraft-gear-picker__stats dt").length).toBeGreaterThan(0);
+		expect(builder.draft.items.some((item) => item.type === "vehicle")).toBe(false);
 
 		// Lifestyle 2 gives one Caliber I vehicle (Table 4.1); a second one blocks until it's a Possession.
-		await redraw(builder, () => row.querySelector("[data-action=addGear][data-source=lifestyle]").click());
-		await redraw(builder, () => click(builder, "[data-gear-row][data-name='Airboat'] [data-action=addGear][data-source=lifestyle]"));
+		const gearButton = (name, source) => find(picker, `.spycraft-gear-picker__row[data-name="${name}"] [data-action=choose][data-source=${source}]`);
+		await redraw(picker, () => gearButton("Airboat", "lifestyle").click());
+		// The held item's button is pressed, and there's no trash can: a second click puts it back, the other moves it.
+		expect(gearButton("Airboat", "lifestyle").getAttribute("aria-pressed")).toBe("true");
+		expect(find(picker, ".spycraft-gear-picker__detail [data-action=choose][data-source=lifestyle]").getAttribute("aria-pressed")).toBe("true");
+		expect(builder.element.querySelector(".spycraft-builder__owned [data-action=removeItem]:not([hidden])")).toBe(null);
+		expect([...picker.element.querySelectorAll(".spycraft-gear-picker__status li")].at(-1).textContent).toContain("1 of 1");
+		await redraw(picker, () => gearButton("Airboat", "possession").click());
+		expect(builder.draft.items.filter((item) => item.type === "vehicle").map((item) => item.system.pick.source)).toEqual(["possession"]);
+		await redraw(picker, () => gearButton("Airboat", "possession").click());
+		expect(builder.draft.items.some((item) => item.type === "vehicle")).toBe(false);
+		await redraw(picker, () => gearButton("Airboat", "lifestyle").click());
+		// A second vehicle, which fits as a Possession.
+		const searchAll = find(picker, ".spycraft-gear-picker__search");
+		searchAll.value = "";
+		searchAll.dispatchEvent(new Event("input", { bubbles: true }));
+		const other = shownRows().find((entry) => entry.dataset.name !== "Airboat" && entry.querySelector("[data-source=lifestyle]"));
+		expect(other, "a second vehicle").toBeTruthy();
+		await redraw(picker, () => other.querySelector("[data-source=lifestyle]").click());
 		const boats = builder.draft.items.filter((item) => item.type === "vehicle");
 		expect(boats.map((item) => item.system.pick.source)).toEqual(["lifestyle", "lifestyle"]);
 		expect(blockingKeys(builder)).toContain("spycraft.warnings.lifestyleVehicleOver");
 		await redraw(builder, () => change(find(builder, `[name='items.${boats[1]._id}.system.pick.source']`), "possession"));
 		expect(blockingKeys(builder)).not.toContain("spycraft.warnings.lifestyleVehicleOver");
+
+		// A held item's name on the step shows it in the picker, on its tab with its details.
+		await redraw(picker, () => click(picker, "[data-action=pickTab][data-tab=weapons]"));
+		expect(picker.element.querySelector(".spycraft-catalog__select[data-group=proficiency]"), "the weapons' proficiency filter").toBeTruthy();
+		await redraw(picker, () => click(builder, ".spycraft-builder__owned [data-action=openGearPicker][data-name='Airboat']"));
+		expect(picker.tab).toBe("vehicles");
+		expect(find(picker, ".spycraft-gear-picker__detail-title").textContent).toBe("Airboat");
+		expect(find(picker, ".spycraft-gear-picker__row[data-name='Airboat']").classList.contains("active")).toBe(true);
 		// Possessions 2 gives 1/II and 3/I (Table 4.2): the boat takes one.
 		expect(builder.preview.system.loadout.possessions.slots.reduce((sum, slot) => sum + slot.used, 0)).toBe(1);
 		const open = builder.creationStatus().steps.gear.issues.find((issue) => issue.key === "spycraft.builder.issues.possessionsOpen");
@@ -315,6 +455,7 @@ describe("builder", () => {
 		answerDialog(() => "yes");
 		await click(builder, "[data-action=finish]");
 		await waitFor(() => !builder.rendered && !AgentBuilder.hasDraft(actor), { message: "the build to be written", timeout: 45_000 });
+		await waitFor(() => !picker.rendered, { message: "the picker to close with the builder" });
 		expect(actor.items.filter((item) => item.type === "vehicle").map((item) => item.system.pick.source).sort()).toEqual(["lifestyle", "possession"]);
 		expect([...actor.system.gear.commonItems]).toEqual(["Rope", "Flashlight"]);
 		expect(actor.system.wealth.possessions).toBe(2);
@@ -496,6 +637,10 @@ describe("level mode", () => {
 		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
 		expect(builder.draft.system.advancement.at(-1).class).toBe(soldier.id);
 		expect(builder.draft.items.some((item) => item.name === "Scout")).toBe(false);
+		// The chosen card's button, clicked again, leaves the level without a class.
+		await redraw(builder, () => card("Soldier").querySelector("[data-action=chooseLevelClass]").click());
+		expect(builder.draft.system.advancement.at(-1).class).toBe("");
+		expect(card("Soldier").querySelector("[data-action=chooseLevelClass]").getAttribute("aria-pressed")).toBe("false");
 		await builder.close();
 	}, BUILDING);
 });

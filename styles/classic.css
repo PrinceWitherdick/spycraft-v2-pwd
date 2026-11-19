@@ -539,9 +539,9 @@ label's capitals trimmed so that middle is theirs. */
 
 /* ---------- Tables ---------- */
 
-/* Ink column heads, over the agent's weapons, armor and loads and a worksheet's ruled rows. Kept to two classes,
-so the record's boxes, which draw their own lines, outweigh these with one more. */
-.spycraft-classic :is(.spycraft-grid-table, .spycraft-worksheet__table, .spycraft-organization__list) thead th {
+/* Ink column heads, over the agent's weapons, armor and loads, a worksheet's ruled rows and the builder's tables. Kept
+to two classes, so the record's boxes, which draw their own lines, outweigh these with one more. */
+:is(.spycraft-classic, .spycraft-builder) :is(.spycraft-grid-table, .spycraft-worksheet__table, .spycraft-organization__list, .spycraft-builder__table) thead th {
 	padding: 0.15rem 0.3rem;
 	border: none;
 	background: var(--spycraft-ink);

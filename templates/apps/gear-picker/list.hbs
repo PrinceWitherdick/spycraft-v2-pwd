@@ -1,0 +1,20 @@
+{{!-- The gear picker's rows for its tab. Clicking a row shows its details; its buttons say where it's held, and the
+      pressed one puts it back (module/apps/GearPicker.js). Rows come drawn already hidden when a filter hides them. --}}
+<div class="spycraft-gear-picker__list-pane">
+	<ol class="spycraft-list spycraft-gear-picker__list" aria-label="{{tabLabel}}">
+		{{#each rows}}
+		<li class="spycraft-catalog__row spycraft-gear-picker__row{{#if selected}} active{{/if}}" data-action="selectRow" data-uuid="{{uuid}}"
+		    data-name="{{title}}" data-fits="{{fits}}" tabindex="0" aria-current="{{#if selected}}true{{else}}false{{/if}}"{{#if hidden}} hidden{{/if}}>
+			{{> "spycraft-catalog-row-body"}}
+			<div class="spycraft-gear-picker__buttons">
+				{{#each buttons}}
+				<button type="button" class="spycraft-button" data-action="choose" data-uuid="{{../uuid}}" data-source="{{source}}"
+				        {{#if itemId}}data-item-id="{{itemId}}"{{/if}} aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"
+				        data-tooltip="{{tooltip}}" aria-label="{{label}}: {{../title}}">{{label}}</button>
+				{{/each}}
+			</div>
+		</li>
+		{{/each}}
+	</ol>
+	<p class="spycraft-gear-picker__empty" hidden>{{localize "spycraft.catalog.empty"}}</p>
+</div>

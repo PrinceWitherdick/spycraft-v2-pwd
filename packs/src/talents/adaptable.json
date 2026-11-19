@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 4, 6, 8, 10, 12, 14, 16, 18 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p20",
+		"category": "flexible",
 		"grants": [
 			{
 				"type": "interests",

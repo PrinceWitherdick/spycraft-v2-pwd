@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 Strength, –2 Dexterity.</li><li>Your base Defense goes up by 1.</li><li>Add the Unarmed weapon proficiency to those you know.</li><li>You gain 1 extra wound point at Career Level 1, plus 1 more at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p20",
+		"category": "physical",
 		"grants": [
 			{
 				"type": "attribute",

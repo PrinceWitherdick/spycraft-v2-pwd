@@ -158,6 +158,15 @@ export const CLASS_TIERS = ["base", "expert", "master"];
 /** The item types for the two halves of an Origin, a Talent and a Specialty; an agent has one of each (p19). */
 export const ORIGIN_TYPES = ["talent", "specialty"];
 
+/**
+ * The kinds the builder's Origin step filters each half by. They're ours, not the book's: a Talent by the attribute
+ * it raises (or "flexible" when the player picks), a Specialty by the kind of agent it makes.
+ */
+export const ORIGIN_CATEGORIES = {
+	talent: ["physical", "mental", "social", "flexible"],
+	specialty: ["combat", "travel", "status", "expertise", "underworld"]
+};
+
 /** Vitality dice a class may roll per level (p30). */
 export const VITALITY_DICE = [6, 8, 10, 12];
 

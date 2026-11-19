@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 Terrain feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Add the Rifle weapon proficiency to those you know.</li><li>When working out your subdual damage thresholds, treat your Constitution as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p25",
+		"category": "combat",
 		"grants": [
 			{
 				"type": "feat",

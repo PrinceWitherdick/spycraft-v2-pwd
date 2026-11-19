@@ -2,12 +2,12 @@ import { ageYears, contactMerges, mergedContact, sizeForAge } from "../../rules/
 import { withOriginPick } from "../../rules/origin-options.js";
 import { internals } from "./internals.js";
 import { setRanks } from "./shared.js";
-import { featShown, gearShown } from "./steps-skills-to-gear.js";
+import { featShown } from "./steps-skills-to-gear.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) inputs: each saved to
- * the draft as it changes, and the feat and gear lists' filters. Each
- * function takes the builder window.
+ * the draft as it changes, and the feat list's filters. Each function takes
+ * the builder window. The gear picker (module/apps/GearPicker.js) filters its own.
  */
 
 /** An input's path to a skill's ranks bought at one Career Level. */
@@ -59,27 +59,22 @@ function applyStartingLevel(draft) {
 }
 
 /**
- * The feat and gear lists' filters: rows are shown or hidden in place, so
- * typing keeps its focus.
+ * The feat list's filters: rows are shown or hidden in place, so typing
+ * keeps its focus. A feat taken whose row goes out of sight gets its trash
+ * can back in the chosen list, since that row was the way to put it back.
  * @param {Event} event
  */
 export function onFilterInput(app, event) {
 	const kit = internals(app);
 	const input = event.target;
 	const value = input.type === "checkbox" ? input.checked : input.value;
-	const { featFilter, gearFilter } = input.dataset ?? {};
-	if (featFilter) {
-		kit.featFilter[featFilter] = value;
-		for (const row of app.element.querySelectorAll("[data-feat-row]")) {
-			const { name, tree, met, taken } = row.dataset;
-			row.hidden = !featShown({ name, tree, met: met === "true", taken: taken === "true" }, kit.featFilter);
-		}
-	} else if (gearFilter) {
-		kit.gearFilter[gearFilter] = value;
-		for (const row of app.element.querySelectorAll("[data-gear-row]")) {
-			const { name, category, fits } = row.dataset;
-			row.hidden = !gearShown({ name, category, fits: fits === "true" }, kit.gearFilter);
-		}
+	const { featFilter } = input.dataset ?? {};
+	if (!featFilter) return;
+	kit.featFilter[featFilter] = value;
+	for (const row of app.element.querySelectorAll("[data-feat-row]")) {
+		const { name, tree, met, taken, heldId } = row.dataset;
+		row.hidden = !featShown({ name, tree, met: met === "true", taken: taken === "true" }, kit.featFilter);
+		if (heldId) app.element.querySelector(`[data-feat-remove="${heldId}"]`)?.toggleAttribute("hidden", !row.hidden);
 	}
 }
 

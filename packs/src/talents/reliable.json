@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 to your lowest attribute and –2 to your highest (you pick which one if scores are tied).</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>You gain 1 extra Profession skill focus.</li><li>Pick 1 skill to be a class skill for you permanently. At each of Career Levels 4, 8, 12, 16 and 20 you pick 1 more skill to gain the same benefit.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p22",
+		"category": "flexible",
 		"grants": [
 			{
 				"type": "attribute",

@@ -1,0 +1,36 @@
+{{!-- The chosen row's details in the gear picker (module/apps/GearPicker.js): its stats, its description and its
+      buttons. --}}
+<section class="spycraft-gear-picker__detail" aria-live="polite">
+	{{#if detail}}
+	<header class="spycraft-gear-picker__detail-head">
+		<img class="spycraft-gear-picker__detail-img" src="{{detail.img}}" alt="">
+		<h3 class="spycraft-gear-picker__detail-title">{{detail.title}}</h3>
+	</header>
+	{{#if detail.flags.length}}
+	<div class="spycraft-catalog__titleline">
+		{{#each detail.flags}}<span class="spycraft-catalog__flag{{#if mod}} spycraft-catalog__flag--{{mod}}{{/if}}">{{label}}</span>{{/each}}
+	</div>
+	{{/if}}
+	<div class="spycraft-gear-picker__buttons">
+		{{#each detail.buttons}}
+		<button type="button" class="spycraft-button" data-action="choose" data-uuid="{{../detail.uuid}}" data-source="{{source}}"
+		        {{#if itemId}}data-item-id="{{itemId}}"{{/if}} aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"
+		        data-tooltip="{{tooltip}}">{{label}}</button>
+		{{/each}}
+		<button type="button" class="spycraft-button" data-action="openSheet" data-uuid="{{detail.uuid}}">
+			<i class="fa-solid fa-up-right-from-square" inert></i> {{localize "spycraft.gearPicker.openSheet"}}
+		</button>
+	</div>
+	{{#if detail.stats.length}}
+	<dl class="spycraft-gear-picker__stats">
+		{{#each detail.stats}}
+		<div><dt>{{label}}</dt><dd>{{value}}</dd></div>
+		{{/each}}
+	</dl>
+	{{/if}}
+	{{#if detail.note}}<p class="spycraft-catalog__note">{{detail.note}}</p>{{/if}}
+	<div class="spycraft-gear-picker__description">{{{detail.description}}}</div>
+	{{else}}
+	<p class="spycraft-gear-picker__hint">{{localize "spycraft.gearPicker.pickHint"}}</p>
+	{{/if}}
+</section>

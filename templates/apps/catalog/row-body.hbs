@@ -1,0 +1,16 @@
+{{!-- A catalog row's picture and words (module/apps/catalog-sources.js catalogRow), in the catalog browser and the gear
+      picker. The image isn't draggable, so grabbing a browser row by its picture drags the row. --}}
+<img class="spycraft-catalog__img" src="{{img}}" alt="" loading="lazy" draggable="false">
+<div class="spycraft-catalog__main">
+	<div class="spycraft-catalog__titleline">
+		<span class="spycraft-catalog__title">{{title}}</span>
+		{{#each flags}}<span class="spycraft-catalog__flag{{#if mod}} spycraft-catalog__flag--{{mod}}{{/if}}">{{label}}</span>{{/each}}
+	</div>
+	{{#if badges.length}}
+	<div class="spycraft-catalog__badges">
+		{{#each badges}}<span class="spycraft-catalog__badge" data-tooltip="{{hint}}" data-tooltip-direction="UP">{{label}}</span>{{/each}}
+	</div>
+	{{/if}}
+	{{#if note}}<p class="spycraft-catalog__note">{{note}}</p>{{/if}}
+	{{#if summary}}<p class="spycraft-catalog__summary">{{summary}}</p>{{/if}}
+</div>

@@ -98,7 +98,10 @@ const PARTIALS = Object.freeze({
 	"spycraft-conflict-faceoff": "apps/conflict/faceoff.hbs",
 	"spycraft-conflict-advantages": "apps/conflict/advantages.hbs",
 	"spycraft-conflict-checks": "apps/conflict/checks.hbs",
-	"spycraft-conflict-field": "apps/conflict/field.hbs"
+	"spycraft-conflict-field": "apps/conflict/field.hbs",
+	// The search, filters and a row's picture and words, in the catalog browser and the gear picker.
+	"spycraft-catalog-filters": "apps/catalog/filters.hbs",
+	"spycraft-catalog-row-body": "apps/catalog/row-body.hbs"
 });
 
 /** Called during init. */

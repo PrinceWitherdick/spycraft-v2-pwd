@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 Charisma, –2 Wisdom.</li><li>Once per session, you may add a verbal Cheap Shot trick to an attack check against a character's Charisma without taking the usual –4 penalty or the wider error range.</li><li>You always treat Intimidate as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Manipulate checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p20",
+		"category": "social",
 		"grants": [
 			{
 				"type": "attribute",

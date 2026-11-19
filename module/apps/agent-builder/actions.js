@@ -4,13 +4,17 @@ import { archetypeByKey } from "../../archetypes/index.js";
 import { rollVitality } from "../../actions/campaign-play.js";
 import { askText } from "../../actions/check.js";
 import { t, warn } from "../../i18n.js";
+import { namedFeatOption } from "../../rules/agent.js";
+import { toggleChip } from "../../rules/catalog.js";
 import { tierRules } from "../../rules/classes.js";
 import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, originFeatTree, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
 import { sheetDialogClasses } from "../../sheets/actor-sheets.js";
+import { markChips } from "../catalog-filters.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
+import { originShown } from "./steps-concept-to-class.js";
 import { rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
 
 const { DialogV2 } = foundry.applications.api;
@@ -23,10 +27,18 @@ const { DialogV2 } = foundry.applications.api;
 /**
  * Build from an archetype: every step filled in its way, over the Chapter 1
  * choices made so far, which a confirmation keeps from being lost by a slip.
+ * The chosen card's button lets the archetype go: what it filled stays, and
+ * the agent no longer follows its plan.
  */
 export async function onChooseArchetype(_event, target) {
 	const kit = internals(this);
 	if (this.locked) return warn("spycraft.builder.review.locked");
+	if (pressed(target)) {
+		await kit.change((draft) => {
+			draft.archetype = "";
+		});
+		return;
+	}
 	const archetype = archetypeByKey(target.dataset.archetype);
 	if (!archetype) return;
 	const made = this.draft.items.some((item) => ["class", "talent", "specialty", "feat"].includes(item.type));
@@ -43,10 +55,16 @@ export async function onChooseArchetype(_event, target) {
 	await this.render();
 }
 
-/** Take a Talent or Specialty, replacing the one held (p19). */
+/** Take a Talent or Specialty, replacing the one held (p19); the chosen card's button puts it back. */
 export async function onChooseOrigin(_event, target) {
 	const kit = internals(this);
 	const { type, uuid } = target.dataset;
+	if (pressed(target)) {
+		await kit.change((draft) => {
+			draft.items = draft.items.filter((item) => item.type !== type);
+		});
+		return;
+	}
 	if (!uuid) return;
 	const data = await kit.sourceItem(uuid);
 	if (data?.type !== type) return;
@@ -88,9 +106,19 @@ async function goTo(app, step) {
 	app.element.querySelector("[data-application-part=step]")?.scrollTo({ top: 0 });
 }
 
-/** Take a base class at Career Level 1 (p28), replacing any other. */
+/** Whether a choose button is its card's choice already, so that a click puts it back. */
+const pressed = (target) => target.getAttribute("aria-pressed") === "true";
+
+/** Take a base class at Career Level 1 (p28), replacing any other; the chosen card's button puts it back. */
 export async function onChooseClass(_event, target) {
 	const kit = internals(this);
+	if (pressed(target)) {
+		await kit.change((draft) => {
+			draft.items = draft.items.filter((item) => item.type !== "class");
+			draft.system.advancement = [];
+		});
+		return;
+	}
 	const data = await kit.sourceItem(target.dataset.uuid);
 	// Career Level 1 is in a base class (p28).
 	if (data?.type !== "class" || !tierRules(data.system.tier).canBeFirst) return;
@@ -106,10 +134,21 @@ export async function onChooseClass(_event, target) {
 /**
  * Level mode: put the new level in a class the agent has, or one it enters
  * (p29, p66). A class fetched for this level and then not taken goes again,
- * and the vitality die is rolled for the class chosen.
+ * and the vitality die is rolled for the class chosen. The chosen card's
+ * button puts the level's class back.
  */
 export async function onChooseLevelClass(_event, target) {
 	const kit = internals(this);
+	if (pressed(target)) {
+		await kit.change((draft) => {
+			const entry = draft.system.advancement.at(-1);
+			const previous = entry.class;
+			Object.assign(entry, { class: "", vitality: 0 });
+			const unused = previous && !kit.base.has(previous) && !draft.system.advancement.some((other) => other.class === previous);
+			if (unused) draft.items = draft.items.filter((item) => item._id !== previous);
+		});
+		return;
+	}
 	const { uuid, classId } = target.dataset;
 	const data = classId ? null : await kit.sourceItem(uuid);
 	if (!classId && data?.type !== "class") return;
@@ -174,23 +213,57 @@ export async function onAddFeat(_event, target) {
 	const open = this.preview.system.origin.feats.map(originFeatTree).filter((tree) => tree && !filled.has(tree));
 	if (open.includes(data.system.tree)) data.system.choiceTree = data.system.tree;
 	// A feat a class ability names for an option takes it (CSI's Examiner, p72).
-	const named = (this.preview.system.allowances.feats.options ?? []).find((entry) => entry.name.toLowerCase() === data.name.toLowerCase());
-	if (named && !data.system.choice && (data.system.options ?? []).some((option) => option.key === named.option)) {
-		Object.assign(data.system, { choice: named.option, waived: true });
-	}
+	const option = namedFeatOption(this.preview.system.allowances.feats.options, data);
+	if (option) Object.assign(data.system, { choice: option, waived: true });
 	await kit.change((draft) => {
 		draft.items.push(data);
 	});
 }
 
 /**
- * Take an item as a Possession (Table 4.2, p219) or, for a vehicle, as the
- * Lifestyle's personal vehicle (Table 4.1, p218).
+ * A type chip on the Origin step: show only that type's cards in its half, or every card again when the chip was
+ * already on. One chip per half at a time, as the catalog browser's (rules/catalog.js toggleChip). Done in place, so
+ * the list keeps its scroll; the card chosen always shows.
  */
-export async function onAddGear(_event, target) {
-	const kit = internals(this);
-	const { uuid, source } = target.dataset;
+export function onFilterOrigins(_event, target) {
+	const { originFilter: type, key } = target.dataset;
+	const filter = internals(this).originFilter;
+	Object.assign(filter, toggleChip(filter, type, key));
+	markChips(this.element, filter, { chips: `[data-origin-filter="${type}"]`, groupOf: () => type });
+	for (const card of this.element.querySelectorAll(`[data-origin-card="${type}"]`)) {
+		card.hidden = !originShown({ category: card.dataset.category, chosen: card.dataset.chosen === "true" }, filter[type]);
+	}
+}
+
+/** Sort the feat list by a column heading: A to Z first, then Z to A on a second click. */
+export async function onSortFeats(_event, target) {
+	const filter = internals(this).featFilter;
+	const { sort } = target.dataset;
+	filter.descending = filter.sort === sort && !filter.descending;
+	filter.sort = sort;
+	await this.render();
+}
+
+/**
+ * Take an item as a Possession (Table 4.2, p219) or, for a vehicle, as the
+ * Lifestyle's personal vehicle (Table 4.1, p218). An item held already is
+ * put back by its pressed button, and moved by the other. The gear picker's
+ * buttons (module/apps/GearPicker.js) come here.
+ * @param {import("../AgentBuilder.js").AgentBuilder} app
+ * @param {{uuid: string, source: string, itemId?: string, pressed?: boolean}} pick
+ */
+export async function toggleGear(app, { uuid, source, itemId, pressed: on = false }) {
+	const kit = internals(app);
 	if (!PERSONAL_SOURCES.includes(source)) return;
+	if (itemId) {
+		await kit.change((draft) => {
+			const item = draft.items.find((entry) => entry._id === itemId);
+			if (!item) return;
+			if (on) draft.items = draft.items.filter((entry) => entry !== item);
+			else item.system.pick = { ...item.system.pick, source };
+		});
+		return;
+	}
 	const data = await kit.sourceItem(uuid);
 	if (!PICKED_TYPES.includes(data?.type)) return;
 	data.system.pick = { ...data.system.pick, source };

@@ -14,34 +14,7 @@
 	</nav>
 
 	<div class="spycraft-catalog__controls">
-		<div class="spycraft-catalog__search-line">
-			<i class="fa-solid fa-magnifying-glass" inert></i>
-			<input type="search" class="spycraft-catalog__search" value="{{query}}" placeholder="{{searchLabel}}"
-			       aria-label="{{searchLabel}}" autocomplete="off" spellcheck="false">
-			<button type="button" class="spycraft-catalog__clear" data-action="clearFilters">
-				<i class="fa-solid fa-filter-circle-xmark" inert></i> {{localize "spycraft.catalog.clear"}}
-			</button>
-		</div>
-
-		{{#each groups}}
-		<div class="spycraft-catalog__filters" role="group" aria-label="{{label}}">
-			<span class="spycraft-catalog__filters-label">{{label}}</span>
-			{{#if select}}
-			{{!-- Too many values for a row of chips. The blank option is no filter. --}}
-			<select class="spycraft-catalog__select{{#if anyActive}} active{{/if}}" data-group="{{key}}" aria-label="{{label}}">
-				<option value="">{{localize "spycraft.catalog.any"}}</option>
-				{{#each chips}}<option value="{{key}}"{{#if active}} selected{{/if}}>{{label}} ({{count}})</option>{{/each}}
-			</select>
-			{{else}}
-			{{#each chips}}
-			<button type="button" class="spycraft-catalog__chip{{#if active}} active{{/if}}" data-action="toggleChip"
-			        data-group="{{../key}}" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-				{{label}} <span class="spycraft-catalog__chip-count">{{count}}</span>
-			</button>
-			{{/each}}
-			{{/if}}
-		</div>
-		{{/each}}
+		{{> "spycraft-catalog-filters" searchClass="spycraft-catalog__search"}}
 	</div>
 
 	<p class="spycraft-catalog__status">
@@ -51,23 +24,9 @@
 
 	<ol class="spycraft-catalog__list">
 		{{#each rows}}
-		{{!-- The image isn't draggable, so grabbing a row by its picture drags the row. --}}
 		<li class="spycraft-catalog__row" data-action="openRow" data-key="{{key}}" data-uuid="{{uuid}}" data-document-name="{{documentName}}"
 		    draggable="true" role="button" tabindex="0" aria-label="{{title}}"{{#if hidden}} hidden{{/if}}>
-			<img class="spycraft-catalog__img" src="{{img}}" alt="" loading="lazy" draggable="false">
-			<div class="spycraft-catalog__main">
-				<div class="spycraft-catalog__titleline">
-					<span class="spycraft-catalog__title">{{title}}</span>
-					{{#each flags}}<span class="spycraft-catalog__flag{{#if mod}} spycraft-catalog__flag--{{mod}}{{/if}}">{{label}}</span>{{/each}}
-				</div>
-				{{#if badges.length}}
-				<div class="spycraft-catalog__badges">
-					{{#each badges}}<span class="spycraft-catalog__badge" data-tooltip="{{hint}}" data-tooltip-direction="UP">{{label}}</span>{{/each}}
-				</div>
-				{{/if}}
-				{{#if note}}<p class="spycraft-catalog__note">{{note}}</p>{{/if}}
-				{{#if summary}}<p class="spycraft-catalog__summary">{{summary}}</p>{{/if}}
-			</div>
+			{{> "spycraft-catalog-row-body"}}
 		</li>
 		{{/each}}
 	</ol>

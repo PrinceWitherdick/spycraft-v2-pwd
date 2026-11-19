@@ -1,16 +1,22 @@
-<div class="spycraft-builder__columns">
+<div class="spycraft-builder__stack">
 	{{#each halves}}
 	<section class="spycraft-panel">
 		<h3 class="spycraft-caption">{{label}}</h3>
+		{{!-- Type chips, one on at a time; a second click turns it off. Cards are hidden in place (actions.js
+		      onFilterOrigins), and the one chosen always shows. --}}
+		{{#if chips.length}}
+		<div class="spycraft-builder__chips" role="group" aria-label="{{localize 'spycraft.origin.category'}}: {{label}}">
+			{{#each chips}}
+			<button type="button" class="spycraft-pill spycraft-builder__chip{{#if active}} active{{/if}}" data-action="filterOrigins"
+			        data-origin-filter="{{../type}}" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">{{label}} <span class="spycraft-builder__chip-count">{{count}}</span></button>
+			{{/each}}
+		</div>
+		{{/if}}
 		<ul class="spycraft-builder__origins">
 			{{#each rows}}
-			<li class="spycraft-builder__origin{{#if chosen}} spycraft-builder__origin--chosen{{/if}}" data-name="{{name}}" {{#if chosen}}data-item-id="{{id}}"{{/if}}>
+			<li class="spycraft-builder__origin{{#if chosen}} spycraft-builder__origin--chosen{{/if}}" data-origin-card="{{../type}}" data-category="{{category}}" data-chosen="{{#if chosen}}true{{else}}false{{/if}}" data-name="{{name}}" {{#if chosen}}data-item-id="{{id}}"{{/if}} {{#if hidden}}hidden{{/if}}>
 				<header>
 					{{#if uuid}}<a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a>{{else}}<strong>{{name}}</strong>{{/if}}
-					<button type="button" class="spycraft-button" data-action="chooseOrigin" data-type="{{../type}}" data-uuid="{{uuid}}" {{disabled chosen}}>
-						{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
-					</button>
-					{{#if chosen}}<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
 				</header>
 				{{#if description}}<div class="spycraft-builder__description">{{{description}}}</div>{{/if}}
 				{{#if chosen}}
@@ -46,6 +52,11 @@
 				</ul>
 				{{/if}}
 				{{/if}}
+				{{!-- A second click on the chosen card's button puts it back (onChooseOrigin). --}}
+				<button type="button" class="spycraft-button spycraft-builder__card-choose" data-action="chooseOrigin" data-type="{{../type}}" data-uuid="{{uuid}}"
+				        aria-pressed="{{#if chosen}}true{{else}}false{{/if}}" {{#if chosen}}data-tooltip="{{localize 'spycraft.builder.unchoose'}}"{{/if}}>
+					{{#if chosen}}{{localize "spycraft.builder.selected"}}{{else}}{{localize "spycraft.builder.select"}}{{/if}}
+				</button>
 			</li>
 			{{/each}}
 		</ul>

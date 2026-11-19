@@ -6,6 +6,8 @@
 </table>
 <p><strong>{{localize "spycraft.builder.abilities"}}</strong> {{chosen.abilities}}</p>
 {{#if chosen.core}}
-<p><strong>{{localize "spycraft.agent.core" name=chosen.coreAbility}}</strong></p>
-{{#if chosen.coreDescription}}<div class="spycraft-builder__description">{{{chosen.coreDescription}}}</div>{{/if}}
+<div class="spycraft-builder__core">
+	<p><strong>{{localize "spycraft.agent.core" name=chosen.coreAbility}}</strong></p>
+	{{#if chosen.coreDescription}}<div class="spycraft-builder__description">{{{chosen.coreDescription}}}</div>{{/if}}
+</div>
 {{/if}}

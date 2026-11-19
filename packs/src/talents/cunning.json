@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>+2 Intelligence, –2 Wisdom.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You always treat Tactics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Networking checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p21",
+		"category": "mental",
 		"grants": [
 			{
 				"type": "attribute",

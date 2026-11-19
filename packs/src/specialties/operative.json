@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 Tradecraft feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 2 extra Cultures skill focuses.</li><li>+1 bonus to Possessions, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p26",
+		"category": "underworld",
 		"grants": [
 			{
 				"type": "feat",

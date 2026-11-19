@@ -1,0 +1,22 @@
+{{!-- The gear picker's tabs (module/rules/gear-picker.js) and what room is left (module/apps/GearPicker.js). A tab's
+      count is what the search and "only what still fits" leave in it, filled in again as they change. --}}
+<aside class="spycraft-gear-picker__sidebar">
+	<nav class="spycraft-gear-picker__tabs" role="tablist" aria-orientation="vertical" aria-label="{{localize "spycraft.gearPicker.tabsLabel"}}">
+		{{#each tabs}}
+		<button type="button" class="spycraft-gear-picker__tab{{#if active}} active{{/if}}" data-action="pickTab" data-tab="{{key}}"
+		        role="tab" aria-selected="{{#if active}}true{{else}}false{{/if}}">
+			<i class="{{icon}}" inert></i>
+			<span class="spycraft-gear-picker__tab-label">{{label}}</span>
+			<span class="spycraft-gear-picker__tab-count" data-tab="{{key}}">{{count}}</span>
+		</button>
+		{{/each}}
+	</nav>
+	<section class="spycraft-gear-picker__status" aria-label="{{localize "spycraft.gearPicker.room"}}">
+		<h4 class="spycraft-caption">{{localize "spycraft.gearPicker.room"}}</h4>
+		<ul class="spycraft-list">
+			{{#each status}}
+			<li{{#if over}} class="spycraft-hint--bad"{{/if}}>{{label}}</li>
+			{{/each}}
+		</ul>
+	</section>
+</aside>

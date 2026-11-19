@@ -6,19 +6,22 @@
 		<small class="spycraft-muted">{{#if tier}}{{tier}} · {{/if}}{{line}}</small>
 		{{#if unmet}}<small class="spycraft-warning-text">{{unmet}}</small>{{/if}}
 	</div>
-	<button type="button" class="spycraft-button" data-action="{{#if action}}{{action}}{{else}}chooseLevelClass{{/if}}" {{#if uuid}}data-uuid="{{uuid}}"{{else}}data-class-id="{{classId}}"{{/if}}
-		{{#if chosen}}disabled{{else}}{{#unless allowed}}disabled{{/unless}}{{/if}}>
-		{{#if chosen}}{{localize "spycraft.builder.chosen"}}{{else}}{{localize "spycraft.builder.choose"}}{{/if}}
-	</button>
 	{{!-- What the class is about, before it's chosen: open the fold to read it. --}}
 	<details class="spycraft-builder__about" data-keep-open="{{about.key}}">
 		<summary>{{localize "spycraft.builder.aboutClass"}}</summary>
 		{{#if about.description}}<div class="spycraft-builder__description">{{{about.description}}}</div>{{/if}}
 		{{#if about.classSkills}}<p><strong>{{localize "spycraft.builder.classSkills"}}</strong> {{about.classSkills}}</p>{{/if}}
 		{{#if about.coreAbility}}
-		<p><strong>{{localize "spycraft.agent.core" name=about.coreAbility}}</strong></p>
-		{{#if about.coreDescription}}<div class="spycraft-builder__description">{{{about.coreDescription}}}</div>{{/if}}
+		<div class="spycraft-builder__core">
+			<p><strong>{{localize "spycraft.agent.core" name=about.coreAbility}}</strong></p>
+			{{#if about.coreDescription}}<div class="spycraft-builder__description">{{{about.coreDescription}}}</div>{{/if}}
+		</div>
 		{{/if}}
 		{{#if about.prerequisites}}<p><strong>{{localize "spycraft.builder.classPrerequisites"}}</strong> {{about.prerequisites}}</p>{{/if}}
 	</details>
+	{{!-- A second click on the chosen card's button puts it back (onChooseClass, onChooseLevelClass). --}}
+	<button type="button" class="spycraft-button spycraft-builder__card-choose" data-action="{{#if action}}{{action}}{{else}}chooseLevelClass{{/if}}" {{#if uuid}}data-uuid="{{uuid}}"{{else}}data-class-id="{{classId}}"{{/if}}
+		aria-pressed="{{#if chosen}}true{{else}}false{{/if}}" {{#if chosen}}data-tooltip="{{localize 'spycraft.builder.unchoose'}}"{{else}}{{#unless allowed}}disabled{{/unless}}{{/if}}>
+		{{#if chosen}}{{localize "spycraft.builder.selected"}}{{else}}{{localize "spycraft.builder.select"}}{{/if}}
+	</button>
 </li>

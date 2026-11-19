@@ -423,7 +423,8 @@ describe("creationSteps (p14–15)", () => {
 		};
 		const { steps } = creationSteps({ agent, name: "Rook", talent: true, specialty: true });
 		expect(steps.feats.status).toBe("blocked");
-		expect(steps.derived).toMatchObject({ status: "confirm", issues: [{ key: "spycraft.warnings.encumbered", blocking: false }] });
+		expect(steps.gear.issues).toContainEqual({ key: "spycraft.warnings.encumbered", data: {}, blocking: false });
+		expect(steps).not.toHaveProperty("derived");
 	});
 });
 

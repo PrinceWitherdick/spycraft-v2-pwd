@@ -1,0 +1,22 @@
+{{!-- A new agent's first page, on both layouts (AgentSheet#startContext): make the agent in the builder's Create an
+Agent steps (p13–63), or go straight to the sheet and fill it in by hand. It's drawn alone, in place of the sheet's parts,
+until either is chosen. --}}
+<section class="spycraft-agent-start">
+	<img class="spycraft-agent-start__img" src="{{actor.img}}" alt="">
+	<h2 class="spycraft-agent-start__name">{{actor.name}}</h2>
+	<p class="spycraft-agent-start__lead">{{localize "spycraft.agent.start.lead"}}</p>
+	<div class="spycraft-agent-start__choices">
+		<div class="spycraft-agent-start__choice">
+			<button type="button" class="spycraft-button" data-action="openBuilder">
+				<i class="fa-solid fa-user-plus" inert></i> {{start.build}}
+			</button>
+			<p>{{localize "spycraft.builder.buildHint"}}</p>
+		</div>
+		<div class="spycraft-agent-start__choice">
+			<button type="button" class="spycraft-button" data-action="fillByHand">
+				<i class="fa-solid fa-file-pen" inert></i> {{localize "spycraft.agent.start.sheet"}}
+			</button>
+			<p>{{localize "spycraft.agent.start.sheetHint"}}</p>
+		</div>
+	</div>
+</section>

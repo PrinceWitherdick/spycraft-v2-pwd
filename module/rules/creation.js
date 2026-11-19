@@ -211,15 +211,20 @@ export function originFeatTree(text) {
 	return FEAT_TREES.includes(key) ? key : null;
 }
 
-/** The builder's steps, in the book's order (p14). */
+/**
+ * The builder's steps, in the book's order (p14). The book's Step 8, the
+ * derived values (p61–62), has no step of its own: the rail shows them
+ * throughout.
+ */
 export const CREATION_STEPS = Object.freeze([
-	"concept", "attributes", "origin", "class", "skills", "feats", "interests", "subplots", "derived", "description", "gear"
+	"concept", "attributes", "origin", "class", "skills", "feats", "interests", "subplots", "description", "gear"
 ]);
 
 /**
  * The step each of the agent's warnings belongs to. Each stops the build
  * being finished (p14), except those in CONFIRMED_WARNINGS. Warnings not
- * listed here are about play, not creation, and only show on the review step.
+ * listed here are about play, not creation: they only ask for confirmation, on
+ * the gear step at creation and the review step in level mode.
  */
 export const WARNING_STEPS = Object.freeze({
 	allegianceCampaign: "concept",
@@ -465,7 +470,7 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	for (const warning of agent.warnings ?? []) {
 		const name = warning.key.split(".").at(-1);
 		const step = WARNING_STEPS[name];
-		issues[step ?? "derived"].push({ ...warning, blocking: Boolean(step) && !CONFIRMED_WARNINGS.includes(name) });
+		issues[step ?? "gear"].push({ ...warning, blocking: Boolean(step) && !CONFIRMED_WARNINGS.includes(name) });
 	}
 
 	if (!String(name ?? "").trim()) block("concept", "spycraft.builder.issues.nameMissing");

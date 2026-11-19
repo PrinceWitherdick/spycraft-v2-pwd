@@ -246,4 +246,9 @@ describe("pack documents", () => {
 		expect(doc.system.grants).toBe(grants);
 		expect(doc.type).toBe("talent");
 	});
+
+	it("keeps an origin's type for the builder's filter", () => {
+		expect(originDocument({ name: "Agile", kind: "talent", page: 20 }, { system: { category: "physical" } }).system.category).toBe("physical");
+		expect(originDocument({ name: "Agile", kind: "talent", page: 20 }, null).system.category).toBe("");
+	});
 });

@@ -1,4 +1,4 @@
-import { ATTRIBUTES, ORIGIN_TYPES, SAVES } from "../../config.js";
+import { ATTRIBUTES, ORIGIN_CATEGORIES, ORIGIN_TYPES, SAVES } from "../../config.js";
 import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
@@ -94,15 +94,47 @@ export async function originContext(app) {
 			// Test Subject's NPC qualities to pick, with the GC's approval (p27; M112).
 			picks: originPickContext(item.system)
 		};
+		const filter = kit.originFilter[type];
 		const rows = await Promise.all(kit.catalog[type].map(async (entry) => {
-			if (held && (entry.uuid === source || (!source && entry.name === item.name))) return { ...held, uuid: entry.uuid };
-			return { uuid: entry.uuid, name: entry.name, description: await kit.enrich(entry.uuid, entry.system.description) };
+			const category = entry.system.category ?? "";
+			if (held && (entry.uuid === source || (!source && entry.name === item.name))) return { ...held, uuid: entry.uuid, category };
+			return {
+				uuid: entry.uuid,
+				name: entry.name,
+				category,
+				hidden: !originShown({ category, chosen: false }, filter),
+				description: await kit.enrich(entry.uuid, entry.system.description)
+			};
 		}));
 		// An origin from elsewhere (dropped on the sheet before) stays shown.
-		if (held && !rows.some((row) => row.chosen)) rows.unshift(held);
-		return { type, label: t(`spycraft.agent.${type}`), rows };
+		if (held && !rows.some((row) => row.chosen)) rows.unshift({ ...held, category: item.system.category ?? "" });
+		return {
+			type,
+			label: t(`spycraft.agent.${type}`),
+			// One chip per type, with how many it holds; none on shows every card. A type with none isn't offered.
+			chips: ORIGIN_CATEGORIES[type]
+				.map((key) => ({
+					key,
+					label: t(`spycraft.origin.categories.${key}`),
+					count: rows.filter((row) => row.category === key).length,
+					active: filter === key
+				}))
+				.filter((chip) => chip.count),
+			rows
+		};
 	}));
 	return { halves };
+}
+
+/**
+ * Whether the Origin step shows a Talent or Specialty under its half's filter:
+ * the one chosen always shows, whatever the filter.
+ * @param {{category: string, chosen: boolean}} row
+ * @param {string} filter The kind shown (ORIGIN_CATEGORIES), "" for every kind.
+ * @returns {boolean}
+ */
+export function originShown(row, filter) {
+	return row.chosen || !filter || row.category === filter;
 }
 
 /** Step 3: the base class for Career Level 1 (p28–54), or none at Level 0. */

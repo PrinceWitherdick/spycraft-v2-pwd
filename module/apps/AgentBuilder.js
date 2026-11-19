@@ -4,34 +4,37 @@ import { archetypeByKey } from "../archetypes/index.js";
 import { isPending, reviewOf } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
 import { rollVitality } from "../actions/campaign-play.js";
-import { t, warn } from "../i18n.js";
+import { compareText, t, warn } from "../i18n.js";
 import { levelsLeft } from "../rules/campaign-qualities.js";
 import { canGainLevel, tierRules } from "../rules/classes.js";
 import { CREATION_STEPS, LEVEL_STEPS, creationSteps, levelSteps, levelUpRefusal } from "../rules/creation.js";
 import { PICKED_TYPES } from "../rules/gear.js";
+import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
-import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { enrichOnce } from "./enrich-once.js";
+import { GearPicker, gearPickerCatalog } from "./GearPicker.js";
 import { packEntries, pickCatalog } from "./pack-entries.js";
 import {
-	onAddContact, onAddEntry, onAddFeat, onAddForte, onAddGear, onAddSubplot, onAdjustAttribute, onAdjustSkill, onBack, onChooseArchetype,
-	onChooseClass, onChooseLevelClass, onChooseOrigin, onGoStep, onNext, onRemoveEntry, onRemoveForte, onRemoveItem, onRollAge, onRollHeight,
-	onRollLevelVitality, onViewItem
+	onAddContact, onAddEntry, onAddFeat, onAddForte, onAddSubplot, onAdjustAttribute, onAdjustSkill, onBack, onChooseArchetype,
+	onChooseClass, onChooseLevelClass, onChooseOrigin, onFilterOrigins, onGoStep, onNext, onRemoveEntry, onRemoveForte, onRemoveItem, onRollAge, onRollHeight,
+	onRollLevelVitality, onSortFeats, onViewItem, toggleGear
 } from "./agent-builder/actions.js";
 import { windowContext } from "./agent-builder/context.js";
 import { loadDraft, serialize } from "./agent-builder/draft.js";
 import { onFinish, onFinishLevels, onSendBack, onWithdraw } from "./agent-builder/finish.js";
 import { onFilterInput, onInputChange } from "./agent-builder/inputs.js";
 import { keepInternals } from "./agent-builder/internals.js";
+import { gearPickSignature, gearPickState } from "./agent-builder/steps-skills-to-gear.js";
 import {
-	BUILDER_MODES, CATALOG_PACKS, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, LEVEL_PARTIALS, SHARED_PARTIALS, draftItems, newId,
-	newWindowId, startingLevelSetting, windowId
+	BUILDER_MODES, BY_HAND_FLAG, CATALOG_PACKS, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, LEVEL_PARTIALS, SHARED_PARTIALS, draftItems,
+	newId, newWindowId, startingLevelSetting, windowId
 } from "./agent-builder/shared.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 // The window's flags, ids and modes, as other modules import them from here.
-export { BUILDER_MODES, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, newWindowId, startingLevelSetting, windowId };
+export { BUILDER_MODES, BY_HAND_FLAG, DRAFT_FLAG, LEVELS_APPLIED_HOOK, LEVEL_DRAFT_FLAG, newWindowId, startingLevelSetting, windowId };
 
 /**
  * Chapter 1's steps (p13–63) as a guided window for one agent. The draft
@@ -85,13 +88,15 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			chooseArchetype: onChooseArchetype,
 			finishLevels: onFinishLevels,
 			chooseOrigin: onChooseOrigin,
+			filterOrigins: onFilterOrigins,
 			chooseClass: onChooseClass,
 			chooseLevelClass: onChooseLevelClass,
 			rollLevelVitality: onRollLevelVitality,
 			adjustAttribute: onAdjustAttribute,
 			adjustSkill: onAdjustSkill,
 			addFeat: onAddFeat,
-			addGear: onAddGear,
+			sortFeats: onSortFeats,
+			openGearPicker: AgentBuilder.#onOpenGearPicker,
 			removeItem: onRemoveItem,
 			viewItem: onViewItem,
 			addContact: onAddContact,
@@ -127,14 +132,23 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** Descriptions already enriched, by item id; an item replaced in the draft has a new id. */
 	#enriched = new Map();
 
-	/** The feat list's filter, kept across renders. */
-	#featFilter = { search: "", tree: "", available: false };
+	/** The feat list's filter and sorted column ("name" or "tree", FEAT_SORTS), kept across renders. */
+	#featFilter = { search: "", tree: "", available: false, sort: "", descending: false };
 
-	/** What the gear step offers, loaded the first time it shows. */
+	/** The Origin step's filter: the kind (ORIGIN_CATEGORIES) each half shows, "" for every kind. */
+	#originFilter = { talent: "", specialty: "" };
+
+	/** @type {Promise<{entries: object[], listed: Set<string>}>|null} What the gear step offers, loaded the first time it shows. */
 	#gear = null;
 
-	/** The gear list's filter, kept across renders: at first only what still fits. */
-	#gearFilter = { search: "", category: "", fits: true };
+	/** The gear picker's entries with their rows, loaded the first time it opens. */
+	#gearPickerEntries = null;
+
+	/** The gear picker window, made the first time it opens (module/apps/GearPicker.js). */
+	#gearPicker = null;
+
+	/** What the gear picker last drew from (gearPickSignature); null makes the next change redraw it. */
+	#gearPickerDrawn = null;
 
 	/** Whether the draft has changes not yet saved to the flag. */
 	#dirty = false;
@@ -330,6 +344,17 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
+	 * Whether an agent's sheet opens on the choice between the builder and the
+	 * sheet itself (templates/actor/agent/start.hbs): a blank agent whose owner
+	 * hasn't chosen to fill the sheet in by hand.
+	 * @param {Actor} actor
+	 * @returns {boolean}
+	 */
+	static offersStart(actor) {
+		return this.isBlank(actor) && !actor.getFlag(SYSTEM_ID, BY_HAND_FLAG);
+	}
+
+	/**
 	 * What an archetype's fill needs from the window (module/actions/archetypes.js): the draft, its derived
 	 * values worked out again, items fetched as the window fetches them, and the window's checks.
 	 * @returns {import("../actions/archetypes.js").FillContext}
@@ -343,7 +368,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			},
 			sourceItem: (uuid) => this.#sourceItem(uuid),
 			catalog: this.#catalog,
-			gear: () => this.#gearCatalog(),
+			gear: async () => (await this.#gearOffer()).entries,
 			canTake: (cls) => this.#classEntry(cls),
 			rollVitality: (item) => rollVitality(this.actor, item, this.draft.system.advancement.length),
 			campaign: activeCampaign(),
@@ -528,6 +553,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 		this.#dirty = true;
 		this.#saveSoon();
 		await this.render();
+		// Most changes, such as a name or a skill rank, leave what the picker shows as it was.
+		if (this.#gearPicker?.rendered && gearPickSignature(this) !== this.#gearPickerDrawn) await this.#gearPicker.refresh();
 	}
 
 	/** Keep the draft on the agent (or the user) for next time. */
@@ -559,7 +586,48 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** Read the gear step's offer again after gear in a compendium or the world changed. */
 	gearChanged() {
 		this.#gear = null;
+		this.#gearPickerEntries = null;
 		if (this.rendered && this.step === "gear") this.render();
+		this.#gearPicker?.refresh();
+	}
+
+	/**
+	 * Open the gear picker for this build (module/apps/GearPicker.js), or bring it forward. It stays open while
+	 * gear is chosen, and closes with the builder.
+	 * @param {{type?: string, name?: string}} [held] An item held, to show it in the picker: its tab and its details.
+	 * @returns {Promise<GearPicker>}
+	 */
+	async openGearPicker({ type, name } = {}) {
+		const builder = this;
+		this.#gearPicker ??= new GearPicker({
+			id: this.id,
+			get title() { return t("spycraft.gearPicker.title", { name: builder.draft?.name || t("spycraft.builder.unnamed") }); },
+			catalog: () => this.#pickerCatalog(),
+			state: () => {
+				this.#gearPickerDrawn = gearPickSignature(this);
+				return gearPickState(this);
+			},
+			choose: (entry, { source, itemId, pressed }) => {
+				// The button clicked stays disabled until a redraw, even if the choice ends up changing nothing.
+				this.#gearPickerDrawn = null;
+				return toggleGear(this, { uuid: entry.uuid, source, itemId, pressed });
+			}
+		});
+		const picker = this.#gearPicker;
+		const entry = name ? (await this.#pickerCatalog()).find((row) => row.type === type && row.name.toLowerCase() === name.toLowerCase()) : null;
+		if (entry) picker.showEntry(entry);
+		else if (picker.rendered) {
+			picker.bringToFront();
+			return picker;
+		}
+		await picker.render({ force: true });
+		picker.bringToFront();
+		return picker;
+	}
+
+	/** @this {AgentBuilder} */
+	static #onOpenGearPicker(_event, target) {
+		return this.openGearPicker(target.dataset);
 	}
 
 	/** Load what the window offers: the classes, Talents, Specialties and feats in the compendiums and the world. */
@@ -581,36 +649,26 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	/**
-	 * What a pick buys, from the gear compendiums and then the world, read the
-	 * first time the gear step shows and again after that gear changes
-	 * (gearChanged). Vehicle weapons cost upgrades (p301).
-	 * @returns {Promise<{uuid: string, name: string, type: string, vehicle: boolean, caliber: number, caliberLabel: string,
-	 *   category: string, categoryLabel: string}[]>}
+	 * What a pick buys, from the gear compendiums and the world, by name, with the heldKey of each: read the first
+	 * time the gear step shows and again after that gear changes (gearChanged). Vehicle weapons cost upgrades (p301).
+	 * @returns {Promise<{entries: object[], listed: Set<string>}>}
 	 */
-	#gearCatalog() {
-		this.#gear ??= pickCatalog({ world: true }).then((catalog) => catalog
-			.map((entry) => ({
-				...entry,
-				caliberLabel: caliberNumeral(entry.caliber),
-				categoryLabel: entry.category ? t(`spycraft.gearCategories.${entry.category}`) : t("spycraft.builder.anyCategory")
-			}))
-			.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)));
+	#gearOffer() {
+		this.#gear ??= pickCatalog({ world: true }).then((catalog) => {
+			const entries = catalog.sort((a, b) => compareText(a.name, b.name));
+			return { entries, listed: new Set(entries.map((entry) => heldKey(entry.type, entry.name))) };
+		});
 		return this.#gear;
 	}
 
 	/**
-	 * A description as HTML, enriched once while the text stays the same.
-	 * @param {string} key The item's id, and which of its texts.
-	 * @param {string} [text]
-	 * @returns {Promise<string>}
+	 * The same offer as the gear picker shows it, each entry with its catalog row and tab (module/apps/GearPicker.js):
+	 * they need every description, so they're read only once the picker opens.
+	 * @returns {Promise<import("./GearPicker.js").GearPickerEntry[]>}
 	 */
-	async #enrich(key, text) {
-		if (!text) return "";
-		const cached = this.#enriched.get(key);
-		if (cached?.text === text) return cached.html;
-		const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(text);
-		this.#enriched.set(key, { text, html });
-		return html;
+	#pickerCatalog() {
+		this.#gearPickerEntries ??= gearPickerCatalog();
+		return this.#gearPickerEntries;
 	}
 
 	/**
@@ -653,6 +711,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 	/** @override */
 	async _onClose(options) {
 		await super._onClose(options);
+		// The picker chooses for this build only.
+		if (this.#gearPicker?.rendered) await this.#gearPicker.close();
 		await this.#saveDraft();
 	}
 
@@ -690,7 +750,7 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			get before() { return app.#before; },
 			set before(value) { app.#before = value; },
 			get featFilter() { return app.#featFilter; },
-			get gearFilter() { return app.#gearFilter; },
+			get originFilter() { return app.#originFilter; },
 			get archetypeNotes() { return app.#archetypeNotes; },
 			get base() { return app.#base; },
 			set base(value) { app.#base = value; },
@@ -706,8 +766,8 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			get pendingFill() { return app.#pendingFill; },
 			set pendingFill(value) { app.#pendingFill = value; },
 			get canSave() { return app.#canSave; },
-			enrich: (key, text) => app.#enrich(key, text),
-			gearCatalog: () => app.#gearCatalog(),
+			enrich: (key, text) => enrichOnce(app.#enriched, key, text),
+			gearListed: async () => (await app.#gearOffer()).listed,
 			classEntry: (cls) => app.#classEntry(cls),
 			change: (change) => app.#change(change),
 			sourceItem: (uuid, id) => app.#sourceItem(uuid, id),

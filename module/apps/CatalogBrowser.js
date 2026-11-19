@@ -3,11 +3,21 @@ import {
 	CATALOG_SOURCES, buildFacetGroups, catalogSource, changesRow, isRowHidden, matchesSearch, mergeRows, sourceForType, toggleChip
 } from "../rules/catalog.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
+import { clearCatalogSearch, listenToCatalogControls, markFilters, openEntry, updateCatalogCount } from "./catalog-filters.js";
 import { SOURCE_ROWS, catalogRow } from "./catalog-sources.js";
 import { SingletonApp } from "./SingletonApp.js";
 
 /** The world changes that can change a list. */
 const WORLD_HOOKS = ["createItem", "updateItem", "deleteItem", "createActor", "updateActor", "deleteActor"];
+
+/** @type {import("./catalog-filters.js").CatalogControls} */
+const CONTROLS = Object.freeze({
+	row: ".spycraft-catalog__row",
+	search: ".spycraft-catalog__search",
+	count: ".spycraft-catalog__count",
+	clear: ".spycraft-catalog__clear",
+	empty: ".spycraft-catalog__empty"
+});
 
 /**
  * One window for looking through the system's compendiums, after Stonetop's catalogue browser: a
@@ -132,16 +142,16 @@ export class CatalogBrowser extends SingletonApp {
 	async _onFirstRender(context, options) {
 		await super._onFirstRender(context, options);
 		// On the window, which lasts across renders; its contents are redrawn each time.
-		this.element.addEventListener("input", (event) => {
-			if (!event.target.matches(".spycraft-catalog__search")) return;
-			this.#query = event.target.value;
-			this.#applyFilters();
-		});
-		this.element.addEventListener("change", (event) => {
-			const select = event.target.closest(".spycraft-catalog__select");
-			if (!select) return;
-			this.#active[this.#source] = { ...this.#activeFor(this.#source), [select.dataset.group]: select.value };
-			this.#applyFilters();
+		listenToCatalogControls(this.element, CONTROLS, {
+			onSearch: (query) => {
+				this.#query = query;
+				this.#applyFilters();
+			},
+			onSelect: (group, value) => {
+				this.#active[this.#source] = { ...this.#activeFor(this.#source), [group]: value };
+				this.#applyFilters();
+			},
+			onEnter: openEntry
 		});
 		// Core's own drag data, so every drop target that takes a sidebar drag takes one from here.
 		this.element.addEventListener("dragstart", (event) => {
@@ -149,12 +159,6 @@ export class CatalogBrowser extends SingletonApp {
 			if (!row) return;
 			event.dataTransfer.setData("text/plain", JSON.stringify({ type: row.dataset.documentName, uuid: row.dataset.uuid }));
 			event.dataTransfer.effectAllowed = "copy";
-		});
-		// A row is a button, so Enter opens it too.
-		this.element.addEventListener("keydown", (event) => {
-			if (event.key !== "Enter" || !event.target.matches(".spycraft-catalog__row")) return;
-			event.preventDefault();
-			openEntry(event.target.dataset.uuid);
 		});
 		this.#worldHooks = WORLD_HOOKS.map((hook) => [hook, Hooks.on(hook, (document, changed) =>
 			this.#onWorldChange(document, hook.startsWith("update") ? changed : null))]);
@@ -188,16 +192,8 @@ export class CatalogBrowser extends SingletonApp {
 		const rows = await this.rowsFor(this.#source);
 		const active = this.#activeFor(this.#source);
 		const byKey = rowsByKey(rows);
-		for (const chip of this.element.querySelectorAll(".spycraft-catalog__chip")) {
-			const chosen = (active[chip.dataset.group] ?? "") === chip.dataset.key;
-			chip.classList.toggle("active", chosen);
-			chip.setAttribute("aria-pressed", String(chosen));
-		}
-		for (const select of this.element.querySelectorAll(".spycraft-catalog__select")) {
-			select.value = active[select.dataset.group] ?? "";
-			select.classList.toggle("active", Boolean(select.value));
-		}
-		for (const element of this.element.querySelectorAll(".spycraft-catalog__row")) {
+		markFilters(this.element, active);
+		for (const element of this.element.querySelectorAll(CONTROLS.row)) {
 			const row = byKey.get(element.dataset.key);
 			element.hidden = Boolean(row) && this.#hides(row, active);
 		}
@@ -206,17 +202,7 @@ export class CatalogBrowser extends SingletonApp {
 
 	/** "12 of 549 weapons", counted from what's on screen, and the empty line when nothing is. */
 	#updateCount() {
-		const rows = [...this.element.querySelectorAll(".spycraft-catalog__row")];
-		const shown = rows.filter((row) => !row.hidden).length;
-		const count = this.element.querySelector(".spycraft-catalog__count");
-		if (count) {
-			count.textContent = shown === rows.length
-				? t("spycraft.catalog.count", { total: rows.length })
-				: t("spycraft.catalog.countOf", { shown, total: rows.length });
-		}
-		const filtered = Object.values(this.#activeFor(this.#source)).some(Boolean) || Boolean(this.#query.trim());
-		this.element.querySelector(".spycraft-catalog__clear")?.toggleAttribute("disabled", !filtered);
-		this.element.querySelector(".spycraft-catalog__empty")?.toggleAttribute("hidden", shown > 0);
+		updateCatalogCount(this.element, CONTROLS, { active: this.#activeFor(this.#source), query: this.#query });
 	}
 
 	/**
@@ -253,8 +239,7 @@ export class CatalogBrowser extends SingletonApp {
 	static #onClearFilters() {
 		this.#active[this.#source] = {};
 		this.#query = "";
-		const search = this.element.querySelector(".spycraft-catalog__search");
-		if (search) search.value = "";
+		clearCatalogSearch(this.element, CONTROLS);
 		this.#applyFilters();
 	}
 
@@ -262,12 +247,6 @@ export class CatalogBrowser extends SingletonApp {
 	static #onOpenRow(_event, target) {
 		return openEntry(target.dataset.uuid);
 	}
-}
-
-/** Open an entry's sheet; the browser only summarizes. */
-async function openEntry(uuid) {
-	const document = uuid ? await fromUuid(uuid) : null;
-	return document?.sheet?.render({ force: true });
 }
 
 /** Each list's rows by key, made once per read of the list rather than on every keystroke. */

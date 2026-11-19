@@ -1,0 +1,30 @@
+{{!-- The search box, the clear button and the filter groups, in the catalog browser and the gear picker
+      (module/apps/catalog-filters.js). `searchClass` names the window's search box; `clearClass` adds to its clear button. --}}
+<div class="spycraft-catalog__search-line">
+	<i class="fa-solid fa-magnifying-glass" inert></i>
+	<input type="search" class="{{searchClass}}" value="{{query}}" placeholder="{{searchLabel}}"
+	       aria-label="{{searchLabel}}" autocomplete="off" spellcheck="false">
+	<button type="button" class="spycraft-catalog__clear{{#if clearClass}} {{clearClass}}{{/if}}" data-action="clearFilters">
+		<i class="fa-solid fa-filter-circle-xmark" inert></i> {{localize "spycraft.catalog.clear"}}
+	</button>
+</div>
+
+{{#each groups}}
+<div class="spycraft-catalog__filters" role="group" aria-label="{{label}}">
+	<span class="spycraft-catalog__filters-label">{{label}}</span>
+	{{#if select}}
+	{{!-- Too many values for a row of chips. The blank option is no filter. --}}
+	<select class="spycraft-catalog__select{{#if anyActive}} active{{/if}}" data-group="{{key}}" aria-label="{{label}}">
+		<option value="">{{localize "spycraft.catalog.any"}}</option>
+		{{#each chips}}<option value="{{key}}"{{#if active}} selected{{/if}}>{{label}} ({{count}})</option>{{/each}}
+	</select>
+	{{else}}
+	{{#each chips}}
+	<button type="button" class="spycraft-pill spycraft-catalog__chip{{#if active}} active{{/if}}" data-action="toggleChip"
+	        data-group="{{../key}}" data-key="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
+		{{label}} <span class="spycraft-catalog__chip-count">{{count}}</span>
+	</button>
+	{{/each}}
+	{{/if}}
+</div>
+{{/each}}

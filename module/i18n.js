@@ -10,6 +10,17 @@
  */
 export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
 
+/** The game language's collator, made on first use: game.i18n isn't ready when modules load. */
+let collator = null;
+
+/**
+ * Compare two strings for sorting, in the game's language.
+ * @param {string} a
+ * @param {string} b
+ * @returns {number}
+ */
+export const compareText = (a, b) => (collator ??= new Intl.Collator(globalThis.game?.i18n?.lang)).compare(a, b);
+
 /**
  * Localize a message a rules plan returns (module/rules/hits.js), and any messages in its data.
  * @param {{key: string, data?: object}} entry

@@ -9,9 +9,11 @@
 		<li>
 			<i class="fa-solid {{#if filled}}fa-circle-check{{else}}fa-circle{{/if}}" inert></i>
 			{{#if tree}}{{localize "spycraft.builder.originFeatTree" tree=tree}}{{else}}{{localize "spycraft.builder.originFeatNamed" name=text}}{{/if}}
-			{{#unless filled}}{{#if uuid}}
-			<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}">{{localize "spycraft.builder.take"}}</button>
-			{{/if}}{{/unless}}
+			{{#if heldId}}
+			<button type="button" class="spycraft-button" data-action="removeItem" data-item-id="{{heldId}}" aria-pressed="true" data-tooltip="{{localize 'spycraft.builder.unchoose'}}">{{localize "spycraft.builder.selected"}}</button>
+			{{else}}{{#unless filled}}{{#if uuid}}
+			<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>
+			{{/if}}{{/unless}}{{/if}}
 		</li>
 		{{/each}}
 	</ul>
@@ -23,7 +25,9 @@
 			<strong>{{name}}</strong>
 			<span class="spycraft-muted">{{treeLabel}}{{#if choiceLabel}} · {{choiceLabel}}{{/if}}</span>
 			{{#if status}}<span class="{{#if unmet}}spycraft-hint--bad{{else}}spycraft-muted{{/if}}">{{status}}</span>{{/if}}
-			<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>
+			{{!-- A feat the list below shows is put back from its row there. The trash can is for one it doesn't show, and
+			      the list's filters hide or show it as they change (onFilterInput). --}}
+			<a class="spycraft-icon" data-action="removeItem" data-feat-remove="{{id}}" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}" {{#if listed}}hidden{{/if}}><i class="fa-solid fa-trash" inert></i></a>
 		</li>
 		{{/each}}
 	</ul>
@@ -42,21 +46,27 @@
 	<table class="spycraft-table spycraft-builder__table spycraft-builder__feats">
 		<thead>
 			<tr>
-				<th scope="col">{{localize "spycraft.builder.feat"}}</th>
-				<th scope="col">{{localize "spycraft.builder.featTree"}}</th>
+				{{!-- The sorting columns: a click sorts A to Z, a second Z to A (onSortFeats). --}}
+				<th scope="col" aria-sort="{{sorts.name.state}}">
+					<button type="button" class="spycraft-plain-button spycraft-builder__sort" data-action="sortFeats" data-sort="name">{{localize "spycraft.builder.feat"}}<i class="fa-solid {{sorts.name.icon}}" inert></i></button>
+				</th>
+				<th scope="col" aria-sort="{{sorts.tree.state}}">
+					<button type="button" class="spycraft-plain-button spycraft-builder__sort" data-action="sortFeats" data-sort="tree">{{localize "spycraft.builder.featTree"}}<i class="fa-solid {{sorts.tree.icon}}" inert></i></button>
+				</th>
 				<th scope="col">{{localize "spycraft.builder.prerequisites"}}</th>
 				<th scope="col"></th>
 			</tr>
 		</thead>
 		<tbody>
 			{{#each catalog}}
-			<tr data-feat-row data-name="{{name}}" data-tree="{{tree}}" data-met="{{met}}" data-taken="{{taken}}" {{#if hidden}}hidden{{/if}}>
+			<tr data-feat-row data-name="{{name}}" data-tree="{{tree}}" data-met="{{met}}" data-taken="{{taken}}" data-held-id="{{heldId}}" {{#if hidden}}hidden{{/if}}>
 				<th scope="row"><a data-action="viewItem" data-uuid="{{uuid}}" data-tooltip="{{localize 'spycraft.builder.view'}}">{{name}}</a></th>
 				<td>{{treeLabel}}</td>
 				<td class="{{#unless met}}spycraft-hint--bad{{/unless}}" {{#if unmet}}data-tooltip="{{unmet}}"{{/if}}>{{prerequisites}}</td>
 				<td>
-					{{#if taken}}<span class="spycraft-muted">{{localize "spycraft.builder.chosen"}}</span>
-					{{else}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}">{{localize "spycraft.builder.take"}}</button>{{/if}}
+					{{!-- A second click on a feat taken puts it back (onRemoveItem). --}}
+					{{#if heldId}}<button type="button" class="spycraft-button" data-action="removeItem" data-item-id="{{heldId}}" aria-pressed="true" data-tooltip="{{localize 'spycraft.builder.unchoose'}}">{{localize "spycraft.builder.selected"}}</button>
+					{{else}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>{{/if}}
 				</td>
 			</tr>
 			{{/each}}

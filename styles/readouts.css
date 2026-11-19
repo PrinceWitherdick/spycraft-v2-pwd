@@ -208,6 +208,14 @@
 	margin-top: 0.5rem;
 }
 
+/* The heading's note that the archetypes are the system's own, not the book's: smaller and lighter than the heading. */
+.spycraft-builder .spycraft-builder__archetypes-note {
+	margin-left: 0.25rem;
+	font-size: 0.75em;
+	font-weight: normal;
+	color: var(--color-text-secondary);
+}
+
 .spycraft-builder .spycraft-builder__archetype-icon {
 	width: 40px;
 	flex: none;
@@ -215,8 +223,10 @@
 	text-align: center;
 }
 
+/* Under the icon and name, above the card's centred button (the card's grid is in builder.css). */
 .spycraft-builder .spycraft-builder__archetype-summary {
-	flex-basis: 100%;
+	grid-column: 1 / -1;
+	align-self: start;
 	margin: 0;
 	font-size: 0.9rem;
 }

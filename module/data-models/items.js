@@ -1,4 +1,4 @@
-import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, SKILLS, VITALITY_DICE } from "../config.js";
+import { CLASS_TIERS, FEAT_HOLDS, FEAT_TREES, GRANT_TYPES, ORIGIN_CATEGORIES, SKILLS, VITALITY_DICE } from "../config.js";
 import { CLASS_TABLE_NUMBERS, abilityKey, blankClassRow, maxClassLevel } from "../rules/classes.js";
 import { upgradeOriginGrants } from "../rules/grants.js";
 import { featChain, parsePrerequisites } from "../rules/prerequisites.js";
@@ -167,6 +167,11 @@ export class OriginModel extends DescribedModel {
 	static defineSchema() {
 		return {
 			...super.defineSchema(),
+			// The kind the builder's Origin step filters by (ORIGIN_CATEGORIES), "" for none. Either half's kinds are
+			// valid, since one model serves both.
+			category: new fields.StringField({
+				required: true, blank: true, initial: "", choices: ["", ...Object.values(ORIGIN_CATEGORIES).flat()]
+			}),
 			grants: grantsField(),
 			rules: rulesField(),
 			// Options the player picks from, each with rules of its own (`option`), and how many: Test Subject's 2 NPC

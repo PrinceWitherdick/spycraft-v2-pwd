@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.59c7f732c89da3ab]{Hustler} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>Once per session, you get a +4 bonus on a random possession roll (the result can't go above 20).</li><li>+1 bonus to Lifestyle, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p25",
+		"category": "underworld",
 		"grants": [
 			{
 				"type": "feat",

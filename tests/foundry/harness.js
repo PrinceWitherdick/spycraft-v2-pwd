@@ -7,6 +7,7 @@
  * unless the test queued its own answer with answerDialog(). DialogV2.confirm's default button is
  * "no", so a test that means yes queues answerDialog(() => "yes").
  */
+import { BY_HAND_FLAG } from "../../module/apps/agent-builder/shared.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { STORE_DEFAULTS, ensureStore, getStored, setStored, storeEntry } from "../../module/world-store.js";
 import { dialogButton, renderSheet, waitFor, waits } from "./dom.js";
@@ -225,9 +226,14 @@ export async function giveItems(actor, pack, names) {
 }
 
 let counter = 0;
-/** A world actor of the given type, with extra data merged in. */
+/**
+ * A world actor of the given type, with extra data merged in. An agent is marked as filled in by
+ * hand, so its sheet opens on the sheet rather than a new agent's first page (templates/actor/agent/start.hbs);
+ * a test of that page passes `flags.<system>.byHand: false`.
+ */
 export function makeActor(type, data = {}) {
-	return Actor.create(foundry.utils.mergeObject({ name: `Smoke ${type} ${++counter}`, type }, data));
+	const byHand = type === "agent" ? { flags: { [SYSTEM_ID]: { [BY_HAND_FLAG]: true } } } : {};
+	return Actor.create(foundry.utils.mergeObject({ name: `Smoke ${type} ${++counter}`, type, ...byHand }, data));
 }
 
 /**

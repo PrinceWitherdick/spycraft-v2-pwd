@@ -9,7 +9,7 @@ import { buyFeat, mayGainLevel, rollVitality } from "../actions/campaign-play.js
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../actions/wealth.js";
 import { buyPickWithStanding } from "../actions/field-picks.js";
 import { openLedger } from "../actions/cash.js";
-import { AgentBuilder } from "../apps/AgentBuilder.js";
+import { AgentBuilder, BY_HAND_FLAG } from "../apps/AgentBuilder.js";
 import { GearPicksApp } from "../apps/GearPicksApp.js";
 import { RespecApp } from "../apps/RespecApp.js";
 import { campaignRecordContext } from "./campaign-context.js";
@@ -32,7 +32,7 @@ import { MAX_RAISE } from "../rules/subplots.js";
 import { standingKey } from "../rules/mission.js";
 import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
-import { SYSTEM_ID } from "../system-id.js";
+import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
@@ -167,6 +167,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			deleteFocus: AgentSheet.#onDeleteFocus,
 			respreadRanks: AgentSheet.#onRespreadRanks,
 			openBuilder: AgentSheet.#onOpenBuilder,
+			fillByHand: AgentSheet.#onFillByHand,
 			levelUp: AgentSheet.#onLevelUp,
 			liquidateWealth: AgentSheet.#onLiquidateWealth,
 			moveWealth: AgentSheet.#onMoveWealth,
@@ -190,10 +191,41 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** Enriched descriptions by key, with the text and secrets they came from, so a redraw enriches only what changed. */
 	#enriched = new Map();
 
+	/** Whether the last drawing was a new agent's first page (#startContext). */
+	#onStartPage = false;
+
+	/** @returns {boolean} Whether a new agent's first page stands in for the sheet. */
+	get #offersStart() {
+		return this.isEditable && AgentBuilder.offersStart(this.actor);
+	}
+
+	/**
+	 * The layout's parts, or alone in their place a new agent's choice between
+	 * the builder and the sheet (#startContext).
+	 * @override
+	 */
+	_configureRenderParts(options) {
+		this.#onStartPage = this.#offersStart;
+		return this.#onStartPage ? { start: { template: templatePath("actor/agent/start.hbs") } } : super._configureRenderParts(options);
+	}
+
+	/**
+	 * Foundry only replaces the parts it draws, so whichever of the first page and the sheet went out of use is taken away.
+	 * @override
+	 */
+	_replaceHTML(result, content, options) {
+		super._replaceHTML(result, content, options);
+		for (const part of content.querySelectorAll(":scope > [data-application-part]")) {
+			if ((part.dataset.applicationPart === "start") !== this.#onStartPage) part.remove();
+		}
+	}
+
 	/** @override */
 	async _prepareContext(options) {
 		const context = await super._prepareContext(options);
 		const actor = this.actor;
+		// The first page reads only the agent's name and picture.
+		if (this.#onStartPage) return Object.assign(context, { actor, start: this.#startContext() });
 		const system = actor.system;
 		const itemsOf = (type) => this.#itemsOf(type).map((item) => ({ id: item.id, name: item.name, img: item.img, type: item.type, system: item.system }));
 		const [talent] = itemsOf("talent");
@@ -943,6 +975,18 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	}
 
 	/**
+	 * A new agent's first page, as Stonetop's sheet greets a new character:
+	 * make the agent in the builder's Create an Agent steps (p13–63), or go
+	 * straight to the sheet and fill it in by hand. Choosing the sheet is kept
+	 * on the agent (BY_HAND_FLAG), and the header's Build button stays for later.
+	 * @returns {{build: string}}
+	 */
+	#startContext() {
+		const drafted = AgentBuilder.hasDraft(this.actor);
+		return { build: drafted || isPending(this.actor) ? this.#buildLabel(drafted) : t("spycraft.agent.start.build") };
+	}
+
+	/**
 	 * The Build button's label: to start, to carry on, or for a build waiting
 	 * for the GM's approval (module/actions/build-review.js), to review it.
 	 * @param {boolean} drafted Whether a draft is kept on the agent.
@@ -1466,6 +1510,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	/** Open the character builder (p13–63). */
 	static #onOpenBuilder() {
 		AgentBuilder.open(this.actor);
+	}
+
+	/** Leave a new agent's first page for the sheet, to fill it in by hand (#startContext). */
+	static async #onFillByHand() {
+		await this.actor.setFlag(SYSTEM_ID, BY_HAND_FLAG, true);
 	}
 
 	/**

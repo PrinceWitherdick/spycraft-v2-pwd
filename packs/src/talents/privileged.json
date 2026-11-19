@@ -7,6 +7,7 @@
 	"system": {
 		"description": "<ul><li>You gain 1 extra Cultures skill focus.</li><li>Once per mission you can obtain a Caliber II legal immunity Tradecraft pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Wealth, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 		"source": "Spycraft 2.0 Rulebook p22",
+		"category": "social",
 		"grants": [
 			{
 				"type": "focus",
