@@ -1,0 +1,87 @@
+{{!-- The toolkit's Action dice page: every place action dice are kept, and what each holds now (p63–65, p391, p399).
+module/sheets/toolkit-dice.js --}}
+<section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.dice.cssClass}}" data-tab="dice" data-group="primary">
+	<section class="spycraft-gm-toolkit__dice">
+		<h2 class="spycraft-heading">
+			<span>{{localize "spycraft.gmToolkit.dice.title"}}</span>
+			<button type="button" class="spycraft-icon-button" data-action="openDicePanel" data-tooltip="{{localize 'spycraft.gmToolkit.dice.openPanel'}}" aria-label="{{localize 'spycraft.gmToolkit.dice.openPanel'}}"><i class="fa-solid fa-dice" inert></i></button>
+		</h2>
+		<p class="hint">{{localize "spycraft.gmToolkit.dice.intro"}}</p>
+
+		{{!-- The totals: the GC's dice and the agents'. --}}
+		<ul class="spycraft-list spycraft-gm-toolkit__dice-totals">
+			<li data-total="gc"><span class="spycraft-muted">{{localize "spycraft.gmToolkit.dice.gcTotal"}}</span> <strong>{{dice.gc.total}}</strong></li>
+			<li data-total="agents"><span class="spycraft-muted">{{localize "spycraft.gmToolkit.dice.agentTotal"}}</span> <strong>{{dice.agentTotal}}</strong></li>
+		</ul>
+
+		<table class="spycraft-table spycraft-gm-toolkit__dice-table">
+			<thead>
+				<tr>
+					<th scope="col">{{localize "spycraft.gmToolkit.dice.holder"}}</th>
+					<th scope="col">{{localize "spycraft.gmToolkit.dice.pool"}}</th>
+					<th scope="col">{{localize "spycraft.gmToolkit.dice.held"}}</th>
+					<th scope="col">{{localize "spycraft.gmToolkit.dice.goal"}}</th>
+					<th scope="col" class="spycraft-gm-toolkit__dice-count">{{localize "spycraft.gmToolkit.dice.total"}}</th>
+					<th scope="col" class="spycraft-gm-toolkit__dice-count" data-tooltip="{{localize 'spycraft.gmToolkit.dice.spentHint'}}">{{localize "spycraft.gmToolkit.dice.spent"}}</th>
+					<th scope="col" class="spycraft-gm-toolkit__dice-count" data-tooltip="{{localize 'spycraft.gmToolkit.dice.awardedHint'}}">{{localize "spycraft.gmToolkit.dice.awarded"}}</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr class="spycraft-gm-toolkit__dice-gc" data-holder="gc">
+					<th scope="row">{{localize "spycraft.gmToolkit.dice.gc"}}</th>
+					<td><span data-tooltip="{{dice.gc.dies}}">{{localize "spycraft.gmToolkit.dice.gcPool" count=dice.gc.pool}}</span></td>
+					<td class="spycraft-muted">—</td>
+					<td>{{#if dice.gc.goal}}{{localize "spycraft.gmToolkit.dice.npcGoal" count=dice.gc.goal}}{{else}}<span class="spycraft-muted">—</span>{{/if}}</td>
+					<td class="spycraft-gm-toolkit__dice-count"><strong>{{dice.gc.total}}</strong></td>
+					<td class="spycraft-gm-toolkit__dice-count spycraft-muted">—</td>
+					<td class="spycraft-gm-toolkit__dice-count spycraft-muted">—</td>
+				</tr>
+				{{#each dice.rows}}
+				<tr data-holder="{{id}}" data-agent-id="{{id}}">
+					<th scope="row">
+						<a class="spycraft-gm-toolkit__dice-agent" data-action="openAgent">{{name}}</a>
+						{{#each notes}}<span class="spycraft-gm-toolkit__dice-note">{{this}}</span>{{/each}}
+					</th>
+					<td data-store="pool">
+						{{localize "spycraft.gmToolkit.dice.poolDice" count=pool die=die}}
+						{{#each fleeting}}<span class="spycraft-gm-toolkit__dice-note">{{this}}</span>{{/each}}
+					</td>
+					<td data-store="held">
+						{{#if held.length}}
+						<ul class="spycraft-list spycraft-gm-toolkit__dice-held">{{#each held}}<li>{{this}}</li>{{/each}}</ul>
+						{{else}}<span class="spycraft-muted">—</span>{{/if}}
+					</td>
+					<td data-store="goal">{{#if goal}}{{goal}}{{else}}<span class="spycraft-muted">—</span>{{/if}}</td>
+					<td class="spycraft-gm-toolkit__dice-count" data-store="total"><strong>{{total}}</strong></td>
+					<td class="spycraft-gm-toolkit__dice-count">{{spent}}</td>
+					<td class="spycraft-gm-toolkit__dice-count">{{awarded}}</td>
+				</tr>
+				{{/each}}
+			</tbody>
+		</table>
+		{{#unless dice.rows.length}}<p class="spycraft-placeholder">{{localize "spycraft.gmToolkit.agents.none"}}</p>{{/unless}}
+
+		{{!-- Dice held outside any agent's or the GC's own pool. --}}
+		<h3 class="spycraft-gm-toolkit__dice-subheading">{{localize "spycraft.gmToolkit.dice.npcGoalTitle"}}</h3>
+		{{#if dice.npcGoals.length}}
+		<ul class="spycraft-list spycraft-gm-toolkit__dice-list">
+			{{#each dice.npcGoals}}<li data-npc-id="{{id}}"><strong>{{name}}</strong>: {{goal}}</li>{{/each}}
+		</ul>
+		{{else}}<p class="spycraft-muted">{{localize "spycraft.gmToolkit.dice.noNpcGoal"}}</p>{{/if}}
+
+		<h3 class="spycraft-gm-toolkit__dice-subheading">{{localize "spycraft.gmToolkit.dice.conflictTitle"}}</h3>
+		{{#if dice.conflicts.length}}
+		<ul class="spycraft-list spycraft-gm-toolkit__dice-list">
+			{{#each dice.conflicts}}<li data-conflict-dice>{{localize "spycraft.gmToolkit.dice.conflictEntry" conflict=conflict side=side count=count}}</li>{{/each}}
+		</ul>
+		{{else}}<p class="spycraft-muted">{{localize "spycraft.gmToolkit.dice.noConflict"}}</p>{{/if}}
+
+		{{!-- Every way action dice may be kept, and how long each lasts. --}}
+		<h3 class="spycraft-gm-toolkit__dice-subheading">{{localize "spycraft.gmToolkit.dice.storesTitle"}}</h3>
+		<dl class="spycraft-gm-toolkit__dice-stores">
+			{{#each dice.stores}}
+			<div data-store-kind="{{key}}"><dt>{{label}}</dt><dd>{{text}}</dd></div>
+			{{/each}}
+		</dl>
+	</section>
+</section>

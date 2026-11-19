@@ -1,8 +1,27 @@
 {{!-- The toolkit's main page: the world's agents, with the Crossroads Title the GC has awarded each (Table 1.16,
 p56). module/sheets/toolkit-agents.js --}}
 <section class="tab spycraft-tab spycraft-gm-toolkit__page {{tabs.main.cssClass}}" data-tab="main" data-group="primary">
+	{{!-- The mission's Threat Level and Table 7.5's steps to move it by (p425). module/sheets/toolkit-threat.js --}}
+	<section class="spycraft-gm-toolkit__threat">
+		<h2 class="spycraft-heading spycraft-gm-toolkit__threat-heading">
+			<span>{{localize "spycraft.threat.toolkit.title"}}</span>
+			<span class="spycraft-heading__end spycraft-gm-toolkit__threat-level"><strong>{{localize "spycraft.threat.toolkit.summary" level=threat.value}}</strong> <span class="spycraft-muted">{{localize "spycraft.threat.toolkit.default" level=threat.default}}</span></span>
+		</h2>
+		<p class="hint">{{localize "spycraft.threat.toolkit.intro"}}</p>
+		<div class="spycraft-gm-toolkit__threat-steps" role="group" aria-label="{{localize 'spycraft.threat.toolkit.title'}}">
+			{{#each threat.steps}}
+			<button type="button" class="spycraft-pill spycraft-gm-toolkit__threat-step" data-action="adjustThreat" data-adjustment="{{adjustment}}"
+			        aria-pressed="{{#if pressed}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}" {{#unless allowed}}disabled{{/unless}}>{{label}}</button>
+			{{/each}}
+		</div>
+		{{#if threat.reward}}<p class="hint spycraft-gm-toolkit__threat-reward">{{threat.reward}}</p>{{/if}}
+		{{#if threat.fixed}}<p class="hint spycraft-hint--bad">{{localize "spycraft.threat.toolkit.fixed" level=threat.value}}</p>{{/if}}
+	</section>
+
 	<section class="spycraft-gm-toolkit__agents">
-		<h2 class="spycraft-heading">{{localize "spycraft.gmToolkit.agents.title"}}</h2>
+		<h2 class="spycraft-heading">
+			<span>{{localize "spycraft.gmToolkit.agents.title"}}</span>
+		</h2>
 		<p class="hint">{{localize "spycraft.gmToolkit.agents.intro"}}</p>
 		{{#if agents.routine}}<p class="hint spycraft-hint--bad">{{localize "spycraft.gmToolkit.agents.routine"}}</p>{{/if}}
 		{{#if agents.rows.length}}

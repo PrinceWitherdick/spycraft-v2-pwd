@@ -26,10 +26,11 @@ import { CALIBERS, MAX_CALIBER } from "../config.js";
 import { qualityName, t } from "../i18n.js";
 import { DIE_STEPS, GC_DICE, GC_GAINS, threatLevelRange } from "../rules/action-dice.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { activeCampaign, activeQualityKeys, inIntelPhase } from "../actions/campaign.js";
 import { setIntelPhase } from "../actions/mission.js";
+import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { startComplexTask } from "../chat/task-card.js";
 import { promptEvent } from "../actions/events.js";
 import { placeDevice } from "../actions/security.js";
@@ -116,6 +117,8 @@ export class GcDicePanel extends SingletonApp {
 			canRaise: caliber < MAX_CALIBER,
 			canLower: caliber > Math.min(...CALIBERS),
 			threatLevel,
+			// Blank at the team's default, so the field follows it as agents level.
+			threatLevelShown: threatLevel.fixed || threatLevel.adjustment !== 0,
 			threatLevelMin: range.min,
 			threatLevelMax: range.max,
 			dramatic: getSetting(SETTINGS.dramaticScene),
@@ -228,12 +231,17 @@ export class GcDicePanel extends SingletonApp {
 		await postNote(null, t(key, { die, total: roll.total }), { rolls: [roll], mode: "gm" });
 	}
 
-	/** Set the mission's Threat Level, within 2 of the team's default; blank goes back to the default (p425). */
-	static async #onThreatLevel(event) {
+	/**
+	 * Set the mission's Threat Level, within 2 of the team's default; blank goes back to the default (p425). It's
+	 * stored as Table 7.5's step, shown first with what it changes (module/actions/threat-adjust.js); turned down,
+	 * the field shows the level as it was.
+	 */
+	async #onThreatLevel(event) {
 		const value = Math.trunc(Number(event.target.value));
-		if (event.target.value === "" || !Number.isFinite(value)) return setSetting(SETTINGS.threatLevel, 0);
-		const { min, max } = threatLevelRange(missionThreatLevel(activeAgents()).default);
-		await setSetting(SETTINGS.threatLevel, Math.clamp(value, min, max));
+		const team = missionThreatLevel(activeAgents()).default;
+		const { min, max } = threatLevelRange(team);
+		const adjustment = event.target.value === "" || !Number.isFinite(value) ? 0 : Math.clamp(value, min, max) - team;
+		if (!(await adjustThreatLevel(adjustment))) this.render();
 	}
 
 	/** Make the current scene dramatic, scripted or for 4 dice, or standard again (p400, p426). */
@@ -246,7 +254,7 @@ export class GcDicePanel extends SingletonApp {
 	/** @override */
 	async _onRender(context, options) {
 		await super._onRender(context, options);
-		this.element.querySelector("[name=threatLevel]")?.addEventListener("change", GcDicePanel.#onThreatLevel);
+		this.element.querySelector("[name=threatLevel]")?.addEventListener("change", (event) => this.#onThreatLevel(event));
 		this.element.querySelector("[name=dramatic]")?.addEventListener("change", GcDicePanel.#onDramatic);
 		this.element.querySelector("[name=intelPhase]")?.addEventListener("change", (event) => setIntelPhase(event.target.checked));
 	}

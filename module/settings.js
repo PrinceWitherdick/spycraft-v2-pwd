@@ -1,5 +1,5 @@
 import { CALIBERS } from "./config.js";
-import { MAX_THREAT_LEVEL } from "./rules/action-dice.js";
+import { MAX_THREAT_LEVEL, THREAT_LEVEL_ADJUSTMENT } from "./rules/action-dice.js";
 import { MAX_LEVEL } from "./rules/core-tables.js";
 import { setInventedContagions } from "./rules/contagions.js";
 import { INITIATIVE_MODES } from "./rules/initiative.js";
@@ -16,8 +16,12 @@ export const SETTINGS = Object.freeze({
 	// How the Caliber moved this mission: {mission, peak, roseScene} (module/actions/caliber.js). Gear picked at the
 	// highest Caliber stays when it falls (p223), and a scene it rose in ends with a gear swap (p224).
 	caliberChanges: "caliberChanges",
-	// 0 means the team's default Threat Level (p425).
+	// The GC's move of the team's default Threat Level, −2 to +2 (Table 7.5, p425), from the GC Toolkit or the panel.
+	threatAdjustment: "threatAdjustment",
+	// A fixed Threat Level for tests and macros, which the adjustment's controls clear; 0 means none.
 	threatLevel: "threatLevel",
+	// Set once a world's fixed Threat Level from before the adjustment has been turned into one (module/actions/threat-level.js).
+	threatAdjustmentConverted: "threatAdjustmentConverted",
 	dramaticScene: "dramaticScene",
 	// Fluid Initiative, or the static variant (p327).
 	initiativeMode: "initiativeMode",
@@ -102,6 +106,7 @@ export function registerSettings() {
 	const types = {
 		[SETTINGS.gcActionDice]: whole({ min: 0, initial: 0 }),
 		[SETTINGS.missionCaliber]: whole({ min: Math.min(...CALIBERS), max: Math.max(...CALIBERS), initial: Math.min(...CALIBERS) }),
+		[SETTINGS.threatAdjustment]: whole({ min: -THREAT_LEVEL_ADJUSTMENT, max: THREAT_LEVEL_ADJUSTMENT, initial: 0 }),
 		[SETTINGS.threatLevel]: whole({ min: 0, max: MAX_THREAT_LEVEL, initial: 0 }),
 		[SETTINGS.dramaticScene]: new BooleanField({ initial: false })
 	};
@@ -191,6 +196,7 @@ export function registerSettings() {
 		default: "",
 		onChange: () => Hooks.callAll(RULEBOOK_HOOK)
 	});
+	game.settings.register(SYSTEM_ID, SETTINGS.threatAdjustmentConverted, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.bookMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.toolkitMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.requestMacroSeeded, { scope: "world", config: false, type: Boolean, default: false });

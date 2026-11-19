@@ -200,3 +200,134 @@
 .spycraft-gm-toolkit .spycraft-gm-toolkit__badge--bad {
 	background: var(--spycraft-bad);
 }
+
+/*
+ * The GC Toolkit's Threat Level panel (templates/actor/gm-toolkit/main.hbs, module/sheets/toolkit-threat.js): the
+ * level and the team's default at the heading's far end, then Table 7.5's five steps as a row of chips, the one taken
+ * pressed.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat {
+	margin-bottom: 0.75rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat-level {
+	font-size: 0.9rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat-steps {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0.35rem 0;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__threat-step {
+	min-width: 3.25rem;
+	padding: 0.4rem 0.7rem;
+	font-size: 0.9rem;
+	text-align: center;
+}
+
+.spycraft-gm-toolkit button.spycraft-gm-toolkit__threat-step:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__threat-reward {
+	margin: 0;
+}
+
+/* The threat card: what moved stands out from what didn't. */
+.spycraft-threat-card .is-changed {
+	font-weight: bold;
+}
+
+.spycraft-threat-card .spycraft-threat-card__npcs {
+	margin: 0.25rem 0;
+}
+
+.spycraft-threat-card .spycraft-group-card__table + .spycraft-group-card__table {
+	margin-top: 0.5rem;
+}
+
+/*
+ * The GC Toolkit's Action dice page (templates/actor/gm-toolkit/dice.hbs): the two totals in a row, a table of every
+ * holder's dice by where they're kept, the NPCs' and conflicts' dice, and what each place holds.
+ */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-totals {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1.5rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-totals strong {
+	font-size: 1.1rem;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table th,
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table td {
+	vertical-align: top;
+	text-align: left;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table tbody th {
+	font-weight: bold;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-table .spycraft-gm-toolkit__dice-count {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* The GC's own row stands apart from the agents' under it. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-gc > * {
+	border-bottom: 1px solid var(--spycraft-rule);
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-agent {
+	cursor: pointer;
+}
+
+/* A line under a cell's count: the dice that go at a fight's or scene's end, a ceiling, who else spends them. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-note {
+	display: block;
+	font-size: var(--font-size-12, 0.85em);
+	font-weight: normal;
+	opacity: 0.75;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-subheading {
+	margin: 0.4rem 0 0;
+	font-size: 1rem;
+	border: none;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice p {
+	margin: 0;
+}
+
+/* What each place holds: its name, then a line or two on what goes in it and when it empties. */
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	margin: 0;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dt {
+	font-weight: bold;
+}
+
+.spycraft-gm-toolkit .spycraft-gm-toolkit__dice-stores dd {
+	margin: 0;
+	font-size: var(--font-size-13, 0.9em);
+}

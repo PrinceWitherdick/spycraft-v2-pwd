@@ -578,6 +578,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   saving the sheet no longer overwrites it.
 - The GC Toolkit: campaign qualities, the mission ledger, mission tools, disposition, GC action dice and
   dramatic scenes, and an optional importer that reads your own copy of the rulebook (M8, M25, M32).
+- The GC Toolkit has an Action dice page that lists every place action dice are kept and what each holds now.
+  It shows the GC's pool and each agent's pool, the agent's dice that go at a fight's or scene's end, bonus dice of
+  other sizes, goal dice held by agents and NPCs, and dice a conflict's side holds. Each row also has the dice spent
+  this session and awarded this serial, and the page gives totals for the GC and for the agents.
+- The GC Toolkit's main page holds the mission's Threat Level: the level, the team's default, and Table 7.5's five
+  steps (decreased by 2 or 1, the default, increased by 1 or 2). Steps that would take the level below 1 or above 20
+  are greyed out. The level is stored as the step, so it follows the team's default as agents level up. Before a step
+  applies, a dialog shows what it changes, old beside new: Table 7.5's Reputation and Net Worth reward, the
+  Accomplishment and quick hack DCs, the Security Device limit, the NPCs rebuilt at the new level, and each agent's
+  XP multiplier, extra session dice and reward. Once applied, the same summary goes to chat. The action dice panel's
+  Threat Level field goes through the same dialog. A world that had set a Threat Level has it turned into a step once.
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
 - Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.

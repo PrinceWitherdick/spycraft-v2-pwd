@@ -1,0 +1,45 @@
+{{!-- A move of the mission's Threat Level (Table 7.5, p425): what it changes, old → new. The GC reads it in the
+      confirm dialog before applying, and the table reads it as a card after. module/actions/threat-adjust.js --}}
+<div class="spycraft spycraft-card spycraft-group-card spycraft-threat-card">
+	<header class="spycraft-card__header">
+		<h3 class="spycraft-card__title"><i class="fa-solid fa-gauge-high" inert></i> {{title}}</h3>
+		<p class="spycraft-card__tags">
+			<span class="spycraft-tag">{{step}}</span>
+			<span class="spycraft-tag">{{localize "spycraft.threat.defaultTag" level=defaultLevel}}</span>
+		</p>
+	</header>
+	<p class="spycraft-threat-card__npcs">{{npcLine}}</p>
+	<table class="spycraft-group-card__table spycraft-threat-card__effects">
+		<tbody>
+			{{#each rows}}
+			<tr{{#if changed}} class="is-changed"{{/if}}>
+				<th scope="row">{{label}}</th>
+				<td>{{text}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{#if agents.length}}
+	<table class="spycraft-group-card__table spycraft-threat-card__agents">
+		<thead>
+			<tr>
+				<th scope="col">{{localize "spycraft.threat.columns.agent"}}</th>
+				<th scope="col">{{localize "spycraft.threat.columns.xp"}}</th>
+				<th scope="col">{{localize "spycraft.threat.columns.dice"}}</th>
+				<th scope="col">{{localize "spycraft.threat.columns.reward"}}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{{#each agents}}
+			<tr>
+				<th scope="row">{{name}} <span class="spycraft-muted">{{localize "spycraft.gmToolkit.agents.level" level=level}}</span></th>
+				<td{{#if xp.changed}} class="is-changed"{{/if}}>{{xp.text}}</td>
+				<td{{#if dice.changed}} class="is-changed"{{/if}}>{{dice.text}}</td>
+				<td{{#if reward.changed}} class="is-changed"{{/if}}>{{reward.text}}</td>
+			</tr>
+			{{/each}}
+		</tbody>
+	</table>
+	{{/if}}
+	<p class="hint">{{localize "spycraft.threat.note"}}</p>
+</div>

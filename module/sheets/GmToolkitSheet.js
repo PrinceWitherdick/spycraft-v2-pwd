@@ -1,13 +1,17 @@
+import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
+import { GcDicePanel } from "../apps/GcDicePanel.js";
 import { RollRequestApp } from "../apps/RollRequestApp.js";
 import { t } from "../i18n.js";
 import { openRulebookOrSetup } from "../rulebook/RulebookSetup.js";
 import { hasRulebook } from "../rulebook/store.js";
-import { CAMPAIGN_HOOK, RULEBOOK_HOOK } from "../settings.js";
+import { CAMPAIGN_HOOK, CONFLICT_HOOK, RULEBOOK_HOOK } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin } from "./actor-sheets.js";
 import { SETTINGS_TAB_ENTRY, SETTINGS_TAB_PART, SettingsTabMixin } from "./settings-tab.js";
 import { agentRow, toolkitAgentsContext } from "./toolkit-agents.js";
+import { toolkitDiceContext } from "./toolkit-dice.js";
+import { toolkitThreatContext } from "./toolkit-threat.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -16,10 +20,11 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * The GM Toolkit's sheet (module/actions/gm-toolkit.js), after Stonetop's GM
  * Toolkit: a banner with the toolkit's name and, at its far end, the grey book
  * that opens the GM's copy of the rulebook, and pages picked from the tab rail
- * off the window's right edge. The main page lists the world's agents with
+ * off the window's right edge. The main page holds the mission's Threat Level and Table 7.5's steps to move it
+ * (module/sheets/toolkit-threat.js, module/actions/threat-adjust.js), and lists the world's agents with
  * the Crossroads Titles the GC awards them (module/sheets/toolkit-agents.js),
- * and asks them for rolls (module/apps/RollRequestApp.js);
- * the Settings page holds the world's and the GM's own settings. Only GMs open it.
+ * and asks them for rolls (module/apps/RollRequestApp.js); the Action dice page lists every place action dice are
+ * kept and what each holds now (module/sheets/toolkit-dice.js); the Settings page holds the world's and the GM's own settings. Only GMs open it.
  */
 export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
 	static DEFAULT_OPTIONS = {
@@ -32,7 +37,10 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			openRulebook: () => openRulebookOrSetup(),
 			openAgent: GmToolkitSheet.#onOpenAgent,
 			crossroads: GmToolkitSheet.#onCrossroads,
-			requestRoll: GmToolkitSheet.#onRequestRoll
+			requestRoll: GmToolkitSheet.#onRequestRoll,
+			openDicePanel: () => GcDicePanel.open(),
+			// The Intel Phase window: briefings, the mission bundle and the team's gear (M127).
+			adjustThreat: GmToolkitSheet.#onAdjustThreat
 		}
 	};
 
@@ -40,6 +48,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		header: { template: templatePath("actor/gm-toolkit/header.hbs") },
 		tabs: { template: templatePath("actor/tab-rail.hbs") },
 		main: { template: templatePath("actor/gm-toolkit/main.hbs"), scrollable: [""] },
+		dice: { template: templatePath("actor/gm-toolkit/dice.hbs"), scrollable: [""] },
 		settings: SETTINGS_TAB_PART
 	};
 
@@ -48,6 +57,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			initial: "main",
 			tabs: [
 				{ id: "main", icon: "fa-solid fa-clipboard-list", label: "spycraft.gmToolkit.tabs.main" },
+				{ id: "dice", icon: "fa-solid fa-dice", label: "spycraft.gmToolkit.tabs.dice" },
 				SETTINGS_TAB_ENTRY
 			]
 		}
@@ -61,6 +71,15 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 
 	/** @type {Map<string, string>} Each agent's row as last drawn, to tell whether a change shows. */
 	#drawnRows = new Map();
+
+	/** @type {string} The Action dice page's context as last drawn, to tell whether a change shows. */
+	#drawnDice = "";
+
+	/** @type {string} The Threat Level panel's context as last drawn, to tell whether a change shows. */
+	#drawnThreat = "";
+
+	/** @type {boolean} Whether something changed while the Action dice page was out of sight. */
+	#diceStale = false;
 
 	/** @override */
 	get title() {
@@ -79,7 +98,8 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	}
 
 	/**
-	 * Only the main page lists the agents, so a redraw of the banner alone doesn't build their rows.
+	 * Only the main page lists the agents, and only the Action dice page their dice, so a redraw of the banner alone
+	 * builds neither.
 	 * @override
 	 */
 	async _preparePartContext(partId, context, options) {
@@ -87,8 +107,31 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		if (partId === "main") {
 			context.agents = toolkitAgentsContext();
 			this.#drawnRows = new Map(context.agents.rows.map((row) => [row.id, JSON.stringify(row)]));
+			context.threat = toolkitThreatContext();
+			this.#drawnThreat = JSON.stringify(context.threat);
+		}
+		if (partId === "dice") {
+			context.dice = toolkitDiceContext();
+			this.#drawnDice = JSON.stringify(context.dice);
+			this.#diceStale = false;
 		}
 		return context;
+	}
+
+	/** @returns {boolean} Whether the Action dice page shows anything but what's true now. */
+	#diceChanged() {
+		return JSON.stringify(toolkitDiceContext()) !== this.#drawnDice;
+	}
+
+	/**
+	 * Turning to the Action dice page brings it up to date with what changed while it was out of sight.
+	 * @override
+	 */
+	changeTab(tab, group, options) {
+		super.changeTab(tab, group, options);
+		if (group !== "primary" || tab !== "dice" || !this.#diceStale) return;
+		this.#diceStale = false;
+		if (this.#diceChanged()) this.render({ parts: ["dice"] });
 	}
 
 	/** @override */
@@ -99,25 +142,39 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		// agent, or to their items and effects (their weapons, armor, Subplots and conditions), redraws it only if
 		// it changes what their row shows: an ammo count or a round's tick doesn't. Changes come in bursts (a gear
 		// package, a session start), so they're weighed once each burst is over, when every agent is prepared again.
+		// The Action dice page is weighed the same way after any actor's change (an NPC's goal dice too), the GC's
+		// dice and the conflicts', and redrawn only if what it shows has changed. Out of sight it isn't weighed at all,
+		// only marked, and catches up when the GC turns to it (changeTab). An NPC's change touches nothing on the main page.
 		let all = false;
+		let threatMoved = false;
 		const changed = new Set();
 		const render = foundry.utils.debounce(() => {
-			const shows = all || [...changed].some((id) => {
+			// The Threat Level moves with the GC's adjustment, players logging in and out, and agents' levels.
+			const shows = all || (threatMoved && JSON.stringify(toolkitThreatContext()) !== this.#drawnThreat) || [...changed].some((id) => {
 				const actor = game.actors.get(id);
 				return actor && JSON.stringify(agentRow(actor)) !== this.#drawnRows.get(id);
 			});
 			all = false;
+			threatMoved = false;
 			changed.clear();
-			if (shows && this.rendered) this.render({ parts: ["main"] });
+			const diceShowing = this.tabGroups.primary === "dice";
+			if (!diceShowing) this.#diceStale = true;
+			const parts = [shows ? "main" : "", diceShowing && this.#diceChanged() ? "dice" : ""].filter(Boolean);
+			if (parts.length && this.rendered) this.render({ parts });
 		}, 50);
 		const redrawAll = (actor) => {
-			if (actor && actor.type !== "agent") return;
-			all = true;
+			if (!actor || actor.type === "agent") all = true;
 			render();
 		};
 		const redraw = (actor) => {
-			if (actor?.type !== "agent") return;
-			changed.add(actor.id);
+			if (actor?.type === "agent") {
+				changed.add(actor.id);
+				threatMoved = true;
+			}
+			render();
+		};
+		const redrawThreat = () => {
+			threatMoved = true;
 			render();
 		};
 		const redrawOwner = (document) => {
@@ -132,6 +189,13 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 				.map((change) => [`${change}${type}`, Hooks.on(`${change}${type}`, redrawOwner)]))
 		];
 		this.#agentHooks.push([CAMPAIGN_HOOK, Hooks.on(CAMPAIGN_HOOK, () => redrawAll(null))]);
+		// A player logging in or out changes who the team's default Threat Level counts (module/actions/threat-level.js).
+		for (const event of [`${SYSTEM_ID}.gcActionDice`, CONFLICT_HOOK, "userConnected"]) this.#agentHooks.push([event, Hooks.on(event, redrawThreat)]);
+	}
+
+	/** Move the mission's Threat Level by one of Table 7.5's steps, after showing what it changes (p425). */
+	static async #onAdjustThreat(_event, target) {
+		await adjustThreatLevel(Number(target.dataset.adjustment));
 	}
 
 	/** Open an agent's sheet from the Agents panel. */

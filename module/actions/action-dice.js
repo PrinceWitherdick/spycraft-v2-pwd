@@ -1,6 +1,8 @@
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
-import { DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, defaultThreatLevel, gcSessionDice, sessionDice } from "../rules/action-dice.js";
+import {
+	DEFENSE_BOOST, GC_DICE, GC_GAINS, actionDiceFormula, adjustedThreatLevel, defaultThreatLevel, gcSessionDice, sessionDice
+} from "../rules/action-dice.js";
 import { calculatedGain } from "../rules/check-feats.js";
 import { addExtra, fleetingTaken, fortuneDice, gainedDice, refundFleeting } from "../rules/bonus-dice.js";
 import { actionDice as careerDice } from "../rules/core-tables.js";
@@ -229,7 +231,9 @@ export function surchargedCost(actor, count) {
  */
 export async function spendRollerDice(actor, count) {
 	const spent = await spendRollerDiceWith(actor, count);
-	return spent ? spent.total : false;
+	if (!spent) return false;
+	if (Object.keys(spent.update).length) await actor.update(spent.update);
+	return spent.total;
 }
 
 /**
@@ -368,14 +372,17 @@ export function rollActionDice({ count, die, bonus = 0, perDie = 1, dramatic = f
 }
 
 /**
- * The mission's Threat Level: the GC's setting, or the team's default (p425).
+ * The mission's Threat Level (p425): the team's default moved by the GC's adjustment (Table 7.5), unless a test or
+ * macro has fixed it.
  * @param {Actor[]} agents The team.
- * @returns {{value: number, default: number, set: boolean}}
+ * @returns {{value: number, default: number, adjustment: number, fixed: boolean}} The adjustment is the value less the
+ *   default, a fixed level's included.
  */
 export function missionThreatLevel(agents) {
 	const fallback = defaultThreatLevel(agents.filter(countsAsPlayerCharacter).map((actor) => actor.system.careerLevel));
-	const set = getSetting(SETTINGS.threatLevel);
-	return { value: set || fallback, default: fallback, set: Boolean(set) };
+	const fixed = getSetting(SETTINGS.threatLevel);
+	const value = fixed || adjustedThreatLevel(fallback, getSetting(SETTINGS.threatAdjustment));
+	return { value, default: fallback, adjustment: value - fallback, fixed: Boolean(fixed) };
 }
 
 /**

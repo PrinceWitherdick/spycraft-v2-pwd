@@ -315,7 +315,10 @@ registerCardChange({
 - The GC's pool, the mission Caliber, the Threat Level and whether the scene is dramatic are world
   settings. GCs use the Action Dice panel on the Token controls to:
   - start a session;
-  - set the Threat Level (blank means the team's default, p425);
+  - set the Threat Level (blank means the team's default, p425), as the GC Toolkit's Threat Level panel does.
+    Both store Table 7.5's step (`threatAdjustment`, −2 to +2), not a level, and show what a step changes before
+    it applies (`module/actions/threat-adjust.js`, `module/rules/threat-level.js`). The `threatLevel` setting is a
+    fixed level for tests and macros; applying a step clears it;
   - mark a scene dramatic, scripted or prompted for 4 dice (module/actions/dramatic.js);
   - record hints and Caliber rises;
   - award dice;
@@ -6637,7 +6640,17 @@ A copy of Stonetop's GM Toolkit, ported through `mythic-bastionland-pwd`'s AppV2
   at the far end grey glyphs with no button chrome. The book opens the world's copy of the rulebook.
   With no copy it is dimmed and opens the Rulebook PDF setup instead. The bullhorn beside it asks the
   agents whose players are logged in for a roll (see Roll requests). The pages hang off the shared
-  tab rail: a main page and Settings.
+  tab rail: a main page, Action dice and Settings.
+- **The Action dice page** (`module/sheets/toolkit-dice.js`, `templates/actor/gm-toolkit/dice.hbs`).
+  Every place action dice are kept, and what each holds now. The GC's pool is the `gcActionDice`
+  setting. Each agent's pool is `system.actionDice.value`, with its `fleeting` part that goes at a
+  fight's or scene's end, and the dice of other sizes held apart are in `extra`. Goal dice are on
+  `system.organization.goalDice` for agents and NPCs, and an NPC's count toward the GC's total.
+  Dramatic Conflict sides keep their own `reserve`, such as a manhunt's Chase dice. A row also notes
+  a personal lieutenant's ceiling and any animal partner that spends the agent's dice. The page
+  stores nothing. After any actor change, `gcActionDice` hook or `CONFLICT_HOOK`, it is redrawn
+  only if its context has changed. The heading's dice button opens `GcDicePanel`, where the dice
+  are changed.
 - **The Agents panel** (the main page, `module/sheets/toolkit-agents.js`). A card for each agent in
   the world: the portrait and name, a line of Career Level and Subplots completed, the six attributes
   as conditions leave them (one a condition changes is marked), the weapons in the Primary and

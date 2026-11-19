@@ -92,6 +92,32 @@ export function threatLevelRange(defaultLevel) {
 }
 
 /**
+ * A mission's Threat Level: the team's default moved by the GC's adjustment, within 1–20 (p425).
+ * @param {number} defaultLevel
+ * @param {number} adjustment −2 to +2.
+ * @returns {number}
+ */
+export function adjustedThreatLevel(defaultLevel, adjustment) {
+	const shift = Math.max(-THREAT_LEVEL_ADJUSTMENT, Math.min(THREAT_LEVEL_ADJUSTMENT, Math.trunc(adjustment) || 0));
+	return Math.min(MAX_THREAT_LEVEL, Math.max(MIN_THREAT_LEVEL, defaultLevel + shift));
+}
+
+/**
+ * Table 7.5's steps (p425): the default decreased or increased by 1 or 2, and the default itself. A step is allowed
+ * only if it lands within 1–20, so a move that can't change the Threat Level can't change its rewards either.
+ * @param {number} defaultLevel
+ * @returns {{adjustment: number, level: number, allowed: boolean}[]}
+ */
+export function threatAdjustments(defaultLevel) {
+	const steps = [];
+	for (let adjustment = -THREAT_LEVEL_ADJUSTMENT; adjustment <= THREAT_LEVEL_ADJUSTMENT; adjustment++) {
+		const level = defaultLevel + adjustment;
+		steps.push({ adjustment, level, allowed: level >= MIN_THREAT_LEVEL && level <= MAX_THREAT_LEVEL });
+	}
+	return steps;
+}
+
+/**
  * Each agent's dice at the start of a session: their Career Level's count
  * plus the bonus for a Threat Level above the team's average level (p63).
  * @param {object} options

@@ -294,17 +294,19 @@ describe("rolls", () => {
 		const panel = await game.system.api.openGcDice();
 		await waitFor(() => panel.rendered, { message: "the GC dice panel" });
 		const fallback = missionThreatLevel([]).default;
-		expect(missionThreatLevel([]).set).toBe(false);
+		expect(missionThreatLevel([]).adjustment).toBe(0);
 		const input = () => panel.element.querySelector("input[name=threatLevel]");
 		expect(input().placeholder).toBe(String(fallback));
-		// Within 2 of the team's default (p425).
+		// Within 2 of the team's default (p425), stored as the step and confirmed first (Table 7.5).
+		answerDialog(() => "yes");
 		change(input(), "10");
-		await waitFor(() => setting("threatLevel") === fallback + 2, { message: "the Threat Level to clamp" });
+		await waitFor(() => setting("threatAdjustment") === 2, { message: "the Threat Level to clamp" });
 		expect(missionThreatLevel([]).value).toBe(fallback + 2);
 		await waitFor(() => input()?.value === String(fallback + 2), { message: "the panel to redraw" });
+		answerDialog(() => "yes");
 		change(input(), "");
-		await waitFor(() => setting("threatLevel") === 0, { message: "the Threat Level back to the default" });
-		expect(missionThreatLevel([]).set).toBe(false);
+		await waitFor(() => setting("threatAdjustment") === 0, { message: "the Threat Level back to the default" });
+		expect(missionThreatLevel([]).adjustment).toBe(0);
 
 		// Scripted, it costs nothing (p400, p435).
 		await setSetting("gcActionDice", 0);

@@ -4,7 +4,9 @@
  * that opens the world's copy of the rulebook or, with none, the setup that points at one. Also its
  * macro in the GC's first hotbar slot (module/actions/toolkit-macro.js).
  */
+import { activeAgents, missionThreatLevel } from "../../module/actions/action-dice.js";
 import { ASSIGNED_FLAG, GM_TOOLKIT_TYPE, assignGmToolkit, theGmToolkit } from "../../module/actions/gm-toolkit.js";
+import { GcDicePanel } from "../../module/apps/GcDicePanel.js";
 import { TOOLKIT_MACRO_FLAG, TOOLKIT_SLOT } from "../../module/actions/toolkit-macro.js";
 import { isOwnCopy, keepRulebook } from "../../module/rulebook/store.js";
 import { EXPECTED_PAGES } from "../../module/rules/book-text.js";
@@ -211,10 +213,118 @@ describe("gm-toolkit", () => {
 		await agent.delete();
 	});
 
+	it("its Action dice page lists every place dice are kept, and keeps up", async () => {
+		const gcBefore = setting("gcActionDice");
+		await setSetting("gcActionDice", 7);
+		const agent = await makeActor("agent", { name: "Smoke dice agent" });
+		await agent.update({
+			"system.actionDice.value": 4,
+			"system.actionDice.awarded": 2,
+			"system.actionDice.fleeting": [{ count: 1, lasts: "scene", source: "Adrenaline Junkie" }],
+			"system.actionDice.extra": [{ id: "smokeBait", die: 4, count: 1, lasts: "scene", source: "Bait and Switch", item: "" }]
+		});
+		const organization = await makeActor("organization", { name: "Smoke dice organization" });
+		const npc = await makeActor("npc", { name: "Smoke dice NPC" });
+		await npc.update({ "system.organization": { id: organization.id, leader: false, goalDice: [{ goal: "greed", count: 2 }] } });
+		const sheet = await openToolkit();
+		sheet.changeTab("dice", "primary", { force: true });
+		const page = await waitFor(() => sheet.element.querySelector(".tab[data-tab=dice].active"), { message: "the Action dice page" });
+		expectClean(page, "the Action dice page");
+
+		stage("the GC's dice, with the NPCs' goal dice");
+		const gcRow = find(sheet, "[data-holder=gc]");
+		expect(gcRow.textContent, "the GC's pool").toContain("7");
+		expect(find(sheet, `[data-npc-id="${npc.id}"]`).textContent, "the NPC's goal dice").toContain("2 Greed");
+		expect(find(sheet, "[data-total=gc]").textContent, "the GC's total, pool and NPCs' goal dice").toContain("9");
+
+		stage("the agent's dice, store by store");
+		const cell = (store) => find(sheet, `[data-holder="${agent.id}"] [data-store=${store}]`).textContent;
+		expect(cell("pool"), "the pool").toContain(`4 d${agent.system.actionDice.die}`);
+		expect(cell("pool"), "the fleeting dice").toContain("1 of them go at the end of this scene");
+		expect(cell("held"), "the bonus dice").toContain("Bait and Switch");
+		expect(cell("total"), "pool and bonus dice").toContain("5");
+		for (const key of ["gcPool", "pool", "fleeting", "held", "goal", "conflict", "partner"]) find(sheet, `[data-store-kind=${key}]`);
+
+		stage("it keeps up with the GC's dice and an agent's");
+		await setSetting("gcActionDice", 3);
+		await waitFor(() => sheet.element.querySelector("[data-holder=gc]")?.textContent.includes("3 dice"), { message: "the GC's new pool" });
+		await agent.update({ "system.actionDice.value": 6 });
+		await waitFor(() => sheet.element.querySelector(`[data-holder="${agent.id}"] [data-store=pool]`)?.textContent.includes("6 d"), { message: "the agent's new pool" });
+
+		stage("the dice button opens the GC's panel");
+		await click(sheet, "[data-action=openDicePanel]");
+		const panel = await openWindow(`${SYSTEM_ID}-gc-dice`);
+		await panel.close({ animate: false });
+
+		// The sheet is kept between tests, so it's left on its main page as it opens.
+		sheet.changeTab("main", "primary", { force: true });
+		await sheet.close({ animate: false });
+		await Promise.all([agent.delete(), npc.delete(), organization.delete()]);
+		await setSetting("gcActionDice", gcBefore);
+	});
+
+	// Table 7.5 (p425): the GC moves the team's default by up to 2, seeing what each move changes before it applies.
+	it("its Threat Level steps through Table 7.5, showing what a step changes first", async () => {
+		const npc = await makeActor("npc", { name: "Smoke threat NPC" });
+		const team = missionThreatLevel(activeAgents()).default;
+		const sheet = await openToolkit();
+		const panel = () => sheet.element.querySelector(".spycraft-gm-toolkit__threat");
+		const step = (adjustment) => find(sheet, `[data-action=adjustThreat][data-adjustment="${adjustment}"]`);
+		expectClean(panel(), "the Threat Level panel");
+
+		stage("the five steps, the default pressed");
+		expect(step(0).getAttribute("aria-pressed"), "the default step").toBe("true");
+		expect(panel().textContent, "the level").toContain(`TL ${team}`);
+		// No step may take the level below 1.
+		for (const adjustment of [-2, -1]) expect(step(adjustment).disabled, `step ${adjustment}`).toBe(team + adjustment < 1);
+
+		stage("turned down, nothing changes");
+		let shown = "";
+		answerDialog((_dialog, element) => {
+			shown = element.textContent;
+			return "no";
+		});
+		await click(sheet, "[data-action=adjustThreat][data-adjustment=\"1\"]");
+		await waitFor(() => shown, { message: "the confirm dialog" });
+		expect(shown, "the dialog's Table 7.5 rows").toContain("Mission Reputation reward (Table 7.5)");
+		expect(shown, "the dialog's NPC line").toContain(`are built at ${team + 1}`);
+		await pause(200);
+		expect(setting("threatAdjustment"), "the adjustment after Cancel").toBe(0);
+
+		stage("applied, it's stored as the step, posted, and the NPC is rebuilt");
+		answerDialog(() => "yes");
+		await click(sheet, "[data-action=adjustThreat][data-adjustment=\"1\"]");
+		await waitFor(() => setting("threatAdjustment") === 1, { message: "the adjustment stored" });
+		expect(missionThreatLevel(activeAgents()).value, "the Threat Level").toBe(team + 1);
+		await waitFor(() => game.messages.contents.at(-1)?.content.includes("spycraft-threat-card"), { message: "the threat card" });
+		await waitFor(() => npc.system.threatLevels.used === team + 1, { message: "the NPC rebuilt at the new level" });
+		await waitFor(() => step(1).getAttribute("aria-pressed") === "true", { message: "the +1 step pressed" });
+		expect(panel().textContent, "Table 7.5's reward").toContain("+1 Reputation");
+
+		stage("a level fixed by a macro is cleared by a step");
+		await setSetting("threatLevel", 9);
+		await waitFor(() => panel()?.querySelector(".spycraft-hint--bad"), { message: "the fixed-level hint" });
+		answerDialog(() => "yes");
+		await click(sheet, "[data-action=adjustThreat][data-adjustment=\"1\"]");
+		await waitFor(() => setting("threatLevel") === 0, { message: "the fixed level cleared" });
+		expect(missionThreatLevel(activeAgents()).value, "the Threat Level after").toBe(team + 1);
+
+		stage("the GC's panel goes through the same dialog");
+		await GcDicePanel.open();
+		const dice = await openWindow(`${SYSTEM_ID}-gc-dice`);
+		answerDialog(() => "yes");
+		change(find(dice, "[name=threatLevel]"), team + 2);
+		await waitFor(() => setting("threatAdjustment") === 2, { message: "the panel's step stored" });
+		await waitFor(() => step(2).getAttribute("aria-pressed") === "true", { message: "the toolkit keeps up" });
+		await dice.close({ animate: false });
+		await sheet.close({ animate: false });
+		await npc.delete();
+	});
+
 	it("opens on the main page, with a clean banner and Settings page", async () => {
 		const sheet = await openToolkit();
 		expect(sheet.element.classList.contains("spycraft-gm-toolkit"), "the toolkit's class").toBe(true);
-		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["main", "settings"]);
+		expect([...sheet.element.querySelectorAll("nav.spycraft-tab-rail [data-tab]")].map((tab) => tab.dataset.tab)).toEqual(["main", "dice", "settings"]);
 		expect(find(sheet, ".tab[data-tab=main]").classList.contains("active"), "main page shown first").toBe(true);
 		expectClean(find(sheet, ".spycraft-gm-toolkit__header"), "the toolkit's banner");
 

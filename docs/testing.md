@@ -137,7 +137,9 @@ without the harness's dialog answering; `harness.js` and `helpers.js` re-export 
 - `newMessage(count, predicate)` and `cardWith(text, count)`: wait for a message posted since
   `count` that matches, or whose content holds the text.
 - `flagOf(message, key)`: a system flag on a message.
-- `setting(key)` and `setSetting(key, value)`: read or change a system setting.
+- `setting(key)` and `setSetting(key, value)`: read or change a system setting. `setSetting("threatLevel", n)`
+  fixes the Threat Level at `n`, whatever the team's default. The GC's controls store a step from the default in
+  `threatAdjustment` instead, and clear a fixed level.
 - `makePlayer()`: a player user.
 - `tokenOf(actor)` and `fight(tokens, counts)`: an actor's token, and a combat of tokens.
 - `tokensDrawn(...actors)`: waits for the actors' tokens to draw their target arrows. Call it before

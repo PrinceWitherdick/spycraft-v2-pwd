@@ -23,7 +23,7 @@ import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rul
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { agentDice, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
+import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
 import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
@@ -773,6 +773,7 @@ export async function newMission() {
 	await setSetting(SETTINGS.missionCaliber, caliber);
 	// A new mission: what feats and abilities allow once a mission may happen again.
 	await setSetting(SETTINGS.missionCount, (getSetting(SETTINGS.missionCount) ?? 1) + 1);
+	await startMissionThreat();
 	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
 	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
 	// Access Points and Free Time (p375, p379).
@@ -786,6 +787,16 @@ export async function newMission() {
 	const { startMissionSubplots } = await import("./subplot-play.js");
 	await startMissionSubplots();
 	return caliber;
+}
+
+/**
+ * The team's Threat Level is worked out at the start of each mission (p425), so the GC's step on the last one ends with
+ * it. The GC is told, since that step moved NPCs, DCs and rewards.
+ */
+async function startMissionThreat() {
+	if (!getSetting(SETTINGS.threatAdjustment)) return;
+	await setSetting(SETTINGS.threatAdjustment, 0);
+	await postNote(null, t("spycraft.threat.newMission", { level: missionThreatLevel(activeAgents()).default }), { mode: "gm" });
 }
 
 /**

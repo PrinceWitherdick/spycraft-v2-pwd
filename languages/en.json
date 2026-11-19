@@ -7583,6 +7583,53 @@
         "targeted": "{name} is targeted for liquidation: no mission gear, and each mission may bring Marked for Death (p442)."
       }
     },
+    "threat": {
+      "title": "Threat Level {from} → {to}",
+      "steps": {
+        "down2": "Decreased by 2",
+        "down1": "Decreased by 1",
+        "default": "Team default",
+        "up1": "Increased by 1",
+        "up2": "Increased by 2"
+      },
+      "short": {
+        "down2": "−2",
+        "down1": "−1",
+        "default": "Default",
+        "up1": "+1",
+        "up2": "+2"
+      },
+      "defaultTag": "Team default {level}",
+      "newMission": "New mission: the Threat Level is back at the team's default of {level}. Adjust it again if this mission calls for it.",
+      "confirmTitle": "Change the Threat Level?",
+      "confirm": "Moving the Threat Level from {from} to {to} ({step}) changes everything below. Apply it?",
+      "apply": "Apply",
+      "npcs": "NPCs that follow the mission's Threat Level ({count} now) are built at {level}: their graded statistics (Table 7.11) rise or fall with it, and so do DCs that read it.",
+      "rows": {
+        "reputation": "Mission Reputation reward (Table 7.5)",
+        "netWorth": "Mission Net Worth reward (Table 7.5)",
+        "accomplishment": "Accomplishment check DC",
+        "quickHack": "Quick hack DC (Sys-Op unknown)",
+        "deviceLimit": "Agents' Security Device, XP multiplier at most"
+      },
+      "columns": {
+        "agent": "Agent",
+        "xp": "XP multiplier",
+        "dice": "Extra session dice",
+        "reward": "Reward change"
+      },
+      "note": "XP is multiplied by the lower of each agent's Career Level and the Threat Level, so an agent below it gains or loses no XP. Extra dice come at the next session's start: 1 per 2 points the Threat Level is above the team's average level.",
+      "toolkit": {
+        "title": "Threat Level",
+        "intro": "The team's default is its Career Levels added up, divided by 5 and rounded up. You may move it by up to 2 either way, or let the players choose (Table 7.5). A harder mission pays more Reputation and Net Worth, an easier one less, and XP and NPCs follow the level.",
+        "summary": "TL {level}",
+        "default": "team default {level}",
+        "stepTip": "{step}: Threat Level {level}",
+        "stepBlocked": "{step}: the Threat Level can't go below 1 or above 20",
+        "reward": "At this step each agent's mission reward changes by {reputation} Reputation or {netWorth} Net Worth.",
+        "fixed": "A test or macro has fixed the Threat Level at {level}. Choosing a step clears that."
+      }
+    },
     "importer": {
       "title": "Rulebook Importer",
       "menuName": "Rulebook importer",
@@ -7612,7 +7659,8 @@
     "gmToolkit": {
       "name": "GC Toolkit",
       "tabs": {
-        "main": "Toolkit"
+        "main": "Toolkit",
+        "dice": "Action dice"
       },
       "rulebook": "Open the rulebook",
       "rulebookSetup": "Choose the rulebook PDF to open here",
@@ -7638,6 +7686,66 @@
         "next": "Next: {title}, at Career Level {level} with {subplots} Subplots completed.",
         "nextReady": "May take a Crossroads Subplot for {title} (Career Level {level}, {subplots} Subplots completed).",
         "none": "No agents in this world yet."
+      },
+      "dice": {
+        "title": "Action dice",
+        "intro": "Every action die in play: where it's kept and how many each place holds now. Starting a session deals new pools to you and the agents, and clears their bonus dice and every goal die.",
+        "openPanel": "Open the action dice panel",
+        "gcTotal": "GC holds",
+        "agentTotal": "Agents hold",
+        "holder": "Holder",
+        "pool": "Pool",
+        "held": "Bonus dice",
+        "goal": "Goal dice",
+        "total": "Total",
+        "spent": "Spent",
+        "spentHint": "Dice spent this session, as the record sheet tallies them",
+        "awarded": "Awarded",
+        "awardedHint": "Dice you've awarded this serial, worth 25 XP each at its end (up to 25 × Career Level)",
+        "gc": "Game Control",
+        "gcPool": "{count} dice",
+        "npcGoal": "{count} on NPCs",
+        "poolDice": "{count} d{die}",
+        "goalEntry": "{count} {goal}",
+        "forItem": "{label}, for {item}",
+        "ceiling": "Holds {count} at most",
+        "partners": "Also spent by {names}",
+        "npcGoalTitle": "NPCs' goal dice",
+        "noNpcGoal": "No NPC holds goal dice this session.",
+        "conflictTitle": "Conflict dice",
+        "noConflict": "No conflict being played holds dice of its own.",
+        "conflictEntry": "{conflict}: {side}, {count} dice",
+        "storesTitle": "Where action dice are kept",
+        "stores": {
+          "gcPool": {
+            "label": "The GC's pool",
+            "text": "1 die per player character and 2 per point of Caliber at each session's start, plus 1 per hint, 2 per Caliber rise and 1 per die awarded. Rolled at the NPC's own die size (p399)."
+          },
+          "pool": {
+            "label": "An agent's pool",
+            "text": "Their Career Level's dice, of its die size, plus any for a Threat Level above the team's average and for a Crossroads Title. Awards add to it. Unspent dice are lost when the next session starts (p63)."
+          },
+          "fleeting": {
+            "label": "Fleeting dice",
+            "text": "Pool dice that go at the end of the fight or scene that gave them, such as Hot-Blooded's or Adrenaline Junkie's. They're spent first (p73, p83)."
+          },
+          "held": {
+            "label": "Bonus dice",
+            "text": "Dice of another size, held apart from the pool for a fight, a scene or the session: Bait and Switch, Improved Fortune, Fortune's Fool, and Favored Gear's dice for one item (p43, p70, p191, p199)."
+          },
+          "goal": {
+            "label": "Goal dice",
+            "text": "Dice an organization's leaders grant a member each session, spent only on what that goal supports. An NPC's are yours to spend (p391)."
+          },
+          "conflict": {
+            "label": "Conflict dice",
+            "text": "Dice a Dramatic Conflict's side holds for that conflict's checks only, such as a manhunt's Chase dice (p387)."
+          },
+          "partner": {
+            "label": "Shared dice",
+            "text": "An animal partner keeps no dice of its own and spends its agent's. A personal lieutenant's pool holds 1 die at most (p203, p206)."
+          }
+        }
       },
       "titles": {
         "appTitle": "Crossroads Title",

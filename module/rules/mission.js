@@ -5,7 +5,7 @@
  * with no Foundry dependency. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { awardedDiceXp } from "./action-dice.js";
+import { THREAT_LEVEL_ADJUSTMENT, awardedDiceXp } from "./action-dice.js";
 import { attackKind } from "./combat.js";
 import { bundleXpCost, restrictedName } from "./gear.js";
 import { deviceNumbers } from "./security.js";
@@ -525,6 +525,15 @@ export function subplotCounts(subplots, typed = {}) {
 }
 
 /**
+ * What a character's mission XP is multiplied by: the lower of their Career Level and the Threat Level (p425, p442).
+ * A Level 0 character is read as multiplying by 1, so they can reach Level 1 at all.
+ * @param {number} careerLevel
+ * @param {number} threatLevel
+ * @returns {number}
+ */
+export const xpMultiplier = (careerLevel, threatLevel) => Math.max(1, Math.min(careerLevel, threatLevel));
+
+/**
  * One character's XP for a mission (p55, p99, p442): the base reward plus 25
  * per die the GC awarded them (at most 25 × Career Level), times the lower of
  * Career Level and Threat Level; then a Triumph's bonus and a Crossroads
@@ -545,8 +554,7 @@ export function characterXp({
 	base, careerLevel, threatLevel, awardedDice = 0, triumph = false, triumphXp = 0.1, crossroads = 0, subplots = {}, adjustment = 0
 }) {
 	const dice = awardedDiceXp(awardedDice, careerLevel);
-	// A Level 0 character is read as multiplying by 1, so they can reach Level 1 at all.
-	const multiplier = Math.max(1, Math.min(careerLevel, threatLevel));
+	const multiplier = xpMultiplier(careerLevel, threatLevel);
 	const multiplied = Math.max(0, base + dice) * multiplier;
 	const share = (triumph ? triumphXp : 0) + crossroads;
 	const bonus = Math.ceil(multiplied * share);
@@ -572,6 +580,26 @@ export const CALIBER_REWARDS = Object.freeze({
 
 /** Table 7.5 (p425): each point the Threat Level is moved from the team's default. */
 export const THREAT_SHIFT_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
+
+/**
+ * A reward with historical money's multiplier (Table 7.4, p409), which only Net Worth feels.
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} value
+ * @param {number} money
+ * @returns {number}
+ */
+const scaledReward = (key, value, money) => (key === "netWorth" ? Math.round(value * money) : value);
+
+/**
+ * Table 7.5's change to a mission's Reputation or Net Worth reward (p425).
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} threatShift The mission's Threat Level less the team's default; held to −2…+2.
+ * @param {number} [money=1] Historical money's multiplier on Net Worth (Table 7.4, p409).
+ * @returns {number}
+ */
+export const threatShiftReward = (key, threatShift, money = 1) => scaledReward(
+	key, wholeNumber(threatShift, { min: -THREAT_LEVEL_ADJUSTMENT, max: THREAT_LEVEL_ADJUSTMENT }) * THREAT_SHIFT_REWARD[key], money
+);
 
 /** A Profession/Accomplishment check's effect on the reward (p148). */
 export const ACCOMPLISHMENT = Object.freeze({
@@ -631,9 +659,9 @@ export const standingKey = (allegiance) => (allegiance === "freelance" ? "netWor
  */
 export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1, career = 0 }) {
 	const key = standingKey(allegiance);
-	const scale = (value) => (key === "netWorth" ? Math.round(value * money) : value);
+	const scale = (value) => scaledReward(key, value, money);
 	const base = CALIBER_REWARDS[key][wholeNumber(caliber, { min: 1, max: 5 })];
-	const shift = Math.max(-2, Math.min(2, Math.trunc(threatShift) || 0)) * THREAT_SHIFT_REWARD[key];
+	const shift = threatShiftReward(key, threatShift);
 	const check = (ACCOMPLISHMENT[accomplishment] ?? ACCOMPLISHMENT.none)[key];
 	const extra = wholeNumber(career) * CAREER_REWARD[key];
 	return { key, base: scale(base), shift: scale(shift), accomplishment: scale(check), career: scale(extra), total: scale(base + shift + check + extra) };
