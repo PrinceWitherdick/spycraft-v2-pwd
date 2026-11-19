@@ -26,7 +26,7 @@
 				"bonus": 0
 			},
 			"int": {
-				"base": 11,
+				"base": 12,
 				"bonus": 0
 			},
 			"wis": {
@@ -34,7 +34,7 @@
 				"bonus": 0
 			},
 			"cha": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			}
 		},
@@ -131,7 +131,8 @@
 				"bought": [],
 				"misc": 0,
 				"focuses": [
-					"Western Europe"
+					"Western Europe",
+					"Eastern Asia"
 				],
 				"fortes": []
 			},
@@ -239,7 +240,9 @@
 				"misc": 0
 			},
 			"streetwise": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"survival": {
@@ -342,7 +345,8 @@
 				"Flashlight"
 			],
 			"missionItems": [],
-			"primaryWeapon": "",
+			"bundleItems": [],
+			"primaryWeapon": "492ecf2bd99b4b0c",
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
@@ -450,6 +454,7 @@
 			"system": {
 				"description": "<ul><li>+2 Strength, –2 Charisma.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Intimidate checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p21",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",
@@ -534,6 +539,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.45e2b778cfa166ca]{Lane Dancer} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Drive (Standard Ground Vehicles) skill focus, plus 1 forte in that focus.</li><li>+1 insight bonus on Drive and Streetwise checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "travel",
 				"grants": [
 					{
 						"type": "feat",
@@ -1044,7 +1050,10 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"chase"
+								]
 							}
 						],
 						"options": [
@@ -1353,7 +1362,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1593,45 +1602,92 @@
 			}
 		},
 		{
-			"name": "Defensive Driving",
+			"name": "Speed Demon",
 			"type": "feat",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
 			"system": {
-				"description": "<p>Maneuver check penalties you suffer from a Prey chase Strategy are halved (rounded down). Once per chase, you may make 1 opponent suffer the effects of a Crisis Advantage.</p>",
-				"source": "Spycraft 2.0 Rulebook p194",
-				"tree": "chase",
+				"description": "<p>Your skill checks and Knowledge checks with Mechanics and Drive gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p201",
+				"tree": "basicSkill",
 				"prerequisites": "",
 				"waived": false,
-				"rules": [
+				"grants": [
 					{
-						"id": "crisis",
-						"kind": "action",
-						"key": "defensiveDriving",
-						"text": "Give an opponent a Crisis check between rounds",
-						"label": "Give Crisis effects",
-						"time": "free",
-						"uses": {
-							"per": "conflict",
-							"max": 1
-						},
-						"conflictMove": "giveCrisis"
+						"type": "insight",
+						"key": "mechanics",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
 					},
 					{
-						"id": "halved",
-						"kind": "effect",
-						"key": "halveStrategyPenalty",
-						"value": [
-							"prey"
-						],
-						"when": {
-							"conflict": "chase"
-						}
+						"type": "insight",
+						"key": "drive",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "mechanics",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "drive",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
 					}
 				],
-				"rulesVersion": 4,
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"mechanics",
+								"drive"
+							]
+						},
+						"text": "A Knowledge check about Mechanics or Drive"
+					}
+				],
+				"rulesVersion": 2,
 				"held": "permanent",
 				"choiceTree": "",
-				"grants": [],
 				"options": [],
 				"pickKind": "",
 				"repeatable": false,
@@ -1640,195 +1696,50 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "a45814c5f0bb8434",
+			"_id": "0aa751592a60ef3d",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!1a73ea429acdf51b.a45814c5f0bb8434",
+			"_key": "!actors.items!1a73ea429acdf51b.0aa751592a60ef3d",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.9f63f909367dd1b2"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.e89e73943a7fd316"
 			}
 		},
 		{
-			"name": "Mechanics Kit II",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "SiG-Sauer P239, .40 S&W",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
 			"system": {
-				"description": "<p><strong>Medium, 100 lbs.</strong> Includes Mechanics Kit I, plus a diagnostic machine, a timing light, power tools, shop lights, a hot glue gun, an air blower, a crowbar, a snake light and a paint sprayer.</p>",
-				"source": "Spycraft 2.0 Rulebook p217",
-				"caliber": 2,
-				"weight": 100,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": false,
-				"kit": "Mechanics Kit",
-				"grade": 2,
-				"size": "Medium",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "0ebc380627db6175",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!1a73ea429acdf51b.0ebc380627db6175",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.6651048ca9acd717"
-			}
-		},
-		{
-			"name": "First Aid Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
 				"caliber": 1,
-				"weight": 5,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "First Aid Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "7005d227353295f3",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!1a73ea429acdf51b.7005d227353295f3",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
-			}
-		},
-		{
-			"name": "Lockpicking Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
-				"source": "Spycraft 2.0 Rulebook p217",
-				"caliber": 1,
-				"weight": 1,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "Lockpicking Kit",
-				"grade": 1,
-				"size": "Tiny",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "1e9c429c61a3d2d0",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!1a73ea429acdf51b.1e9c429c61a3d2d0",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
-			}
-		},
-		{
-			"name": "Car, full-size sedan",
-			"type": "vehicle",
-			"img": "icons/environment/vehicles/car-automobile-classic.webp",
-			"system": {
-				"description": "<p>A Caliber I standard ground vehicle.</p>",
-				"source": "Spycraft 2.0 Rulebook p239",
-				"caliber": 1,
-				"weight": 0,
+				"weight": 1.7,
 				"quantity": 1,
 				"complexity": "20/+1",
-				"year": "1960s",
-				"streetValue": "$28,000",
+				"year": "1998",
+				"streetValue": "$620",
 				"includes": [],
 				"pick": {
-					"source": "lifestyle",
+					"source": "possession",
 					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"vehicleType": "standardGround",
-				"size": "L (2×3)",
-				"occupancy": "1+4",
-				"accelerationTurning": "4/3",
-				"mph": "65/110",
-				"defenseSave": "9/+8",
-				"upgrades": 1,
-				"cargo": "250 lbs.",
-				"rangeFuel": "7/G",
-				"qualities": "",
-				"perTeam": false,
+				"category": "backupPistol",
+				"damage": "1d12",
+				"errorThreat": "1–2/20",
+				"ammo": "7M4",
+				"recoil": "16",
+				"range": "20 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "TKD",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1839,19 +1750,99 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "c36ed92931693842",
+			"_id": "492ecf2bd99b4b0c",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!1a73ea429acdf51b.c36ed92931693842",
+			"_key": "!actors.items!1a73ea429acdf51b.492ecf2bd99b4b0c",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.bd59979341e4dce5"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.5abdc2a033c124c3"
+			}
+		},
+		{
+			"name": "Raid jacket",
+			"type": "armor",
+			"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+			"system": {
+				"description": "<p>A windbreaker with armor panels beneath its shell and pull-down Velcro flaps that hide or show police markings.</p>",
+				"source": "Spycraft 2.0 Rulebook p234",
+				"caliber": 2,
+				"weight": 7,
+				"quantity": 1,
+				"complexity": "15/+0",
+				"year": "1980s",
+				"streetValue": "$800",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "armor",
+				"armorType": "P",
+				"damageReduction": "2/4",
+				"resistances": "",
+				"defensePenalty": "+0",
+				"armorCheckPenalty": "+0",
+				"speed": "",
+				"noticeDc": "18D",
+				"upgrades": 1,
+				"worn": false,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"under": "",
+				"breach": 0,
+				"airUsed": 0,
+				"unbuckled": false
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "0559601f3e5b0827",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.0559601f3e5b0827",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.armor.Item.6d4e9049b15555fa"
 			}
 		},
 		{
@@ -1869,8 +1860,8 @@
 				"streetValue": "",
 				"includes": [],
 				"pick": {
-					"source": "mission",
-					"category": "V",
+					"source": "possession",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
@@ -1891,16 +1882,128 @@
 				"rulesVersion": 0
 			},
 			"effects": [],
+			"flags": {},
+			"_id": "35ae3215c6776422",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.35ae3215c6776422",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
+			}
+		},
+		{
+			"name": "Car, sports (compact)",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1990s",
+				"streetValue": "$25,000",
+				"includes": [],
+				"pick": {
+					"source": "lifestyle",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+3",
+				"accelerationTurning": "7/6",
+				"mph": "75/145",
+				"defenseSave": "9/+6",
+				"upgrades": 1,
+				"cargo": "75 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "HOT",
+				"perTeam": false,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "e58fb7047222d6e4",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!1a73ea429acdf51b.e58fb7047222d6e4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.737eecb10af8d0d7"
+			}
+		},
+		{
+			"name": "Car, sports (modern)",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1980s",
+				"streetValue": "$65,000",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+1",
+				"accelerationTurning": "8/6",
+				"mph": "75/170",
+				"defenseSave": "9/+6",
+				"upgrades": 0,
+				"cargo": "100 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "HOT",
+				"perTeam": false,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
 			"folder": null,
 			"flags": {},
 			"ownership": {
 				"default": 0
 			},
-			"_id": "35ae3215c6776422",
+			"_id": "a18f2d47e1564316",
 			"sort": 0,
-			"_key": "!actors.items!1a73ea429acdf51b.35ae3215c6776422",
+			"_key": "!actors.items!1a73ea429acdf51b.a18f2d47e1564316",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.4e852245eb47a5ee"
 			}
 		}
 	],

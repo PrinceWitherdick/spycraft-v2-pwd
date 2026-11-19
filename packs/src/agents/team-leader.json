@@ -154,7 +154,9 @@
 				"misc": 0
 			},
 			"falsify": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"impress": {
@@ -204,17 +206,16 @@
 				"fortes": []
 			},
 			"resolve": {
-				"bought": [],
-				"misc": 0
-			},
-			"science": {
 				"bought": [
 					4
 				],
+				"misc": 0
+			},
+			"science": {
+				"bought": [],
 				"misc": 0,
 				"focuses": [
-					"Engineering",
-					"Chemistry"
+					"Engineering"
 				],
 				"fortes": []
 			},
@@ -228,7 +229,7 @@
 			},
 			"senseMotive": {
 				"bought": [
-					2
+					4
 				],
 				"misc": 0
 			},
@@ -345,7 +346,8 @@
 				"Flashlight"
 			],
 			"missionItems": [],
-			"primaryWeapon": "43b12b3f00763c5f",
+			"bundleItems": [],
+			"primaryWeapon": "a468f71b1daadc61",
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
@@ -453,6 +455,7 @@
 			"system": {
 				"description": "<ul><li>+2 Intelligence, –2 Wisdom.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You always treat Tactics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Networking checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p21",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",
@@ -565,6 +568,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.43679faaaf11eb2e]{Officer} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Handgun and Rifle weapon proficiencies to those you know.</li><li>+1 bonus on attack checks you make as part of a Suppressive Fire action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",
@@ -2074,7 +2078,10 @@
 										"kind": "effect",
 										"key": "bonusFeats",
 										"value": "@optionCount.feat",
-										"option": "feat"
+										"option": "feat",
+										"trees": [
+											"gear"
+										]
 									},
 									{
 										"id": "contact",
@@ -3016,7 +3023,7 @@
 										"label": "Tactics"
 									}
 								],
-								"slots": ""
+								"slots": "distinct"
 							},
 							{
 								"key": "explorer: all over the world",
@@ -3471,7 +3478,7 @@
 										"label": "Skill Mastery"
 									}
 								],
-								"slots": ""
+								"slots": "distinct"
 							},
 							{
 								"key": "hacker: 'l337",
@@ -4487,7 +4494,13 @@
 										"kind": "effect",
 										"key": "bonusFeats",
 										"value": "@optionCount.feat",
-										"option": "feat"
+										"option": "feat",
+										"trees": [
+											"basicCombat",
+											"meleeCombat",
+											"rangedCombat",
+											"unarmedCombat"
+										]
 									}
 								],
 								"options": [
@@ -4731,7 +4744,10 @@
 										"kind": "effect",
 										"key": "bonusFeats",
 										"value": "@optionCount.feat",
-										"option": "feat"
+										"option": "feat",
+										"trees": [
+											"chase"
+										]
 									}
 								],
 								"options": [
@@ -4819,8 +4835,8 @@
 								"slots": ""
 							}
 						],
-						"grants": [],
-						"slots": ""
+						"slots": "distinct",
+						"grants": []
 					},
 					{
 						"name": "Improved Fortune",
@@ -4870,23 +4886,23 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 25,
+				"rulesVersion": 26,
 				"picks": [
 					{
 						"ability": "versatility",
-						"option": "acrobatics"
+						"option": "bluff"
 					},
 					{
 						"ability": "versatility",
-						"option": "analysis"
+						"option": "falsify"
 					},
 					{
 						"ability": "versatility",
-						"option": "athletics"
+						"option": "senseMotive"
 					},
 					{
 						"ability": "versatility",
-						"option": "blend"
+						"option": "resolve"
 					}
 				]
 			},
@@ -5088,18 +5104,18 @@
 			}
 		},
 		{
-			"name": "Colt M1911A1, .45 ACP",
-			"type": "weapon",
-			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"name": "Tactical vest",
+			"type": "armor",
+			"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
 			"system": {
-				"description": "<p>A simple, dependable .45 service pistol, widely copied, with no special rules beyond its statistics.</p>",
-				"source": "Spycraft 2.0 Rulebook p257",
+				"description": "<p>Ballistic protection combined with load-bearing gear. Its pockets and holsters can be set up to carry up to 2 Diminutive items and 8 Fine items in nearly any combination.</p>",
+				"source": "Spycraft 2.0 Rulebook p234",
 				"caliber": 2,
-				"weight": 2.5,
+				"weight": 6,
 				"quantity": 1,
-				"complexity": "15/+0",
-				"year": "1911",
-				"streetValue": "$575",
+				"complexity": "20/+1",
+				"year": "1980s",
+				"streetValue": "$800",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -5107,14 +5123,79 @@
 					"mode": ""
 				},
 				"carried": true,
-				"category": "servicePistol",
+				"slot": "armor",
+				"armorType": "P",
+				"damageReduction": "2/4",
+				"resistances": "EX4",
+				"defensePenalty": "–3",
+				"armorCheckPenalty": "–2",
+				"speed": "",
+				"noticeDc": "10",
+				"upgrades": 1,
+				"worn": false,
+				"rules": [
+					{
+						"id": "pockets",
+						"kind": "note",
+						"text": "Pockets and holsters carry up to 2 Diminutive and 8 Fine items."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"under": "",
+				"breach": 0,
+				"airUsed": 0,
+				"unbuckled": false
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "540b1aaeccc2fe7b",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!62634f6fc7745d8a.540b1aaeccc2fe7b",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.armor.Item.3eb044dd17c3b2ed"
+			}
+		},
+		{
+			"name": "SiG-Sauer P239, .40 S&W",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
+				"caliber": 1,
+				"weight": 1.7,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1998",
+				"streetValue": "$620",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "backupPistol",
 				"damage": "1d12",
-				"errorThreat": "1/19–20",
-				"ammo": "7M7",
-				"recoil": "11",
-				"range": "25 ft.",
+				"errorThreat": "1–2/20",
+				"ammo": "7M4",
+				"recoil": "16",
+				"range": "20 ft.",
 				"sizeHands": "D/1h",
-				"qualities": "DEP, TKD",
+				"qualities": "TKD",
 				"subCategory": "",
 				"upgrades": 0,
 				"upgradeCost": 0,
@@ -5148,19 +5229,22 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "43b12b3f00763c5f",
+			"_id": "a468f71b1daadc61",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!62634f6fc7745d8a.43b12b3f00763c5f",
+			"_key": "!actors.items!62634f6fc7745d8a.a468f71b1daadc61",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.1a50bba3b61d1991"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.5abdc2a033c124c3"
 			}
 		},
 		{
@@ -5182,7 +5266,7 @@
 					"category": "",
 					"mode": ""
 				},
-				"carried": false,
+				"carried": true,
 				"kit": "Disguise Kit",
 				"grade": 1,
 				"size": "Small",
@@ -5283,55 +5367,6 @@
 			}
 		},
 		{
-			"name": "First Aid Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 5,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "First Aid Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "1fadf81e84dc12b4",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!62634f6fc7745d8a.1fadf81e84dc12b4",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
-			}
-		},
-		{
 			"name": "Van, delivery",
 			"type": "vehicle",
 			"img": "icons/environment/vehicles/car-automobile-classic.webp",
@@ -5423,14 +5458,168 @@
 			"_key": "!actors.items!62634f6fc7745d8a.aa25d71ca47673db"
 		},
 		{
-			"name": "Disguise Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Cover identity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
 			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
 				"caliber": 1,
-				"weight": 20,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "$500",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
+					},
+					{
+						"kind": "note",
+						"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "0093f7e18467b606",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.0093f7e18467b606",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
+			}
+		},
+		{
+			"name": "Medical gear, liquid skin patch (×3)",
+			"type": "gear",
+			"img": "icons/equipment/head/gas-mask.webp",
+			"system": {
+				"description": "<p>Each item takes 1 half action to apply.</p><ul><li><strong>Blood Expander:</strong> ends the bleeding condition.</li><li><strong>Liquid Skin Patch:</strong> heals 1d6 vitality the first time one is applied to a given character in a scene, and 1d4 vitality for each later patch on that character in the same scene. It doesn't heal wounds or stabilize a dying character.</li><li><strong>Shot, Antibiotic:</strong> +2 gear bonus with Fortitude saves against disease for 1d4 days.</li><li><strong>Shot, Antivenin:</strong> +2 gear bonus with Fortitude saves against poison for 1d4 days.</li><li><strong>Shot, Atropine:</strong> stabilizes a dying character.</li><li><strong>Shot, Stimulant:</strong> for 4 hours, the character can't become fatigued or exhausted and gains a +2 gear bonus with Fortitude saves against sleep deprivation. When it wears off he becomes fatigued at once, and at the start of every 4-hour period he goes without sleep he makes a Fortitude save (DC 15 + 1 per earlier save); on a failure he falls unconscious for 2d4+4 hours. A character can benefit from at most 2 stimulant shots in a row; a third or later shot before he sleeps properly does nothing.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p233",
+				"caliber": 1,
+				"weight": 0.1,
+				"quantity": 3,
+				"complexity": "25/+1",
+				"year": "1990s",
+				"streetValue": "$50",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "S",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "T/1h",
+				"battery": "1 use each",
+				"damageSave": "+2",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "1 half action: heals 1d6 vitality the first time on a character in a scene and 1d4 after that. It doesn't heal wounds or stabilize."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "ffb20de92c77a90e",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.ffb20de92c77a90e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.ce5014cbd6bc1db7"
+			}
+		},
+		{
+			"name": "Bag full of guns",
+			"type": "gear",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>You receive a satchel of unregistered weapons seized on earlier missions. When the resource is gained, each character rolls once on the table below. The dice depend on the resource's Caliber:</p><ul><li>Caliber I: 2d4+8</li><li>Caliber II: 2d6+6</li><li>Caliber III: 2d8+4</li><li>Caliber IV: 2d10+2</li><li>Caliber V: 2d12</li></ul><p>These guns are worn or unreliable: each one's error range is increased by 1.</p><table><thead><tr><th>Roll</th><th>Weapon</th></tr></thead><tbody><tr><td>2</td><td>Barrett M82A1 semi-automatic rifle</td></tr><tr><td>3</td><td>Ruger Super Redhawk hunting revolver (.44 Magnum)</td></tr><tr><td>4</td><td>Taurus Model 608 service revolver</td></tr><tr><td>5</td><td>H&amp;K Mk. 23 service pistol</td></tr><tr><td>6</td><td>Benelli M1 Tactical semi-automatic shotgun (any caliber)*</td></tr><tr><td>7</td><td>H&amp;K P7 backup pistol (9mm P)</td></tr><tr><td>8</td><td>Colt Detective Special backup revolver (any caliber)*</td></tr><tr><td>9</td><td>Walther PPK backup pistol (.380 ACP)</td></tr><tr><td>10</td><td>Saiga 12K semi-automatic shotgun (20 gauge)</td></tr><tr><td>11</td><td>MAC M11 light SMG (any caliber)*</td></tr><tr><td>12</td><td>Beretta 92 service pistol (9mm P)</td></tr><tr><td>13</td><td>Glock 17 service pistol (9mm P)</td></tr><tr><td>14</td><td>Walther PP backup pistol (.380 ACP)</td></tr><tr><td>15</td><td>Colt M1911A1 service pistol (any caliber)*</td></tr><tr><td>16</td><td>MAC M10 light SMG (9mm P)</td></tr><tr><td>17</td><td>H&amp;K MP5K light SMG (any caliber)*</td></tr><tr><td>18</td><td>Colt M16A3 assault rifle (any caliber)*</td></tr><tr><td>19</td><td>IMI Uzi heavy SMG (any caliber)*</td></tr><tr><td>20</td><td>SiG-Sauer P239 backup pistol (.40 S&amp;W)</td></tr><tr><td>21</td><td>Smith &amp; Wesson Model 500 hunting revolver</td></tr><tr><td>22</td><td>Enfield L85A2 assault rifle</td></tr><tr><td>23</td><td>Steyr AUG Para assault rifle</td></tr><tr><td>24</td><td>Thompson M1928 heavy SMG (any caliber)*</td></tr></tbody></table><p>* The GC picks the caliber.</p>",
+				"source": "Spycraft 2.0 Rulebook p232",
+				"caliber": 1,
+				"weight": 0,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -5438,14 +5627,18 @@
 				"includes": [],
 				"pick": {
 					"source": "mission",
-					"category": "G",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Disguise Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
+				"category": "R",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -5456,7 +5649,24 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"folder": null,
@@ -5464,11 +5674,11 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "6091b3f080b2d542",
+			"_id": "2e226785cf2551ce",
 			"sort": 0,
-			"_key": "!actors.items!62634f6fc7745d8a.6091b3f080b2d542",
+			"_key": "!actors.items!62634f6fc7745d8a.2e226785cf2551ce",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.82a781f61e116baa"
 			}
 		},
 		{

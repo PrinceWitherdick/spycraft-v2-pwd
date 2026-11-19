@@ -565,13 +565,14 @@ async function main() {
 	const players = await testPlayers();
 	// A script macro runs with its `scope` in reach; the macro run from the hotbar has none of these.
 	const only = typeof scope === "object" && Array.isArray(scope?.classes) ? scope.classes : null;
-	const bases = classes.filter((cls) => cls.system.tier === "base" && (!only || only.includes(cls.name)))
-		.sort((a, b) => a.name.localeCompare(b.name));
+	const bases = classes.filter((cls) => cls.system.tier === "base").sort((a, b) => a.name.localeCompare(b.name));
+	// Every agent multiclasses, so `bases` stays whole for their other classes.
+	const building = only ? bases.filter((cls) => only.includes(cls.name)) : bases;
 	const campaign = activeCampaign();
-	ui.notifications.info(`Building ${bases.length} Level ${LEVEL} agents…`);
+	ui.notifications.info(`Building ${building.length} Level ${LEVEL} agents…`);
 
 	const results = [];
-	for (const [index, cls] of bases.entries()) {
+	for (const [index, cls] of building.entries()) {
 		const context = {
 			bases, talents, specialties, feats, gear, folder, campaign, makeName,
 			codeName: makeCodeName(),
@@ -604,7 +605,7 @@ async function main() {
 		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul><h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>`,
 		whisper: [game.user.id]
 	});
-	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${bases.length} Level ${LEVEL} agents`
+	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${building.length} Level ${LEVEL} agents`
 		+ ` and ${examples.filter((example) => example.actor).length} of ${examples.length} examples.`);
 }
 

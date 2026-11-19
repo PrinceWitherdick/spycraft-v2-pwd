@@ -264,9 +264,8 @@ describe("m81 one-off weapon rules", () => {
 		await withDice(everyDie(3, 4), () => advanceHazards(canvas.scene));
 		expect(hazardOf().damage, "no drop on a 3").toBe(11);
 		stage("nothing puts it out");
-		await rendered(card);
-		const shown = await warningsDuring(() => clickCard(card, `[data-hazard-action=tend][data-uuid="${thugToken.actor.uuid}"]`));
-		expect(shown).toContain(loc("spycraft.quirks.cantPutOut", { name: thugToken.actor.name }));
+		const shownCard = await rendered(card);
+		expect(shownCard.querySelector(`[data-hazard-action=tend][data-uuid="${thugToken.actor.uuid}"]`), "no Tend button for thermite").toBe(null);
 		expect(hazardsOf(thugToken.actor).burning.damage).toBe(11);
 		stage("white phosphorus");
 		await withDice([[1, 20]], () => afterHit(goonToken.actor, { amounts: [12], types: ["fire"], reason: "White phosphorus", lasting: "phosphorus" }, true));

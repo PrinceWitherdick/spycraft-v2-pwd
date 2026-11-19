@@ -14,7 +14,7 @@
 		},
 		"attributes": {
 			"str": {
-				"base": 13,
+				"base": 14,
 				"bonus": 0
 			},
 			"dex": {
@@ -22,15 +22,15 @@
 				"bonus": 0
 			},
 			"con": {
-				"base": 13,
+				"base": 14,
 				"bonus": 0
 			},
 			"int": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"wis": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"cha": {
@@ -133,8 +133,7 @@
 				"focuses": [
 					"Northern Africa",
 					"South America",
-					"Western Asia",
-					"Southern Asia"
+					"Western Asia"
 				],
 				"fortes": []
 			},
@@ -142,8 +141,7 @@
 				"bought": [],
 				"misc": 0,
 				"focuses": [
-					"Standard Ground Vehicles",
-					"Mounts and Animal-Drawn Vehicles"
+					"Standard Ground Vehicles"
 				],
 				"fortes": []
 			},
@@ -339,12 +337,12 @@
 				"Rope",
 				"Flashlight",
 				"Pocketknife",
-				"Wristwatch",
-				"Wallet"
+				"Wristwatch"
 			],
 			"missionItems": [],
+			"bundleItems": [],
 			"primaryWeapon": "03db6d06d9c38341",
-			"secondaryWeapon": ""
+			"secondaryWeapon": "e6a7da4d43f58fea"
 		},
 		"lieutenant": "",
 		"notes": ""
@@ -451,6 +449,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 4, 6, 8, 10, 12, 14, 16, 18 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p20",
+				"category": "flexible",
 				"grants": [
 					{
 						"type": "interests",
@@ -507,6 +506,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Advanced Skill feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 1 extra Science skill focus.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 insight bonus on Science checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p26",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -1149,119 +1149,64 @@
 			"_key": "!actors.items!c24e603346c61a1a.49b7a1238ccd46ed"
 		},
 		{
-			"name": "Depth of Study",
+			"name": "Photographic Memory",
 			"type": "feat",
 			"img": "icons/tools/scribal/lens-blue.webp",
 			"system": {
-				"description": "<p>You gain 2 extra skill focuses, 2 skill fortes, or 1 of each.</p><p><em>Special:</em> You may take this feat more than once, each time gaining 2 more focuses or fortes.</p>",
+				"description": "<p>You can make Knowledge checks as active checks. Your Knowledge checks gain a +2 insight bonus and have a threat range of 19-20. You can take 10 on a Knowledge check by spending 1 round, or take 20 by spending 1 minute.</p>",
 				"source": "Spycraft 2.0 Rulebook p202",
 				"tree": "advancedSkill",
-				"prerequisites": "",
+				"prerequisites": "Career Level 1 only",
 				"waived": false,
-				"grants": [
+				"rules": [
 					{
-						"type": "focus",
-						"key": "any",
-						"value": 2,
-						"option": "focuses",
-						"choice": "",
-						"levels": "",
-						"text": "",
-						"formula": "",
-						"minLevel": 0,
-						"max": 0,
-						"featOption": "",
-						"eachOption": false
+						"id": "insight",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2
 					},
 					{
-						"type": "focus",
-						"key": "any",
-						"value": 1,
-						"option": "both",
-						"choice": "",
-						"levels": "",
-						"text": "",
-						"formula": "",
-						"minLevel": 0,
-						"max": 0,
-						"featOption": "",
-						"eachOption": false
+						"id": "threat",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"field": "threat",
+						"value": 1
 					},
 					{
-						"type": "forte",
-						"key": "any",
-						"value": 2,
-						"option": "fortes",
-						"choice": "",
-						"levels": "",
-						"text": "",
-						"formula": "",
-						"minLevel": 0,
-						"max": 0,
-						"featOption": "",
-						"eachOption": false
+						"id": "active",
+						"kind": "effect",
+						"key": "knowledgeActive",
+						"value": true
 					},
 					{
-						"type": "forte",
-						"key": "any",
-						"value": 1,
-						"option": "both",
-						"choice": "",
-						"levels": "",
-						"text": "",
-						"formula": "",
-						"minLevel": 0,
-						"max": 0,
-						"featOption": "",
-						"eachOption": false
+						"id": "take",
+						"kind": "effect",
+						"key": "knowledgeTake",
+						"value": true
 					}
 				],
-				"rules": [],
-				"options": [
-					{
-						"key": "focuses",
-						"label": "2 focuses",
-						"picks": {
-							"count": 0,
-							"kind": ""
-						}
-					},
-					{
-						"key": "fortes",
-						"label": "2 fortes",
-						"picks": {
-							"count": 0,
-							"kind": ""
-						}
-					},
-					{
-						"key": "both",
-						"label": "1 focus and 1 forte",
-						"picks": {
-							"count": 0,
-							"kind": ""
-						}
-					}
-				],
-				"repeatable": true,
 				"rulesVersion": 3,
 				"held": "permanent",
 				"choiceTree": "advancedSkill",
+				"grants": [],
+				"options": [],
 				"pickKind": "",
-				"choice": "focuses",
+				"repeatable": false,
+				"choice": "",
 				"pick": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "6f7863b5b7d2fefe",
+			"_id": "176926ae4602b5b0",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!c24e603346c61a1a.6f7863b5b7d2fefe",
+			"_key": "!actors.items!c24e603346c61a1a.176926ae4602b5b0",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.4dfce40a7f51ed3c"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.c61d1a806afc7845"
 			}
 		},
 		{
@@ -1431,7 +1376,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1444,6 +1392,85 @@
 			"_key": "!actors.items!c24e603346c61a1a.03db6d06d9c38341",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.6980cf2af3ca2914"
+			}
+		},
+		{
+			"name": "Colt Police Positive, .38 Special",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A classic police service revolver, long out of production, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p258",
+				"caliber": 1,
+				"weight": 1.3,
+				"quantity": 1,
+				"complexity": "15/+0",
+				"year": "1908",
+				"streetValue": "$400",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "serviceRevolver",
+				"damage": "1d8+1",
+				"errorThreat": "1/20",
+				"ammo": "6S48",
+				"recoil": "14",
+				"range": "20 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "e6a7da4d43f58fea",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!c24e603346c61a1a.e6a7da4d43f58fea",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.96a15d5b84ada636"
 			}
 		},
 		{
@@ -1545,81 +1572,6 @@
 			}
 		},
 		{
-			"name": "Field glasses",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>This heavy viewer sits on a tripod and extends your base visual range as listed in the pick's table entry.</p><p>Field glasses can take the following upgrades. Each is acquired separately, and one set can carry all three.</p><ul><li><strong>Night vision:</strong> the field glasses work as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the field glasses work as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the field glasses work as a standalone thermal sight.</li></ul>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 40,
-				"quantity": 1,
-				"complexity": "20/+1",
-				"year": "1920s",
-				"streetValue": "$2,000",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": false,
-				"category": "T",
-				"powerRating": "",
-				"cap": "",
-				"range": "Wis × 100",
-				"sizeHands": "M/2h",
-				"battery": "",
-				"damageSave": "+5",
-				"reputation": "",
-				"rules": [
-					{
-						"kind": "note",
-						"text": "Set on its tripod, it makes your visual range increment Wis × 100 ft."
-					}
-				],
-				"rulesVersion": 1,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "5ed0a450c2c3f013",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!c24e603346c61a1a.5ed0a450c2c3f013",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.466fbc654c93148c"
-			}
-		},
-		{
 			"name": "Jeep",
 			"type": "vehicle",
 			"img": "icons/environment/vehicles/car-automobile-classic.webp",
@@ -1711,29 +1663,44 @@
 			"_key": "!actors.items!c24e603346c61a1a.cb72c1092d6a6e32"
 		},
 		{
-			"name": "Climbing Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Cover identity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
 			"system": {
-				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
 				"caliber": 1,
-				"weight": 15,
+				"weight": 0,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
-				"streetValue": "",
+				"streetValue": "$500",
 				"includes": [],
 				"pick": {
 					"source": "mission",
-					"category": "G",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Climbing Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
+				"category": "T",
+				"powerRating": "1",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
+					},
+					{
+						"kind": "note",
+						"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
+					}
+				],
+				"rulesVersion": 1,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1743,8 +1710,23 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"folder": null,
@@ -1752,11 +1734,11 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "24b0a35c31ee4761",
+			"_id": "d79f104e535b5a44",
 			"sort": 0,
-			"_key": "!actors.items!c24e603346c61a1a.24b0a35c31ee4761",
+			"_key": "!actors.items!c24e603346c61a1a.d79f104e535b5a44",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
 			}
 		}
 	],

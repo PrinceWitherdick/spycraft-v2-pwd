@@ -100,6 +100,15 @@ describe("checkPrerequisites", () => {
 		expect(check("Grand Skill Mastery (any)").met).toBe(false);
 	});
 
+	it("meets a feat named with its option by the feat held with that option chosen (Electronic Warrior, p199)", () => {
+		const held = (choice) => checkPrerequisites(parsePrerequisites("Extra Gear (Electronics)"), { ...facts, feats: [{ name: "Extra Gear", tree: "gear", choice }] });
+		expect(held("electronics").met).toBe(true);
+		expect(held("security").met).toBe(false);
+		expect(held("").met).toBe(false);
+		// One carrying the option in its own name still counts.
+		expect(checkPrerequisites(parsePrerequisites("Extra Gear (Electronics)"), { ...facts, feats: [{ name: "Extra Gear (Electronics)", tree: "gear" }] }).met).toBe(true);
+	});
+
 	it("accepts either side of a choice", () => {
 		expect(check("Mechanics 4 or Science 4").met).toBe(true);
 		expect(check("Mechanics 4 or Tactics 6").met).toBe(false);

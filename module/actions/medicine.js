@@ -89,7 +89,7 @@ export function treatmentRate(actor) {
  * @param {Actor} actor
  * @returns {boolean}
  */
-const treatable = isCharacter;
+const treatable = (actor) => isCharacter(actor);
 
 /**
  * What a Medicine check's error range rises by in combat (p143–145), half as much with Bandage (p174).

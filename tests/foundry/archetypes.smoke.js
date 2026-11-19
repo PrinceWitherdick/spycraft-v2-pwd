@@ -107,6 +107,14 @@ describe("archetypes", () => {
 		await waitFor(() => builder.rendered);
 		expect(builder.draft.archetype).toBe("gentlemanSpy");
 		expect(builder.draft.items.find((item) => item.type === "talent")._id).toBe(talent);
+		// The chosen card's button, clicked again, lets the archetype go and keeps what it filled.
+		const chosen = find(builder, "[data-action=chooseArchetype][data-archetype=gentlemanSpy]");
+		expect(chosen.getAttribute("aria-pressed")).toBe("true");
+		expect(chosen.textContent.trim()).toBe(game.i18n.localize("spycraft.builder.selected"));
+		await redraw(builder, () => chosen.click());
+		expect(builder.draft.archetype).toBe("");
+		expect(builder.draft.items.find((item) => item.type === "talent")._id).toBe(talent);
+		expect(find(builder, "[data-action=chooseArchetype][data-archetype=gentlemanSpy]").getAttribute("aria-pressed")).toBe("false");
 	}, BUILDING);
 
 	it("take an agent's signature mission gear with the picks left (p220–221)", async () => {
@@ -124,6 +132,16 @@ describe("archetypes", () => {
 			// Nothing is taken twice.
 			const again = await applyMissionKit(actor);
 			expect(again.some((item) => taken.some((other) => other.name === item.name))).toBe(false);
+			// A Possession the agent has with them counts as held; one left at home won't be on the mission.
+			const wanted = taken.find((item) => item.system.carried === true);
+			expect(wanted, "a kit item that can be left at home").toBeTruthy();
+			const { name } = wanted;
+			await wanted.update({ "system.pick.source": "possession", "system.carried": false });
+			const atHome = await applyMissionKit(actor);
+			expect(atHome.some((item) => item.name === name), "left at home, it's picked again").toBe(true);
+			await actor.deleteEmbeddedDocuments("Item", atHome.map((item) => item.id));
+			await wanted.update({ "system.carried": true });
+			expect((await applyMissionKit(actor)).some((item) => item.name === name), "carried, it isn't").toBe(false);
 		} finally {
 			await setSetting(SETTINGS.startingLevel, before);
 		}
@@ -156,6 +174,22 @@ describe("archetypes", () => {
 				expect(feats.taken).toBe(feats.allowed);
 				expect(proficiencies.taken).toBe(proficiencies.allowed);
 				expect(actor.items.some((item) => item.system.pick?.source === "possession")).toBe(true);
+
+				// Every feat is one the plan wants, one an origin or class names, or an origin's "any … feat" filled: none fell back.
+				const named = new Set([...actor.items].flatMap((item) => [...(item.system.grants ?? []), ...(item.system.abilities ?? []).flatMap((ability) => ability.grants ?? [])])
+					.filter((grant) => grant.type === "feat").map((grant) => grant.text.toLowerCase()));
+				const wanted = new Set(archetype.feats.map((name) => name.toLowerCase()));
+				const strays = actor.items.filter((item) => item.type === "feat" && !item.system.choiceTree)
+					.map((item) => item.name).filter((name) => !wanted.has(name.toLowerCase()) && !named.has(name.toLowerCase()));
+				expect(strays, "feats off the plan").toEqual([]);
+				// An ability with a list of options takes each once (Mad Skillz, p38).
+				for (const cls of actor.items.filter((item) => item.type === "class")) {
+					const picks = (cls.system.picks ?? []).filter((pick) => (cls.system.abilities.find((ability) => ability.name.toLowerCase() === pick.ability)?.options?.length ?? 0) > 2);
+					expect(new Set(picks.map((pick) => `${pick.ability}:${pick.option}`)).size, `${cls.name}'s options`).toBe(picks.length);
+				}
+				// Feats have their options, and what the agent carries is a light load.
+				const keys = actor.system.warnings.map((warning) => warning.key.split(".").at(-1));
+				expect(keys.filter((warningKey) => ["featChoice", "featOptionNamed", "encumbered"].includes(warningKey))).toEqual([]);
 			} finally {
 				await setSetting(SETTINGS.startingLevel, before);
 			}

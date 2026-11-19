@@ -386,7 +386,10 @@
 						"kind": "effect",
 						"key": "bonusFeats",
 						"value": "@optionCount.feat",
-						"option": "feat"
+						"option": "feat",
+						"trees": [
+							"chase"
+						]
 					}
 				],
 				"options": [
@@ -644,7 +647,8 @@
 						"key": "vehicularInstinct",
 						"label": "Vehicular Instinct"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "That's Impossible!",

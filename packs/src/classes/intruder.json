@@ -618,7 +618,8 @@
 						"key": "tricky",
 						"label": "Tricky"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Wildcard Gear",

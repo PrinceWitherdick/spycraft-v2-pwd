@@ -539,7 +539,8 @@
 						"key": "trailSigns",
 						"label": "Trail Signs"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Perceptive",

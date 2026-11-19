@@ -13,6 +13,7 @@ import {
 	planRanks,
 	splitWealth
 } from "../rules/archetypes.js";
+import { namedFeatOption } from "../rules/agent.js";
 import { mergedContact, originFeatTree } from "../rules/creation.js";
 import { PERSONAL_SOURCES, possessionFit } from "../rules/gear.js";
 import { toolLimit } from "../rules/organizations.js";
@@ -76,7 +77,7 @@ export function archetypeCards(chosen = "") {
  * @property {() => object} derive               The draft's derived values, worked out again.
  * @property {(uuid: string) => Promise<object|null>} sourceItem  A compendium or world item's data for the draft.
  * @property {Record<string, object[]>} catalog  The builder's classes, Talents, Specialties and feats.
- * @property {() => Promise<object[]>} gear      What a pick buys, as the gear step lists it.
+ * @property {() => Promise<object[]>} gear      What a pick buys, by name, as the gear step offers it (pickCatalog's entries).
  * @property {(cls: object) => {allowed: boolean, unmet: string[]}} canTake  Whether a class may take the level.
  * @property {(item: object) => Promise<number>} rollVitality  Roll a class's vitality die into the chat log.
  * @property {{levels: {attributes: number[]}, fragile: boolean}} campaign
@@ -304,6 +305,9 @@ async function fillLevelChoices(archetype, context, notes, { creation }) {
 			break;
 		}
 		if (tree) data.system.choiceTree = tree;
+		// A feat a class ability names for an option takes it, as the builder's own add does (CSI's Examiner, p72).
+		const option = namedFeatOption(feats.options, data);
+		if (option) Object.assign(data.system, { choice: option, waived: true });
 		draft.items.push(data);
 	}
 
@@ -356,6 +360,27 @@ function fillFocuses(archetype, context) {
 }
 
 /**
+ * Possessions are what the agent owns, not what they carry: whatever of the
+ * ones just added would load them past a light load stays at home, heaviest
+ * first (p219–220). Weapons and armor go along, since the agent means to use them.
+ * @param {object[]} added The Possessions just added to the draft.
+ * @param {FillContext} context
+ */
+function leaveAtHome(added, context) {
+	const { carrying } = context.derive().loadout;
+	let over = carrying.weight - carrying.capacity.light;
+	if (over <= 0) return;
+	const weightOf = (data) => (Number(data.system.weight) || 0) * (Number(data.system.quantity) || 1);
+	const spare = added.filter((data) => !["weapon", "armor"].includes(data.type) && data.system.carried !== false && weightOf(data) > 0)
+		.sort((a, b) => weightOf(b) - weightOf(a));
+	for (const data of spare) {
+		if (over <= 0) break;
+		data.system.carried = false;
+		over -= weightOf(data);
+	}
+}
+
+/**
  * Possessions (Table 4.2, p219) and the Lifestyle's personal vehicle (Table
  * 4.1, p218) from the archetype's wishlists, at the best Caliber that fits;
  * the first two weapons fill the Primary and Secondary Weapon boxes.
@@ -377,13 +402,16 @@ async function fillPersonalGear(archetype, context, { creation }) {
 		owned: personal.map((item) => item.name),
 		catalog: catalog.filter((entry) => !entry.vehicle && entry.type !== "mechanism")
 	});
+	const added = [];
 	const keep = (data, source) => {
 		if (!data) return;
 		data.system.pick = { ...data.system.pick, source };
 		draft.items.push(data);
+		added.push(data);
 	};
 	// Fetched together, kept in the order chosen.
 	for (const data of await Promise.all(chosen.map((entry) => context.sourceItem(entry.uuid)))) keep(data, "possession");
+	if (chosen.length) leaveAtHome(added, context);
 
 	const { vehicles } = agent.loadout;
 	const vehicleCatalog = catalog.filter((entry) => entry.vehicle);
@@ -437,7 +465,9 @@ export async function applyMissionKit(actor) {
 		charisma: { count: Math.max(0, charisma.bonus - charisma.used), categories: charisma.categories },
 		limit: (category) => Math.min(loadout.missionCaliber, toolLimit(system.toolLimits, category)),
 		wishlist: archetype.missionKit ?? [],
-		owned: actor.items.filter((item) => item.system?.pick?.source === "mission").map((item) => item.name),
+		// Possessions and the Lifestyle vehicle count too: a kit or gun the agent owns isn't picked again at a lower grade.
+		// One left at home doesn't: it won't be on the mission.
+		owned: actor.items.filter((item) => item.system.pick?.source !== "possession" || item.system.carried !== false).map((item) => item.name),
 		catalog
 	});
 	const documents = await Promise.all(plan.map(({ entry }) => fromUuid(entry.uuid)));

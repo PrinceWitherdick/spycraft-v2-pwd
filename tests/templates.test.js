@@ -486,7 +486,10 @@ describe("localization", () => {
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
 		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed",
 		"spycraft.dcTables.communication.groups.message.rows", "spycraft.dcTables.communication.groups.region.rows",
-		"spycraft.dcTables.linguistics.groups.commonality.rows"
+		"spycraft.dcTables.linguistics.groups.commonality.rows",
+		// Where describeRule names a condition's values and a formula's parts (module/sheets/grant-labels.js).
+		"spycraft.gearKinds", "spycraft.gearCategories", "spycraft.featTrees", "spycraft.featRules.formula", "spycraft.skills",
+		"spycraft.attributes", "spycraft.checks", "spycraft.conflict.roles", "spycraft.saves", "spycraft.featRules.when"
 	]);
 
 	it.each([...new Set([...quoted, ...built])].filter((key) => !prefixes.has(key)))("%s exists", (key) => {

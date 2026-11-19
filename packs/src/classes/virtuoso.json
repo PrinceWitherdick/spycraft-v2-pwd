@@ -1151,7 +1151,8 @@
 						"key": "tactics",
 						"label": "Tactics"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Bamboozle",

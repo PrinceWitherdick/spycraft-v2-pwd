@@ -18,7 +18,7 @@
 				"bonus": 0
 			},
 			"dex": {
-				"base": 10,
+				"base": 12,
 				"bonus": 0
 			},
 			"con": {
@@ -34,7 +34,7 @@
 				"bonus": 0
 			},
 			"cha": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			}
 		},
@@ -351,10 +351,15 @@
 				"Wallet",
 				"Keys",
 				"Paperback novel",
-				"Newspaper"
+				"Newspaper",
+				"Pencil",
+				"Library card",
+				"Reading lamp",
+				"Spare spectacles"
 			],
 			"missionItems": [],
-			"primaryWeapon": "",
+			"bundleItems": [],
+			"primaryWeapon": "bc5c690c59d1eb1a",
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
@@ -462,6 +467,7 @@
 			"system": {
 				"description": "<ul><li>+2 Wisdom, –2 Constitution.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 threat range on Sense Motive checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",
@@ -546,6 +552,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.ab59c87d418cf6a2]{Advisor} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 Profession skill focus, plus 1 forte in that focus.</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "status",
 				"grants": [
 					{
 						"type": "feat",
@@ -1215,7 +1222,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1676,6 +1683,85 @@
 			}
 		},
 		{
+			"name": "Colt Detective Special, .38 Special",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A snub-nosed backup revolver, a shortened Police Positive made for concealment. It has no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p258",
+				"caliber": 1,
+				"weight": 1.2,
+				"quantity": 1,
+				"complexity": "15/+0",
+				"year": "1927",
+				"streetValue": "$275",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "backupRevolver",
+				"damage": "1d8+1",
+				"errorThreat": "1/20",
+				"ammo": "6S5",
+				"recoil": "15",
+				"range": "15 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "bc5c690c59d1eb1a",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!90b4abddee2d15c9.bc5c690c59d1eb1a",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.fc6890af04e978c1"
+			}
+		},
+		{
 			"name": "Tape recorder (consumer-grade)",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
@@ -1753,86 +1839,6 @@
 			"_key": "!actors.items!90b4abddee2d15c9.56a8a956ba61588a",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2058ac24b944f50e"
-			}
-		},
-		{
-			"name": "Camera, still (consumer-grade)",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>The listed battery life is 1 load of film. Extra loads cost 1 Common Item each, and the camera's own batteries last long enough to shoot 4 loads.</p><p>A camera of commercial grade or better can take any of the following upgrades. Each is acquired separately, and a single camera can carry all three.</p><ul><li><strong>Night vision:</strong> the camera works as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the camera works as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the camera works as a standalone thermal sight.</li></ul>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 2,
-				"quantity": 1,
-				"complexity": "17/+0",
-				"year": "1960s",
-				"streetValue": "$75",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"category": "T",
-				"powerRating": "",
-				"cap": "",
-				"range": "",
-				"sizeHands": "F/1h",
-				"battery": "20 uses",
-				"damageSave": "+1",
-				"reputation": "",
-				"rules": [
-					{
-						"id": "record",
-						"kind": "effect",
-						"key": "records",
-						"value": {
-							"grade": "consumer",
-							"media": "still"
-						}
-					}
-				],
-				"rulesVersion": 2,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "c2b53501aaa5c7bc",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!90b4abddee2d15c9.c2b53501aaa5c7bc",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fcc571bb520bc0f3"
 			}
 		},
 		{
@@ -2023,29 +2029,33 @@
 			}
 		},
 		{
-			"name": "Forensics Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Work group",
+			"type": "gear",
+			"img": "icons/sundries/documents/document-bound-white.webp",
 			"system": {
-				"description": "<p><strong>Small, 10 lbs.</strong> Crime-scene basics: protective gloves, goggles and masks, marking and measuring tools, cutting tools, a magnifier and mirror, sample containers and slides, evidence bags and tapes, swabs and disinfectant, assault evidence supplies, fingerprint tools, blank forms, a sketch pad and a flashlight.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>You engage a full-service work group whose skill bonus is 5 × this resource's Power Rating. The skill depends on the kind of group:</p><ul><li>Construction crew: Science (Engineering)</li><li>Counterfeiter ring: Falsify</li><li>Lab: Analysis</li><li>Repair shop: Electronics or Mechanics</li><li>Think tank: Investigation</li><li>Workshop: Science (Fabrication)</li></ul><p>The request takes twice the normal time, and halfway through you must hand over 1 item, topic or set of specifications. Once the time is up, the group delivers the result of 1 successful check made as if it took 20. Finishing a Complex Task means requesting this resource several times.</p>",
+				"source": "Spycraft 2.0 Rulebook p232",
 				"caliber": 1,
-				"weight": 10,
+				"weight": 0,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
-				"streetValue": "",
+				"streetValue": "$1,000",
 				"includes": [],
 				"pick": {
 					"source": "mission",
-					"category": "R",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Forensics Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
+				"category": "R",
+				"powerRating": "2",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -2056,7 +2066,24 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"folder": null,
@@ -2064,11 +2091,11 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "c533278a78eab33e",
+			"_id": "d2ce410376b6556c",
 			"sort": 0,
-			"_key": "!actors.items!90b4abddee2d15c9.c533278a78eab33e",
+			"_key": "!actors.items!90b4abddee2d15c9.d2ce410376b6556c",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.7cd430bb538c2e5d"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.023d468fa9b9a9bf"
 			}
 		}
 	],

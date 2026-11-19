@@ -393,7 +393,8 @@
 						"key": "tunnelVision",
 						"label": "Tunnel Vision"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Magic Touch",

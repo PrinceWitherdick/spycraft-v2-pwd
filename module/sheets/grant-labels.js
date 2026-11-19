@@ -1,6 +1,7 @@
 import { ATTRIBUTES, GRANT_TYPES, INSIGHT_TARGETS, PROFICIENCIES, SKILLS } from "../config.js";
 import { signed, t } from "../i18n.js";
 import { EVERY_LEVEL, OPEN_KEYS, grantArrives, grantKeys, grantTarget, parseLevels, scaledValue } from "../rules/grants.js";
+import { formulaWords, isFormula, keyWords } from "../rules/formula-words.js";
 import { ORIGIN_PICK_KINDS, originPickSlots, originPickValues } from "../rules/origin-options.js";
 
 /**
@@ -81,11 +82,11 @@ export function describeGrant(grant, careerLevel) {
  * @returns {string}
  */
 export function describeRule(rule) {
-	const when = Object.entries(rule.when ?? {}).map(([key, value]) => `${t(`spycraft.featRules.when.${key}`)}: ${whenValue(value)}`).join("; ");
+	const when = Object.entries(rule.when ?? {}).map(([key, value]) => whenWords(key, value)).join("; ");
 	let text;
 	switch (rule.kind) {
 		case "modifier": {
-			const amount = typeof rule.value === "number" ? signed(rule.value) : String(rule.value ?? "");
+			const amount = typeof rule.value === "number" ? signed(rule.value) : signedWords(rule.value);
 			const what = rule.roll === "derived" ? t(`spycraft.featRules.derived.${rule.target}`) : t(`spycraft.featRules.rolls.${rule.roll}`);
 			const field = rule.field && rule.field !== "bonus" ? ` (${t(`spycraft.featRules.fields.${rule.field}`)})` : "";
 			const type = rule.type ? ` ${t(`spycraft.check.types.${rule.type}`)}` : "";
@@ -93,7 +94,7 @@ export function describeRule(rule) {
 			break;
 		}
 		case "effect":
-			text = t(`spycraft.featRules.effects.${rule.key}`, { value: rule.value ?? "" });
+			text = t(`spycraft.featRules.effects.${rule.key}`, { value: isFormula(rule.value) ? ruleFormulaWords(rule.value).text : rule.value ?? "" });
 			break;
 		default:
 			text = rule.text ?? "";
@@ -103,15 +104,101 @@ export function describeRule(rule) {
 	return [text, when && `[${when}]`, uses].filter(Boolean).join(" ");
 }
 
+/** Where a condition's values are named, by the condition (module/rules/feat-rules.js `when`). */
+const WHEN_VALUE_LABELS = {
+	skill: "spycraft.skills",
+	attribute: "spycraft.attributes",
+	check: "spycraft.checks",
+	conflict: "spycraft.conflict.types",
+	role: "spycraft.conflict.roles",
+	save: "spycraft.saves",
+	gearKind: "spycraft.gearKinds",
+	gearCategory: "spycraft.gearCategories",
+	withFeat: "spycraft.featTrees",
+	withoutFeat: "spycraft.featTrees"
+};
+
 /**
- * A condition's value in words: lists joined, objects as key=value pairs.
+ * A localized name when there is one, else the key in words.
+ * @param {string} prefix
+ * @param {string} key
+ * @returns {string}
+ */
+const named = (prefix, key) => (prefix && game.i18n.has(`${prefix}.${key}`) ? t(`${prefix}.${key}`) : keyWords(key));
+
+/**
+ * A condition in words, "conflict: Manhunt": a switch that's on is just its name, one that's off "not" it.
+ * @param {string} key
  * @param {unknown} value
  * @returns {string}
  */
-function whenValue(value) {
-	if (Array.isArray(value)) return value.join(", ");
-	if (value && typeof value === "object") return Object.entries(value).map(([key, entry]) => `${key}=${whenValue(entry)}`).join(", ");
+function whenWords(key, value) {
+	const label = named("spycraft.featRules.when", key);
+	if (value === true) return label;
+	if (value === false) return t("spycraft.featRules.whenNot", { what: label });
+	return `${label}: ${whenValue(value, WHEN_VALUE_LABELS[key])}`;
+}
+
+/**
+ * A condition's value in words: lists joined, objects as "key value" pairs, keys named where the system names them.
+ * @param {unknown} value
+ * @param {string} [prefix] Where its values are named.
+ * @returns {string}
+ */
+function whenValue(value, prefix) {
+	if (Array.isArray(value)) return value.map((entry) => whenValue(entry, prefix)).join(", ");
+	if (value && typeof value === "object") return Object.entries(value).map(([key, entry]) => `${keyWords(key)} ${whenValue(entry)}`).join(", ");
+	if (typeof value === "string") return isFormula(value) ? ruleFormulaWords(value).text : named(prefix, value);
 	return String(value);
+}
+
+/**
+ * What a formula's @reference stands for, such as "Investigation ranks" for "ranks.investigation".
+ * @param {string} path
+ * @returns {string}
+ */
+function referenceWords(path) {
+	const [head, tail] = path.split(".");
+	const words = "spycraft.featRules.formula";
+	switch (tail && head) {
+		case "ranks":
+			return tail.startsWith("@") ? t(`${words}.chosenRanks`) : t(`${words}.ranks`, { skill: named("spycraft.skills", tail) });
+		case "mod":
+			return t(`${words}.mod`, { attribute: named("spycraft.attributes", tail) });
+		case "featCount":
+			return t(`${words}.featCount`, { tree: named("spycraft.featTrees", tail) });
+		case "base":
+			return t(`${words}.base`, { save: named("spycraft.saves", tail) });
+		case "markValue":
+			return t(`${words}.markValue`);
+		default: {
+			const key = tail ? `${head}${tail[0].toUpperCase()}${tail.slice(1)}` : head;
+			return named(`${words}.refs`, key);
+		}
+	}
+}
+
+/**
+ * A rule's formula in words (module/rules/formula-words.js).
+ * @param {string} formula
+ * @returns {{text: string, simple: boolean}}
+ */
+function ruleFormulaWords(formula) {
+	const words = "spycraft.featRules.formula";
+	return formulaWords(formula, (kind, data) => (kind === "ref" ? referenceWords(data.path) : t(`${words}.${kind}`, data)));
+}
+
+/**
+ * A modifier's amount when it isn't a plain number: "+Wisdom modifier", "+(Investigation ranks ÷ 5, rounded down, up
+ * to 5)", or plain words as they are.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function signedWords(value) {
+	if (!isFormula(value)) return String(value ?? "");
+	const { text, simple } = ruleFormulaWords(value);
+	if (!simple) return `+(${text})`;
+	return text.startsWith("−") ? text : `+${text}`;
 }
 
 /**

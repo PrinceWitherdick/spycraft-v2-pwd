@@ -255,6 +255,31 @@ export function optionSlots(ability, times, cell = "") {
 }
 
 /**
+ * Whether an ability's picks must differ: a table entry's several choices (`slots: "cell"`), or a list the book allows
+ * each entry of only once (`slots: "distinct"`: Mad Skillz, p38; Huntsman, p45). Others may repeat (Fight On, p51).
+ * @param {{slots?: string}} ability
+ * @returns {boolean}
+ */
+export const optionsDiffer = (ability) => ability?.slots === "cell" || ability?.slots === "distinct";
+
+/**
+ * The options one of an ability's picks may take: those the other picks leave open, and always its own, so a pick made
+ * before the limit is kept. A cross-class pick with grades may be taken once a grade (p42).
+ * @template {{key: string}} T
+ * @param {{options?: T[], slots?: string, crossClass?: {key: string, grades?: number}[]}} ability
+ * @param {string[]} chosen The options picked, by slot.
+ * @param {number} slot
+ * @returns {T[]}
+ */
+export function optionsForSlot(ability, chosen, slot) {
+	const options = ability?.options ?? [];
+	if (!optionsDiffer(ability)) return options;
+	const taken = countPicks(chosen.filter((_key, index) => index !== slot));
+	const allowed = (key) => ability.crossClass?.find((entry) => entry.key === key)?.grades ?? 1;
+	return options.filter(({ key }) => key === chosen[slot] || (taken[key] ?? 0) < allowed(key));
+}
+
+/**
  * A class ability's name with each word capitalized, as sheets show it: the
  * tables print "Fight on, fortunes of war II". A bracketed note and a
  * "1/session" stay as they are: "Portable Cover (1/4 cover)".

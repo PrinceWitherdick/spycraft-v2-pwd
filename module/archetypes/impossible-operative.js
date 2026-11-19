@@ -2,8 +2,8 @@
 export default Object.freeze({
 	key: "impossibleOperative",
 	icon: "fa-solid fa-mask",
-	// 36 points (Table 1.1, p17); Daring makes them Dex 17 and Int 11.
-	attributes: { str: 11, dex: 15, con: 14, int: 13, wis: 12, cha: 12 },
+	// 35 points (Table 1.1, p17), the last one buying nothing; Daring makes them Dex 17 and Int 10, and Level 4 raises Dex to 18.
+	attributes: { str: 12, dex: 15, con: 14, int: 12, wis: 12, cha: 12 },
 	talent: "Daring",
 	specialty: "Thrill-Seeker",
 	classes: ["Intruder", "Intruder", "Intruder", "Intruder", "Intruder", "Stuntman", "Stuntman", "Stuntman", "Stuntman", "Stuntman"],
@@ -17,15 +17,19 @@ export default Object.freeze({
 		science: ["Engineering", "Chemistry"]
 	},
 	proficiencies: ["handgun", "unarmed", "edged", "submachineGun", "hurled", "blunt"],
-	feats: ["Equilibrium Basics", "Fortunate", "Spider Basics", "Ghost Basics", "Lucky Break", "Equilibrium Mastery", "Spider Mastery",
-		"Bail Out!", "Combat Instincts", "Fortune Favors the Bold", "Dash", "Sprint", "Get Radical!"],
+	// Burglar at Level 1 for her best skills (p200); Fortunate at Level 3 and Equilibrium Basics from the Intruder's bonus feat, for the
+	// Stuntman at Level 6 (p82), then a line of Chance feats, which Life on the Edge rewards.
+	feats: ["Burglar", "Fortunate", "Equilibrium Basics", "Spider Basics", "Fortune Favors the Bold", "Lucky Break", "Ghost Basics", "Spider Mastery",
+		"Equilibrium Mastery", "Bail Out!", "Dash", "Sprint"],
 	interests: ["freeClimbing", "motorcycleRacing", "sleightHand"],
 	subplots: [{ kind: "discredited", key: "disavowed" }],
 	contacts: ["retiredMask", "oldTeammate", "blackMarket"],
 	wealth: { lifestyle: 2, possessions: 3, spendingCash: 1 },
-	possessions: ["Climbing Kit", "Disguise Kit", "Lockpicking Kit", "Glock 17, 9mm P", "Grapple gun, standard", "Electronics Kit", "Fiberscope"],
+	// A Caliber I pistol first, so the climbing kit takes the Caliber II pick (Table 4.2, p219).
+	possessions: ["SiG-Sauer P239, .40 S&W", "Climbing Kit", "Grapple gun, standard", "Lockpicking Kit", "Electronics Kit", "Fiberscope"],
 	vehicles: ["Motorcycle, racing", "Motorcycle, touring", "Car, sports (modern)"],
 	commonItems: ["Climbing chalk", "Sunglasses", "Gloves", "Cell phone", "Lighter", "Earpiece", "Pocketknife", "Flashlight", "Duct tape",
 		"Change of clothes", "Wallet", "Keys"],
-	missionKit: ["Grapple gun, winch", "Disguise Kit", "Climbing Kit", "Bug, video (×4)", "Fiberscope", "Glock 17, 9mm P", "Motorcycle, racing"]
+	// The Intruder's G picks and Charisma's at Level 1, the Intruder's S from Level 3 and the Stuntman's V (p220–221).
+	missionKit: ["Mechanics Kit", "Fiberscope", "Field glasses", "Grapple gun, winch", "Medical gear, stimulant shot (×3)", "Car, sports (modern)"]
 });

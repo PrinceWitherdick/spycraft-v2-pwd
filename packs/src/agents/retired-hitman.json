@@ -18,7 +18,7 @@
 				"bonus": 0
 			},
 			"dex": {
-				"base": 15,
+				"base": 16,
 				"bonus": 0
 			},
 			"con": {
@@ -30,11 +30,11 @@
 				"bonus": 0
 			},
 			"wis": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"cha": {
-				"base": 11,
+				"base": 10,
 				"bonus": 0
 			}
 		},
@@ -333,8 +333,9 @@
 				"Bandages"
 			],
 			"missionItems": [],
-			"primaryWeapon": "be29e8d3bf441b71",
-			"secondaryWeapon": "adee67a320f5dd42"
+			"bundleItems": [],
+			"primaryWeapon": "beb33db559f5d55d",
+			"secondaryWeapon": "092fc0ff7390cb20"
 		},
 		"lieutenant": "",
 		"notes": ""
@@ -441,6 +442,7 @@
 			"system": {
 				"description": "<ul><li>+2 Dexterity, –2 Intelligence.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p21",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",
@@ -525,6 +527,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Ranged Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Tactical weapon proficiency to those you know.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 bonus on attack checks you make as part of a Autofire action, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",
@@ -889,7 +892,13 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"basicCombat",
+									"meleeCombat",
+									"rangedCombat",
+									"unarmedCombat"
+								]
 							}
 						],
 						"options": [
@@ -1233,7 +1242,7 @@
 							"kind": "proficiency",
 							"more": "proficiency"
 						},
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1654,18 +1663,83 @@
 			}
 		},
 		{
-			"name": "Glock 17, 9mm P",
+			"name": "Tuxedo liner",
+			"type": "armor",
+			"img": "icons/equipment/chest/breastplate-layered-steel-grey.webp",
+			"system": {
+				"description": "<p>This armor is fitted to its wearer. Adding either personal tailoring upgrade to it costs half the normal amount (rounded up).</p>",
+				"source": "Spycraft 2.0 Rulebook p234",
+				"caliber": 2,
+				"weight": 3,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1990s",
+				"streetValue": "$1,000",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"slot": "armor",
+				"armorType": "P",
+				"damageReduction": "1/2",
+				"resistances": "",
+				"defensePenalty": "–1",
+				"armorCheckPenalty": "0",
+				"speed": "",
+				"noticeDc": "20",
+				"upgrades": 0,
+				"worn": false,
+				"rules": [
+					{
+						"id": "tailoring",
+						"kind": "note",
+						"text": "Personal tailoring costs half as many upgrades for it (round up)."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"under": "",
+				"breach": 0,
+				"airUsed": 0,
+				"unbuckled": false
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "e8f9a98328fd3bb2",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!955a0fc72f61e9ae.e8f9a98328fd3bb2",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.armor.Item.8e4ce91d1169828e"
+			}
+		},
+		{
+			"name": "SiG-Sauer P239, .40 S&W",
 			"type": "weapon",
 			"img": "icons/weapons/guns/gun-pistol-brown.webp",
 			"system": {
-				"description": "<p>A polymer-framed 9mm service pistol. The 17L is a long-barreled version tuned for competition shooting.</p>",
-				"source": "Spycraft 2.0 Rulebook p257",
-				"caliber": 2,
-				"weight": 1.4,
+				"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
+				"caliber": 1,
+				"weight": 1.7,
 				"quantity": 1,
 				"complexity": "20/+1",
-				"year": "1982",
-				"streetValue": "$640",
+				"year": "1998",
+				"streetValue": "$620",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -1673,140 +1747,15 @@
 					"mode": ""
 				},
 				"carried": true,
-				"category": "servicePistol",
-				"damage": "1d10+1",
-				"errorThreat": "1/20",
-				"ammo": "19M3",
-				"recoil": "18",
-				"range": "25 ft.",
+				"category": "backupPistol",
+				"damage": "1d12",
+				"errorThreat": "1–2/20",
+				"ammo": "7M4",
+				"recoil": "16",
+				"range": "20 ft.",
 				"sizeHands": "D/1h",
-				"qualities": "CMP",
+				"qualities": "TKD",
 				"subCategory": "",
-				"upgrades": 2,
-				"upgradeCost": 0,
-				"time": "",
-				"installedIn": "",
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
-				"ammoChoice": 0,
-				"shots": null,
-				"reloads": null,
-				"partials": [],
-				"loadedAmmo": "",
-				"magazine": "",
-				"stockpileAmmo": "",
-				"heat": null,
-				"ready": "stowed",
-				"explosive": "",
-				"mount": "",
-				"hardpointReloads": 0,
-				"apart": false,
-				"assemblySpent": 0,
-				"switched": false,
-				"unwound": false,
-				"windSpent": 0,
-				"scale": ""
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "be29e8d3bf441b71",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!955a0fc72f61e9ae.be29e8d3bf441b71",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.2587a75508ea7981"
-			}
-		},
-		{
-			"name": "First Aid Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 5 lbs.</strong> Bandages, gauze, compresses and splints, tourniquets, gloves, a thermometer, small instruments, antiseptics and antibiotic cream, surgical tape, and common pills (painkillers, antihistamines, antacids and salt tablets).</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 5,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "First Aid Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "d91f70a291a1747b",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!955a0fc72f61e9ae.d91f70a291a1747b",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2c64e1d78856e9a9"
-			}
-		},
-		{
-			"name": "Knife, switchblade",
-			"type": "weapon",
-			"img": "icons/weapons/swords/machete.webp",
-			"system": {
-				"description": "<p>A 3- to 6-in. stabbing blade with the retractable weapon quality. It's illegal in many places.</p>",
-				"source": "Spycraft 2.0 Rulebook p253",
-				"caliber": 1,
-				"weight": 0.2,
-				"quantity": 1,
-				"complexity": "17/+0",
-				"year": "",
-				"streetValue": "R$50",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"category": "edged",
-				"damage": "1d6",
-				"errorThreat": "1/19–20",
-				"ammo": "",
-				"recoil": "",
-				"range": "",
-				"sizeHands": "D/1h",
-				"qualities": "AP (3), BLD, FIN",
-				"subCategory": "KN",
 				"upgrades": 0,
 				"upgradeCost": 0,
 				"time": "",
@@ -1839,19 +1788,101 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "adee67a320f5dd42",
+			"_id": "beb33db559f5d55d",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!955a0fc72f61e9ae.adee67a320f5dd42",
+			"_key": "!actors.items!955a0fc72f61e9ae.beb33db559f5d55d",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.4d2c04c4f011b8cb"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.5abdc2a033c124c3"
+			}
+		},
+		{
+			"name": "SiG-Sauer P229, 9mm P",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A service pistol chambered for the .357 SIG round, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p256",
+				"caliber": 1,
+				"weight": 1.7,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1989",
+				"streetValue": "$830",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "servicePistol",
+				"damage": "1d10+1",
+				"errorThreat": "1–2/20",
+				"ammo": "13M4",
+				"recoil": "15",
+				"range": "25 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "DST",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "092fc0ff7390cb20",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!955a0fc72f61e9ae.092fc0ff7390cb20",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.a1ef41950b98c872"
 			}
 		},
 		{
@@ -1944,6 +1975,85 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!955a0fc72f61e9ae.64e1addca95b5001"
+		},
+		{
+			"name": "Kel-Tec P3AT, .380 ACP",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A light semi-automatic holdout pistol with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p256",
+				"caliber": 1,
+				"weight": 0.5,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "2003",
+				"streetValue": "$340",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "holdoutPistol",
+				"damage": "2d4",
+				"errorThreat": "1–2/20",
+				"ammo": "6M6",
+				"recoil": "33",
+				"range": "15 ft.",
+				"sizeHands": "F/1h",
+				"qualities": "INA (–1)",
+				"subCategory": "",
+				"upgrades": 2,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "9cf1f04d62cbed8f",
+			"sort": 0,
+			"_key": "!actors.items!955a0fc72f61e9ae.9cf1f04d62cbed8f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.9bd8aec7624024af"
+			}
 		}
 	],
 	"effects": [],

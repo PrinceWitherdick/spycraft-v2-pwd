@@ -14,7 +14,7 @@
 		},
 		"attributes": {
 			"str": {
-				"base": 15,
+				"base": 14,
 				"bonus": 0
 			},
 			"dex": {
@@ -26,7 +26,7 @@
 				"bonus": 0
 			},
 			"int": {
-				"base": 10,
+				"base": 12,
 				"bonus": 0
 			},
 			"wis": {
@@ -34,7 +34,7 @@
 				"bonus": 0
 			},
 			"cha": {
-				"base": 9,
+				"base": 10,
 				"bonus": 0
 			}
 		},
@@ -104,9 +104,7 @@
 				"misc": 0
 			},
 			"athletics": {
-				"bought": [
-					4
-				],
+				"bought": [],
 				"misc": 0
 			},
 			"blend": {
@@ -178,7 +176,9 @@
 				"misc": 0
 			},
 			"notice": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"profession": {
@@ -234,7 +234,9 @@
 				"misc": 0
 			},
 			"tactics": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			}
 		},
@@ -329,8 +331,9 @@
 				"Camouflage paint"
 			],
 			"missionItems": [],
-			"primaryWeapon": "a379b366797b880f",
-			"secondaryWeapon": "d74c0f332f22df0f"
+			"bundleItems": [],
+			"primaryWeapon": "7ac6720a0799d74f",
+			"secondaryWeapon": "a379b366797b880f"
 		},
 		"lieutenant": "",
 		"notes": ""
@@ -437,6 +440,7 @@
 			"system": {
 				"description": "<ul><li>+2 Strength, –2 Intelligence.</li><li>Your Speed goes up by 5 ft.</li><li>You always treat Athletics as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Fortitude saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p21",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",
@@ -549,6 +553,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Terrain feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Your Speed goes up by 5 ft.</li><li>Add the Rifle weapon proficiency to those you know.</li><li>When working out your subdual damage thresholds, treat your Constitution as 1 higher than it is. This grows by a further 1 at each of Career Levels 6, 12 and 18.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",
@@ -1144,7 +1149,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1363,45 +1368,228 @@
 			}
 		},
 		{
-			"name": "Toughness",
+			"name": "Knife Basics",
 			"type": "feat",
-			"img": "icons/svg/combat.svg",
+			"img": "icons/svg/sword.svg",
 			"system": {
-				"description": "<p>Add your base Fortitude save bonus to your vitality points.</p><p><em>Special:</em> You may take this feat up to 3 times.</p>",
-				"source": "Spycraft 2.0 Rulebook p178",
-				"tree": "basicCombat",
-				"prerequisites": "",
+				"description": "<p>Drawing a knife is a free action for you, and every knife you carry counts as readied.</p><p><strong>Circling Stance (Stance):</strong> When you make a melee attack in this stance while at least 1 adjacent square is unoccupied, the target's dodge bonus to Defense is halved (rounded up) against it. Once the attack is resolved, you shift into an empty adjacent square you pick; this move is automatic.</p><p><strong>Between the Ribs (Trick):</strong> As a full action, make a Standard Attack with a knife; a hit deals 1 die of sneak attack damage.</p>",
+				"source": "Spycraft 2.0 Rulebook p181",
+				"tree": "meleeCombat",
+				"prerequisites": "Proficiency (Edged)",
 				"waived": false,
 				"rules": [
 					{
-						"id": "vitality",
-						"kind": "modifier",
-						"roll": "derived",
-						"target": "vitality",
-						"value": "@base.fortitude"
+						"id": "ready",
+						"kind": "effect",
+						"key": "alwaysReady",
+						"value": true,
+						"when": {
+							"weapon": {
+								"sub": "KN"
+							}
+						}
+					},
+					{
+						"id": "draw",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"draw"
+							],
+							"time": "free"
+						},
+						"when": {
+							"weapon": {
+								"sub": "KN"
+							}
+						},
+						"text": "Draw a knife as a free action"
+					},
+					{
+						"id": "readyThrowing",
+						"kind": "effect",
+						"key": "alwaysReady",
+						"value": true,
+						"when": {
+							"weapon": {
+								"name": "Knife, throwing"
+							}
+						}
+					},
+					{
+						"id": "drawThrowing",
+						"kind": "effect",
+						"key": "actionTime",
+						"value": {
+							"actions": [
+								"draw"
+							],
+							"time": "free"
+						},
+						"when": {
+							"weapon": {
+								"name": "Knife, throwing"
+							}
+						},
+						"text": "Draw a knife as a free action"
+					},
+					{
+						"id": "circlingStance",
+						"kind": "stance",
+						"key": "circlingStance",
+						"text": "Circling Stance",
+						"attacks": "melee"
+					},
+					{
+						"id": "circling",
+						"kind": "effect",
+						"key": "halveDodge",
+						"value": true,
+						"when": {
+							"stance": "circlingStance",
+							"weapon": {
+								"melee": true
+							},
+							"ask": true
+						},
+						"text": "Circling Stance: a square next to you is empty"
+					},
+					{
+						"id": "circlingShift",
+						"kind": "reaction",
+						"trigger": "attack",
+						"attack": false,
+						"shift": "step",
+						"when": {
+							"stance": "circlingStance",
+							"weapon": {
+								"kind": "melee"
+							}
+						},
+						"text": "Circling Stance: move into an empty square beside you"
+					},
+					{
+						"id": "betweenTheRibs",
+						"kind": "trick",
+						"key": "betweenTheRibs",
+						"text": "Between the Ribs",
+						"group": "melee",
+						"time": "full"
+					},
+					{
+						"id": "betweenTheRibsSneak",
+						"kind": "effect",
+						"key": "sneakDice",
+						"value": 1,
+						"when": {
+							"trick": "betweenTheRibs",
+							"weapon": {
+								"sub": "KN"
+							}
+						}
 					}
 				],
-				"repeatable": true,
-				"rulesVersion": 4,
+				"rulesVersion": 3,
 				"held": "permanent",
 				"choiceTree": "",
 				"grants": [],
 				"options": [],
 				"pickKind": "",
+				"repeatable": false,
 				"choice": "",
 				"pick": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "2d0f021574a12b5c",
+			"_id": "37f9135012821862",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!39ae751ae70d2afa.2d0f021574a12b5c",
+			"_key": "!actors.items!39ae751ae70d2afa.37f9135012821862",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.8d2895fcfe43e8d2"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.1d9e4b67c24a27d2"
+			}
+		},
+		{
+			"name": "Weatherby Mk. V, 5.56×45mm NATO",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-worn-steel.webp",
+			"system": {
+				"description": "<p>A powerful big-game hunting rifle. It has no special rules beyond its statistics.</p><h3>Bolt-Action Rifles</h3><p>Bolt-action rifles are cycled by hand and generally carry the manual action quality. Many of them serve as the base for sniper rifles.</p>",
+				"source": "Spycraft 2.0 Rulebook p264",
+				"caliber": 2,
+				"weight": 7.8,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1956",
+				"streetValue": "$1,675",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "boltActionRifle",
+				"damage": "4d4",
+				"errorThreat": "1/20",
+				"ammo": "5S60",
+				"recoil": "11",
+				"range": "125 ft.",
+				"sizeHands": "S/2h",
+				"qualities": "MAC (–2)",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "7ac6720a0799d74f",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!39ae751ae70d2afa.7ac6720a0799d74f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.8bf0b63162a14e3f"
 			}
 		},
 		{
@@ -1465,7 +1653,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1541,7 +1732,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1554,55 +1748,6 @@
 			"_key": "!actors.items!39ae751ae70d2afa.d74c0f332f22df0f",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.244ce01ad802f6ac"
-			}
-		},
-		{
-			"name": "Climbing Kit II",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Medium, 30 lbs.</strong> Includes Climbing Kit I, plus belay and ascent hardware (belayers, cams, quickdraws, ascenders, cordelettes), chalk, pitons and a hammer, and ice gear (crampons, ice axe and boots).</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 2,
-				"weight": 30,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "Climbing Kit",
-				"grade": 2,
-				"size": "Medium",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "62beade337bd127c",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!39ae751ae70d2afa.62beade337bd127c",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d066692f701799fd"
 			}
 		},
 		{

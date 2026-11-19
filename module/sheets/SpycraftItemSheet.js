@@ -19,7 +19,7 @@ import { activeCampaign } from "../actions/campaign.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots } from "../rules/classes.js";
+import { CLASS_TABLE_NUMBERS, abilityKey, abilityLevels, blankClassRow, countPicks, maxClassLevel, optionSlots, optionsForSlot } from "../rules/classes.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, VEHICLE_RELOAD, vehicleReloadValue } from "../rules/gear.js";
 import { SIZE_ORDER } from "../rules/gear-codes.js";
 import { extremeChoices, isOpenGrant, tieTarget } from "../rules/grants.js";
@@ -530,7 +530,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		return Promise.all(system.abilities.map(async (ability, index) => {
 			const key = abilityKey(ability.name);
 			const levels = levelsOf.get(key) ?? [];
-			const options = (ability.options ?? []).map((option) => ({ value: option.key, label: option.label || option.key }));
+			const asChoice = (option) => ({ value: option.key, label: option.label || option.key });
 			const chosen = system.picks.filter((pick) => pick.ability === key).map((pick) => pick.option);
 			const gainedTimes = levels.filter((level) => level <= classLevel).length;
 			const slots = optionSlots(ability, gainedTimes, latestText.get(key));
@@ -540,8 +540,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				const count = crossClassSlots(entry, times[entry.key] ?? 0);
 				if (!count) return [];
 				const own = system.picks.filter((pick) => pick.ability === entry.key).map((pick) => pick.option);
-				const entryOptions = entry.options.map((option) => ({ value: option.key, label: option.label || option.key }));
-				return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: entryOptions, selected: own[slot] ?? "" })) }];
+				return [{ label: entry.label, crossIndex, picks: Array.from({ length: count }, (_, slot) => ({ slot, options: optionsForSlot(entry, own, slot).map(asChoice), selected: own[slot] ?? "" })) }];
 			});
 			// A chosen option's own picks (Hard-Wired's 3 Hacker class skills, p39).
 			const pickChoices = (kind) => (kind === "classSkill" ? [...(system.classSkills ?? [])] : Object.keys(SKILLS))
@@ -580,7 +579,7 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 					...(ability.grants ?? []).map((grant) => describeGrant(grant, careerLevel)),
 					...(ability.rules ?? []).map(describeRule)
 				],
-				picks: Array.from({ length: slots }, (_, slot) => ({ slot, options, selected: chosen[slot] ?? "" })),
+				picks: Array.from({ length: slots }, (_, slot) => ({ slot, options: optionsForSlot(ability, chosen, slot).map(asChoice), selected: chosen[slot] ?? "" })),
 				levels: levels.join(", "),
 				unused: !levels.length && key !== core,
 				open: !ability.description,

@@ -246,10 +246,13 @@ describe("M74 final attacks and special strikes", () => {
 		const count = game.messages.size;
 		fillNext({});
 		fillNext({ choice: pistol.uuid });
-		await withDice(everyDie(15), () => clickCard(card, "[data-card-extra^=reaction]"));
 		const buttons = () => [...(document.querySelector(`#chat [data-message-id="${card.id}"]`)?.querySelectorAll("[data-card-extra]") ?? [])].map((button) => button.textContent.trim());
-		const smash = await newMessage(count, (message) => cardState(message)?.apply?.kind === "smash", "the Smash check").catch((error) => {
-			throw new Error(`${error.message}; dialogs ${JSON.stringify(dialogLog)}; buttons ${JSON.stringify(buttons())}; since ${JSON.stringify(game.messages.contents.slice(count).map((message) => message.content.slice(0, 120)))}`);
+		// The click only starts the check, so the dice stay fixed until its card is posted.
+		const smash = await withDice(everyDie(15), async () => {
+			await clickCard(card, "[data-card-extra^=reaction]");
+			return newMessage(count, (message) => cardState(message)?.apply?.kind === "smash", "the Smash check").catch((error) => {
+				throw new Error(`${error.message}; dialogs ${JSON.stringify(dialogLog)}; buttons ${JSON.stringify(buttons())}; since ${JSON.stringify(game.messages.contents.slice(count).map((message) => message.content.slice(0, 120)))}`);
+			});
 		});
 		expect(cardState(smash).apply.item).toBe(pistol.uuid);
 	}, SLOW);

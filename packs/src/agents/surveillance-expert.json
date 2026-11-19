@@ -116,9 +116,7 @@
 				"misc": 0
 			},
 			"bluff": {
-				"bought": [
-					4
-				],
+				"bought": [],
 				"misc": 0
 			},
 			"bureaucracy": {
@@ -186,7 +184,9 @@
 				"misc": 0
 			},
 			"networking": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"notice": {
@@ -346,6 +346,7 @@
 				"Saxophone reed"
 			],
 			"missionItems": [],
+			"bundleItems": [],
 			"primaryWeapon": "",
 			"secondaryWeapon": ""
 		},
@@ -454,6 +455,7 @@
 			"system": {
 				"description": "<ul><li>+2 Wisdom, –2 Charisma.</li><li>+1 bonus on skill checks that decide surprise, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Notice checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",
@@ -538,6 +540,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.150902dee5523c9d]{Private Eye} as a bonus feat, even if you don't meet its prerequisites.</li><li>Twice per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>+1 insight bonus on Analysis and Notice checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -1170,7 +1173,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1337,6 +1340,33 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!33311428cb9750dc.b70f66f02c292665"
+		},
+		{
+			"_id": "c8b9b6455bcb6d4b",
+			"type": "contact",
+			"name": "Electronics wholesaler",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"themeFeat": "",
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!33311428cb9750dc.c8b9b6455bcb6d4b"
 		},
 		{
 			"name": "Private Eye",
@@ -1597,18 +1627,67 @@
 			}
 		},
 		{
+			"name": "Electronics Kit II",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Medium, 200 lbs.</strong> Includes Electronics Kit I, plus an anti-static mat, a desoldering tool, a personal oscilloscope, a signal generator, a magnifier lamp and schematic manuals.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 2,
+				"weight": 200,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": false,
+				"kit": "Electronics Kit",
+				"grade": 2,
+				"size": "Medium",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "caa45a479def2faa",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.caa45a479def2faa",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.60fdcbaa8ee94631"
+			}
+		},
+		{
 			"name": "Bug, audio (×4)",
 			"type": "gear",
 			"img": "icons/tools/tech/badge-communicator.webp",
 			"system": {
 				"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
-				"caliber": 2,
+				"caliber": 1,
 				"weight": 0.1,
 				"quantity": 4,
 				"complexity": "25/+1",
-				"year": "1970s",
-				"streetValue": "$150",
+				"year": "1960s",
+				"streetValue": "$100",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -1617,11 +1696,11 @@
 				},
 				"carried": true,
 				"category": "E",
-				"powerRating": "2",
+				"powerRating": "1",
 				"cap": "",
-				"range": "200 ft.",
+				"range": "",
 				"sizeHands": "F/1h",
-				"battery": "48 hrs.",
+				"battery": "72 hrs.",
 				"damageSave": "+2",
 				"reputation": "",
 				"includedWith": "",
@@ -1663,56 +1742,7 @@
 			},
 			"_key": "!actors.items!33311428cb9750dc.4cfeab7209fbcd5c",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d518858ff591db56"
-			}
-		},
-		{
-			"name": "Electronics Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 20,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": false,
-				"kit": "Electronics Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "be4c9f145c8fb21a",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!33311428cb9750dc.be4c9f145c8fb21a",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.1031769955212037"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.002005e3fa946c35"
 			}
 		},
 		{
@@ -1734,7 +1764,7 @@
 					"category": "",
 					"mode": ""
 				},
-				"carried": true,
+				"carried": false,
 				"category": "E",
 				"powerRating": "3",
 				"cap": "",
@@ -1783,6 +1813,86 @@
 			"_key": "!actors.items!33311428cb9750dc.1e932d87025e110d",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5383631a3255ffbb"
+			}
+		},
+		{
+			"name": "Tape recorder (consumer-grade)",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>The listed battery life is 1 cassette of audio. Extra cassettes cost 1 Common Item each, and the recorder's own batteries last long enough to fill 4 cassettes.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0.3,
+				"quantity": 1,
+				"complexity": "18/+0",
+				"year": "1970s",
+				"streetValue": "$40",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "F/1h",
+				"battery": "1 hr.",
+				"damageSave": "+1",
+				"reputation": "",
+				"rules": [
+					{
+						"id": "record",
+						"kind": "effect",
+						"key": "records",
+						"value": {
+							"grade": "consumer",
+							"media": "audio"
+						}
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "3cc197a4e90dc243",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!33311428cb9750dc.3cc197a4e90dc243",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.2058ac24b944f50e"
 			}
 		},
 		{
@@ -1875,6 +1985,157 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!33311428cb9750dc.1d3a8ae7c2ce020f"
+		},
+		{
+			"name": "Fiberscope",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 4,
+				"quantity": 1,
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "–5",
+				"range": "5 ft.",
+				"sizeHands": "S/2h",
+				"battery": "8 hrs.",
+				"damageSave": "+4",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": -5,
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope",
+						"id": "cap",
+						"box": "scope"
+					},
+					{
+						"id": "range",
+						"kind": "effect",
+						"key": "visualIncrement",
+						"value": 5,
+						"box": "scope",
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope"
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "ac53cb33fa718785",
+			"sort": 0,
+			"_key": "!actors.items!33311428cb9750dc.ac53cb33fa718785",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
+			}
+		},
+		{
+			"name": "Disguise Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 20,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Disguise Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "d13d56400f984fb4",
+			"sort": 0,
+			"_key": "!actors.items!33311428cb9750dc.d13d56400f984fb4",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+			}
 		}
 	],
 	"effects": [],

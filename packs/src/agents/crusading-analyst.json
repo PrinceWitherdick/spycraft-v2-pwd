@@ -14,7 +14,7 @@
 		},
 		"attributes": {
 			"str": {
-				"base": 11,
+				"base": 10,
 				"bonus": 0
 			},
 			"dex": {
@@ -22,11 +22,11 @@
 				"bonus": 0
 			},
 			"con": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"int": {
-				"base": 15,
+				"base": 16,
 				"bonus": 0
 			},
 			"wis": {
@@ -195,10 +195,14 @@
 				"misc": 0
 			},
 			"profession": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0,
 				"focuses": [
-					"Intelligence analyst"
+					"Intelligence analyst",
+					"Stockbroker",
+					"Historian"
 				],
 				"fortes": []
 			},
@@ -343,6 +347,7 @@
 				"Family photo"
 			],
 			"missionItems": [],
+			"bundleItems": [],
 			"primaryWeapon": "d7ce83ebc4ed7fdb",
 			"secondaryWeapon": ""
 		},
@@ -451,6 +456,7 @@
 			"system": {
 				"description": "<ul><li>+2 Wisdom, –2 Dexterity.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You always treat Resolve as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 insight bonus on Will saves, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",
@@ -563,6 +569,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.1e449a037f7c2ed6]{Diplomat} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain the Science (Economy) skill focus.</li><li>Converting a Reserve Common Item, a Reserve gear pick, Net Worth or Reputation into Spending Cash yields 20% more money for you (round up).</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "status",
 				"grants": [
 					{
 						"type": "feat",
@@ -965,7 +972,10 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"gear"
+								]
 							},
 							{
 								"id": "contact",
@@ -2301,7 +2311,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -2458,7 +2468,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -2884,7 +2894,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},

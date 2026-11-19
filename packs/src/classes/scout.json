@@ -471,7 +471,8 @@
 						"key": "woodcraft",
 						"label": "Woodcraft"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Master Tracker",

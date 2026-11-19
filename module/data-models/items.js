@@ -63,8 +63,9 @@ export class ClassModel extends DescribedModel {
 				grants: grantsField(),
 				rules: rulesField(),
 				options: optionsField(),
-				// How many options are picked: one each time it's gained (""), or as many as the table entry's
-				// parentheses say ("cell": Versatility (4 skills), p41).
+				// How options are picked: one each time it's gained (""), the same again if wanted; likewise but each only
+				// once ("distinct": Mad Skillz, p38); as many as the table entry's parentheses say, all different ("cell":
+				// Versatility (4 skills), p41); or one for good ("once": Field of Expertise, p86).
 				slots: textField(),
 				// The ability's own picks beside its options: `count` of a `kind`, and 1 more each time the option `more`
 				// is chosen (Weapon Specialist's proficiencies, p51; M80). Its rules name them as "@abilityPicks". Left out

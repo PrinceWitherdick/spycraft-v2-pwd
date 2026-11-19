@@ -278,7 +278,13 @@
 						"kind": "effect",
 						"key": "bonusFeats",
 						"value": "@optionCount.feat",
-						"option": "feat"
+						"option": "feat",
+						"trees": [
+							"basicCombat",
+							"meleeCombat",
+							"rangedCombat",
+							"unarmedCombat"
+						]
 					}
 				],
 				"options": [
@@ -571,7 +577,8 @@
 					"count": 1,
 					"kind": "proficiency",
 					"more": "proficiency"
-				}
+				},
+				"slots": "distinct"
 			},
 			{
 				"name": "Portable Cover",

@@ -2,13 +2,15 @@
 export default Object.freeze({
 	key: "fieldGadgeteer",
 	icon: "fa-solid fa-screwdriver-wrench",
-	// 36 points (Table 1.1, p17); Clever makes them Int 17 and Con 11.
-	attributes: { str: 10, dex: 14, con: 13, int: 15, wis: 13, cha: 11 },
+	// 36 points (Table 1.1, p17); Clever makes them Int 18 and Con 10. Level 4 raises Wis to 14.
+	attributes: { str: 10, dex: 14, con: 12, int: 16, wis: 13, cha: 10 },
 	talent: "Clever",
 	specialty: "Tradesman",
 	classes: ["Scientist", "Scientist", "Scientist", "Scientist", "Scientist", "Inventor", "Inventor", "Inventor", "Inventor", "Inventor"],
-	raises: ["int", "wis"],
-	skills: ["mechanics", "science", "electronics", "medicine", "notice", "search", "analysis", "computers", "drive", "resolve", "tactics",
+	raises: ["wis", "int"],
+	// Ph.D. names a Scientist class skill (p44); Improvisation makes Common Items from what's at hand (p44).
+	abilityPicks: { "Ph.D.": ["mechanics"], "Research Project": ["improvisation"] },
+	skills: ["mechanics", "science", "electronics", "medicine", "notice", "search", "analysis", "computers", "drive", "resolve", "security",
 		"cultures"],
 	focuses: {
 		cultures: ["Northern America", "Central America", "Eastern Asia"],
@@ -17,8 +19,9 @@ export default Object.freeze({
 		science: ["Chemistry", "Engineering", "Fabrication", "Mathematics"]
 	},
 	proficiencies: ["unarmed", "hurled", "blunt", "edged"],
-	feats: ["Techie", "Clean and Polished", "Duct Tape and Bubblegum", "Combat Instincts", "Pack Rat", "Mother Hen", "Home Sweet Home",
-		"Personal Stash", "Lightning Reflexes", "Tool Shed", "Attention to Detail", "Lucky Break"],
+	// Pack Rat for the Tradesman's Gear feat, so every kit fits (p199); Speed Demon and Scholar for Intense Study (p44).
+	feats: ["Pack Rat", "Techie", "Speed Demon", "Clean and Polished", "Scholar", "Lightning Reflexes", "Mother Hen", "Home Sweet Home", "Tool Shed",
+		"Attention to Detail"],
 	interests: ["iceHockey", "tinkering", "puzzlesRiddles"],
 	subplots: [],
 	contacts: ["oldSchool", "grandfatherTaught", "foundationDirector"],
@@ -27,5 +30,6 @@ export default Object.freeze({
 	vehicles: ["Jeep", "Pickup truck, light", "Car, classic"],
 	commonItems: ["Swiss army knife", "Duct tape", "Paper clips", "Chewing gum", "Matches", "Flashlight", "Rope", "Rubber bands", "Pocket mirror",
 		"Wristwatch", "Wallet", "Keys", "Notebook"],
-	missionKit: ["Mechanics Kit", "Chemistry Kit", "Electronics Kit", "Grapple gun, standard", "Radio, tactical or headset", "Jeep"]
+	// The Scientist's E pick before its G picks, which take kits (p220–221).
+	missionKit: ["Radio, tactical or headset", "Lockpicking Kit", "Grapple gun, standard", "Forensics Kit", "Goggles"]
 });

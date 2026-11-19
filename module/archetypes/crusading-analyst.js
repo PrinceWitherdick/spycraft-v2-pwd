@@ -2,13 +2,15 @@
 export default Object.freeze({
 	key: "crusadingAnalyst",
 	icon: "fa-solid fa-landmark",
-	// 36 points (Table 1.1, p17); Resolute makes them Wis 14 and Dex 10.
-	attributes: { str: 11, dex: 12, con: 13, int: 15, wis: 12, cha: 14 },
+	// 36 points (Table 1.1, p17); Resolute makes them Wis 14 and Dex 10, and the raises make Cha 16 by Level 8.
+	attributes: { str: 10, dex: 12, con: 12, int: 16, wis: 12, cha: 14 },
 	talent: "Resolute",
 	specialty: "Financier",
 	classes: ["Advocate", "Advocate", "Advocate", "Advocate", "Advocate", "Politico", "Politico", "Politico", "Politico", "Politico"],
-	raises: ["int", "cha"],
-	skills: ["bureaucracy", "networking", "notice", "impress", "manipulate", "resolve", "science", "cultures", "bluff", "profession", "intimidate",
+	raises: ["cha", "cha"],
+	// Networks gives Gear feats (p32); By Any Means sharpens the skill she leans on most.
+	abilityPicks: { Networks: ["feat", "feat"], "By Any Means": ["bureaucracy"] },
+	skills: ["bureaucracy", "networking", "notice", "impress", "profession", "manipulate", "resolve", "science", "cultures", "bluff", "intimidate",
 		"medicine"],
 	focuses: {
 		cultures: ["Eastern Europe", "Western Asia", "Western Europe", "Northern America"],
@@ -16,9 +18,11 @@ export default Object.freeze({
 		profession: ["Intelligence analyst", "Stockbroker", "Historian", "Lecturer", "Marine officer", "Author"],
 		science: ["Economy", "Mathematics"]
 	},
-	proficiencies: ["handgun", "unarmed", "rifle", "blunt"],
-	feats: ["Political Clout", "Government Contacts", "Iron Will", "Charmer", "Polyglot", "Attention to Detail", "Scholar", "Political Favors",
-		"White Collar Contacts", "Military Contacts", "Lucky Break", "Silver Tongue"],
+	proficiencies: ["handgun", "unarmed", "rifle", "blunt", "edged", "submachineGun", "shotgun", "hurled"],
+	// Government Contacts at Level 1 on Financier's Diplomat; Political Clout at Level 3 for the Politico (p78); Networks' Gear feats on
+	// Silver Spoon and Well-Funded (p199–200).
+	feats: ["Government Contacts", "Political Clout", "Silver Spoon", "Well-Funded", "Iron Will", "Charmer", "Scholar", "Academic Contacts", "Polyglot",
+		"Attention to Detail", "Lucky Break", "Silver Tongue"],
 	interests: ["navalHistory", "baseball", "writingBook"],
 	subplots: [{ kind: "romance", key: "familyProtect" }],
 	contacts: ["retiredAdmiral", "senatorIntelligence", "analystEmbassy", "navySeal"],
@@ -27,5 +31,6 @@ export default Object.freeze({
 	vehicles: ["Car, full-size sedan", "Car, mid-size sedan", "SUV, light"],
 	commonItems: ["Briefcase", "Reading glasses", "Government ID", "Wedding ring", "Cell phone", "Legal pad", "Pen", "Raincoat", "Wristwatch",
 		"Wallet", "Keys", "Family photo"],
-	missionKit: ["Dossier", "Legal help, immunity", "Invitation, local gathering", "Computer, laptop", "SiG-Sauer P229, 9mm P", "Translator"]
+	// Charisma's picks at Level 1, then the Advocate's and Politico's R and T, and the Politico's V (p220–221; Work group, p232).
+	missionKit: ["Dossier", "Legal help, immunity", "Work group", "Reconnaissance, broad", "Legal help, warrant", "SUV, light"]
 });

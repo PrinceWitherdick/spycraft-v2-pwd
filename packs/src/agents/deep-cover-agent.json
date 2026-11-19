@@ -26,15 +26,15 @@
 				"bonus": 0
 			},
 			"int": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"wis": {
-				"base": 11,
+				"base": 10,
 				"bonus": 0
 			},
 			"cha": {
-				"base": 15,
+				"base": 16,
 				"bonus": 0
 			}
 		},
@@ -291,7 +291,7 @@
 		"wealth": {
 			"lifestyle": 3,
 			"possessions": 3,
-			"spendingCash": 1,
+			"spendingCash": 2,
 			"liquidated": 0,
 			"sales": {
 				"mission": "",
@@ -336,12 +336,12 @@
 				"Lipstick",
 				"Hand mirror",
 				"Sunglasses",
-				"Wallet",
-				"Keys"
+				"Wallet"
 			],
 			"missionItems": [],
+			"bundleItems": [],
 			"primaryWeapon": "33152a072da10338",
-			"secondaryWeapon": "5bcbd71e60147c8a"
+			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
 		"notes": ""
@@ -448,6 +448,7 @@
 			"system": {
 				"description": "<ul><li>+2 Dexterity, –2 Constitution.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>You always treat Impress as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Sleight of Hand checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",
@@ -560,6 +561,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Tradecraft feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 2 extra Cultures skill focuses.</li><li>+1 bonus to Possessions, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p26",
+				"category": "underworld",
 				"grants": [
 					{
 						"type": "feat",
@@ -1214,7 +1216,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1617,14 +1619,93 @@
 			}
 		},
 		{
-			"name": "Disguise Kit III",
+			"name": "Cover identity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 3,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "$5,000",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "4",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Working under this cover, your Lifestyle in its community is 4 (a fitting home and wardrobe, nothing more)."
+					},
+					{
+						"kind": "note",
+						"text": "Proving it false takes a Complex Investigation/Research Task (DC 30, 4 Challenges); one at DC 20 with 4 Challenges blows it."
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "9c5df31abc5f8222",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!cf080be7ec2fece9.9c5df31abc5f8222",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.da828e110efc9416"
+			}
+		},
+		{
+			"name": "Disguise Kit II",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Large, 50 lbs.</strong> Includes Disguise Kit II, plus wound and deformity prosthetics with fake blood, full-face mask molds, photo files on potential subjects, props such as canes and lifts, and photo makeover software.</p>",
+				"description": "<p><strong>Medium, 35 lbs.</strong> Includes Disguise Kit I, plus 2 or 3 changes of light street clothes, colored contacts, wigs, small props, head coverings, washing supplies and hair dyes.</p>",
 				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 3,
-				"weight": 50,
+				"caliber": 2,
+				"weight": 35,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1637,55 +1718,6 @@
 				},
 				"carried": false,
 				"kit": "Disguise Kit",
-				"grade": 3,
-				"size": "Large",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "7a0fd2f9c9c45b8f",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!cf080be7ec2fece9.7a0fd2f9c9c45b8f",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.20ffeb23f68db30e"
-			}
-		},
-		{
-			"name": "Forgery Kit II",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Medium, 30 lbs.</strong> Includes Forgery Kit I, plus a document scanner, laminator, foil press, shrink wrapper, magnifier lamp, holographic film, a currency and document manual, and a display case.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 2,
-				"weight": 30,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": false,
-				"kit": "Forgery Kit",
 				"grade": 2,
 				"size": "Medium",
 				"portable": true,
@@ -1703,15 +1735,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "f98b3af58619c954",
+			"_id": "bb6a88241ec61a27",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!cf080be7ec2fece9.f98b3af58619c954",
+			"_key": "!actors.items!cf080be7ec2fece9.bb6a88241ec61a27",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d2c4fd5b3412c785"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.8699f7c0dac4fa8b"
 			}
 		},
 		{
@@ -1775,7 +1807,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1788,6 +1823,55 @@
 			"_key": "!actors.items!cf080be7ec2fece9.33152a072da10338",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.7c1f174337b3f23b"
+			}
+		},
+		{
+			"name": "Forgery Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 15 lbs.</strong> Fine knives, inks and blank stamps, pens, paints and brushes, stencils, a magnifier, a disposable camera, a scale, calipers, tweezers and fine sandpaper.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 15,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Forgery Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "2b8228245c66c1b7",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!cf080be7ec2fece9.2b8228245c66c1b7",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.a27bfaa8291f5999"
 			}
 		},
 		{
@@ -1910,82 +1994,6 @@
 			}
 		},
 		{
-			"name": "Knife, switchblade",
-			"type": "weapon",
-			"img": "icons/weapons/swords/machete.webp",
-			"system": {
-				"description": "<p>A 3- to 6-in. stabbing blade with the retractable weapon quality. It's illegal in many places.</p>",
-				"source": "Spycraft 2.0 Rulebook p253",
-				"caliber": 1,
-				"weight": 0.2,
-				"quantity": 1,
-				"complexity": "17/+0",
-				"year": "",
-				"streetValue": "R$50",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"category": "edged",
-				"damage": "1d6",
-				"errorThreat": "1/19–20",
-				"ammo": "",
-				"recoil": "",
-				"range": "",
-				"sizeHands": "D/1h",
-				"qualities": "AP (3), BLD, FIN",
-				"subCategory": "KN",
-				"upgrades": 0,
-				"upgradeCost": 0,
-				"time": "",
-				"installedIn": "",
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
-				"ammoChoice": 0,
-				"shots": null,
-				"reloads": null,
-				"partials": [],
-				"loadedAmmo": "",
-				"magazine": "",
-				"stockpileAmmo": "",
-				"heat": null,
-				"ready": "stowed",
-				"explosive": "",
-				"mount": "",
-				"hardpointReloads": 0,
-				"apart": false,
-				"assemblySpent": 0,
-				"switched": false,
-				"unwound": false,
-				"windSpent": 0,
-				"scale": ""
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "5bcbd71e60147c8a",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!cf080be7ec2fece9.5bcbd71e60147c8a",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.4d2c04c4f011b8cb"
-			}
-		},
-		{
 			"name": "Car, sports coupe",
 			"type": "vehicle",
 			"img": "icons/environment/vehicles/car-automobile-classic.webp",
@@ -2077,14 +2085,14 @@
 			"_key": "!actors.items!cf080be7ec2fece9.c05b32b40da716df"
 		},
 		{
-			"name": "Cover identity",
+			"name": "Dossier",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
 			"system": {
-				"description": "<p>You gain 1 cover identity that no one else can use. You invent its details, but it must belong to one of these communities: blue collar, white collar, academic, research, high-tech, media, medical, government, military, police, criminal, grifter, street, local or wilderness. The identity gives you 2 benefits.</p><ul><li>While you're operating under it, your Lifestyle within its community equals the identity's Power Rating. This only provides a home and wardrobe that fit the community; it gives you no extra gear, spending cash or vehicles, and no separate Appearance modifier.</li><li>Anyone who digs into the identity's past finds full supporting paperwork and evidence through the usual channels. Proving it's fake takes a successful Complex Investigation/Research Task at DC 10 + (5 × the identity's Power Rating), with Challenges equal to its Power Rating.</li></ul><p>The identity is <em>blown</em> if its Power Rating ever falls below 0, or once someone completes a Complex Investigation/Research Task at DC 5 × its Power Rating with Challenges equal to its Power Rating. A blown identity can't be used for anything.</p>",
+				"description": "<p>Your team gains a dossier on 1 NPC whose career level is no more than 3 × the pick's Power Rating. It collects every biographical record that city, state and national authorities hold without special clearance, such as a birth certificate, credit history, driving records, criminal records, adult psychiatric records, public financial data and military service (except black operations). A dossier also gives 2 benefits.</p><ul><li>If the target uses a cover identity against whoever holds the dossier, the identity's Power Rating is reduced by the dossier's Power Rating for every related purpose.</li><li>When the Predator in a brainwashing, interrogation or manhunt holds a dossier on the Prey, the result cap of the Predator's Conflict skill checks rises by 4 × the dossier's Power Rating.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p236",
 				"caliber": 1,
-				"weight": 0,
+				"weight": 0.2,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -2100,18 +2108,35 @@
 				"powerRating": "1",
 				"cap": "",
 				"range": "",
-				"sizeHands": "",
+				"sizeHands": "D/1h",
 				"battery": "",
-				"damageSave": "",
+				"damageSave": "+1",
 				"reputation": "",
 				"rules": [
 					{
-						"kind": "note",
-						"text": "Working under this cover, your Lifestyle in its community is 1 (a fitting home and wardrobe, nothing more)."
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": 4,
+						"when": {
+							"skill": [
+								"manipulate",
+								"intimidate",
+								"investigation"
+							],
+							"conflict": [
+								"brainwashing",
+								"interrogation",
+								"manhunt"
+							],
+							"role": "predator",
+							"ask": true
+						},
+						"text": "Predator in a brainwashing, interrogation or manhunt against the dossier's subject"
 					},
 					{
 						"kind": "note",
-						"text": "Proving it false takes a Complex Investigation/Research Task (DC 15, 1 Challenges); one at DC 5 with 1 Challenges blows it."
+						"text": "A cover identity its subject uses against you counts 1 lower in Power Rating."
 					}
 				],
 				"rulesVersion": 1,
@@ -2144,48 +2169,79 @@
 			},
 			"effects": [],
 			"folder": null,
-			"flags": {
-				"spycraft-v2-pwd": {
-					"requested": {
-						"given": true,
-						"power": 1
-					}
-				}
-			},
+			"flags": {},
 			"ownership": {
 				"default": 0
 			},
-			"_id": "9c5df31abc5f8222",
+			"_id": "6bc37ed31d0565e3",
 			"sort": 0,
-			"_key": "!actors.items!cf080be7ec2fece9.9c5df31abc5f8222",
+			"_key": "!actors.items!cf080be7ec2fece9.6bc37ed31d0565e3",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
 			}
 		},
 		{
-			"name": "Disguise Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Fiberscope",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
 			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
 				"caliber": 1,
-				"weight": 20,
+				"weight": 4,
 				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$150",
 				"includes": [],
 				"pick": {
 					"source": "mission",
-					"category": "G",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Disguise Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "–5",
+				"range": "5 ft.",
+				"sizeHands": "S/2h",
+				"battery": "8 hrs.",
+				"damageSave": "+4",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": -5,
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope",
+						"id": "cap",
+						"box": "scope"
+					},
+					{
+						"id": "range",
+						"kind": "effect",
+						"key": "visualIncrement",
+						"value": 5,
+						"box": "scope",
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope"
+					}
+				],
+				"rulesVersion": 2,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -2195,8 +2251,23 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"folder": null,
@@ -2204,11 +2275,91 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "d5a2cea74293bdd6",
+			"_id": "6d7e13dcbeb6e4aa",
 			"sort": 0,
-			"_key": "!actors.items!cf080be7ec2fece9.d5a2cea74293bdd6",
+			"_key": "!actors.items!cf080be7ec2fece9.6d7e13dcbeb6e4aa",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
+			}
+		},
+		{
+			"name": "Camera, still (consumer-grade)",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>The listed battery life is 1 load of film. Extra loads cost 1 Common Item each, and the camera's own batteries last long enough to shoot 4 loads.</p><p>A camera of commercial grade or better can take any of the following upgrades. Each is acquired separately, and a single camera can carry all three.</p><ul><li><strong>Night vision:</strong> the camera works as a standalone night vision sight.</li><li><strong>Telescopic vision:</strong> the camera works as a standalone telescopic sight.</li><li><strong>Thermal imaging:</strong> the camera works as a standalone thermal sight.</li></ul>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 2,
+				"quantity": 1,
+				"complexity": "17/+0",
+				"year": "1960s",
+				"streetValue": "$75",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "F/1h",
+				"battery": "20 uses",
+				"damageSave": "+1",
+				"reputation": "",
+				"rules": [
+					{
+						"id": "record",
+						"kind": "effect",
+						"key": "records",
+						"value": {
+							"grade": "consumer",
+							"media": "still"
+						}
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "56bee150d27a12c9",
+			"sort": 0,
+			"_key": "!actors.items!cf080be7ec2fece9.56bee150d27a12c9",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fcc571bb520bc0f3"
 			}
 		}
 	],

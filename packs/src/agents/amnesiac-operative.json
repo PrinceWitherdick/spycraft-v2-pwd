@@ -198,9 +198,7 @@
 				"fortes": []
 			},
 			"resolve": {
-				"bought": [
-					4
-				],
+				"bought": [],
 				"misc": 0
 			},
 			"science": {
@@ -240,7 +238,9 @@
 				"misc": 0
 			},
 			"tactics": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			}
 		},
@@ -337,7 +337,8 @@
 				"Keys"
 			],
 			"missionItems": [],
-			"primaryWeapon": "88aea9f5dee4d342",
+			"bundleItems": [],
+			"primaryWeapon": "0d3ac49dd2bbfd10",
 			"secondaryWeapon": "df6981a4462e50ce"
 		},
 		"lieutenant": "",
@@ -445,6 +446,7 @@
 			"system": {
 				"description": "<ul><li>Your base Defense goes up by 1.</li><li>You always treat Networking as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Blend checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "social",
 				"grants": [
 					{
 						"type": "defense",
@@ -529,6 +531,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Covert feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Explosives weapon proficiency to those you know.</li><li>Once per session, you may cut the overland travel time of 1 trip to 3/4 of normal (round down).</li><li>+1 insight bonus on Sneak and Tactics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",
@@ -913,7 +916,13 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"basicCombat",
+									"meleeCombat",
+									"rangedCombat",
+									"unarmedCombat"
+								]
 							}
 						],
 						"options": [
@@ -1257,7 +1266,7 @@
 							"kind": "proficiency",
 							"more": "proficiency"
 						},
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1404,27 +1413,33 @@
 			"_key": "!actors.items!934fb25f8d4ee95a.395a3d0dd5403f80"
 		},
 		{
-			"name": "Concealed Carry",
+			"name": "Ambush Basics",
 			"type": "feat",
 			"img": "icons/svg/invisible.svg",
 			"system": {
-				"description": "<p>When you're frisked, every item you have stashed on your person counts as 2 Size categories smaller.</p>",
+				"description": "<p>You can inflict 1 die of sneak attack damage. When you lead or help with a Tactics/Ambush check, that check gains the CrossCheck tag.</p>",
 				"source": "Spycraft 2.0 Rulebook p195",
 				"tree": "covert",
-				"prerequisites": "",
+				"prerequisites": "Tactics 3",
 				"waived": false,
 				"rules": [
 					{
-						"id": "smaller",
+						"id": "sneak",
+						"kind": "modifier",
+						"roll": "derived",
+						"target": "sneakAttack",
+						"value": 1
+					},
+					{
+						"id": "crossCheck",
 						"kind": "effect",
-						"key": "stashSizeSteps",
-						"value": 2,
-						"when": {
-							"check": "sleightOfHand.stashItemPerson"
-						}
+						"key": "crossCheckTag",
+						"value": [
+							"tactics.ambush"
+						]
 					}
 				],
-				"rulesVersion": 3,
+				"rulesVersion": 2,
 				"held": "permanent",
 				"choiceTree": "covert",
 				"grants": [],
@@ -1436,15 +1451,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "45f4a95db491c68b",
+			"_id": "40aebd9274e2bdb2",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!934fb25f8d4ee95a.45f4a95db491c68b",
+			"_key": "!actors.items!934fb25f8d4ee95a.40aebd9274e2bdb2",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.fb7a4002846c1484"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.211618bc32b9cdb2"
 			}
 		},
 		{
@@ -1590,17 +1605,17 @@
 			}
 		},
 		{
-			"name": "SiG-Sauer P226, 9mm P",
+			"name": "SiG-Sauer P229, 9mm P",
 			"type": "weapon",
 			"img": "icons/weapons/guns/gun-pistol-brown.webp",
 			"system": {
-				"description": "<p>A 9mm service pistol favored by elite military units, with no special rules beyond its statistics.</p>",
-				"source": "Spycraft 2.0 Rulebook p257",
-				"caliber": 2,
-				"weight": 1.6,
+				"description": "<p>A service pistol chambered for the .357 SIG round, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p256",
+				"caliber": 1,
+				"weight": 1.7,
 				"quantity": 1,
 				"complexity": "20/+1",
-				"year": "1983",
+				"year": "1989",
 				"streetValue": "$830",
 				"includes": [],
 				"pick": {
@@ -1612,13 +1627,13 @@
 				"category": "servicePistol",
 				"damage": "1d10+1",
 				"errorThreat": "1–2/20",
-				"ammo": "15M4",
-				"recoil": "16",
+				"ammo": "13M4",
+				"recoil": "15",
 				"range": "25 ft.",
 				"sizeHands": "D/1h",
-				"qualities": "DEP, RGD",
+				"qualities": "DST",
 				"subCategory": "",
-				"upgrades": 2,
+				"upgrades": 0,
 				"upgradeCost": 0,
 				"time": "",
 				"installedIn": "",
@@ -1650,19 +1665,22 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "88aea9f5dee4d342",
+			"_id": "0d3ac49dd2bbfd10",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!934fb25f8d4ee95a.88aea9f5dee4d342",
+			"_key": "!actors.items!934fb25f8d4ee95a.0d3ac49dd2bbfd10",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.f044a4e388e82bb2"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.a1ef41950b98c872"
 			}
 		},
 		{
@@ -1726,7 +1744,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1742,14 +1763,14 @@
 			}
 		},
 		{
-			"name": "Lockpicking Kit I",
+			"name": "Lockpicking Kit II",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"description": "<p><strong>Small, 25 lbs.</strong> Includes Lockpicking Kit I, plus car entry tools, a keyhole saw, a glass cutter, a power drill, a hammer and files.</p>",
 				"source": "Spycraft 2.0 Rulebook p217",
-				"caliber": 1,
-				"weight": 1,
+				"caliber": 2,
+				"weight": 25,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1762,8 +1783,8 @@
 				},
 				"carried": true,
 				"kit": "Lockpicking Kit",
-				"grade": 1,
-				"size": "Tiny",
+				"grade": 2,
+				"size": "Small",
 				"portable": true,
 				"includedWith": "",
 				"awaySince": null,
@@ -1779,15 +1800,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "79946bd899654474",
+			"_id": "edf59ca3e8e7d077",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!934fb25f8d4ee95a.79946bd899654474",
+			"_key": "!actors.items!934fb25f8d4ee95a.edf59ca3e8e7d077",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.e2bc8bc719941d34"
 			}
 		},
 		{
@@ -1880,6 +1901,105 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!934fb25f8d4ee95a.aa1a65dda4df76ad"
+		},
+		{
+			"name": "Makarov PB, 9×18mm Makarov",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A covert-operations version of the Makarov PM that includes a removable suppressor. Working examples are rare outside Russian service.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
+				"caliber": 1,
+				"weight": 1.9,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1990",
+				"streetValue": "R$1,800",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "backupPistol",
+				"damage": "2d4",
+				"errorThreat": "1–2/20",
+				"ammo": "8M7",
+				"recoil": "9",
+				"range": "20 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "TBR, UPG (removable suppressor)",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"rules": [
+					{
+						"id": "upg-suppressorHandgunRemovable-1",
+						"kind": "effect",
+						"key": "suppressed",
+						"value": true
+					},
+					{
+						"id": "upg-suppressorHandgunRemovable-2",
+						"kind": "modifier",
+						"roll": "skill",
+						"value": -4,
+						"when": {
+							"check": [
+								"sleightOfHand.stashItemPerson",
+								"sneak.stashItemScenery"
+							]
+						},
+						"text": "Hiding a weapon with a suppressor attached (Notice and Search DCs −4)"
+					}
+				],
+				"rulesVersion": 1,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "b4be2a89aef9f242",
+			"sort": 0,
+			"_key": "!actors.items!934fb25f8d4ee95a.b4be2a89aef9f242",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.306ca00264f1d8b2"
+			}
 		}
 	],
 	"effects": [],

@@ -420,7 +420,8 @@
 						"key": "strut",
 						"label": "Strut"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Bonus Feat",

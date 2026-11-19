@@ -14,7 +14,7 @@
 		},
 		"attributes": {
 			"str": {
-				"base": 11,
+				"base": 12,
 				"bonus": 0
 			},
 			"dex": {
@@ -26,7 +26,7 @@
 				"bonus": 0
 			},
 			"int": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"wis": {
@@ -344,7 +344,8 @@
 				"Keys"
 			],
 			"missionItems": [],
-			"primaryWeapon": "",
+			"bundleItems": [],
+			"primaryWeapon": "55146084185fbdb6",
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
@@ -452,6 +453,7 @@
 			"system": {
 				"description": "<ul><li>+2 Dexterity, –2 Intelligence.</li><li>+1 insight bonus on Initiative checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 insight bonus to your action die results, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p21",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",
@@ -536,6 +538,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.5768316ad19a73d3]{Lightning Reflexes} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 1 Drive skill focus in any personal vehicle category, plus 1 forte in that focus.</li><li>Your Speed goes up by 5 ft.</li><li>+1 insight bonus on Acrobatics and Athletics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "travel",
 				"grants": [
 					{
 						"type": "feat",
@@ -1312,7 +1315,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1477,43 +1480,92 @@
 			}
 		},
 		{
-			"name": "Equilibrium Basics",
+			"name": "Burglar",
 			"type": "feat",
-			"img": "icons/svg/invisible.svg",
+			"img": "icons/tools/scribal/ink-quill-red.webp",
 			"system": {
-				"description": "<p>Whenever you take Total Defense, add a dodge bonus to Defense equal to how many Covert feats you have. Crossing a precarious surface at your full Speed or faster takes only 1 Acrobatics/Balance check. Whenever you fall, treat the distance as 20 ft. shorter (a 30 ft. fall deals damage as a 10 ft. fall).</p>",
-				"source": "Spycraft 2.0 Rulebook p196",
-				"tree": "covert",
-				"prerequisites": "Acrobatics 3",
+				"description": "<p>Your skill checks and Knowledge checks with Acrobatics and Sneak gain a +2 insight bonus, and your base threat range with both skills is 19-20.</p>",
+				"source": "Spycraft 2.0 Rulebook p200",
+				"tree": "basicSkill",
+				"prerequisites": "",
 				"waived": false,
-				"rules": [
+				"grants": [
 					{
-						"id": "defense",
-						"kind": "modifier",
-						"roll": "derived",
-						"target": "defense",
-						"value": "@featCount.covert",
-						"when": {
-							"status": "totalDefense"
-						}
+						"type": "insight",
+						"key": "acrobatics",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
 					},
 					{
-						"id": "balanceOnce",
-						"kind": "effect",
-						"key": "balanceOnce",
-						"value": true
+						"type": "insight",
+						"key": "sneak",
+						"value": 2,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
 					},
 					{
-						"id": "fall",
-						"kind": "effect",
-						"key": "fallShorter",
-						"value": 20
+						"type": "threat",
+						"key": "acrobatics",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
+					},
+					{
+						"type": "threat",
+						"key": "sneak",
+						"value": 1,
+						"choice": "",
+						"levels": "",
+						"text": "",
+						"formula": "",
+						"option": "",
+						"minLevel": 0,
+						"max": 0,
+						"featOption": "",
+						"eachOption": false
 					}
 				],
-				"rulesVersion": 4,
+				"rules": [
+					{
+						"id": "knowledge",
+						"kind": "modifier",
+						"roll": "knowledge",
+						"type": "insight",
+						"value": 2,
+						"when": {
+							"topic": [
+								"acrobatics",
+								"sneak"
+							]
+						},
+						"text": "A Knowledge check about Acrobatics or Sneak"
+					}
+				],
+				"rulesVersion": 2,
 				"held": "permanent",
 				"choiceTree": "",
-				"grants": [],
 				"options": [],
 				"pickKind": "",
 				"repeatable": false,
@@ -1522,15 +1574,94 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "6fb2c7dee77578f4",
+			"_id": "2da277ff496e5f52",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!923ca6a844098070.6fb2c7dee77578f4",
+			"_key": "!actors.items!923ca6a844098070.2da277ff496e5f52",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.0d1f2ae375c7fcc8"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.feats.Item.950a7621b5319525"
+			}
+		},
+		{
+			"name": "SiG-Sauer P239, .40 S&W",
+			"type": "weapon",
+			"img": "icons/weapons/guns/gun-pistol-brown.webp",
+			"system": {
+				"description": "<p>A reduced-size version of the SiG-Sauer P228, with no special rules beyond its statistics.</p>",
+				"source": "Spycraft 2.0 Rulebook p255",
+				"caliber": 1,
+				"weight": 1.7,
+				"quantity": 1,
+				"complexity": "20/+1",
+				"year": "1998",
+				"streetValue": "$620",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "backupPistol",
+				"damage": "1d12",
+				"errorThreat": "1–2/20",
+				"ammo": "7M4",
+				"recoil": "16",
+				"range": "20 ft.",
+				"sizeHands": "D/1h",
+				"qualities": "TKD",
+				"subCategory": "",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "55146084185fbdb6",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.55146084185fbdb6",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.5abdc2a033c124c3"
 			}
 		},
 		{
@@ -1580,104 +1711,6 @@
 			"_key": "!actors.items!923ca6a844098070.2d880c7a1b90ba43",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.d066692f701799fd"
-			}
-		},
-		{
-			"name": "Disguise Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 20,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": false,
-				"kit": "Disguise Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "dcc8b32caa5556b0",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!923ca6a844098070.dcc8b32caa5556b0",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
-			}
-		},
-		{
-			"name": "Lockpicking Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
-				"source": "Spycraft 2.0 Rulebook p217",
-				"caliber": 1,
-				"weight": 1,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "possession",
-					"category": "",
-					"mode": ""
-				},
-				"carried": true,
-				"kit": "Lockpicking Kit",
-				"grade": 1,
-				"size": "Tiny",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"flags": {},
-			"_id": "2b2693d73bc1f21d",
-			"folder": null,
-			"sort": 0,
-			"ownership": {
-				"default": 0
-			},
-			"_key": "!actors.items!923ca6a844098070.2b2693d73bc1f21d",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
 			}
 		},
 		{
@@ -1753,6 +1786,55 @@
 			"_key": "!actors.items!923ca6a844098070.7882d478d7bd50c4",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.180d3921c81a038b"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "2b2693d73bc1f21d",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!923ca6a844098070.2b2693d73bc1f21d",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
 			}
 		},
 		{
@@ -1938,14 +2020,14 @@
 			}
 		},
 		{
-			"name": "Disguise Kit I",
+			"name": "Mechanics Kit I",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Makeup and pigments with a binding compound, sculpting putty and latex, adhesives, false facial hair, brushes and sponges, cleanser, grooming items and a lighted mirror.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p><strong>Small, 30 lbs.</strong> A toolbox of hand tools, a car jack, gauges and markers, tape, glue and wire, lubricants and cleaners, gaskets, tubing and clamps, a tap and die set, safety gear, a tarp, and a jerry can with 1 hour's fuel.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
 				"caliber": 1,
-				"weight": 20,
+				"weight": 30,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1957,7 +2039,7 @@
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Disguise Kit",
+				"kit": "Mechanics Kit",
 				"grade": 1,
 				"size": "Small",
 				"portable": true,
@@ -1979,37 +2061,75 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "9411c9e140e976f8",
+			"_id": "2f490ca8fd205069",
 			"sort": 0,
-			"_key": "!actors.items!923ca6a844098070.9411c9e140e976f8",
+			"_key": "!actors.items!923ca6a844098070.2f490ca8fd205069",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.4fbf97c681b9e779"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.5e5a32732c51e08b"
 			}
 		},
 		{
-			"name": "Climbing Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Fiberscope",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
 			"system": {
-				"description": "<p><strong>Small, 15 lbs.</strong> Personal climbing gear: a pack, 150 ft. of rope rated for 1,200 lb., an altimeter watch, a harness, gloves and tape, climbing shoes or foot spikes, carabiners and markers.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
+				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
 				"caliber": 1,
-				"weight": 15,
+				"weight": 4,
 				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$150",
 				"includes": [],
 				"pick": {
 					"source": "mission",
-					"category": "G",
+					"category": "",
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Climbing Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "–5",
+				"range": "5 ft.",
+				"sizeHands": "S/2h",
+				"battery": "8 hrs.",
+				"damageSave": "+4",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": -5,
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope",
+						"id": "cap",
+						"box": "scope"
+					},
+					{
+						"id": "range",
+						"kind": "effect",
+						"key": "visualIncrement",
+						"value": 5,
+						"box": "scope",
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope"
+					}
+				],
+				"rulesVersion": 2,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -2019,8 +2139,23 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"folder": null,
@@ -2028,11 +2163,11 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "ea38a83b9850a124",
+			"_id": "d6fb723750988485",
 			"sort": 0,
-			"_key": "!actors.items!923ca6a844098070.ea38a83b9850a124",
+			"_key": "!actors.items!923ca6a844098070.d6fb723750988485",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.9f133e654ef4345a"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
 			}
 		}
 	],

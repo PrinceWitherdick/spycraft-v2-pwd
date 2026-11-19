@@ -6490,7 +6490,21 @@ choice it fills in goes through the same checks as one made by hand.
   then any. It keeps to a Specialty's "any … feat" tree.
 - `bestGear`, `planPossessions` (Table 4.2) and `planMissionKit` (p220–221). A kit takes a pick from any category.
 - `abilityPicks`: one option each time an ability with options is gained, or a cell's count of different options.
+  An ability with a list of options (more than two, such as Mad Skillz, p38) takes each once: a wish already taken,
+  or no wish, goes to the first option not taken. A two-way choice (Fight On, p51) may repeat.
 - `archetypeProblems`: what the tests check before any compendium is read.
+
+**What the tests hold an archetype to** (`tests/rules/archetypes.test.js`, and the Level 10 smoke test in
+`tests/foundry/archetypes.smoke.js`):
+- 36 points, or 35 when every score is 12 or more, so the last point can't buy anything (Table 1.1, p17).
+- Levels 4 and 8 each raise an attribute where a modifier changes, at once or with its next raise (Level 12's
+  counts). An odd score is raised or asked for by a prerequisite. The Talent's changes and a feat's own (Gorgeous's
+  Charisma) count.
+- No wishlist feat needs a skill the archetype doesn't buy, or a feat it neither wants nor is granted.
+- Each class ability with a list of options that the plan gains is named in `abilityPicks`.
+- Mission gear is of a category the plan's classes or Charisma's picks can take (p220–221).
+- Built to Level 10, every feat is wanted, granted or an origin's "any … feat". No option repeats, every feat has
+  its option, and the agent is lightly loaded.
 
 **The fill** (`module/actions/archetypes.js`) takes a `FillContext` from the builder: the draft, a `derive` that
 rebuilds the preview, the builder's catalog and gear list, and its class-entry check.
@@ -6506,8 +6520,12 @@ rebuilds the preview, the builder's catalog and gear list, and its class-entry c
   2. each focus skill's own focuses, then Intelligence's free ones, then the origin's fortes;
   3. proficiencies, Interests, then contacts (origin first, then Networking);
   4. feats: every feat the origin or a class ability names (`allowances.feats.named`, which `deriveAgent` now
-     gives), then the wishlist;
-  5. Wealth, then Possessions and one Lifestyle vehicle.
+     gives), then the wishlist. A feat a class ability names for an option takes it (`namedFeatOption`, as the
+     builder's own add does: Statesman's and CSI's Advanced Skill Mastery, p72, p78);
+  5. Wealth, then Possessions and one Lifestyle vehicle. Possessions are owned, not all carried: those just added
+     that would take the agent past a light load stay at home, heaviest first, never a weapon or armor (p219–220).
+- `applyMissionKit` doesn't pick what the agent already holds, Possessions and the Lifestyle vehicle included, so it
+  never buys a lower grade of a kit the agent owns.
 
   A second vehicle at Lifestyle 5 or 10 is taken in place of other options and lost at the next Lifestyle, so it's
   left to the player.

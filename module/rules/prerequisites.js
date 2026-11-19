@@ -103,7 +103,10 @@ function parseTerm(text) {
 		return { type: "chosenFeat", key: TREE_KEYS[match[1]], text };
 	}
 	if (lower.endsWith(` ${SAME}`)) return { type: "feat", name: text.slice(0, -SAME.length - 1), same: true, text };
-	return { type: "feat", name: text, text };
+	// "Extra Gear (Electronics)" also names a feat and the option held with it.
+	const named = /^(.*\S)\s*\(([^)]+)\)$/.exec(text);
+	const held = named && ![ANY, SAME].includes(`(${named[2].toLowerCase()})`) ? { base: named[1], option: optionKeyOf(named[2]) } : {};
+	return { type: "feat", name: text, ...held, text };
 }
 
 /**
@@ -144,6 +147,20 @@ export function featMatches(wanted, owned) {
 		return have === bare || have.startsWith(`${bare} (`);
 	}
 	return want === have;
+}
+
+/**
+ * Whether a feat held satisfies a named one, option and all. A held feat keeps
+ * its option apart from its name, so "Extra Gear (Electronics)" is met by Extra
+ * Gear with Electronics chosen (Electronic Warrior, p199), as well as by a feat
+ * that carries the option in its name.
+ * @param {{name: string, base?: string, option?: string}} term From parseTerm.
+ * @param {{name: string, choice?: string}} feat
+ * @returns {boolean}
+ */
+function featHeld(term, feat) {
+	if (featMatches(term.name, feat.name)) return true;
+	return Boolean(term.option && feat.choice) && featMatches(term.base, feat.name) && optionKeyOf(feat.choice) === term.option;
 }
 
 /**
@@ -192,7 +209,7 @@ function checkTerm(term, facts) {
 		case "featCount": return (facts.feats ?? []).filter((feat) => feat.tree === term.key).length >= term.value;
 		case "chosenFeat": return (facts.feats ?? []).some((feat) => feat.tree === term.key && (!facts.choice || optionKeyOf(feat.name) === facts.choice));
 		case "feat": return (facts.feats ?? []).some((feat) => (term.same ? featMatches(`${term.name} ${ANY}`, feat.name) && (!facts.choice || feat.choice === facts.choice)
-			: featMatches(term.name, feat.name)));
+			: featHeld(term, feat)));
 		case "any": {
 			const results = term.options.map((option) => checkTerm(option, facts));
 			if (results.includes(true)) return true;

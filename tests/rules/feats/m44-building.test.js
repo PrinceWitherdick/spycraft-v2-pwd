@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { deriveAgent, unmetFeatOptions } from "../../../module/rules/agent.js";
+import { deriveAgent, namedFeatOption, unmetFeatOptions } from "../../../module/rules/agent.js";
 import { abilityLevels, legacyAbilities } from "../../../module/rules/classes.js";
 import { contactCheck, contactsOwed, ruleContactData } from "../../../module/rules/contacts.js";
 import { heldAbilities, ruleEffects, sourceGrants, sourceRules } from "../../../module/rules/feat-rules.js";
@@ -179,6 +179,15 @@ describe("feats a class ability names for an option (CSI, Mark of a Professional
 			.toEqual([{ name: "Advanced Skill Mastery", option: "examiner" }, { name: "Grand Skill Mastery", option: "examiner" }]);
 		expect(unmetFeatOptions(grants, [{ name: "Advanced Skill Mastery", choice: "examiner" }, { name: "grand skill mastery", choice: "examiner" }])).toEqual([]);
 		expect(unmetFeatOptions([{ type: "feat", text: "Favored Gear" }], [])).toEqual([]);
+	});
+
+	it("gives a feat being taken the option a class ability names for it, if it offers it and has none (p72)", () => {
+		const options = [{ name: "Advanced Skill Mastery", option: "examiner" }];
+		const feat = (choice = "") => ({ name: "Advanced Skill Mastery", system: { choice, options: [{ key: "examiner" }, { key: "techie" }] } });
+		expect(namedFeatOption(options, feat())).toBe("examiner");
+		expect(namedFeatOption(options, feat("techie"))).toBe("");
+		expect(namedFeatOption(options, { name: "Scholar", system: { options: [] } })).toBe("");
+		expect(namedFeatOption([{ name: "Advanced Skill Mastery", option: "diplomat" }], feat())).toBe("");
 	});
 });
 

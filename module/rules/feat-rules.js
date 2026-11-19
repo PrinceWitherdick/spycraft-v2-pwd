@@ -55,6 +55,7 @@
 
 import { likelyWhen, matchWhen } from "./feat-conditions.js";
 import { abilityKey, countPicks, readAbility } from "./classes.js";
+import { readFormula } from "./formula.js";
 import { attackKind } from "./combat.js";
 import { WEAPON_CATEGORIES } from "./weapons.js";
 import { readyWeapon } from "./readiness.js";
@@ -1345,6 +1346,23 @@ function lookup(context, path) {
 /** The functions a formula may call. */
 const FORMULA_FUNCTIONS = Object.freeze({ floor: Math.floor, ceil: Math.ceil, min: Math.min, max: Math.max });
 
+/** Works a formula out as it's read: whatever isn't a number counts 0, and dividing by 0 gives 0. @type {import("./formula.js").FormulaReader} */
+const ARITHMETIC_READER = Object.freeze({
+	isCall: (token) => Object.hasOwn(FORMULA_FUNCTIONS, token ?? ""),
+	call: (name, args) => FORMULA_FUNCTIONS[name](...args),
+	atom(token) {
+		const number = Number(token);
+		return Number.isFinite(number) ? number : 0;
+	},
+	negate: (value) => -value,
+	binary(operator, left, right) {
+		if (operator === "+") return left + right;
+		if (operator === "-") return left - right;
+		if (operator === "*") return left * right;
+		return right ? left / right : 0;
+	}
+});
+
 /**
  * Evaluate plain arithmetic: numbers, + − * /, parentheses, and the
  * functions floor, ceil, min and max. No names, no code.
@@ -1353,51 +1371,7 @@ const FORMULA_FUNCTIONS = Object.freeze({ floor: Math.floor, ceil: Math.ceil, mi
  */
 function evaluate(text) {
 	const tokens = String(text).replace(/−/g, "-").match(/\d+(?:\.\d+)?|[a-z]+|[-+*/(),]/gi) ?? [];
-	let index = 0;
-	const peek = () => tokens[index];
-	const take = () => tokens[index++];
-	function primary() {
-		const token = take();
-		if (token === "(") {
-			const value = sum();
-			take();
-			return value;
-		}
-		if (token === "-") return -primary();
-		if (token === "+") return primary();
-		// Own keys only, so a word such as "constructor" is no function.
-		if (Object.hasOwn(FORMULA_FUNCTIONS, token)) {
-			take();
-			const args = [sum()];
-			while (peek() === ",") {
-				take();
-				args.push(sum());
-			}
-			take();
-			return FORMULA_FUNCTIONS[token](...args);
-		}
-		const number = Number(token);
-		return Number.isFinite(number) ? number : 0;
-	}
-	function product() {
-		let value = primary();
-		while (peek() === "*" || peek() === "/") {
-			const operator = take();
-			const right = primary();
-			value = operator === "*" ? value * right : (right ? value / right : 0);
-		}
-		return value;
-	}
-	function sum() {
-		let value = product();
-		while (peek() === "+" || peek() === "-") {
-			const operator = take();
-			const right = product();
-			value = operator === "+" ? value + right : value - right;
-		}
-		return value;
-	}
-	return tokens.length ? sum() : 0;
+	return readFormula(tokens, ARITHMETIC_READER);
 }
 
 /**

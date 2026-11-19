@@ -498,7 +498,8 @@
 						"key": "wiredForSound",
 						"label": "Wired for Sound"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Black Hat",

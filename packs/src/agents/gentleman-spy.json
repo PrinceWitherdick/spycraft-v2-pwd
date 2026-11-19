@@ -104,9 +104,7 @@
 				"misc": 0
 			},
 			"athletics": {
-				"bought": [
-					4
-				],
+				"bought": [],
 				"misc": 0
 			},
 			"blend": {
@@ -149,7 +147,9 @@
 				"misc": 0
 			},
 			"falsify": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"impress": {
@@ -181,7 +181,9 @@
 				"misc": 0
 			},
 			"networking": {
-				"bought": [],
+				"bought": [
+					4
+				],
 				"misc": 0
 			},
 			"notice": {
@@ -334,6 +336,7 @@
 				"Hip flask"
 			],
 			"missionItems": [],
+			"bundleItems": [],
 			"primaryWeapon": "abfea9114bdffe96",
 			"secondaryWeapon": ""
 		},
@@ -442,6 +445,7 @@
 			"system": {
 				"description": "<ul><li>+2 Charisma, –2 Strength.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>+1 threat range on Bluff checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "social",
 				"grants": [
 					{
 						"type": "attribute",
@@ -540,6 +544,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.015eda12b954eca6]{Personal Lieutenant} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, you may shift the disposition of 1 non-villain NPC 1 grade in your favor, with no skill check.</li><li>Once per mission you can obtain a gaggle of civilians Resource pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Lifestyle, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p26",
+				"category": "status",
 				"grants": [
 					{
 						"type": "feat",
@@ -1211,7 +1216,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1360,6 +1365,33 @@
 			},
 			"flags": {},
 			"_key": "!actors.items!ffc85eadee060758.dd9b124564989852"
+		},
+		{
+			"_id": "2466ec73329635f1",
+			"type": "contact",
+			"name": "Quartermaster at headquarters",
+			"system": {
+				"gainedFrom": "networking",
+				"base": "acquaintance",
+				"improvements": 0,
+				"description": "",
+				"source": "",
+				"circle": "",
+				"favored": false,
+				"themeFeat": "",
+				"people": [],
+				"dodging": 0,
+				"unavailable": ""
+			},
+			"img": "icons/svg/item-bag.svg",
+			"effects": [],
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"flags": {},
+			"_key": "!actors.items!ffc85eadee060758.2466ec73329635f1"
 		},
 		{
 			"name": "Personal Lieutenant",
@@ -1586,7 +1618,10 @@
 				"switched": false,
 				"unwound": false,
 				"windSpent": 0,
-				"scale": ""
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
 			},
 			"effects": [],
 			"flags": {},
@@ -1685,7 +1720,7 @@
 					"category": "",
 					"mode": ""
 				},
-				"carried": true,
+				"carried": false,
 				"kit": "Disguise Kit",
 				"grade": 1,
 				"size": "Small",
@@ -1716,18 +1751,18 @@
 			}
 		},
 		{
-			"name": "Lockpicking Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"name": "Grapple gun, standard",
+			"type": "gear",
+			"img": "icons/equipment/head/gas-mask.webp",
 			"system": {
-				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
-				"source": "Spycraft 2.0 Rulebook p217",
+				"description": "<p>Aim the grapple at a ledge or other protrusion it can catch on. Firing takes 1 full action and a standard ranged attack against DC 20. Once it's anchored, the rope gives you a vertical surface to climb (Athletics/Climb DC 15) or a horizontal line you can cross by climbing (Climb DC 20) or balancing (Acrobatics/Balance DC 25). Reeling the rope back in takes 2 full actions.</p><p><strong>Advanced winch model:</strong> activating the winch is a free action, and it hauls 1 character toward the grapple at 25 ft. per round. Retracting this model's rope takes just 1 full action.</p>",
+				"source": "Spycraft 2.0 Rulebook p233",
 				"caliber": 1,
-				"weight": 1,
+				"weight": 5,
 				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
+				"complexity": "25/+1",
+				"year": "1950s",
+				"streetValue": "$300",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -1735,10 +1770,21 @@
 					"mode": ""
 				},
 				"carried": true,
-				"kit": "Lockpicking Kit",
-				"grade": 1,
-				"size": "Tiny",
-				"portable": true,
+				"category": "S",
+				"powerRating": "",
+				"cap": "",
+				"range": "75 ft.",
+				"sizeHands": "D/1h",
+				"battery": "",
+				"damageSave": "+8",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "note",
+						"text": "Firing it is 1 full action and a ranged attack against DC 20. Anchored, its rope is a Climb DC 15 surface going up, or Climb DC 20 or Balance DC 25 going across. Reeling it in takes 2 full actions."
+					}
+				],
+				"rulesVersion": 1,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1748,20 +1794,35 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "7e62da285842b458",
+			"_id": "77b49f5824d280c0",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!ffc85eadee060758.7e62da285842b458",
+			"_key": "!actors.items!ffc85eadee060758.77b49f5824d280c0",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.180d3921c81a038b"
 			}
 		},
 		{
@@ -1932,6 +1993,213 @@
 			"_key": "!actors.items!ffc85eadee060758.676c277ea2a84afe",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.844cac3336907122"
+			}
+		},
+		{
+			"name": "Car, sports (modern)",
+			"type": "vehicle",
+			"img": "icons/environment/vehicles/car-automobile-classic.webp",
+			"system": {
+				"description": "<p>A Caliber I standard ground vehicle.</p>",
+				"source": "Spycraft 2.0 Rulebook p239",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "22/+1",
+				"year": "1980s",
+				"streetValue": "$65,000",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"vehicleType": "standardGround",
+				"size": "L (2×3)",
+				"occupancy": "1+1",
+				"accelerationTurning": "8/6",
+				"mph": "75/170",
+				"defenseSave": "9/+6",
+				"upgrades": 0,
+				"cargo": "100 lbs.",
+				"rangeFuel": "6/G",
+				"qualities": "HOT",
+				"perTeam": false,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "45a4c4591205105e",
+			"sort": 0,
+			"_key": "!actors.items!ffc85eadee060758.45a4c4591205105e",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.vehicles.Item.4e852245eb47a5ee"
+			}
+		},
+		{
+			"name": "Fiberscope",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>Thread this device's 10-ft. fiber-optic cable through a hole as narrow as 1/4 in. to look into the space on the other side. While you're looking through it, you suffer the result cap penalty and the Notice/Awareness and Search/Perception range penalties listed in the pick's table entry.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 4,
+				"quantity": 1,
+				"complexity": "25/+1",
+				"year": "1980s",
+				"streetValue": "$150",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "",
+				"cap": "–5",
+				"range": "5 ft.",
+				"sizeHands": "S/2h",
+				"battery": "8 hrs.",
+				"damageSave": "+4",
+				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": -5,
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope",
+						"id": "cap",
+						"box": "scope"
+					},
+					{
+						"id": "range",
+						"kind": "effect",
+						"key": "visualIncrement",
+						"value": 5,
+						"box": "scope",
+						"when": {
+							"skill": [
+								"notice",
+								"search"
+							],
+							"ask": true
+						},
+						"text": "Looking through the fiberscope"
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "324bafa12b66902f",
+			"sort": 0,
+			"_key": "!actors.items!ffc85eadee060758.324bafa12b66902f",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.c9b1dd6a291bf44d"
+			}
+		},
+		{
+			"name": "Lockpicking Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Tiny, 1 lbs.</strong> Assorted picks and shims, tweezers, a stethoscope, small screwdrivers and a penlight.</p>",
+				"source": "Spycraft 2.0 Rulebook p217",
+				"caliber": 1,
+				"weight": 1,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": ""
+				},
+				"carried": true,
+				"kit": "Lockpicking Kit",
+				"grade": 1,
+				"size": "Tiny",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "7e62da285842b458",
+			"sort": 0,
+			"_key": "!actors.items!ffc85eadee060758.7e62da285842b458",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.226a1d934320f51d"
 			}
 		}
 	],

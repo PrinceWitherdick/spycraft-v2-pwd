@@ -14,7 +14,7 @@
 		},
 		"attributes": {
 			"str": {
-				"base": 8,
+				"base": 10,
 				"bonus": 0
 			},
 			"dex": {
@@ -22,7 +22,7 @@
 				"bonus": 0
 			},
 			"con": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"int": {
@@ -30,11 +30,11 @@
 				"bonus": 0
 			},
 			"wis": {
-				"base": 13,
+				"base": 12,
 				"bonus": 0
 			},
 			"cha": {
-				"base": 10,
+				"base": 12,
 				"bonus": 0
 			}
 		},
@@ -265,7 +265,7 @@
 			}
 		},
 		"proficiencies": [
-			"unarmed",
+			"blunt",
 			"handgun"
 		],
 		"proficiencyFortes": [],
@@ -302,7 +302,7 @@
 		"netWorth": 100000,
 		"wealth": {
 			"lifestyle": 1,
-			"possessions": 2,
+			"possessions": 3,
 			"spendingCash": 2,
 			"liquidated": 0,
 			"sales": {
@@ -353,7 +353,8 @@
 				"Lighter"
 			],
 			"missionItems": [],
-			"primaryWeapon": "",
+			"bundleItems": [],
+			"primaryWeapon": "cd2a3064452e6610",
 			"secondaryWeapon": ""
 		},
 		"lieutenant": "",
@@ -461,6 +462,7 @@
 			"system": {
 				"description": "<ul><li>+2 Intelligence, –2 Strength.</li><li>+1 bonus on Knowledge checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>You gain 4 extra skill points at Career Level 1 and 1 extra skill point at every Career Level after that.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p20",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",
@@ -545,6 +547,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.e002b19a88717ef0]{Techie} as a bonus feat, even if you don't meet its prerequisites.</li><li>Once per session, an Electronics Request check costs you no action die.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>+1 insight bonus on Search and Security checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -1249,7 +1252,7 @@
 								}
 							}
 						],
-						"slots": "",
+						"slots": "distinct",
 						"crossClass": []
 					},
 					{
@@ -1502,12 +1505,12 @@
 			"system": {
 				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
-				"caliber": 2,
+				"caliber": 3,
 				"weight": 5,
 				"quantity": 1,
-				"complexity": "27/+1",
+				"complexity": "30/+2",
 				"year": "1990s",
-				"streetValue": "$2,000",
+				"streetValue": "$2,500",
 				"includes": [],
 				"pick": {
 					"source": "possession",
@@ -1516,13 +1519,26 @@
 				},
 				"carried": true,
 				"category": "E",
-				"powerRating": "2",
-				"cap": "",
+				"powerRating": "3",
+				"cap": "+5",
 				"range": "",
 				"sizeHands": "T/2h",
 				"battery": "2 hrs.",
-				"damageSave": "+3",
+				"damageSave": "+4",
 				"reputation": "",
+				"rules": [
+					{
+						"kind": "modifier",
+						"roll": "skill",
+						"field": "cap",
+						"value": 5,
+						"when": {
+							"ask": true
+						},
+						"text": "Making this check with the computer"
+					}
+				],
+				"rulesVersion": 1,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1532,8 +1548,6 @@
 				"disabled": false,
 				"optimized": null,
 				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
 				"power": {
 					"on": false,
 					"since": null,
@@ -1562,18 +1576,18 @@
 			},
 			"_key": "!actors.items!68baacf2fe832cc8.906cca4243d3df34",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.43f34d8063bcaf2e"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.e83e37bfccd1903d"
 			}
 		},
 		{
-			"name": "Electronics Kit I",
+			"name": "Electronics Kit II",
 			"type": "kit",
 			"img": "icons/containers/bags/pack-simple-leather.webp",
 			"system": {
-				"description": "<p><strong>Small, 20 lbs.</strong> Wire tools, small screwdrivers, pliers, soldering gear, tape and epoxy, a voltage meter and circuit tester, an air duster, wire, spare components and batteries, and a pocket reference.</p>",
+				"description": "<p><strong>Medium, 200 lbs.</strong> Includes Electronics Kit I, plus an anti-static mat, a desoldering tool, a personal oscilloscope, a signal generator, a magnifier lamp and schematic manuals.</p>",
 				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 20,
+				"caliber": 2,
+				"weight": 200,
 				"quantity": 1,
 				"complexity": "",
 				"year": "",
@@ -1586,8 +1600,8 @@
 				},
 				"carried": false,
 				"kit": "Electronics Kit",
-				"grade": 1,
-				"size": "Small",
+				"grade": 2,
+				"size": "Medium",
 				"portable": true,
 				"includedWith": "",
 				"awaySince": null,
@@ -1603,15 +1617,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "f5c96a4c350e706b",
+			"_id": "b7bd4dbfb7f49c0b",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!68baacf2fe832cc8.f5c96a4c350e706b",
+			"_key": "!actors.items!68baacf2fe832cc8.b7bd4dbfb7f49c0b",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.1031769955212037"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.60fdcbaa8ee94631"
 			}
 		},
 		{
@@ -1770,32 +1784,111 @@
 			}
 		},
 		{
-			"name": "Computer, desktop",
-			"type": "gear",
-			"img": "icons/tools/tech/badge-communicator.webp",
+			"name": "Stun gun, melee",
+			"type": "weapon",
+			"img": "icons/weapons/clubs/club-simple-black.webp",
 			"system": {
-				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
-				"source": "Spycraft 2.0 Rulebook p228",
+				"description": "<p>A hand-held electroshock device that delivers a high-voltage jolt through metal prongs, briefly stunning the target.</p>",
+				"source": "Spycraft 2.0 Rulebook p252",
 				"caliber": 1,
-				"weight": 10,
+				"weight": 2,
 				"quantity": 1,
 				"complexity": "20/+1",
-				"year": "1990s",
-				"streetValue": "$750",
+				"year": "1970s",
+				"streetValue": "$75",
 				"includes": [],
 				"pick": {
 					"source": "possession",
 					"category": "",
 					"mode": ""
 				},
-				"carried": false,
+				"carried": true,
+				"category": "blunt",
+				"damage": "5d4 electrical",
+				"errorThreat": "1/18–20",
+				"ammo": "20",
+				"recoil": "",
+				"range": "",
+				"sizeHands": "D/1h",
+				"qualities": "FIN",
+				"subCategory": "PD",
+				"upgrades": 0,
+				"upgradeCost": 0,
+				"time": "",
+				"installedIn": "",
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"ammoChoice": 0,
+				"shots": null,
+				"reloads": null,
+				"partials": [],
+				"loadedAmmo": "",
+				"magazine": "",
+				"stockpileAmmo": "",
+				"heat": null,
+				"ready": "stowed",
+				"explosive": "",
+				"mount": "",
+				"hardpointReloads": 0,
+				"apart": false,
+				"assemblySpent": 0,
+				"switched": false,
+				"unwound": false,
+				"windSpent": 0,
+				"scale": "",
+				"mountedOn": "",
+				"standalone": false,
+				"fuel": ""
+			},
+			"effects": [],
+			"flags": {},
+			"_id": "cd2a3064452e6610",
+			"folder": null,
+			"sort": 0,
+			"ownership": {
+				"default": 0
+			},
+			"_key": "!actors.items!68baacf2fe832cc8.cd2a3064452e6610",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.weapons.Item.64174d06fd79b41d"
+			}
+		},
+		{
+			"name": "Bug, video (×4)",
+			"type": "gear",
+			"img": "icons/tools/tech/badge-communicator.webp",
+			"system": {
+				"description": "<p>A bug's Power Rating is also its Signal Power Rating (see Signals and Jamming). When an audio or video bug's Signal Power Rating is 4 or less, its transmissions are grainy, and a video bug at that level sends only black-and-white images. Tracer bugs send nothing but a locator signal.</p>",
+				"source": "Spycraft 2.0 Rulebook p228",
+				"caliber": 1,
+				"weight": 0.1,
+				"quantity": 4,
+				"complexity": "27/+1",
+				"year": "1960s",
+				"streetValue": "$100",
+				"includes": [],
+				"pick": {
+					"source": "possession",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
 				"category": "E",
-				"powerRating": "2",
+				"powerRating": "1",
 				"cap": "",
 				"range": "",
-				"sizeHands": "S/2h",
-				"battery": "",
-				"damageSave": "+4",
+				"sizeHands": "F/1h",
+				"battery": "72 hrs.",
+				"damageSave": "+2",
 				"reputation": "",
 				"includedWith": "",
 				"awaySince": null,
@@ -1828,15 +1921,15 @@
 			},
 			"effects": [],
 			"flags": {},
-			"_id": "7d23cb8e4334e09b",
+			"_id": "ee9effb9b6dfda16",
 			"folder": null,
 			"sort": 0,
 			"ownership": {
 				"default": 0
 			},
-			"_key": "!actors.items!68baacf2fe832cc8.7d23cb8e4334e09b",
+			"_key": "!actors.items!68baacf2fe832cc8.ee9effb9b6dfda16",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.502bddfafcbfa8c2"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.7ba32ba85357691f"
 			}
 		},
 		{
@@ -2022,18 +2115,18 @@
 			}
 		},
 		{
-			"name": "Computer, laptop",
+			"name": "Voice modulator",
 			"type": "gear",
 			"img": "icons/tools/tech/badge-communicator.webp",
 			"system": {
-				"description": "<p>Each computer has a Power Rating from 0 to 10 that measures how capable and versatile it is. Ordinary civilian machines rate 1–4, a strong corporate network can reach 7, and Ratings of 8 or more belong only to the world's most powerful supercomputers.</p><p>Power Rating is never added to a skill check result, but many activities use it, hacking among them (see Hacking). The computer's result cap modifier applies to skill checks you make with the machine, not to checks that target it.</p><p>A computer whose Power Rating falls to 0 or less is broken and can't be used until it's repaired.</p>",
+				"description": "<p>Disguises your voice. Anyone trying to unmask it must gain 3 clues with Analysis/Examine Media checks.</p>",
 				"source": "Spycraft 2.0 Rulebook p228",
 				"caliber": 1,
-				"weight": 5,
+				"weight": 0.2,
 				"quantity": 1,
-				"complexity": "27/+1",
-				"year": "1990s",
-				"streetValue": "$1,500",
+				"complexity": "20/+1",
+				"year": "1980s",
+				"streetValue": "$100",
 				"includes": [],
 				"pick": {
 					"source": "mission",
@@ -2042,12 +2135,89 @@
 				},
 				"carried": true,
 				"category": "E",
+				"powerRating": "",
+				"cap": "",
+				"range": "",
+				"sizeHands": "N/1h",
+				"battery": "2 hrs.",
+				"damageSave": "+2",
+				"reputation": "",
+				"rules": [
+					{
+						"id": "mask",
+						"kind": "effect",
+						"key": "voiceMask",
+						"value": true
+					}
+				],
+				"rulesVersion": 2,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "288e0caaaf95ccae",
+			"sort": 0,
+			"_key": "!actors.items!68baacf2fe832cc8.288e0caaaf95ccae",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.80eecd1091b8f03d"
+			}
+		},
+		{
+			"name": "Skill training",
+			"type": "gear",
+			"img": "icons/sundries/documents/document-bound-white.webp",
+			"system": {
+				"description": "<p>You can gain this resource only during the Intel Phase. You get skill ranks equal to its Power Rating, split however you like among up to 3 skills. It can't take any skill above 4 ranks. Only 1 skill training resource can benefit you at a time.</p>",
+				"source": "Spycraft 2.0 Rulebook p232",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": ""
+				},
+				"carried": true,
+				"category": "R",
 				"powerRating": "1",
 				"cap": "",
 				"range": "",
-				"sizeHands": "T/2h",
-				"battery": "2 hrs.",
-				"damageSave": "+2",
+				"sizeHands": "",
+				"battery": "",
+				"damageSave": "",
 				"reputation": "",
 				"includedWith": "",
 				"awaySince": null,
@@ -2084,11 +2254,11 @@
 			"ownership": {
 				"default": 0
 			},
-			"_id": "02d0a02ce18aa43b",
+			"_id": "2a7ba69afee45ca2",
 			"sort": 0,
-			"_key": "!actors.items!68baacf2fe832cc8.02d0a02ce18aa43b",
+			"_key": "!actors.items!68baacf2fe832cc8.2a7ba69afee45ca2",
 			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.91125b178064e631"
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.13a9de24de1a605f"
 			}
 		}
 	],

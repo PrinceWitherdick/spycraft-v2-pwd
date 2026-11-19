@@ -1049,6 +1049,19 @@ export function unmetFeatOptions(grants, feats) {
 }
 
 /**
+ * The option a class ability names for a feat being taken (unmetFeatOptions: CSI's Examiner, p72), when the feat
+ * offers it and hasn't chosen one.
+ * @param {{name: string, option: string}[]} options From unmetFeatOptions.
+ * @param {{name: string, system: {choice?: string, options?: {key: string}[]}}} feat The feat's data.
+ * @returns {string} The option's key, or "".
+ */
+export function namedFeatOption(options, feat) {
+	if (feat.system.choice) return "";
+	const named = (options ?? []).find((entry) => entry.name.toLowerCase() === feat.name.toLowerCase());
+	return named && (feat.system.options ?? []).some((option) => option.key === named.option) ? named.option : "";
+}
+
+/**
  * The classes whose levels count every skill as a class skill, and from which class level (Evolved Mind, p80): an
  * ability's `allClassSkills` effect, its class read from the rule's ref ("ability:<classId>:<key>/<id>").
  * @param {object[]} rules From sourceRules.

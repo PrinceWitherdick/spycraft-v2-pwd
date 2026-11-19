@@ -11,7 +11,7 @@
  */
 
 import { ATTRIBUTES, CATEGORY_LETTERS, FEAT_TREES, PROFICIENCIES, SKILLS } from "../config.js";
-import { abilityKey, abilityLevels, optionSlots } from "./classes.js";
+import { abilityKey, abilityLevels, optionSlots, optionsDiffer } from "./classes.js";
 import { checkPrerequisites } from "./prerequisites.js";
 import { boostedFacts } from "./feat-picks.js";
 import { possessionRoom } from "./gear.js";
@@ -285,12 +285,13 @@ export function abilityPicks({ abilities, rows, classLevel, picks, wanted = {} }
 		if (!entry) continue;
 		const slots = optionSlots(ability, entry.levels.length, entry.text);
 		const choices = (wanted[ability.name] ?? []).filter((option) => options.some((other) => other.key === option));
-		// A cell's slots are different choices (four skills, say); an ability gained again may take the same option again.
-		const distinct = ability.slots === "cell";
+		// A two-way choice gained again may take the same option again (Fight On's feat or proficiencies, p51).
+		const distinct = optionsDiffer(ability);
 		for (let slot = result.filter((pick) => pick.ability === key).length; slot < slots; slot++) {
 			const taken = new Set(result.filter((pick) => pick.ability === key).map((pick) => pick.option));
 			const fresh = options.find((option) => !taken.has(option.key))?.key;
-			const option = choices[slot] ?? (distinct ? fresh : choices.at(-1) ?? options[0].key);
+			const wish = distinct && taken.has(choices[slot]) ? undefined : choices[slot];
+			const option = wish ?? (distinct ? fresh : choices.at(-1) ?? options[0].key);
 			if (!option) break;
 			result.push({ ability: key, option });
 		}

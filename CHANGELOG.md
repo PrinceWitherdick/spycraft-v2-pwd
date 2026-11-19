@@ -15,6 +15,13 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   data (M3, M13, M40, M44).
 - A character builder that follows Chapter 1's steps, 14 archetypes that fill it in, and a Premade Agents
   compendium with one Level 1 agent per archetype (M10, M35, M55).
+- The 14 archetypes reworked for what the system now has. They waste no point buy or raise, start with a sidearm
+  where the concept carries one, want no feat they can't reach, name each class ability's options, and want mission
+  gear their picks can take. Archetype builds leave heavy Possessions at home rather than start encumbered, and their
+  mission kits skip what the agent already has with them.
+- Fixes: Electronic Warrior, Micro-Miniaturized and Trap Master can be taken with Extra Gear's matching option.
+  Fight On, Crash Course and Networks give only the feats the book allows (Basic, Melee, Ranged or Unarmed Combat;
+  Chase; Gear). A class-granted Advanced Skill Mastery takes the option the class names.
 - Feats and class abilities that apply themselves: stances, tricks, combat, style, chance, covert, gear,
   skill, tradecraft, chase and terrain feats, base and expert class abilities (M14–M20, M31, M44).
 - Wealth, Lifestyle, Possessions and standing (M41).

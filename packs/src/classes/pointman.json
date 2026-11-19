@@ -861,7 +861,10 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"gear"
+								]
 							},
 							{
 								"id": "contact",
@@ -1803,7 +1806,7 @@
 								"label": "Tactics"
 							}
 						],
-						"slots": ""
+						"slots": "distinct"
 					},
 					{
 						"key": "explorer: all over the world",
@@ -2258,7 +2261,7 @@
 								"label": "Skill Mastery"
 							}
 						],
-						"slots": ""
+						"slots": "distinct"
 					},
 					{
 						"key": "hacker: 'l337",
@@ -3274,7 +3277,13 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"basicCombat",
+									"meleeCombat",
+									"rangedCombat",
+									"unarmedCombat"
+								]
 							}
 						],
 						"options": [
@@ -3518,7 +3527,10 @@
 								"kind": "effect",
 								"key": "bonusFeats",
 								"value": "@optionCount.feat",
-								"option": "feat"
+								"option": "feat",
+								"trees": [
+									"chase"
+								]
 							}
 						],
 						"options": [
@@ -3605,7 +3617,8 @@
 						"options": [],
 						"slots": ""
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Improved Fortune",
@@ -3647,7 +3660,7 @@
 				]
 			}
 		],
-		"rulesVersion": 25
+		"rulesVersion": 26
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

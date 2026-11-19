@@ -319,7 +319,10 @@
 						"kind": "effect",
 						"key": "bonusFeats",
 						"value": "@optionCount.feat",
-						"option": "feat"
+						"option": "feat",
+						"trees": [
+							"gear"
+						]
 					},
 					{
 						"id": "contact",
@@ -1254,7 +1257,8 @@
 						"key": "tactics",
 						"label": "Tactics"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Small Steps",
@@ -1372,7 +1376,8 @@
 						"key": "professionalRecognition",
 						"label": "Professional Recognition"
 					}
-				]
+				],
+				"slots": "distinct"
 			},
 			{
 				"name": "Crusade",

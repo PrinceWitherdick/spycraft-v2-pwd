@@ -17,9 +17,9 @@ import {
 	planRanks,
 	splitWealth
 } from "../../module/rules/archetypes.js";
-import { CLASS_TIER_RULES } from "../../module/rules/classes.js";
+import { CLASS_TIER_RULES, abilityKey, abilityLevels } from "../../module/rules/classes.js";
 import { checkPointBuy } from "../../module/rules/creation.js";
-import { isPickable } from "../../module/rules/gear.js";
+import { defaultPickCategory, isPickable } from "../../module/rules/gear.js";
 import { parsePrerequisites } from "../../module/rules/prerequisites.js";
 import { SUBPLOT_KINDS } from "../../module/rules/subplots.js";
 import { readPack } from "../../scripts/files.js";
@@ -162,6 +162,15 @@ describe("class ability picks", () => {
 		const picks = abilityPicks({ abilities: [versatility], rows, classLevel: 1, picks: [] });
 		expect(picks.map((pick) => pick.option)).toEqual(["a", "b", "c", "d"]);
 	});
+
+	it("takes each of a list of options only once, wished for or not (Mad Skillz, p38)", () => {
+		const madSkillz = { name: "Mad Skillz", slots: "distinct", options: [{ key: "a" }, { key: "b" }, { key: "c" }] };
+		const skillRows = [{ abilities: "Mad skillz" }, { abilities: "" }, { abilities: "Mad skillz" }, { abilities: "" }, { abilities: "Mad skillz" }];
+		expect(abilityPicks({ abilities: [madSkillz], rows: skillRows, classLevel: 5, picks: [] }).map((pick) => pick.option)).toEqual(["a", "b", "c"]);
+		// A wish already taken gives way to the first option not taken.
+		const wanted = { "Mad Skillz": ["b", "b"] };
+		expect(abilityPicks({ abilities: [madSkillz], rows: skillRows, classLevel: 3, picks: [], wanted }).map((pick) => pick.option)).toEqual(["b", "a"]);
+	});
 });
 
 describe("the archetypes' plans", () => {
@@ -171,6 +180,33 @@ describe("the archetypes' plans", () => {
 	const feats = new Set(documents("feats").map((doc) => doc.name));
 	const gear = ["gear", "armor", "weapons", "vehicles"].flatMap(documents).filter(isPickable);
 	const findGear = (name) => gear.filter((doc) => gearMatches(name, doc.name));
+	const lower = (name) => String(name).toLowerCase();
+	const talentDocs = new Map(documents("talents").map((doc) => [doc.name, doc]));
+	const specialtyDocs = new Map(documents("specialties").map((doc) => [doc.name, doc]));
+	const featDocs = new Map(documents("feats").map((doc) => [lower(doc.name), doc]));
+	const modOf = (score) => Math.floor((score - 10) / 2);
+	/** The Career Levels that raise an attribute (Table 1.3, p29): the plan's two, and Level 12's, which may finish a pair. */
+	const RAISE_LEVELS = [4, 8, 12];
+
+	/** The scores an archetype plays with: its point buy, its Talent's changes, and what its feats add (Gorgeous's Charisma, p205). */
+	function scoresOf(archetype) {
+		const scores = { ...archetype.attributes };
+		for (const grant of talentDocs.get(archetype.talent).system.grants ?? []) {
+			if (grant.type === "attribute" && !grant.choice) scores[grant.key] += grant.value;
+		}
+		for (const name of archetype.feats) {
+			for (const rule of featDocs.get(lower(name))?.system.rules ?? []) {
+				if (rule.kind === "modifier" && rule.roll === "derived" && rule.target in scores && !rule.when) scores[rule.target] += Number(rule.value) || 0;
+			}
+		}
+		return scores;
+	}
+
+	/** Each class on the plan with the Career Levels it's taken for. */
+	const classLevels = (archetype) => [...new Set(archetype.classes)].map((name) => ({ cls: classes.get(name), levels: archetype.classes.filter((other) => other === name).length }));
+
+	/** A prerequisite's terms, an "or" opened up. */
+	const termsOf = (text) => parsePrerequisites(text ?? "").flatMap((term) => (term.type === "any" ? term.options : [term]));
 
 	it("has at least one archetype for each base class, and unique keys", () => {
 		const bases = [...classes.values()].filter((doc) => doc.system.tier === "base").map((doc) => doc.name);
@@ -183,7 +219,62 @@ describe("the archetypes' plans", () => {
 	describe.each(ARCHETYPES.map((archetype) => [archetype.key, archetype]))("%s", (key, archetype) => {
 		it("has a valid point buy and keys the system knows", () => {
 			expect(archetypeProblems(archetype, { pointBuy: checkPointBuy })).toEqual([]);
-			expect(checkPointBuy(archetype.attributes).remaining).toBe(0);
+			// A point is left over only when no score could take it: from 12 up, a point of score costs 2 (Table 1.1, p17).
+			const { remaining } = checkPointBuy(archetype.attributes);
+			expect(remaining === 0 || (remaining === 1 && Object.values(archetype.attributes).every((score) => score >= 12)), `${remaining} left`).toBe(true);
+		});
+
+		it("raises attributes where it pays: each of Levels 4 and 8 changes a modifier, at once or with the next raise of it (p29)", () => {
+			const scores = scoresOf(archetype);
+			const raises = RAISE_LEVELS.map((level) => archetypeRaiseAt(archetype, level, RAISE_LEVELS));
+			raises.forEach((key, index) => {
+				const before = scores[key]++;
+				if (index >= 2) return;
+				const pays = modOf(scores[key]) > modOf(before) || raises.slice(index + 1).includes(key);
+				expect(pays, `Level ${RAISE_LEVELS[index]} raises ${key} from ${before}`).toBe(true);
+			});
+		});
+
+		it("buys no odd score that a raise doesn't even out or a prerequisite doesn't ask for", () => {
+			const raised = new Set(RAISE_LEVELS.map((level) => archetypeRaiseAt(archetype, level, RAISE_LEVELS)));
+			const texts = [...archetype.feats.map((name) => featDocs.get(lower(name))?.system.prerequisites), ...classLevels(archetype).map(({ cls }) => cls.system.prerequisites)];
+			const asked = new Set(texts.flatMap(termsOf).filter((term) => term.type === "attribute").map((term) => `${term.key} ${term.value}`));
+			const odd = Object.entries(scoresOf(archetype)).filter(([key, score]) => score % 2 && !raised.has(key) && !asked.has(`${key} ${score}`));
+			expect(odd).toEqual([]);
+		});
+
+		it("wants no feat whose prerequisites name a skill it never buys or a feat it never gets", () => {
+			const grants = [
+				...talentDocs.get(archetype.talent).system.grants ?? [],
+				...specialtyDocs.get(archetype.specialty).system.grants ?? [],
+				...classLevels(archetype).flatMap(({ cls }) => cls.system.abilities.flatMap((ability) => ability.grants ?? []))
+			];
+			const gets = new Set([...archetype.feats, ...grants.filter((grant) => grant.type === "feat").map((grant) => grant.text)].map(lower));
+			const dead = archetype.feats.flatMap((name) => termsOf(featDocs.get(lower(name)).system.prerequisites)
+				.filter((term) => (term.type === "skill" && !archetype.skills.includes(term.key)) || (term.type === "feat" && !gets.has(lower(term.name))))
+				.map((term) => `${name}: ${term.text}`));
+			expect(dead).toEqual([]);
+		});
+
+		it("names its options for each class ability with a list of them that the plan gains, each of which may be taken once (p38)", () => {
+			const unnamed = classLevels(archetype).flatMap(({ cls, levels }) => {
+				const gained = new Set(abilityLevels(cls.system.table.slice(0, levels)).map((entry) => entry.key));
+				return cls.system.abilities.filter((ability) => (ability.options?.length ?? 0) > 2 && gained.has(abilityKey(ability.name)) && !archetype.abilityPicks?.[ability.name])
+					.map((ability) => `${cls.name}: ${ability.name}`);
+			});
+			expect(unnamed).toEqual([]);
+		});
+
+		it("wants mission gear of the categories its classes' picks and Charisma's can take (p220–221)", () => {
+			const letters = new Set(classLevels(archetype).flatMap(({ cls, levels }) => cls.system.table.slice(0, levels)
+				.flatMap((row) => [...String(row.gear ?? "").matchAll(/\d+\s*([A-Z])/g)].map((match) => match[1]))));
+			// A Faction agent's Charisma picks (p221).
+			if (modOf(scoresOf(archetype).cha) > 0) for (const letter of ["G", "T", "V", "R"]) letters.add(letter);
+			const unpickable = archetype.missionKit.filter((name) => findGear(name).every((doc) => {
+				const category = defaultPickCategory(doc.type, doc.system.category);
+				return category && !letters.has(category);
+			}));
+			expect(unpickable).toEqual([]);
 		});
 
 		it("names its title, inspiration and summary in en.json", () => {
