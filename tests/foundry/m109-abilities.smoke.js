@@ -23,7 +23,7 @@ import { SETTINGS } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, waitFor } from "./harness.js";
 import {
-	clickCard, everyDie, fight, giveFeats, linked, newMessage, releaseTargets, setSetting, tokenOf, tokensDrawn, viewScene, withDice
+	clickCard, everyDie, fight, fillNext, giveFeats, linked, newMessage, releaseTargets, setSetting, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 const { FRIENDLY, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
@@ -196,6 +196,28 @@ describe("m109 class abilities", () => {
 		answerDialog(() => "yes");
 		await endMission();
 		await waitFor(() => !faceman.items.has(persona.id), { message: "the persona gone at the mission's end" });
+	});
+
+	it("with nothing targeted, Bald-Faced Lie and 1,000 Faces name the character and leave the GC the checks (p36–37)", async () => {
+		const faceman = await classAgent("Faceman", 10);
+		const lie = await ruleOf(faceman, "baldFacedLie");
+		releaseTargets();
+		const count = game.messages.size;
+		fillNext({ whom: "the bartender" });
+		expect(await useFeatAction(faceman, lie.ref)).toBe(true);
+		const told = await newMessage(count, (message) => message.content.includes("the bartender"), "the lie's note");
+		expect(told.content).toContain(game.i18n.format("spycraft.classAbilities.lie.untargetedSave", { level: 10, dc: 20 }));
+		expect(messagesSince(count).some((message) => message.flags?.[SYSTEM_ID]?.rollRequest)).toBe(false);
+		const faces = await waitFor(() => faceman.system.rules?.find((entry) => entry.newPersona?.from === "target"), { message: "the 1,000 Faces rule" });
+		const before = game.messages.size;
+		fillNext({ name: "Count Smoke", focus: "Banker", interest0: "Opera", interest1: "Chess" });
+		expect(await useFeatAction(faceman, faces.ref)).toBe(true);
+		const persona = await waitFor(() => faceman.items.find((item) => item.flags?.[SYSTEM_ID]?.persona?.untilMission && item.name.includes("Count Smoke")),
+			{ message: "the persona" });
+		expect(persona.flags[SYSTEM_ID].persona.from).toBe(null);
+		expect(persona.flags[SYSTEM_ID].persona.interests).toEqual(["Opera", "Chess"]);
+		await newMessage(before, (message) => message.content.includes(game.i18n.format("spycraft.classAbilities.thousandFaces.untargetedGc", { name: "Count Smoke" })),
+			"the GC's line");
 	});
 
 	it("Final Deduction tells a round at a time, and Global Search gives the hours (p48)", async () => {

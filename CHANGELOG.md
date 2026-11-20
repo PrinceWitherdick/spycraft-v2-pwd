@@ -201,6 +201,16 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
     penalty on Maneuver checks.
   - Operating a drone leaves no time to Regroup, except with Simulator Jockey.
   - Bail Out! lets a chase's Prey choose Long Gone whatever its ratings, and crashes them as the round ends.
+- An ability that shifts an NPC's disposition without a check (Doublespeak, Charm and the Origins that give one) no
+  longer needs a target. With no NPC targeted, the player names the character if they like, the ability's dice and
+  use are spent, and a chat note gives the GC the shift to apply, with the once-a-mission limit to keep to. This
+  covers characters the GC has no actor for.
+- Bald-Faced Lie, 1,000 Faces and the abilities that size someone up (Mark, Gunslinger's Eye, Digital Fingerprints,
+  Current Dossier, Final Deduction, Global Search) work the same way with nothing targeted:
+  - Bald-Faced Lie's note gives the Will save's DC for the GC to call for.
+  - 1,000 Faces asks for the persona's name, focus and Interests, and the GC confirms the character is special.
+  - A sizing-up note, whispered to the player and the GC, says what the GC tells them. Mark still asks for its 3
+    skills, and Digital Fingerprints still rolls its Knowledge check, with the DC set by the GC.
 - Dispositions, threats and favors (M77):
   - Mark of Conflict, Strife and Turmoil start an NPC with 2 or more feats of the Mark's tree 2 grades worse toward
     the holder.

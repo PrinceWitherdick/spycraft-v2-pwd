@@ -3269,6 +3269,11 @@ Foundry side.
   the DC field, the card takes `dc` and `extra.fingerprints` (`{name, bonus}`), and a card-notes provider adds the
   Computers bonus on a success. The DC is `fingerprintsDc(bestSkillBonus(target, "computers"))`.
 - Current Dossier needs `specialCharacter` (an agent, a special NPC or a promoted one). `dossierGear` lists an agent's
+- With nothing targeted, every reading (Final Deduction and Global Search too) goes to `prepareUntargeted`. It asks
+  `askWhom` (actions/check.js) for an optional name, plus Mark's skills, and `runUntargeted` whispers
+  `sizingUp.untargeted.<sizeUp>`: what the GC tells and the limits the system can't check. Digital Fingerprints then
+  rolls a plain Knowledge check, the GC setting the DC. Nothing is flagged: no `sizedUp` entry, no `deduction` study,
+  no Con Artist mark.
   gear items whose pick source is one of `MISSION_SOURCES`, and all of an NPC's.
 
 **Running straight (M102).** `module/rules/running.js` holds the pure parts, and `module/actions/exertion.js` the
@@ -3457,7 +3462,10 @@ the Foundry side.
 - Venomous Dialogue is a maneuver follow-up of kind `venomous` (actions/maneuvers.js), run by `crushTaunted`. The
   `crushed` flag `{scene, by}` clears when an attack card names its holder as a target.
 - 1,000 Faces' personas carry `untilMission` and `from` in their `persona` flag; `missionGearOf` in actions/gear.js
-  counts them as mission gear.
+  counts them as mission gear. With nothing targeted, the player types the persona's name, focus and Interests, `from`
+  is null, and the card asks the GC to confirm the character is special.
+- Bald-Faced Lie with nothing targeted asks `askWhom` for the NPC's name. Its note gives the save's DC and the career
+  level it's due from (`lie.untargetedSave`), in place of the `lieSave` query.
 - Final Deduction's progress is the Sleuth's `deduction` flag `{session, target, round}`; only the latest card shows
   "Study another round".
 
@@ -5479,6 +5487,9 @@ counted by `recordAttack`. `roundEndReset` keeps `movedLast` as `lastMove.last` 
 - `LINGUISTICS`, `languagesInForce`, `linguisticsResult` and `linguisticsRefusal` cover Linguistics. The Linguistics
   Table is also a DC table (`DC_TABLES.linguistics`).
 
+- With no target, a shift action is still taken, on a character the GC has no actor for. The player can name the
+  character (`askWhom`), the dice and the use are spent, and `untargetedShiftText` posts the shift for the GC to apply,
+  with the limits the system can't track (p459). A target that isn't an NPC is still refused.
 **Play.** `module/actions/talk.js` registers check situations, Apply kinds and card controls:
 - Mediation's situation asks for the two sides (`chooseMany` over the scene's NPC tokens). It keeps
   `state.mediation = {minutes, sides}`, each side with its roller or crowd row. The GM's card buttons roll each side,

@@ -768,6 +768,22 @@ export async function askFields({ title, icon, hint = "", fields, ok }) {
 }
 
 /**
+ * Ask whom an ability is used on when nothing is targeted: a character the GC may have no actor for, such as one made
+ * up on the spot. The name may be left blank; other fields follow it.
+ * @param {object} input As askFields's, the fields after the name.
+ * @param {string} input.title
+ * @param {string} [input.icon]
+ * @param {string} [input.hint]
+ * @param {object[]} [input.fields]
+ * @param {string} [input.ok]
+ * @returns {Promise<Record<string, string>|null>} The values by name, the name trimmed as `whom`; null if closed.
+ */
+export async function askWhom({ title, icon, hint = "", fields = [], ok }) {
+	const form = await askFields({ title, icon, hint, ok, fields: [{ name: "whom", label: t("spycraft.untargeted.whom"), text: true }, ...fields] });
+	return form ? { ...form, whom: form.whom.trim() } : null;
+}
+
+/**
  * Ask the user to tick characters on the scene being viewed, those on a character's side ticked to start with (or
  * the other side's).
  * @param {Actor} actor Whose side it is.

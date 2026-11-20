@@ -9,7 +9,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { answerDialog, describe, expect, giveItems, it, makeActor, sceneWithTokens, waitFor } from "./harness.js";
 import {
-	applyResult, cardWith, clickCard, giveFeats, linked, loc, makePlayer, newMessage, rollGcCheck, tokenOf, withDice
+	applyResult, cardWith, clickCard, giveFeats, linked, loc, makePlayer, newMessage, releaseTargets, rollGcCheck, tokenOf, withDice
 } from "./helpers.js";
 
 /** An agent holding written feats, once their rules are worked out. */
@@ -86,5 +86,34 @@ describe("m44-against", () => {
 		expect(agent.system.actionDice.value).toBe(2);
 		// An NPC takes one automatic shift a mission (p459).
 		expect(await useFeatAction(agent, rule.ref)).toBe(false);
+	});
+
+	it("Doublespeak with nothing targeted names the character and tells the GC the shift to apply (p35, p459)", async () => {
+		const agent = await makeActor("agent", { ...linked, name: "Smoke Talker" });
+		const [faceman] = await giveItems(agent, "classes", "Faceman");
+		await agent.update({ "system.advancement": [{ class: faceman.id, vitality: 0, attribute: "" }], "system.actionDice.value": 3 });
+		const rule = await waitFor(() => agent.system.rules.find((entry) => entry.key === "doublespeak"), { message: "Doublespeak's rule" });
+		await releaseTargets();
+		const count = game.messages.size;
+		answerDialog((_dialog, element) => {
+			element.querySelector("[name=whom]").value = "the bartender";
+			element.querySelector("[name=choice]").value = "worse";
+		});
+		expect(await useFeatAction(agent, rule.ref)).toBe(true);
+		const card = await cardWith(loc("spycraft.disposition.untargetedUsed", { name: agent.name, action: "Doublespeak", npc: "the bartender" }), count);
+		const text = card.content;
+		expect(text).toContain(loc("spycraft.disposition.towardTeam", { name: agent.name }));
+		expect(text).toContain(loc("spycraft.disposition.worsensOne"));
+		expect(text).toContain(loc("spycraft.disposition.untilScene"));
+		// Worse has no best grade to stop at.
+		expect(text).not.toContain(loc("spycraft.disposition.noBetter", { grade: loc("spycraft.disposition.grades.supportive") }));
+		expect(agent.system.actionDice.value).toBe(2);
+		// Closing the prompt spends nothing.
+		answerDialog(async (dialog, element) => {
+			for (const button of element.querySelectorAll("footer button")) button.remove();
+			await dialog.close();
+		});
+		expect(await useFeatAction(agent, rule.ref)).toBe(false);
+		expect(agent.system.actionDice.value).toBe(2);
 	});
 });

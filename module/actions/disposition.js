@@ -310,11 +310,15 @@ export function registerDisposition() {
 	CONFIG.queries[SHIFT_QUERY] = onShiftQuery;
 	// An action that shifts the targeted NPC's disposition with no check, as Charm does (module/actions/feat-rules.js
 	// useFeatAction): refused before anything is spent when the target can't take one.
+	// With nothing targeted, the shift is on a character the GC has no actor for, such as one made up on the spot: the
+	// player names them if they like, and a note tells the GC what to apply, in place of the "used" note.
 	registerActionPart({
 		field: "shift",
+		posts: (state) => !state?.npc,
 		prepare: async (_actor, rule) => {
 			const shifted = targetedActor();
-			const refusal = shifted?.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.targetNpc" };
+			if (!shifted) return prepareUntargetedShift(rule);
+			const refusal = shifted.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.onlyNpcs" };
 			if (refusal) {
 				ui.notifications.warn(t(refusal.key, refusal.data));
 				return false;
@@ -322,15 +326,68 @@ export function registerDisposition() {
 			if (!rule.shiftEither) return { npc: shifted, steps: rule.shift };
 			// A shift the player may make either way (Doublespeak, p35).
 			const { chooseOption } = await import("./check.js");
-			const way = await chooseOption({
-				title: rule.text, label: t("spycraft.disposition.shiftWay", { name: shifted.name }),
-				options: [{ value: "better", label: t("spycraft.disposition.shiftBetter") }, { value: "worse", label: t("spycraft.disposition.shiftWorse") }]
-			});
+			const way = await chooseOption({ title: rule.text, label: t("spycraft.disposition.shiftWay", { name: shifted.name }), options: shiftWays() });
 			if (!way) return false;
-			return { npc: shifted, steps: way === "worse" ? -Math.abs(rule.shift) : Math.abs(rule.shift) };
+			return { npc: shifted, steps: shiftSteps(rule, way) };
 		},
-		run: (actor, rule, { npc, steps }) => automaticShift(npc, actor, steps, { lasts: rule.shiftLasts ?? null, team: Boolean(rule.shiftTeam), cap: rule.shiftCap ?? null })
+		run: async (actor, rule, { npc, name, steps }) => {
+			if (!npc) return postNote(actor, untargetedShiftText(actor, rule, { name, steps }));
+			return automaticShift(npc, actor, steps, { lasts: rule.shiftLasts ?? null, team: Boolean(rule.shiftTeam), cap: rule.shiftCap ?? null });
+		}
 	});
+}
+
+/** The two ways a shift may go when the player picks (Doublespeak, p35). */
+const shiftWays = () => [{ value: "better", label: t("spycraft.disposition.shiftBetter") }, { value: "worse", label: t("spycraft.disposition.shiftWorse") }];
+
+/**
+ * A shift rule's steps, the way picked.
+ * @param {object} rule
+ * @param {string|null} way "better", "worse", or null for the rule's own.
+ * @returns {number}
+ */
+const shiftSteps = (rule, way) => (way ? (way === "worse" ? -1 : 1) * Math.abs(rule.shift) : rule.shift);
+
+/**
+ * A shift with no NPC targeted: who it's on, which may be left blank, and the way it goes when the rule lets the player
+ * pick. Spends nothing.
+ * @param {object} rule
+ * @returns {Promise<{npc: null, name: string, steps: number}|false>} False when the prompt was closed.
+ */
+async function prepareUntargetedShift(rule) {
+	const { askWhom } = await import("./check.js");
+	const form = await askWhom({
+		title: rule.text, hint: t("spycraft.disposition.untargetedHint"), ok: t("spycraft.featRules.take"),
+		fields: rule.shiftEither ? [{ name: "choice", label: t("spycraft.disposition.untargetedWay"), options: shiftWays() }] : []
+	});
+	if (!form) return false;
+	return { npc: null, name: form.whom, steps: shiftSteps(rule, form.choice ?? null) };
+}
+
+/**
+ * The note for a shift on a character with no actor: what the GC applies, with the limits the system can't hold them
+ * to (p459), and the rule's own: the scene, the team, the best grade (Doublespeak, p35).
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {{name: string, steps: number}} state
+ * @returns {string}
+ */
+export function untargetedShiftText(actor, rule, { name, steps }) {
+	const label = rule.label || rule.name || rule.text;
+	const action = rule.name && rule.name !== label ? `${label} (${rule.name})` : label;
+	const count = Math.abs(steps);
+	const way = t(`spycraft.disposition.${steps < 0 ? "worsens" : "improves"}${count === 1 ? "One" : "Many"}`, { steps: count });
+	const whom = rule.shiftTeam ? t("spycraft.disposition.towardTeam", { name: actor.name }) : actor.name;
+	const parts = [
+		t("spycraft.disposition.untargetedUsed", { name: actor.name, action, npc: name || t("spycraft.untargeted.theNpc") }),
+		t("spycraft.disposition.untargetedShift", {
+			whom, way,
+			lasts: rule.shiftLasts === "scene" ? t("spycraft.disposition.untilScene") : rule.shiftLasts === "mission" ? t("spycraft.disposition.untilMission") : "",
+			cap: rule.shiftCap && steps > 0 ? t("spycraft.disposition.noBetter", { grade: t(`spycraft.disposition.grades.${rule.shiftCap}`) }) : ""
+		}),
+		t("spycraft.disposition.untargetedGc")
+	];
+	return parts.join(" ");
 }
 
 /**

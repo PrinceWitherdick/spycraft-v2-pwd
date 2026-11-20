@@ -7403,7 +7403,6 @@
       "loyaltySettles": "settles for {name}",
       "loyaltySides": "{npc} sides with {name}.",
       "loyaltyAgainst": "{npc} sides against {name}.",
-      "targetNpc": "Target the NPC first.",
       "onlyNpcs": "Only an NPC has a disposition to shift.",
       "automaticUsed": "{name} has already been shifted by an ability this mission (p459).",
       "automaticShifted": "{npc} is now {grade} toward {name}.",
@@ -7480,6 +7479,11 @@
       "subplotsActive": "Active Subplots",
       "subplotsCompleted": "Subplots completed",
       "adjustmentHint": "Any other XP the GC adds or takes off.",
+    "untargeted": {
+      "whom": "Who? (optional)",
+      "theNpc": "the NPC",
+      "someone": "someone"
+    },
       "accomplishmentTitle": "Accomplishment",
       "accomplishmentHint": "The agent's Profession/Accomplishment check against DC {dc} (p148).",
       "standingReward": "Reward",
@@ -7548,6 +7552,19 @@
         "neutralize": "Neutralize",
         "observe": "Observe",
         "recruit": "Recruit",
+      "untargetedHint": "No NPC is targeted. If the character has a token, close this and target it, and the system keeps track of the shift. If not, name them here, and the GC applies it.",
+      "untargetedWay": "Which way",
+      "untargetedUsed": "{name} uses {action} on {npc}.",
+      "untargetedShift": "Their disposition toward {whom} {way}{lasts}{cap}.",
+      "untargetedGc": "With no NPC targeted, the GC applies it and keeps to the limits: an NPC takes only one shift like this a mission, and a villain none (p459).",
+      "towardTeam": "{name} and their allies",
+      "improvesOne": "improves 1 grade",
+      "improvesMany": "improves {steps} grades",
+      "worsensOne": "worsens 1 grade",
+      "worsensMany": "worsens {steps} grades",
+      "untilScene": " until the end of the scene",
+      "untilMission": " until the end of the mission",
+      "noBetter": ", but no better than {grade}",
         "repair": "Repair",
         "rescue": "Rescue",
         "sting": "Sting",
@@ -14464,10 +14481,12 @@
         "noReady": "{name} is striking first: nothing they do this round triggers a Ready action (p72)."
       },
       "lie": {
-        "noTarget": "Target the NPC you lie to first ({action}).",
+        "notNpc": "{action} is told to an NPC: target the one you lie to, or clear your targets to name one with no token.",
         "told": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes (until {clock} on the game clock). After that they may start to doubt it, as the GC judges.",
         "toldNoClock": "{name} tells {target} 1 lie, and {target} believes it for {minutes} minutes. After that they may start to doubt it, as the GC judges.",
-        "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie."
+        "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie.",
+        "untargetedHint": "No NPC is targeted. If the NPC has a token, close this and target it, and the system works out their save. If not, name them here, and the GC calls for it.",
+        "untargetedSave": "With no NPC targeted, the GC calls for the save: a special character of career level {level} or higher may make a Will save (DC {dc}) to see through the lie (p37)."
       },
       "abort": {
         "button": "\"Abort!\"",
@@ -14485,11 +14504,13 @@
         "noDramatic": "A Cool Customer made this a standard scene, and nothing can make it dramatic (p70)."
       },
       "thousandFaces": {
-        "noTarget": "Target the special character you've disguised yourself as first ({action}).",
+        "targetSelf": "You can't take your own identity ({action}): target the special character you've disguised yourself as, or clear your targets to describe one.",
         "notSpecial": "{name} isn't a special character, so 1,000 Faces can't make them a persona (p36).",
         "already": "{name} is one of your personas already.",
         "title": "{name} as a persona",
-        "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}."
+        "made": "{name} adds {persona} as an extra persona until the mission ends: Profession ({focus}), Interests {interests}.",
+        "untargetedHint": "No one is targeted. If the character has a token, close this and target it, and the system reads their focus and Interests. If not, give the persona their name, Profession focus and Interests here.",
+        "untargetedGc": "With no one targeted, the GC confirms that {name} is a special character. Only a special character can be a 1,000 Faces persona (p36)."
       }
     },
     "running": {
@@ -14508,6 +14529,15 @@
         "count": "Pick 2 trained qualities (p203).",
         "same": "Pick 2 different trained qualities (p203).",
         "invalid": "The animal already has one of those qualities; pick 2 it lacks (p203)."
+      },
+      "untargeted": {
+        "hint": "No one is targeted. If the character has a token, close this and target it, and the system reads their numbers. If not, name them here, and the GC tells you what you learn.",
+        "skills": "{name} sizes up {target} with {action}. The GC tells their total bonus with {skills} (p205).",
+        "shooter": "{name} sizes up {target} with {action}. The GC tells their ranged attack bonus, Initiative bonus and how many Ranged Combat feats they have. They may keep each one hidden for 1 action die, and {name} may size each character up only once a mission (p184).",
+        "fingerprints": "{name} reads {target}'s Computers work with {action}. The GC sets the Knowledge check's DC at 10 + their total Computers bonus. On a success, the GC tells their Computers bonus, and every effect of theirs met so far can be picked out (p39).",
+        "gear": "{name} checks the dossier on {target} with {action}. If they're a special character, the GC lists their mission gear (p49).",
+        "deduction": "{name} studies {target} with {action}. If they're a special character, the GC tells one thing each round: their attribute scores, then their Specialty, their Talent and 1 Subplot, their classes from the highest, their skills from the most ranks, then the rest (p48).",
+        "search": "{name} starts {action} for {target}. If they're a special character, it takes {hours} hours per level of theirs, with only free actions meanwhile. Then the GC tells which city, or 20-mile square, they're in (p48)."
       },
       "gift": {
         "wolfPackMastery": "Wolf Pack Mastery",

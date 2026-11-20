@@ -17,7 +17,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { heldProficiencies } from "./attack/weapons.js";
-import { chooseOption, confirm } from "./check.js";
+import { askWhom, chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
 import { canAct, combatantBudget } from "./combat-actions.js";
 import { removeStatuses } from "./conditions.js";
@@ -269,32 +269,43 @@ async function firstStrikeAfter(combat) {
 /* -------------------------------------------- */
 
 /**
- * The NPC the lie is told to, targeted. Spends nothing.
+ * The NPC the lie is told to, targeted. With nothing targeted, the NPC may have no actor: the player names them if they
+ * like, and the GC calls for the save. Spends nothing.
  * @param {Actor} actor
  * @param {object} rule
- * @returns {{target: Actor}|false}
+ * @returns {Promise<{target: Actor|null, whom?: string}|false>}
  */
-function prepareLie(actor, rule) {
+async function prepareLie(actor, rule) {
 	const target = targetedActor();
-	if (!target || target === actor || target.type !== "npc") return refuse("spycraft.classAbilities.lie.noTarget", { action: rule.label || rule.text });
+	if (!target) {
+		const form = await askWhom({ title: rule.label || rule.text, hint: t("spycraft.classAbilities.lie.untargetedHint"), ok: t("spycraft.featRules.take") });
+		return form ? { target: null, whom: form.whom } : false;
+	}
+	if (target === actor || target.type !== "npc") return refuse("spycraft.classAbilities.lie.notNpc", { action: rule.label || rule.text });
 	return { target };
 }
 
 /**
- * Say how long the lie holds, on the game clock, and send the GC a Will save request when the target may make one.
+ * Say how long the lie holds, on the game clock, and send the GC a Will save request when the target may make one. With
+ * no NPC actor, the note says when the save is due, for the GC to call for it (p37).
  * @param {Actor} actor
  * @param {object} rule
- * @param {{target: Actor}} state
+ * @param {{target: Actor|null, whom?: string}} state
  */
-async function runLie(actor, rule, { target }) {
+async function runLie(actor, rule, { target, whom = "" }) {
 	const minutes = Math.max(1, Math.trunc(Number(rule.value)) || 1);
 	const clock = clockAt(game.time.worldTime + minutes * TIME_UNITS.minute);
+	const dc = lieSaveDc(minutes);
+	const told = t(clock ? "spycraft.classAbilities.lie.told" : "spycraft.classAbilities.lie.toldNoClock", {
+		name: actor.name, target: target ? shownName(target) : whom || t("spycraft.untargeted.theNpc"), minutes, clock
+	});
+	if (!target) {
+		await postNote(actor, `${told} ${t("spycraft.classAbilities.lie.untargetedSave", { level: actor.system.careerLevel ?? 0, dc })}`);
+		return;
+	}
 	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
 	const due = lieSaveDue({ special, targetLevel: target.system?.careerLevel ?? 0, level: actor.system.careerLevel ?? 0 });
-	const dc = lieSaveDc(minutes);
-	await postNote(actor, t(clock ? "spycraft.classAbilities.lie.told" : "spycraft.classAbilities.lie.toldNoClock", {
-		name: actor.name, target: shownName(target), minutes, clock
-	}));
+	await postNote(actor, told);
 	if (due) await askOrRun(QUERY, answer, { op: "lieSave", target: target.uuid, dc, name: rule.name });
 }
 

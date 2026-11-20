@@ -11,7 +11,7 @@ import {
 import { SYSTEM_ID } from "../system-id.js";
 import { rollerDice, spendRollerDice } from "./action-dice.js";
 import { refuse } from "./check-results.js";
-import { askFields, chooseMany, defaultCheck, rollKnowledgeCheck } from "./check.js";
+import { askFields, askWhom, chooseMany, defaultCheck, rollKnowledgeCheck } from "./check.js";
 import { epochs, missionNow, registerActionPart } from "./feat-rules.js";
 import { actorToken, shownName, targetedActor } from "./scene.js";
 import { inLineOfSight } from "./senses.js";
@@ -107,21 +107,35 @@ async function prepareSkills(actor, rule) {
 	if (!target) return false;
 	const [from, to] = [actorToken(actor), actorToken(target)];
 	if (from && to && !inLineOfSight(from, to)) return refuse("spycraft.sizingUp.mark.notInSight", { name: shownName(target) });
-	const keys = Object.keys(SKILLS);
-	const options = [{ value: "", label: "—" }, ...keys.map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }))
-		.sort((a, b) => a.label.localeCompare(b.label))];
 	const form = await askFields({
 		title: rule.label || rule.text, icon: "fa-solid fa-magnifying-glass",
 		hint: t("spycraft.sizingUp.mark.hint", { name: shownName(target), count: MARK_SKILLS }),
-		fields: Array.from({ length: MARK_SKILLS }, (_, index) => ({
-			name: `skill${index}`, label: t("spycraft.sizingUp.mark.skill", { number: index + 1 }), options
-		})),
+		fields: markFields(),
 		ok: t("spycraft.sizingUp.mark.ok")
 	});
 	if (!form) return false;
-	const { skills, problem } = markSkills(Object.values(form), keys);
-	if (problem) return refuse(`spycraft.sizingUp.mark.${problem}`, { count: MARK_SKILLS });
-	return { target, skills };
+	const skills = namedSkills(form);
+	return skills ? { target, skills } : false;
+}
+
+/**
+ * Mark's drop-downs, one for each skill to name (p205).
+ * @returns {object[]} askFields's fields.
+ */
+function markFields() {
+	const options = [{ value: "", label: "—" }, ...Object.keys(SKILLS).map((key) => ({ value: key, label: t(`spycraft.skills.${key}`) }))
+		.sort((a, b) => a.label.localeCompare(b.label))];
+	return Array.from({ length: MARK_SKILLS }, (_, index) => ({ name: `skill${index}`, label: t("spycraft.sizingUp.mark.skill", { number: index + 1 }), options }));
+}
+
+/**
+ * The skills named in Mark's drop-downs, or a warning when they aren't 3 different ones (p205).
+ * @param {Record<string, string>} form
+ * @returns {string[]|false}
+ */
+function namedSkills(form) {
+	const { skills, problem } = markSkills(Array.from({ length: MARK_SKILLS }, (_, index) => form[`skill${index}`]), Object.keys(SKILLS));
+	return problem ? refuse(`spycraft.sizingUp.mark.${problem}`, { count: MARK_SKILLS }) : skills;
 }
 
 /**
@@ -437,6 +451,46 @@ async function runSearch(actor, _rule, { target, hours }) {
 }
 
 /* -------------------------------------------- */
+/*  With nothing targeted                        */
+/* -------------------------------------------- */
+
+/**
+ * Sizing up with nothing targeted: the character may be one the GC has no actor for, such as one made up on the spot.
+ * The player names them if they like (and Mark's skills), and a note whispered to them and the GC says what the GC
+ * tells them, with the limits the system can't check. Spends nothing.
+ * @param {Actor} _actor
+ * @param {object} rule
+ * @returns {Promise<{untargeted: true, whom: string, skills?: string[]}|false>}
+ */
+async function prepareUntargeted(_actor, rule) {
+	const skills = rule.sizeUp === "skills";
+	const form = await askWhom({
+		title: rule.label || rule.text, icon: "fa-solid fa-magnifying-glass", hint: t("spycraft.sizingUp.untargeted.hint"),
+		fields: skills ? markFields() : [], ok: t(skills ? "spycraft.sizingUp.mark.ok" : "spycraft.featRules.take")
+	});
+	if (!form) return false;
+	if (!skills) return { untargeted: true, whom: form.whom };
+	const named = namedSkills(form);
+	return named ? { untargeted: true, whom: form.whom, skills: named } : false;
+}
+
+/**
+ * The note for sizing up a character with no actor, and Digital Fingerprints' check, whose DC the GC sets (p39).
+ * @param {Actor} actor
+ * @param {object} rule
+ * @param {{whom: string, skills?: string[]}} state
+ */
+async function runUntargeted(actor, rule, { whom, skills = [] }) {
+	const data = {
+		name: actor.name, target: whom || t("spycraft.untargeted.someone"), action: rule.name || rule.label || rule.text,
+		skills: skills.map((skill) => t(`spycraft.skills.${skill}`)).join(", "),
+		hours: globalSearchHours(1, Number(rule.value) || 0)
+	};
+	await postNote(actor, t(`spycraft.sizingUp.untargeted.${rule.sizeUp}`, data), { whisper: sizerAndGc() });
+	if (rule.sizeUp === "fingerprints") await rollKnowledgeCheck(actor);
+}
+
+/* -------------------------------------------- */
 
 /** What each `sizeUp` value does. */
 const READINGS = {
@@ -457,7 +511,7 @@ export function registerSizingUp() {
 		field: "sizeUp",
 		applies: (rule) => Boolean(READINGS[rule.sizeUp]),
 		posts: true,
-		prepare: (actor, rule) => READINGS[rule.sizeUp].prepare(actor, rule),
-		run: (actor, rule, state) => READINGS[rule.sizeUp].run(actor, rule, state)
+		prepare: (actor, rule) => (targetedActor() ? READINGS[rule.sizeUp].prepare(actor, rule) : prepareUntargeted(actor, rule)),
+		run: (actor, rule, state) => (state.untargeted ? runUntargeted(actor, rule, state) : READINGS[rule.sizeUp].run(actor, rule, state))
 	});
 }

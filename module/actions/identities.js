@@ -109,9 +109,9 @@ export const inCharacterWith = (item) => Boolean(item?.parent) && item.parent.ge
  * @param {boolean} [named=true] Whether to ask for a name too.
  * @returns {Promise<{name: string, focus: string, interests: string[]}|false>}
  */
-async function askPersona(title, current = {}, named = true) {
+async function askPersona(title, current = {}, named = true, hint = t("spycraft.identities.defineHint")) {
 	const form = await askFields({
-		title, icon: "fa-solid fa-masks-theater", hint: t("spycraft.identities.defineHint"),
+		title, icon: "fa-solid fa-masks-theater", hint,
 		fields: [
 			...(named ? [{ name: "name", label: t("spycraft.identities.name"), text: true, value: current.name ?? "" }] : []),
 			{ name: "focus", label: t("spycraft.identities.focus"), text: true, value: current.focus ?? "" },
@@ -186,14 +186,20 @@ function personaOfCharacter(actor) {
 
 /**
  * 1,000 Faces' persona (p36; M109): the targeted special character, their name, Profession focus and Interests, asked
- * for when they lack some. It's an extra alternate identity, kept until the mission ends. Spends nothing.
+ * for when they lack some. It's an extra alternate identity, kept until the mission ends. With nothing targeted, the
+ * character may have no actor: the player gives all of it, and the GC confirms they're a special character. Spends
+ * nothing.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {Promise<{replace: null, definition: object, extra: object}|false>}
  */
 async function prepareTargetPersona(actor, rule) {
 	const target = targetedActor();
-	if (!target || target === actor) return refuse("spycraft.classAbilities.thousandFaces.noTarget", { action: rule.label || rule.text });
+	if (!target) {
+		const definition = await askPersona(rule.label || rule.text, {}, true, t("spycraft.classAbilities.thousandFaces.untargetedHint"));
+		return definition ? { replace: null, definition, extra: { untilMission: missionNow(), from: null }, untargeted: true } : false;
+	}
+	if (target === actor) return refuse("spycraft.classAbilities.thousandFaces.targetSelf", { action: rule.label || rule.text });
 	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
 	if (!special) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
 	if (personasOf(actor).some((item) => personaOf(item).from === target.uuid)) return refuse("spycraft.classAbilities.thousandFaces.already", { name: shownName(target) });
@@ -209,16 +215,19 @@ async function prepareTargetPersona(actor, rule) {
  * @param {object} rule
  * @param {{replace: Item|null, definition: object}} state
  */
-async function runNewPersona(actor, rule, { replace, definition, extra = null }) {
+async function runNewPersona(actor, rule, { replace, definition, extra = null, untargeted = false }) {
 	if (replace) {
 		if (inCharacterWith(replace)) await actor.unsetFlag(SYSTEM_ID, IN_CHARACTER_FLAG);
 		await replace.delete();
 	}
 	const [item] = await actor.createEmbeddedDocuments("Item", [personaData(definition, extra ?? {})]);
 	const made = extra?.untilMission ? "spycraft.classAbilities.thousandFaces.made" : replace ? "spycraft.identities.replaced" : "spycraft.identities.made";
-	await postResult(actor, rule.name, [t(made, {
+	const lines = [t(made, {
 		name: actor.name, persona: item?.name ?? definition.name, old: replace?.name ?? "", focus: definition.focus, interests: definition.interests.join(", ")
-	})]);
+	})];
+	// Only a special character may be a 1,000 Faces persona (p36): with no actor to read, the GC says.
+	if (untargeted) lines.push(t("spycraft.classAbilities.thousandFaces.untargetedGc", { name: definition.name }));
+	await postResult(actor, rule.name, lines);
 }
 
 /**

@@ -4,7 +4,7 @@
  * Knowledge check at DC 10 + the target's Computers bonus, and Current Dossier (p49) lists a special character's
  * mission gear.
  */
-import { useFeatAction } from "../../module/actions/feat-rules.js";
+import { useFeatAction, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { bestSkillBonus, shooterNumbers, skillBonusOf } from "../../module/actions/sizing-up.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { signed } from "../../module/i18n.js";
@@ -101,4 +101,35 @@ describe("m101 sizing people up", () => {
 		await aimAt(snoop, grunt);
 		expect(await useFeatAction(snoop, action.ref)).toBe(false);
 	});
+
+	it("with no one targeted, Mark and Current Dossier name the character and whisper what the GC tells (p49, p205)", async () => {
+		const marker = await makeActor("agent", { ...linked, name: "Smoke Marker" });
+		await giveFeats(marker, ["Mark"]);
+		await ruleItem(marker, "Current Dossier", {
+			id: "currentDossier", kind: "action", key: "currentDossier", sizeUp: "gear", time: "free", label: "Their gear", text: "Their gear"
+		});
+		const [mark, dossier] = await Promise.all([actionOf(marker, "markRead"), actionOf(marker, "currentDossier")]);
+		releaseTargets();
+		// A skill named twice is refused before anything is spent.
+		const uses = usesOf(marker, mark);
+		fillNext({ whom: "", skill0: "bluff", skill1: "bluff", skill2: "notice" });
+		expect(await useFeatAction(marker, mark.ref)).toBe(false);
+		expect(usesOf(marker, mark)).toBe(uses);
+		const count = game.messages.size;
+		fillNext({ whom: "the croupier", skill0: "bluff", skill1: "notice", skill2: "computers" });
+		expect(await useFeatAction(marker, mark.ref)).toBe(true);
+		const skills = ["bluff", "notice", "computers"].map((key) => game.i18n.localize(`spycraft.skills.${key}`)).join(", ");
+		const card = await newMessage(count, (message) => message.content.includes("the croupier"), "Mark's note");
+		expect(card.content).toContain(skills);
+		expect(card.whisper).toContain(game.user.id);
+		const before = game.messages.size;
+		fillNext({ whom: "" });
+		expect(await useFeatAction(marker, dossier.ref)).toBe(true);
+		await newMessage(before, (message) => message.content.includes(game.i18n.format("spycraft.sizingUp.untargeted.gear", {
+			name: marker.name, target: game.i18n.localize("spycraft.untargeted.someone"), action: "Current Dossier"
+		})), "the dossier note");
+	});
 });
+
+/** How many of an action's uses are left. */
+const usesOf = (actor, rule) => usesLeftFor(actor)(rule);
