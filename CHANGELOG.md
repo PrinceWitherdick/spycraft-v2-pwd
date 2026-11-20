@@ -676,3 +676,6 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   (M54).
 - A wiki, built from the Guides compendium and a few pages of its own, as a local HTML site and ready for
   GitHub's wiki (`npm run wiki`), with screenshots taken in a throwaway Foundry (`npm run wiki:shots`).
+- Deleting a scene no longer leaves its tokens' timed effects waiting to expire. Foundry kept them, and the next move
+  of the clock or turn of a combat tried to delete them from the scene that was gone, which the server logged as an
+  error ("The Scene … does not exist").

@@ -1,6 +1,7 @@
 import { registerAmmo } from "./module/actions/ammo.js";
 import { registerAnimations } from "./module/actions/animations.js";
 import { registerAreas } from "./module/actions/area.js";
+import { registerEffectRegistry } from "./module/actions/effect-registry.js";
 import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
@@ -364,6 +365,8 @@ Hooks.once("init", () => {
 	registerWelcomeCard();
 	registerAmmo();
 	registerDamage();
+	// A deleted scene's timed effects leave Foundry's expiry registry (a core gap).
+	registerEffectRegistry();
 	registerAreas();
 	registerHazards();
 	registerInitiative();

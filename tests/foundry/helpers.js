@@ -381,18 +381,11 @@ export async function freshAgent(data = {}) {
 }
 
 /**
- * Advance the game clock. Foundry v14 keeps the timed effects of a deleted scene's unlinked tokens
- * registered (Scene#_onDelete doesn't unregister them as Token#_onDelete does), and the clock then
- * tries to delete them from a scene that's gone, which the server logs as an error. Earlier tests'
- * scenes are deleted with timed conditions on their NPCs, so forget those first.
+ * Advance the game clock. A deleted scene's timed effects leave Foundry's expiry registry as the scene goes
+ * (module/actions/effect-registry.js), so the clock never reaches for them.
  * @param {number} seconds
  */
 export async function advanceClock(seconds) {
-	const registry = foundry.documents.ActiveEffect.registry;
-	for (const effect of [...registry]) {
-		const token = effect.actor?.token;
-		if (token && !game.scenes.has(token.parent?.id)) registry.delete(effect);
-	}
 	await game.time.advance(seconds);
 }
 
