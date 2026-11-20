@@ -35,6 +35,9 @@ letter code (`GEAR_CATEGORIES` in `module/config.js`):
   - **Lifestyle** (Table 4.1): home, how many people it houses, a personal vehicle Caliber, and an
     **Appearance modifier** (−2 to +4). The modifier applies to Cultures, Impress, Networking and
     Profession checks.
+    - Lifestyles 5 and 10 may instead take "any two" or "any three" options listed at lower Lifestyles, homes
+      and vehicles alike. The options can't be identical, and none may be one that grants options itself, so a
+      Lifestyle 10 character can't take Lifestyle 5's "any two" (the table's note, p218).
   - **Possessions** (Table 4.2): permanent personal picks, written as count/Caliber, e.g.
     `1/II, 3/I`.
   - **Spending Cash:** $100 × SC × SC at the start of each mission.
@@ -95,6 +98,9 @@ record the Reserve (p219–221). The Intel Phase window shows each agent's steps
     - no check or dice, and no higher than the mission's Caliber;
     - one agent pays in full, in one currency, and the GC may deny it;
     - it arrives in Table 4.5's time.
+  - **Items only Reputation or Net Worth buys** (p227): each pick table ends with a "Reputation/Net Worth Only"
+    section, whose items list a cost of their own, such as 15 Reputation or $750,000. The vehicle tables print the
+    Reputation before the upgrades ("40/5"), and the Net Worth is that × $50,000 (p242–246). No pick takes them.
   - **Teammates** may pay a Request's dice. Only one rolls (p221).
   - **Selling** with Streetwise/Haggle (p222–223). The starting price drops to 3/4 or 1/4 of street value when the
     sale must close soon:
@@ -132,6 +138,32 @@ levels raise Wealth.
 - Reputation below 0 means the character is burned. Below −20 means they're targeted for
   liquidation.
 
+## Gear picks and the loadout (p214–218, p227–246, p285, p288, M120)
+
+- **Sample Common Items (p214):**
+  - binoculars ignore the penalties of the 2nd and 4th visual range increments;
+  - fatigues give a +1 gear bonus in 1 terrain type, with the checks the camouflaged vehicle quality helps;
+  - a flashlight helps in dim light or darkness, and a half-action ranged attack with it may give −1 with
+    Vision-tagged actions;
+  - a basic tactical or headset radio has Signal Power Rating 1, range ¼ mile, battery 4 hours, Damage save +5,
+    Complexity 15/+1 and weighs 1 lb.;
+  - a torch gives moderate light to 10 ft. and dim light for 10 ft. more, for 30 minutes.
+- **Lodging (p285):** rented in a false name, which an Investigation/Research check (DC 20, Bribe and Language tags)
+  spots, unless a character puts up their cover identity.
+- **Detention (p288):** the target's Lifestyle may be no more than 2 × the pick's Power Rating, and they're held for
+  as many days as the two differ, 1 at least.
+
+How the system reads these:
+- An item only Reputation or Net Worth buys has no Caliber, so the mission's Caliber and a Faction's Tools don't
+  hold it back: its cost does, and the GC's denial.
+- "Identical options" (Table 4.1): a vehicle option is its Caliber, so Lifestyle 5 gives one Caliber II and one
+  Caliber I vehicle, and Lifestyle 10 a IV, a III and a II. A home option is a lower Lifestyle's home, taken once.
+- A tractor-trailer's option rows give the rig's statistics. Their Range/Fuel cells ("–10" for the sleeper cab,
+  "–15", "–20" and "–25" for 1, 2 and 3 trailers) are read as cuts to the cab's 20 hours of fuel, which add up and
+  leave at least 1 hour. Options beyond the cab's 2 upgrades are paid for like any other upgrade.
+- The drone's 8 hours give a full charge only once they've all passed; a shorter rest gives nothing back.
+- An NPC's Lifestyle is their Wealth grade (p445).
+
 ## Kits (p213–217)
 
 Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
@@ -142,11 +174,20 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
 | II | +1 |
 | III | +5 to the result cap |
 
+Every kit lists a Size from Tiny to Large and a weight; the largest don't move (p215–217).
+
 ## Upgrades
 
 - Some items come with an upgrade allowance (**Upg**).
-- Upgrades don't depend on Caliber and are bound to one item.
-- One pick can be traded for 2 × Caliber upgrades, or for a lower-Caliber item plus 1–2 upgrades.
+- Upgrades don't depend on Caliber and are bound to one item. Each applies once unless its entry says otherwise
+  (p214); only the technical conversion does, in a Large or bigger vehicle (p299).
+- One pick can be traded for 2 × Caliber upgrades, or for a lower-Caliber item plus 1–2 upgrades. Table 4.13
+  lists that trade for armor and protective gear at every Caliber from II up, each with 2 upgrades (p234–235).
+- Trauma plates fit only the 11 armors Table 4.13 marks; putting them in takes 30 seconds and no Modify check
+  (p235, p288).
+- Mounts and animal-drawn vehicles take no upgrades at all (Table 4.17's note, p238).
+- A tractor-trailer comes with 2 upgrades. A sleeper cab takes 1, and each trailer towed takes 1; each trailer is
+  a box or cooler, a car transport, a flatbed or a tanker (Table 4.19's note, p240).
 - Firearms have three upgrade locations: optics, rail and underbarrel (Table 4.80).
 
 ## Table columns (key on p225–227)
@@ -197,8 +238,8 @@ Kits come in Grades I, II and III and are tied to skills' GER and GRO tags:
 - **Armor DR** is printed as two numbers: against hurled, melee and unarmed attacks (except
   grenades), then against everything else (Table 4.13 note, p235).
 - **Split picks:** some tables let a higher-Caliber pick become several lower-Caliber ones, e.g.
-  "Any 2 Caliber I Electronic picks" at Caliber III, or 2–3 lower Mechanisms on the gadget table.
-  These can't be split again.
+  "Any 2 Caliber I Electronic picks" at Caliber III. The gadget table also lists "Any 3 Caliber I Mechanisms" at
+  Caliber IV (p231). These can't be split again.
 
 ## Entries in the packs
 
@@ -212,10 +253,11 @@ comes in.
 | Security | 29 | gear |
 | Tradecraft | 87 | gear |
 | Kits | 48 | gear |
+| Common Items with rules (M120) | 5 | gear |
 | Gadget Mechanisms | 108 | gadgets |
 | Armor | 43 | armor |
 | Armor upgrades | 22 | upgrades |
-| Vehicles | 209 | vehicles |
+| Vehicles | 205 | vehicles |
 | Vehicle upgrades | 33 | upgrades |
 | Vehicle weapons | 62 | upgrades |
 | Melee and hurled weapons | 100 | weapons |
@@ -317,7 +359,8 @@ How the system reads these:
   each) it has. Once its charge is spent, the GC rolls 1d20 each time it's used: at or below twice the uses since,
   the power runs dry, the use is lost, and the item won't turn on until it's recharged. Otherwise a timed item runs
   for its battery life again, or until it's turned off. A recharge costs 1 Common Item or 1/100 of the street value;
-  with no street value, 3 Common Items or a gear pick a Caliber lower.
+  with no street value, 3 Common Items or a gear pick a Caliber lower. The security drone recharges fully in 8 hours
+  switched off (Table 4.12's note, p233).
 - **Computers (p278–279):** a computer's Power Rating never adds to a check; its result cap modifier applies to checks
   made with it. At Power Rating 0 or less it's broken until repaired. The programs running on it may total at most
   twice its Power Rating; each runs on one computer at a time; starting or stopping one is a half action. A Virus
@@ -523,9 +566,9 @@ How the system reads these:
   time.
 
 Still left to the GC: race tires' Turning by surface, snow tires' off-road in snow, factory-only upgrades,
-convertibles' car types, Rough-field capability (the book prints no description), overland comfort, dual controls,
-life support, living quarters, sensors, wind power, gliding, permanent weapons, a firmpoint gunner's 1/2 cover and
-when a hidden hardpoint gives itself away.
+convertibles' car types, Rough-field capability (the book prints no description), dual controls,
+life support, living quarters, gliding, permanent weapons, a firmpoint gunner's 1/2 cover and
+when a hidden hardpoint gives itself away. Overland comfort, sensors and wind power came in M121 (below).
 
 ### Weapon qualities, ammunition and thrown weapons
 - **Anti-aircraft (AIR, p303):** an air vehicle's Defense gets nothing from its Acceleration lead over the attacker
@@ -744,3 +787,70 @@ How the system reads these:
   and thermal signals aren't asked to be deciphered.
 - **Moving a security device** has no rule: it's installing it again, so the area moves (to another scene too) while
   the Installation check, time and cost stay the GC's. A lock unlocks its old door unless another working lock holds it.
+
+## Vehicles: seats, cargo, sensors and the wind (p100, p226–227, p278, p292–297, p299, p304, p367, M121)
+
+- **Seats (p227):** Occupancy is crew, then passengers. A passenger space holds 100 lbs. of cargo, or 200 lbs. with
+  its seat taken out.
+- **Cargo (p226):** the Cargo column is the weight carried. Nothing the vehicle's own Size or bigger rides as cargo. A
+  cargo space takes passenger seats at 1 seat per 200 lbs. of its capacity.
+- **Cargo and W/G results (p292–293):** a random cargo item, or a random weapon or piece of vehicle gear, takes the
+  attack's damage less the vehicle's Damage save bonus (1 at least), armor-piercing lowering that bonus first.
+- **A blast's occupant result (p292):** 1 more random occupant per 5 ft. of blast increment, to half those aboard.
+- **Hot, luxury, ornamented (p296, p304):** a vehicle loses hot to any critical hit and luxury to 2 or more; a weapon
+  loses ornamented to any. A Mechanics/Repair check restores the quality.
+- **Sensors (p293, p296, p278):** finding a vehicle with a sensor is an Electronics (Int) check against its signature
+  DC, with Search's synergy and the Gear Only, Hearing and Vision tags. A vehicle's sensors have a Power Rating by
+  kind and a 10-mile range increment, under the signal rules: reached within 5 increments, degraded at 6–10 (Table
+  4.64), and cut by jamming.
+- **Comfort (p294, p296):** in an uncomfortable vehicle, 1 subdual damage to each occupant for every hour of
+  continuous overland movement after the first; in a comfortable one, each character recovers vitality as if resting.
+- **Wind power (p297):** the wind's speed with the wind, a quarter (rounded down) against it, one and a half times
+  (rounded up) across it; Acceleration Rating the wind's speed ÷ 15, rounded down. Winds: light 5–15 MPH, moderate
+  16–30, strong 31–50, severe 51–75, a tornado 100 or more, when only going with it is possible.
+- **Vehicle weapons in a chase (p299, p367, p100):** whoever pilots has 1 half action a round, and fires a vehicle
+  weapon that needs a full action by multi-tasking: −5 synergy (1 less per 5 Resolve ranks, −2 at best), error range
+  +3, and 1 more action die to activate a threat.
+
+How the system reads these:
+- **Who sits where:** those aboard fill the crew positions first, the driver first of all, as a muscle-powered
+  vehicle counts them; the passenger seats left empty each carry 100 lbs. A crowd or a skeleton crew takes a seat a
+  head. A drone's operator works it from afar and takes no seat.
+- **A cargo column that isn't a weight** (a mount's "NPC", a bicycle's "PD", the tanker's 7,000) sets no limit, and
+  an Occupancy that isn't on record seats anyone. A vehicle with neither typed in has nothing on record, and holds
+  whatever is stowed in it; a blank Cargo column beside a known Occupancy is the tables' dash, no capacity.
+- **Sizes** compare in their usual order (Gargantuan below Colossal), as Table 4.8 lists them on the same page as the
+  rule, not in Table 4.75's.
+- **"Vehicle gear"** is what's fitted to a vehicle on the map: its upgrades and Mechanisms. The weapons its weapons
+  quality lists are no items, and neither is cargo typed in as words: when the die falls on them the card gives the
+  damage and the DC, and the GC rolls.
+- **A cargo or gear item's save** is its own Damage save against the damage passed on (p226): armor-piercing lowers
+  its bonus too, and a blast adds a failed save for each 10 it fails by. The critical hit was the vehicle's, so the
+  item's failures aren't doubled.
+- **"Up to a maximum of ½ the vehicle's current occupants"** is read of the additional occupants, rounded down: with
+  4 aboard a 15-ft. blast reaches 2 more, 3 in all.
+- **A blast weapon's critical hit** reaches the vehicle it was scored on through the blast's area card (p226's own
+  example is a rocket's critical hit on an item). A character's critical hit from a blast is still the GC's.
+- **"Suffers a critical hit"** is any hit with a critical activated, whether or not the Damage save holds. A weapon
+  suffers one only when the attack was aimed at it.
+- **A degraded sensor signal** takes two checks, as the book has two rules: one to pick the signal up (Table 4.64),
+  then the search against the signature DC.
+- **What a sweep may look for:** the GC picks among every vehicle in play. A player picks among the vehicles they may
+  see (one whose sheet they may open, or with a token in view on the scene), and for anything else, a structure
+  included, types the signature DC the GC gives.
+- **Overland movement** is a moving vehicle while the game clock runs outside a fight or a chase. "Continuous" ends
+  when the vehicle stops, and its hours count only while its fuel lasts: one that ran dry has stopped, whatever its
+  sheet says. Uncomfortable's subdual is dealt in an open vehicle too: open spares only the crash save.
+  The rest a comfortable vehicle gives is vitality alone, at the rate a rest would give that character that day.
+- **A sailing vehicle** never goes past the top MPH it prints, as no vehicle does (p227), and until the GC gives a
+  wind speed its printed Acceleration stands. A wind of 76–99 MPH, which the book doesn't name, is a tornado's.
+- **"A vehicle weapon that requires 1 full action to use"** is any attack with one that costs a full action: the
+  heavy weapons' Standard Attack, and Autofire or Strafe with a machine gun. The pilot's Maneuver checks later in the
+  same round are multi-tasked too, as p100 says of every check made while multi-tasking.
+
+Still left to the GC: which vehicles are "bulk cargo vehicles" (any that lists a weight takes seats); cargo and seats
+in an agent's own vehicle pick, which isn't the vehicle on the map; a Mechanics/Repair check on a vehicle on the map
+(the sheet's Repair button follows it); a submarine's dive against radar and thermal sensors; structures' signatures;
+the multi-role fighter's sensors, which print no Power Rating (the sweep asks for one); a rest taken with the clock
+moved on while riding a comfortable vehicle, which would heal twice; the wind's own direction on the map; and a
+pilot's Maneuver check rolled before the shot in the same round.

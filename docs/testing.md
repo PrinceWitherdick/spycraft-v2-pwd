@@ -100,6 +100,11 @@ where it stuck. A test that times out is abandoned at its next `stage` or `waitF
 run on into the next one. The chat sidebar is opened before each test and scrolling status text is off while
 the suite runs, since both make Foundry throw during short tests.
 
+Several documents made in one `createEmbeddedDocuments` call don't always come back in the order given: Foundry's
+server makes them side by side and returns each as its id comes back. A test that takes them by position uses
+`createInOrder(parent, type, data, key)` from `harness.js`, which matches each to its entry by name (or `key`), as
+`giveItems` does.
+
 Any console error during a test fails it. `tests/foundry/sheet-checks.js` renders a sheet, visits
 every tab, and fails on unlocalized keys, `NaN`, `undefined` or `[object Object]` in the text.
 

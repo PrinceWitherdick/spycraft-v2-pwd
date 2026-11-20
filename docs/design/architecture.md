@@ -1114,7 +1114,8 @@ Deal damage (a hand-rolled damage card for fires and blasts) and Fall (see below
 - *Vehicles* (p291–293): `occupants` (besides the driver), `cargoAboard` and `draftAnimals`. Dropping an actor on
   the sheet makes it the driver, then an occupant. Table 4.72's cargo, occupant, gear and animal results are
   rolled again when there's none aboard (unknown counts as present), and a passed-on occupant hit names a
-  random occupant of the right kind as its target.
+  random occupant as its target. Since M121 the cargo is items too, the gear is what's fitted, and a vehicle
+  seats no more than its Occupancy ("Vehicles (M121)").
 - *Self-guided weapons* (p302, Table 4.78): `selfGuidance` reads GPS, IR (infrared), radar or sonar from the
   guided quality. The attack dialog's lock-on check fires nothing and rolls no damage, against 15 for GPS or the
   target's Defense standing in for its signature; a shot without a successful lock on that target takes −20
@@ -1247,8 +1248,8 @@ Settings page), turns it off.
   moves freely.
 - A standard NPC hit by cold or heat makes its Damage save and takes no attribute damage, since it
   makes no subdual save.
-- Damage to cargo and vehicle gear is reported, not applied. A blast's extra occupants are named on the card for
-  the GC to pick.
+- Damage to cargo and vehicle gear, and a blast's extra occupants, were reported and not applied until M121, which
+  rolls the items' saves and picks the occupants ("Vehicles (M121)").
 
 **Combat rules that don't read the map (M15):**
 - `module/rules/movement.js`: `movementAction` (a step is free, Speed a half action, 2 × Speed a full
@@ -3268,12 +3269,12 @@ Foundry side.
 - Digital Fingerprints calls `rollKnowledgeCheck` with `fixed: {dc, hint, extra}`. The dialog shows the hint in place of
   the DC field, the card takes `dc` and `extra.fingerprints` (`{name, bonus}`), and a card-notes provider adds the
   Computers bonus on a success. The DC is `fingerprintsDc(bestSkillBonus(target, "computers"))`.
-- Current Dossier needs `specialCharacter` (an agent, a special NPC or a promoted one). `dossierGear` lists an agent's
 - With nothing targeted, every reading (Final Deduction and Global Search too) goes to `prepareUntargeted`. It asks
   `askWhom` (actions/check.js) for an optional name, plus Mark's skills, and `runUntargeted` whispers
   `sizingUp.untargeted.<sizeUp>`: what the GC tells and the limits the system can't check. Digital Fingerprints then
   rolls a plain Knowledge check, the GC setting the DC. Nothing is flagged: no `sizedUp` entry, no `deduction` study,
   no Con Artist mark.
+- Current Dossier needs `specialCharacter` (an agent, a special NPC or a promoted one). `dossierGear` lists an agent's
   gear items whose pick source is one of `MISSION_SOURCES`, and all of an NPC's.
 
 **Running straight (M102).** `module/rules/running.js` holds the pure parts, and `module/actions/exertion.js` the
@@ -3965,6 +3966,180 @@ module/actions/kept-results.js.
   `gathered` on the flag through the GM query `gatherCaltrops`, and at 5 deletes the Region and returns a set
   (`afterGather`, or a compendium copy).
 
+**Gear picks and the loadout (M120).** The pure parts are `parseStandingCost`, `standingCostText`, `lifestyleOptions`,
+`lifestyleHomes`, `homeChoices`, `HOME_SLOTS` and `personalVehicles`' `calibers` (rules/wealth.js); `TRIPLE_SPLIT`,
+the `split3` pick mode, `tradeDownUpgrades`, `ARMOR_TRADE_DOWN_UPGRADES`, `isTraumaPlates`, `REPEATABLE_UPGRADES`,
+`upgradeTitle` and `repeatedUpgrades` (rules/gear.js); `NO_UPGRADE_TYPE`, `TRAILER_KINDS`, `TRAILER_SLOTS`, `optionKey`, `trailersTaken`, `trailerLimit`,
+`optionUpgrades` and `optionedColumns` (rules/vehicle-upgrades.js); `selfRecharging` and `restedPower`
+(rules/battery.js); `penaltyWithout` and `senseCheck`'s `ignoredVisual` (rules/map-reading.js); `detention`,
+`DETENTION`, `LODGING_NAME` and `lodgingNameCheck` (rules/resource-picks.js).
+- What only Reputation or Net Worth buys (p227): every entry of a "Reputation/Net Worth Only" section carries
+  `reputationOnly: true` and its cost in `reputation` as the pick tables print it ("15/$750,000"). The parser moves a
+  Mechanism's out of `streetValue`, and writes a vehicle's from its Upg cell ("40/5" is 40 Reputation and 5 upgrades)
+  with the Net Worth worked out. `standingFields()` adds both fields to GearModel, MechanismModel and
+  VehicleItemModel; `standingCost` is derived on every gear item. `pickCatalog` leaves these entries out, so the gear
+  picker, the builder, the archetypes and a delivery card's choices never offer them, and `assemblyCatalog` leaves
+  them out too; `pickCatalog({standing: true})` lists them alone, each with `standingCost`. `freePickFits`
+  (rules/requested-gear.js) refuses them, so no origin's or class ability's free pick brings one, though several
+  share a name with a Caliber V pick; the Level 5 Agents test macro leaves them out as well. The mission bundle still
+  takes one (`bundleEntryFor`), and the compendiums and catalog browser still show them.
+- Buying one: `buyStandingItem(actor, {category, location, uuid})` (actions/field-picks.js) pays the cost in the
+  agent's one currency and posts the delivery card with the `standingPick` flag, so `denyStandingPick` refunds it,
+  and a `pickItem` flag that names the entry's `uuid`; `addPickItem` then adds that very item, source "reputation",
+  with no choice. Such a card asks nothing, so `deliverPickItem` lets one delivery of a card through at a time
+  (`delivering`), and a card the GC denied adds nothing more.
+  The Spend Reputation dialog reaches it through the last entry of its Caliber list (`STANDING_ONLY`).
+  The loadout holds such an item bought that way to neither the mission's Caliber nor the Tools (`boughtOutright`),
+  and warns `standingOnly` for one held from any source but "reputation", the bundle or Long-Term Gear's.
+- `split3` (p231): `pickModeCaliber` gives Caliber I from a pick of Caliber IV or more and 0 below it, `picksUsed`
+  counts three to a pick, and the loadout's `pickModeCategory` warning covers one that isn't a Mechanism.
+- Armor traded down (p234–235): the loadout's `ownUpgrades` reads `tradeDownUpgrades(caliber, type)`.
+- Trauma plates (p235): ArmorModel `traumaPlates`, set by the parser from the ** on the row's name; the loadout warns
+  `traumaPlates` for the upgrade (by name) in an armor without it.
+- Copies owned before M120 carry neither mark, so `rulesUpdate` gives gear its entry's `GEAR_MARK_FIELDS`
+  (`traumaPlates`, `reputationOnly`; rules/gear-rules.js) along with its rules, where the entry's type has the field.
+  The 68 marked entries' `rulesVersion` went up by one (`rules: []` and 1 for the 50 that had no rules), so `syncRules`
+  marks their copies as a world readies: plates already in a marked armor stop warning, and an item only Reputation
+  or Net Worth buys that was taken as a pick starts to. A copy level with its entry is left alone, so a tick the GC
+  sets by hand stays until that entry's version next rises. A re-parse keeps the versions (`GEAR_RULE_FIELDS`).
+- Mounts (p238): `upgradeMisfit` returns "mount" for the vehicle type "mount" before anything else, on the loadout
+  and the vehicle sheet's Upgrades list.
+- Repeats (p214): `repeatedUpgrades` groups installed upgrades by host and name. `upgradeTitle` drops Table 4.28's
+  ", factory" and ", kit" from a name first, since those two rows are one upgrade. Detonators aren't counted, the
+  technical conversion is `upgradeMisfit`'s to count, and a second weatherproofing keeps its own "twice" warning.
+- Kits' Sizes (p215–217) were already parsed (`parseKits`, KitModel `size` and `sizeCategory`); a test now holds them.
+- The drone (p233): the `rechargeOff` item effect, hours, written as the Drone, security's own rule. GearModel reads
+  it into `batteryLife.rechargeOff` (seconds). `switchOff` and a dry `settleRoll` stamp `power.offSince`;
+  `restedPower` gives a fresh charge once that long has passed, and `batteryStatus`, `switchOn(stored, now, battery)`
+  and the model's `idle` read it. Nothing is written until the item is switched on again.
+- Tractor-trailers (p240): the parser keeps the option rows on the tractor (`optionRows`: key, name and the cells
+  each prints) in place of the four entries no pick should buy, and the trailers are Caliber 0. VehicleItemModel
+  `sleeperCab` and `trailers` {first, second, third} are the owner's choices; `equipped` holds `optionedColumns`'
+  text columns, which `deriveVehicleStats(system, upgrades, columns)` reads in place of the printed ones, so the
+  form's own fields still hold the cab's. `optionUpgrades` goes to the loadout as a charge on the vehicle. The owned
+  vehicle sheet has the tick and a select for each trailer the entry may tow; the agent sheet's vehicle box shows
+  `equipped`.
+- Lifestyle (p218): `personalVehicles` returns a Caliber for each vehicle, and the loadout fits the vehicles into
+  them with `fitPossessions`. The loadout's `vehicles.room` is the best Caliber one more vehicle could have, which
+  the builder's gear step (`gearPickState`) offers vehicles by; the Level 5 Agents test macro takes one vehicle for
+  each of `vehicles.calibers`. The agent's `wealth.homes` {first, second, third} hold the lower Lifestyles chosen;
+  derived `homesTaken`, `homeOptions` and `vehicleCalibers`. `homeChoices` reads only the slots the Lifestyle has a
+  choice for, so homes chosen at another Lifestyle count for nothing where the sheet shows no select to clear them.
+  The Wealth panel's facts (lifestyle-facts.hbs) show them, with the selects in edit mode; a select also lists a
+  stored home that's no longer on offer, so the warning's home can be seen and changed.
+- Common Items (p214): `COMMON_ITEMS` and `commonItemEntry` (scripts/parse/gear.js) make five Caliber 0 gear entries
+  in a "Common Items" folder, their text in packs/text/common-items.json and their rules written by hand. The new
+  check effect `ignoredVisualIncrements` (binoculars) goes from `baseCheckChoices` through `conditionChoices` and
+  `senseModifier` to `senseCheck`; its rule asks only on a check with the Vision tag (`when.tags`). An agent still
+  lists the item among their Common Items; the entry only brings the rules.
+- Lodging and Detention (p285, p288): both are SUPPORT_KINDS, read from the name, with their lines and buttons in
+  `supportPlay` (actions/resource-picks.js). `detain` keeps {name, lifestyle, days, since} in the item's `detained`
+  flag and `detainee` counts the days left from the world time. The dialog starts from `lifestyleOf` the user's
+  target: an agent's Lifestyle with their origin's bonus, an NPC's Wealth grade. `putUpCover` offers the team's cover
+  identities the user owns, and keeps the one chosen in the `lodgingCover` flag, which `lodgingCover(item)` reads only while that identity is still held,
+  intact and not blown (p288); `checkLodgingName` (GC) rolls Investigation/Research at DC 20 with
+  `extraTags: ["BRB"]` for the GC's controlled or targeted character, or posts that the name holds.
+- tests/legal/no-book-leaks.test.js reads git's own copy of a tracked file that's been deleted from the working
+  tree, since the removed tractor-trailer entries stay tracked until the deletion is committed.
+
+**Readings of the book to know about (M120):**
+- An item only Reputation or Net Worth buys has no Caliber of its own, so p223's "up to the mission's current
+  Caliber" isn't applied to it; its cost and the GC's denial are what hold it.
+- Table 4.1's note bars "identical options". A vehicle option is its Caliber, so Lifestyle 5 gives a Caliber II and a
+  Caliber I vehicle (not two of Caliber II), and Lifestyle 10 a IV, a III and a II. A home option is a lower
+  Lifestyle's home, so no Lifestyle's home is taken twice.
+- Table 4.19's option rows print the rig's statistics with that option; their Range/Fuel cells ("–10", "–15", "–20",
+  "–25") are read as cuts to the cab's 20 hours, which add up and leave 1 hour at least.
+- The cab's 2 upgrades pay for the sleeper cab and the trailers; more options than that are paid like any upgrade
+  past an item's own.
+
+**Left to the GC (M120):** Table 4.5's delivery of a battleship, and whether a Faction would part with one; the
+trailers' own statistics and cargo (the entries are in the Trailers folder); what a Common Item counts against (its
+name is still listed on the sheet); the flashlight's attack and how long its penalty lasts, and any light on the map;
+who looks into a lodging's booking and when; whether a prisoner is a "known criminal or enemy", and their release.
+
+**Vehicles (M121).** The pure parts are `cargoPounds`, `cargoOnRecord`, `fittedToVehicle`, `vehicleSeats`,
+`cargoCapacity`, `cargoFits`, `cargoLoad`, `headCount`, `fuelledSeconds`, `WIND_BANDS`, `windGrade` and `windPower`
+(rules/vehicles.js); `blastOccupants`, `canApplyVehicleDamage`'s
+`cargoItems` and `planVehicleDamage`'s `blastFeet` and `aboard` (rules/vehicle-damage.js); `SCARRED_AT` and
+`scarredQualities` (rules/weapons.js); `vehicleSensors`, `sensorSweep`, `SENSOR_SWEEP_TAGS`, `travelHours`,
+`uncomfortableSubdual` and `travelComfort` (rules/vehicle-qualities.js); `chaseMultitask` and `PILOT_MULTITASK_FLAG`
+(rules/weapon-handling.js); `certainTime` (rules/action-time.js); and `repairable`'s `scarred` (rules/repair.js). No
+pack entry changed: a sensor's Power Ratings were already in each vehicle's quality text.
+- The vehicle actor stores `seatsRemoved`, `cargoSeats`, `criticalsTaken`, `wind` {speed, heading} and
+  `travelSeconds`, and derives `cargoListed` (`cargoOnRecord`: pounds, null when the column isn't a weight, or when
+  neither it nor the Occupancy is typed in), `seats`, `lostQualities` and `windPower`. The weapon item stores
+  `criticalsTaken` and derives `lostQualities`. An identical replacement (Spare Keys; rules/wheels.js
+  `replacementData`) starts with `criticalsTaken` and `travelSeconds` at 0, and with what's fitted to it only, whole:
+  the lost one's cargo isn't part of the vehicle.
+- Seats (p227): `boardVehicle` asks `seatFor` first. It counts `headsAboard` (a crowd NPC's `crowd` heads, a drone's
+  operator none) against `seats.total`; past it a player is refused and the GC is asked (`gcAllows`, also used for
+  cargo). Every route in goes through `boardVehicle`: the sheet's drop, a skeleton crew sent for (companions.js) and
+  the gear sheet's Board (resource-picks.js). The crew card on the map counts heads the same way.
+- Cargo (p226–227): an item on a vehicle actor is either fitted (the pure `fittedToVehicle`: a Mechanism
+  or a vehicle upgrade, as `vehicleUpgradesIn` reads them) or cargo, so no flag marks it.
+  `VehicleSheet._onDropItem` fits the first and hands
+  any other gear to `stowCargo`, which refuses an item of the vehicle's Size or bigger and a load past
+  `cargoCapacity`, copies the item onto the vehicle with its ties to its owner's other items cleared, and unticks
+  Carried on the owner's own entry. `cargoOf` gives the items, their load, the capacity and the misfits to the
+  sheets' Cargo box. The free-text `cargoAboard` stays, for cargo that isn't an item.
+- Damage results (p292–293): `vehicleNow` counts `cargoItems` and, as `gear`, the fittings not yet destroyed plus 1
+  for a weapons quality. `passOnToItems` draws a random piece for each time the result is suffered and rolls its
+  Damage save (`itemSaveBonus` with the hit's armor-piercing, `itemFailedSaves` with its blast); the card's state
+  keeps `itemHits`, which `takeBack` gives back on a reroll or Baby It. Before M121 the gear count read item types
+  nothing could put on a vehicle, so a W/G result was always rolled again.
+- A blast's occupants (p292): the area card's hit carries `blastFeet` (its increment in squares × 5), which
+  `vehicleCritical` keeps on the card. `occupantsHit` then picks 1 + `blastOccupants` of those inside for each time,
+  no one twice a time, and each victim gets one damage card with a hit for each time they were found. Nobody on
+  record aboard still gets the unnamed cards. `placeFromDamage` passes the attack's critical dice and target to
+  `placeArea`, and `applyArea` gives them to that target's hit when it's a vehicle or other item (`targetKind`
+  "item"), so a blast weapon's critical hit doubles its failed saves and rolls Table 4.72.
+- Lost qualities (p296, p304): `damageItem` (actions/damage.js) adds 1 to a vehicle's `criticalsTaken` for a hit with
+  critical dice, and `damageAimedItem` (actions/item-defense.js) to a weapon's. Both data models pass their upgraded
+  quality list through `scarredQualities`, so every reader of `qualityList` loses the rule (`aboardRules`' hot and
+  luxury, `gear-rules.js`'s ornamented). `repairVehicle`, behind the vehicle sheet's Repair, and `applyRepair` set it
+  back to 0; `repairSituation` offers a weapon that lost a quality, and the gear sheet's Repair section says which.
+- Sensor sweeps (p278, p293, p296; actions/vehicle-sensors.js): the vehicle sheets' Sensor sweep asks the sensor, the
+  target among `sweepTargets` (the user's target first), the miles (blank: as the map measures it) and Table
+  4.65's interference. `sweepTargets` is every vehicle in play for the GC; for a player, those they have Limited
+  permission on or better and those with a token on the viewed scene that isn't hidden, since the list names them.
+  Its last entry, "Something not listed", takes the signature DC typed beside it. `sensorSweep` runs `signalReception` at a 10-mile increment with the jammers along the line
+  (`jammersOnPath`, and `vehicleJammers`, now exported from drone-links.js). Clear, `rollSearch` rolls an untyped
+  Electronics (Int) check at `signatureOf`'s DC with `tags: SENSOR_SWEEP_TAGS` and Search's synergy as a situation
+  part. Degraded, the first check carries `apply: {kind: "sensorReturn"}`, whose Apply rolls the search on a
+  success. Chapter 2's checks table holds only p108–171's checks, so the sweep is no row of it.
+- Comfort (p294, p296; actions/vehicle-travel.js): `travelInComfort` is a clock listener, added before the fuel's so
+  that it reads the fuel each vehicle had as the clock moved. For each moving uncomfortable or comfortable vehicle
+  not counting rounds it adds the time its fuel lasted (`fuelledSeconds`; all of it for one that lists no fuel, none
+  for a dry tank) to `travelSeconds` and applies
+  `travelComfort`'s toll to `ridersOf`: subdual by `applyDamage` (no DR), or `restAboard`'s vitality from
+  `restHealing`. `VehicleModel._preUpdate` clears `travelSeconds` when `moving` goes false. The sheet's Travel moves
+  the clock, so it needs no code of its own.
+- Wind (p297): the vehicle model sets a WND vehicle's Acceleration from `windPower` before its harm, and
+  `currentMph` from the wind's speed for its heading, capped by the top MPH its harm leaves and by any speed it has
+  only got up to. `accelerateVehicle`, `travelVehicle` and `runTravel` read `windPower` for the limit, and refuse a
+  becalmed vehicle or one heading into a tornado. `sceneWindOf` names the scene's wind grade beside the fields.
+- Multi-tasking (p299, p367, p100): `chasePilotOf` (conflict/chases.js) finds the vehicle an actor drives in an
+  active chase. `sureAttackTime` (attack/options.js) is the attack's time after the `actionTime` rules that
+  certainly apply, and `pilotMultitask` the penalties when a vehicle weapon still costs a full action.
+  `attackOptions` adds the synergy penalty for both `rollAttack` and the targeting estimate; `rollAttack` adds the
+  error range and the threat's price, charges the pilot's one half action, and marks the combatant's round
+  (`recordAttack`'s `multitasked`). `pilotMultitasks`, a situation on the four vehicle Maneuver checks, ticks the
+  roll's Multi-tasking for that round. The mark is the combatant's, so a chase run without a combat has none: the
+  shot still takes its penalties, and the later checks are the player's to tick.
+
+**Readings of the book to know about (M121):** see `docs/rules/gear.md` ("Vehicles: seats, cargo, sensors and the
+wind"). The ones that change numbers: those aboard fill crew positions first; Sizes compare in Table 4.8's order; a
+blast's extra occupants are capped at half those aboard, rounded down; a sailing vehicle never passes its top MPH; and
+a degraded sensor signal takes two checks.
+
+**Left to the GC (M121):** cargo and seats in an agent's own vehicle pick; a Repair check aimed at a vehicle on the
+map; the Damage save of typed cargo and of a weapons quality's weapons; a character's critical hit from a blast; a
+submarine's dive and structures' signatures; the multi-role fighter's unprinted sensor ratings; a rest taken with
+the clock moved on aboard a comfortable vehicle; a pilot's Maneuver check rolled before the shot, and all of them in a
+chase with no combat; each occupant's own first hour in an uncomfortable vehicle; and what becomes of the owner's own
+entry of a stowed item, which stays on their sheet uncarried while the vehicle holds a copy.
+
 **Style, Chance, Covert and Gear (M17).** What these trees added:
 - Derived `sneakAttack` (the agent's and NPC's sneak attack dice from feats), which the attack dialog starts from
   against a flanked, flat-footed, helpless or vulnerable target, and which meets a "Sneak attack N" prerequisite
@@ -4263,8 +4438,8 @@ hour, and an explosion multiplies by whole hours (at least 1). `currentMph`, the
 **Readings:** see `docs/rules/gear.md` ("Vehicles outside chases").
 
 **Still left to the GC:** a ground vehicle out of fuel (the card says so), jumping from a moving vehicle, what a
-bail-out lands on, a submarine's dive hiding its radar and thermal signature,
-and searching for a vehicle with sensors (the sheet shows its signature DC).
+bail-out lands on, and a submarine's dive hiding its radar and thermal signature. Searching for a vehicle with
+sensors came in M121 (the sheet's Sensor sweep).
 
 ## Feats that lapse, and the skill table's unused fields (M31)
 
@@ -4461,7 +4636,11 @@ vision and hearing changes, the observer, the assassin, pursuers and thief thems
 **In play** (`module/actions/`):
 - `scene.js`: `onClockTick(listener)` runs listeners on the active GC's client as the game clock moves, one tick
   after another and in the order added, sharing one sweep of the actors in play (`inPlay`) and the seconds the
-  clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. It also reads
+  clock moved (`elapsed`). Batteries, needs, planned strikes, contagions and worn air supplies use it. A clock move
+  may name those who rested through it (`RESTED_OPTION`, the tick's `rested` uuids): the Rest dialog does, so a
+  comfortable vehicle's ride doesn't heal them for the same hours. `effect-registry.js` drops a deleted scene's
+  tokens' timed effects from `ActiveEffect.registry`, which Foundry v14 keeps, so the clock never tries to expire
+  them on a scene that's gone. It also reads
   the user's targets: `currentTargets()` all of them, `targetedActor()` the first one's actor. `initiative.js`: `onRoundStart(listener)` is what `Combat._onStartRound`
   runs: drunks staggering, vehicles' fuel and breached suits' air register there.
 - `battery.js`: `togglePower`, `useCharge`, `rechargeItem`; as the clock moves the active GC's client rolls for
@@ -5308,6 +5487,9 @@ Boosts count their lowest die as `lowDieValue` when that's higher (Calculating).
   and automatic shifts.
 - An action's shift may last the scene (`shiftLasts`), reach the whole team (`shiftTeam`), go either way
   (`shiftEither`) and stop at a grade (`shiftCap`).
+- With no target, a shift action is still taken, on a character the GC has no actor for. The player can name the
+  character (`askWhom`), the dice and the use are spent, and `untargetedShiftText` posts the shift for the GC to apply,
+  with the limits the system can't track (p459). A target that isn't an NPC is still refused.
 
 **Combat actions, odds and the side.** A feat that makes an action cheaper is an `actionTime` effect,
 `{actions, time, dice}`, with its own `uses` and `when` (module/rules/action-time.js). `takeAction`, `recordAttack` and
@@ -5487,9 +5669,6 @@ counted by `recordAttack`. `roundEndReset` keeps `movedLast` as `lastMove.last` 
 - `LINGUISTICS`, `languagesInForce`, `linguisticsResult` and `linguisticsRefusal` cover Linguistics. The Linguistics
   Table is also a DC table (`DC_TABLES.linguistics`).
 
-- With no target, a shift action is still taken, on a character the GC has no actor for. The player can name the
-  character (`askWhom`), the dice and the use are spent, and `untargetedShiftText` posts the shift for the GC to apply,
-  with the limits the system can't track (p459). A target that isn't an NPC is still refused.
 **Play.** `module/actions/talk.js` registers check situations, Apply kinds and card controls:
 - Mediation's situation asks for the two sides (`chooseMany` over the scene's NPC tokens). It keeps
   `state.mediation = {minutes, sides}`, each side with its roller or crowd row. The GM's card buttons roll each side,
@@ -5619,7 +5798,7 @@ infiltration it came from (`parent`) or the Subplot it plays out (`subplot`, `gr
 - A Convert's seduction pauses don't use up its rounds.
 - A Raid gives its dice and leaves the infiltration running: the Predator's escape is the GC's.
 
-**Left to the GC:** a pilot's multi-tasking with vehicle weapons (p98), the mastermind only after a transfer to the
+**Left to the GC:** the mastermind only after a transfer to the
 HQ, a Showdown's location and its squad's size, a Confront's Possessions only, a Raid's escape, a converted
 infiltrator's service, and the Romance NPC's appearance each mission.
 
@@ -6712,7 +6891,7 @@ choice it fills in goes through the same checks as one made by hand.
   Lifestyle vehicles and mission gear. Personal Common Items, Subplots and the Wealth split's weights.
 - Names of classes, origins, feats and gear are the compendiums' own. A kit is named without its grade ("Disguise
   Kit") and gear without its Caliber, and the best one that fits is taken.
-- The title, the "in the vein of" line and the summary are in `languages/en.json` under `spycraft.archetypes.<key>`.
+- The title, the "ex:" line and the summary are in `languages/en.json` under `spycraft.archetypes.<key>`.
   They're in our own words and name only the fictional spy each one resembles. The Interests, contacts and Subplots
   are made-up content the player owns once filled in.
 

@@ -590,6 +590,59 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - Improvised Weapon Basics adds 3 to the search for an improvised weapon; Improvised Weapon Mastery picks its type,
     finds it next to the character, and searches once a combat without an action die.
   - A Repair check's critical failure can't destroy a Signature Gear item.
+- Gear picks and the loadout (M120):
+  - What only Reputation or Net Worth buys (a battleship, weather control, a keyhole satellite) is no longer offered
+    as a Caliber V pick. Spend Reputation or Spend Net Worth ends its list with these items, each at the cost its
+    table gives; the card adds the item bought, and the GC's denial refunds it. A sheet warns when one came from a
+    pick, a Request or Possessions, and no origin's or class ability's free pick brings one.
+  - A Gadget pick of Caliber IV or higher may become three Caliber I Mechanisms, a new way a pick is made on the
+    item's sheet. Armor traded down comes with 2 upgrades at every Caliber.
+  - New warnings: trauma plates in an armor that doesn't take them, any upgrade on a mount or animal-drawn vehicle,
+    and one upgrade installed twice in the same item (a vehicle upgrade's factory and kit versions count as one).
+  - Gear already on a character takes both new marks from its compendium entry the next time the GC opens the world:
+    the 11 armors that accept trauma plates, and the items only Reputation or Net Worth buys.
+  - A tractor-trailer's sleeper cab and trailers are choices on the owned vehicle's sheet, each for 1 of its upgrades,
+    and its statistics follow them. The trailers and the old "Tractor-trailer (1 trailer)" entries are no longer picks
+    of their own.
+  - Lifestyle 5 and 10: the Wealth panel picks the two or three homes kept from lower Lifestyles, in edit mode. The
+    vehicles they give instead are one of each Caliber on offer (II and I; IV, III and II), where two or three of the
+    best Caliber were allowed before.
+  - Five sample Common Items in the gear compendium, with rules: binoculars (a box on Vision checks that drops the
+    2nd and 4th range increments' penalties), fatigues (+1 in their terrain), a flashlight, a basic radio and a torch
+    that burns for 30 minutes.
+  - The security drone recharges by itself after 8 hours switched off.
+  - Detention has a Detain… button that checks the target's Lifestyle and counts the days; a Lodging's sheet takes a
+    cover identity for the booking.
+- Vehicles (M121):
+  - A vehicle on the map seats its Occupancy's crew and passengers and no more: past that, getting in is refused
+    unless the GC allows it. A crowd or a skeleton crew takes a seat a head; a drone's operator takes none. The sheet
+    counts the seats taken.
+  - Gear dropped on a vehicle's sheet is stowed as cargo, where only upgrades and Mechanisms could be dropped before.
+    The new Cargo box lists it with its weight against what the vehicle holds: its Cargo column, 100 lbs. on each
+    empty passenger seat and 200 lbs. where a seat was taken out. Nothing the vehicle's own Size or bigger fits. In
+    edit mode, passenger seats may be taken out, or fitted into the cargo space for 200 lbs. of it each.
+  - A critical hit's cargo result makes a random piece of stowed cargo roll its Damage save, and a weapon/gear result
+    a random upgrade or Mechanism fitted to the vehicle; failing breaks it. A reroll gives the saves back.
+  - An occupant result picks its victims at random, each with their own damage card. With a blast it reaches 1 more
+    of those aboard for each 5 ft. of blast increment, up to half of them. A blast weapon's critical hit on a vehicle
+    now counts: it doubles the failed saves and rolls the vehicle's damage, which it never did before.
+  - A vehicle loses hot to its first critical hit and luxury to its second, and an ornamented weapon its quality to
+    a critical hit aimed at it. The vehicle sheet's Repair, or a Mechanics/Repair check on the weapon, gives it back.
+    An ornamented weapon's sheet shows its critical hits, which may be typed in.
+  - Sensor sweep, a button on a vehicle with sensors: pick the sensor and the vehicle to look for, and whoever works
+    it rolls Electronics (Int) against the target's signature, with Search's synergy. Past 5 range increments of 10
+    miles the signal is degraded and must be picked up first; jamming on the way weakens or blinds it. A player picks
+    among the vehicles they can see; for anything else, type the signature DC the GC gives.
+  - On a long trip an uncomfortable vehicle deals each of those aboard 1 subdual damage for every hour after the
+    first, and a comfortable one lets them recover vitality as if resting. Both follow the game clock while the
+    vehicle moves and its fuel lasts, and stopping starts the count again. A rider whose own Rest moves the clock
+    heals by the rest alone, not twice.
+  - A wind-powered vehicle takes the wind's speed and its heading on its sheet: it goes at the wind's speed with the
+    wind, a quarter of it against and one and a half times across, never past its top MPH, with an Acceleration
+    Rating of the wind's speed over 15.
+  - In a chase, whoever drives or pilots fires a vehicle weapon that takes a full action by multi-tasking: −5 (less
+    with Resolve), 3 more error range, and 1 more die to activate a threat, on the attack and on their Maneuver checks
+    that round. An ability that makes the shot a half action, such as Gunnery, needs none.
 
 ### For the GC
 - NPCs, organizations and sample agencies (M6, M9, M43). Organization, NPC and vehicle sheets read as
@@ -675,6 +728,9 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Long-Term Gear (M135), an optional rule for Freelance agents that's off by default (p224). They keep mission gear
   between missions up to their Net Worth in street value, bring as many picks each mission as their class and
   Charisma picks come to, sell that gear with no Net Worth lost, make no Gear checks, and keep their cash on hand.
+- A Lodging's sheet has a Check the name button for the GC (M120): the character whose token the GC controls or
+  targets rolls Investigation/Research against DC 20 with the Bribe tag, unless a cover identity was put up for the
+  booking (p285).
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
 - Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
   an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.

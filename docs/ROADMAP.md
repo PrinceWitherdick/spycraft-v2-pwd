@@ -1151,8 +1151,9 @@ The audit's page numbers for this milestone were Table pages; the rules are on p
   distance. Smash changes in play move the altitude.
 - Romance (p60): the Dossier's GC button plays the seduction's round each mission the Subplot is active. The agent's
   win completes the Subplot, and a loss fails it.
-- Left to the GC: a pilot's multi-tasking with vehicle weapons, the mastermind only after a transfer to the HQ, a
-  Showdown's location, a Confront's Possessions only, a Raid's escape and a converted infiltrator's service.
+- Left to the GC: a pilot's multi-tasking with vehicle weapons (built in M121), the mastermind only after a transfer
+  to the HQ, a Showdown's location, a Confront's Possessions only, a Raid's escape and a converted infiltrator's
+  service.
 
 ### M51: Size, villains, drain and Knowledge (built; smoke-tested in Foundry)
 - Size gives Reach (Table 5.13, p351, `sizeReach` in module/rules/combat.js): Tiny and smaller reach only their own
@@ -3771,17 +3772,208 @@ the next `npm run premades`.
   - The duckbill's misfired round isn't counted off; extending a collapsed LAW and readying it are one half action.
   - Vehicle flamethrowers' fuel, and the Modify dialog's install list (module/actions/repair.js) for the AGS-17's optic.
 
-### M120: Gear picks and the loadout (planned)
-- Reputation/Net Worth-only items: bought at their own cost and kept out of ordinary picks.
-- The three-Mechanism split, the armor trade-down's 2 upgrades, trauma plates, mounts, and repeated upgrades.
-- Kit Sizes, the drone's recharge, tractor-trailers, and Lifestyle homes.
-- Common Items with rules, lodging and detention.
+### M120: Gear picks and the loadout (built; smoke-tested in Foundry)
+Thirteen rules about what a pick buys and what the loadout allows now play, or are held to the book. Pure rules are in
+`module/rules/wealth.js` (`parseStandingCost`, `lifestyleOptions`, `lifestyleHomes`, `personalVehicles`), `gear.js`
+(`split3`, `tradeDownUpgrades`, `repeatedUpgrades`), `vehicle-upgrades.js` (`upgradeMisfit`'s "mount",
+`optionedColumns`, `optionUpgrades`), `battery.js` (`selfRecharging`, `restedPower`), `map-reading.js`
+(`penaltyWithout`) and `resource-picks.js` (`detention`, `lodgingNameCheck`); the Foundry side is in the gear and
+agent data models, `module/actions/field-picks.js` (`buyStandingItem`), `pick-items.js`, `resource-picks.js` and
+`battery.js`, `module/apps/pack-entries.js`, the gear and agent sheets, and the parser (`scripts/parse/gear.js`).
+Gear pack changes: 57 entries are marked as bought only with Reputation or Net Worth (34 gear, 5 Mechanisms, 18
+vehicles), the Mechanisms' cost moved out of their street value and the vehicles' read from their Upg cell; 11 armors
+are marked for trauma plates; the tractor-trailer's 4 option entries became rows on the 2 tractors that list them
+(209 vehicles to 205), and the 4 trailers are Caliber 0; 5 Common Items were added (249 gear entries to 254). Gear
+rules went from 43 notes, 21 effects and 72 modifiers to 46, 23 and 73: the drone's recharge and the binoculars are
+effects, the fatigues a modifier, and the flashlight and torch 3 notes. No class or feat changed, so cross-class needs
+nothing and the sample NPCs carry none of this gear. The premades were rebuilt: all 14 gained the new fields and
+nothing else (3 list their items in another order).
+- **What only Reputation or Net Worth buys (p227, p229–246):** the items in each table's "Reputation/Net Worth Only"
+  section are no pick's to take. The gear picker, the builder, the archetypes, Assembly and a delivery card's list
+  leave them out, and so do the free picks of origins and class abilities, though several share a name with a Caliber
+  V pick. Spend Reputation and Spend Net Worth end their Caliber list with them: the agent picks one they can
+  pay for, pays what its row lists in their one currency (a battleship 40 Reputation or $2,000,000, a nuclear attack
+  submarine 50, a supersonic bomber 15, a sensor mask 12), and the card rolls Table 4.5's time, adds that item and
+  takes the GC's Deny and refund (p223). A sheet warns when one came from a pick, a Request, an origin, Possessions or
+  Lifestyle.
+- **Any 3 Caliber I Mechanisms (Table 4.10, p231):** a new way a pick is made, on the item's sheet. Three such
+  Mechanisms share a Gadget pick of Caliber IV or higher.
+- **Armor traded down (Table 4.13, p234–235):** comes with 2 upgrades at every Caliber, not 1 at II and III.
+- **Trauma plates (p235, p288):** fit the 11 armors the table marks; a sheet warns in any other.
+- **Gear a world already holds:** an owned copy takes its entry's two marks (accepts trauma plates; bought only with
+  Reputation or Net Worth) as the world readies, the way it takes its entry's rules. The 68 marked entries'
+  `rulesVersion` went up for it, so plates already fitted to a marked armor don't warn, and such an item taken as an
+  ordinary Caliber V pick before M120 does. One premade agent (the team leader's tactical vest) was rebuilt for the
+  new version.
+- **Mounts and animal-drawn vehicles (Table 4.17, p238):** take no upgrade; the loadout and the vehicle sheet say so.
+- **One upgrade twice (p214):** a sheet warns when the same upgrade is in one item more than once. A vehicle upgrade
+  fitted at the factory and again from a kit is the same upgrade under Table 4.28's two rows. The technical
+  conversion may repeat in a Large or bigger vehicle (p299), counted as before.
+- **Kits' Sizes (p215–217):** were already read for all 48 kits (Lockpicking Kit I is Tiny, Mechanics Kit III
+  Large); a test now holds them.
+- **The security drone (Table 4.12, p233):** is full again after 8 hours switched off, and no longer dry.
+- **Tractor-trailers (Table 4.19, p240, p298):** the owned vehicle's sheet has a Sleeper cab tick and a select for
+  each trailer (box or cooler, car transport, flatbed, tanker). Each takes 1 of the cab's 2 upgrades, and the
+  vehicle's statistics become its row's: with 2 trailers it's Colossal, Turning 1 and Defense 6.
+- **Lifestyle 5 and 10 (Table 4.1, p218):** in edit mode the Wealth panel picks the two or three homes kept from
+  lower Lifestyles, no two the same and none Lifestyle 5's. The vehicles taken instead are one of each Caliber on
+  offer: II and I at Lifestyle 5; IV, III and II at Lifestyle 10. The builder's gear step offers a vehicle only while
+  a place of its Caliber is open. Homes chosen at another Lifestyle count for nothing once there's no select for them.
+- **Common Items with rules (p214):** five entries in a "Common Items" folder of the gear compendium, which no pick
+  buys. Binoculars put a box on Vision-tagged checks that takes the 2nd and 4th visual range increments' penalties
+  off; fatigues give +1 gear to Blend/Stealth and Sneak/Hide in their terrain; the basic radio has its listed numbers
+  and works as any radio; the torch burns its 30 minutes on the game clock; the flashlight's light and attack are
+  notes.
+- **A lodging's false name (p285):** the lodging's sheet lets a character put up a cover identity, and gives the GC
+  "Check the name": the character whose token the GC controls or targets rolls Investigation/Research at DC 20,
+  with the Bribe tag beside its own Language tag. With a cover identity up, nothing is rolled.
+- **Detention (p288):** "Detain…" asks who and their Lifestyle (the target's: an agent's with their origin's bonus,
+  an NPC's Wealth grade), refuses one above 2 × the Power Rating, and holds the rest for as many days as the two
+  differ, 1 at least, counting them down on the game clock.
+- Where the book differs from the brief:
+  - Gear's Reputation-only entries already carried their cost; only the Mechanisms' and the vehicles' were missing or
+    misplaced. The purchase is the last entry of the Spend Reputation dialog's list, not a button of its own.
+  - Kits' Sizes were already parsed, so item 7 needed only its test.
+  - Table 4.1's note also bars identical options. The system let Lifestyle 5 own two Caliber II vehicles and
+    Lifestyle 10 three of Caliber IV; it now holds them to one of each Caliber.
+  - Table 4.19 lists a third trailer at Caliber III only, and prints the Caliber III cab twice, once with no upgrades.
+    Its option rows are kept on the tractor, where the old entries were picks of their own, as the trailers were.
+  - Binoculars couldn't reuse `ignoredIncrements`, which is an attack's effect; `ignoredVisualIncrements` is the
+    check's.
+  - A lodging is a Security pick (Table 4.12), not a Resource, and Investigation/Research has the Language tag
+    already, so the check adds only Bribe.
+  - Table 4.17's marks are crossed in print: the Upg column carries *, and the note about upgrades is **.
+- Left to the GC:
+  - An item only Reputation or Net Worth buys has no Caliber, so the mission's Caliber and a Faction's Tools don't
+    hold it back (p223 speaks of picks): its cost does, and the GC's denial.
+  - A tractor-trailer's fuel: the option rows print "–10", "–15", "–20" and "–25" under Range/Fuel, read as
+    cuts to the cab's 20 hours that leave at least 1. The trailers' own statistics and cargo, and which one an attack
+    targets (p298), stay in their compendium entries.
+  - A Common Item entry brings its rules; the item is still listed among the agent's Common Items to count it. The
+    flashlight's ranged attack is rolled by hand, and how long its −1 lasts, and no light is drawn on the map.
+  - The drone's 8 hours give a full charge once they've all passed; a shorter rest gives nothing back.
+  - Who looks into a lodging and when, and whether a prisoner is a known criminal or enemy of the Faction; an NPC
+    with no Wealth has no Lifestyle to read, so the dialog starts at 1.
+  - Vehicle weapons on a mount or animal-drawn vehicle: only upgrades are refused.
+  - An upgrade that's a supply more than a fitting (Fuel, 2 full loads; a speedloader) also warns when one item holds
+    it twice, since no entry says it may repeat (p214); the GC may wave the warning through.
+- Text centring: the three new ticks (Sleeper cab, Accepts trauma plates, Rep./Net Worth only) measure −0.7px against
+  their squares, and the new play buttons (Detain…, End the detention, Put up a cover identity, Check the name) −0.5px
+  chip and row, each the same at 1×, 1.25× and 1.5× and the same as the sheet's own Carried tick and Recharge button.
+  A home's term sat 8.0px above its select's middle; trimmed to its capitals and centred it measures −0.2px at all
+  three scales, and the layout batch now holds it.
 
-### M121: Vehicles (planned)
-- Seats and cargo.
-- The cargo and gear damage results, and blast occupants.
-- Hot, luxury and ornamented lost to criticals.
-- Sensor sweeps, comfort on long trips, wind power, and full-action weapons in a chase.
+### M121: Vehicles (built; smoke-tested in Foundry)
+Seven rules for vehicles on the map that were reminders, card lines or nothing now play. Pure rules are in
+`module/rules/vehicles.js` (`cargoPounds`, `vehicleSeats`, `cargoCapacity`, `cargoFits`, `cargoLoad`, `windGrade`,
+`windPower`), `vehicle-damage.js` (`blastOccupants`), `weapons.js` (`scarredQualities`), `vehicle-qualities.js`
+(`vehicleSensors`, `sensorSweep`, `uncomfortableSubdual`, `travelComfort`), `weapon-handling.js` (`chaseMultitask`)
+and `action-time.js` (`certainTime`); the Foundry side is in the vehicle and weapon data models,
+`module/actions/vehicles.js` (`seatFor`, `stowCargo`, `cargoOf`, `repairVehicle`), `vehicle-damage.js`,
+`vehicle-travel.js`, the new `vehicle-sensors.js`, `area.js`, `damage.js`, `item-defense.js`, `repair.js`,
+`attack/options.js` and `attack/roll.js`, and both vehicle sheets. No pack entry changed, so no note, effect or
+modifier count moved: each vehicle's sensors already printed their Power Ratings in its quality text, which is read
+as it's used. No class or feat changed, so cross-class needs nothing. The premades were rebuilt: the 12 that carry
+weapons gained the weapons' new `criticalsTaken` count (19 weapons) and nothing else.
+- **Seats (p227):** a vehicle seats its Occupancy's crew and passengers. Getting in past that is refused, unless the
+  GC allows it when asked. A crowd or a skeleton crew takes a seat a head, and a drone's operator none. The sheets
+  count the seats taken, and the crew card on the map counts heads the same way.
+- **Cargo (p226–227):** gear dropped on a vehicle's sheet is stowed in a new Cargo box, with its weight against what
+  the vehicle holds: its Cargo column, 100 lbs. on each passenger seat left empty and 200 lbs. where a seat was taken
+  out. An item of the vehicle's own Size or bigger doesn't fit, and neither does a load past the limit, unless the GC
+  allows it. In edit mode, passenger seats are taken out, or fitted into the cargo space at 200 lbs. of its capacity
+  each. Stowed from a character's sheet, their own entry stops counting as carried.
+- **The cargo and W/G results (p292–293):** each time the result is suffered a random piece of stowed cargo, or a
+  random upgrade or Mechanism fitted to the vehicle, rolls its Damage save against the attack's damage less the
+  vehicle's save bonus (armor-piercing first), and failing breaks and then destroys it by Size. The card's Reroll
+  gives the failed saves back.
+- **A blast on the occupants (p292):** an occupant result picks its victims at random, each with a damage card of
+  their own. A blast reaches 1 more of those aboard for each 5 ft. of its increment, to half of them, no one twice
+  for one result. A blast weapon's critical hit on a vehicle now goes with its area card: it doubles the saves the
+  vehicle fails (p226) and rolls Table 4.72.
+- **Hot, luxury and ornamented (p296, p304):** a vehicle counts the critical hits it suffers. The first costs it
+  hot and the second luxury, and a critical hit aimed at an ornamented weapon costs that its quality. The Impress
+  bonuses go with them. The vehicle sheet's Repair, or a Mechanics/Repair check on the weapon, restores them.
+- **Sensor sweeps (p278, p293, p296):** a vehicle with sensors has a Sensor sweep button. It asks the sensor, the
+  vehicle looked for and the distance, and whoever works it rolls Electronics (Int) against the target's signature
+  for that kind of sensor (Table 4.75), with Search's synergy and the Gear Only, Hearing and Vision tags. Within 5
+  range increments of 10 miles the signal reaches; at 6 to 10 it's degraded, and a check against Table 4.64's DC
+  picks it up before the search is rolled; jamming and Table 4.65's interference cut its Power Rating. A player's
+  list holds the vehicles they may see; for anything else the signature DC is typed.
+- **Comfort on a long trip (p294, p296):** as the game clock moves, a moving uncomfortable vehicle deals each of
+  those aboard 1 subdual damage for every hour after the first since it last stopped. A comfortable one gives each
+  of them, the driver too, the vitality an hour's rest would. The sheet's Travel does both, since it moves the clock.
+  The hours count only while its fuel lasts.
+- **Wind power (p297):** a wind-powered vehicle's sheet takes the wind's speed and a heading. It goes at the wind's
+  speed with the wind, a quarter against it and one and a half times across it, with an Acceleration Rating of the
+  wind's speed over 15; in a tornado it can only run before the wind. Speed up and Travel follow it.
+- **A pilot's vehicle weapons in a chase (p299, p367, p100):** whoever drives or pilots in a chase fires a vehicle
+  weapon whose attack takes a full action by multi-tasking: −5 synergy (1 less for each 5 Resolve ranks, −2 at best),
+  3 more error range and 1 more die to activate a threat, charged as the chase's one half action. The targeting
+  estimate counts it, and the pilot's Maneuver checks later that round are multi-tasked too.
+- Where the book differs from the brief:
+  - Uncomfortable's subdual damage isn't spared by an open vehicle. Only the crash save's +5 is (p296).
+  - Multi-tasking is on p100 (printed 98). It was open, not already applied: the pilot's shot only warned that it
+    was over the round's budget. An ability that makes the shot a half action leaves nothing to multi-task (Gunnery,
+    p53).
+  - Wind speeds are ranges by grade, so the GC types the speed, and `windPower` takes it, not the grade.
+  - The sensors' Power Ratings needed no parsing into the packs. The sweep is no row of Chapter 2's checks table,
+    which holds p108–171 alone: it's an untyped Electronics (Int) check with its tags, as a degraded signal's is.
+  - A cargo or gear item rolls a Damage save (p226), not the Repair check's error save.
+  - The W/G result could never apply to a vehicle on the map: it counted item types nothing could put there.
+  - A blast weapon's critical hit never reached a vehicle, since the blast's area card dropped it.
+  - Before M121 the vehicle sheet refused every drop but upgrades and Mechanisms. Those still fit; other gear stows.
+- Left to the GC:
+  - Which vehicles are "bulk cargo vehicles": any that lists a weight takes seats. A column that isn't a weight (a
+    mount's, a bicycle's, the tanker's gallons) and an Occupancy that isn't on record limit nothing, and neither does
+    a vehicle with both columns left empty.
+  - Cargo and seats in an agent's own vehicle pick, which nothing ties to the vehicle on the map.
+  - A Mechanics/Repair check aimed at a vehicle on the map: the sheet's Repair button follows it, as before.
+  - Cargo typed in as words, and the weapons a weapons quality lists: the card gives the damage and the DC.
+  - A character's critical hit from a blast weapon, which only vehicles and other items take through the area card.
+  - A submarine's dive against radar and thermal sensors, structures' signatures, and the multi-role fighter's
+    sensors, which Table 4.22 prints with no Power Rating (the sweep asks for one).
+  - The wind's direction on the map, and a wind of 76–99 MPH, which the book doesn't name and is read as a tornado's.
+  - A sailing vehicle is held to the top MPH it prints, and keeps its printed Acceleration until a wind is given.
+  - A pilot's Maneuver check rolled before the shot in the same round, and a personal launcher fired from the
+    driver's seat. In a chase run without a combat nothing counts rounds, so the shot takes its penalties and the
+    pilot's later Maneuver checks are the player's to tick as multi-tasked.
+  - Each occupant's own first hour in an uncomfortable vehicle: the hours are the vehicle's, so someone who gets in
+    part way takes the next hour's point with the rest.
+  - Stowed gear is a copy: the owner's entry stays on their sheet, not carried, and unloading only removes the copy.
+- Review fixes:
+  - An identical replacement (Spare Keys, p53) came with the lost vehicle's critical hits and hours on the road, with
+    the cargo stowed in it, and with any upgrade a W/G result had broken still broken. `FRESH_VEHICLE` now clears
+    `criticalsTaken` and `travelSeconds`, and `replacementData` keeps only what's fitted (`fittedToVehicle`), whole.
+  - A vehicle made by hand with neither its Occupancy nor its Cargo typed in held 0 lbs., so every stow asked the GC
+    and refused a player. `cargoOnRecord` reads that as nothing on record: no limit, as an unknown Occupancy seats
+    anyone. A blank beside a known Occupancy is still the tables' dash.
+  - The Sensor sweep's target list named every vehicle actor in the world to any player, the GC's hidden ones among
+    them, and with any other vehicle in play no signature DC could be typed. `sweepTargets` lists for a player only
+    the vehicles they may open and those with a token in view on the scene, and the list ends in "Something not
+    listed", whose signature DC is typed.
+  - Comfort's hours went on after the fuel ran out: a 5-hour trip on 2 hours of fuel cost 4 subdual, and a dry
+    vehicle left marked as moving cost a point for every hour the clock moved. `fuelledSeconds` counts the trip only
+    as far as the fuel lasted, read before the fuel's own listener burns it.
+- After the review:
+  - A weapon's critical hits had no field on its sheet. An ornamented weapon's sheet, or any weapon's with a count,
+    now shows Critical hits beside Failed Damage saves.
+  - A rest that moved the clock on while riding a comfortable vehicle healed twice for the same hours: the rest, then
+    the ride. The Rest now names its character to the clock (`RESTED_OPTION` in `module/actions/scene.js`), and the
+    ride heals the others aboard but not them.
+  - A "Scene does not exist" server error failed 3–4 smoke tests when the combat, m119-weapons and repair batches
+    shared a run, and predated M121. Foundry v14 leaves a deleted scene's unlinked tokens' timed effects in
+    `ActiveEffect.registry`, and the next clock move or combat turn past their end asked the server to delete them
+    from the scene that was gone. `module/actions/effect-registry.js` drops them as the scene is deleted, which a
+    real game needed too; the smoke helper that did this before each clock move is now a plain advance.
+  - The two smoke tests that failed once in a group took several items made in one call by position. The server makes
+    them side by side and returns each as its id comes back (`_createDocuments` in Foundry's server backend), so the
+    order isn't kept. The harness's `createInOrder` matches them to their entries, and every test that took them by
+    position uses it (cargo, firmpoint, repair, wealth, requested gear, doors) or no longer asks for the order.
+- Text centring: the Sensor sweep button measures −0.5px chip and row on both sheets, the same as Travel and Check
+  the link beside it; the Classic Critical hits chip −0.4px, as Failed saves; a cargo row's Unload icon +0.5px
+  (Classic) and +0.8px (Modern) against its item's name. Each is the same at 1×, 1.25× and 1.5×, and the layout batch
+  now draws and measures them.
 
 ### M122: Gadget Mechanisms (planned)
 Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and Proteus (deferred in M42).
