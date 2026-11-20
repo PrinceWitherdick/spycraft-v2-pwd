@@ -285,6 +285,11 @@
 			"possessions": 1,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"homes": {
+				"first": 0,
+				"second": 0,
+				"third": 0
+			},
 			"sales": {
 				"mission": "",
 				"possessions": 0,
@@ -1692,6 +1697,7 @@
 				"speed": "",
 				"noticeDc": "20",
 				"upgrades": 0,
+				"traumaPlates": false,
 				"worn": false,
 				"rules": [
 					{
@@ -1793,7 +1799,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -1873,7 +1880,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -1920,6 +1928,9 @@
 				"rangeFuel": "4/G",
 				"qualities": "HOT",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1930,7 +1941,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"flags": {},
@@ -2045,7 +2062,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"folder": null,

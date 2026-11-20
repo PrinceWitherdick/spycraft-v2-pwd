@@ -297,6 +297,11 @@
 			"possessions": 1,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"homes": {
+				"first": 0,
+				"second": 0,
+				"third": 0
+			},
 			"sales": {
 				"mission": "",
 				"possessions": 0,
@@ -1772,7 +1777,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -1817,6 +1823,7 @@
 				"speed": "",
 				"noticeDc": "18D",
 				"upgrades": 1,
+				"traumaPlates": false,
 				"worn": false,
 				"includedWith": "",
 				"awaySince": null,
@@ -1929,6 +1936,9 @@
 				"rangeFuel": "6/G",
 				"qualities": "HOT",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1939,7 +1949,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"flags": {},
@@ -1986,6 +2002,9 @@
 				"rangeFuel": "6/G",
 				"qualities": "HOT",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1996,7 +2015,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"folder": null,

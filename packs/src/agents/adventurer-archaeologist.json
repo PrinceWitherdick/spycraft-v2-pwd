@@ -292,6 +292,11 @@
 			"possessions": 2,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"homes": {
+				"first": 0,
+				"second": 0,
+				"third": 0
+			},
 			"sales": {
 				"mission": "",
 				"possessions": 0,
@@ -1380,7 +1385,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -1460,7 +1466,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -1607,6 +1614,9 @@
 				"rangeFuel": "5/G",
 				"qualities": "DEP, OPN (1/2 cover), ORD",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1617,7 +1627,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"flags": {},
@@ -1696,6 +1712,7 @@
 				"battery": "",
 				"damageSave": "",
 				"reputation": "",
+				"reputationOnly": false,
 				"rules": [
 					{
 						"kind": "note",
@@ -1722,7 +1739,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",

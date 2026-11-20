@@ -298,6 +298,11 @@
 			"possessions": 2,
 			"spendingCash": 1,
 			"liquidated": 0,
+			"homes": {
+				"first": 0,
+				"second": 0,
+				"third": 0
+			},
 			"sales": {
 				"mission": "",
 				"possessions": 0,
@@ -1576,6 +1581,7 @@
 				"battery": "4 hrs.",
 				"damageSave": "+6",
 				"reputation": "",
+				"reputationOnly": false,
 				"rules": [
 					{
 						"id": "hearing",
@@ -1602,7 +1608,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -1706,6 +1713,7 @@
 				"battery": "72 hrs.",
 				"damageSave": "+2",
 				"reputation": "",
+				"reputationOnly": false,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1723,7 +1731,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -1777,6 +1786,7 @@
 				"battery": "10 hrs.",
 				"damageSave": "+5",
 				"reputation": "",
+				"reputationOnly": false,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1794,7 +1804,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -1848,6 +1859,7 @@
 				"battery": "1 hr.",
 				"damageSave": "+1",
 				"reputation": "",
+				"reputationOnly": false,
 				"rules": [
 					{
 						"id": "record",
@@ -1875,7 +1887,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -1932,6 +1945,9 @@
 				"rangeFuel": "6/G",
 				"qualities": "",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -1942,7 +1958,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"flags": {},
@@ -2021,6 +2043,7 @@
 				"battery": "8 hrs.",
 				"damageSave": "+4",
 				"reputation": "",
+				"reputationOnly": false,
 				"rules": [
 					{
 						"kind": "modifier",
@@ -2070,7 +2093,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",

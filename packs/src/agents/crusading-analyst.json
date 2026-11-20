@@ -299,6 +299,11 @@
 			"possessions": 1,
 			"spendingCash": 3,
 			"liquidated": 0,
+			"homes": {
+				"first": 0,
+				"second": 0,
+				"third": 0
+			},
 			"sales": {
 				"mission": "",
 				"possessions": 0,
@@ -2792,6 +2797,7 @@
 				"battery": "2 hrs.",
 				"damageSave": "+3",
 				"reputation": "",
+				"reputationOnly": false,
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -2809,7 +2815,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -2899,7 +2906,8 @@
 				"scale": "",
 				"mountedOn": "",
 				"standalone": false,
-				"fuel": ""
+				"fuel": "",
+				"criticalsTaken": 0
 			},
 			"effects": [],
 			"flags": {},
@@ -2996,6 +3004,9 @@
 				"rangeFuel": "7/G",
 				"qualities": "",
 				"perTeam": false,
+				"reputation": "",
+				"reputationOnly": false,
+				"optionRows": [],
 				"includedWith": "",
 				"awaySince": null,
 				"failedSaves": 0,
@@ -3006,7 +3017,13 @@
 				"optimized": null,
 				"fault": null,
 				"rules": [],
-				"rulesVersion": 0
+				"rulesVersion": 0,
+				"sleeperCab": false,
+				"trailers": {
+					"first": "",
+					"second": "",
+					"third": ""
+				}
 			},
 			"effects": [],
 			"flags": {},
@@ -3057,77 +3074,6 @@
 			"_key": "!actors.items!ce61bc5fc02c5895.aaae1d96238e17d5"
 		},
 		{
-			"name": "Legal help, immunity",
-			"type": "gear",
-			"img": "icons/tools/tech/camera.webp",
-			"system": {
-				"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
-				"source": "Spycraft 2.0 Rulebook p236",
-				"caliber": 1,
-				"weight": 0,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "",
-					"mode": "",
-					"delayed": false
-				},
-				"carried": true,
-				"category": "T",
-				"powerRating": "1–3",
-				"cap": "",
-				"range": "",
-				"sizeHands": "",
-				"battery": "1 use",
-				"damageSave": "",
-				"reputation": "",
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0,
-				"power": {
-					"on": false,
-					"since": null,
-					"used": 0,
-					"depleted": false,
-					"rolls": 0,
-					"dry": false
-				},
-				"gearKind": "",
-				"runsOn": "",
-				"powerLost": 0,
-				"viruses": [],
-				"foreign": [],
-				"poweredDown": false,
-				"optics": [],
-				"trainingRanks": [],
-				"trainingFeat": ""
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "e97e799a585fc0c8",
-			"sort": 0,
-			"_key": "!actors.items!ce61bc5fc02c5895.e97e799a585fc0c8",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.16c99d69fc7d1ff9"
-			}
-		},
-		{
 			"name": "Dossier",
 			"type": "gear",
 			"img": "icons/tools/tech/camera.webp",
@@ -3156,6 +3102,7 @@
 				"battery": "",
 				"damageSave": "+1",
 				"reputation": "",
+				"reputationOnly": false,
 				"rules": [
 					{
 						"kind": "modifier",
@@ -3199,7 +3146,8 @@
 					"used": 0,
 					"depleted": false,
 					"rolls": 0,
-					"dry": false
+					"dry": false,
+					"offSince": null
 				},
 				"gearKind": "",
 				"runsOn": "",
@@ -3222,6 +3170,79 @@
 			"_key": "!actors.items!ce61bc5fc02c5895.099d8988faad2206",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.b15677b312f2081c"
+			}
+		},
+		{
+			"name": "Legal help, immunity",
+			"type": "gear",
+			"img": "icons/tools/tech/camera.webp",
+			"system": {
+				"description": "<p>This works like a pardon, but your Faction agrees ahead of time to cover a crime your team may commit later in the current mission. Every immunity request needs the GC's approval.</p>",
+				"source": "Spycraft 2.0 Rulebook p236",
+				"caliber": 1,
+				"weight": 0,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"category": "T",
+				"powerRating": "1–3",
+				"cap": "",
+				"range": "",
+				"sizeHands": "",
+				"battery": "1 use",
+				"damageSave": "",
+				"reputation": "",
+				"reputationOnly": false,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0,
+				"power": {
+					"on": false,
+					"since": null,
+					"used": 0,
+					"depleted": false,
+					"rolls": 0,
+					"dry": false,
+					"offSince": null
+				},
+				"gearKind": "",
+				"runsOn": "",
+				"powerLost": 0,
+				"viruses": [],
+				"foreign": [],
+				"poweredDown": false,
+				"optics": [],
+				"trainingRanks": [],
+				"trainingFeat": ""
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "e97e799a585fc0c8",
+			"sort": 0,
+			"_key": "!actors.items!ce61bc5fc02c5895.e97e799a585fc0c8",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.16c99d69fc7d1ff9"
 			}
 		},
 		{
