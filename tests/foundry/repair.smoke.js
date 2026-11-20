@@ -12,7 +12,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { damageSaveDc } from "../../module/rules/damage.js";
 import { gearPlayContext } from "../../module/sheets/gear-play.js";
-import { answerDialog, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, createInOrder, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
 	agentWithGear, applyResult, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rollGcCheck, setDc, setSetting, tokensDrawn, viewScene,
 	withDice, SLOW
@@ -97,7 +97,7 @@ describe("repair", () => {
 
 	it("a Repair's critical failure bars the item's repair, or with 3 action dice destroys it (p129, p143)", async () => {
 		const agent = await makeActor("agent");
-		const [radio, phone] = await agent.createEmbeddedDocuments("Item", [
+		const [radio, phone] = await createInOrder(agent, "Item", [
 			electronic("Smoke radio", { complexity: "15/+0", failedSaves: 1 }),
 			electronic("Smoke phone", { complexity: "15/+0", failedSaves: 1 })
 		]);

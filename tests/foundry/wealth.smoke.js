@@ -11,7 +11,7 @@ import { endScene } from "../../module/actions/scene.js";
 import { liquidateAgentWealth, moveWealth, sellAsset } from "../../module/actions/wealth.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
+import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, stage, waitFor } from "./harness.js";
 import {
 	SLOW, applyResult, boughtAttributes, clickCard, fillNext, flagOf, makePlayer, newMessage, rendered, setDc, setSetting, setting, warningKeys, withDice
 } from "./helpers.js";
@@ -110,7 +110,7 @@ describe("wealth", () => {
 
 	it("sells Possessions and mission gear with a Haggle check (p222–224)", async () => {
 		const actor = await agent({ system: { allegiance: "faction", reputation: 4, wealth: { possessions: 3 } } });
-		const items = await actor.createEmbeddedDocuments("Item", [
+		const items = await createInOrder(actor, "Item", [
 			gearItem("Smoke camera", "possession", "$1,000"),
 			gearItem("Smoke radio", "possession", "$1,000"),
 			gearItem("Smoke scanner", "possession", "$1,000"),

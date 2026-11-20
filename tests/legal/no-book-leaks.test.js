@@ -5,7 +5,7 @@
  * the build if either reaches git.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cleanPage } from "../../scripts/extract.js";
@@ -35,9 +35,14 @@ describe("nothing from the book reaches git", () => {
 	});
 
 	it("tracks no text carrying the purchase watermark", () => {
+		// A tracked file deleted from the working tree is still tracked until the deletion is committed, so what git
+		// holds of it is read instead: nothing git knows goes unchecked.
+		const text = (file) => (existsSync(join(root, file))
+			? readFileSync(join(root, file), "utf8")
+			: execFileSync("git", ["show", `:${file}`], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }));
 		const marked = files
 			.filter((file) => !BINARY.has(extname(file).toLowerCase()))
-			.filter((file) => WATERMARK.test(readFileSync(join(root, file), "utf8")));
+			.filter((file) => WATERMARK.test(text(file)));
 		expect(marked).toEqual([]);
 	});
 });

@@ -153,7 +153,7 @@ describe("agent", () => {
 		const actor = await leveledAgent([["Soldier", 1]]);
 		const before = { dex: actor.system.attributes.dex.value, str: actor.system.attributes.str.value };
 		await giveItems(actor, "talents", "Agile");
-		// Agile (p22): Dex +2, Str âˆ’2, +5 ft. Speed, Acrobatics a class skill with a higher result cap.
+		// Agile (p22): Dex +2, Str −2, +5 ft. Speed, Acrobatics a class skill with a higher result cap.
 		let system = actor.system;
 		expect(system.attributes.dex.talent).toBe(2);
 		expect(system.attributes.dex.value).toBe(before.dex + 2);

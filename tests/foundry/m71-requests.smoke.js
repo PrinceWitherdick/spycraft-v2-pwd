@@ -9,7 +9,7 @@ import { findImprovised } from "../../module/actions/readiness.js";
 import { POISON_FLAG } from "../../module/rules/covert-gear.js";
 import { REQUESTED_FLAG } from "../../module/rules/requested-gear.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, fromPack, giveItems, it, makeActor, waitFor } from "./harness.js";
+import { answerDialog, createInOrder, describe, expect, fromPack, giveItems, it, makeActor, waitFor } from "./harness.js";
 import { PISTOL, SLOW, everyDie, fillNext, giveFeats, linked, loc, newMessage, pause, setSetting, warningKeys, withDice } from "./helpers.js";
 
 /** An agent holding the feats, once a rule they give has come through. */
@@ -60,7 +60,8 @@ describe("M71 requested gear and Possessions", () => {
 		// The Caliber I bug prints no range, so this one is given the Caliber II bug's 200 ft.
 		const possession = await packData("gear", "Bug, audio (×4)", "possession");
 		possession.system.range = "200 ft.";
-		const [requested, own] = await agent.createEmbeddedDocuments("Item", [await packData("gear", "Bug, audio (×4)", "request"), possession]);
+		// The same bug twice, told apart by where it came from.
+		const [requested, own] = await createInOrder(agent, "Item", [await packData("gear", "Bug, audio (×4)", "request"), possession], (item) => item.system.pick.source);
 		await waitFor(() => agent.items.get(requested.id).system.quantity === 8, { message: "8 bugs" });
 		expect(agent.items.get(own.id).system.quantity, "a Possession isn't requested").toBe(4);
 		expect(agent.items.get(own.id).system.owned.signal.increment, "the range doubled").toBe(400);
@@ -72,7 +73,7 @@ describe("M71 requested gear and Possessions", () => {
 		const agent = await agentWith(["Superior Documentation", "Poison Basics"], "requestDoses");
 		const cover = await packData("gear", "Cover identity", "mission");
 		const printed = Number(cover.system.powerRating);
-		const [identity, poison] = await agent.createEmbeddedDocuments("Item", [cover, await packData("gear", "Basic poison, knockout", "request")]);
+		const [identity, poison] = await createInOrder(agent, "Item", [cover,await packData("gear", "Basic poison, knockout", "request")]);
 		await waitFor(() => agent.items.get(identity.id).system.powerValue === printed + 1, { message: "the cover's Power Rating" });
 		await waitFor(() => agent.items.get(poison.id).getFlag(SYSTEM_ID, POISON_FLAG)?.doses === 4, { message: "4 doses" });
 		expect(agent.system.loadout.possessions.slots.filter((slot) => slot.kind).map((slot) => slot.kind).sort()).toEqual(["coverIdentity", "injector"]);

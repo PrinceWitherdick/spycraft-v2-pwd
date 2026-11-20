@@ -10,7 +10,7 @@ import { deviceState, moveDevice, placeDevice } from "../../module/actions/secur
 import { cardState } from "../../module/chat/check-card.js";
 import { gearPlayContext, runGearPlay } from "../../module/sheets/gear-play.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
+import { answerDialog, createInOrder, describe, expect, giveItems, it, makeActor, messagesSince, stage, waitFor } from "./harness.js";
 import {
 	SLOW, agentWithGear, clickCard, everyDie, fillNext, flagOf, giveFeats, loc, newMessage, releaseTargets, setSetting, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
@@ -175,10 +175,10 @@ describe("m53-gear", () => {
 		const scene = await viewScene([{ actor: agent, x: 25, y: 18 }]);
 		const { DOOR } = CONST.WALL_DOOR_TYPES;
 		const { CLOSED, LOCKED } = CONST.WALL_DOOR_STATES;
-		const [first, second] = await scene.createEmbeddedDocuments("Wall", [
+		const [first, second] = await createInOrder(scene, "Wall", [
 			{ c: [500, 450, 500, 550], door: DOOR, ds: CLOSED },
 			{ c: [1500, 450, 1500, 550], door: DOOR, ds: CLOSED }
-		]);
+		], (wall) => wall.c[0]);
 		const lock = await placeDevice({ key: "deadBolt", pr: 2 }, { values: VALUES, point: { x: 520, y: 500 } });
 		await waitFor(() => first.ds === LOCKED, { message: "the first door locked" });
 		stage("moved to the second door");

@@ -212,17 +212,32 @@ export async function importFromPack(pack, name) {
 	return document.constructor.create(document.toObject());
 }
 
-/** Add pack items to an actor, as a drop onto its sheet would. */
+/**
+ * Make embedded documents and hand them back in the order given. Foundry's server makes the documents of one call side
+ * by side and returns each as its id comes back (server-backend.mjs _createDocuments), so the result isn't always in
+ * the order asked for. Each is matched to its entry by `key`, which reads an entry's data and a made document alike.
+ * @param {foundry.abstract.Document} parent
+ * @param {string} type The embedded document type ("Item", "Wall", …).
+ * @param {object[]} data
+ * @param {(entry: object) => unknown} [key] Tells the entries apart: the name unless given.
+ * @returns {Promise<Array<foundry.abstract.Document|null>>} An entry nothing matched (its creation renamed it) takes what's
+ *   left over in turn when every entry was made; null when one was refused.
+ */
+export async function createInOrder(parent, type, data, key = (entry) => entry.name) {
+	const created = await parent.createEmbeddedDocuments(type, data);
+	const left = [...created];
+	const matched = data.map((entry) => {
+		const index = left.findIndex((document) => key(document) === key(entry));
+		return index < 0 ? null : left.splice(index, 1)[0];
+	});
+	return created.length === data.length ? matched.map((document) => document ?? left.shift()) : matched;
+}
+
+/** Add pack items to an actor, as a drop onto its sheet would, in the order named. */
 export async function giveItems(actor, pack, names) {
 	const items = [];
 	for (const name of [].concat(names)) items.push((await fromPack(pack, name)).toObject());
-	const created = await actor.createEmbeddedDocuments("Item", items);
-	// Handed back in the order asked for, matched by name, since tests take them by position.
-	const left = [...created];
-	return items.map((data) => {
-		const index = left.findIndex((item) => item.name === data.name);
-		return index < 0 ? null : left.splice(index, 1)[0];
-	}).map((item, index) => item ?? created[index]);
+	return createInOrder(actor, "Item", items);
 }
 
 let counter = 0;

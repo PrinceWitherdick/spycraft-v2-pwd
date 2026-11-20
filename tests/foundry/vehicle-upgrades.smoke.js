@@ -10,7 +10,7 @@ import { toggleJamming, triggerBoost } from "../../module/actions/vehicle-upgrad
 import { crashVehicle, vehicleRound } from "../../module/actions/vehicles.js";
 import { vehicleCritical } from "../../module/actions/vehicle-damage.js";
 import { cardState } from "../../module/chat/check-card.js";
-import { describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
+import { createInOrder, describe, expect, giveItems, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { flagOf, linked, newMessage, rollGcCheck, setEditMode, viewScene, warningKeys, withDice } from "./helpers.js";
 
 /** A plain Medium car: Acceleration 3, Turning 3, 50/100 MPH, Defense 10, save +5, 5 hours of gas. */
@@ -47,7 +47,7 @@ describe("an agent's vehicle and its weapons (p283, p295–299)", () => {
 		const [car] = await agent.createEmbeddedDocuments("Item", [{ name: "Smoke pickup", type: "vehicle", system: { ...CAR, size: "M" } }]);
 		expect(car.system.mounts).toEqual({ spots: 1, hardpoints: 0, hidden: 0, firmpoints: 0 });
 		const vehicleGun = (name) => ({ name, type: "weapon", system: { category: "vehicle", damage: "4d6" } });
-		const [first, second] = await agent.createEmbeddedDocuments("Item", [vehicleGun("Smoke gun A"), vehicleGun("Smoke gun B")]);
+		const [first, second] = await createInOrder(agent, "Item", [vehicleGun("Smoke gun A"), vehicleGun("Smoke gun B")]);
 		await first.update({ "system.installedIn": car.id });
 		expect(first.system.installedIn).toBe(car.id);
 		await second.update({ "system.installedIn": car.id });
@@ -57,7 +57,7 @@ describe("an agent's vehicle and its weapons (p283, p295–299)", () => {
 		const [technical] = await giveItems(agent, "upgrades", ["“Technical” conversion, kit"]);
 		await technical.update({ "system.installedIn": car.id });
 		expect(car.system.mounts.firmpoints).toBe(1);
-		const [mg, pistol] = await agent.createEmbeddedDocuments("Item", [
+		const [mg, pistol] = await createInOrder(agent, "Item", [
 			{ name: "Smoke M60", type: "weapon", system: { category: "gpmg" } },
 			{ name: "Smoke pistol", type: "weapon", system: { category: "servicePistol" } }
 		]);

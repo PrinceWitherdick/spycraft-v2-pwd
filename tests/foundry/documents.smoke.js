@@ -30,7 +30,8 @@ describe("documents", () => {
 	it("blank items of every type render on an agent, and on their own sheets there", async () => {
 		const actor = await makeActor("agent");
 		const items = await actor.createEmbeddedDocuments("Item", ITEM_TYPES.map((type) => ({ name: `Smoke ${type}`, type })));
-		expect(items.map((item) => item.type)).toEqual(ITEM_TYPES);
+		// Made side by side, so not always in the order given.
+		expect(items.map((item) => item.type).sort()).toEqual([...ITEM_TYPES].sort());
 		const sheet = await checkSheet(actor);
 		await sheet.close({ animate: false });
 		for (const item of items) {
