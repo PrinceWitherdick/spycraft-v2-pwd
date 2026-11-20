@@ -330,7 +330,7 @@ export class LocationEditor extends SingletonApp {
 		} catch (error) {
 			console.error(error);
 			this.#found = null;
-			warn("spycraft.locator.edit.lookupFailed");
+			warn(error?.status === 429 ? "spycraft.locator.edit.lookupBusy" : "spycraft.locator.edit.lookupFailed");
 		} finally {
 			this.#finding = false;
 			await this.#redrawForm();

@@ -376,55 +376,53 @@ export const WIKI_API = "https://en.wikipedia.org/w/api.php";
 /** How wide a picture is asked for (px). */
 export const IMAGE_WIDTH = 960;
 
-/** Lead pictures that aren't views of a place. */
+/** Lead pictures that aren't views of a place, by their file's name. */
 const NOT_A_VIEW = /\.svg$|flag|coat[ _]of[ _]arms|\bseal\b|logo|locator|[ _]map\b|\bmap[ _]|emblem|icon|symbol/i;
 
 const query = (params) => `${WIKI_API}?${new URLSearchParams({ action: "query", format: "json", formatversion: "2", origin: "*", ...params })}`;
 
 /**
- * The requests that find pictures of a place: the lead picture of each article about somewhere within 10 km, with how
- * often each article is read, and the lead picture of the article named for the place.
+ * The requests that find pictures of a place. `nearby` searches Wikipedia for articles about somewhere within 10 km,
+ * which it gives best-known first, each with its lead picture. `named` is the article named for the place, for when
+ * that search finds nothing.
  * @param {{name?: string, lat: number, lon: number}} place
  * @returns {{nearby: string, named: string|null}} Web addresses.
  */
 export function imageSearchUrls({ name = "", lat, lon }) {
-	const pictures = { piprop: "thumbnail|name", pithumbsize: String(IMAGE_WIDTH), pilimit: "50" };
+	const pictures = { prop: "pageimages", piprop: "thumbnail|name", pithumbsize: String(IMAGE_WIDTH), pilimit: "50" };
 	return {
-		nearby: query({
-			generator: "geosearch", ggscoord: `${lat}|${lon}`, ggsradius: "10000", ggslimit: "50",
-			prop: "pageimages|pageviews", pvipdays: "30", ...pictures
-		}),
-		named: text(name) ? query({ titles: text(name), redirects: "1", prop: "pageimages", ...pictures }) : null
+		nearby: query({ generator: "search", gsrsearch: `nearcoord:10km,${lat},${lon}`, gsrnamespace: "0", gsrlimit: "30", ...pictures }),
+		named: text(name) ? query({ titles: text(name), redirects: "1", ...pictures }) : null
 	};
 }
 
 /**
  * @typedef {object} FoundImage A picture a search found.
- * @property {string} file Its file's name on Wikimedia Commons, with spaces.
+ * @property {string} file Its file's name on Wikimedia, with spaces.
  * @property {string} src
  * @property {string} caption The article it leads.
- * @property {number} views How often the article was read lately: the better-known a place, the higher.
  */
 
 /**
- * The pictures in a search's answer: each article's lead picture, less flags, maps and the like.
+ * The pictures in a search's answer, in the search's own order: each article's lead picture, less flags, maps,
+ * logos and the like, and less any too small to show.
  * @param {unknown} json
  * @returns {FoundImage[]}
  */
 export function foundImages(json) {
 	const pages = Array.isArray(json?.query?.pages) ? json.query.pages : [];
-	return pages.map((page) => {
-		const file = text(page?.pageimage, 300).replace(/_/g, " ");
-		const src = safeSource(page?.thumbnail?.source);
-		const views = Object.values(page?.pageviews && typeof page.pageviews === "object" ? page.pageviews : {})
-			.reduce((sum, count) => sum + (Number(count) || 0), 0);
-		return { file, src, caption: text(page?.title), views, width: Number(page?.thumbnail?.width) || 0 };
-	}).filter((image) => image.file && /^https:\/\//.test(image.src) && image.width >= 320 && !NOT_A_VIEW.test(image.file))
+	// The answer lists its pages in no order of its own: each carries its place in the search as `index`.
+	return [...pages].sort((a, b) => (Number(a?.index) || 0) - (Number(b?.index) || 0)).map((page) => ({
+		file: text(page?.pageimage, 300).replace(/_/g, " "),
+		src: safeSource(page?.thumbnail?.source),
+		caption: text(page?.title),
+		width: Number(page?.thumbnail?.width) || 0
+	})).filter((image) => image.file && /^https:\/\//.test(image.src) && image.width >= 320 && !NOT_A_VIEW.test(image.file))
 		.map(({ width: _width, ...image }) => image);
 }
 
 /**
- * The pictures to offer the GC: the place's own first, then the best-known nearby, each file once.
+ * The pictures to offer the GC: the place's own first, then those nearby in their order, each file once.
  * @param {FoundImage[]} named
  * @param {FoundImage[]} nearby
  * @param {number} [limit=12]
@@ -432,9 +430,7 @@ export function foundImages(json) {
  */
 export function rankImages(named, nearby, limit = 12) {
 	const seen = new Set();
-	return [...named, ...[...nearby].sort((a, b) => b.views - a.views)]
-		.filter((image) => !seen.has(image.file) && seen.add(image.file))
-		.slice(0, limit);
+	return [...named, ...nearby].filter((image) => !seen.has(image.file) && seen.add(image.file)).slice(0, limit);
 }
 
 /**
@@ -446,6 +442,20 @@ export const imageCreditsUrl = (files) => query({
 	titles: files.slice(0, 50).map((file) => `File:${file}`).join("|"),
 	prop: "imageinfo", iiprop: "extmetadata|url", iiextmetadatafilter: "Artist|LicenseShortName"
 });
+
+/** The longest the lookup waits before asking again, when Wikipedia says it's asking too fast (ms). */
+export const MAX_RETRY_WAIT = 30_000;
+
+/**
+ * How long to wait before asking again, from a refusal's `Retry-After` header: that many seconds, or 5 when it
+ * doesn't say, and never longer than MAX_RETRY_WAIT.
+ * @param {string|null|undefined} header
+ * @returns {number} Ms.
+ */
+export function retryWait(header) {
+	const seconds = Number(header);
+	return Math.min(MAX_RETRY_WAIT, (Number.isFinite(seconds) && seconds > 0 ? seconds : 5) * 1000);
+}
 
 /**
  * Markup read as plain words: tags dropped, the commonest entities turned back, spaces run together.
@@ -468,9 +478,12 @@ export function imageCredits(json) {
 		if (!info) continue;
 		const artist = plainText(info.extmetadata?.Artist?.value).slice(0, 80);
 		const licence = plainText(info.extmetadata?.LicenseShortName?.value).slice(0, 40);
+		const link = safeLink(info.descriptionurl);
+		// Most files are Commons's; one that can't be kept there is on Wikipedia itself.
+		const host = /^https:\/\/commons\.wikimedia\.org\//.test(link) ? "Wikimedia Commons" : "Wikipedia";
 		credits.set(String(page.title ?? "").replace(/^File:/, "").replace(/_/g, " "), {
-			credit: [artist, licence, "Wikimedia Commons"].filter(Boolean).join(" · "),
-			link: safeLink(info.descriptionurl)
+			credit: [artist, licence, host].filter(Boolean).join(" · "),
+			link
 		});
 	}
 	return credits;

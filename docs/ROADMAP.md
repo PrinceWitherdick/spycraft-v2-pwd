@@ -3963,8 +3963,8 @@ Where the mission is, found on a globe for the whole table, as a spy film would 
   the showing (`board.located`), and until then the players' window doesn't name the place.
 - **The GC's form** (`module/apps/LocationEditor.js`): a globe to drag, scroll and click to pin; a search over 7,342
   cities; the name, region and coordinates; and the pictures. Preview plays it unsaved.
-- **Pictures** are the GC's own files, web addresses, or ones looked up on Wikimedia: the lead picture of Wikipedia's
-  article on the place and of the best-read articles about what's within 10 km, each with its maker and licence. The
+- **Pictures** are the GC's own files, web addresses, or ones looked up on Wikimedia: the lead picture of each of
+  Wikipedia's best-known articles about somewhere within 10 km of the pin, each with its maker and licence. The
   lookup runs only when the GC presses it, and the GC chooses which to keep.
 - **Motion.** Each browser follows the Briefing animation setting and its reduced-motion choice: in full, as cuts
   from view to view, or found already.
@@ -3972,7 +3972,8 @@ Where the mission is, found on a globe for the whole table, as a spy film would 
 - Left to the GC: a place the map's cities don't have is pinned by hand. A picture found on the web is fetched from
   there by each browser that shows it. Like a kept-back objective, the place is hidden in the interface only.
 - Still to run in Foundry: the smoke batch `m136-locator` and the layout batch's new test, which were written without
-  one to hand. The Wikimedia lookup is tested against answers written by hand in the API's shape, not a live one.
+  one to hand. The Wikimedia lookup's requests were tried against the live API on 2026-11-20; its tests use answers
+  written by hand in the same shape.
 
 
 ## Before going public

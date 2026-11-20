@@ -8,7 +8,8 @@ import {
 	imageSearchUrls,
 	locatorStages,
 	normalizeLocation,
-	rankImages
+	rankImages,
+	retryWait
 } from "../rules/locator.js";
 import { INTEL_PHASE_HOOK, MISSION_HOOK } from "../settings.js";
 import { SYSTEM_PATH } from "../system-id.js";
@@ -147,30 +148,37 @@ export async function openLocationEditor() {
 }
 
 /**
- * Look for pictures of a place on Wikimedia: the lead picture of Wikipedia's article on it, and of the best-read
- * articles about what's within 10 km, each with its maker and licence. GM only; this asks Wikipedia from this browser.
+ * Look for pictures of a place on Wikimedia: the lead picture of each of Wikipedia's best-known articles about
+ * somewhere within 10 km, or failing those of the article named for the place, each with its maker and licence. GM
+ * only; this asks Wikipedia from this browser, one request at a time, since it turns away a client that asks too fast.
  * @param {{name?: string, lat: number, lon: number}} place
  * @returns {Promise<{src: string, caption: string, credit: string, link: string}[]>}
  */
 export async function findImages(place) {
 	if (!game.user.isGM) return [];
-	const ask = async (url) => {
-		if (!url) return null;
+	const ask = async (url, again = true) => {
 		const response = await fetch(url);
-		if (!response.ok) throw new Error(`Wikipedia: ${response.status}`);
+		// 429 is Wikipedia asking this browser to slow down, and saying for how long: it's asked once more after that.
+		if (response.status === 429 && again) {
+			await new Promise((resolve) => setTimeout(resolve, retryWait(response.headers.get("Retry-After"))));
+			return ask(url, false);
+		}
+		// The status goes with the error, for the form to say which it was.
+		if (!response.ok) throw Object.assign(new Error(`Wikipedia: ${response.status}`), { status: response.status });
 		return response.json();
 	};
 	const urls = imageSearchUrls(place);
-	const [nearby, named] = await Promise.all([ask(urls.nearby), ask(urls.named).catch(() => null)]);
-	const found = rankImages(foundImages(named), foundImages(nearby));
+	const nearby = foundImages(await ask(urls.nearby));
+	const named = nearby.length || !urls.named ? [] : foundImages(await ask(urls.named).catch(() => null));
+	const found = rankImages(named, nearby);
 	if (!found.length) return [];
 	// Without the credits the pictures still show, each with a link to its page.
 	const credits = await ask(imageCreditsUrl(found.map((image) => image.file))).then(imageCredits, () => new Map());
 	return found.map(({ file, src, caption }) => ({
 		src,
 		caption,
-		credit: credits.get(file)?.credit ?? "Wikimedia Commons",
-		link: credits.get(file)?.link ?? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, "_"))}`
+		credit: credits.get(file)?.credit ?? "Wikipedia",
+		link: credits.get(file)?.link ?? `https://en.wikipedia.org/wiki/File:${encodeURIComponent(file.replace(/ /g, "_"))}`
 	}));
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	CITY_SCALE,
 	MAX_IMAGES,
+	MAX_RETRY_WAIT,
 	REGION_SCALE,
 	RESOLVE_BLOCKS,
 	SITE_SCALE,
@@ -20,6 +21,7 @@ import {
 	normalizeShowing,
 	plainText,
 	rankImages,
+	retryWait,
 	safeLink,
 	safeSource,
 	sampleTimeline,
@@ -280,48 +282,58 @@ describe("the show", () => {
 });
 
 describe("pictures from Wikimedia", () => {
-	it("asks for what's near a place, and for the place by name", () => {
+	it("searches for what's near a place, and asks for the place by name", () => {
 		const { nearby, named } = imageSearchUrls({ name: "Dubai", lat: 25.2048, lon: 55.2708 });
 		const near = new URL(nearby).searchParams;
 		expect(new URL(nearby).origin + new URL(nearby).pathname).toBe("https://en.wikipedia.org/w/api.php");
 		// Any page may read the API with this, and no cookie goes with it.
 		expect(near.get("origin")).toBe("*");
 		expect(near.get("action")).toBe("query");
-		expect(near.get("generator")).toBe("geosearch");
-		expect(near.get("ggscoord")).toBe("25.2048|55.2708");
-		expect(near.get("prop")).toBe("pageimages|pageviews");
+		expect(near.get("generator")).toBe("search");
+		expect(near.get("gsrsearch")).toBe("nearcoord:10km,25.2048,55.2708");
+		expect(near.get("gsrnamespace")).toBe("0");
+		expect(near.get("prop")).toBe("pageimages");
+		expect(near.get("piprop")).toBe("thumbnail|name");
 		expect(new URL(named).searchParams.get("titles")).toBe("Dubai");
 		expect(new URL(named).searchParams.get("redirects")).toBe("1");
+		expect(new URL(named).searchParams.has("generator")).toBe(false);
 		expect(imageSearchUrls({ lat: 0, lon: 0 }).named).toBeNull();
 	});
 
-	// An answer written by hand in the API's shape.
+	// An answer written by hand in the API's shape: its pages in no order, each with its place in the search.
 	const NEARBY = {
+		batchcomplete: true,
+		continue: { gsroffset: 30, continue: "gsroffset||" },
 		query: {
 			pages: [
-				{ pageid: 1, title: "Old Pier", pageimage: "Old_pier_at_dusk.jpg", thumbnail: { source: "https://upload.wikimedia.org/thumb/pier.jpg", width: 960, height: 640 }, pageviews: { "2026-11-01": 40, "2026-11-02": null, "2026-11-03": 60 } },
-				{ pageid: 2, title: "Grand Tower", pageimage: "Grand_tower.jpg", thumbnail: { source: "https://upload.wikimedia.org/thumb/tower.jpg", width: 960, height: 1200 }, pageviews: { "2026-11-01": 900 } },
-				{ pageid: 3, title: "City council", pageimage: "Coat_of_arms_of_the_city.svg", thumbnail: { source: "https://upload.wikimedia.org/thumb/arms.png", width: 960, height: 960 } },
-				{ pageid: 4, title: "Tiny plaque", pageimage: "Plaque.jpg", thumbnail: { source: "https://upload.wikimedia.org/thumb/plaque.jpg", width: 120, height: 90 } },
-				{ pageid: 5, title: "Metro station" },
-				{ pageid: 6, title: "District", pageimage: "District_locator_map.png", thumbnail: { source: "https://upload.wikimedia.org/thumb/map.png", width: 960, height: 700 } },
-				{ pageid: 7, title: "Insecure", pageimage: "Plain.jpg", thumbnail: { source: "http://example.org/plain.jpg", width: 960, height: 700 } }
+				{ pageid: 11, ns: 0, title: "Old Pier", index: 3, pageimage: "Old_pier_at_dusk.jpg", thumbnail: { source: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Old_pier_at_dusk.jpg/960px-Old_pier_at_dusk.jpg?utm_source=en.wikipedia.org", width: 960, height: 640 } },
+				{ pageid: 12, ns: 0, title: "Grand Tower", index: 1, pageimage: "Grand_tower.jpg", thumbnail: { source: "https://upload.wikimedia.org/wikipedia/en/1/12/Grand_tower.jpg", width: 600, height: 900 } },
+				{ pageid: 13, ns: 0, title: "City council", index: 2, pageimage: "Coat_of_arms_of_the_city.svg", thumbnail: { source: "https://thumb.wikimedia.org/arms.png", width: 960, height: 960 } },
+				{ pageid: 14, ns: 0, title: "Tiny plaque", index: 4, pageimage: "Plaque.jpg", thumbnail: { source: "https://thumb.wikimedia.org/plaque.jpg", width: 120, height: 90 } },
+				{ pageid: 15, ns: 0, title: "Tennis championships", index: 5 },
+				{ pageid: 16, ns: 0, title: "Finance district", index: 6, pageimage: "Finance_district_logo.png", thumbnail: { source: "https://thumb.wikimedia.org/logo.png", width: 960, height: 300 } },
+				{ pageid: 17, ns: 0, title: "Insecure", index: 7, pageimage: "Plain.jpg", thumbnail: { source: "http://example.org/plain.jpg", width: 960, height: 700 } },
+				{ pageid: 18, ns: 0, title: "Borough", index: 8, pageimage: "Borough_locator_map.png", thumbnail: { source: "https://thumb.wikimedia.org/map.png", width: 960, height: 700 } }
 			]
 		}
 	};
 
-	it("takes each article's lead picture, less flags, maps and thumbnails", () => {
+	it("takes each article's lead picture in the search's order, less flags, maps, logos and thumbnails", () => {
 		expect(foundImages(NEARBY)).toEqual([
-			{ file: "Old pier at dusk.jpg", src: "https://upload.wikimedia.org/thumb/pier.jpg", caption: "Old Pier", views: 100 },
-			{ file: "Grand tower.jpg", src: "https://upload.wikimedia.org/thumb/tower.jpg", caption: "Grand Tower", views: 900 }
+			{ file: "Grand tower.jpg", src: "https://upload.wikimedia.org/wikipedia/en/1/12/Grand_tower.jpg", caption: "Grand Tower" },
+			{ file: "Old pier at dusk.jpg", src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Old_pier_at_dusk.jpg/960px-Old_pier_at_dusk.jpg?utm_source=en.wikipedia.org", caption: "Old Pier" }
 		]);
-		for (const nothing of [null, {}, { query: {} }, { query: { pages: {} } }, "error"]) expect(foundImages(nothing)).toEqual([]);
+		for (const nothing of [null, {}, { query: {} }, { query: { pages: {} } }, "You are making too many requests"]) expect(foundImages(nothing)).toEqual([]);
+		// What it keeps, the ledger keeps.
+		const kept = normalizeLocation({ lat: 0, lon: 0, images: foundImages(NEARBY).map((image, index) => ({ id: `i${index}`, ...image })) }).images;
+		expect(kept.map((image) => image.src)).toEqual(foundImages(NEARBY).map((image) => image.src));
 	});
 
-	it("offers the place's own picture first, then the best-known nearby, each once", () => {
-		const named = [{ file: "City skyline.jpg", src: "https://upload.wikimedia.org/skyline.jpg", caption: "The City", views: 0 }];
-		const nearby = [...foundImages(NEARBY), { ...named[0], caption: "Skyline again", views: 5000 }];
+	it("offers the place's own picture first, then those nearby in their order, each once", () => {
+		const named = [{ file: "City skyline.jpg", src: "https://thumb.wikimedia.org/skyline.jpg", caption: "The City" }];
+		const nearby = [...foundImages(NEARBY), { ...named[0], caption: "Skyline again" }];
 		expect(rankImages(named, nearby).map((image) => image.caption)).toEqual(["The City", "Grand Tower", "Old Pier"]);
+		expect(rankImages([], nearby).map((image) => image.caption)).toEqual(["Grand Tower", "Old Pier", "Skyline again"]);
 		expect(rankImages(named, nearby, 2)).toHaveLength(2);
 		expect(rankImages([], [])).toEqual([]);
 	});
@@ -330,19 +342,31 @@ describe("pictures from Wikimedia", () => {
 		const url = new URL(imageCreditsUrl(["Old pier at dusk.jpg", "Grand tower.jpg"])).searchParams;
 		expect(url.get("titles")).toBe("File:Old pier at dusk.jpg|File:Grand tower.jpg");
 		expect(url.get("prop")).toBe("imageinfo");
+		expect(url.get("iiprop")).toBe("extmetadata|url");
 		const credits = imageCredits({
 			query: {
 				pages: [
-					{ title: "File:Old pier at dusk.jpg", imageinfo: [{ descriptionurl: "https://commons.wikimedia.org/wiki/File:Old_pier_at_dusk.jpg", extmetadata: { Artist: { value: "<a href=\"//commons.wikimedia.org/wiki/User:Someone\">A. <b>Someone</b></a>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] },
-					{ title: "File:Grand tower.jpg", imageinfo: [{ descriptionurl: "javascript:alert(1)", extmetadata: {} }] },
+					{ title: "File:Old pier at dusk.jpg", imagerepository: "shared", imageinfo: [{ descriptionurl: "https://commons.wikimedia.org/wiki/File:Old_pier_at_dusk.jpg", extmetadata: { Artist: { value: "<a href=\"//commons.wikimedia.org/wiki/User:Someone\">A. <b>Someone</b></a>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] },
+					// One kept on Wikipedia itself, with nothing said of its maker.
+					{ title: "File:Grand tower.jpg", imagerepository: "local", imageinfo: [{ descriptionurl: "https://en.wikipedia.org/wiki/File:Grand_tower.jpg", extmetadata: {} }] },
+					{ title: "File:Odd.jpg", imageinfo: [{ descriptionurl: "javascript:alert(1)", extmetadata: { LicenseShortName: { value: "Public domain" } } }] },
 					{ title: "File:Missing.jpg", missing: true }
 				]
 			}
 		});
 		expect(credits.get("Old pier at dusk.jpg")).toEqual({ credit: "A. Someone · CC BY-SA 4.0 · Wikimedia Commons", link: "https://commons.wikimedia.org/wiki/File:Old_pier_at_dusk.jpg" });
-		expect(credits.get("Grand tower.jpg")).toEqual({ credit: "Wikimedia Commons", link: "" });
+		expect(credits.get("Grand tower.jpg")).toEqual({ credit: "Wikipedia", link: "https://en.wikipedia.org/wiki/File:Grand_tower.jpg" });
+		expect(credits.get("Odd.jpg")).toEqual({ credit: "Public domain · Wikipedia", link: "" });
 		expect(credits.has("Missing.jpg")).toBe(false);
 		expect(imageCredits(null).size).toBe(0);
+	});
+
+	it("waits as long as a refusal asks before trying again, within reason", () => {
+		expect(retryWait("6")).toBe(6000);
+		expect(retryWait(null)).toBe(5000);
+		expect(retryWait("soon")).toBe(5000);
+		expect(retryWait("0")).toBe(5000);
+		expect(retryWait("3600")).toBe(MAX_RETRY_WAIT);
 	});
 
 	it("reads markup as plain words", () => {

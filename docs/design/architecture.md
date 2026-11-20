@@ -6121,11 +6121,16 @@ briefing (p425).
 - **The form** (`module/apps/LocationEditor.js`) keeps a draft until Save. Its globe part is drawn once and its form
   part redrawn; a pin writes the fields in place. The region follows the pinned country until the GC types one.
 - **Pictures from Wikimedia** (`findImages`): two reads of Wikipedia's API with `origin=*`, so no cookie goes with
-  them: a `geosearch` for the lead picture (`pageimages`, free ones only by default) and readership (`pageviews`)
-  of articles within 10 km, and the article named for the place. `foundImages` drops flags, maps and thumbnails;
-  `rankImages` puts the place's own first, then the best-read. A third read (`imageinfo`, `extmetadata`) gives each
-  one's maker and licence, read as plain words (`plainText`). Only addresses are stored, and each browser that
-  shows the place fetches the pictures from Wikimedia itself, with no referrer.
+  them, one after the other, since it turns away a client that asks too fast: a 429 is asked once more after the
+  wait its `Retry-After` names (`retryWait`), and a second is reported as such.
+  The first is a search, `nearcoord:10km,<lat>,<lon>`, with each article's lead picture (`pageimages`, free ones
+  only by default). The search gives the best-known articles first (the city, then its landmarks), and each page
+  carries its place as `index`, which `foundImages` sorts by; it drops flags, maps, logos and small pictures. Only if
+  that finds nothing is the article named for the place asked for. The second read (`imageinfo`, `extmetadata`)
+  gives each picture's maker and licence, read as plain words (`plainText`). A `geosearch` with `pageviews` was
+  tried first and dropped: it lists by distance, and gives readership for only a few pages a request. Thumbnails
+  come from more than one Wikimedia host, so no host is assumed: `safeSource` takes any `https` address. Only
+  addresses are stored, and each browser that shows the place fetches the pictures itself, with no referrer.
 
 ## Sum Up (M134)
 
