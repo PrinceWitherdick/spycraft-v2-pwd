@@ -99,7 +99,8 @@ describe("M99 Spare Keys (p54)", () => {
 			_id: "abc", name: "Sedan", type: "vehicle", folder: "f1", sort: 5, _stats: { x: 1 },
 			system: { vehicleType: "standardGround", driver: "Actor.a", occupants: ["Actor.b"], moving: true, speed: 80, fuelUsed: 30,
 				failedSaves: 2, harm: { ...FRESH_VEHICLE.harm, engine: 2, rotors: true }, onFire: true, boost: 2, defense: 9 },
-			items: [{ _id: "i1", name: "Armor", type: "upgrade", system: { condition: "broken" } }, { _id: "i2", name: "Gun", type: "weapon", system: {} }],
+			// An upgrade fitted to it, and a weapon stowed in it as cargo (M121), which isn't part of the vehicle.
+			items: [{ _id: "i1", name: "Armor", type: "upgrade", system: { target: "vehicle", condition: "broken" } }, { _id: "i2", name: "Gun", type: "weapon", system: {} }],
 			effects: [{ _id: "e1" }],
 			flags: { spycraft: { soupedUp: { by: "Actor.a" } }, core: { sheetClass: "x" } }
 		};
@@ -109,7 +110,7 @@ describe("M99 Spare Keys (p54)", () => {
 		expect(made.system).toMatchObject({ vehicleType: "standardGround", defense: 9, driver: "", occupants: [], moving: false, speed: null,
 			fuelUsed: 0, failedSaves: 0, onFire: false, boost: 0 });
 		expect(made.system.harm).toEqual(FRESH_VEHICLE.harm);
-		expect(made.items).toEqual([{ name: "Armor", type: "upgrade", system: { condition: "intact" } }, { name: "Gun", type: "weapon", system: {} }]);
+		expect(made.items).toEqual([{ name: "Armor", type: "upgrade", system: { target: "vehicle", condition: "intact" } }]);
 		expect(made.effects).toEqual([]);
 		expect(made.flags).toEqual({ core: { sheetClass: "x" } });
 		// The lost one is left as it was.

@@ -6,4 +6,20 @@
 {{#if system.wealth.alternatives}}
 <dt>{{localize "spycraft.agent.alternatives"}}</dt>
 <dd>{{localize "spycraft.agent.alternativesValue" count=system.wealth.alternatives}}</dd>
+{{!-- Lifestyles 5 and 10 (Table 4.1 *, p218): the vehicles taken instead, each a Caliber of its own, and the homes of
+lower Lifestyles kept instead, picked in edit mode. --}}
+{{#if vehicleOptionsLabel}}
+<dt>{{localize "spycraft.agent.vehiclesInstead"}}</dt>
+<dd>{{localize "spycraft.agent.vehiclesInsteadValue" calibers=vehicleOptionsLabel}}</dd>
+{{/if}}
+{{#if homes}}
+<dt>{{localize "spycraft.agent.homesInstead"}}</dt>
+<dd>{{homes.summary}}</dd>
+{{#if editable}}
+{{#each homes.selects}}
+<dt class="spycraft-edit-only spycraft-facts__pick">{{label}}</dt>
+<dd class="spycraft-edit-only spycraft-facts__pick"><select name="{{name}}" data-dtype="Number" aria-label="{{label}}">{{selectOptions options selected=value valueAttr="value" labelAttr="label"}}</select></dd>
+{{/each}}
+{{/if}}
+{{/if}}
 {{/if}}

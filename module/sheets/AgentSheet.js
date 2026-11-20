@@ -30,7 +30,7 @@ import { distributeRanks } from "../rules/skills.js";
 import { LOADS, MISSION_SOURCES, liftLimits } from "../rules/gear.js";
 import { MAX_RAISE } from "../rules/subplots.js";
 import { standingKey } from "../rules/mission.js";
-import { WEALTH_STATS, caliberNumeral } from "../rules/wealth.js";
+import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
@@ -50,6 +50,34 @@ import { qualityTags } from "./quality-tags.js";
  * @returns {string}
  */
 const standingPickLabel = (system) => t(`spycraft.standingPick.button.${standingKey(system.allegiance)}`);
+
+/**
+ * The homes a Lifestyle 5 or 10 agent keeps from lower Lifestyles in place of its own (Table 4.1 *, p218; M120): what's
+ * taken, in words, and a select for each of the "any two" or "any three".
+ * @param {object} wealth The agent's derived Wealth.
+ * @returns {{summary: string, selects: object[]}|null} Null for a Lifestyle with no such choice.
+ */
+function homesContext(wealth) {
+	if (!wealth.alternatives) return null;
+	const option = (level) => t("spycraft.agent.homeOption", { lifestyle: level, count: lifestyleBenefits(level).housing });
+	const taken = wealth.homesTaken ?? [];
+	const offered = wealth.homeOptions ?? [];
+	return {
+		summary: taken.length ? taken.map((home) => option(home.lifestyle)).join("; ") : t("spycraft.agent.homesOwn"),
+		selects: HOME_SLOTS.slice(0, wealth.alternatives).map((slot, index) => {
+			const value = wealth.homes?.[slot] ?? 0;
+			return {
+				name: `system.wealth.homes.${slot}`,
+				label: t("spycraft.agent.homeChoice", { number: index + 1 }),
+				value,
+				// A home chosen at a higher Lifestyle is no longer on offer: it stays listed, so the select shows what the
+				// warning is about and it can be changed.
+				options: [{ value: 0, label: t("spycraft.agent.homeNone") },
+					...[...offered, ...(value && !offered.includes(value) ? [value] : [])].map((level) => ({ value: level, label: option(level) }))]
+			};
+		})
+	};
+}
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -285,6 +313,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			})),
 			appearanceLabel: signed(system.wealth.appearance),
 			vehicleLabel: caliberNumeral(system.wealth.vehicle),
+			// At Lifestyle 5 or 10: the vehicles taken in place of its own, each a Caliber of its own, and the homes kept
+			// from lower Lifestyles (Table 4.1 *, p218; M120).
+			vehicleOptionsLabel: (system.wealth.vehicleCalibers?.length ?? 0) > 1 ? system.wealth.vehicleCalibers.map((caliber) => caliberNumeral(caliber)).join(", ") : "",
+			homes: homesContext(system.wealth),
 			cashLabel: system.wealth.cash.toLocaleString(game.i18n.lang),
 			// A pick bought with Reputation or Net Worth (p223), whichever the agent has.
 			standingPickLabel: standingPickLabel(system),
@@ -612,9 +644,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			return {
 				id: item.id,
 				name: item.name,
-				// In the order of the heads the templates print over them.
-				columns: VEHICLE_RECORD_HEADS.head.map(({ key }) => vehicle[key]),
-				band: VEHICLE_RECORD_HEADS.band.map(({ key }) => vehicle[key]),
+				// In the order of the heads the templates print over them. A tractor-trailer's are the rig's, with its sleeper
+				// cab and trailers (Table 4.19, p240; M120).
+				columns: VEHICLE_RECORD_HEADS.head.map(({ key }) => vehicle.equipped?.[key] ?? vehicle[key]),
+				band: VEHICLE_RECORD_HEADS.band.map(({ key }) => vehicle.equipped?.[key] ?? vehicle[key]),
 				qualities: qualityTags(item),
 				weapons: vehicleWeapons.filter((weapon) => weapon.system.installedIn === item.id).map(weaponContext)
 			};
@@ -870,7 +903,11 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				this.#ownedName(system.installedIn));
 			case "ammunition": return parts(system.damage, `${t("spycraft.gearColumns.stockpiles")} ${system.stockpiles}`,
 				system.cost && t(`spycraft.gear.paidIn.${system.paidWith}`, { cost: system.cost }), this.#ownedName(system.weapon));
-			case "vehicle": return parts(system.size, system.mph && `${system.mph} MPH`, system.defenseSave);
+			// A tractor-trailer's are the rig's, with its sleeper cab and trailers (Table 4.19, p240; M120).
+			case "vehicle": {
+				const columns = system.equipped ?? system;
+				return parts(columns.size, columns.mph && `${columns.mph} MPH`, columns.defenseSave);
+			}
 			default: return parts(categoryLabel(system.category), system.powerRating && `PR ${system.powerRating}`, system.cap);
 		}
 	}

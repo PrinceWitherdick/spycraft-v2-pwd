@@ -90,8 +90,11 @@ import {
 } from "./skills.js";
 import {
 	formatPossessions,
+	homeChoices,
 	lifestyleBenefits,
+	lifestyleHomes,
 	missionCash,
+	personalVehicles,
 	possessionPicks,
 	wealthAllocated,
 	wealthScore
@@ -516,6 +519,11 @@ function deriveOnce(input, lapsed) {
 	// Points liquidated in the field are gone until levels earn them back (p222).
 	const unspentWealth = wealthTotal - allocated - (input.wealth.liquidated ?? 0);
 	if (unspentWealth < 0) warnings.push(warning("spycraft.warnings.wealthOver", { total: wealthTotal }));
+	// At Lifestyle 5 or 10, the homes of lower Lifestyles kept in place of its own: any two or three, no two the same,
+	// none a Lifestyle that grants options itself (Table 4.1 *, p218; M120).
+	// Only the homes the Lifestyle has a choice of are read: those chosen at another Lifestyle have no select to clear.
+	const homes = lifestyleHomes(input.wealth.lifestyle + grants.lifestyle, homeChoices(input.wealth.lifestyle + grants.lifestyle, input.wealth.homes));
+	if (homes.invalid.length) warnings.push(warning("spycraft.warnings.lifestyleHomes", { count: homes.invalid.length, allowed: homes.allowed }));
 
 	// The starting action dice (p63). Bleak and spirited change every player character's dice (p408, p410); a
 	// Crossroads Title adds some (p56).
@@ -964,6 +972,10 @@ function deriveOnce(input, lapsed) {
 			housing: lifestyle.housing,
 			vehicle: lifestyle.vehicle,
 			alternatives: lifestyle.alternatives ?? 0,
+			// The homes taken from lower Lifestyles in place of its own, and the vehicles' Calibers (Table 4.1 *, p218; M120).
+			homesTaken: homes.homes,
+			homeOptions: homes.from,
+			vehicleCalibers: personalVehicles(facts.lifestyle).calibers,
 			// Favored Gear's extra ones among them (p199).
 			possessionPicks: formatPossessions(withFavoredGear(possessionPicks(input.wealth.possessions + grants.possessions), featPicks)),
 			// Origin bonuses to Spending Cash raise the statistic too (p23, p25).

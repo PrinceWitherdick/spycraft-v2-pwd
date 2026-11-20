@@ -24,13 +24,14 @@ export const PICK_ITEM_FLAG = "pickItem";
 /**
  * The flag a delivery card carries for its item.
  * @param {Actor} actor
- * @param {{category: string, caliber: number, source: string, kinds?: string[], anyTime?: boolean}} pick The category
- *   letter ("" for any), the Caliber, and the pick source the item comes from; the kinds it may be (Sources' dossier,
- *   skill training or legal immunity, p47; none for any), and whether skill training may come outside the Intel Phase.
+ * @param {{category: string, caliber: number, source: string, kinds?: string[], anyTime?: boolean, uuid?: string}} pick The
+ *   category letter ("" for any), the Caliber, and the pick source the item comes from; the kinds it may be (Sources'
+ *   dossier, skill training or legal immunity, p47; none for any), and whether skill training may come outside the Intel
+ *   Phase. `uuid` names the very item, when the pick was for one: what only Reputation or Net Worth buys (p227; M120).
  * @returns {object} For postCard's `flags`.
  */
-export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false }) {
-	return { [PICK_ITEM_FLAG]: { actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime } };
+export function pickItemFlag(actor, { category, caliber, source, kinds = [], anyTime = false, uuid = "" }) {
+	return { [PICK_ITEM_FLAG]: { actor: actor.uuid, category: category ?? "", caliber, source, item: "", kinds, anyTime, ...(uuid ? { uuid } : {}) } };
 }
 
 /**
@@ -75,10 +76,13 @@ export function ownedCopy(document, { source, category = "" }) {
  */
 export async function addPickItem(message) {
 	const state = flagState(message, PICK_ITEM_FLAG);
-	if (!state || state.item) return null;
+	// Nothing more comes of a card whose item is on the sheet, or whose pick the GC denied and refunded (p223).
+	if (!state || state.item || state.denied) return null;
 	const actor = fromUuidSync(state.actor);
 	if (!actor) return refuse("spycraft.check.gone") || null;
 	if (!actor.isOwner) return null;
+	// A card for one item brings that item (p227; M120).
+	if (state.uuid) return deliverPickItem(message, state, actor, state.uuid);
 	const choices = await choicesFor(state);
 	if (!choices.length) {
 		warn("spycraft.pickItem.none");
@@ -93,16 +97,37 @@ export async function addPickItem(message) {
 		ok: t("spycraft.pickItem.confirm")
 	});
 	if (!uuid) return null;
-	// A second click while the choice was open finds it done.
-	if (flagState(game.messages.get(message.id), PICK_ITEM_FLAG)?.item) return null;
-	const document = await fromUuid(uuid);
-	if (!document) return null;
-	const category = state.category && state.category !== document.system.pickCategory ? state.category : "";
-	const [item] = await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source: state.source, category })]);
-	if (!item) return null;
-	await message.setFlag(SYSTEM_ID, PICK_ITEM_FLAG, { ...state, item: item.id });
-	await postNote(actor, t("spycraft.pickItem.added", { name: actor.name, item: item.name }));
-	return item;
+	return deliverPickItem(message, state, actor, uuid);
+}
+
+/** The cards whose item is being added on this client right now, by message id. */
+const delivering = new Set();
+
+/**
+ * Put a delivery card's chosen item on its agent's sheet, and mark the card done.
+ * @param {ChatMessage} message
+ * @param {object} state The card's pick flag.
+ * @param {Actor} actor
+ * @param {string} uuid The compendium or world item.
+ * @returns {Promise<Item|null>}
+ */
+async function deliverPickItem(message, state, actor, uuid) {
+	// A second click while the choice was open finds it done. A card for one item asks nothing, so a second click
+	// lands while the first is still adding it: only one goes on at a time.
+	if (delivering.has(message.id) || flagState(game.messages.get(message.id), PICK_ITEM_FLAG)?.item) return null;
+	delivering.add(message.id);
+	try {
+		const document = await fromUuid(uuid);
+		if (!document) return refuse("spycraft.check.gone") || null;
+		const category = state.category && state.category !== document.system.pickCategory ? state.category : "";
+		const [item] = await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source: state.source, category })]);
+		if (!item) return null;
+		await message.setFlag(SYSTEM_ID, PICK_ITEM_FLAG, { ...state, item: item.id });
+		await postNote(actor, t("spycraft.pickItem.added", { name: actor.name, item: item.name }));
+		return item;
+	} finally {
+		delivering.delete(message.id);
+	}
 }
 
 /**

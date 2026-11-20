@@ -1,16 +1,18 @@
-import { VEHICLE_TYPES } from "../config.js";
+import { GEAR_TYPES, VEHICLE_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { hasQuality } from "../rules/gear-codes.js";
-import { fuelShown, harmOf } from "../rules/vehicle-damage.js";
-import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
+import { fuelShown } from "../rules/vehicle-damage.js";
+import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
 import { refillBoost, toggleJamming, triggerBoost, trimVtl } from "../actions/vehicle-upgrades.js";
-import { REMINDER_QUALITIES, jammingPower } from "../rules/vehicle-qualities.js";
+import { REMINDER_QUALITIES, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
 import { upgradeMisfits } from "../rules/vehicle-upgrades.js";
 import {
-	accelerateVehicle, bailOut, boardVehicle, collideVehicle, crashVehicle, leaveVehicle, refuelVehicle, stopVehicle
+	accelerateVehicle, bailOut, boardVehicle, cargoOf, collideVehicle, crashVehicle, fittingsOf, headsAboard, leaveVehicle, refuelVehicle,
+	repairVehicle, stopVehicle, stowCargo
 } from "../actions/vehicles.js";
-import { SIGNATURE_KINDS, entryFeet, movementOf } from "../rules/vehicles.js";
+import { CARGO_PER_SEAT, SIGNATURE_KINDS, WIND_BANDS, WIND_HEADINGS, cargoLoad, entryFeet, fittedToVehicle, movementOf } from "../rules/vehicles.js";
 import { checkDroneLink, droneLinkLines, droneLinkNow } from "../actions/drone-links.js";
+import { sweepWithSensors } from "../actions/vehicle-sensors.js";
 import { travelVehicle } from "../actions/vehicle-travel.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { actorSheetActions, enrichNotes } from "./actor-sheets.js";
@@ -55,6 +57,7 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			refuel: VehicleSheet.#onRefuel,
 			travel: VehicleSheet.#onTravel,
 			checkLink: VehicleSheet.#onCheckLink,
+			sensorSweep: VehicleSheet.#onSensorSweep,
 			collide: VehicleSheet.#onCollide,
 			crash: VehicleSheet.#onCrash,
 			boost: VehicleSheet.#onBoost,
@@ -108,6 +111,11 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 				key, value, label: t(`spycraft.vehicle.harmFields.${key}`), flag: typeof value === "boolean"
 			})),
 			harmed: Object.values(system.harm).some(Boolean),
+			// Critical hits suffered since it was last repaired, and the qualities they cost it (p296; M121).
+			lostQualities: (system.lostQualities ?? []).length
+				? t("spycraft.vehicle.qualitiesLost", { qualities: system.lostQualities.map((code) => t(`spycraft.vehicleQualities.${code}.name`)).join(", ") }) : "",
+			// Something for a repair to put right: its vehicle damage, its redundant systems, or a critical hit's mark.
+			needsRepair: Object.values(system.harm).some(Boolean) || system.criticalsTaken > 0 || (system.redundantSpent ?? []).length > 0,
 			harmedNow: t("spycraft.vehicle.now", {
 				acceleration: system.acceleration ?? "—", turning: system.turning ?? "—",
 				cruise: system.cruise ?? "—", top: system.top ?? "—", fuel: system.fuelHours == null ? "—" : fuelShown(system.fuelHours)
@@ -134,8 +142,84 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 				slow: hazards.slow
 			},
 			...this.#upgradesContext(),
+			...this.#loadContext(),
+			wind: this.#windContext(),
+			// Its sensors, for the sweep that finds another vehicle by its signature (p293, p296; M121).
+			sensors: vehicleSensors(system.qualityList ?? []).map((sensor) => t(sensor.power === null ? "spycraft.vehicle.sensors.unrated" : "spycraft.vehicle.sensors.rated", {
+				kind: t(`spycraft.vehicle.signatureKinds.${sensor.kind}`), power: sensor.power
+			})).join(", "),
 			enrichedNotes: await enrichNotes(actor)
 		});
+	}
+
+	/**
+	 * Its seats and its cargo (p226–227; M121): who fills how many of its seats, the seats taken out for cargo or fitted
+	 * into the cargo space, the items stowed in it with their weight, and what it may hold.
+	 * @returns {object}
+	 */
+	#loadContext() {
+		const system = this.actor.system;
+		const seats = system.seats;
+		const held = cargoOf(this.actor);
+		const misfits = new Set(held.misfits);
+		const taken = headsAboard(this.actor);
+		const { capacity } = held;
+		return {
+			seatsLine: seats ? t("spycraft.vehicle.seats.line", { taken, total: seats.total, crew: seats.crew, passengers: seats.passengers }) : "",
+			seatsOver: Boolean(seats) && taken > seats.total,
+			// Seats taken out or fitted, typed in edit mode: no more than it prints, or its cargo capacity pays for.
+			conversions: seats ? [
+				{ key: "seatsRemoved", label: t("spycraft.vehicle.seats.removed"), hint: t("spycraft.vehicle.seats.removedHint"), value: system.seatsRemoved, max: system.passengers ?? 0 },
+				{
+					key: "cargoSeats", label: t("spycraft.vehicle.seats.fitted"), hint: t("spycraft.vehicle.seats.fittedHint"), value: system.cargoSeats,
+					max: Math.floor(Math.max(0, system.cargoListed ?? 0) / CARGO_PER_SEAT)
+				}
+			] : [],
+			cargo: {
+				rows: held.items.sort((a, b) => a.sort - b.sort).map((item) => {
+					const quantity = item.system.quantity ?? 1;
+					const size = item.system.sizeCategory ?? "";
+					return {
+						id: item.id, name: quantity > 1 ? t("spycraft.vehicle.cargo.many", { name: item.name, quantity }) : item.name,
+						size: size ? t(`spycraft.sizes.${size}`) : "—",
+						weight: t("spycraft.vehicle.cargo.weight", { weight: cargoLoad([{ weight: item.system.carriedWeight ?? item.system.weight, quantity }]) }),
+						problem: [
+							...(misfits.has(item) ? [t("spycraft.vehicle.cargo.misfit")] : []),
+							...(item.system.condition && item.system.condition !== "intact" ? [t(`spycraft.gear.conditions.${item.system.condition}`)] : [])
+						].join(" · ")
+					};
+				}),
+				total: capacity
+					? t("spycraft.vehicle.cargo.total", { load: held.load, limit: capacity.total, hold: capacity.hold, seats: capacity.seats, removed: capacity.removed })
+					: t("spycraft.vehicle.cargo.totalUnlisted", { load: held.load }),
+				over: held.over
+			}
+		};
+	}
+
+	/**
+	 * A wind-powered vehicle's wind (p297; M121): its speed as the GC gives it, how the vehicle heads against it, what
+	 * that makes of its speed and Acceleration Rating, and the grade of wind the scene's weather sets. Null for any other.
+	 * @returns {object|null}
+	 */
+	#windContext() {
+		const system = this.actor.system;
+		if (!hasQuality(system.qualityList ?? [], "WND")) return null;
+		const power = system.windPower;
+		const grade = sceneWindOf(this.actor);
+		const [low, high] = WIND_BANDS[grade] ?? [];
+		return {
+			speed: system.wind.speed,
+			heading: system.wind.heading,
+			headings: Object.fromEntries(WIND_HEADINGS.map((key) => [key, `spycraft.vehicle.wind.headings.${key}`])),
+			line: !power ? t("spycraft.vehicle.wind.unset")
+				: !power.possible ? t("spycraft.vehicle.wind.impossible", { name: this.actor.name })
+					: t("spycraft.vehicle.wind.line", { mph: power.mph, acceleration: power.acceleration }),
+			bad: Boolean(power) && !power.possible,
+			scene: grade ? t(Number.isFinite(high) ? "spycraft.vehicle.wind.scene" : "spycraft.vehicle.wind.sceneOpen", {
+				grade: t(`spycraft.vehicleHazards.weather.wind.${grade}`), low, high
+			}) : ""
+		};
 	}
 
 	/**
@@ -147,7 +231,8 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 		const system = this.actor.system;
 		const qualities = system.qualityList ?? [];
 		const target = { vehicleType: system.vehicleType, size: system.sizeCategory, fuel: system.fuel, qualityList: system.printedQualityList ?? [] };
-		const installed = this.actor.items.filter((item) => item.type === "upgrade" || item.type === "mechanism").sort((a, b) => a.sort - b.sort);
+		// What's fitted to it; any other upgrade aboard is cargo (#loadContext).
+		const installed = fittingsOf(this.actor).sort((a, b) => a.sort - b.sort);
 		const vehicleUpgrades = installed.filter((item) => item.type === "upgrade" && item.system.target === "vehicle");
 		const misfits = new Map(upgradeMisfits(target, vehicleUpgrades.map((item) => ({
 			name: item.name, group: item.system.group, ground: item.system.ground, air: item.system.air, water: item.system.water
@@ -186,15 +271,19 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 	}
 
 	/**
-	 * Vehicle upgrades and gadget Mechanisms go on the vehicle (p283, p298); other items belong to a character.
+	 * Vehicle upgrades and gadget Mechanisms are fitted to the vehicle (p283, p298); any other gear dropped on it is
+	 * stowed as cargo, if it's smaller than the vehicle and the vehicle can hold its weight (p226–227; M121). Nothing
+	 * else goes on a vehicle.
 	 * @override
 	 */
 	async _onDropItem(event, item) {
-		if (!["upgrade", "mechanism"].includes(item?.type) || (item.type === "upgrade" && item.system.target !== "vehicle")) {
+		if (!GEAR_TYPES.includes(item?.type)) {
 			warn("spycraft.vehicleUpgrades.dropRefused", { name: item?.name ?? "" });
 			return null;
 		}
-		return super._onDropItem(event, item);
+		// Fitted, or already aboard and only moved in the list.
+		if (fittedToVehicle(item) || item.parent === this.actor) return super._onDropItem(event, item);
+		return this.isEditable ? stowCargo(this.actor, item) : null;
 	}
 
 	/** @override */
@@ -286,9 +375,17 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 		await launchCountermeasures(this.actor);
 	}
 
-	/** Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone, and its redundant systems are whole again (p296). */
+	/**
+	 * Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone, its redundant systems are whole again, and
+	 * the qualities critical hits cost it are back (p296).
+	 */
 	static async #onRepair() {
-		await this.actor.update({ "system.harm": harmOf(), "system.redundantSpent": [] });
+		await repairVehicle(this.actor);
+	}
+
+	/** Look for another vehicle with its sensors (p293, p296). */
+	static async #onSensorSweep() {
+		await sweepWithSensors(this.actor);
 	}
 
 	/** Trigger the acceleration boost (p298). */

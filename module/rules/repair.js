@@ -136,14 +136,15 @@ export const sabotageError = (sabotage) => (sabotage ? Math.max(0, sabotage.erro
 /**
  * Whether a Repair check may be made on an item (p129, p143): broken, or
  * sabotaged and found, or faulty from a failed Modify or Optimize check (which
- * counts as broken though it still works, p129, p142), and neither destroyed nor
- * barred by a critical failure.
- * @param {{condition: string, sabotage?: object|null, repairBarred?: boolean, fault?: object|null}} item
+ * counts as broken though it still works, p129, p142), or it has lost a quality to
+ * a critical hit, which the check restores (an ornamented weapon's, p304; M121), and
+ * neither destroyed nor barred by a critical failure.
+ * @param {{condition: string, sabotage?: object|null, repairBarred?: boolean, fault?: object|null, scarred?: boolean}} item
  * @returns {boolean}
  */
-export function repairable({ condition, sabotage = null, repairBarred = false, fault = null }) {
+export function repairable({ condition, sabotage = null, repairBarred = false, fault = null, scarred = false }) {
 	if (repairBarred || condition === "destroyed") return false;
-	return condition === "broken" || Boolean(fault) || Boolean(sabotage?.spotted);
+	return condition === "broken" || Boolean(fault) || Boolean(sabotage?.spotted) || Boolean(scarred);
 }
 
 /**

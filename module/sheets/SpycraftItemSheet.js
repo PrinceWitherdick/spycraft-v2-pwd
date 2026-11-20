@@ -45,6 +45,7 @@ import { mechanismChoices } from "../actions/gadgets.js";
 import { COVER_LAYERS, GOGGLE_OPTICS } from "../rules/field-gear.js";
 import { SCALED_CATEGORIES, WEAPON_SCALES, underbarrelFit } from "../rules/gear-fit.js";
 import { FLAMETHROWER_FUELS } from "../rules/gear-rules.js";
+import { TRAILER_KINDS, TRAILER_SLOTS } from "../rules/vehicle-upgrades.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -248,6 +249,11 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			wearable: isWearable(item),
 			// An underbarrel launcher with a detachable stock may fire alone with it fitted (p316; M119).
 			launcherStock: Boolean(actor && system.launcher?.stock),
+			// A tractor-trailer may be taken with a sleeper cab, for 1 of its upgrades (Table 4.19 *, p240; M120).
+			sleeperCab: Boolean(actor && item.type === "vehicle" && system.optionRows?.some((row) => row.key === "sleeperCab")),
+			// The critical hits an ornamented weapon has suffered, which cost it its ornament until it's repaired (p304; M121).
+			criticals: item.type === "weapon" && (system.criticalsTaken > 0 || Boolean(system.qualityList?.some((quality) => quality.code === "ORN"))
+				|| Boolean(system.lostQualities?.includes("ORN"))),
 			// Broken or destroyed by failed Damage saves (p226).
 			condition: system.condition && system.condition !== "intact" ? t(`spycraft.gear.conditions.${system.condition}`) : "",
 			stockpiles: item.type === "ammunition",
@@ -338,6 +344,13 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			const values = [...new Set(["", holder.id, system.fittedTo])];
 			selects.push(entry("system.fittedTo", "spycraft.gear.fittedTo", system.fittedTo, values, (id) => (!id ? t("spycraft.gear.fittedNobody")
 				: id === holder.id ? holder.name : t("spycraft.gear.fittedOther", { name: game.actors.get(id)?.name ?? "?" })), "spycraft.gear.fittedToHint"));
+		}
+		// A tractor-trailer's sleeper cab and the trailers it tows, each for 1 of its upgrades (Table 4.19 *, p240; M120).
+		if (item.type === "vehicle" && system.optionRows?.length) {
+			for (const slot of TRAILER_SLOTS.slice(0, system.trailerLimit)) {
+				selects.push(entry(`system.trailers.${slot}`, `spycraft.gear.trailerSlots.${slot}`, system.trailers[slot], ["", ...TRAILER_KINDS],
+					(kind) => t(`spycraft.gear.trailers.${kind || "none"}`), "spycraft.gear.trailerHint"));
+			}
 		}
 		if (item.type === "ammunition") {
 			selects.push(entry("system.paidWith", "spycraft.gear.paidWith", system.paidWith, AMMO_PAYMENTS,
@@ -436,9 +449,20 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			}
 			case "armor": return [t("spycraft.gear.armorSummary", system.dr)];
 			case "kit": return [kitSummary(system.grade)];
-			case "vehicle": return system.cruise === null && system.defense === null ? [] : [t("spycraft.gear.vehicleSummary", {
-				cruise: system.cruise ?? "—", top: system.top ?? "—", defense: system.defense ?? "—", save: system.save === null ? "—" : signed(system.save)
-			})];
+			case "vehicle": {
+				const lines = system.cruise === null && system.defense === null ? [] : [t("spycraft.gear.vehicleSummary", {
+					cruise: system.cruise ?? "—", top: system.top ?? "—", defense: system.defense ?? "—", save: system.save === null ? "—" : signed(system.save)
+				})];
+				// A tractor-trailer as taken: its columns with the sleeper cab and trailers, and what they cost (p240; M120).
+				if (system.equipped) {
+					lines.push(t("spycraft.gear.equipped", {
+						size: system.equipped.size || "—", occupancy: system.equipped.occupancy || "—", handling: system.equipped.accelerationTurning || "—",
+						mph: system.equipped.mph || "—", defense: system.equipped.defenseSave || "—", range: system.equipped.rangeFuel || "—",
+						qualities: system.equipped.qualities || "—", upgrades: system.optionUpgrades
+					}));
+				}
+				return lines;
+			}
 			default: return [];
 		}
 	}

@@ -182,12 +182,15 @@ export function harmedVehicle(printed, harm, burned = 0) {
  * aboard, gear some fitted, and an animal one pulling it. What isn't known
  * (an older vehicle's undefined counts) is taken to be there.
  * @param {string} result
- * @param {VehicleState & {cargo?: string, cargoAboard?: string, occupants?: number, gear?: number, draftAnimals?: number|null}} vehicle
+ * @param {VehicleState & {cargo?: string, cargoAboard?: string, cargoItems?: number, occupants?: number, gear?: number,
+ *   draftAnimals?: number|null}} vehicle `cargoItems` counts the items stowed in it as cargo.
  * @returns {boolean}
  */
 export function canApplyVehicleDamage(result, vehicle) {
 	switch (result) {
-		case "cargo": return plain(vehicle.cargo ?? "") !== "" && (vehicle.cargoAboard === undefined || plain(vehicle.cargoAboard) !== "");
+		// Cargo stowed as items is there whatever the Cargo column says: a passenger seat carries it too (p227; M121).
+		case "cargo": return vehicle.cargoItems > 0
+			|| (plain(vehicle.cargo ?? "") !== "" && (vehicle.cargoAboard === undefined || plain(vehicle.cargoAboard) !== ""));
 		case "occupant": return vehicle.occupants === undefined || vehicle.occupants > 0;
 		case "gear": return vehicle.gear === undefined || vehicle.gear > 0;
 		case "animal": return vehicle.draftAnimals == null || vehicle.draftAnimals > 0;
@@ -249,6 +252,21 @@ export function passedOnDamage({ damage, saveBonus, ap = null, pierce = false, m
 	return Math.max(minimum, Math.trunc(damage) - shield);
 }
 
+/** A blast reaches 1 more random occupant for each this many feet of its blast increment (p292). */
+export const BLAST_OCCUPANT_FEET = 5;
+
+/**
+ * How many more random occupants a blast's occupant result hits (p292; M121): 1 for each 5 ft. of its blast increment,
+ * to no more than half those aboard, rounded down.
+ * @param {number} feet   The attack's blast increment.
+ * @param {number} aboard How many are in the vehicle.
+ * @returns {number}
+ */
+export function blastOccupants(feet, aboard) {
+	const reach = Math.floor(Math.max(0, Number(feet) || 0) / BLAST_OCCUPANT_FEET);
+	return Math.max(0, Math.min(reach, Math.floor(Math.max(0, Math.trunc(Number(aboard)) || 0) / 2)));
+}
+
 /**
  * A fuel explosion (Table 4.73, p293): the damage roll, multiplied by the
  * hours of fuel left (at least 1), its blast and armor-piercing. Null when the
@@ -277,9 +295,10 @@ const message = (key, data) => (data ? { key, data } : { key });
  * @typedef {object} VehicleDamagePlan
  * @property {VehicleHarm} harm   The harm to store.
  * @property {{key: string, data?: object}[]} lines For the card.
- * @property {{target: string, amount: number, standard?: number, count: number}[]} passedOn
+ * @property {{target: string, amount: number, standard?: number, count: number, extra?: number}[]} passedOn
  *   Damage for random cargo, gear, occupants or draft animals; `standard` is an
- *   occupant standard NPC's when armor-piercing makes it differ.
+ *   occupant standard NPC's when armor-piercing makes it differ, and `extra` how
+ *   many more occupants a blast hits each time.
  * @property {{formula: string, multiplier: number, blast: number, ap: number}|null} explosion
  * @property {boolean} crashed The rotors shattered: the aircraft crashes (p365).
  */
@@ -302,12 +321,15 @@ const message = (key, data) => (data ? { key, data } : { key });
  * @param {number|null} [input.tireTurning] Turning a punctured tire costs: run-flat tires' 1 (p299), else (unset) 2.
  * @param {boolean} [input.tracked=false] Tracked: a traction result saves against half the damage (p296).
  * @param {boolean} [input.groundEffect=false] A ground effect vehicle: each flotation result counts twice (p295).
+ * @param {number|null} [input.blastFeet=null] The attack's blast increment in feet, when it's known.
+ * @param {number|null} [input.aboard=null] How many are in the vehicle, when it's known: with the blast's increment,
+ *   the occupant result's `extra` is how many more of them each application hits (blastOccupants).
  * @param {(formula: string) => number|Promise<number>} roll
  * @returns {Promise<VehicleDamagePlan>}
  */
 export async function planVehicleDamage({
 	result, failures, vehicle, harm, damage, ap = null, saveBonus, size = "", fuel = "", onFire = false, blast = false,
-	tireTurning = null, tracked = false, groundEffect = false
+	tireTurning = null, tracked = false, groundEffect = false, blastFeet = null, aboard = null
 }, roll) {
 	const next = harmOf(harm);
 	const lines = [];
@@ -345,10 +367,17 @@ export async function planVehicleDamage({
 		case "gear":
 			pass("gear", { pierce: true });
 			break;
-		case "occupant":
+		case "occupant": {
 			pass("occupant");
-			if (blast) lines.push(message("spycraft.vehicleDamage.passed.blast"));
+			// A blast reaches more of them (p292): counted when its increment and who's aboard are known, else left to the GC.
+			const known = blast && Number.isFinite(blastFeet) && Number.isFinite(aboard);
+			if (known) {
+				const extra = blastOccupants(blastFeet, aboard);
+				passedOn.at(-1).extra = extra;
+				if (extra) lines.push(message("spycraft.vehicleDamage.passed.blastExtra", { extra, feet: blastFeet }));
+			} else if (blast) lines.push(message("spycraft.vehicleDamage.passed.blast"));
 			break;
+		}
 		case "controls":
 			lose("turning", times);
 			break;

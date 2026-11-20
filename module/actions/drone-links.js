@@ -1,6 +1,6 @@
 import { postCard, renderCard } from "../chat/cards.js";
 import { t } from "../i18n.js";
-import { distanceToPath } from "../rules/electronics.js";
+import { MILE, distanceToPath } from "../rules/electronics.js";
 import { hasQuality } from "../rules/gear-codes.js";
 import { VEHICLE_JAMMING_INCREMENT, droneLink, droneLinkStatus, jammingPower } from "../rules/vehicle-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -24,9 +24,6 @@ const LINK_FLAG = "droneLink";
 /** The statuses in which a drone has lost its control signal. */
 const LOST = Object.freeze(["outOfRange", "jammed"]);
 
-/** Feet in a mile. */
-const MILE = 5280;
-
 /**
  * A drone's control link, or null for a vehicle that isn't one.
  * @param {Actor} vehicle
@@ -43,15 +40,15 @@ export const droneLinkOf = (vehicle) => (vehicle?.type === "vehicle" ? droneLink
 const centerOf = (token) => token.getCenterPoint({ x: token._source.x, y: token._source.y });
 
 /**
- * The jamming gear switched on aboard the vehicles on a scene, but the drone's own, at the nearest point of the path
- * between two points (p296: a range increment of 5 miles).
+ * The jamming gear switched on aboard the vehicles on a scene, but the drone's own (or a sensor's own vehicle's), at the
+ * nearest point of the path between two points (p296: a range increment of 5 miles).
  * @param {Scene} scene
  * @param {{x: number, y: number}} from
  * @param {{x: number, y: number}} to
- * @param {Actor} drone
+ * @param {Actor} drone The vehicle whose own jamming gear doesn't count.
  * @returns {{name: string, power: number, increment: number, feet: number}[]}
  */
-function vehicleJammers(scene, from, to, drone) {
+export function vehicleJammers(scene, from, to, drone) {
 	const perPixel = scene.grid.distance / scene.grid.size;
 	return scene.tokens.contents.flatMap((token) => {
 		const vehicle = token.actor;

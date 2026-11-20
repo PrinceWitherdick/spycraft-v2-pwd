@@ -52,3 +52,21 @@ export function timeOverrides(rules, action, time) {
 			&& cheaper(rule.value?.time, time))
 		.sort((a, b) => TIME_ORDER.indexOf(a.value.time) - TIME_ORDER.indexOf(b.value.time) || dice(a) - dice(b));
 }
+
+/**
+ * What an action is sure to cost before it's taken (M121): the cheapest `actionTime` rule that certainly applies, has a
+ * use left and costs no action dice, which is taken without asking as the action is charged. One that must be asked
+ * about, or paid for, isn't counted.
+ * @param {object[]} rules A character's rules (sourceRules).
+ * @param {string} action A key of ACTIONS.
+ * @param {string} time What the action costs otherwise.
+ * @param {object} [options]
+ * @param {(rule: object) => boolean|null} [options.matches] Whether a rule's circumstances hold: true only when certain.
+ * @param {(rule: object) => number} [options.left] The uses a rule has left.
+ * @returns {string}
+ */
+export function certainTime(rules, action, time, { matches = () => true, left = () => Infinity } = {}) {
+	const rule = timeOverrides(rules, action, time)
+		.find((entry) => !(Number(entry.value?.dice) > 0) && (!entry.uses || left(entry) > 0) && matches(entry) === true);
+	return rule ? rule.value.time : time;
+}

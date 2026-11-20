@@ -392,7 +392,9 @@ export function gearPickState(app) {
 		return rooms.get(key);
 	};
 	const { vehicles } = loadout;
-	const vehicleRoom = vehicles.held < vehicles.allowed ? vehicles.caliber : 0;
+	// At Lifestyle 5 or 10 each vehicle is of a different Caliber, so the room left is the best place still open (Table
+	// 4.1 *, p218; M120).
+	const vehicleRoom = vehicles.room;
 	// Each item held, by type and name: its row's button for where it's held, pressed, puts it back.
 	const heldItems = heldByKey(personal);
 	const button = (source, label, take, item) => pickButton(source, t(label), item, (pressed) => t(pressed ? "spycraft.builder.unchoose" : take));

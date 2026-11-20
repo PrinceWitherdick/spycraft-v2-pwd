@@ -261,6 +261,26 @@ export const OPPOSED_VEHICLE_QUALITIES = Object.freeze([
 ]);
 
 /**
+ * The critical hits that cost a vehicle or weapon a quality until it's repaired (p296, p304; M121): hot and ornamented
+ * go with any critical hit, luxury with the second.
+ */
+export const SCARRED_AT = Object.freeze({ HOT: 1, ORN: 1, LUX: 2 });
+
+/**
+ * A vehicle's or weapon's qualities once the critical hits it has suffered take their toll (p296, p304): it loses hot
+ * and ornamented at 1, and luxury at 2, until a Mechanics/Repair check restores them.
+ * @param {{code: string, param?: string}[]} list Its qualities.
+ * @param {number} crits Critical hits suffered since it was last repaired.
+ * @returns {{qualities: {code: string, param?: string}[], lost: string[]}} What's left, and the codes lost.
+ */
+export function scarredQualities(list, crits) {
+	const count = Math.max(0, Math.trunc(Number(crits)) || 0);
+	const gone = (quality) => count >= (SCARRED_AT[quality.code] ?? Infinity);
+	const qualities = list ?? [];
+	return { qualities: qualities.filter((quality) => !gone(quality)), lost: [...new Set(qualities.filter(gone).map((quality) => quality.code))] };
+}
+
+/**
  * A weapon's fire modes: its category's (a vehicle weapon's type's, M119), unless the non-standard fire modes
  * quality lists others, e.g. NFM (B/F) (p304).
  * @param {string} category A key of WEAPON_CATEGORIES.

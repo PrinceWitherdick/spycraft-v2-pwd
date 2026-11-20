@@ -137,6 +137,85 @@ describe("layout", () => {
 		}, BUILDING);
 	}
 
+	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
+	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
+	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.
+	it("the gear sheets' options and the Wealth panel's homes (M120)", async () => {
+		const { setEditMode } = await import("./helpers.js");
+		const { detain } = await import("../../module/actions/resource-picks.js");
+		const actor = await makeActor("agent", { system: { wealth: { lifestyle: 10, homes: { first: 9, second: 8, third: 0 } } } });
+		const fromPack = async (pack, name, caliber = null) => {
+			const compendium = game.packs.find((entry) => entry.metadata.name === pack);
+			const index = await compendium.getIndex({ fields: ["system.caliber"] });
+			const row = index.find((entry) => entry.name === name && (caliber === null || entry.system.caliber === caliber));
+			return (await compendium.getDocument(row._id)).toObject();
+		};
+		// The documents created needn't come back in the order asked for, so each is found by its name.
+		const created = await actor.createEmbeddedDocuments("Item", [
+			await fromPack("vehicles", "Tractor-trailer", 2), await fromPack("armor", "Corrections vest"), await fromPack("vehicles", "Battleship"),
+			await fromPack("gear", "Lodging, 3-star hotel/loft"), await fromPack("gear", "Drone, security"),
+			{ name: "Detention", type: "gear", system: { category: "T", caliber: 2, powerRating: "4" } },
+			// An ornamented weapon shows its critical hits (M121).
+			{ name: "Layout heirloom", type: "weapon", system: { category: "edged", qualities: "FIN, ORN", criticalsTaken: 1 } }
+		]);
+		const [rig, vest, ship, lodging, drone, detention, heirloom] = [
+			"Tractor-trailer", "Corrections vest", "Battleship", "Lodging, 3-star hotel/loft", "Drone, security", "Detention", "Layout heirloom"
+		].map((name) => created.find((item) => item.name === name));
+		await rig.update({ "system.sleeperCab": true, "system.trailers.first": "tanker" });
+		await detain(detention, { name: "Layout Fence", lifestyle: 2 });
+		const findings = [];
+		const measured = new Map();
+		const ticked = new Set();
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind, text } of auditLayout(element, { all: true })) {
+				measured.set(kind, (measured.get(kind) ?? 0) + 1);
+				if (kind === "tick") ticked.add(text);
+			}
+		};
+		for (const [item, selector] of [
+			[rig, "input[name='system.sleeperCab']"], [vest, "input[name='system.traumaPlates']"], [ship, "input[name='system.reputationOnly']"],
+			[lodging, "[data-play=putUpCover]"], [drone, "[data-play=power]"], [detention, "[data-play=endDetention]"],
+			[heirloom, "input[name='system.criticalsTaken']"]
+		]) {
+			const sheet = await renderSheet(item);
+			await waitFor(() => sheet.element?.querySelector(selector), { message: `${item.name}'s ${selector}` });
+			audit(item.name, sheet.element);
+			await sheet.close({ animate: false });
+		}
+		const sheetTicks = measured.get("tick") ?? 0;
+		const sheetRows = measured.get("row") ?? 0;
+		let homes = 0;
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.agent)) {
+			await actor.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(actor);
+			await setEditMode(sheet, true);
+			const name = sheetClass.split(".").pop();
+			for (const { id } of sheet.constructor.TABS?.primary?.tabs ?? [{}]) {
+				if (id) await openTab(sheet, id);
+				const selects = [...sheet.element.querySelectorAll("select[name^='system.wealth.homes.']")].filter((select) => select.offsetParent);
+				if (!selects.length) continue;
+				homes += selects.length;
+				audit(`${name} ${id ?? ""}`, sheet.element);
+				// A grid's columns aren't the audit's to measure, so each home's term is held to its select's middle here.
+				for (const select of selects) {
+					const term = select.closest("dd").previousElementSibling.getBoundingClientRect();
+					const box = select.getBoundingClientRect();
+					const off = Math.round(((term.top + term.bottom) / 2 - (box.top + box.bottom) / 2) * 10) / 10;
+					if (Math.abs(off) > 1) findings.push({ kind: "line", path: `${name} ${id ?? ""}: ${select.name}`, text: "a home's term against its select", off });
+				}
+			}
+			await sheet.close({ animate: false });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		// The ticks beside their words and the play buttons' icons were measured, and the homes were drawn on both layouts.
+		expect(sheetTicks, "the gear sheets' ticks").toBeGreaterThan(5);
+		// Each new tick's words fit one line, so none was passed over as a two-line label.
+		for (const key of ["sleeperCab", "traumaPlates", "reputationOnly"]) expect([...ticked], `the ${key} tick`).toContain(game.i18n.localize(`spycraft.gear.${key}`));
+		expect(sheetRows, "the play buttons' icon rows").toBeGreaterThan(3);
+		expect(homes, "the homes' selects, three a layout").toBe(3 * Object.keys(CONFIG.Actor.sheetClasses.agent).length);
+	}, BUILDING);
+
 	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
 	// with a pick, a pick still to choose and a Common Item, and one of two agents' votes cast, so every row, chip and
 	// button is drawn; the mission's facts with objectives briefed, met and kept back; the planning countdown running;
@@ -363,5 +442,57 @@ describe("layout", () => {
 		// The players' ticks and both dialogs' buttons were measured, not skipped.
 		expect(measured.get("tick") ?? 0, "the players' ticks").toBeGreaterThan(0);
 		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(4);
+	}, BUILDING);
+
+	// What M121 adds to the vehicle sheets, on a sailing boat with sensors, two aboard, cargo stowed (one piece too big)
+	// and a critical hit taken: the seats line, the wind's field and select, the Sensor sweep button, the Cargo box's
+	// rows, total and Unload buttons, the Critical hits box and the lost quality; locked and in edit mode, where the
+	// seats taken out and fitted are fields, on both layouts.
+	it("the vehicle sheets' seats, cargo, wind and sensors (M121)", async () => {
+		const { setEditMode } = await import("./helpers.js");
+		const [driver, rider] = [await makeActor("agent", { name: "Layout skipper" }), await makeActor("agent", { name: "Layout mate" })];
+		const boat = await makeActor("vehicle", {
+			name: "Layout schooner",
+			system: {
+				vehicleType: "standardWater", size: "L (2×7, D 6 ft.)", occupancy: "2+6", accelerationTurning: "2/3", mph: "10/20", defenseSave: "8/+9", upgrades: 1,
+				cargo: "1 ton", rangeFuel: "N/A", qualities: "HOT, SEN (radar 1), WND", complexity: "15/+0", driver: driver.uuid, occupants: [rider.uuid],
+				wind: { speed: 20, heading: "across" }, criticalsTaken: 1, seatsRemoved: 1, cargoSeats: 1, cargoAboard: "Sacks of rice"
+			}
+		});
+		await boat.createEmbeddedDocuments("Item", [
+			{ name: "Layout crate", type: "gear", system: { category: "T", weight: 40, quantity: 3 } },
+			{ name: "Layout mast", type: "weapon", system: { category: "blunt", sizeHands: "L/2h", weight: 60 } },
+			{ name: "Layout winch", type: "upgrade", system: { target: "vehicle" } }
+		]);
+		const findings = [];
+		const seen = new Map();
+		const sweep = game.i18n.localize("spycraft.vehicle.sensors.button");
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.vehicle)) {
+			await boat.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(boat);
+			const name = sheetClass.split(".").pop();
+			for (const edit of [false, true]) {
+				await setEditMode(sheet, edit);
+				const where = `${name} ${edit ? "edit" : "play"}`;
+				for (const selector of ["[data-seats]", "[data-wind]", "[data-action=sensorSweep]", "[data-cargo] [data-item-id]", "[data-cargo-total]", "[data-lost-qualities]",
+					"select[name='system.wind.heading']", "input[name='system.criticalsTaken']", ...(edit ? ["input[name='system.seatsRemoved']", "input[name='system.cargoSeats']"] : [])]) {
+					expect(sheet.element.querySelector(selector), `${where}: ${selector}`).toBeTruthy();
+				}
+				findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+				seen.set(where, auditLayout(sheet.element, { all: true }));
+			}
+			await sheet.close({ animate: false });
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		// The new pieces were measured, not skipped: the Sensor sweep button's icon beside its words on every sheet, and
+		// each sheet's cargo rows and Critical hits box as the layout draws them.
+		for (const [where, all] of seen) {
+			expect(all.some(({ kind, text }) => kind === "row" && text === sweep), `${where}: the Sensor sweep button`).toBe(true);
+			expect(all.length, `${where}: pieces measured`).toBeGreaterThan(15);
+		}
+		const classic = [...seen].filter(([where]) => where.startsWith("ClassicVehicleSheet")).flatMap(([, all]) => all);
+		const modern = [...seen].filter(([where]) => where.startsWith("VehicleSheet")).flatMap(([, all]) => all);
+		expect(classic.some(({ kind, text }) => kind === "chip" && text === game.i18n.localize("spycraft.vehicle.criticalsTaken")), "Classic: the Critical hits chip").toBe(true);
+		expect(modern.some(({ kind, text }) => kind === "line" && /Layout (crate|mast)/.test(text)), "Modern: a cargo row's entries").toBe(true);
 	}, BUILDING);
 });

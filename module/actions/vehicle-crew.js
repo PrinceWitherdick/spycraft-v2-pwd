@@ -3,7 +3,7 @@ import { placeReadout } from "../rules/targeting.js";
 import { safeSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { visibleCanvas } from "./targeting.js";
-import { aboardOf } from "./vehicles.js";
+import { aboardOf, headsAboard } from "./vehicles.js";
 
 /**
  * Who's aboard: on this user's canvas only, a card beside each vehicle token
@@ -101,7 +101,8 @@ function cardContext(token) {
 		rows,
 		context: {
 			name: token.name,
-			caption: caption(aboard.length, occupancy),
+			// Heads, not rows: a crowd or a skeleton crew fills a seat each, and a drone's operator none (p227, p294; M121).
+			caption: caption(headsAboard(vehicle), occupancy),
 			noDriver: !rows.some((row) => row.driver),
 			rows: aboard.map((actor, index) => {
 				const dex = rows[index].driver ? actor.system.attributes?.dex?.mod : null;

@@ -258,6 +258,22 @@ describe("deriveAgent: levelling", () => {
 		expect(liquidated.wealth).toMatchObject({ total: spent.wealth.total, unspent: 0 });
 		expect(liquidated.warnings.map(({ key }) => key)).not.toContain("spycraft.warnings.wealthOver");
 	});
+
+	it("reads only the homes its Lifestyle has a choice of (Table 4.1's note, p218; M120)", () => {
+		const derived = (lifestyle, homes) => agent({ wealth: { lifestyle, possessions: 1, spendingCash: 1, homes } });
+		const warned = (lifestyle, homes) => derived(lifestyle, homes).warnings.filter(({ key }) => key === "spycraft.warnings.lifestyleHomes");
+		// Lifestyle 5 keeps the homes of any two lower Lifestyles, no two the same.
+		expect(derived(5, { first: 4, second: 3, third: 0 }).wealth.homesTaken).toEqual([{ lifestyle: 4, housing: 8 }, { lifestyle: 3, housing: 6 }]);
+		expect(warned(5, { first: 4, second: 3, third: 0 })).toEqual([]);
+		expect(warned(5, { first: 4, second: 4, third: 0 })).toEqual([{ key: "spycraft.warnings.lifestyleHomes", data: { count: 1, allowed: 2 } }]);
+		// Homes chosen at another Lifestyle are left alone where the sheet has no select to clear them with: any home once
+		// the Lifestyle has no such choice, and the third once Lifestyle 10 has fallen to 5.
+		expect(warned(6, { first: 4, second: 3, third: 0 })).toEqual([]);
+		expect(derived(6, { first: 4, second: 3, third: 0 }).wealth.homesTaken).toEqual([]);
+		expect(warned(5, { first: 4, second: 3, third: 2 })).toEqual([]);
+		// One still in a slot the Lifestyle offers is said, and its select shows it.
+		expect(warned(5, { first: 9, second: 3, third: 8 })).toEqual([{ key: "spycraft.warnings.lifestyleHomes", data: { count: 1, allowed: 2 } }]);
+	});
 });
 
 describe("deriveAgent: skill points priced by the class that gave them (p66)", () => {

@@ -564,6 +564,13 @@
       "vehicleValue": "Caliber {caliber}",
       "alternatives": "Or instead",
       "alternativesValue": "Any {count} options from lower Lifestyles",
+      "vehiclesInstead": "Vehicles instead",
+      "vehiclesInsteadValue": "One each of Calibers {calibers}",
+      "homesInstead": "Homes instead",
+      "homesOwn": "None: the Lifestyle's own home",
+      "homeChoice": "Home {number}",
+      "homeOption": "Lifestyle {lifestyle} home (houses {count})",
+      "homeNone": "—",
       "possessions": "Personal gear picks",
       "missionCash": "Cash each mission",
       "missingClass": "(missing class)",
@@ -1250,7 +1257,11 @@
       "pickModeCategory": "{count} item(s) use a split pick or a traded-down pick their category doesn't offer.",
       "raisedPicksOver": "{count} mission pick(s) are taken a Caliber higher than the feats and abilities allow. At Caliber V they give upgrades instead.",
       "possessionsOver": "{count} Possession(s) don't fit the personal gear picks.",
-      "lifestyleVehicleOver": "{count} personal vehicle(s) are beyond what Lifestyle gives: {allowed} vehicle(s) of Caliber {caliber} or lower.",
+      "lifestyleVehicleOver": "{count} personal vehicle(s) are beyond what Lifestyle gives: {allowed} vehicle(s) of Caliber {caliber} or lower. Where it gives more than one, each is a different option, so no two share a Caliber's place (Table 4.1).",
+      "lifestyleHomes": "{count} of the homes chosen can't be kept: Lifestyle gives the homes of any {allowed} lower Lifestyles, no two the same and none that grants options itself (Table 4.1).",
+      "standingOnly": "{count} item(s) can only be bought with Reputation or Net Worth, at a cost of their own, not taken with a pick (p227): {names}.",
+      "traumaPlates": "{upgrade} can't go in {armor}: only the armors Table 4.13 marks accept trauma plates (p235).",
+      "upgradeRepeated": "{upgrade} is in {host} {count} times: each upgrade goes in an item once, unless its entry says otherwise (p214).",
       "commonItemsOver": "There are more personal Common Items than the {allowed} allowed.",
       "missionItemsOver": "There are more Common Items this mission than the {allowed} allowed.",
       "reserveOver": "More picks and Common Items are held in reserve than the {limit} the Wisdom modifier allows.",
@@ -1271,7 +1282,8 @@
         "offRoad": "{upgrade} can't go in {vehicle}: an off-road suspension fits standard ground vehicles only (p298).",
         "emergency": "{upgrade} can't go in {vehicle}: the package fits standard, personal or commercial ground vehicles, helicopters and standard watercraft (p298).",
         "technical": "{upgrade} can't go in {vehicle}: a technical needs a non-personal ground or water vehicle, or a helicopter without the weapons quality, and takes 1 conversion per Size above Small (p299).",
-        "twice": "{upgrade} is in {vehicle} twice: weatherproofing protects against one hazard only (p299)."
+        "twice": "{upgrade} is in {vehicle} twice: weatherproofing protects against one hazard only (p299).",
+        "mount": "{upgrade} can't go on {vehicle}: mounts and animal-drawn vehicles take no upgrades (Table 4.17, p238)."
       },
       "turretHousing": "{name} needs a vehicle as its Housing (p283).",
       "startingScoreOver": "Small screen: no starting score may be above {max}, the Talent included.",
@@ -2400,6 +2412,8 @@
         "tapLine": "taps a phone line",
         "tapDetector": "{value} off the DC to hear a tap on the line",
         "visualIncrement": "a visual range increment of {value} ft.",
+        "ignoredVisualIncrements": "no penalty from visual range increments {value}",
+        "rechargeOff": "recharges fully in {value} hours switched off",
         "bruiseSpared": "no subdual when DR stops {value}",
         "swimLighter": "load {value} lbs. lighter for Athletics/Swim",
         "afloat": "no Athletics checks to stay afloat",
@@ -2832,7 +2846,8 @@
       "whole": "A whole pick",
       "split": "Half a split pick",
       "down": "Traded down",
-      "up": "1 Caliber higher (a feat or ability)"
+      "up": "1 Caliber higher (a feat or ability)",
+      "split3": "One of three Caliber I Mechanisms"
     },
     "pickSources": {
       "none": "Not counted",
@@ -3424,6 +3439,8 @@
       "translator": "Translator",
       "unmarkedWeapon": "Unmarked weapon",
       "workGroup": "Work group",
+      "lodging": "Lodging",
+      "detention": "Detention",
       "securityDevice": "Security device",
       "drone": "Drone, security",
       "poison": "Poison",
@@ -3465,7 +3482,7 @@
       "gearKindHint": "What the system treats this item as: a computer, software, a jammer, one of the resource picks it runs, or field gear such as goggles, medical gear or a grapple gun. Blank reads it from the item's name, as the gear tables print it.",
       "gearKindFromName": "From the name: {kind}",
       "pickMode": "Pick",
-      "pickModeHint": "A mission item may be one of the two picks an \"Any 2 Caliber\" entry gives, 2 Calibers below it, a pick traded down for an item 1 Caliber lower plus upgrades for it, or a pick a feat or ability lets you take 1 Caliber higher.",
+      "pickModeHint": "A mission item may be one of the two picks an \"Any 2 Caliber\" entry gives, 2 Calibers below it, one of the three Caliber I Mechanisms a Gadget pick of Caliber IV or higher may become, a pick traded down for an item 1 Caliber lower plus upgrades for it (2 for armor), or a pick a feat or ability lets you take 1 Caliber higher.",
       "paidWith": "Paid with",
       "paidWithHint": "Extra stockpiles, and turning a weapon's first stockpile into this, cost upgrades from the weapon or this mission's Common Items.",
       "payments": {
@@ -3506,6 +3523,8 @@
       "standardAmmo": "Standard rounds",
       "failedSaves": "Failed Damage saves",
       "failedSavesHint": "Damage saves this item has failed: Medium and smaller items break at the first and are destroyed at the second (p226).",
+      "criticalsTaken": "Critical hits",
+      "criticalsTakenHint": "Critical hits aimed at this weapon since it was last repaired: the first costs it the ornamented quality and its Impress bonus (p304). A Mechanics/Repair check restores it.",
       "conditions": {
         "intact": "Intact",
         "broken": "Broken",
@@ -3547,6 +3566,24 @@
       "notMounted": "Not mounted",
       "launcherStock": "Detachable stock fitted",
       "launcherStockHint": "With its stock fitted it fires as a standalone launcher. Fitting or removing the stock takes 5 minutes.",
+      "reputationOnly": "Rep./Net Worth only",
+      "traumaPlates": "Accepts trauma plates",
+      "sleeperCab": "Sleeper cab",
+      "sleeperCabHint": "Taken with a sleeper cab, the tractor-trailer has its sleeper cab's statistics. It takes 1 of the vehicle's upgrades.",
+      "trailerSlots": {
+        "first": "First trailer",
+        "second": "Second trailer",
+        "third": "Third trailer"
+      },
+      "trailerHint": "Each trailer towed takes 1 of the vehicle's upgrades, and the rig has the statistics its table row gives for that many trailers. Attacks target the cab or 1 trailer.",
+      "trailers": {
+        "none": "None",
+        "boxCooler": "Box or cooler",
+        "carTransport": "Car transport",
+        "flatbed": "Flatbed",
+        "tanker": "Tanker"
+      },
+      "equipped": "As taken: Size {size}, Occupancy {occupancy}, A/T {handling}, MPH {mph}, D/S {defense}, R/F {range}, {qualities}. Its options take {upgrades} upgrade(s).",
       "fuelHint": "Gasoline or another field fuel in place of napalm: error range +1, and the range increment halves (rounded down to 5 ft.), unless the weapon is built for it.",
       "fuels": {
         "napalm": "Napalm",
@@ -4035,6 +4072,9 @@
       "adjusted": "{name} adjusts the fire: +{count} morale on the next indirect attack at this target (up to the attacker's Wis modifier).",
       "adjustedBonus": "Adjusted fire: +{bonus} morale at this target.",
       "chaseRange": "In the chase: Lead {lead}, plus {smash} Smash, at {per} ft. a point, makes {feet} ft. (p367).",
+      "chaseMultitask": "Multi-tasking at the controls",
+      "chaseMultitaskNote": "{name} is driving in a chase, so fires this weapon by multi-tasking: {penalty} synergy, error range +{error}, and {threatCost} more die to activate a threat (p299, p100).",
+      "chaseMultitaskManeuver": "Fired a vehicle weapon by multi-tasking this round: this Maneuver check is multi-tasked too (p100).",
       "guidanceBlind": "{name} can't be picked out by this weapon's guidance (radar loses ground vehicles in the clutter; only watercraft have a sonar signature).",
       "calledShotAim": "A Called Shot with a ranged weapon needs an Aim at the target first.",
       "calledShotAdjacent": "A Called Shot unarmed or with a melee weapon needs the target adjacent.",
@@ -5821,7 +5861,11 @@
       "onFire": "On fire",
       "onFireHint": "A fuel hit on a burning vehicle sets off its fuel (Table 4.73). A fire attack counts too.",
       "repair": "Repair",
-      "repairHint": "Clear its vehicle damage, once a repair check as if it were broken succeeds.",
+      "repairHint": "Once a repair check as if it were broken succeeds: clear its vehicle damage, make its redundant systems whole, and give it back the qualities critical hits cost it (p292–293, p296).",
+      "criticalsTaken": "Critical hits",
+      "criticalsTakenHint": "Critical hits it has suffered since it was last repaired: the first costs it the hot quality, the second luxury (p296).",
+      "qualitiesLost": "Lost to critical hits until it's repaired: {qualities}.",
+      "qualityLost": "{name} loses the {quality} quality to the critical hit, until it's repaired (p296).",
       "countermeasures": "Launch chaff and flares",
       "countermeasuresActive": "Chaff and flares out this round",
       "countermeasuresHint": "A half action of the driver's: until the round ends, thermal- and radar-guided missiles fired at the vehicle have 2 more error range.",
@@ -5831,10 +5875,41 @@
       "pointDefense": "{name} has {clusters} point defense clusters: roll 1d20 for each if the missile hits. {destroy}–20 destroys it; a {jam} puts that cluster out for the scene.",
       "occupants": "Aboard",
       "noOccupants": "nobody else",
-      "occupantsHint": "Drop an actor on the sheet: the first is the driver, the rest ride along. A critical's occupant result hits one of them; cargo and gear results need cargo aboard and gear fitted (p291–293).",
+      "occupantsHint": "Drop an actor on the sheet: the first is the driver, the rest ride along while it has seats for them. A critical's occupant result hits one of them; cargo and gear results need cargo aboard and gear fitted (p291–293).",
       "removeOccupant": "Remove from the vehicle",
       "gone": "(gone)",
-      "cargoAboard": "Cargo aboard",
+      "overTitle": "{vehicle}: past its limit",
+      "seats": {
+        "line": "Seats: {taken} of {total} taken ({crew} crew, {passengers} passengers).",
+        "hint": "Its Occupancy: crew, then passengers (p227). Past its seats nobody gets in unless the GC allows it. A crowd or a skeleton crew takes a seat a head; a drone's operator takes none.",
+        "removed": "Seats taken out",
+        "removedHint": "Passenger seats removed to carry cargo: each then holds 200 lbs. in place of the 100 lbs. an empty seat holds (p227).",
+        "fitted": "Seats in the cargo space",
+        "fittedHint": "Passenger seats fitted into the cargo space: 1 for each 200 lbs. of the cargo capacity it lists (p226).",
+        "refused": "{vehicle} seats {seats}, with {taken} aboard: there's no room for {name}. The GC may allow it.",
+        "ask": "{vehicle} seats {seats}, with {taken} aboard. Let {name} in anyway?"
+      },
+      "cargo": {
+        "title": "Cargo",
+        "hint": "Drop gear on the sheet to stow it (p226–227). Nothing the vehicle's own Size or bigger fits. It holds the weight its Cargo column lists, 100 lbs. more on each passenger seat left empty, and 200 lbs. where a seat was taken out. Stowed from a character's sheet, their own entry is marked as not carried.",
+        "none": "Nothing stowed. Drop gear here.",
+        "unload": "Unload",
+        "many": "{name} ×{quantity}",
+        "weight": "{weight} lbs.",
+        "misfit": "Too big for it (p226)",
+        "total": "Cargo: {load} of {limit} lbs. ({hold} in its cargo space, {seats} on empty seats, {removed} where seats came out).",
+        "totalUnlisted": "Cargo: {load} lbs. Its Cargo column lists no weight to hold it to.",
+        "tooBig": {
+          "refused": "{name} is {size}, and {vehicle} is {vehicleSize}: a vehicle carries only smaller items (p226). The GC may allow it.",
+          "ask": "{name} is {size}, and {vehicle} is {vehicleSize}: a vehicle carries only smaller items (p226). Stow it anyway?"
+        },
+        "tooHeavy": {
+          "refused": "{name} weighs {weight} lbs., and {vehicle} already carries {load} of the {limit} lbs. it holds (p226–227). The GC may allow it.",
+          "ask": "{name} weighs {weight} lbs., and {vehicle} already carries {load} of the {limit} lbs. it holds (p226–227). Stow it anyway?"
+        }
+      },
+      "cargoAboard": "Other cargo",
+      "cargoAboardHint": "Cargo that isn't an item, in a few words. A critical's cargo result may fall on it, and its Damage save is then the GC's to roll.",
       "draftAnimals": "Draft animals",
       "draftAnimalsHint": "How many animals pull it; blank if it doesn't matter (p291).",
       "boardNote": "{name} gets into {vehicle}: a move action and {feet} ft. of movement in a fight.",
@@ -5856,6 +5931,63 @@
       "refuel": "Refuel",
       "refuelHint": "Fill the tank: the fuel rounds and travel burned, and the hours fuel hits spilled.",
       "outOfFuel": "{name} has run out of fuel.",
+      "wind": {
+        "speed": "Wind (MPH)",
+        "speedHint": "The wind's speed, which the GC gives (p297): 5–15 MPH for a light wind, 16–30 moderate, 31–50 strong, 51–75 severe, and 100 or more in a tornado. Left blank, the wind does nothing to the vehicle's numbers.",
+        "heading": "Heading",
+        "headingHint": "How it heads against the wind (p297): with it, it goes at the wind's speed; across it, at one and a half times that; against it, at a quarter.",
+        "headings": {
+          "with": "With the wind",
+          "across": "Across the wind",
+          "against": "Against the wind"
+        },
+        "line": "Under sail: up to {mph} MPH, Acceleration {acceleration} (p297).",
+        "unset": "Wind powered: enter the wind's speed for its speed and Acceleration (p297).",
+        "impossible": "{name} can't head against or across a tornado's wind (p297).",
+        "becalmed": "{name} has no wind to move by (p297).",
+        "scene": "The scene's weather: {grade}, {low}–{high} MPH.",
+        "sceneOpen": "The scene's weather: {grade}, {low} MPH or more."
+      },
+      "sensors": {
+        "button": "Sensor sweep",
+        "buttonHint": "Look for another vehicle with its sensors ({sensors}; range increment 10 miles). An Electronics (Int) check against the target's signature DC, with Search's synergy (p293, p296).",
+        "title": "{name}: sensor sweep",
+        "hint": "Within 5 range increments of 10 miles the sensor reaches its target. At 6 to 10 it's degraded, and an Electronics check picks the signal up first (Table 4.64). Jamming on the way cuts its Power Rating (p278).",
+        "sensor": "Sensor",
+        "operator": "Worked by",
+        "target": "Looking for",
+        "other": "Something not listed (type its signature DC)",
+        "signature": "Signature DC of a target not listed (Table 4.75)",
+        "miles": "Distance in miles (blank: as the map measures it)",
+        "power": "Power Rating (blank: the sensor's own)",
+        "ok": "Sweep",
+        "rated": "{kind}, Power Rating {power}",
+        "unrated": "{kind}, no Power Rating listed",
+        "none": "{name} has no sensors.",
+        "noOperator": "Nobody you can roll for is aboard {name} to work its sensors.",
+        "noPower": "{name}'s {kind} sensor lists no Power Rating: type one in.",
+        "noTarget": "{name} has nothing to look for: pick a vehicle, or type the signature DC of one that isn't listed.",
+        "noDistance": "The map can't measure how far {target} is from {name}: type the distance in miles.",
+        "something": "its target",
+        "line": "{name}'s {kind} sensor (Power Rating {power}) sweeps for {target} at {miles} miles: {increments} range increments.",
+        "status": {
+          "clear": "The signal reaches {target}: an Electronics (Int) check against its {kind} signature, DC {dc}, finds it (p293).",
+          "degraded": "The signal is degraded at that range: an Electronics (Int) check, DC {signalDc}, picks it up first (Table 4.64). Then its card's Apply rolls the search, against signature DC {dc}.",
+          "lost": "{target} is beyond the sensor's 10 range increments.",
+          "jammed": "Jamming leaves the sensor Power Rating {power}: it picks up nothing.",
+          "blind": "{target} has no {kind} signature to find."
+        },
+        "reason": "{vehicle}'s {kind} sensor, looking for {target}: with Search's synergy (p293)",
+        "degradedReason": "{name}'s {kind} sensor, degraded at {increments} range increments (Table 4.64)",
+        "applyReturn": "Search with the signal",
+        "returnLost": "The signal doesn't come through: there's nothing to find {target} with."
+      },
+      "comfort": {
+        "title": "{name}: a long trip",
+        "uncomfortable": "{name} is uncomfortable: {hours} hours on the road without a stop cost each of those aboard {amount} subdual damage (p296).",
+        "comfortable": "{name} is comfortable: those aboard recover vitality for {hours} hours as if resting (p294).",
+        "rested": "{name} recovers {amount} vitality."
+      },
       "travel": {
         "button": "Travel",
         "buttonHint": "Travel for a while at a speed: the game clock moves on and the fuel burns, an hour of fuel an hour at or under cruising speed and 2 above it (p227).",
@@ -5954,10 +6086,21 @@
         "gear": "{count} random weapon(s) or piece(s) of vehicle gear take {amount} damage",
         "occupant": "{count} random occupant(s) take {amount} damage: apply its damage card",
         "standard": "A standard NPC occupant takes {amount}, as armor-piercing lowers the vehicle's save bonus first",
-        "blast": "A blast hits 1 more random occupant per 5 ft. of blast increment, up to half those aboard."
+        "blast": "A blast hits 1 more random occupant per 5 ft. of blast increment, up to half those aboard.",
+        "blastExtra": "Its blast ({feet}-ft. increment) hits {extra} more of those aboard each time (p292)."
+      },
+      "items": {
+        "holds": "{item} takes {amount}: Damage save {result} against DC {dc}, it holds.",
+        "fails": "{item} takes {amount}: Damage save {result} against DC {dc}, failed. It's now {condition}.",
+        "weapons": "One of its weapons",
+        "loose": {
+          "cargo": "Its other cargo ({what}) takes {amount}: the GC rolls its Damage save against DC {dc}.",
+          "gear": "{what} takes {amount}: the GC rolls its Damage save against DC {dc}."
+        }
       },
       "card": {
         "occupant": {
+          "named": "Occupant of {name}",
           "all": "Occupant of {name} (×{count})",
           "special": "Occupant of {name}, special character (×{count})",
           "standard": "Occupant of {name}, standard NPC (×{count})"
@@ -7337,6 +7480,11 @@
         "10": "The access codes to every enemy site within 100 miles."
       }
     },
+    "untargeted": {
+      "whom": "Who? (optional)",
+      "theNpc": "the NPC",
+      "someone": "someone"
+    },
     "disposition": {
       "title": "Disposition",
       "agent": "Agent",
@@ -7404,6 +7552,19 @@
       "loyaltySides": "{npc} sides with {name}.",
       "loyaltyAgainst": "{npc} sides against {name}.",
       "onlyNpcs": "Only an NPC has a disposition to shift.",
+      "untargetedHint": "No NPC is targeted. If the character has a token, close this and target it, and the system keeps track of the shift. If not, name them here, and the GC applies it.",
+      "untargetedWay": "Which way",
+      "untargetedUsed": "{name} uses {action} on {npc}.",
+      "untargetedShift": "Their disposition toward {whom} {way}{lasts}{cap}.",
+      "untargetedGc": "With no NPC targeted, the GC applies it and keeps to the limits: an NPC takes only one shift like this a mission, and a villain none (p459).",
+      "towardTeam": "{name} and their allies",
+      "improvesOne": "improves 1 grade",
+      "improvesMany": "improves {steps} grades",
+      "worsensOne": "worsens 1 grade",
+      "worsensMany": "worsens {steps} grades",
+      "untilScene": " until the end of the scene",
+      "untilMission": " until the end of the mission",
+      "noBetter": ", but no better than {grade}",
       "automaticUsed": "{name} has already been shifted by an ability this mission (p459).",
       "automaticShifted": "{npc} is now {grade} toward {name}.",
       "shiftWay": "Shift {name}'s disposition",
@@ -7479,11 +7640,6 @@
       "subplotsActive": "Active Subplots",
       "subplotsCompleted": "Subplots completed",
       "adjustmentHint": "Any other XP the GC adds or takes off.",
-    "untargeted": {
-      "whom": "Who? (optional)",
-      "theNpc": "the NPC",
-      "someone": "someone"
-    },
       "accomplishmentTitle": "Accomplishment",
       "accomplishmentHint": "The agent's Profession/Accomplishment check against DC {dc} (p148).",
       "standingReward": "Reward",
@@ -7552,19 +7708,6 @@
         "neutralize": "Neutralize",
         "observe": "Observe",
         "recruit": "Recruit",
-      "untargetedHint": "No NPC is targeted. If the character has a token, close this and target it, and the system keeps track of the shift. If not, name them here, and the GC applies it.",
-      "untargetedWay": "Which way",
-      "untargetedUsed": "{name} uses {action} on {npc}.",
-      "untargetedShift": "Their disposition toward {whom} {way}{lasts}{cap}.",
-      "untargetedGc": "With no NPC targeted, the GC applies it and keeps to the limits: an NPC takes only one shift like this a mission, and a villain none (p459).",
-      "towardTeam": "{name} and their allies",
-      "improvesOne": "improves 1 grade",
-      "improvesMany": "improves {steps} grades",
-      "worsensOne": "worsens 1 grade",
-      "worsensMany": "worsens {steps} grades",
-      "untilScene": " until the end of the scene",
-      "untilMission": " until the end of the mission",
-      "noBetter": ", but no better than {grade}",
         "repair": "Repair",
         "rescue": "Rescue",
         "sting": "Sting",
@@ -8804,7 +8947,7 @@
         "reputation": "Spend Reputation",
         "netWorth": "Spend Net Worth"
       },
-      "hint": "Buy a gear pick with Reputation or Net Worth: no Request check and no dice, up to the mission's Caliber. It's paid in full by this agent, and the GC may deny it.",
+      "hint": "Buy a gear pick with Reputation or Net Worth: no Request check and no dice, up to the mission's Caliber. It's paid in full by this agent, and the GC may deny it. The list ends with the items only Reputation or Net Worth buys, each at a cost of its own.",
       "title": {
         "reputation": "Spend Reputation: {name}",
         "netWorth": "Spend Net Worth: {name}"
@@ -8818,6 +8961,19 @@
       "outcome": "It arrives in {time}. Add it to the sheet with the source Reputation / Net Worth.",
       "deny": "Deny and refund",
       "denied": "The GC denies {name}'s pick: {cost} goes back."
+    },
+    "standingItem": {
+      "option": {
+        "reputation": "Reputation only (each item's own cost)",
+        "netWorth": "Net Worth only (each item's own cost)"
+      },
+      "label": "Item",
+      "hint": "These items sit past Caliber V: no pick takes them, and each costs what its table lists, paid in full by this agent from what they have ({have}). Only those the agent can pay for are listed.",
+      "entry": "{name} ({cost})",
+      "none": "No {category} item is bought only with Reputation or Net Worth.",
+      "cantAfford": "{name} has {have}, and {item} costs {cost}.",
+      "card": "{name} buys {item}",
+      "outcome": "It arrives in {time}. The button below adds it to the sheet, with the source Reputation / Net Worth."
     },
     "liquidate": {
       "button": "Cash in",
@@ -9829,6 +9985,31 @@
       "trace": "Trace the call",
       "resetTrace": "Start a new trace",
       "dumpLine": "A day of one person's calls, landline or cell. The GC may spend {dice} action dice to say they're shielded; the pick then comes back.",
+      "detentionLine": "Holds 1 captured criminal or enemy of the Faction whose Lifestyle is {limit} or less, for as many days as their Lifestyle differs from its Power Rating ({power}), 1 at least. Then they're released or eliminated.",
+      "detentionHolding": "Holding {name}: {left} of {days} day(s) left.",
+      "detentionUp": "{name}'s {days} day(s) are up: they must be released or eliminated.",
+      "detain": "Detain…",
+      "detainHint": "A captured known criminal or enemy of the Faction, whose Lifestyle is {limit} or less. An NPC's Lifestyle is their Wealth grade.",
+      "detainName": "Who is detained",
+      "detainLifestyle": "Their Lifestyle",
+      "detainSomeone": "The prisoner",
+      "cantDetain": "{name} can't be detained: their Lifestyle of {lifestyle} is over {limit}, twice the pick's Power Rating of {power}.",
+      "detained": "{name} is held in a local Faction safe house for {days} day(s) (Lifestyle {lifestyle} against Power Rating {power}). After that they must be released or eliminated.",
+      "endDetention": "End the detention",
+      "detentionOver": "{name}'s detention ends: released or eliminated, as the team decides.",
+      "lodgingLine": "Booked under a false name: an Investigation/Research check (DC {dc}, with the Bribe and Language tags) spots it as fake.",
+      "lodgingCoverLine": "Booked under {name}'s cover identity: no check finds the name false.",
+      "putUpCover": "Put up a cover identity",
+      "withdrawCover": "Take the cover identity back",
+      "checkLodging": "Check the name (GC)",
+      "lodgingCover": "Cover identity",
+      "lodgingCoverOption": "{name}: {item}",
+      "noCover": "No one on the team has a cover identity to put up.",
+      "lodgingCovered": "The booking is in {name}'s cover identity ({item}): the name holds up to any check.",
+      "lodgingUncovered": "The cover identity is taken back: the booking's false name can be spotted again.",
+      "lodgingHolds": "The booking is in {name}'s cover identity: there's no false name to spot.",
+      "lodgingChecker": "Select or target the token of the character who looks into the booking.",
+      "lodgingReason": "Is the name on {owner}'s {item} fake?",
       "shield": "Shield them ({dice} dice)",
       "shielded": "The person {name} looked into is shielded: the GC spends {dice} action dice, and the pick comes back.",
       "noCrew": "{vehicle} has no seats for a skeleton crew.",
@@ -10101,7 +10282,7 @@
       "choice": "Terrain or hazard",
       "remove": "Remove",
       "notVehicle": "Not a vehicle upgrade: it does nothing here.",
-      "dropRefused": "{name} can't go on a vehicle: only vehicle upgrades and gadget Mechanisms can.",
+      "dropRefused": "{name} can't go on a vehicle: only gear can, stowed as cargo or fitted as a vehicle upgrade or a gadget Mechanism.",
       "misfit": {
         "notForKind": "N/A for this kind of vehicle (Table 4.28).",
         "engine": "Engine modifications don't fit this vehicle (p247).",
@@ -10110,7 +10291,8 @@
         "offRoad": "Standard ground vehicles only (p298).",
         "emergency": "Not made for this vehicle (p298).",
         "technical": "Not for this vehicle, or too many conversions (p299).",
-        "twice": "Only one weatherproofing counts (p299)."
+        "twice": "Only one weatherproofing counts (p299).",
+        "mount": "Mounts and animal-drawn vehicles take no upgrades (p238)."
       },
       "qualities": "With its upgrades: {qualities}",
       "mounts": "Weapon spots {spots}, hardpoints {hardpoints} (+{hidden} hidden), firmpoints {firmpoints}.",
@@ -10147,16 +10329,12 @@
       "openCrash": "{name} is open: thrown about in the crash (p296)",
       "passengerTrap": "Passenger trap: a failed save takes {dice} more (1 a die, p296).",
       "reminders": {
-        "COM": "Comfortable: those aboard recover vitality as if resting during overland travel (p294).",
         "DUC": "Dual controls: two drivers may make cooperative Maneuver checks, or opposed ones for control (p295).",
         "FMP": "Firmpoints ({param}): personal machine guns and launchers, mounted with a full action, fired at 1/2 cover (p295).",
         "GEV": "Ground effect: crosses flat ground, ice and snow as water (p295).",
         "LSP": "Life support: {param} (p296).",
         "LVQ": "Living quarters: sleeping, cooking and sanitary facilities (p296).",
-        "SEN": "Sensors: {param}, range increment 10 miles (p296).",
-        "UNC": "Uncomfortable: 1 subdual damage each hour of overland travel after the first (p296).",
         "UNP": "Unpowered: glides up to 8 × (service aircraft 6 ×, performance 4 ×) the distance it descends (p297).",
-        "WND": "Wind powered: moves at the wind's speed with it, 1/4 against and 1.5 × across; Acceleration is the wind speed ÷ 15 (p297).",
         "WPN": "Permanent weapons: {param} (p297)."
       }
     },
@@ -10758,6 +10936,7 @@
       "hours": "{count} hr.",
       "minutes": "{count} min.",
       "seconds": "{count} sec.",
+      "rechargesOff": "Switched off, it recharges fully in {time}.",
       "switchOn": "Switch On",
       "switchOff": "Switch Off",
       "use": "Use",
@@ -10987,6 +11166,7 @@
       "saveAfterUse": "Save After Use",
       "restore": "Set Back",
       "faultLine": "Faulty: +{error} error range, −{power} Power Rating. It counts as broken until repaired.",
+      "scarredLine": "Lost to a critical hit: {qualities}. A Repair check restores it (p304).",
       "modifyReasonTime": "Installing {upgrade} on {item} ({time})",
       "installTime": "Installing it takes {time}.",
       "saboteurActivate": "{name}'s sabotage of {item}: critical failure"
@@ -14346,6 +14526,15 @@
     },
     "sizingUp": {
       "noTarget": "Target the character to size up first ({action}).",
+      "untargeted": {
+        "hint": "No one is targeted. If the character has a token, close this and target it, and the system reads their numbers. If not, name them here, and the GC tells you what you learn.",
+        "skills": "{name} sizes up {target} with {action}. The GC tells their total bonus with {skills} (p205).",
+        "shooter": "{name} sizes up {target} with {action}. The GC tells their ranged attack bonus, Initiative bonus and how many Ranged Combat feats they have. They may keep each one hidden for 1 action die, and {name} may size each character up only once a mission (p184).",
+        "fingerprints": "{name} reads {target}'s Computers work with {action}. The GC sets the Knowledge check's DC at 10 + their total Computers bonus. On a success, the GC tells their Computers bonus, and every effect of theirs met so far can be picked out (p39).",
+        "gear": "{name} checks the dossier on {target} with {action}. If they're a special character, the GC lists their mission gear (p49).",
+        "deduction": "{name} studies {target} with {action}. If they're a special character, the GC tells one thing each round: their attribute scores, then their Specialty, their Talent and 1 Subplot, their classes from the highest, their skills from the most ranks, then the rest (p48).",
+        "search": "{name} starts {action} for {target}. If they're a special character, it takes {hours} hours per level of theirs, with only free actions meanwhile. Then the GC tells which city, or 20-mile square, they're in (p48)."
+      },
       "notSpecial": "{name} isn't a special character ({action}, p48).",
       "deduction": {
         "noneHeld": "none",
@@ -14529,15 +14718,6 @@
         "count": "Pick 2 trained qualities (p203).",
         "same": "Pick 2 different trained qualities (p203).",
         "invalid": "The animal already has one of those qualities; pick 2 it lacks (p203)."
-      },
-      "untargeted": {
-        "hint": "No one is targeted. If the character has a token, close this and target it, and the system reads their numbers. If not, name them here, and the GC tells you what you learn.",
-        "skills": "{name} sizes up {target} with {action}. The GC tells their total bonus with {skills} (p205).",
-        "shooter": "{name} sizes up {target} with {action}. The GC tells their ranged attack bonus, Initiative bonus and how many Ranged Combat feats they have. They may keep each one hidden for 1 action die, and {name} may size each character up only once a mission (p184).",
-        "fingerprints": "{name} reads {target}'s Computers work with {action}. The GC sets the Knowledge check's DC at 10 + their total Computers bonus. On a success, the GC tells their Computers bonus, and every effect of theirs met so far can be picked out (p39).",
-        "gear": "{name} checks the dossier on {target} with {action}. If they're a special character, the GC lists their mission gear (p49).",
-        "deduction": "{name} studies {target} with {action}. If they're a special character, the GC tells one thing each round: their attribute scores, then their Specialty, their Talent and 1 Subplot, their classes from the highest, their skills from the most ranks, then the rest (p48).",
-        "search": "{name} starts {action} for {target}. If they're a special character, it takes {hours} hours per level of theirs, with only free actions meanwhile. Then the GC tells which city, or 20-mile square, they're in (p48)."
       },
       "gift": {
         "wolfPackMastery": "Wolf Pack Mastery",
@@ -14792,6 +14972,7 @@
       "touchHit": "{name}'s touch attack reaches {holder}'s {item} ({result} against Defense {defense}).",
       "touchMiss": "{name}'s touch attack misses {holder}'s {item} ({result} against Defense {defense}): no check.",
       "touchTime": "The touch attack's time is added.",
+      "qualityLost": "The critical hit costs {item} its {quality} quality, until it's repaired (p304).",
       "hitItem": "The hit lands on {holder}'s {item}, which saves against it instead of {holder}.",
       "aimAt": "Aim at",
       "aimHolder": "The target",

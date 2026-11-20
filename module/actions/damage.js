@@ -397,9 +397,15 @@ async function damageItem(actor, hit, crew) {
 	const called = vehicle && hit.calledShot && failures > 0;
 	if (called) lines.push(t("spycraft.damage.vehicleCalledShot", { count: failures }));
 	const total = system.failedSaves + (called ? 0 : failures);
-	await actor.update({ "system.failedSaves": total });
+	// Any critical hit a vehicle suffers is counted until it's repaired: the first costs it hot, the second luxury (p296; M121).
+	const struck = vehicle && (hit.criticalDice ?? 0) > 0;
+	const lostBefore = struck ? system.lostQualities ?? [] : [];
+	await actor.update({ "system.failedSaves": total, ...(struck ? { "system.criticalsTaken": (system.criticalsTaken ?? 0) + 1 } : {}) });
 	const condition = itemCondition(total, size);
 	if (condition !== "intact") lines.push(t(`spycraft.damage.item.${condition}`));
+	for (const code of struck ? (actor.system.lostQualities ?? []).filter((entry) => !lostBefore.includes(entry)) : []) {
+		lines.push(t("spycraft.vehicle.qualityLost", { name: actor.name, quality: t(`spycraft.vehicleQualities.${code}.name`) }));
+	}
 	const vehicleHit = vehicle && (called || criticalFailures > 0) ? {
 		failures: called ? failures : criticalFailures, called, hit,
 		damage: shotAmount(hit.amounts[0] ?? 0, hit.half), saveBonus

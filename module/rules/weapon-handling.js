@@ -36,6 +36,24 @@ export function weaponAttackTime({ category, subCategory = "", action }) {
 	return full ? "full" : null;
 }
 
+/**
+ * Whether a vehicle weapon is fired by multi-tasking (p299, p367, p100; M121): in a chase, whoever drives or pilots has 1
+ * half action a round, and fires a vehicle weapon whose attack takes a full action by multi-tasking. One that takes a
+ * half action, by itself or by the pilot's own abilities (Gunnery, p53), fits the half action and is fired as usual.
+ * @param {object} input
+ * @param {boolean} input.piloting The attacker drives or pilots a vehicle in a chase.
+ * @param {string} input.category  The weapon's category.
+ * @param {string} input.time      What the attack costs: free, half, full or round.
+ * @returns {boolean}
+ */
+export const chaseMultitask = ({ piloting, category, time }) => Boolean(piloting) && category === "vehicle" && (time === "full" || time === "round");
+
+/**
+ * A combatant's flag: the round in which they fired a vehicle weapon by multi-tasking, whose Maneuver checks of theirs
+ * are multi-tasked too (p100: each check made while multi-tasking takes the penalties).
+ */
+export const PILOT_MULTITASK_FLAG = "pilotMultitask";
+
 /** The range penalty per increment past the first: −2 as standard (p349), −3 for mortars and rocket launchers (p317). */
 export const RANGE_STEP = Object.freeze({ standard: 2, heavy: 3 });
 

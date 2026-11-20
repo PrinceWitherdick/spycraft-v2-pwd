@@ -6,7 +6,8 @@ import { footprintSquares } from "../rules/gear-fit.js";
 import { harmedVehicle } from "../rules/vehicle-damage.js";
 import { musclePower, vtlRatings } from "../rules/vehicle-qualities.js";
 import { boostedVehicle } from "../rules/vehicle-upgrades.js";
-import { currentSpeed } from "../rules/vehicles.js";
+import { WIND_HEADINGS, cargoOnRecord, currentSpeed, vehicleSeats, windPower } from "../rules/vehicles.js";
+import { scarredQualities } from "../rules/weapons.js";
 import { SOUPED_FLAG, soupCounts, soupedNumbers } from "../rules/vehicle-feats.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { deriveVehicleStats, vehicleStatFields, vehicleUpgradesIn } from "./gear.js";
@@ -70,6 +71,21 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 			vtlShift: signedField(),
 			// The Table 4.72 results its redundant systems have ignored since it was last repaired (p296).
 			redundantSpent: new fields.ArrayField(textField()),
+			// Passenger seats taken out to carry 200 lbs. of cargo each, and seats fitted into the cargo space for 200 lbs. of
+			// its capacity each (p226–227; M121).
+			seatsRemoved: countField(),
+			cargoSeats: countField(),
+			// Critical hits suffered since it was last repaired, which cost it hot at 1 and luxury at 2 (p296; M121).
+			criticalsTaken: countField(),
+			// The wind a wind-powered vehicle sails by: its speed in MPH, blank until the GC gives it, and how the vehicle
+			// heads against it (p297; M121).
+			wind: new fields.SchemaField({
+				speed: new fields.NumberField({ required: false, nullable: true, initial: null, integer: true, min: 0 }),
+				heading: new fields.StringField({ required: true, initial: "with", choices: WIND_HEADINGS })
+			}),
+			// Seconds of overland travel since it last stopped, which an uncomfortable or comfortable vehicle counts hours
+			// of (p294, p296; M121). Cleared as it stops.
+			travelSeconds: new fields.NumberField({ required: true, nullable: false, initial: 0, min: 0 }),
 			notes: htmlField()
 		};
 	}
@@ -123,6 +139,8 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 	 */
 	async _preUpdate(changes, options, user) {
 		if ((await super._preUpdate(changes, options, user)) === false) return false;
+		// Stopping ends a stretch of continuous overland travel (p296; M121).
+		if (changes.system?.moving === false && this._source.travelSeconds && changes.system.travelSeconds === undefined) changes.system.travelSeconds = 0;
 		const size = changes.system?.size;
 		if (size === undefined || size === this._source.size) return;
 		const squares = footprintSquares(parseVehicleSize(size).footprint);
@@ -148,11 +166,25 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 		// Its columns, as the upgrades and Mechanisms dropped on it leave them (module/rules/vehicle-upgrades.js).
 		const items = this.parent?.items ?? [];
 		deriveVehicleStats(this, vehicleUpgradesIn(items, (item) => item.type === "mechanism" || (item.system.target === "vehicle" && !item.system.installedIn)));
+		// The critical hits it has suffered cost it hot, then luxury, until it's repaired (p296; M121).
+		const scarred = scarredQualities(this.qualityList, this.criticalsTaken);
+		this.qualityList = scarred.qualities;
+		this.lostQualities = scarred.lost;
+		// Its seats, with those taken out for cargo or fitted into the cargo space (p226–227; M121). What it holds is
+		// worked out as it's read (module/actions/vehicles.js cargoOf), with who's aboard.
+		// With neither column typed in, nothing is on record to hold it to.
+		this.cargoListed = cargoOnRecord(this.cargo, this.crew);
+		this.seats = vehicleSeats({ crew: this.crew, passengers: this.passengers, removed: this.seatsRemoved, fitted: this.cargoSeats, cargo: this.cargoListed });
 		// Muscle powered: its crew's Strength and Constitution move it (p296).
 		if (hasQuality(this.qualityList, "MUS")) Object.assign(this, musclePower(this.#crewBodies(), this.crew));
+		// Wind powered: once the GC gives the wind's speed, its Acceleration Rating is that over 15 (p297; M121).
+		const sailing = hasQuality(this.qualityList, "WND") && this.wind.speed !== null;
+		if (sailing) this.acceleration = windPower({ wind: this.wind.speed }).acceleration;
 		// The printed numbers, then what its harm leaves of them (p292–293).
 		this.printed = { acceleration: this.acceleration, turning: this.turning, cruise: this.cruise, top: this.top };
 		Object.assign(this, harmedVehicle({ ...this.printed, range: this.range }, this.harm, this.fuelUsed));
+		// And the wind's speed is its own, by how it heads, never past the top MPH its harm leaves (p297).
+		this.windPower = sailing ? windPower({ wind: this.wind.speed, heading: this.wind.heading, top: this.top }) : null;
 		// A VTOL's trade between its Ratings, then a running acceleration boost (p297–298), while it can move at all.
 		if (!this.immobilized) {
 			if (hasQuality(this.qualityList, "VTL")) Object.assign(this, vtlRatings(this, this.vtlShift));
@@ -163,7 +195,9 @@ export class VehicleModel extends foundry.abstract.TypeDataModel {
 		if (souped?.by && souped.by === this.driver && this.vehicleType !== "mount") Object.assign(this, soupedNumbers(this, soupCounts(souped)));
 		// The speed it travels at, which a crash and a spin-out read (p293, p367). Its own name: `mph` is the typed
 		// "cruise/top" column.
-		this.currentMph = currentSpeed(this);
+		// Under sail it goes as fast as the wind takes it, or as fast as it has got so far.
+		const sail = this.windPower?.mph ?? 0;
+		this.currentMph = !this.windPower ? currentSpeed(this) : !this.moving || !(sail > 0) ? 0 : this.speed > 0 ? Math.min(this.speed, sail) : sail;
 		this.state = itemCondition(this.failedSaves, this.sizeCategory);
 		// A vehicle takes hits as an item, with Damage saves rather than DR (p226).
 		this.combat = combatProfile();

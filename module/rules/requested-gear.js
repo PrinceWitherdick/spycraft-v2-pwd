@@ -138,6 +138,8 @@ export function freePickSize(maxSize, stage = 1) {
  *   p38) or the kits of a `kitGrade` (Tool Shed's Grade III, p199);
  * - and may cap their Size (`maxSize`, freePickSize) and Power Rating (`maxPower`). An entry with no Size of its own
  *   passes the Size cap, the GC judging what it fits in.
+ * What only Reputation or Net Worth buys is never a pick's to bring, free or not (p227; M120): its table lists it past
+ * Caliber V, under the same name as picks a Caliber or two lower.
  * @param {{name: string, type: string, system?: object}} entry
  * @param {object} pick The rule's `freePick`, its counts worked out.
  * @param {{missionCaliber?: number}} [now]
@@ -145,6 +147,7 @@ export function freePickSize(maxSize, stage = 1) {
  */
 export function freePickFits(entry, pick, { missionCaliber = 1 } = {}) {
 	const system = entry?.system ?? {};
+	if (system.reputationOnly) return false;
 	const caliber = Number(system.caliber) || 0;
 	const name = String(entry?.name ?? "").toLowerCase();
 	if (pick.name) return name === String(pick.name).toLowerCase() && caliber === (pick.atMission ? missionCaliber : Number(pick.caliber));

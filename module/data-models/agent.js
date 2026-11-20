@@ -21,7 +21,7 @@ import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting, safeSetting } from "../settings.js";
-import { STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
+import { HOME_SLOTS, STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
 import {
 	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField
 } from "./fields.js";
@@ -240,6 +240,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				// Wealth points given up (p217, p222–223): liquidated, lost selling the home, vehicle, Possessions or
 				// Common Items, or lost moving Wealth. They stay lost until earned again with levels.
 				liquidated: countField(),
+				// At Lifestyle 5 or 10: the lower Lifestyles whose homes are kept in place of its own, 0 for none (Table 4.1 *,
+				// p218; M120).
+				homes: new fields.SchemaField(Object.fromEntries(HOME_SLOTS.map((slot) => [slot, countField({ max: WEALTH_STAT_MAX })]))),
 				// Possessions and personal Common Items sold this mission: every 3rd and 5th costs a point (p222–223).
 				sales: new fields.SchemaField({
 					mission: new fields.StringField({ required: true, blank: true, initial: "" }),
@@ -695,8 +698,15 @@ function inventoryEntry(item) {
 		defense: system.defense,
 		acp: system.acp,
 		speed: system.speedModifier,
-		// Vehicles, their weapons, upgrades and hidden turrets (module/rules/vehicle-upgrades.js vehicleGearProblems).
-		...(item.type === "vehicle" ? { mounts: system.mounts, vehicleType: system.vehicleType, printedQualities: system.printedQualityList ?? [], fuel: system.fuel } : {}),
+		// Only Reputation or Net Worth buys it (p227), and armor that takes trauma plates (Table 4.13 **, p235; M120).
+		reputationOnly: Boolean(system.reputationOnly),
+		traumaPlates: Boolean(system.traumaPlates),
+		// Vehicles, their weapons, upgrades and hidden turrets (module/rules/vehicle-upgrades.js vehicleGearProblems), and
+		// the upgrades a tractor-trailer's sleeper cab and trailers take (Table 4.19 *, p240; M120).
+		...(item.type === "vehicle" ? {
+			mounts: system.mounts, vehicleType: system.vehicleType, printedQualities: system.printedQualityList ?? [], fuel: system.fuel,
+			optionUpgrades: system.optionUpgrades ?? 0
+		} : {}),
 		...(item.type === "weapon" ? {
 			weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null,
 			// What Available For and Table 4.80 read (module/rules/gear-fit.js), and a melee weapon's scale (p302, p317).

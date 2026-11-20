@@ -265,11 +265,13 @@ function splitWealth(total) {
 
 /**
  * Everything a pick buys, from the gear compendiums, as the builder's gear
- * step offers it: Caliber I or more, and no vehicle weapons (p301).
+ * step offers it: Caliber I or more, no vehicle weapons (p301), and nothing
+ * that only Reputation or Net Worth buys (p227).
  */
 function gearCatalog(documents) {
 	return documents
 		.filter(isPickable)
+		.filter((document) => !document.system.reputationOnly)
 		.map((document) => {
 			const { type, system } = document;
 			const proficiency = type === "weapon" ? WEAPON_CATEGORIES[system.category]?.proficiency ?? "" : "";
@@ -356,10 +358,11 @@ async function equip(actor, catalog, notes) {
 		else notes.push(`no Possession for a Caliber ${caliber} slot`);
 	});
 
+	// Each of the Lifestyle's vehicles has a Caliber of its own (Table 4.1's note, p218), the best first.
 	const { vehicles } = loadout;
-	for (let index = 0; vehicles && index < vehicles.allowed - vehicles.held; index++) {
+	for (const caliber of (vehicles?.calibers ?? []).slice(vehicles.held)) {
 		const vehicle = (entry) => entry.type === "vehicle";
-		const entry = chooseGear(catalog, vehicles.caliber, taken, [(other) => vehicle(other) && other.everyday, vehicle]);
+		const entry = chooseGear(catalog, caliber, taken, [(other) => vehicle(other) && other.everyday, vehicle]);
 		if (entry) take(entry, "lifestyle");
 	}
 

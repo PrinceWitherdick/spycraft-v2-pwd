@@ -197,6 +197,17 @@ function readHazards(vehicle) {
 }
 
 /**
+ * The grade of wind where a vehicle is (Table 4.76's wind rows, p295), as the scene's weather sets it: a wind-powered
+ * vehicle's sheet names it beside the wind speed the GC gives (p297; M121). "" for none.
+ * @param {Actor} vehicle
+ * @returns {string} A HAZARD_WEATHER.wind level.
+ */
+export function sceneWindOf(vehicle) {
+	const scene = actorToken(vehicle)?.parent ?? (globalThis.canvas?.ready ? canvas.scene : null);
+	return vehicleHazardsAt(scene, null).weather?.wind ?? "";
+}
+
+/**
  * A vehicle's cruising and top MPH where it is now, after a hazard that slows it (Table 4.76 ∆, p295).
  * @param {Actor} vehicle
  * @param {import("../rules/vehicles.js").HazardReading} [hazards]

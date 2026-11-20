@@ -1,6 +1,12 @@
 import { t } from "../../i18n.js";
+import { MULTITASKING_THREAT_COST } from "../../rules/action-dice.js";
+import { certainTime } from "../../rules/action-time.js";
 import { matchGradeBonus } from "../../rules/ammo.js";
+import { MULTITASKING_ERROR, multitaskingPenalty } from "../../rules/checks.js";
+import { matchWhen } from "../../rules/feat-conditions.js";
+import { chaseMultitask, weaponAttackTime } from "../../rules/weapon-handling.js";
 import {
+	ACTIONS,
 	guidanceModifier,
 	recoilPenalty,
 	// Self-guided weapons and adjusted fire (p302).
@@ -16,6 +22,8 @@ import { natureModifier } from "../campaign-play.js";
 import { underwaterOf } from "../check.js";
 import { UNDERWATER, steadyModifiers } from "../../rules/conditions.js";
 import { effectsToward, hasCondition } from "../conditions.js";
+import { chasePilotOf } from "../conflict.js";
+import { usesLeftFor } from "../feat-rules.js";
 import { attackQualityEffects } from "../npc-situation.js";
 import { combatOf } from "./weapons.js";
 
@@ -97,7 +105,8 @@ export const attackerStanding = (actor) => ({
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
+	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null,
+	multitask = null
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, braceArc = true, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -140,8 +149,46 @@ export function attackOptions(actor, {
 		guidance: (guided && !delay ? guidanceModifier(guided) : 0) + (unlocked ? LOCK_ON_PENALTY : 0),
 		// A forte with the weapon's proficiency: +1 with every attack using it (p30).
 		forte: actor.system.proficiencyFortes?.has?.(WEAPON_CATEGORIES[category]?.proficiency ?? "") ? 1 : 0,
-		// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
-		feats: chaseEdge?.attack ? [...rules.modifiers, { label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : rules.modifiers,
+		feats: [
+			...rules.modifiers,
+			// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
+			...(chaseEdge?.attack ? [{ label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : []),
+			// A pilot firing a full-action vehicle weapon in a chase multi-tasks: a synergy penalty (p299, p100; M121).
+			...(multitask?.penalty ? [{ label: "feat", name: t("spycraft.attack.chaseMultitask"), type: "synergy", value: multitask.penalty }] : [])
+		],
 		effects
 	};
+}
+
+/**
+ * What an attack is sure to cost before it's made (M121): the weapon's own time for it (a full action for a launcher's
+ * or heavy vehicle weapon's Standard Attack, p299–300) or the action's, as the attacker's abilities that certainly
+ * apply leave it (Gunnery's half action with a vehicle weapon, p53). Those that ask, or cost dice, are settled as the
+ * action is charged (module/actions/combat-actions.js actionTimeFor), and aren't counted here.
+ * @param {Actor} actor
+ * @param {object} attack
+ * @param {string} attack.category
+ * @param {string} [attack.subCategory]
+ * @param {string} attack.action  A key of ACTIONS.
+ * @param {object[]} attack.rules The attacker's rules (actorRules).
+ * @param {object} attack.context What their conditions read: the roller, the weapon and the action.
+ * @returns {string} free, half, full or round.
+ */
+export function sureAttackTime(actor, { category, subCategory = "", action, rules, context }) {
+	const time = weaponAttackTime({ category, subCategory, action }) ?? ACTIONS[action]?.time ?? "half";
+	return certainTime(rules, action, time, { matches: (rule) => matchWhen(rule.when, { ...context, action }), left: usesLeftFor(actor) });
+}
+
+/**
+ * What multi-tasking costs an attack (p299, p367, p100; M121). In a chase, whoever drives or pilots a vehicle has 1
+ * half action a round, and fires a vehicle weapon whose attack takes a full action by multi-tasking: a synergy penalty
+ * of −5, 1 less for every 5 ranks of Resolve (never better than −2), 3 more error range, and 1 more action die to
+ * activate a threat. Null for any other attack.
+ * @param {Actor} actor
+ * @param {{category: string, time: string}} attack The weapon's category, and what the attack costs (sureAttackTime).
+ * @returns {{penalty: number, error: number, threatCost: number}|null}
+ */
+export function pilotMultitask(actor, { category, time }) {
+	if (category !== "vehicle" || !chaseMultitask({ piloting: Boolean(chasePilotOf(actor)), category, time })) return null;
+	return { penalty: multitaskingPenalty(actor.system.skills?.resolve?.ranks ?? 0), error: MULTITASKING_ERROR, threatCost: MULTITASKING_THREAT_COST };
 }

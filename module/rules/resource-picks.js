@@ -14,7 +14,9 @@ import { WEAPON_CATEGORIES } from "./weapons.js";
 /** The resource picks this file plays (p283–285). */
 export const SUPPORT_KINDS = Object.freeze([
 	"trainedAnimal", "bodies", "civilians", "hospitalization", "manhunt", "medicalAssistance", "phoneDump", "phoneTrace",
-	"reconnaissance", "smuggling", "translator", "unmarkedWeapon", "workGroup"
+	"reconnaissance", "smuggling", "translator", "unmarkedWeapon", "workGroup",
+	// M120: a Security pick's lodging (p285) and a Tradecraft pick's detention (p288).
+	"lodging", "detention"
 ]);
 
 /** Each kind's name as the packs print it, at its start. */
@@ -22,7 +24,8 @@ const NAMES = Object.freeze([
 	["animal, trained", "trainedAnimal"], ["body,", "bodies"], ["body double", "bodies"], ["cell phone dump", "phoneDump"], ["phone dump", "phoneDump"],
 	["civilians", "civilians"], ["hospitalization", "hospitalization"], ["manhunt", "manhunt"],
 	["medical assistance", "medicalAssistance"], ["phone line trace", "phoneTrace"], ["reconnaissance", "reconnaissance"],
-	["smuggling", "smuggling"], ["translator", "translator"], ["unmarked weapon", "unmarkedWeapon"], ["work group", "workGroup"]
+	["smuggling", "smuggling"], ["translator", "translator"], ["unmarked weapon", "unmarkedWeapon"], ["work group", "workGroup"],
+	["lodging", "lodging"], ["detention", "detention"]
 ]);
 
 /**
@@ -283,6 +286,43 @@ export function unmarkedCovers(variant, category) {
 	const proficiency = WEAPON_CATEGORIES[category]?.proficiency;
 	return Boolean(proficiency) && (UNMARKED_COVERS[variant] ?? []).includes(proficiency);
 }
+
+/* -------------------------------------------- */
+/*  Detention and Lodging (M120)                 */
+/* -------------------------------------------- */
+
+/** Detention's limit and term (p288): the target's Lifestyle no more than 2 × the pick's Power Rating, and at least 1 day. */
+export const DETENTION = Object.freeze({ lifestylePerPower: 2, minDays: 1 });
+
+/**
+ * Whether a Detention pick can hold someone, and for how long (p288): their Lifestyle may be no more than 2 × the
+ * pick's Power Rating, and they're held for as many days as the difference between their Lifestyle and the Power
+ * Rating, 1 at least, before they're released or eliminated.
+ * @param {object} input
+ * @param {number} input.pr The pick's Power Rating.
+ * @param {number} input.lifestyle The target's Lifestyle.
+ * @returns {{allowed: boolean, limit: number, days: number}} `limit` is the highest Lifestyle the pick holds.
+ */
+export function detention({ pr, lifestyle }) {
+	const power = Math.max(0, Math.trunc(Number(pr)) || 0);
+	const level = Math.max(0, Math.trunc(Number(lifestyle)) || 0);
+	const limit = power * DETENTION.lifestylePerPower;
+	return { allowed: level <= limit, limit, days: Math.max(DETENTION.minDays, Math.abs(level - power)) };
+}
+
+/**
+ * A lodging's false name (p285): an Investigation/Research check at DC 20, with the Bribe and Language tags, spots the
+ * name as fake, unless one of the characters put their cover identity up for the booking.
+ */
+export const LODGING_NAME = Object.freeze({ skill: "investigation", check: "research", dc: 20, tags: Object.freeze(["BRB", "LNG"]) });
+
+/**
+ * Whether the check against a lodging's false name can find anything (p285): not when a cover identity was put up.
+ * @param {object} input
+ * @param {boolean} [input.cover=false] A character put their cover identity up for the booking.
+ * @returns {{dc: number|null, tags: readonly string[]}} A null DC when there's nothing to spot.
+ */
+export const lodgingNameCheck = ({ cover = false } = {}) => ({ dc: cover ? null : LODGING_NAME.dc, tags: LODGING_NAME.tags });
 
 /* -------------------------------------------- */
 /*  Skeleton crews                               */

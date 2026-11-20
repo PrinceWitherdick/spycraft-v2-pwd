@@ -20,14 +20,14 @@ import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, tracksAmmo } from "./ammo.js";
 import {
 	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
-	installedModifiers, sightedRange,
+	installedModifiers, pilotMultitask, sightedRange, sureAttackTime,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
 import { steadyAttributeMod } from "./check.js";
 import { actionBlock, braceCovers } from "./combat-actions.js";
 import { actorSize } from "./grapple.js";
-import { rollRules, rollerContext, targetContext } from "./feat-rules.js";
+import { actorRules, rollRules, rollerContext, targetContext } from "./feat-rules.js";
 import { isCornered, sightsOf } from "./map-reading.js";
 import { interruptsStandOff } from "./stand-off.js";
 import { cachedHolders, flanksInCqb } from "./team-rules.js";
@@ -118,7 +118,9 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		feet, increments: ranged && feet > 0 ? rangePenalty(feet, early.increment, early.step).increments : 1, ammo: profile.kind,
 		target: { ...targetContext(target.actor, actor), flanked: flanks, adjacent }
 	};
-	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects });
+	// Gathered once, for the attack's rules and the vehicle weapon's sure time below.
+	const rules = actorRules(actor);
+	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects, rules });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
 	const effects = attackRules.effects;
@@ -144,6 +146,10 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		options: attackOptions(actor, {
 			system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
 			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
+			// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
+			multitask: category === "vehicle" ? pilotMultitask(actor, {
+				category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action: "standardAttack", rules, context })
+			}) : null,
 			choices: {
 				aim: situation.aimed, brace: braced, braceArc: braceCovers(actor, target.token), intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee,
 				flanking: flanks
@@ -154,14 +160,14 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	if (tracksAmmo(actor, weapon) && system.ammoState.loaded < assembled.shots) flags.push("empty");
 	// Laser damage ignores dodge bonuses (p340).
 	const types = effects.damageTypes?.length ? effects.damageTypes : effects.types ?? (weapon ? parseDamage(profile.damage ?? system.damageText ?? system.damage).types : []);
-	const rules = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
+	const defense = defenseRulesFor(target.actor, { weapon: weaponContext, band, action: "standardAttack", trick: "none" });
 	return {
 		...base,
 		bonus: assembled.bonus,
 		modifiers: assembled.modifiers,
 		// A self-guided weapon meets a vehicle's signature Defense (Table 4.75, p302).
 		defense: (guidance ? guidedSignature(guidance, target.actor, situation.chase?.room) : null)
-			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules, weapon, chaseEdge: situation.chase?.edge ?? null, sights }),
+			?? defenseFor(target.actor, actor, { ignoreDodge: types.includes("laser") || Boolean(effects.noDodge), effects, ranged, rules: defense, weapon, chaseEdge: situation.chase?.edge ?? null, sights }),
 		// With the rises the target's feats likely give (Aquatic Training, Home Turf, p208–209; M89).
 		cover: coverDefense(raisedCover(situation.coverStep, situation.coverRules.rises), { coverStep: effects.coverStep ?? 0 }),
 		range: ranged && increment ? range : null,

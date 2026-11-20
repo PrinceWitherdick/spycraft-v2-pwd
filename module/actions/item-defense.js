@@ -85,12 +85,22 @@ export async function damageAimedItem(item, state) {
 	}
 	const failures = saves.reduce((sum, save) => sum + save.failures, 0);
 	const before = item.system.condition;
-	if (failures) await item.update({ "system.failedSaves": (item.system.failedSaves ?? 0) + failures });
+	// A critical hit a weapon suffers is counted until it's repaired: it costs the weapon its ornament (p304; M121).
+	const struck = (state.criticalDice ?? 0) > 0 && "criticalsTaken" in item.system;
+	const lostBefore = struck ? item.system.lostQualities ?? [] : [];
+	if (failures || struck) {
+		await item.update({
+			...(failures ? { "system.failedSaves": (item.system.failedSaves ?? 0) + failures } : {}),
+			...(struck ? { "system.criticalsTaken": (item.system.criticalsTaken ?? 0) + 1 } : {})
+		});
+	}
 	const condition = t(`spycraft.gear.conditions.${item.system.condition}`);
 	const lines = [
 		t("spycraft.itemDefense.hitItem", { item: item.name, holder: item.parent?.name ?? "—" }),
 		...saves.map((save) => (save.spared ? t("spycraft.ownGear.itemSpared", { name: item.name })
-			: t(save.failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", { name: item.name, result: save.total, dc: save.dc, condition })))
+			: t(save.failures ? "spycraft.damage.itemFails" : "spycraft.damage.itemHolds", { name: item.name, result: save.total, dc: save.dc, condition }))),
+		...(struck ? (item.system.lostQualities ?? []).filter((code) => !lostBefore.includes(code)) : [])
+			.map((code) => t("spycraft.itemDefense.qualityLost", { item: item.name, quality: t(`spycraft.weaponQualities.${code}.name`) }))
 	];
 	// A flamethrower destroyed explodes with the fuel in its tank, its wearer getting no Reflex save (p316; M119).
 	const blast = item.type === "weapon" && item.system.category === "flamethrower" && before !== "destroyed" && item.system.condition === "destroyed"

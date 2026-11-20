@@ -85,6 +85,20 @@
 							{{/if}}
 						</td>
 					</tr>
+					{{!-- Passenger seats taken out for cargo, and seats fitted into the cargo space (p226–227). --}}
+					{{#each conversions}}
+					{{#if @root.editMode}}
+					<tr>
+						<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
+						<td><input type="number" name="system.{{key}}" value="{{value}}" min="0" max="{{max}}" step="1" aria-label="{{label}}"></td>
+					</tr>
+					{{else if value}}
+					<tr>
+						<th scope="row" data-tooltip="{{hint}}">{{label}}</th>
+						<td>{{value}}</td>
+					</tr>
+					{{/if}}
+					{{/each}}
 				</tbody>
 			</table>
 		</section>
@@ -134,21 +148,28 @@
 		<table class="spycraft-table spycraft-worksheet__labels">
 			<tbody>
 				<tr>
-					<th scope="row">{{localize "spycraft.vehicle.cargoAboard"}}</th>
-					<td colspan="3"><input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" aria-label="{{localize 'spycraft.vehicle.cargoAboard'}}" autocomplete="off"></td>
-				</tr>
-				<tr>
 					<th scope="row" data-tooltip="{{localize 'spycraft.vehicle.speedHint'}}">{{localize "spycraft.vehicle.speed"}}</th>
 					<td><input type="number" name="system.speed" value="{{system.speed}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.speed'}}"></td>
 					<th scope="row" data-tooltip="{{localize 'spycraft.vehicle.draftAnimalsHint'}}">{{localize "spycraft.vehicle.draftAnimals"}}</th>
 					<td><input type="number" name="system.draftAnimals" value="{{system.draftAnimals}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.draftAnimals'}}"></td>
 				</tr>
+				{{!-- A wind-powered vehicle's wind: its speed, and how the vehicle heads against it (p297). --}}
+				{{#if wind}}
+				<tr>
+					<th scope="row" data-tooltip="{{localize 'spycraft.vehicle.wind.speedHint'}}">{{localize "spycraft.vehicle.wind.speed"}}</th>
+					<td><input type="number" name="system.wind.speed" value="{{wind.speed}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.wind.speed'}}"></td>
+					<th scope="row" data-tooltip="{{localize 'spycraft.vehicle.wind.headingHint'}}">{{localize "spycraft.vehicle.wind.heading"}}</th>
+					<td><select name="system.wind.heading" aria-label="{{localize 'spycraft.vehicle.wind.heading'}}">{{selectOptions wind.headings selected=wind.heading localize=true}}</select></td>
+				</tr>
+				{{/if}}
 			</tbody>
 		</table>
 		<div class="spycraft-vehicle-record__play">
 			<p class="spycraft-vehicle-record__ticks">
 				<label class="spycraft-tick-label"><input type="checkbox" name="system.moving" {{checked system.moving}}> <span>{{localize "spycraft.vehicle.moving"}}</span></label>
 			</p>
+			{{#if seatsLine}}<p class="spycraft-hint{{#if seatsOver}} spycraft-hint--bad{{/if}}" data-seats data-tooltip="{{localize 'spycraft.vehicle.seats.hint'}}">{{seatsLine}}</p>{{/if}}
+			{{#if wind}}<p class="spycraft-hint{{#if wind.bad}} spycraft-hint--bad{{/if}}" data-wind>{{wind.line}}{{#if wind.scene}} {{wind.scene}}{{/if}}</p>{{/if}}
 			<p class="spycraft-hint spycraft-vehicle__speed">{{speedNow}}{{#if fuelNow}} {{fuelNow}}{{/if}}</p>
 			<div class="spycraft-vehicle__motion">
 				{{> spycraft-vehicle-motion}}
@@ -157,6 +178,36 @@
 			{{#if drone}}<p class="spycraft-hint{{#if drone.lost}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.vehicle.droneLink.hint'}}">{{drone.text}}</p>{{/if}}
 			<p class="spycraft-hint">{{localize "spycraft.vehicle.occupantsHint"}} {{entryHint}}</p>
 			{{> spycraft-vehicle-hints}}
+		</div>
+	</section>
+
+	{{!-- What it carries (p226–227): the gear stowed in it, with its weight against what it holds. Live, like the crew. --}}
+	<section class="spycraft-panel spycraft-worksheet__box-panel">
+		<h2 class="spycraft-heading" data-tooltip="{{localize 'spycraft.vehicle.cargo.hint'}}">{{localize "spycraft.vehicle.cargo.title"}}</h2>
+		<table class="spycraft-table spycraft-worksheet__table" data-cargo>
+			<colgroup><col class="spycraft-vehicle-record__col-upgrade"><col><col class="spycraft-vehicle-record__col-remove"></colgroup>
+			<tbody>
+				{{#each cargo.rows}}
+				<tr data-item-id="{{id}}">
+					<td><a data-action="openItem">{{name}}</a></td>
+					<td>{{size}} · {{weight}}{{#if problem}} <span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}</td>
+					<td><button type="button" class="spycraft-icon-button" data-action="removeItem" data-tooltip="{{localize 'spycraft.vehicle.cargo.unload'}}" aria-label="{{localize 'spycraft.vehicle.cargo.unload'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+				</tr>
+				{{else}}
+				<tr><td colspan="3" class="spycraft-muted">{{localize "spycraft.vehicle.cargo.none"}}</td></tr>
+				{{/each}}
+			</tbody>
+		</table>
+		<table class="spycraft-table spycraft-worksheet__labels">
+			<tbody>
+				<tr>
+					<th scope="row" data-tooltip="{{localize 'spycraft.vehicle.cargoAboardHint'}}">{{localize "spycraft.vehicle.cargoAboard"}}</th>
+					<td><input type="text" name="system.cargoAboard" value="{{system.cargoAboard}}" aria-label="{{localize 'spycraft.vehicle.cargoAboard'}}" autocomplete="off"></td>
+				</tr>
+			</tbody>
+		</table>
+		<div class="spycraft-vehicle-record__play">
+			<p class="spycraft-hint{{#if cargo.over}} spycraft-hint--bad{{/if}}" data-cargo-total>{{cargo.total}}</p>
 		</div>
 	</section>
 
@@ -177,6 +228,10 @@
 			</label>
 			{{/unless}}
 			{{/each}}
+			<label class="spycraft-pair" data-tooltip="{{localize 'spycraft.vehicle.criticalsTakenHint'}}">
+				<span class="spycraft-chip">{{localize "spycraft.vehicle.criticalsTaken"}}</span>
+				<span class="spycraft-box spycraft-box--input"><input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1" aria-label="{{localize 'spycraft.vehicle.criticalsTaken'}}"></span>
+			</label>
 		</div>
 		<p class="spycraft-vehicle-record__ticks">
 			{{#each harm}}{{#if flag}}
@@ -187,8 +242,9 @@
 		<div class="spycraft-vehicle-record__play">
 			{{#if system.immobilized}}<p class="spycraft-hint spycraft-hint--bad">{{localize "spycraft.vehicle.immobilized"}}</p>{{/if}}
 			{{#if harmed}}<p class="spycraft-hint">{{harmedNow}}</p>{{/if}}
+			{{#if lostQualities}}<p class="spycraft-hint spycraft-hint--bad" data-lost-qualities>{{lostQualities}}</p>{{/if}}
 			<p class="spycraft-button-row">
-				<button type="button" class="spycraft-button" data-action="repair" data-tooltip="{{localize 'spycraft.vehicle.repairHint'}}" {{#unless harmed}}disabled{{/unless}}><i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "spycraft.vehicle.repair"}}</button>
+				<button type="button" class="spycraft-button" data-action="repair" data-tooltip="{{localize 'spycraft.vehicle.repairHint'}}" {{#unless needsRepair}}disabled{{/unless}}><i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "spycraft.vehicle.repair"}}</button>
 			</p>
 		</div>
 	</section>

@@ -289,6 +289,9 @@ const UPGRADE_KEYS = Object.freeze([
  */
 export const upgradeKey = (name) => UPGRADE_KEYS.find(([, pattern]) => pattern.test(plain(name ?? "")))?.[0] ?? "";
 
+/** Table 4.17's mounts and animal-drawn vehicles take no upgrades at all (its ** note, p238). */
+export const NO_UPGRADE_TYPE = "mount";
+
 /** The vehicle types an emergency service package fits (p298): standard, personal or commercial ground vehicles, helicopters and standard watercraft. */
 const EMERGENCY_TYPES = Object.freeze(["personalGround", "standardGround", "heavyGround", "rotaryWing", "standardWater"]);
 
@@ -310,13 +313,15 @@ const EMERGENCY_TYPES = Object.freeze(["personalGround", "standardGround", "heav
  * - "emergency": an emergency service package outside the vehicles it's made for;
  * - "technical": a technical conversion in a personal or air vehicle (a helicopter with the weapons quality too),
  *   or more of them than 1 per Size above Small (only Large or bigger take more than one);
- * - "twice": a second weatherproofing.
+ * - "twice": a second weatherproofing;
+ * - "mount": any upgrade on a mount or animal-drawn vehicle, which take none (Table 4.17 **, p238).
  * @param {UpgradeTarget} vehicle
  * @param {{name: string, group?: string, ground?: object, air?: object, water?: object}} upgrade
  * @param {{name: string}[]} [others] The other upgrades already in it.
  * @returns {string}
  */
 export function upgradeMisfit(vehicle, upgrade, others = []) {
+	if (vehicle.vehicleType === NO_UPGRADE_TYPE) return "mount";
 	const movement = movementOf(vehicle.vehicleType);
 	const column = upgrade[movement] ?? {};
 	if (plain(column.streetValue ?? "").toUpperCase() === "N/A") return "notForKind";
@@ -361,6 +366,116 @@ export function upgradeMisfit(vehicle, upgrade, others = []) {
  * @returns {string[]} A reason for each upgrade, "" when it fits.
  */
 export const upgradeMisfits = (vehicle, upgrades = []) => upgrades.map((upgrade, index) => upgradeMisfit(vehicle, upgrade, upgrades.slice(0, index)));
+
+// ---------- Options a vehicle is taken with (Table 4.19 *, p240) ----------
+
+/** What each trailer a tractor-trailer tows may be (the list under Table 4.19, p240). */
+export const TRAILER_KINDS = Object.freeze(["boxCooler", "carTransport", "flatbed", "tanker"]);
+
+/** The trailers a tractor-trailer tows, in order, as an owned one stores each one's kind. */
+export const TRAILER_SLOTS = Object.freeze(["first", "second", "third"]);
+
+/** A tractor-trailer tows up to 3 trailers (p298); a sleeper cab and each trailer take 1 of its upgrades (Table 4.19 *, p240). */
+export const TRAILER_MAX = TRAILER_SLOTS.length;
+export const OPTION_UPGRADES = 1;
+
+/**
+ * The key of a printed option row: "Sleeper cab" is "sleeperCab", "2 trailers" is "trailers2" (Table 4.19, p240).
+ * @param {string} name The row's name without its "+".
+ * @returns {string} "" for a row that's neither.
+ */
+export function optionKey(name) {
+	const text = plain(name ?? "").trim().toLowerCase();
+	if (/^sleeper cab$/.test(text)) return "sleeperCab";
+	const trailers = /^(\d+) trailers?$/.exec(text);
+	return trailers ? `trailers${trailers[1]}` : "";
+}
+
+/**
+ * @typedef {object} VehicleOption One of the option rows printed under a vehicle (Table 4.19, p240).
+ * @property {string} key  optionKey's.
+ * @property {string} name As printed, without the "+".
+ * @property {string} [size]
+ * @property {string} [occupancy]
+ * @property {string} [accelerationTurning]
+ * @property {string} [mph]
+ * @property {string} [defenseSave]
+ * @property {string} [cargo]
+ * @property {string} [rangeFuel] A change to the hours of fuel, such as "–15/D".
+ * @property {string} [qualities]
+ */
+
+/**
+ * The trailers a tractor-trailer tows, as chosen.
+ * @param {Record<string, string>|string[]|null|undefined} trailers Each trailer's kind, "" for none.
+ * @returns {string[]} The TRAILER_KINDS taken, three at most.
+ */
+export function trailersTaken(trailers) {
+	const list = Array.isArray(trailers) ? trailers : Object.values(trailers ?? {});
+	return list.filter((kind) => TRAILER_KINDS.includes(kind)).slice(0, TRAILER_MAX);
+}
+
+/**
+ * The most trailers a vehicle's printed options let it tow: Table 4.19 lists 1 and 2 at Caliber II, and 3 at Caliber
+ * III alone (p240).
+ * @param {VehicleOption[]} [options]
+ * @returns {number} 0 for a vehicle that tows none.
+ */
+export function trailerLimit(options = []) {
+	return Math.max(0, ...(options ?? []).map((option) => Number(/^trailers(\d+)$/.exec(option.key ?? "")?.[1] ?? 0)));
+}
+
+/**
+ * The upgrades a vehicle's chosen options take (Table 4.19 *, p240): 1 for the sleeper cab, and 1 for each trailer.
+ * The cab comes with 2, so a cab with more options than that pays for the rest as any upgrade is paid for.
+ * @param {object} chosen
+ * @param {boolean} [chosen.sleeperCab]
+ * @param {Record<string, string>|string[]} [chosen.trailers]
+ * @param {VehicleOption[]} [options] The vehicle's printed options; one it doesn't list costs nothing, as it can't be taken.
+ * @returns {number}
+ */
+export function optionUpgrades({ sleeperCab = false, trailers = [] } = {}, options = []) {
+	const has = (key) => (options ?? []).some((option) => option.key === key);
+	const towed = Math.min(trailersTaken(trailers).length, trailerLimit(options));
+	return ((sleeperCab && has("sleeperCab") ? 1 : 0) + towed) * OPTION_UPGRADES;
+}
+
+/** The text columns an option row may change. */
+const OPTION_COLUMNS = Object.freeze(["size", "occupancy", "accelerationTurning", "mph", "defenseSave", "cargo"]);
+
+/**
+ * A vehicle's printed columns with its chosen options (Table 4.19, p240, p298): each option's row gives the vehicle's
+ * statistics with it, so a printed cell replaces the cab's, the sleeper cab's first and then the trailers' row for how
+ * many are towed. The qualities a row lists are gained. A row's Range/Fuel cell is a signed change to the hours of
+ * fuel ("–15"), which add up and leave at least 1 hour, as a fuel range cut does elsewhere (p299). The trailers' own
+ * cargo is each trailer's, so the cab's stays.
+ * @param {Record<string, string>} columns The vehicle's own text columns.
+ * @param {VehicleOption[]} [options] Its printed option rows.
+ * @param {object} [chosen]
+ * @param {boolean} [chosen.sleeperCab]
+ * @param {Record<string, string>|string[]} [chosen.trailers]
+ * @returns {Record<string, string>|null} The columns as taken; null when no option applies.
+ */
+export function optionedColumns(columns, options = [], { sleeperCab = false, trailers = [] } = {}) {
+	const towed = Math.min(trailersTaken(trailers).length, trailerLimit(options));
+	const rows = [sleeperCab ? "sleeperCab" : "", towed ? `trailers${towed}` : ""]
+		.map((key) => (key ? (options ?? []).find((option) => option.key === key) : null)).filter(Boolean);
+	if (!rows.length) return null;
+	const out = Object.fromEntries([...OPTION_COLUMNS, "rangeFuel", "qualities"].map((key) => [key, columns[key] ?? ""]));
+	let list = parseQualities(out.qualities);
+	let hours = 0;
+	for (const row of rows) {
+		for (const key of OPTION_COLUMNS) if (plain(row[key] ?? "").trim()) out[key] = row[key];
+		for (const quality of parseQualities(row.qualities ?? "")) list = gainVehicleQuality(list, quality);
+		hours += parseNumber(String(row.rangeFuel ?? "").split("/")[0]) ?? 0;
+	}
+	out.qualities = qualitiesText(list);
+	if (hours) {
+		const [range = "", fuel = ""] = String(out.rangeFuel).split("/");
+		out.rangeFuel = [fuelRangeAfter(range, hours), fuel].filter((part) => part !== "").join("/");
+	}
+	return out;
+}
 
 // ---------- An agent's vehicles ----------
 

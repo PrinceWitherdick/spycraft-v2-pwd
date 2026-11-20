@@ -1,6 +1,6 @@
-{{!-- The buttons a vehicle's upgrades give it, on both vehicle sheets: its boost (or a refill), jamming, a drone's
-      link check, VTL and countermeasures. The Modern sheet passes `ownRows` to set the boost on a row of its own and
-      the drone's link above its button. --}}
+{{!-- The buttons a vehicle's upgrades and qualities give it, on both vehicle sheets: its boost (or a refill), jamming,
+      a drone's link check, a sensor sweep, VTL and countermeasures. The Modern sheet passes `ownRows` to set the boost
+      on a row of its own and the drone's link above its button. --}}
 {{#if boost}}
 {{#if ownRows}}<div class="spycraft-vehicle__motion">{{/if}}
 {{#if boost.empty}}
@@ -16,6 +16,9 @@
 {{#if drone}}
 {{#if ownRows}}<p class="spycraft-hint{{#if drone.lost}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.vehicle.droneLink.hint'}}">{{drone.text}}</p>{{/if}}
 <button type="button" data-action="checkLink" data-tooltip="{{localize 'spycraft.vehicle.droneLink.checkHint'}}"><i class="fa-solid fa-satellite-dish" inert></i> {{localize "spycraft.vehicle.droneLink.check"}}</button>
+{{/if}}
+{{#if sensors}}
+<button type="button" data-action="sensorSweep" data-tooltip="{{localize 'spycraft.vehicle.sensors.buttonHint' sensors=sensors}}"><i class="fa-solid fa-wave-square" inert></i> {{localize "spycraft.vehicle.sensors.button"}}</button>
 {{/if}}
 {{#if vtl}}
 <button type="button" data-action="vtl" data-tooltip="{{localize 'spycraft.vehicleUpgrades.vtlHint'}}"><i class="fa-solid fa-helicopter" inert></i> {{localize "spycraft.vehicleUpgrades.vtl" shift=vtl.shift}}</button>

@@ -57,16 +57,72 @@ export function lifestyleBenefits(lifestyle) {
 	return LIFESTYLE[clampStat(lifestyle) - 1];
 }
 
+/** The homes a Lifestyle 10 character may keep from lower Lifestyles, three at most, as an agent stores them (Table 4.1 *, p218). */
+export const HOME_SLOTS = Object.freeze(["first", "second", "third"]);
+
 /**
- * The personal vehicles a Lifestyle gives (Table 4.1, p218): one up to its
- * Caliber, or at Lifestyles 5 and 10 as many as the "any two" or "any three"
- * options from lower Lifestyles, none of which offers a higher Caliber.
+ * The lower Lifestyles whose options a Lifestyle 5 or 10 character may take instead of their own (Table 4.1 *, p218):
+ * any lower one but those that grant options themselves, so a Lifestyle 10 character can't take Lifestyle 5's "any two".
  * @param {number} lifestyle 1–10.
- * @returns {{count: number, caliber: number}}
+ * @returns {{count: number, from: number[]}} `count` 0 and none for a Lifestyle with no such choice.
+ */
+export function lifestyleOptions(lifestyle) {
+	const own = clampStat(lifestyle);
+	const count = LIFESTYLE[own - 1].alternatives ?? 0;
+	if (!count) return { count: 0, from: [] };
+	return { count, from: LIFESTYLE.map((row, index) => (row.alternatives ? 0 : index + 1)).filter((level) => level && level < own) };
+}
+
+/**
+ * The homes an agent has chosen, as lifestyleHomes reads them: only the slots their Lifestyle has a choice for. What was
+ * chosen at another Lifestyle stays stored but counts for nothing, since the sheet shows no select to clear it with: a
+ * third home once Lifestyle 10 has fallen to 5, or any home at a Lifestyle with no such choice.
+ * @param {number} lifestyle 1–10.
+ * @param {Record<string, number>|null|undefined} stored The lower Lifestyle chosen in each of HOME_SLOTS, 0 for none.
+ * @returns {number[]}
+ */
+export function homeChoices(lifestyle, stored) {
+	return HOME_SLOTS.slice(0, lifestyleOptions(lifestyle).count).map((slot) => Math.trunc(Number(stored?.[slot])) || 0);
+}
+
+/**
+ * The personal vehicles a Lifestyle gives (Table 4.1, p218): one up to its Caliber, or at Lifestyles 5 and 10 the
+ * "any two" or "any three" vehicle options of lower Lifestyles. The options chosen can't be identical (Table 4.1 *),
+ * and a vehicle option is its Caliber, so each one taken is a different Caliber: II and I at Lifestyle 5; IV, III and
+ * II at Lifestyle 10. A vehicle of a lower Caliber may fill any of them (p218).
+ * @param {number} lifestyle 1–10.
+ * @returns {{count: number, caliber: number, calibers: number[]}} How many, the best Caliber, and each one's.
  */
 export function personalVehicles(lifestyle) {
 	const benefits = lifestyleBenefits(lifestyle);
-	return { count: benefits.alternatives ?? 1, caliber: benefits.vehicle };
+	const { count, from } = lifestyleOptions(lifestyle);
+	if (!count) return { count: 1, caliber: benefits.vehicle, calibers: [benefits.vehicle] };
+	const offered = [...new Set(from.map((level) => LIFESTYLE[level - 1].vehicle))].sort((a, b) => b - a).slice(0, count);
+	// The Lifestyle's own vehicle is the other choice, and is never worse than the best of the options.
+	const calibers = offered.length > 1 ? offered : [benefits.vehicle];
+	return { count: calibers.length, caliber: Math.max(benefits.vehicle, ...calibers), calibers };
+}
+
+/**
+ * The homes a Lifestyle 5 or 10 character keeps instead of their own (Table 4.1 *, p218): each the home of a lower
+ * Lifestyle, no two the same, none one that grants options itself, and no more than the "any two" or "any three".
+ * @param {number} lifestyle 1–10.
+ * @param {number[]} [chosen] The lower Lifestyles whose homes were chosen.
+ * @returns {{allowed: number, from: number[], homes: {lifestyle: number, housing: number}[], housing: number,
+ *   invalid: number[]}} The valid homes in order, the people they house together, and the choices that can't be taken
+ *   (a repeat, one that isn't lower, one that grants options, or one past the count).
+ */
+export function lifestyleHomes(lifestyle, chosen = []) {
+	const { count, from } = lifestyleOptions(lifestyle);
+	const homes = [];
+	const invalid = [];
+	for (const value of chosen ?? []) {
+		const level = Math.trunc(Number(value)) || 0;
+		if (!level) continue;
+		if (!from.includes(level) || homes.some((home) => home.lifestyle === level) || homes.length >= count) invalid.push(level);
+		else homes.push({ lifestyle: level, housing: LIFESTYLE[level - 1].housing });
+	}
+	return { allowed: count, from, homes, housing: homes.reduce((sum, home) => sum + home.housing, 0), invalid };
 }
 
 /**
@@ -238,6 +294,34 @@ export function saleWealthLoss(kind, { lifestyle, possessions, sold = 0 }) {
  * @returns {boolean}
  */
 export const canAffordPick = (have, cost) => cost > 0 && have >= cost;
+
+/** One Reputation point is worth this much Net Worth (p223, and the vehicle tables' notes, p242–246). */
+const NET_WORTH_PER_POINT = 50000;
+
+/**
+ * What an item that only Reputation or Net Worth buys costs (p227): the pick tables print it as "15/$750,000",
+ * Reputation then Net Worth (Tables 4.9–4.15, p229–237). The vehicle tables print the Reputation alone, and the Net
+ * Worth is that × $50,000 (p242–246), which is also what a missing or unreadable Net Worth falls back to.
+ * @param {string|number|null|undefined} text
+ * @returns {{reputation: number, netWorth: number}|null} Null when no cost is printed.
+ */
+export function parseStandingCost(text) {
+	const [first, second = ""] = String(text ?? "").split("/");
+	const reputation = Number.parseInt(first.replace(/[^\d]/g, ""), 10);
+	if (!Number.isFinite(reputation) || reputation <= 0) return null;
+	const dollars = Number.parseInt(second.replace(/[^\d]/g, ""), 10);
+	return { reputation, netWorth: Number.isFinite(dollars) && dollars > 0 ? dollars : reputation * NET_WORTH_PER_POINT };
+}
+
+/**
+ * A Reputation cost as the pick tables print one, with its Net Worth: 15 is "15/$750,000" (p242).
+ * @param {number} reputation
+ * @returns {string} "" for none.
+ */
+export function standingCostText(reputation) {
+	const points = Math.trunc(Number(reputation)) || 0;
+	return points > 0 ? `${points}/$${(points * NET_WORTH_PER_POINT).toLocaleString("en-US")}` : "";
+}
 
 function clampStat(value) {
 	return Math.min(WEALTH_STAT_MAX, Math.max(WEALTH_STAT_MIN, Math.trunc(value) || WEALTH_STAT_MIN));

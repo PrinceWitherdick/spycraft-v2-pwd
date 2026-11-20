@@ -151,7 +151,9 @@ function repairSituation(skill) {
 	return itemSituation({
 		skill, nothing: "spycraft.repair.nothing", title: "spycraft.repair.title",
 		items: (actor, aimedAt) => itemsFor(actor, aimedAt, skill, (item) => repairable({
-			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault
+			condition: item.system.condition, sabotage: item.system.sabotage, repairBarred: item.system.repairBarred, fault: item.system.fault,
+			// A weapon a critical hit cost its ornament (p304; M121).
+			scarred: Boolean(item.system.lostQualities?.length)
 		})),
 		situation: (item, actor) => {
 			const parts = complexityParts(item.system.complexity);
@@ -244,6 +246,8 @@ async function applyRepair(_message, state, tier) {
 			"system.failedSaves": 0,
 			// A fault from a failed Modify or Optimize goes, and its error range and Power Rating come back (p129, p142).
 			"system.fault": null,
+			// And a weapon has back the ornament a critical hit cost it (p304; M121).
+			...("criticalsTaken" in item.system ? { "system.criticalsTaken": 0 } : {}),
 			...(item.type === "gear" ? { "system.powerLost": 0 } : {}),
 			...(item.system.sabotage?.spotted ? { "system.sabotage": null } : {})
 		});
@@ -621,6 +625,10 @@ function repairPlay(item, { editable, button }) {
 		if (editable) buttons.push(button("restore", "spycraft.repair.restore", "fa-solid fa-rotate-left"));
 	}
 	if (system.fault) lines.push(t("spycraft.repair.faultLine", { error: system.fault.error ?? 0, power: system.fault.power ?? 0 }));
+	// A quality a critical hit cost it, until a Repair check restores it (p304; M121).
+	if (system.lostQualities?.length) {
+		lines.push(t("spycraft.repair.scarredLine", { qualities: system.lostQualities.map((code) => t(`spycraft.weaponQualities.${code}.name`)).join(", ") }));
+	}
 	if (system.repairBarred) lines.push(t("spycraft.repair.barredLine"));
 	if (system.sabotage && game.user.isGM) {
 		const sabotage = system.sabotage;

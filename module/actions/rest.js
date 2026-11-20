@@ -6,6 +6,7 @@ import { addStatuses, removeStatuses } from "./conditions.js";
 import { durationLabel } from "./conflict.js";
 import { targetKind } from "./damage.js";
 import { inCombat } from "./initiative.js";
+import { RESTED_OPTION } from "./scene.js";
 import { sleptUpdate, unsleptSubdual } from "./body-checks.js";
 import { heldStress } from "./social.js";
 import { treatmentRate } from "./medicine.js";
@@ -99,7 +100,8 @@ export async function rest(actor) {
 		// A rest the clock moves on for ends when the clock does.
 		endsAt: game.time.worldTime + (advance ? seconds : 0)
 	});
-	if (advance) await game.time.advance(seconds);
+	// The rest healed them for the time, so a comfortable vehicle they ride doesn't heal them for it again (p294, p335).
+	if (advance) await game.time.advance(seconds, { [RESTED_OPTION]: [actor.uuid] });
 	return message;
 }
 

@@ -64,9 +64,11 @@ describe("Wealth (p217–219)", () => {
 			expect(lifestyleBenefits(level)).toMatchObject({ housing, vehicle, appearance });
 		});
 
-	it.each([[1, 1, 1], [4, 1, 2], [5, 2, 2], [9, 1, 4], [10, 3, 4]])(
-		"Lifestyle %i gives %i personal vehicle(s) up to Caliber %i (Table 4.1)", (level, count, caliber) => {
-			expect(personalVehicles(level)).toEqual({ count, caliber });
+	// The options taken from lower Lifestyles can't be identical (Table 4.1 *), and a vehicle option is its Caliber: II
+	// and I at Lifestyle 5; IV, III and II at Lifestyle 10 (M120).
+	it.each([[1, 1, 1, [1]], [4, 1, 2, [2]], [5, 2, 2, [2, 1]], [9, 1, 4, [4]], [10, 3, 4, [4, 3, 2]]])(
+		"Lifestyle %i gives %i personal vehicle(s) up to Caliber %i (Table 4.1)", (level, count, caliber, calibers) => {
+			expect(personalVehicles(level)).toEqual({ count, caliber, calibers });
 		});
 
 	it.each([[1, "1/II, 2/I"], [2, "1/II, 3/I"], [6, "2/III, 2/II, 4/I"], [10, "1/IV, 3/III, 3/II, 5/I"]])(

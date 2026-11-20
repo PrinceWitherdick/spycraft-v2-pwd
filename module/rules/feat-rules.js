@@ -323,6 +323,11 @@ export const EFFECTS = Object.freeze({
 	tapLine: { scope: "item", merge: "last" },
 	tapDetector: { scope: "item", merge: "max" },
 	visualIncrement: { scope: "check", merge: "min" },
+	// M120: the visual range increments whose penalty a check ignores while its box is ticked (binoculars' 2nd and 4th,
+	// p214; module/rules/map-reading.js penaltyWithout), and the hours switched off in which an item's battery recharges
+	// by itself (the security drone's 8, p233; module/rules/battery.js selfRecharging).
+	ignoredVisualIncrements: { scope: "check", merge: "set" },
+	rechargeOff: { scope: "item", merge: "min" },
 	// Armor (p286–287): the 1 subdual DR leaves spared against "melee" attacks or damage types (a red man suit, a crash
 	// rescue suit), pounds the load counts lighter for Athletics/Swim and no checks to stay afloat (a flotation vest),
 	// and the Constitution modifier added to a tied opposed Maneuver check piloting an aircraft (a military flight suit).

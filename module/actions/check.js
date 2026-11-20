@@ -1114,9 +1114,10 @@ const cappedBy = (cap, capMax) => (Number.isFinite(capMax) ? recordingCap(cap, c
  * @param {boolean} [options.senseRange=true] Whether the distance to whom it's aimed at counts in sight and hearing.
  * @param {boolean} [options.steady=false] The rules leave stress's shaken numerals out (Hard-Wired, p39).
  * @param {number|null} [options.visualIncrement] A visual range increment a fiberscope sets (p288).
+ * @param {number[]} [options.ignoredVisual] Visual range increments whose penalty binoculars ignore (p214; M120).
  * @returns {{noTake: boolean, blocked: boolean, senses: ReturnType<typeof senseModifier>, choices: {conditions: number, capPenalty: number, skillRule: string|null}}}
  */
-function conditionChoices(actor, row, attribute, { aimedAt = null, kept = row, senseRange = true, steady = false, visualIncrement = null } = {}) {
+function conditionChoices(actor, row, attribute, { aimedAt = null, kept = row, senseRange = true, steady = false, visualIncrement = null, ignoredVisual = [] } = {}) {
 	// Fixated, a character is blinded and deafened to all but their focus (p343), whichever side of the check they're on.
 	const other = aimedAt && aimedAt !== actor ? aimedAt : null;
 	// A check aimed at an invisible character is made as if blinded (p344). Hard-Wired's skills leave stress's shaken
@@ -1129,7 +1130,8 @@ function conditionChoices(actor, row, attribute, { aimedAt = null, kept = row, s
 	const underwater = row?.key === "swim" ? 0 : underwaterOf(actor);
 	// The light, weather, noise and distance on a Vision- or Hearing-tagged check (Table 5.14, p352–353).
 	// A fiberscope looked through sets the visual range increment (p288).
-	const senses = senseModifier(actor, { tags: kept?.tags ?? [], aimedAt: other, range: senseRange, skill: row?.skill ?? null, visualIncrement });
+	// Binoculars in use take the 2nd and 4th visual increments' penalties off (p214).
+	const senses = senseModifier(actor, { tags: kept?.tags ?? [], aimedAt: other, range: senseRange, skill: row?.skill ?? null, visualIncrement, ignoredVisual });
 	return {
 		noTake: effect.noTake, blocked: effect.blocked, senses,
 		choices: { conditions: eased.modifier + underwater + senses.modifier, capPenalty: eased.cap, skillRule: eased.rule }
@@ -1282,7 +1284,8 @@ function baseCheckChoices(actor, row, tagged, attribute, featRules, { gearChoice
 	// The roller's conditions and the aimed-at character's: a Language check aimed at a deafened character has its result
 	// cap 20 lower (p342).
 	const conditions = conditionChoices(actor, tagged, attribute, {
-		aimedAt, kept, senseRange, steady: Boolean(effects.steadyCheck), visualIncrement: effects.visualIncrement
+		aimedAt, kept, senseRange, steady: Boolean(effects.steadyCheck), visualIncrement: effects.visualIncrement,
+		ignoredVisual: effects.ignoredVisualIncrements ?? []
 	});
 	const quality = qualityChoices(actor, tagged, { conflict });
 	return {

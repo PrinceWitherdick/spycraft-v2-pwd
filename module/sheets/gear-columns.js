@@ -17,12 +17,14 @@ const ARMOR_COLUMNS = ["damageReduction", "resistances", "defensePenalty", "armo
 export const GEAR_COLUMNS = {
 	gear: [...ELECTRONIC_COLUMNS, "reputation"],
 	kit: ["kit", "size"],
-	mechanism: ELECTRONIC_COLUMNS,
+	// What only Reputation or Net Worth buys lists that cost (p227; M120).
+	mechanism: [...ELECTRONIC_COLUMNS, "reputation"],
 	weapon: ["damage", "errorThreat", "ammo", "recoil", "range", "sizeHands", "qualities", "subCategory", { key: "upgrades", number: true },
 		{ key: "upgradeCost", number: true }, "time"],
 	armor: [...ARMOR_COLUMNS, { key: "upgrades", number: true }],
 	ammunition: ["availableFor", "damage", "errorThreat", "qualities", { key: "cost", label: "ammoCost" }],
-	vehicle: ["size", "occupancy", "accelerationTurning", "mph", "defenseSave", { key: "upgrades", number: true }, "cargo", "rangeFuel", "qualities"]
+	vehicle: ["size", "occupancy", "accelerationTurning", "mph", "defenseSave", { key: "upgrades", number: true }, "cargo", "rangeFuel", "qualities",
+		"reputation"]
 };
 
 /**
@@ -55,7 +57,11 @@ export const UPGRADE_COLUMNS = {
 export const GEAR_TAIL = [{ key: "weight", number: true, step: 0.1 }, { key: "quantity", number: true }, "complexity", "year", "streetValue"];
 
 /** Checkboxes some gear types have. */
-export const GEAR_FLAGS = { kit: ["portable"], ammunition: ["firstStockpile"], vehicle: ["perTeam"] };
+export const GEAR_FLAGS = {
+	kit: ["portable"], ammunition: ["firstStockpile"], vehicle: ["perTeam", "reputationOnly"],
+	// M120: bought only with Reputation or Net Worth (p227), and armor that takes trauma plates (Table 4.13 **, p235).
+	gear: ["reputationOnly"], mechanism: ["reputationOnly"], armor: ["traumaPlates"]
+};
 
 /** Owned-item links: which field points at which kind of owned item (or Common Item). */
 export const GEAR_LINKS = {

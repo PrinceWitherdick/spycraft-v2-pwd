@@ -6,6 +6,7 @@ import {
 	CLUSTER,
 	INCENDIARY,
 	RICOCHET_SAVE,
+	SQUARE_FEET,
 	areaKind,
 	blastArea,
 	blastDamage,
@@ -696,11 +697,13 @@ export async function placeBlast({ name, point, formula, increment }) {
  * @param {number} [input.fullRings=1] Increments, Ground Zero first, that take the full damage (Cyclone II's 2, p80).
  * @param {boolean} [input.ask=true] Whether to ask how a blast goes off (contained, underwater, a harder save); a
  *   cyclone attack's spin isn't an explosion.
+ * @param {{target: string, dice: number}|null} [input.critical] A critical hit's dice and the actor it was scored on,
+ *   which a vehicle or other item hit takes with the blast (p226, p291; M121).
  * @returns {Promise<ChatMessage|null>}
  */
 export async function placeArea({
 	actor, area, damage, amount, name, point, fixed = false, source = "", attackBonus = 0, deviation = null, rolls = [], origin: from = null, noReflex = [],
-	aimed = null, saveDcBonus = 0, spare = [], fullRings = 1, ask = true
+	aimed = null, saveDcBonus = 0, spare = [], fullRings = 1, ask = true, critical = null
 }) {
 	if (!canvas.ready) return warn("spycraft.area.noScene");
 	const scene = canvas.scene;
@@ -792,6 +795,7 @@ export async function placeArea({
 		// A character who smothered it has taken their share already (p345); a cyclone spares its Raptor's side (p80).
 		excluded,
 		...(wholeRings > 1 ? { fullRings: wholeRings } : {}),
+		...(critical?.dice > 0 && critical.target ? { critical: { target: critical.target, dice: Math.trunc(critical.dice) } } : {}),
 		noReflex,
 		applied: false,
 		targets: []
@@ -912,6 +916,11 @@ async function applyArea(message) {
 		const hit = {
 			amounts: [entry.amount], types: state.types, ap: state.ap, against: "ranged", blast: true, half,
 			qualities: state.qualities ?? [], reason: state.name, source: `${message.id}-${index}`,
+			// The blast increment in feet, for the occupants a vehicle's occupant result reaches (p292; M121).
+			blastFeet: Math.max(0, Number(state.increment) || 0) * SQUARE_FEET,
+			// A critical hit scored on a vehicle or other item doubles the saves it fails, and rolls a vehicle's damage
+			// (p226, p291; M121). A character's critical with a blast is still the GC's.
+			...(state.critical?.target === entry.actor && targetKind(actor) === "item" ? { criticalDice: state.critical.dice } : {}),
 			...(state.lasting ? { lasting: state.lasting } : {})
 		};
 		// Evasion leaves nothing at all on a successful save, unless a bomblet found them anyway (p39, p322).
@@ -1165,7 +1174,9 @@ async function placeFromDamage(message) {
 	// A hit thrown at a square goes off where it was aimed (p345).
 	const aimed = token ? null : aimedPoint(canvas.scene, state.aim);
 	const posted = await placeArea({
-		actor, area, damage: state, amount, name: state.weapon, point: token ? tokenCenter(token) : aimed, fixed: Boolean(aimed), source: message.id
+		actor, area, damage: state, amount, name: state.weapon, point: token ? tokenCenter(token) : aimed, fixed: Boolean(aimed), source: message.id,
+		// The attack's critical hit goes with the blast to the vehicle or item it was scored on (p226; M121).
+		critical: state.criticalDice > 0 && state.target ? { target: state.target, dice: state.criticalDice } : null
 	});
 	if (posted && message.isOwner) await message.setFlag(SYSTEM_ID, "areaPlaced", true);
 }

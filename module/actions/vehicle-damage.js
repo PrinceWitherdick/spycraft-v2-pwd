@@ -1,7 +1,8 @@
 import { appendControls, flagState, postCard, postNotes, renderCard } from "../chat/cards.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { localizeMessage, t } from "../i18n.js";
-import { hasQuality } from "../rules/gear-codes.js";
+import { damageSaveDc, itemFailedSaves, itemSaveBonus, qualitySaveBonus } from "../rules/damage.js";
+import { hasQuality, plain } from "../rules/gear-codes.js";
 import { redundantIgnores } from "../rules/vehicle-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import {
@@ -19,7 +20,9 @@ import { targetKind } from "./damage.js";
 import { epochs, ruleWithUse, spendFor } from "./feat-rules.js";
 import { askOrRun } from "../queries.js";
 import { driverOf } from "./vehicle-qualities.js";
+import { saveBonusOf } from "./repair.js";
 import { actorsInPlay } from "./scene.js";
+import { cargoItemsOf, fittingsOf } from "./vehicles.js";
 import { PERIOD_HOOK } from "../settings.js";
 
 /**
@@ -56,28 +59,99 @@ function vehicleNow(system, actor = null) {
 		rotorsShattered: system.rotorsShattered, cargo: system.cargo,
 		// Who and what is aboard, for the results that need them (p291).
 		cargoAboard: system.cargoAboard ?? "", occupants: aboard(system).length, draftAnimals: system.draftAnimals ?? null,
-		gear: actor ? actor.items.filter((item) => ["weapon", "gear", "gadget"].includes(item.type)).length : undefined
+		// The cargo stowed in it as items, and the gear fitted to it: its upgrades and Mechanisms, and the weapons its
+		// weapons quality lists, which are no items (p293, p297; M121).
+		cargoItems: actor ? standing(cargoItemsOf(actor)).length : undefined,
+		gear: actor ? standing(fittingsOf(actor)).length + (hasQuality(system.qualityList ?? [], "WPN") ? 1 : 0) : undefined
 	};
 }
 
 /**
- * The actors aboard a vehicle: its driver and its occupants, those that still exist.
+ * Those of some items that aren't destroyed yet.
+ * @param {Item[]} items
+ * @returns {Item[]}
+ */
+const standing = (items) => items.filter((item) => item.system.condition !== "destroyed");
+
+/**
+ * The actors inside a vehicle: its driver and its occupants, those that still exist. A drone's driver operates it from
+ * afar (p294), so no hit on it reaches them.
  * @param {object} system
  * @returns {Actor[]}
  */
 function aboard(system) {
-	return [system.driver, ...(system.occupants ?? [])].filter(Boolean).map((uuid) => fromUuidSync(uuid)).filter(Boolean);
+	const drone = hasQuality(system.qualityList ?? [], "DRN");
+	return [drone ? "" : system.driver, ...(system.occupants ?? [])].filter(Boolean).map((uuid) => fromUuidSync(uuid)).filter(Boolean);
 }
 
 /**
- * Someone aboard of the kind a passed-on hit is for (special or standard, or anyone), at random.
- * @param {object} system
- * @param {string} who "special", "standard" or "".
- * @returns {Actor|null}
+ * One of a list, at random.
+ * @template T
+ * @param {T[]} pool
+ * @returns {T|null}
  */
-function randomOccupant(system, who) {
-	const pool = aboard(system).filter((actor) => !who || targetKind(actor) === who);
-	return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+const randomOf = (pool) => (pool.length ? pool[Math.floor(Math.random() * pool.length)] : null);
+
+/**
+ * The occupants an occupant result's damage lands on (p292): each time it's suffered, one of those aboard at random,
+ * and with a blast as many more of them as its increment reaches (blastOccupants), no one twice for the one time.
+ * @param {Actor[]} riders Those aboard.
+ * @param {{count: number, extra?: number}} entry The result's passed-on damage.
+ * @returns {Map<Actor, number>} How many times each is hit.
+ */
+function occupantsHit(riders, { count, extra = 0 }) {
+	const hits = new Map();
+	for (let time = 0; time < count; time++) {
+		const pool = [...riders];
+		for (let index = 0; index <= extra && pool.length; index++) {
+			const [victim] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+			hits.set(victim, (hits.get(victim) ?? 0) + 1);
+		}
+	}
+	return hits;
+}
+
+/**
+ * A cargo or weapon/secondary gear result's damage lands on the vehicle's own items (p292–293; M121): each time it's
+ * suffered, a random piece of its cargo (or of the gear fitted to it) makes a Damage save against the damage passed
+ * on, and failing breaks it and then destroys it by Size (p226). Cargo typed in by name, and the weapons a weapons
+ * quality lists, are no items: when the die falls on them the damage is reported for the GC.
+ * @param {Actor} actor The vehicle.
+ * @param {{target: "cargo"|"gear", amount: number, count: number}} entry
+ * @param {object} state The card's: its `itemHits` take what each item suffered, so a reroll can give it back.
+ * @param {Roll[]} rolls
+ * @returns {Promise<string[]>} Lines for the card.
+ */
+async function passOnToItems(actor, entry, state, rolls) {
+	const system = actor.system;
+	const cargo = entry.target === "cargo";
+	// What the GC keeps in words stands in the draw beside the items, as one piece.
+	const loose = cargo ? plain(system.cargoAboard ?? "") : (system.qualityList ?? []).find((quality) => quality.code === "WPN")?.param ?? "";
+	const hasLoose = cargo ? loose !== "" : hasQuality(system.qualityList ?? [], "WPN");
+	const dc = damageSaveDc(entry.amount);
+	const lines = [];
+	for (let time = 0; time < entry.count; time++) {
+		const items = standing(cargo ? cargoItemsOf(actor) : fittingsOf(actor));
+		const drawn = randomOf([...items.map((item) => ({ item })), ...(hasLoose ? [{ item: null }] : [])]);
+		if (!drawn) break;
+		const pick = drawn.item;
+		if (!pick) {
+			lines.push(t(`spycraft.vehicleDamage.items.loose.${entry.target}`, { what: loose || t("spycraft.vehicleDamage.items.weapons"), amount: entry.amount, dc }));
+			continue;
+		}
+		const bonus = itemSaveBonus({ bonus: saveBonusOf(pick) + qualitySaveBonus(pick.system.qualityList ?? [], pick.system.sizeCategory || "M"), ap: state.ap ?? 0 });
+		const roll = await new Roll(`1d20 + ${bonus}`).evaluate();
+		rolls.push(roll);
+		const failures = itemFailedSaves({ dc, result: roll.total, blast: Boolean(state.blast) });
+		if (failures) {
+			await pick.update({ "system.failedSaves": (pick.system.failedSaves ?? 0) + failures });
+			state.itemHits.push({ uuid: pick.uuid, failures });
+		}
+		lines.push(t(failures ? "spycraft.vehicleDamage.items.fails" : "spycraft.vehicleDamage.items.holds", {
+			item: pick.name, amount: entry.amount, result: roll.total, dc, condition: t(`spycraft.gear.conditions.${pick.system.condition}`)
+		}));
+	}
+	return lines;
 }
 
 /**
@@ -126,7 +200,9 @@ async function applyResult(actor, state) {
 		saveBonus: state.saveBonus, size: system.sizeCategory, fuel: system.fuel, onFire: system.onFire || state.fire, blast: state.blast,
 		// Run-flat tires, tracks and a ground effect skirt (p295–296, p299).
 		tireTurning: system.tireTurning,
-		tracked: hasQuality(qualities, "TRK"), groundEffect: hasQuality(qualities, "GEV")
+		tracked: hasQuality(qualities, "TRK"), groundEffect: hasQuality(qualities, "GEV"),
+		// A blast's increment and who's inside, for the occupants it reaches besides the first (p292; M121).
+		blastFeet: Number.isFinite(state.blastFeet) ? state.blastFeet : null, aboard: aboard(system).length || null
 	}, roll);
 	state.added = harmAdded(system.harm, plan.harm);
 	await actor.update({ "system.harm": plan.harm });
@@ -134,24 +210,39 @@ async function applyResult(actor, state) {
 	state.result = picked.result;
 	state.roll = picked.roll;
 	state.rolls = picked.rolls;
+	state.followUps = [];
+	state.itemHits = [];
+	// A cargo or gear result makes the vehicle's own items save (p292–293; M121).
+	const itemLines = [];
+	for (const entry of plan.passedOn.filter((passed) => passed.target === "cargo" || passed.target === "gear")) {
+		itemLines.push(...await passOnToItems(actor, entry, state, rolls));
+	}
 	state.lines = [
 		...(picked.applies ? [] : [t("spycraft.vehicleDamage.nothingApplies")]),
 		...plan.lines.map(localizeMessage),
+		...itemLines,
 		...(plan.crashed ? [t("spycraft.vehicleDamage.crashes")] : [])
 	];
-	state.followUps = [];
 
 	// Damage passed on to someone aboard or pulling it, for the GM to apply to the tokens hit.
 	for (const entry of plan.passedOn.filter((passed) => passed.target === "occupant" || passed.target === "animal")) {
+		// Each time an occupant result is suffered it finds one of those aboard at random, and a blast more of them
+		// (p292): a card for each of them, with a hit for each time they were found.
+		const riders = entry.target === "occupant" ? aboard(system) : [];
+		for (const [victim, times] of occupantsHit(riders, entry)) {
+			const amount = entry.standard !== undefined && targetKind(victim) === "standard" ? entry.standard : entry.amount;
+			const message = await postDamageCard(null, {
+				...damageState({ label: t("spycraft.vehicleDamage.card.occupant.named", { name: actor.name }), amount, types: state.types, ap: state.ap, hits: times }),
+				target: victim.uuid, targetName: victim.name
+			});
+			state.followUps.push(message.id);
+		}
+		if (riders.length) continue;
+		// With nobody on record aboard, or for a draft animal, a card for the GC to apply to whoever it is.
 		const amounts = entry.standard === undefined ? [["", entry.amount]] : [["special", entry.amount], ["standard", entry.standard]];
 		for (const [who, amount] of amounts) {
 			const label = t(`spycraft.vehicleDamage.card.${entry.target}.${who || "all"}`, { name: actor.name, count: entry.count });
-			// A random occupant of the right kind takes it, when the vehicle knows who's aboard (p293).
-			const victim = entry.target === "occupant" ? randomOccupant(system, who) : null;
-			const message = await postDamageCard(null, {
-				...damageState({ label, amount, types: state.types, ap: state.ap }),
-				...(victim ? { target: victim.uuid, targetName: victim.name } : {})
-			});
+			const message = await postDamageCard(null, damageState({ label, amount, types: state.types, ap: state.ap }));
 			state.followUps.push(message.id);
 		}
 	}
@@ -177,8 +268,11 @@ async function applyResult(actor, state) {
  * @param {object} input
  * @returns {object}
  */
-function damageState({ label, amount, formula = String(amount), types, ap = null, blast = false }) {
-	return { weapon: label, formula, hits: [{ total: Math.max(0, amount), boosted: true }], types: types?.length ? types : ["lethal"], ap, blast };
+function damageState({ label, amount, formula = String(amount), types, ap = null, blast = false, hits = 1 }) {
+	return {
+		weapon: label, formula, hits: Array.from({ length: Math.max(1, hits) }, () => ({ total: Math.max(0, amount), boosted: true })),
+		types: types?.length ? types : ["lethal"], ap, blast
+	};
 }
 
 /**
@@ -216,7 +310,9 @@ export async function vehicleCritical(actor, { failures, called = false, result 
 	const types = hit.types?.length ? hit.types : ["lethal"];
 	const state = {
 		actor: actor.uuid, failures, chosen, damage, saveBonus, ap: hit.ap ?? null, blast: Boolean(hit.blast), types,
-		fire: types.includes("fire"), excluded: []
+		// The blast's increment in feet, when the hit knows it (an area card's does), for the occupants it reaches (p292).
+		blastFeet: Number.isFinite(hit.blastFeet) ? hit.blastFeet : null,
+		fire: types.includes("fire"), excluded: [], itemHits: []
 	};
 	const rolls = await applyResult(actor, state);
 	return postCard(actor, await renderVehicleCard(actor, state), { rolls, flags: { [FLAG]: state } });
@@ -261,6 +357,12 @@ async function takeBack(actor, state, update = {}) {
 	const stale = (state.followUps ?? []).filter((id) => game.messages.has(id));
 	if (stale.length) await ChatMessage.implementation.deleteDocuments(stale);
 	state.followUps = [];
+	// The Damage saves its cargo and gear failed to the result are theirs again (M121).
+	for (const { uuid, failures } of state.itemHits ?? []) {
+		const item = fromUuidSync(uuid);
+		if (item) await item.update({ "system.failedSaves": Math.max(0, (item.system.failedSaves ?? 0) - failures) });
+	}
+	state.itemHits = [];
 }
 
 /**

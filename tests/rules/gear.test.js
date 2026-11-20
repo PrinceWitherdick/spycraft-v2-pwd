@@ -500,13 +500,23 @@ describe("deriveLoadout", () => {
 		const car = (name, caliber) => item({ name, type: "vehicle", category: "V", source: "lifestyle", caliber });
 		expect(deriveLoadout({ ...base, inventory: [car("car", 1)] }).vehicles).toBeNull();
 		const one = deriveLoadout({ ...base, lifestyle: 3, inventory: [car("car", 1)] });
-		expect(one.vehicles).toEqual({ allowed: 1, caliber: 1, held: 1, over: 0 });
+		expect(one.vehicles).toEqual({ allowed: 1, caliber: 1, calibers: [1], held: 1, over: 0, room: 0 });
 		expect(one.warnings).toEqual([]);
 		const tooGood = deriveLoadout({ ...base, lifestyle: 3, inventory: [car("jet", 2)] });
 		expect(tooGood.warnings).toEqual([{ key: "spycraft.warnings.lifestyleVehicleOver", data: { count: 1, allowed: 1, caliber: 1 } }]);
 		// Lifestyle 5 may take any two options from lower Lifestyles instead.
 		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [car("car", 2), car("boat", 1)] }).vehicles.over).toBe(0);
 		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [car("car", 2), car("boat", 1), car("bike", 1)] }).vehicles.over).toBe(1);
+		// The options chosen can't be identical (Table 4.1 *): one Caliber II vehicle and one Caliber I, not two of II (M120).
+		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [car("car", 2), car("boat", 2)] }).vehicles.over).toBe(1);
+		expect(deriveLoadout({ ...base, lifestyle: 10, inventory: [car("jet", 4), car("yacht", 3), car("car", 2)] }).vehicles.over).toBe(0);
+		expect(deriveLoadout({ ...base, lifestyle: 10, inventory: [car("jet", 4), car("yacht", 4), car("car", 2)] }).vehicles.over).toBe(1);
+		// The room left is the best place still open, which what picks a vehicle offers (the builder's gear step): with
+		// the Caliber II place taken at Lifestyle 5, only a Caliber I vehicle still fits.
+		const room = (lifestyle, ...calibers) => deriveLoadout({ ...base, lifestyle, inventory: calibers.map((caliber, index) => car(`car ${index}`, caliber)) }).vehicles.room;
+		expect([room(5), room(5, 2), room(5, 1), room(5, 2, 1), room(5, 2, 2)]).toEqual([2, 1, 2, 0, 0]);
+		expect([room(10), room(10, 4), room(10, 4, 3), room(10, 2, 2), room(10, 4, 3, 2)]).toEqual([4, 3, 2, 4, 0]);
+		expect([room(4), room(4, 1)]).toEqual([2, 0]);
 		// Only a vehicle can be one.
 		expect(deriveLoadout({ ...base, lifestyle: 5, inventory: [item({ name: "watch", source: "lifestyle" })] }).vehicles.over).toBe(1);
 	});

@@ -11,7 +11,9 @@ describe("the resource picks by name (p283–285)", () => {
 			"Animal, trained": "trainedAnimal", "Body, corpse": "bodies", "Body double": "bodies", "Body, clone": "bodies",
 			"Cell phone dump": "phoneDump", "Civilians, gaggle": "civilians", "Hospitalization, private": "hospitalization", Manhunt: "manhunt",
 			"Medical assistance": "medicalAssistance", "Phone line trace": "phoneTrace", "Reconnaissance, keyhole": "reconnaissance",
-			Smuggling: "smuggling", Translator: "translator", "Unmarked weapon (any other)": "unmarkedWeapon", "Work group": "workGroup"
+			Smuggling: "smuggling", Translator: "translator", "Unmarked weapon (any other)": "unmarkedWeapon", "Work group": "workGroup",
+			// M120: a Security pick's lodging (p285) and a Tradecraft pick's detention (p288).
+			"Lodging, 3-star hotel/loft": "lodging", Detention: "detention"
 		};
 		for (const [name, kind] of Object.entries(names)) expect(supportKind(name), name).toBe(kind);
 		expect(new Set(Object.values(names))).toEqual(new Set(SUPPORT_KINDS));

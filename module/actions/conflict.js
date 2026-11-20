@@ -53,5 +53,5 @@ export {
 export { helperRolls, promptStatus, readRoll, rollForHelper, rollForPrompt, rollForSide } from "./conflict/rolls.js";
 export { advantageEntry, commandsLeft, conflictAction, durationLabel, sideName, spendCommand } from "./conflict/run.js";
 export { suggestedLead } from "./conflict/setup.js";
-export { chaseOperators, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
+export { chaseOperators, chasePilotOf, chasePilotRound, chaseRange, chaseVehicles, chasingVehicles } from "./conflict/chases.js";
 export { registerConflicts, startConflict } from "./conflict/register.js";

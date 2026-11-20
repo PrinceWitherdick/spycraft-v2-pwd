@@ -124,6 +124,12 @@
 			<span>{{localize "spycraft.gear.failedSaves"}}</span>
 			<input type="number" name="system.failedSaves" value="{{system.failedSaves}}" min="0" step="1">
 		</label>
+		{{#if gear.criticals}}
+		<label data-tooltip="{{localize 'spycraft.gear.criticalsTakenHint'}}">
+			<span>{{localize "spycraft.gear.criticalsTaken"}}</span>
+			<input type="number" name="system.criticalsTaken" value="{{system.criticalsTaken}}" min="0" step="1">
+		</label>
+		{{/if}}
 		<label data-tooltip="{{localize 'spycraft.gear.shoddyHint'}}">
 			<span>{{localize "spycraft.gear.shoddy"}}</span>
 			<input type="number" name="system.shoddy" value="{{system.shoddy}}" min="0" max="4" step="1">
@@ -133,6 +139,7 @@
 		{{#if gear.condition}}<p class="spycraft-hint">{{gear.condition}}</p>{{/if}}
 		{{#if gear.wearable}}<label class="spycraft-checkbox"><input type="checkbox" name="system.worn" {{checked system.worn}}> {{localize "spycraft.gear.worn"}}</label>{{/if}}
 		{{#if gear.launcherStock}}<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.gear.launcherStockHint'}}"><input type="checkbox" name="system.standalone" {{checked system.standalone}}> {{localize "spycraft.gear.launcherStock"}}</label>{{/if}}
+		{{#if gear.sleeperCab}}<label class="spycraft-checkbox" data-tooltip="{{localize 'spycraft.gear.sleeperCabHint'}}"><input type="checkbox" name="system.sleeperCab" {{checked system.sleeperCab}}> {{localize "spycraft.gear.sleeperCab"}}</label>{{/if}}
 		{{#if gear.under}}
 		<label data-tooltip="{{localize 'spycraft.fieldGear.underHint'}}">
 			<span>{{localize "spycraft.fieldGear.under"}}</span>

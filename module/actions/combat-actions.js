@@ -26,6 +26,7 @@ import { stackModifiers } from "../rules/modifiers.js";
 import { SWEEP_TIME } from "../rules/sweeps.js";
 import { braceCost, needsMount } from "../rules/field-gear.js";
 import { doubledTime, timeOverrides } from "../rules/action-time.js";
+import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
@@ -223,14 +224,17 @@ export async function takeAction(actor, time, { combatant = combatantOf(actor), 
  * @param {object|null} [options.also] More for the same update, such as the next-attack bonuses it used (nextAttacksSpent).
  * @param {boolean} [options.doubled=false] A Proficiency action made without the proficiency (a Disarm): its time
  *   doubles, and no feat makes it cheaper (Table 5.15, p354).
+ * @param {boolean} [options.multitasked=false] A pilot's vehicle weapon fired by multi-tasking in a chase (p299; M121):
+ *   the round is marked, since the Maneuver checks they make in it are multi-tasked too (p100).
  */
-export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null, doubled = false } = {}) {
+export async function recordAttack(actor, time, { untrained = null, action = null, weapon = null, also = null, doubled = false, multitasked = false } = {}) {
 	const combatant = combatantOf(actor);
 	if (!combatant?.combat?.started) return;
 	const system = combatant.system;
 	const charged = doubled ? doubledTime(time) : await actionTimeFor(actor, action, time, { weapon });
 	const update = {
-		...actionUpdate(combatant, charged), ...(system.attacked ? {} : { "system.attacked": true }), ...also
+		...actionUpdate(combatant, charged), ...(system.attacked ? {} : { "system.attacked": true }), ...also,
+		...(multitasked ? { [`flags.${SYSTEM_ID}.${PILOT_MULTITASK_FLAG}`]: combatant.combat.round } : {})
 	};
 	if (untrained && !system.untrained.has(untrained)) update["system.untrained"] = [...system.untrained, untrained];
 	// Final attacks are counted, since a nauseated character makes only 1 a round (p344).

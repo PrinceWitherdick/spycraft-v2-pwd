@@ -13,7 +13,7 @@ import { onHitLanded, registerSaveConsequence, targetKind } from "./damage.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { abilityKey } from "../rules/classes.js";
 import { ABILITY_RULE_FIELDS, FEAT_RULE_FIELDS, ORIGIN_RULE_FIELDS } from "../rules/feat-rules.js";
-import { GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
+import { GEAR_MARK_FIELDS, GEAR_RULE_FIELDS } from "../rules/gear-rules.js";
 import { keepGrantChoices } from "../rules/grants.js";
 import { GEAR_TYPES, ORIGIN_TYPES } from "../config.js";
 
@@ -510,7 +510,8 @@ function rederiveMarked() {
  * The update that brings an owned feat or class up to its compendium entry's
  * rules, or null if it's current: a feat takes the entry's grants and rules,
  * a class each ability's, matched by key. The choices made on the copy
- * (a feat's option and pick, a class's picks) stay.
+ * (a feat's option and pick, a class's picks) stay. Gear takes its entry's
+ * rules and the marks its table prints (GEAR_MARK_FIELDS).
  * @param {Item} item
  * @param {object} source The compendium entry's data.
  * @returns {object|null}
@@ -526,11 +527,15 @@ export function rulesUpdate(item, source) {
 		};
 	}
 	// A feat takes its grants and rules, gear its rules (module/rules/gear-rules.js).
-	const fields = item.type === "feat" ? FEAT_RULE_FIELDS : GEAR_TYPES.includes(item.type) ? GEAR_RULE_FIELDS : null;
+	const gear = GEAR_TYPES.includes(item.type);
+	const fields = item.type === "feat" ? FEAT_RULE_FIELDS : gear ? GEAR_RULE_FIELDS : null;
 	if (fields) {
 		const update = Object.fromEntries(fields.map((key) => [`system.${key}`, foundry.utils.deepClone(source.system[key])]));
 		// A feat's grants keep the choices made on the copy, such as which tied attribute Candidate raises (p210).
 		if (item.type === "feat") update["system.grants"] = keepGrantChoices(item.system.toObject().grants, source.system.grants);
+		// Gear takes the marks its table prints too, where its type has them: armor's trauma plates, and what only
+		// Reputation or Net Worth buys (p227, p235; M120).
+		if (gear) for (const key of GEAR_MARK_FIELDS) if (key in source.system) update[`system.${key}`] = Boolean(source.system[key]);
 		return update;
 	}
 	const byKey = new Map((source.system.abilities ?? []).map((ability) => [abilityKey(ability.name), ability]));
@@ -822,9 +827,10 @@ export async function useFeatAction(actor, ref) {
 		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null);
 	}
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
-	const posting = parts.filter(({ part }) => part.posts);
+	const posts = ({ part, state }) => (typeof part.posts === "function" ? part.posts(state) : Boolean(part.posts));
+	const posting = parts.filter(posts);
 	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
-	for (const { part, state } of [...posting, ...parts.filter(({ part }) => !part.posts)]) await part.run(actor, rule, state);
+	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) await part.run(actor, rule, state);
 	return true;
 }
 
@@ -891,7 +897,8 @@ export async function finalWeapon(actor, rule) {
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [refund] Gives back what `pay` spent,
  *   when a later payment fails or a final attack is closed.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
- * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
+ * @property {boolean|((state: unknown) => boolean)} [posts] It posts a card of its own, in place of the "used" note:
+ *   always, or as its prepared state says.
  */
 
 /** @type {ActionPart[]} */

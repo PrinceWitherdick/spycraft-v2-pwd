@@ -186,7 +186,7 @@ const SMOKE_CAR = {
 
 /** What a locked vehicle sheet still lets you type, since it changes in play. */
 const LIVE_FIELDS = [
-	"system.cargoAboard", "system.speed", "system.draftAnimals", "system.moving", "system.failedSaves", "system.onFire"
+	"system.cargoAboard", "system.speed", "system.draftAnimals", "system.moving", "system.failedSaves", "system.onFire", "system.criticalsTaken"
 ].map((name) => `[name='${name}']`).concat("[name^='system.harm.']").join(", ");
 
 describe("the Classic vehicle sheet (p502's Vehicle box)", () => {
@@ -202,7 +202,7 @@ describe("the Classic vehicle sheet (p502's Vehicle box)", () => {
 		expectPortraitTopLeft(record);
 		const banners = [...record.querySelectorAll(WORKSHEET_BANNERS)];
 		expect(banners.map((banner) => banner.textContent.trim()), "the boxes").toEqual([
-			loc("spycraft.vehicle.driving"), loc("spycraft.vehicle.harm"), loc("spycraft.vehicleUpgrades.title")
+			loc("spycraft.vehicle.driving"), loc("spycraft.vehicle.cargo.title"), loc("spycraft.vehicle.harm"), loc("spycraft.vehicleUpgrades.title")
 		]);
 		for (const banner of banners) expect(inked(banner), `${banner.textContent.trim()} in ink`).toBe(true);
 		await setEditMode(sheet, false);

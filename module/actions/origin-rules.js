@@ -95,7 +95,9 @@ function activateHint(message, html) {
 /* -------------------------------------------- */
 
 /** The index fields a free pick's entries are read with (module/rules/requested-gear.js freePickFits). */
-const PICK_FIELDS = Object.freeze(["system.caliber", "system.category", "system.sizeHands", "system.size", "system.powerRating", "system.grade"]);
+const PICK_FIELDS = Object.freeze([
+	"system.caliber", "system.category", "system.sizeHands", "system.size", "system.powerRating", "system.grade", "system.reputationOnly"
+]);
 
 /**
  * The pack entries a free pick may be: the one it names at its Caliber, or the

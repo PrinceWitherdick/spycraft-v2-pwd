@@ -62,6 +62,8 @@ import { absorbTemporary } from "./teamwork.js";
  * @property {boolean} [ignoreArmorDr=false] The worn armor's own DR doesn't count, as acid on clothes or on armor
  *                                        that failed its save (p335).
  * @property {boolean} [blast=false]
+ * @property {number} [blastFeet]          Its blast increment in feet, when it's known (an area card's): a vehicle's
+ *                                        occupant result reaches 1 more occupant per 5 ft. of it (p292; M121).
  * @property {string[]} [qualities=[]]    Weapon quality codes; TKD and BLD matter here (p303–304).
  * @property {number} [keen=0]
  * @property {number} [subdualDcBonus=0]   Pummel raises the knockout save's DC by the attacker's Str modifier (p360).

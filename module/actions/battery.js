@@ -74,7 +74,8 @@ export async function togglePower(item, { free = false } = {}) {
 		await item.update({ "system.power": switchOff(item.system.power, now), ...(item.system.optimized ? { "system.optimized": null } : {}) });
 		return false;
 	}
-	const turned = switchOn(item.system.power, now);
+	// One that recharges by itself comes on with what its rest gave back (the security drone, p233; M120).
+	const turned = switchOn(item.system.power, now, battery);
 	if (turned.dry) {
 		warn("spycraft.battery.dry", { item: item.name });
 		return false;
@@ -169,7 +170,10 @@ function batteryPlay(item, { editable, button }) {
 	if (editable && battery.kind === "time") buttons.push(button("power", item.system.power.on ? "spycraft.battery.switchOff" : "spycraft.battery.switchOn", "fa-solid fa-power-off"));
 	if (editable && battery.kind !== "time") buttons.push(button("use", "spycraft.battery.use", "fa-solid fa-hand-pointer"));
 	if (editable) buttons.push(button("recharge", battery.kind === "doses" ? "spycraft.battery.refill" : "spycraft.battery.recharge", "fa-solid fa-battery-full"));
-	return { lines: [batteryLine(item)], buttons };
+	const lines = [batteryLine(item)];
+	// A battery that recharges by itself while it's off (the security drone's 8 hours, p233; M120).
+	if (battery.rechargeOff) lines.push(t("spycraft.battery.rechargesOff", { time: spanLabel(battery.rechargeOff) }));
+	return { lines, buttons };
 }
 
 /** Called during init. */

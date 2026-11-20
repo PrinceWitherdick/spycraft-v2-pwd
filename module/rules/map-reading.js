@@ -325,6 +325,20 @@ export function senseRange(feet, increment) {
 }
 
 /**
+ * A sense's range penalty with some increments' share left out (binoculars ignore the 2nd and 4th visual increments',
+ * p214): each increment from the 2nd to the one reached adds −2 (10 at most count), and a listed one no longer does.
+ * @param {{penalty: number, increments: number}} range senseRange's.
+ * @param {number[]} [ignored] The increments ignored, counted from the 1st.
+ * @returns {number}
+ */
+export function penaltyWithout({ penalty, increments }, ignored = []) {
+	if (!penalty || !ignored?.length) return penalty;
+	const reached = Math.min(increments, SENSE_INCREMENTS);
+	const skipped = new Set(ignored.map(Number).filter((step) => step >= 2 && step <= reached)).size;
+	return Math.min(0, penalty + 2 * skipped);
+}
+
+/**
  * What the weather, noise and distance do to a skill check (Table 5.14, p352–353). A Vision-tagged check takes the
  * vision side, a Hearing-tagged one the hearing side. A check with both tags (Notice/Awareness, Search/Perception) is
  * made with whichever sense serves better: its better total, and it's out of reach only when both are. A sense shrunk
@@ -338,19 +352,21 @@ export function senseRange(feet, increment) {
  * @param {number} [input.light=0] The light's modifier, which is the vision side's.
  * @param {boolean} [input.halveVisualRange=false] The penalty for the visual range falls to half, rounded down (Wind
  *   Rider's Notice checks, p195; M75).
+ * @param {number[]} [input.ignoredVisual] Visual range increments whose penalty doesn't count: binoculars' 2nd and 4th
+ *   (p214; M120).
  * @returns {{modifier: number, out: boolean, sense: "vision"|"hearing"|null}}
  */
-export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0, halveVisualRange = false }) {
+export function senseCheck({ tags = [], conditions, increments = null, feet = null, light = 0, halveVisualRange = false, ignoredVisual = [] }) {
 	const sides = [];
-	const side = (sense, modifier, increment, halve = false) => {
+	const side = (sense, modifier, increment, halve = false, ignored = []) => {
 		const known = feet !== null && feet !== undefined;
 		const range = !known || increment === null || increment === undefined ? null : senseRange(feet, increment);
 		// Shrunk to nothing, the sense reaches no one who isn't right there.
 		const gone = known && increment === 0 && feet > 0;
-		const penalty = range?.penalty ?? 0;
+		const penalty = range ? penaltyWithout(range, ignored) : 0;
 		sides.push({ sense, modifier: modifier + (halve ? halvedPenalty(penalty) : penalty), out: gone || Boolean(range?.out) });
 	};
-	if (tags.includes("VIS")) side("vision", conditions.vision + light, increments?.visual, halveVisualRange);
+	if (tags.includes("VIS")) side("vision", conditions.vision + light, increments?.visual, halveVisualRange, ignoredVisual);
 	if (tags.includes("HER")) side("hearing", conditions.hear, increments?.hearing);
 	if (!sides.length) return { modifier: 0, out: false, sense: null };
 	const usable = sides.filter((entry) => !entry.out);

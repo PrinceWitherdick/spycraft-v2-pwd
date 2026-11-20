@@ -7,7 +7,7 @@
  */
 
 import { collisionDamage } from "./collisions.js";
-import { hasQuality, plain } from "./gear-codes.js";
+import { SIZE_ORDER, hasQuality, plain } from "./gear-codes.js";
 import { wholeNumber } from "./modifiers.js";
 
 // ---------- Kinds of vehicle ----------
@@ -131,6 +131,23 @@ export const fuelBurnRate = (speed, cruise) => (Number.isFinite(cruise) && speed
 export function travelFuelMinutes({ seconds, speed, cruise }) {
 	if (!(seconds > 0) || !(speed > 0)) return 0;
 	return (seconds / 60) * fuelBurnRate(speed, cruise);
+}
+
+/**
+ * How much of some time on the move a vehicle's fuel lasts (p227): all of it for one that lists no fuel (a sail, a
+ * mount), else until its hours of fuel are gone at the rate its speed burns them. What it travels after that is
+ * nothing, so a long trip's hours stop being counted where the tank ran dry (p294, p296; M121).
+ * @param {object} input
+ * @param {number} input.seconds   The time the clock moved.
+ * @param {number|null} input.fuelHours Hours of fuel left as it began; null when it lists none.
+ * @param {number} input.speed     MPH.
+ * @param {number|null} input.cruise
+ * @returns {number} Seconds.
+ */
+export function fuelledSeconds({ seconds, fuelHours, speed, cruise }) {
+	if (!(seconds > 0)) return 0;
+	if (fuelHours === null || fuelHours === undefined) return seconds;
+	return Math.min(seconds, (Math.max(0, fuelHours) * 3600) / fuelBurnRate(speed, cruise));
 }
 
 /** The R/F column's spans in hours (p227, p239–247): days, years, and rounds (a dragster's "2r", p239 *). */
@@ -595,3 +612,175 @@ export const chaseRangeFeet = ({ lead, perLead, smash = 0 }) => Math.max(0, (Mat
 
 /** The Prey's Defense for spending a Smash point, until the start of their next Initiative Count (p367). */
 export const SMASH_DEFENSE = 4;
+
+// ---------- Seats and cargo (p226–227; M121) ----------
+
+/** What a passenger space carries in place of its passenger: this many pounds with its seat in, and with it out (p227). */
+export const SEAT_CARGO = Object.freeze({ seated: 100, removed: 200 });
+
+/** A passenger seat fitted into the cargo space takes this many pounds of its capacity (p226). */
+export const CARGO_PER_SEAT = 200;
+
+/** Pounds in a ton, for the cargo columns that print tons. */
+const TON = 2000;
+
+/**
+ * A Cargo column in pounds (p226, Tables 4.16–4.27): "250 lbs.", "1.5 tons". 0 for a blank or a dash, which lists no
+ * capacity; null where it can't be read as a weight (a mount's "NPC", a bicycle's "PD", a tanker's gallons).
+ * @param {string|null|undefined} text
+ * @returns {number|null}
+ */
+export function cargoPounds(text) {
+	const value = plain(text ?? "").toLowerCase().replace(/,/g, "");
+	if (!value) return 0;
+	const match = value.match(/^(\d+(?:\.\d+)?)\s*(lbs?\.?|pounds?|tons?)$/);
+	if (!match) return null;
+	return Math.round(Number(match[1]) * (match[2].startsWith("t") ? TON : 1));
+}
+
+/**
+ * The cargo capacity a vehicle has on record, in pounds (p226): its Cargo column's (cargoPounds). A vehicle with neither
+ * an Occupancy nor a Cargo column typed in has nothing on record at all, which limits nothing, as an Occupancy that
+ * isn't known seats anyone. A blank Cargo column beside a known Occupancy is the tables' dash: no capacity.
+ * @param {string|null|undefined} text The Cargo column.
+ * @param {number|null|undefined} crew The first Occupancy number, null when it isn't known.
+ * @returns {number|null} Null when it sets no limit.
+ */
+export function cargoOnRecord(text, crew) {
+	if (!Number.isFinite(crew) && plain(text ?? "") === "") return null;
+	return cargoPounds(text);
+}
+
+/**
+ * Whether an item on a vehicle is fitted to it rather than carried in it (p283, p298; M121): a gadget Mechanism or a
+ * vehicle upgrade. Any other gear aboard is cargo.
+ * @param {{type?: string, system?: {target?: string}}|null|undefined} item An item, or its data.
+ * @returns {boolean}
+ */
+export const fittedToVehicle = (item) => item?.type === "mechanism" || (item?.type === "upgrade" && item.system?.target === "vehicle");
+
+/**
+ * @typedef {object} VehicleSeats  A vehicle's seats as its Occupancy leaves them (p226–227).
+ * @property {number} crew        Its crew positions.
+ * @property {number} passengers  Passenger seats in it now.
+ * @property {number} total       Everyone it seats.
+ * @property {number} removed     Passenger seats taken out for cargo.
+ * @property {number} fitted      Passenger seats fitted into its cargo space.
+ */
+
+/**
+ * A vehicle's seats (p226–227): its Occupancy's crew and passengers, less the passenger seats taken out to carry cargo,
+ * plus those fitted into its cargo space, 1 for each 200 lbs. of the capacity it lists. No more seats come out than it
+ * prints, and no more go in than its capacity pays for. Null when its Occupancy isn't known, which limits nothing.
+ * @param {object} input
+ * @param {number|null} input.crew       The first Occupancy number.
+ * @param {number} [input.passengers=0]  The second.
+ * @param {number} [input.removed=0]     Passenger seats taken out.
+ * @param {number} [input.fitted=0]      Passenger seats put in the cargo space.
+ * @param {number|null} [input.cargo=null] cargoPounds' of its Cargo column.
+ * @returns {VehicleSeats|null}
+ */
+export function vehicleSeats({ crew, passengers = 0, removed = 0, fitted = 0, cargo = null }) {
+	if (!Number.isFinite(crew)) return null;
+	const printed = wholeNumber(passengers);
+	const out = Math.min(wholeNumber(removed), printed);
+	const added = Math.min(wholeNumber(fitted), Math.floor(Math.max(0, cargo ?? 0) / CARGO_PER_SEAT));
+	const seats = printed - out + added;
+	return { crew: wholeNumber(crew), passengers: seats, total: wholeNumber(crew) + seats, removed: out, fitted: added };
+}
+
+/**
+ * The weight of cargo a vehicle holds (p226–227): what its Cargo column lists, less 200 lbs. for each passenger seat
+ * fitted into that space; 200 lbs. where each passenger seat was taken out; and 100 lbs. on each passenger seat nobody
+ * sits in. Those aboard fill the crew positions first, as a muscle-powered vehicle's do (p296). Null when the column
+ * can't be read as a weight, which limits nothing.
+ * @param {object} input
+ * @param {number|null} input.cargo  cargoPounds' of its Cargo column.
+ * @param {VehicleSeats|null} [input.seats]
+ * @param {number} [input.aboard=0]  How many people are in it.
+ * @returns {{hold: number, removed: number, seats: number, total: number}|null}
+ */
+export function cargoCapacity({ cargo, seats = null, aboard = 0 }) {
+	if (!Number.isFinite(cargo)) return null;
+	const hold = Math.max(0, cargo - (seats?.fitted ?? 0) * CARGO_PER_SEAT);
+	const removed = (seats?.removed ?? 0) * SEAT_CARGO.removed;
+	const empty = seats ? Math.max(0, seats.passengers - Math.max(0, wholeNumber(aboard) - seats.crew)) : 0;
+	return { hold, removed, seats: empty * SEAT_CARGO.seated, total: hold + removed + empty * SEAT_CARGO.seated };
+}
+
+/**
+ * Whether an item may ride as cargo (p226): only one smaller than the vehicle, so a Large vehicle carries Medium and
+ * smaller items. A Size that isn't known bars nothing.
+ * @param {string} itemSize     A SIZES letter.
+ * @param {string} vehicleSize  A SIZES letter.
+ * @returns {boolean}
+ */
+export function cargoFits(itemSize, vehicleSize) {
+	const item = SIZE_ORDER.indexOf(itemSize);
+	const vehicle = SIZE_ORDER.indexOf(vehicleSize);
+	return item < 0 || vehicle < 0 || item < vehicle;
+}
+
+/**
+ * The weight of some cargo, in pounds to the tenth: each item's weight times how many of it there are.
+ * @param {{weight?: number|null, quantity?: number|null}[]} items
+ * @returns {number}
+ */
+export const cargoLoad = (items) => Math.round((items ?? []).reduce((sum, item) => sum + Math.max(0, Number(item.weight) || 0) * Math.max(0, item.quantity ?? 1), 0) * 10) / 10;
+
+/**
+ * How many seats someone boarding takes: a crowd, or a skeleton crew sent as one, takes one each (p104, p291).
+ * @param {number|null|undefined} crowd A standard NPC's head count.
+ * @returns {number}
+ */
+export const headCount = (crowd) => Math.max(1, wholeNumber(crowd));
+
+// ---------- Wind power (p297; M121) ----------
+
+/** Wind speeds in MPH by Table 4.76's grade of wind (p297). A tornado's has no upper end. */
+export const WIND_BANDS = Object.freeze({
+	light: Object.freeze([5, 15]), moderate: Object.freeze([16, 30]), strong: Object.freeze([31, 50]), severe: Object.freeze([51, 75]),
+	tornado: Object.freeze([100, Infinity])
+});
+
+/** How a wind-powered vehicle heads against the wind: with it, across it or into it. */
+export const WIND_HEADINGS = Object.freeze(["with", "across", "against"]);
+
+/** A wind-powered vehicle's Acceleration Rating is the wind speed over this, rounded down (p297). */
+export const WIND_ACCELERATION = 15;
+
+/**
+ * The grade of wind a speed is (p297): none under 5 MPH, and a tornado past a severe wind's 75, the book listing nothing
+ * between that and a tornado's "100 MPH or more".
+ * @param {number} mph
+ * @returns {string|null} A WIND_BANDS key.
+ */
+export function windGrade(mph) {
+	const speed = wholeNumber(mph);
+	if (speed < WIND_BANDS.light[0]) return null;
+	return Object.keys(WIND_BANDS).find((grade) => speed <= WIND_BANDS[grade][1] && grade !== "tornado") ?? "tornado";
+}
+
+/**
+ * What the wind gives a wind-powered vehicle (p297): it moves at the wind's speed with the wind, a quarter of it
+ * (rounded down) against, and one and a half times it (rounded up) across; its Acceleration Rating is the wind's speed
+ * over 15, rounded down. In a tornado it can't head against or across the wind at all. Its speed is never past the top
+ * MPH it prints, as no vehicle's is (p227).
+ * @param {object} input
+ * @param {number} input.wind     The wind's speed in MPH.
+ * @param {string} [input.heading="with"] A WIND_HEADINGS key.
+ * @param {number|null} [input.top=null] Its top MPH, when it prints one.
+ * @returns {{mph: number, acceleration: number, possible: boolean, grade: string|null}}
+ */
+export function windPower({ wind, heading = "with", top = null }) {
+	const speed = wholeNumber(wind);
+	const grade = windGrade(speed);
+	const possible = heading === "with" || grade !== "tornado";
+	const moved = !possible ? 0 : heading === "against" ? Math.floor(speed / 4) : heading === "across" ? Math.ceil(speed * 1.5) : speed;
+	return {
+		mph: Number.isFinite(top) && top > 0 ? Math.min(moved, top) : moved,
+		acceleration: Math.floor(speed / WIND_ACCELERATION),
+		possible,
+		grade
+	};
+}

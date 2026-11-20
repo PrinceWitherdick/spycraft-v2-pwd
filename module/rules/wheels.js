@@ -5,6 +5,7 @@
  */
 
 import { pickFamiliar, familiarThisMission } from "./drivers.js";
+import { fittedToVehicle } from "./vehicles.js";
 
 // ---------- Jumping a vehicle (p127) ----------
 
@@ -44,17 +45,21 @@ export function vehicleJumpFeet({ speed, straight, margin, bonus = 0 }) {
 
 /**
  * The vehicle data a replacement drops from the one it replaces: who's aboard, where it was going and what had
- * happened to it. "An identical replacement" is the vehicle as it was made.
+ * happened to it, the critical hits that cost it qualities and the hours it had travelled among them (p296; M121).
+ * "An identical replacement" is the vehicle as it was made.
  */
 export const FRESH_VEHICLE = Object.freeze({
 	driver: "", occupants: [], cargoAboard: "", moving: false, speed: null, fuelUsed: 0, failedSaves: 0,
 	harm: { acceleration: 0, turning: 0, engine: 0, fuel: 0, lift: 0, tires: 0, flooded: 0, rotors: false },
-	onFire: false, countermeasures: "", boost: 0, boostEmpty: false, jamming: false, redundantSpent: []
+	onFire: false, countermeasures: "", boost: 0, boostEmpty: false, jamming: false, redundantSpent: [],
+	criticalsTaken: 0, travelSeconds: 0
 });
 
 /**
- * A vehicle's data as its identical replacement: as made, with no one aboard, and its upgrades and weapons intact.
- * The system's flags (another Wheelman's improvements, a familiarity) stay with the one lost.
+ * A vehicle's data as its identical replacement: as made, with no one aboard, and what's fitted to it (its upgrades and
+ * Mechanisms) whole again, the Damage saves a weapon/gear result made them fail forgotten (p293). The cargo stowed in
+ * the lost one isn't part of the vehicle, and goes with it, as its typed cargo does (M121). The system's flags (another
+ * Wheelman's improvements, a familiarity) stay with the one lost.
  * @param {object} data The lost vehicle's data (Actor#toObject).
  * @param {string} systemId
  * @returns {object} New data without an id.
@@ -66,9 +71,15 @@ export function replacementData(data, systemId) {
 	return {
 		...rest,
 		system: { ...(rest.system ?? {}), ...structuredClone(FRESH_VEHICLE) },
-		items: (rest.items ?? []).map(({ _id: _itemId, ...item }) => ({
+		items: (rest.items ?? []).filter(fittedToVehicle).map(({ _id: _itemId, ...item }) => ({
 			...item,
-			...(item.system && "condition" in item.system ? { system: { ...item.system, condition: "intact" } } : {})
+			...(item.system ? {
+				system: {
+					...item.system,
+					...("condition" in item.system ? { condition: "intact" } : {}),
+					...("failedSaves" in item.system ? { failedSaves: 0 } : {})
+				}
+			} : {})
 		})),
 		effects: [],
 		flags

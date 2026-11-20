@@ -1,5 +1,6 @@
 import { parseQualities, parseSizeHands, parseSizeName } from "../rules/gear-codes.js";
 import { PICKED_TYPES, defaultPickCategory, isPickable } from "../rules/gear.js";
+import { parseStandingCost } from "../rules/wealth.js";
 import { packId } from "../system-id.js";
 
 /**
@@ -73,19 +74,23 @@ export function worldEntries(types) {
 const GEAR_PACKS = Object.freeze(["gear", "gadgets", "armor", "weapons", "vehicles"]);
 
 /**
- * What a gear pick may take: the gear compendiums' items, and with `world`, the world's own the user can see.
+ * What a gear pick may take: the gear compendiums' items, and with `world`, the world's own the user can see. What only
+ * Reputation or Net Worth buys (p227) is no pick's to take, so it's left out; `standing` asks for those alone, each with
+ * its cost (M120).
  * @param {object} [options]
  * @param {boolean} [options.world=false]
  * @param {string[]} [options.fields] More index fields, kept in each entry's `system` (the gear picker's rows read them).
+ * @param {boolean} [options.standing=false] List only what Reputation or Net Worth alone buys, with `standingCost`
+ *   ({reputation, netWorth}, module/rules/wealth.js parseStandingCost).
  * @returns {Promise<{uuid: string, name: string, img: string, type: string, system: object, world: boolean, vehicle: boolean,
  *   caliber: number, category: string, qualities: string[]}[]>} `qualities` are the printed quality codes, such as INJ for
  *   Poison Basics' injector (p210). `system` is the index's, or the world item's own.
  */
-export async function pickCatalog({ world = false, fields: more = [] } = {}) {
-	const fields = [...new Set(["system.caliber", "system.category", "system.qualities", "system.gearKind", ...more])];
+export async function pickCatalog({ world = false, fields: more = [], standing = false } = {}) {
+	const fields = [...new Set(["system.caliber", "system.category", "system.qualities", "system.gearKind", "system.reputationOnly", "system.reputation", ...more])];
 	const packs = await Promise.all(GEAR_PACKS.map((name) => packEntries(name, fields, PICKED_TYPES)));
 	const own = world ? worldEntries(PICKED_TYPES).map((entry) => ({ ...entry, world: true })) : [];
-	return [...packs.flat(), ...own].filter(isPickable).map((entry) => ({
+	return [...packs.flat(), ...own].filter(isPickable).filter((entry) => Boolean(entry.system.reputationOnly) === Boolean(standing)).map((entry) => ({
 		uuid: entry.uuid,
 		name: entry.name,
 		img: entry.img,
@@ -97,7 +102,8 @@ export async function pickCatalog({ world = false, fields: more = [] } = {}) {
 		category: defaultPickCategory(entry.type, entry.system.category),
 		// What it works as, for picks that bring only some kinds (Sources, p47; module/rules/back-channels.js).
 		gearKind: entry.system.gearKind ?? "",
-		qualities: typeof entry.system.qualities === "string" ? parseQualities(entry.system.qualities).map((quality) => quality.code) : []
+		qualities: typeof entry.system.qualities === "string" ? parseQualities(entry.system.qualities).map((quality) => quality.code) : [],
+		...(standing ? { standingCost: parseStandingCost(entry.system.reputation) } : {})
 	}));
 }
 
@@ -111,7 +117,7 @@ const ASSEMBLY_PACKS = Object.freeze(["gear", "armor", "weapons", "vehicles"]);
  *   `size` is a Size letter, or "" when the entry has none.
  */
 export async function assemblyCatalog() {
-	const fields = ["folder", "system.caliber", "system.category", "system.sizeHands", "system.size"];
+	const fields = ["folder", "system.caliber", "system.category", "system.sizeHands", "system.size", "system.reputationOnly"];
 	const lists = await Promise.all(ASSEMBLY_PACKS.map(async (name) => {
 		const pack = game.packs.get(packId(name));
 		if (!pack) return [];
@@ -122,7 +128,8 @@ export async function assemblyCatalog() {
 			while (folder && folderOf(folder.folder)) folder = folderOf(folder.folder);
 			return folder?.name ?? pack.title;
 		};
-		return entries.filter(isPickable).map((entry) => ({
+		// What only Reputation or Net Worth buys isn't a gear pick to build (p227; M120).
+		return entries.filter(isPickable).filter((entry) => !entry.system.reputationOnly).map((entry) => ({
 			uuid: entry.uuid, name: entry.name, type: entry.type, caliber: Number(entry.system.caliber) || 1,
 			size: parseSizeHands(entry.system.sizeHands).size || parseSizeName(entry.system.size), table: tableOf(entry.folder)
 		}));

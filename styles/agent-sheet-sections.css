@@ -689,6 +689,23 @@ drops its rules under the heads and under its last row. */
 	font-weight: bold;
 }
 
+/* A fact picked from a select (the homes a Lifestyle keeps instead, M120): its term sits on the middle of the select,
+   whose box is exactly as tall as the select. The term's box is trimmed to its capitals, so they are what's centred. */
+.spycraft-agent .spycraft-facts .spycraft-facts__pick {
+	align-self: center;
+	margin-block: 0;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-agent .spycraft-facts dt.spycraft-facts__pick {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
+.spycraft-agent.spycraft-editing .spycraft-facts dd.spycraft-facts__pick {
+	display: flex;
+}
+
 /* Dice held apart from the action dice pool (M85), under the pool on both agent sheets: a row of entries, each its
    label and a button to drop one. */
 .spycraft-agent .spycraft-bonus-dice {

@@ -6,7 +6,7 @@
  * Pure: no Foundry globals. Page numbers are PDF page indexes (printed page + 2).
  */
 
-import { jammingCut } from "./electronics.js";
+import { MILE, jammingCut, signalReception } from "./electronics.js";
 import { hasQuality, plain } from "./gear-codes.js";
 
 /** Chaff and flares widen thermal- and radar-guided missiles' error range until the round ends (p294). */
@@ -318,9 +318,6 @@ export function visibilityRules(qualities = [], name = "") {
 	return [{ id: "vehicle-PVI", kind: "modifier", roll: "skill", value: Math.min(0, value), when: { tags: ["VIS"] }, text: `${name}: poor visibility` }];
 }
 
-/** Feet in a mile. */
-const MILE = 5280;
-
 /** All vehicle jamming gear has a range increment of 5 miles (p296). */
 export const VEHICLE_JAMMING_INCREMENT = 5 * MILE;
 
@@ -411,6 +408,100 @@ export function aboardCoverStep({ gunner = false, open = null }) {
 	return COVER_STEPS[open] ?? 0;
 }
 
-/** Vehicle qualities the GC runs, listed on the vehicle sheet as reminders (p294–297). */
-export const REMINDER_QUALITIES = Object.freeze(["COM", "DUC", "FMP", "GEV", "LSP", "LVQ", "SEN", "UNC", "UNP", "WND", "WPN"]);
+/**
+ * Vehicle qualities the GC runs, listed on the vehicle sheet as reminders (p294–297). Comfortable, uncomfortable,
+ * sensors and wind power play themselves (M121).
+ */
+export const REMINDER_QUALITIES = Object.freeze(["DUC", "FMP", "GEV", "LSP", "LVQ", "UNP", "WPN"]);
+
+// ---------- Sensors (p278, p293, p296; M121) ----------
+
+/** All vehicle sensors have a range increment of 10 miles (p296). */
+export const VEHICLE_SENSOR_INCREMENT = 10 * MILE;
+
+/** The signature each sensor a vehicle lists reads (p293, p296): the tables print a thermal sensor as "heat" once. */
+const SENSOR_KINDS = Object.freeze({ radar: "radar", sonar: "sonar", thermal: "thermal", heat: "thermal" });
+
+/** The tags of the check that finds a vehicle with a sensor (p293): Gear Only (the sensor), Hearing and Vision. */
+export const SENSOR_SWEEP_TAGS = Object.freeze(["GRO", "HER", "VIS"]);
+
+/**
+ * A vehicle's sensors (p296): each kind its sensors quality lists with its Power Rating, as "SEN (radar 7, sonar 4)".
+ * One listed with no number has no Power Rating on record (Table 4.22's multi-role fighter prints "heat, radar").
+ * @param {{code: string, param?: string}[]} [qualities]
+ * @returns {{kind: "radar"|"sonar"|"thermal", power: number|null}[]}
+ */
+export function vehicleSensors(qualities = []) {
+	const sensors = new Map();
+	for (const quality of qualities.filter((entry) => entry.code === "SEN")) {
+		for (const part of plain(quality.param ?? "").split(",")) {
+			const match = part.trim().toLowerCase().match(/^(radar|sonar|thermal|heat)(?:\s+(\d+))?$/);
+			if (!match) continue;
+			const kind = SENSOR_KINDS[match[1]];
+			const power = match[2] === undefined ? null : Number(match[2]);
+			// The better of two of a kind.
+			if (!sensors.has(kind) || (power ?? -1) > (sensors.get(kind) ?? -1)) sensors.set(kind, power);
+		}
+	}
+	return [...sensors].map(([kind, power]) => ({ kind, power }));
+}
+
+/**
+ * A sensor sweep for a vehicle (p278, p293, p296). The sensor's signal has its Power Rating and a 10-mile range
+ * increment: within 5 increments it reaches the target; at 6 to 10 it's degraded, and an Electronics (Int) check
+ * against Table 4.64's DC picks it up first; past 10 it's lost; and jamming that takes its Power Rating to 0 or below
+ * blinds it. A signal that reaches the target finds it with an Electronics (Int) check against its signature DC for
+ * that kind of sensor (Table 4.75). A target with no such signature (sonar out of the water) can't be found by it.
+ * @param {object} input
+ * @param {number} input.power  The sensor's Power Rating.
+ * @param {number} input.feet   From the sensor to the target.
+ * @param {number|null} input.signature The target's signature DC for the sensor's kind (signatureDefense); null for none.
+ * @param {{power: number, increment: number|null, feet: number}[]} [input.jammers]
+ * @returns {{status: "clear"|"degraded"|"lost"|"jammed"|"blind", increments: number, power: number, signalDc: number|null,
+ *   dc: number|null}} `signalDc` is the degraded signal's DC, `dc` the signature DC once the signal reaches.
+ */
+export function sensorSweep({ power, feet, signature, jammers = [] }) {
+	const reception = signalReception({ power, increment: VEHICLE_SENSOR_INCREMENT, feet, jammers });
+	if (signature === null || signature === undefined) return { status: "blind", increments: reception.increments, power: reception.power, signalDc: null, dc: null };
+	const reaches = reception.status === "clear" || reception.status === "degraded";
+	return { status: reception.status, increments: reception.increments, power: reception.power, signalDc: reception.dc, dc: reaches ? signature : null };
+}
+
+// ---------- Comfort on a long trip (p294, p296; M121) ----------
+
+/** Seconds in an hour. */
+const HOUR = 3600;
+
+/**
+ * The whole hours in some continuous overland travel.
+ * @param {number} seconds
+ * @returns {number}
+ */
+export const travelHours = (seconds) => Math.floor(Math.max(0, Number(seconds) || 0) / HOUR);
+
+/**
+ * The subdual damage an uncomfortable vehicle has dealt each of those aboard over some continuous overland travel
+ * (p296): 1 point for each hour after the first.
+ * @param {number} seconds How long it has travelled without stopping.
+ * @returns {number}
+ */
+export const uncomfortableSubdual = (seconds) => Math.max(0, travelHours(seconds) - 1);
+
+/**
+ * What a stretch of continuous overland travel does to those aboard (p294, p296): the subdual damage an uncomfortable
+ * vehicle deals each of them for the hours it completes, and the whole hours a comfortable one lets them recover
+ * vitality for as if resting. A vehicle with both qualities has neither (p294).
+ * @param {{code: string}[]} qualities
+ * @param {number} before Seconds travelled without stopping before this stretch.
+ * @param {number} after  And after it.
+ * @returns {{subdual: number, restHours: number}}
+ */
+export function travelComfort(qualities, before, after) {
+	const uncomfortable = hasQuality(qualities, "UNC");
+	const comfortable = hasQuality(qualities, "COM");
+	return {
+		subdual: uncomfortable && !comfortable ? Math.max(0, uncomfortableSubdual(after) - uncomfortableSubdual(before)) : 0,
+		restHours: comfortable && !uncomfortable ? Math.max(0, travelHours(after) - travelHours(before)) : 0
+	};
+}
 

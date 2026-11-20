@@ -9,7 +9,7 @@
 export const SIGNAL_TYPES = Object.freeze(["radar", "radio", "sonar", "thermal"]);
 
 /** Feet in a mile, for ranges printed in miles. */
-const MILE = 5280;
+export const MILE = 5280;
 
 /*
  * The pick kinds by name below are the fallback for items whose kind isn't

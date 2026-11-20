@@ -148,6 +148,34 @@ export function chaseOperators(combat) {
 }
 
 /**
+ * The vehicle a character drives or pilots in an active chase, with a combat or without (p367): whoever does has 1 half
+ * action a round, and fires its full-action weapons by multi-tasking (p299; M121). Null for anyone else.
+ * @param {Actor|null|undefined} actor
+ * @returns {Actor|null}
+ */
+export function chasePilotOf(actor) {
+	for (const { conflict, side } of chaseSidesOf(actor)) {
+		const vehicle = actorOf(conflict.sides[side]?.vehicle);
+		if (vehicle?.type === "vehicle" && vehicle.system.driver === actor.uuid) return vehicle;
+	}
+	return null;
+}
+
+/**
+ * The round of the chase a character drives or pilots in, as "chase id:round", for marking what they did in it when no
+ * combat counts the rounds. Null for anyone not piloting in a chase.
+ * @param {Actor|null|undefined} actor
+ * @returns {string|null}
+ */
+export function chasePilotRound(actor) {
+	for (const { conflict, side } of chaseSidesOf(actor)) {
+		const vehicle = actorOf(conflict.sides[side]?.vehicle);
+		if (vehicle?.type === "vehicle" && vehicle.system.driver === actor.uuid) return `${conflict.id}:${conflict.round}`;
+	}
+	return null;
+}
+
+/**
  * Whether a chase side flies a powered air vehicle, the only kind to gain Smash (p367).
  * @param {object} side
  * @returns {boolean}

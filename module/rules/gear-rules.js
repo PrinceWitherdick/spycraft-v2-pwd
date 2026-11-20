@@ -28,6 +28,14 @@ import { OPPOSED_WEAPON_QUALITIES, fireModeRow, fireModes, upgradeLocations } fr
 /** The hand-written rule data of a gear item, which the parse keeps and owned copies take from the compendium. */
 export const GEAR_RULE_FIELDS = Object.freeze(["rules", "rulesVersion"]);
 
+/**
+ * The marks a gear table prints that the loadout reads, which an owned copy takes from its compendium entry along with
+ * its rules (module/actions/feat-rules.js rulesUpdate): armor that accepts trauma plates (Table 4.13 **, p235) and an
+ * item only Reputation or Net Worth buys (p227). Both came with M120, so a copy made before it has neither until its
+ * entry's rulesVersion rises. The parse reads them from the tables; they aren't hand-written, as GEAR_RULE_FIELDS are.
+ */
+export const GEAR_MARK_FIELDS = Object.freeze(["traumaPlates", "reputationOnly"]);
+
 /** The most a hook quality may reach through upgrades (Prongs, p319). */
 export const HOOK_MAX = 4;
 

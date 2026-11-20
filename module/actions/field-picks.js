@@ -2,9 +2,10 @@ import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { GC_GAINS } from "../rules/action-dice.js";
-import { caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
+import { DELIVERY_TIMES, caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
 import { standingKey } from "../rules/mission.js";
 import { canAffordPick, caliberNumeral } from "../rules/wealth.js";
+import { pickCatalog } from "../apps/pack-entries.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { categoryLabel } from "../sheets/gear-labels.js";
@@ -18,7 +19,8 @@ import {
 
 /**
  * Gear in the field beyond the Request check (p223–224, p400): the mission's Caliber rising and falling, the gear
- * swap at the end of a scene it rose in, and picks bought with Reputation or Net Worth.
+ * swap at the end of a scene it rose in, and picks bought with Reputation or Net Worth, with the items only they buy
+ * (p227; M120).
  */
 
 const MIN_CALIBER = Math.min(...CALIBERS);
@@ -29,6 +31,9 @@ const ICON = "fa-solid fa-briefcase";
 /** Flags on the swap offer's and a Reputation pick's cards. */
 const SWAP_FLAG = "gearSwap";
 const STANDING_FLAG = "standingPick";
+
+/** The Caliber select's choice for what only Reputation or Net Worth buys, which sits past the Calibers (p227; M120). */
+const STANDING_ONLY = "only";
 
 /** Mission gear that can be turned in for a new pick: not a team pick, whose Caliber was raised, nor an origin's item. */
 const SWAP_SOURCES = Object.freeze(["mission", "request", "reputation", "bundle"]);
@@ -179,7 +184,8 @@ async function swapper() {
 /**
  * Buy a gear pick with Reputation or Net Worth (Table 4.6, p223): no Request check and no dice, up to the mission's
  * Caliber (and a Faction's Tools), paid in full by this agent from what they have. It arrives in Table 4.5's time, and
- * the GC may deny it, which refunds the cost.
+ * the GC may deny it, which refunds the cost. The Caliber list ends with what only Reputation or Net Worth buys, which
+ * goes on to buyStandingItem (p227; M120).
  * @param {Actor} actor An agent.
  * @returns {Promise<ChatMessage|null>}
  */
@@ -202,12 +208,17 @@ export async function buyPickWithStanding(actor) {
 		},
 		caliberLabel: t("spycraft.request.caliber"),
 		caliberHint: t("spycraft.standingPick.caliberHint"),
-		caliberOptions: affordable.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${formatStanding(key, pickPrice(caliber)[key])})` })),
+		caliberOptions: [
+			...affordable.map((caliber) => ({ value: caliber, label: `${caliberNumeral(caliber)} (${formatStanding(key, pickPrice(caliber)[key])})` })),
+			// What only Reputation or Net Worth buys, each at a cost of its own (p227).
+			{ value: STANDING_ONLY, label: t(`spycraft.standingItem.option.${key}`) }
+		],
 		caliber: affordable[0],
 		locationOptions: deliveryLocationOptions()
 	}, t(`spycraft.standingPick.title.${key}`, { name: actor.name }), { label: t("spycraft.standingPick.confirm"), icon: ICON, okIcon: "fa-solid fa-handshake" });
 	if (!form) return null;
 	const category = CATEGORY_LETTERS.includes(form.category) ? form.category : CATEGORY_LETTERS[0];
+	if (form.caliber === STANDING_ONLY) return buyStandingItem(actor, { category, location: form.location });
 	const caliber = Math.clamp(Number(form.caliber) || MIN_CALIBER, MIN_CALIBER, missionCaliber);
 	if (!withinTools(actor, category, caliber)) return null;
 	const cost = pickPrice(caliber)[key];
@@ -222,6 +233,69 @@ export async function buyPickWithStanding(actor) {
 		result: t("spycraft.standingPick.paid", { cost: formatStanding(key, cost), left: formatStanding(key, actor.system[key]) }),
 		outcome: t("spycraft.standingPick.outcome", { time })
 	}), { flags: { [STANDING_FLAG]: { actor: actor.uuid, key, cost, refunded: false }, ...pickItemFlag(actor, { category, caliber, source: "reputation" }) } });
+}
+
+/**
+ * Buy an item that only Reputation or Net Worth buys (p227; the sections after Caliber V on Tables 4.9–4.15 and
+ * 4.22–4.27): at the cost its own row lists, paid in full by this agent in their one currency (p223). It sits past the
+ * Calibers, so neither the mission's Caliber nor a Faction's Tools holds it back. It arrives in Table 4.5's time, the
+ * card's button adds that very item, and the GC may deny it, which refunds the cost.
+ * @param {Actor} actor An agent.
+ * @param {object} [options]
+ * @param {string} [options.category] Only this category's items; "" for any.
+ * @param {string} [options.location] A key of DELIVERY_TIMES; a city when left out.
+ * @param {string} [options.uuid] The item to buy, when it's already chosen.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function buyStandingItem(actor, { category = "", location = "", uuid = "" } = {}) {
+	if (!controls(actor) || !hasMissionAccess(actor)) return null;
+	const key = standingKey(actor.system.allegiance);
+	const have = actor.system[key];
+	const listed = (await pickCatalog({ world: true, standing: true }))
+		.filter((entry) => !category || entry.category === category)
+		.map((entry) => ({ ...entry, cost: entry.standingCost?.[key] ?? 0 }))
+		.filter((entry) => entry.cost > 0)
+		.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, game.i18n.lang));
+	if (!listed.length) {
+		warn("spycraft.standingItem.none", { category: category ? categoryLabel(category) : t("spycraft.swap.anyCategory") });
+		return null;
+	}
+	const affordable = listed.filter((entry) => canAffordPick(have, entry.cost));
+	if (!affordable.length) {
+		warn("spycraft.standingItem.cantAfford", { name: actor.name, have: formatStanding(key, have), item: listed[0].name, cost: formatStanding(key, listed[0].cost) });
+		return null;
+	}
+	const chosen = uuid || await chooseOption({
+		title: t(`spycraft.standingPick.title.${key}`, { name: actor.name }),
+		label: t("spycraft.standingItem.label"),
+		hint: t("spycraft.standingItem.hint", { have: formatStanding(key, have) }),
+		options: affordable.map((entry) => ({ value: entry.uuid, label: t("spycraft.standingItem.entry", { name: entry.name, cost: formatStanding(key, entry.cost) }) })),
+		ok: t("spycraft.standingPick.confirm")
+	});
+	const entry = affordable.find((option) => option.uuid === chosen);
+	if (!entry) {
+		// One named outright that the agent can't pay for, or that isn't sold this way.
+		const wanted = uuid ? listed.find((option) => option.uuid === uuid) : null;
+		if (wanted) warn("spycraft.standingItem.cantAfford", { name: actor.name, have: formatStanding(key, have), item: wanted.name, cost: formatStanding(key, wanted.cost) });
+		return null;
+	}
+	// One agent pays it all, in one currency (p223): checked again, since the choice was open a while.
+	if (!canAffordPick(actor.system[key], entry.cost)) {
+		warn("spycraft.standingItem.cantAfford", { name: actor.name, have: formatStanding(key, actor.system[key]), item: entry.name, cost: formatStanding(key, entry.cost) });
+		return null;
+	}
+	await actor.update({ [`system.${key}`]: actor.system[key] - entry.cost });
+	const place = location in DELIVERY_TIMES ? location : Object.keys(DELIVERY_TIMES)[0];
+	return postDelivery(actor, place, (time) => ({
+		title: t("spycraft.standingItem.card", { name: actor.name, item: entry.name }),
+		result: t("spycraft.standingPick.paid", { cost: formatStanding(key, entry.cost), left: formatStanding(key, actor.system[key]) }),
+		outcome: t("spycraft.standingItem.outcome", { time })
+	}), {
+		flags: {
+			[STANDING_FLAG]: { actor: actor.uuid, key, cost: entry.cost, refunded: false },
+			...pickItemFlag(actor, { category: entry.category, caliber: entry.caliber, source: "reputation", uuid: entry.uuid })
+		}
+	});
 }
 
 /**

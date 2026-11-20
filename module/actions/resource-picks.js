@@ -4,10 +4,12 @@ import { succeeded } from "../rules/check-card.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import { NPC_QUALITIES, qualityRestriction } from "../rules/npc-qualities.js";
 import {
-	CIVILIANS, COMPANIONS, CREW_MEMBER, PHONE_DUMP_SHIELD, PHONE_TRACE, RECONNAISSANCE, SUPPORT_KINDS, TRANSLATOR_FOCUSES, UNMARKED_WANTED,
-	WORK_GROUPS, civilianCount, companionTier, crewVehicleFor, skeletonCrew, smuggles, supportVariant, traceArea, traceComputer, traceSeconds,
-	trainedAnimalChoice, trainedAnimalXp, unmarkedCovers, workGroupResult
+	CIVILIANS, COMPANIONS, CREW_MEMBER, DETENTION, LODGING_NAME, PHONE_DUMP_SHIELD, PHONE_TRACE, RECONNAISSANCE, SUPPORT_KINDS, TRANSLATOR_FOCUSES,
+	UNMARKED_WANTED, WORK_GROUPS, civilianCount, companionTier, crewVehicleFor, detention, lodgingNameCheck, skeletonCrew, smuggles, supportVariant,
+	traceArea, traceComputer, traceSeconds, trainedAnimalChoice, trainedAnimalXp, unmarkedCovers, workGroupResult
 } from "../rules/resource-picks.js";
+import { BLOWN_FLAG } from "../rules/identities.js";
+import { TIME_UNITS } from "../rules/time.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID, packId } from "../system-id.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -18,7 +20,7 @@ import { durationLabel } from "./conflict.js";
 import { askOrRun } from "../queries.js";
 import { mayBoard, sendFor, sentBy } from "./companions.js";
 import { runningComputers } from "./electronics.js";
-import { actorsInPlay, targetedActor } from "./scene.js";
+import { actingActor, actorsInPlay, targetedActor } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { boardVehicle } from "./vehicles.js";
 
@@ -33,13 +35,18 @@ import { boardVehicle } from "./vehicles.js";
  * - Reconnaissance rolls Search/Perception from the photographs at their penalty; a Phone Line Trace rolls its
  *   Investigation checks and narrows the call down; the GC may shield a Cell Phone Dump's target for 2 action dice,
  *   which gives the pick back;
- * - an owned vehicle calls its skeleton crew of Tier I vehicle crew members.
+ * - an owned vehicle calls its skeleton crew of Tier I vehicle crew members;
+ * - M120: Detention holds a named prisoner for its days (p288), and a Lodging's false name may be checked by the GC
+ *   unless a cover identity is put up for it (p285).
  */
 
 /** Flags: an agent in hospital, a trace's successes, the weapon an Unmarked Weapon stripped, and that weapon's mark. */
 const HOSPITAL_FLAG = "hospital";
 const TRACE_FLAG = "phoneTrace";
 const UNMARKED_FLAG = "unmarked";
+/** M120: who a Detention pick holds and since when, and the cover identity put up for a lodging. */
+const DETAINED_FLAG = "detained";
+const LODGING_COVER_FLAG = "lodgingCover";
 
 /** @param {Actor} actor @returns {{resource: string, variant: string}|null} The hospital stay a character is on. */
 export const hospitalStay = (actor) => actor?.getFlag?.(SYSTEM_ID, HOSPITAL_FLAG) ?? null;
@@ -348,6 +355,143 @@ async function shieldDump(item) {
 }
 
 /* -------------------------------------------- */
+/*  Detention and Lodging (M120)                 */
+/* -------------------------------------------- */
+
+/**
+ * A character's Lifestyle, as Detention reads it (p288): an agent's own with their origin's bonus to it (p23–28), or an
+ * NPC's Wealth grade, which stands for each of its Wealth statistics (p445). An NPC with no Wealth has none to read.
+ * @param {Actor|null} actor
+ * @returns {number|null}
+ */
+export const lifestyleOf = (actor) => (actor?.type === "agent" ? actor.system.wealth?.lifestyleTotal ?? actor.system.wealth?.lifestyle ?? null
+	: actor?.type === "npc" ? actor.system.grades?.wealth || null : null);
+
+/**
+ * Who a Detention pick holds now, and the days they have left (p288).
+ * @param {Item} item
+ * @returns {{name: string, lifestyle: number, days: number, since: number, left: number}|null}
+ */
+export function detainee(item) {
+	const held = item?.getFlag?.(SYSTEM_ID, DETAINED_FLAG);
+	if (!held?.name) return null;
+	const passed = Math.floor(Math.max(0, game.time.worldTime - (held.since ?? 0)) / TIME_UNITS.day);
+	return { ...held, left: Math.max(0, held.days - passed) };
+}
+
+/**
+ * Detain someone with a Detention pick (p288): a captured criminal or enemy of the Faction, the user's target if they
+ * have one. Their Lifestyle may be no more than 2 × the pick's Power Rating, and they're held for as many days as the
+ * difference between their Lifestyle and the Power Rating, 1 at least.
+ * @param {Item} item
+ * @param {{name?: string, lifestyle?: number}} [who] The detainee, when it's already known; asked otherwise.
+ * @returns {Promise<void|null>}
+ */
+export async function detain(item, who = null) {
+	const actor = item.parent;
+	if (!actor?.isOwner) return null;
+	const target = targetedActor();
+	const form = who ?? await askFields({
+		title: item.name, icon: "fa-solid fa-handcuffs", hint: t("spycraft.support.detainHint", { limit: detention({ pr: item.system.powerValue ?? 0, lifestyle: 0 }).limit }),
+		fields: [
+			{ name: "name", label: t("spycraft.support.detainName"), text: true, value: target?.name ?? "" },
+			{ name: "lifestyle", label: t("spycraft.support.detainLifestyle"), value: lifestyleOf(target) ?? 1, min: 0 }
+		],
+		ok: t("spycraft.support.detain")
+	});
+	if (!form) return null;
+	const name = String(form.name ?? "").trim() || t("spycraft.support.detainSomeone");
+	const lifestyle = Math.max(0, Math.trunc(Number(form.lifestyle)) || 0);
+	const power = item.system.powerValue ?? 0;
+	const { allowed, limit, days } = detention({ pr: power, lifestyle });
+	if (!allowed) return postResult(actor, item.name, [t("spycraft.support.cantDetain", { name, lifestyle, limit, power })]);
+	await item.setFlag(SYSTEM_ID, DETAINED_FLAG, { name, lifestyle, days, since: game.time.worldTime });
+	return postResult(actor, item.name, [t("spycraft.support.detained", { name, days, lifestyle, power })]);
+}
+
+/** Let a Detention pick's prisoner go, released or eliminated as the team decides (p288). @param {Item} item */
+async function endDetention(item) {
+	const held = detainee(item);
+	if (!held || !item.isOwner) return null;
+	await item.unsetFlag(SYSTEM_ID, DETAINED_FLAG);
+	return postResult(item.parent, item.name, [t("spycraft.support.detentionOver", { name: held.name })]);
+}
+
+/** @param {Item|null|undefined} item @returns {boolean} Whether it's a cover identity that still serves: intact, and not blown (p288). */
+const usableCover = (item) => item?.type === "gear" && item.system.itemKind === "coverIdentity" && item.system.condition === "intact"
+	&& !item.getFlag(SYSTEM_ID, BLOWN_FLAG);
+
+/**
+ * The cover identity put up for a lodging. One that has since been blown, broken or given up covers the booking no
+ * longer: a blown cover identity can't be used for any purpose (p288).
+ * @param {Item} item
+ * @returns {{actor: string, item: string, name: string}|null}
+ */
+export function lodgingCover(item) {
+	const kept = item?.getFlag?.(SYSTEM_ID, LODGING_COVER_FLAG) ?? null;
+	if (!kept) return null;
+	return usableCover(fromUuidSync(kept.actor)?.items?.get(kept.item)) ? kept : null;
+}
+
+/**
+ * Put a cover identity up for a lodging's booking (p285), so its name can't be spotted as false: one of the team's
+ * that the user owns, as with admitting a patient, so nobody books under a teammate's cover without them.
+ * @param {Item} item The lodging.
+ * @returns {Promise<void|null>}
+ */
+async function putUpCover(item) {
+	const owner = item.parent;
+	if (!owner?.isOwner) return null;
+	const covers = [...new Set([owner, ...playerAgents()])].filter((agent) => agent.isOwner).flatMap((agent) => agent.items.filter(usableCover).map((other) => ({ agent, cover: other })));
+	if (!covers.length) {
+		warn("spycraft.support.noCover");
+		return null;
+	}
+	const uuid = await chooseOption({
+		title: item.name, label: t("spycraft.support.lodgingCover"),
+		options: covers.map(({ agent, cover }) => ({ value: cover.uuid, label: t("spycraft.support.lodgingCoverOption", { name: agent.name, item: cover.name }) }))
+	});
+	const chosen = covers.find(({ cover }) => cover.uuid === uuid);
+	if (!chosen) return null;
+	await item.setFlag(SYSTEM_ID, LODGING_COVER_FLAG, { actor: chosen.agent.uuid, item: chosen.cover.id, name: chosen.agent.name });
+	return postResult(owner, item.name, [t("spycraft.support.lodgingCovered", { name: chosen.agent.name, item: chosen.cover.name })]);
+}
+
+/** Take the cover identity back from a lodging's booking. @param {Item} item */
+async function withdrawCover(item) {
+	if (!item.isOwner || !lodgingCover(item)) return null;
+	await item.unsetFlag(SYSTEM_ID, LODGING_COVER_FLAG);
+	return postResult(item.parent, item.name, [t("spycraft.support.lodgingUncovered")]);
+}
+
+/**
+ * The GC has someone look into a lodging's booking (p285): an Investigation/Research check at DC 20, with the Bribe
+ * tag beside its own Language tag, made by the character whose token the GC controls or targets. With a cover identity
+ * put up there's nothing to spot, and nothing is rolled.
+ * @param {Item} item The lodging.
+ * @returns {Promise<ChatMessage|void|null>}
+ */
+export async function checkLodgingName(item) {
+	if (!game.user.isGM) return null;
+	const owner = item.parent;
+	const cover = lodgingCover(item);
+	const { dc, tags } = lodgingNameCheck({ cover: Boolean(cover) });
+	if (dc === null) return postResult(owner, item.name, [t("spycraft.support.lodgingHolds", { name: cover.name })]);
+	// A character makes it: an agent or an NPC, and not the one whose booking it is.
+	const able = (actor) => ["agent", "npc"].includes(actor?.type) && actor !== owner;
+	const checker = actingActor(able) ?? [targetedActor()].find(able) ?? null;
+	if (!checker) {
+		warn("spycraft.support.lodgingChecker");
+		return null;
+	}
+	return rollSkillCheck(checker, LODGING_NAME.skill, {
+		// Investigation/Research has the Language tag already; the booking adds Bribe.
+		check: LODGING_NAME.check, dc, fresh: true, extraTags: tags.filter((tag) => tag !== "LNG"),
+		cardExtra: { reason: t("spycraft.support.lodgingReason", { item: item.name, owner: owner.name }) }
+	});
+}
+
+/* -------------------------------------------- */
 /*  Skeleton crews                               */
 /* -------------------------------------------- */
 
@@ -503,6 +647,23 @@ function supportPlay(item, { actor, editable, button }) {
 		lines.push(t("spycraft.support.dumpLine", { dice: PHONE_DUMP_SHIELD }));
 		if (game.user.isGM) buttons.push(button("shield", "spycraft.support.shield", "fa-solid fa-user-shield", { data: { dice: PHONE_DUMP_SHIELD } }));
 	}
+	// Detention (p288): who it may hold and for how long, and who it holds now.
+	if (kind === "detention") {
+		const power = item.system.powerValue ?? 0;
+		const held = detainee(item);
+		lines.push(t("spycraft.support.detentionLine", { limit: power * DETENTION.lifestylePerPower, power }));
+		if (held) lines.push(t(held.left > 0 ? "spycraft.support.detentionHolding" : "spycraft.support.detentionUp", { name: held.name, left: held.left, days: held.days }));
+		if (editable && !held) buttons.push(button("detain", "spycraft.support.detain", "fa-solid fa-handcuffs"));
+		if (editable && held) buttons.push(button("endDetention", "spycraft.support.endDetention", "fa-solid fa-door-open"));
+	}
+	// A lodging's false name (p285), and the cover identity that hides it.
+	if (kind === "lodging") {
+		const cover = lodgingCover(item);
+		lines.push(cover ? t("spycraft.support.lodgingCoverLine", { name: cover.name }) : t("spycraft.support.lodgingLine", { dc: LODGING_NAME.dc }));
+		if (editable && !cover) buttons.push(button("putUpCover", "spycraft.support.putUpCover", "fa-solid fa-id-card"));
+		if (editable && cover) buttons.push(button("withdrawCover", "spycraft.support.withdrawCover", "fa-solid fa-id-card-clip"));
+		if (game.user.isGM) buttons.push(button("checkLodging", "spycraft.support.checkLodging", "fa-solid fa-magnifying-glass"));
+	}
 	return { lines, buttons };
 }
 
@@ -523,7 +684,8 @@ export function registerResourcePicks() {
 		order: 65, context: supportPlay,
 		actions: {
 			bringAnimal, sendFor: sendForPeople, admit, discharge, work: putToWork, smuggle, unmark, photographs: studyPhotographs,
-			trace: traceCall, resetTrace, shield: shieldDump, callCrew, boardCrew
+			trace: traceCall, resetTrace, shield: shieldDump, callCrew, boardCrew,
+			detain: (item) => detain(item), endDetention, putUpCover, withdrawCover, checkLodging: checkLodgingName
 		}
 	});
 	CONFIG.queries[BOARD_QUERY] = answerBoardCrew;

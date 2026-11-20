@@ -515,9 +515,11 @@ function lightSeen(actor, token, aimedAt) {
  * @param {string|null} [options.skill] The check's skill: Wind Rider halves a Notice check's visual range penalty (p195).
  * @param {number|null} [options.visualIncrement] The visual range increment of a device looked through, in feet (a
  *   fiberscope's 5 ft., p288; module/rules/surveillance.js lookingThrough).
+ * @param {number[]} [options.ignoredVisual] Visual range increments whose penalty doesn't count (binoculars' 2nd and
+ *   4th, p214; M120).
  * @returns {{modifier: number, out: boolean, sense: string|null, feet: number|null}}
  */
-export function senseModifier(actor, { tags, aimedAt = null, range = true, skill = null, visualIncrement = null }) {
+export function senseModifier(actor, { tags, aimedAt = null, range = true, skill = null, visualIncrement = null, ignoredVisual = [] }) {
 	const token = tokenFor(actor);
 	const light = token && readsMap("light") ? lightSeen(actor, token, aimedAt) : null;
 	if (!readsMap("senses") || !token) return { modifier: tags.includes("VIS") ? light?.check ?? 0 : 0, out: false, sense: null, feet: null };
@@ -528,7 +530,7 @@ export function senseModifier(actor, { tags, aimedAt = null, range = true, skill
 	const halveVisualRange = skill === "notice" && halvesSense(actor, "noticeRange");
 	// Looking through a device that sets its own increment, the check is made by sight alone (a fiberscope, p288).
 	const senses = visualIncrement > 0 ? tags.filter((tag) => tag !== "HER") : tags;
-	return { ...senseCheck({ tags: senses, conditions, increments, feet, light: light?.check ?? 0, halveVisualRange }), feet };
+	return { ...senseCheck({ tags: senses, conditions, increments, feet, light: light?.check ?? 0, halveVisualRange, ignoredVisual }), feet };
 }
 
 /**

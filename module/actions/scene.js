@@ -20,9 +20,16 @@ let clockTick = Promise.resolve();
 const CLOCK_LISTENERS = [];
 
 /**
+ * The clock option (game.time.advance) naming, by uuid, those who rested through the time it moves, so nothing heals
+ * them again for those hours (a comfortable vehicle's ride, p294).
+ */
+export const RESTED_OPTION = "spycraftRested";
+
+/**
  * @callback ClockListener
- * @param {{inPlay: (options?: {type?: string|null}) => Actor[], elapsed: number}} tick `inPlay` gives every actor in
- *   play on every scene (actorsInPlay), gathered once for the whole tick; `elapsed` is the seconds the clock moved.
+ * @param {{inPlay: (options?: {type?: string|null}) => Actor[], elapsed: number, rested: Set<string>}} tick `inPlay`
+ *   gives every actor in play on every scene (actorsInPlay), gathered once for the whole tick; `elapsed` is the seconds
+ *   the clock moved; `rested` the uuids of those who rested through them (RESTED_OPTION).
  * @returns {Promise<void>}
  */
 
@@ -33,8 +40,9 @@ const CLOCK_LISTENERS = [];
  */
 export function onClockTick(listener) {
 	if (!CLOCK_LISTENERS.length) {
-		Hooks.on("updateWorldTime", (_worldTime, delta) => {
-			if (game.user.isActiveGM) clockTick = clockTick.then(() => runClockTick(Number(delta) || 0));
+		Hooks.on("updateWorldTime", (_worldTime, delta, options) => {
+			const rested = new Set([].concat(options?.[RESTED_OPTION] ?? []));
+			if (game.user.isActiveGM) clockTick = clockTick.then(() => runClockTick(Number(delta) || 0, rested));
 		});
 	}
 	CLOCK_LISTENERS.push(listener);
@@ -49,8 +57,9 @@ export const clockSettled = () => clockTick;
 /**
  * One clock tick: every listener in turn, sharing one sweep of the actors in play.
  * @param {number} elapsed The seconds the clock moved.
+ * @param {Set<string>} rested The uuids of those who rested through them.
  */
-async function runClockTick(elapsed) {
+async function runClockTick(elapsed, rested) {
 	let actors = null;
 	const inPlay = ({ type = null } = {}) => {
 		actors ??= actorsInPlay({ allScenes: true });
@@ -58,7 +67,7 @@ async function runClockTick(elapsed) {
 	};
 	for (const listener of CLOCK_LISTENERS) {
 		try {
-			await listener({ inPlay, elapsed });
+			await listener({ inPlay, elapsed, rested });
 		} catch (error) {
 			console.error(error);
 		}

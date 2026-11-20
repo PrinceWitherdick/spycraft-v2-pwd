@@ -18,7 +18,7 @@ import {
 	parseVehicleSize,
 	SIZE_ORDER
 } from "../rules/gear-codes.js";
-import { WEAPON_CATEGORIES } from "../rules/weapons.js";
+import { WEAPON_CATEGORIES, scarredQualities } from "../rules/weapons.js";
 import { WEAPON_MOUNTS, fullReloads, hardpointsNeeded, mountedPrice, mountedStreetValue, mountsFor } from "../rules/weapon-handling.js";
 import { countField, htmlField, rulesField, textField } from "./fields.js";
 import { FLAMETHROWER_FUELS, fittedRules, qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
@@ -32,7 +32,7 @@ import { ASIDE_FLAG, awayRecord, polishLapsed } from "../rules/own-gear.js";
 import { markedIn } from "../rules/epochs.js";
 import { ASSEMBLED_ERROR, FIELD_TEST_FLAG, testCut } from "../rules/workbench.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
-import { parseBattery } from "../rules/battery.js";
+import { parseBattery, restedPower, selfRecharging } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
 import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
@@ -43,7 +43,10 @@ import { REQUESTED_FLAG } from "../rules/requested-gear.js";
 import { sealedSuit } from "../rules/sealed.js";
 import { unbuckledDr } from "../rules/grapple.js";
 import { mechanismKind, miniatureChanges, miniatureRecoil, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
-import { upgradedVehicle, vehicleMounts } from "../rules/vehicle-upgrades.js";
+import {
+	TRAILER_KINDS, TRAILER_SLOTS, optionUpgrades, optionedColumns, trailerLimit, trailersTaken, upgradedVehicle, vehicleMounts
+} from "../rules/vehicle-upgrades.js";
+import { parseStandingCost } from "../rules/wealth.js";
 import {
 	SCALED_CATEGORIES, WEAPON_SCALES, launcherMayFire, scaledDamage, scaledWeapon, underbarrelLauncher, underbarrelRecoilCut, upgradedWeight
 } from "../rules/gear-fit.js";
@@ -76,7 +79,9 @@ function powerField() {
 		used: new fields.NumberField({ required: true, nullable: false, min: 0, initial: 0 }),
 		depleted: new fields.BooleanField({ required: true, initial: false }),
 		rolls: countField(),
-		dry: new fields.BooleanField({ required: true, initial: false })
+		dry: new fields.BooleanField({ required: true, initial: false }),
+		// When a timed item was last switched off, for one that recharges by itself (the security drone, p233; M120).
+		offSince: new fields.NumberField({ required: true, nullable: true, initial: null })
 	});
 }
 
@@ -90,6 +95,15 @@ function deriveArmorColumns(system) {
 	system.defense = parseNumber(system.defensePenalty) ?? 0;
 	system.acp = parseNumber(system.armorCheckPenalty) ?? 0;
 	system.speedModifier = parseNumber(system.speed) ?? 0;
+}
+
+/**
+ * What an item only Reputation or Net Worth buys costs (p227; M120): the cost as the pick tables print it, such as
+ * "15/$750,000" (the vehicle tables' Reputation with its Net Worth worked out, p242–246), and whether that's the only
+ * way to come by it, which keeps it out of ordinary picks.
+ */
+function standingFields() {
+	return { reputation: textField(), reputationOnly: new fields.BooleanField({ required: true, initial: false }) };
 }
 
 /** The armor columns (Table 4.13), which armor upgrades change too (Table 4.14). */
@@ -312,7 +326,9 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	 * (module/rules/gear-rules.js gearInUse).
 	 */
 	get idle() {
-		return Boolean(this.disabled || (this.batteryLife && this.power?.dry) || this.setAside);
+		// One that recharges by itself is no longer dry once it has rested its time (p233; M120).
+		const dry = this.batteryLife && this.power?.dry && restedPower(this.batteryLife, this.power, game.time?.worldTime ?? 0).dry;
+		return Boolean(this.disabled || dry || this.setAside);
 	}
 
 	/**
@@ -388,6 +404,8 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 		this.restricted = value.restricted;
 		this.complexityParts = parseComplexity(this.complexity);
 		this.carriedWeight = this.weight;
+		// What it costs in Reputation or Net Worth when only they buy it (p227; M120).
+		this.standingCost = parseStandingCost(this.reputation);
 	}
 }
 
@@ -439,8 +457,9 @@ export class GearModel extends GearItemModel {
 			...super.defineSchema(),
 			category: new fields.StringField({ required: true, initial: "E", choices: CATEGORY_LETTERS }),
 			...electronicFields(),
-			// Resources only: the Reputation/Net Worth column (p227).
-			reputation: textField(),
+			// The Reputation/Net Worth column (p227): Resources print one of their own, and the other tables give the cost
+			// of an item only they buy in place of its street value.
+			...standingFields(),
 			// What it works as: a computer, software, a jammer or a resource pick (module/rules/gear-kinds.js). Blank reads
 			// it from the name, as the packs print it; "none" is none of them whatever the name.
 			gearKind: new fields.StringField({ required: true, blank: true, initial: "", choices: GEAR_KIND_CHOICES }),
@@ -481,7 +500,8 @@ export class GearModel extends GearItemModel {
 		const { size, hands } = parseSizeHands(this.sizeHands);
 		Object.assign(this, { sizeCategory: size, hands });
 		this.save = parseNumber(this.damageSave);
-		this.batteryLife = parseBattery(this.battery);
+		// A battery that recharges while the item is off, as its own rule says (the security drone, p233; M120).
+		this.batteryLife = selfRecharging(parseBattery(this.battery), upgradeEffects([], { own: this.rules }).rechargeOff);
 		// Computer, software (and which program), jammer or resource pick: as entered, or by name (p278–279, p283–290).
 		Object.assign(this, gearKindOf(this.gearKind, this.parent?.name));
 		// The printed Power Rating, which Optimize checks and their saves read (p122, p129).
@@ -538,6 +558,7 @@ export class MechanismModel extends GearItemModel {
 		return {
 			...super.defineSchema(),
 			...electronicFields(),
+			...standingFields(),
 			// On an agent: the owned item it's built into, or the name of a Common Item.
 			housing: textField(),
 			// On an agent: the housing's Size, for one with none on record (a Common Item, armor) or to overrule it (Table 4.66).
@@ -644,7 +665,9 @@ export class WeaponModel extends GearItemModel {
 			mountedOn: textField(),
 			standalone: new fields.BooleanField({ required: true, initial: false }),
 			// A flamethrower's fuel: napalm, or gasoline or another field fuel (p315).
-			fuel: new fields.StringField({ required: true, blank: true, initial: "", choices: FLAMETHROWER_FUELS })
+			fuel: new fields.StringField({ required: true, blank: true, initial: "", choices: FLAMETHROWER_FUELS }),
+			// Critical hits it has suffered since it was last repaired: the first costs it its ornament (p304; M121).
+			criticalsTaken: countField()
 		};
 	}
 
@@ -707,9 +730,12 @@ export class WeaponModel extends GearItemModel {
 			category: this.category, subCategory: this.subCategory, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
 			increment: parseRange(this.range).increment, sizeCategory: size, fuel: this.category === "flamethrower" ? this.fuel : ""
 		}, effects);
-		this.qualityList = upgraded.qualityList;
-		this.upgradedQualities = upgraded.qualities;
-		this.qualitiesChanged = upgraded.qualities !== qualitiesText(printed);
+		// A critical hit it suffered costs it its ornament until a Repair check restores it (p304; M121).
+		const scarred = scarredQualities(upgraded.qualityList, this.criticalsTaken);
+		this.qualityList = scarred.qualities;
+		this.lostQualities = scarred.lost;
+		this.upgradedQualities = scarred.lost.length ? qualitiesText(scarred.qualities) : upgraded.qualities;
+		this.qualitiesChanged = this.upgradedQualities !== qualitiesText(printed);
 		this.errorRange = upgraded.errorRange;
 		// An underbarrel launcher mounted on it cuts its Recoil by the launcher's weight, rounded up, or the Masterkey's 6
 		// (p272, p312; M119).
@@ -769,6 +795,8 @@ export class ArmorModel extends GearItemModel {
 			armorType: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...Object.keys(ARMOR_TYPES)] }),
 			...armorColumnFields(),
 			upgrades: countField(),
+			// Whether it accepts trauma plates (Table 4.13 **, p235; M120).
+			traumaPlates: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: whether it's being worn.
 			worn: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent or NPC: what's worn over it to hide it, clothing or an overcoat (p227, module/rules/field-gear.js).
@@ -990,16 +1018,18 @@ export function vehicleUpgradesIn(items, inVehicle) {
  * stay; `upgradedQualities` is set when the upgrades change them.
  * @param {object} system A vehicle item's or actor's system data.
  * @param {import("../rules/vehicle-upgrades.js").InstalledUpgrade[]} [upgrades]
+ * @param {object} [columns=system] The text columns to read, when they aren't the printed ones: a tractor-trailer's
+ *   with its sleeper cab and trailers (module/rules/vehicle-upgrades.js optionedColumns; M120).
  */
-export function deriveVehicleStats(system, upgrades = []) {
-	const [acceleration, turning] = parsePair(system.accelerationTurning);
-	const [cruise, top] = parsePair(system.mph);
-	const [defense, save] = parsePair(system.defenseSave);
-	const { size, footprint } = parseVehicleSize(system.size);
-	const printed = parseQualities(system.qualities);
-	const { range, fuel } = parseRangeFuel(system.rangeFuel);
+export function deriveVehicleStats(system, upgrades = [], columns = system) {
+	const [acceleration, turning] = parsePair(columns.accelerationTurning);
+	const [cruise, top] = parsePair(columns.mph);
+	const [defense, save] = parsePair(columns.defenseSave);
+	const { size, footprint } = parseVehicleSize(columns.size);
+	const printed = parseQualities(columns.qualities);
+	const { range, fuel } = parseRangeFuel(columns.rangeFuel);
 	const upgraded = upgradedVehicle({ acceleration, turning, cruise, top, save, range, qualityList: printed, vehicleType: system.vehicleType }, upgrades);
-	Object.assign(system, parseOccupancy(system.occupancy), {
+	Object.assign(system, parseOccupancy(columns.occupancy), {
 		fuel, sizeCategory: size, footprint, defense,
 		acceleration: upgraded.acceleration, turning: upgraded.turning, cruise: upgraded.cruise, top: upgraded.top,
 		save: upgraded.save, range: upgraded.range, qualityList: upgraded.qualityList, printedQualityList: printed,
@@ -1019,7 +1049,16 @@ export class VehicleItemModel extends GearItemModel {
 		return {
 			...super.defineSchema(),
 			...vehicleStatFields(),
-			perTeam: new fields.BooleanField({ required: true, initial: false })
+			...standingFields(),
+			perTeam: new fields.BooleanField({ required: true, initial: false }),
+			// The option rows printed under it (a tractor-trailer's sleeper cab and trailers, Table 4.19, p240; M120): each
+			// a key and the columns it prints (module/rules/vehicle-upgrades.js VehicleOption).
+			optionRows: new fields.ArrayField(new fields.ObjectField()),
+			// On an agent: the options taken, each for 1 of the vehicle's upgrades (Table 4.19 *): the sleeper cab, and what
+			// each trailer towed is.
+			sleeperCab: new fields.BooleanField({ required: true, initial: false }),
+			trailers: new fields.SchemaField(Object.fromEntries(TRAILER_SLOTS.map((slot) => [slot,
+				new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...TRAILER_KINDS] })])))
 		};
 	}
 
@@ -1029,7 +1068,14 @@ export class VehicleItemModel extends GearItemModel {
 		// What's installed in it on its owner: upgrades, and Mechanisms with it as their Housing (p283, p298).
 		const id = this.parent?.id;
 		const items = id ? this.parent.parent?.items : null;
-		deriveVehicleStats(this, items ? vehicleUpgradesIn(items, (item) => (item.type === "upgrade" ? item.system.installedIn : item.system.housing) === id) : []);
+		// With its options taken, the columns are the rig's: the sleeper cab's and the trailers' rows (p240, p298; M120).
+		const chosen = { sleeperCab: this.sleeperCab, trailers: this.trailers };
+		this.equipped = this.optionRows.length ? optionedColumns(this, this.optionRows, chosen) : null;
+		this.trailerLimit = trailerLimit(this.optionRows);
+		this.trailersTowed = trailersTaken(this.trailers).slice(0, this.trailerLimit);
+		this.optionUpgrades = optionUpgrades(chosen, this.optionRows);
+		deriveVehicleStats(this, items ? vehicleUpgradesIn(items, (item) => (item.type === "upgrade" ? item.system.installedIn : item.system.housing) === id) : [],
+			this.equipped ?? this);
 	}
 }
 

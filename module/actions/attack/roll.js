@@ -89,10 +89,11 @@ import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
-import { attackOptions, attackerStanding, barredUnderwater, sightedRange } from "./options.js";
+import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
+import { markChaseMultitask } from "../vehicles.js";
 
 /** The attack dialog, and the attack check rolled and posted from it. */
 
@@ -749,6 +750,14 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const rules = actorRules(actor);
 	const attackRules = rollRules(actor, "attack", finalContext, { ticked, scope: "attack", base: profile.effects, rules });
 	const damageRules = rollRules(actor, "damage", finalContext, { ticked, rules });
+	// In a chase, whoever drives or pilots has 1 half action a round, and fires a vehicle weapon whose attack takes a full
+	// action by multi-tasking (p299, p367, p100; M121): a synergy penalty, 3 more error range, and 1 more die a threat.
+	// An ability that makes the attack a half action needs none (Gunnery, p53).
+	const multitask = purpose === "attack" ? pilotMultitask(actor, {
+		category,
+		time: preset?.time ?? featTrick?.time ?? sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action, rules, context: finalContext })
+	}) : null;
+	if (multitask) ui.notifications.info(t("spycraft.attack.chaseMultitaskNote", { name: actor.name, ...multitask }));
 	// Sneak attack dice given up for threat range (No Quarter, p197): only those the attack would deal (p341).
 	let sneakGiven = 0;
 	// As the damage reads them (module/actions/attack/damage.js): Bludgeon's converted lethal damage and Ranged Sneak
@@ -868,7 +877,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
-				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge, multitask,
 				choices: {
 					action, aim, brace: Boolean(form.brace), braceArc: braceCovers(actor, target?.token),
 					intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
@@ -896,6 +905,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				+ (weapon?.system.addedError ?? 0)
 				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
 				+ (chase?.edge?.error ?? 0)
+				// A pilot's multi-tasked shot in a chase (p299, p100; M121).
+				+ (multitask?.error ?? 0)
 				// A Black Cat's curse (p191).
 				+ conditionCosts(actor.system.conditionEffects).error,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
@@ -1043,8 +1054,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		...(opposed ? { contest: opposed.contest } : {}),
 		mode: "active",
 		boostable: true,
-		// Tough Luck makes a Black Cat's target pay 1 more die a threat (p193).
-		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost),
+		// Tough Luck makes a Black Cat's target pay 1 more die a threat (p193), and a pilot multi-tasking in a chase 1 more (p100).
+		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost + (multitask?.threatCost ?? 0)),
 		// A miss leaves the attacker flat-footed (All-Out Attack, Bullseye, a Driving Punch…).
 		...(effects.missFlatFooted ? { missFlatFooted: true } : {}),
 		// A hit's Initiative Count gain (Gunplay, p85; module/rules/check-card.js cardFluid).
@@ -1136,6 +1147,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the gear and feats leave to the players for this attack: a holster's ready time, a suppressor's noise (module/rules/gear-rules.js).
 			notes: [
 				...new Set(ruleNotes(rules.filter((rule) => rule.scope === "attack"), "attack", finalContext).map((note) => note.text)),
+				// A pilot's multi-tasked shot in a chase, whose error range and threat price the card already counts (M121).
+				...(multitask ? [t("spycraft.attack.chaseMultitaskNote", { name: actor.name, ...multitask })] : []),
 				// A guided missile at a vehicle with point defense clusters, which roll to destroy it (p296).
 				...(has("GUI") && target?.actor.type === "vehicle" && hasQuality(target.actor.system.qualityList, "PDC")
 					? [t("spycraft.vehicle.pointDefense", { name: target.actor.name, clusters: qualityValue(target.actor.system.qualityList, "PDC") ?? 1, ...POINT_DEFENSE })] : [])
@@ -1213,16 +1226,20 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (!opposed?.free) {
 		// A launcher's or heavy vehicle weapon's Standard Attack takes a full action (p299–300, p316–317).
 		const time = preset?.time ?? featTrick?.time ?? weaponAttackTime({ category, subCategory: system?.subCategory ?? "", action }) ?? ACTIONS[action]?.time ?? "half";
-		await recordAttack(actor, charge ? "round" : time, {
+		// A pilot's multi-tasked shot goes in the chase's one half action, with nothing left to make cheaper (p367; M121).
+		await recordAttack(actor, charge ? "round" : multitask ? "half" : time, {
 			untrained: fluid.some((entry) => entry.event === "untrained") ? weaponKey : null,
 			// Feats that make the action cheaper (Alpha Strike's Autofire, Executioner's Coup de Grace, p73, p196), some
 			// only with a weapon (Gunnery's vehicle weapons, p53).
-			action: charge ? null : action,
+			action: charge || multitask ? null : action,
+			multitasked: Boolean(multitask),
 			weapon: weaponContext,
 			also: nextSpent,
 			// A Disarm without the weapon's proficiency takes twice as long, and nothing shortens it (Table 5.15, p354).
 			doubled: !charge && proficiencyAction(action, trick) && !basics.trained
 		});
+		// With no combat, the chase's own round marks the pilot's multi-tasking for the Maneuver checks (p100).
+		if (multitask) await markChaseMultitask(actor);
 	} else if (nextSpent) await combatantOf(actor).update(nextSpent, { turnEvents: false });
 	// The features' steps once the attack is made: a Feint used up, a stance left, a weapon quirk's record, tracers, a
 	// thrown grenade gone and a firmpoint's gunner exposed.

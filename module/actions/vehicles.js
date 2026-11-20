@@ -3,38 +3,48 @@ import { cardState, linkedCheckCards } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { MANEUVER_CHECKS } from "../rules/athletics.js";
 import { hasQuality, qualityValue } from "../rules/gear-codes.js";
 import { FIRE_SUPPRESSION, OPEN_CRASH_DAMAGE, crashDcFor, openCover } from "../rules/vehicle-qualities.js";
+import { harmOf } from "../rules/vehicle-damage.js";
 import {
 	BAIL_OUT_DC,
 	FOOT_CRASH,
 	FUEL_PER_ROUND,
 	accelerate,
+	cargoCapacity,
+	cargoFits,
+	cargoLoad,
 	collision,
 	crashDamage,
 	crashOccupantDamage,
 	crashSaveDc,
 	diceIn,
 	entryFeet,
+	fittedToVehicle,
 	hazardDamages,
+	headCount,
 	lossOfControl,
 	lossOfControlDc,
 	maneuverCheck,
 	movementOf
 } from "../rules/vehicles.js";
+import { GEAR_TYPES } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { askNumber, rollSkillCheck } from "./check.js";
+import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
+import { askNumber, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { actionUpdate } from "./combat-actions.js";
 import { addStatuses } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
-import { chaseVehicles } from "./conflict.js";
+import { chasePilotRound, chaseVehicles } from "./conflict.js";
 import { registerDroneLinks } from "./drone-links.js";
 import { combatantOf, onRoundStart } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { actorsInPlay } from "./scene.js";
 import { driverOf, hazardsOf, speedsOf, vehicleAboard } from "./vehicle-qualities.js";
 import { vehicleCritical } from "./vehicle-damage.js";
+import { registerVehicleSensors } from "./vehicle-sensors.js";
 import { registerVehicleTravel } from "./vehicle-travel.js";
 import { wholeNumber } from "../rules/modifiers.js";
 
@@ -81,10 +91,132 @@ export function aboardOf(vehicle) {
  * @param {Actor} vehicle
  * @returns {Actor[]}
  */
-function ridersOf(vehicle) {
+export function ridersOf(vehicle) {
 	const aboard = aboardOf(vehicle);
 	if (!hasQuality(vehicle.system.qualityList ?? [], "DRN")) return aboard;
 	return aboard.filter((actor) => actor.uuid !== vehicle.system.driver);
+}
+
+/**
+ * How many people are inside a vehicle: a crowd, or a skeleton crew sent as one, counts each of its heads (p104, p291).
+ * @param {Actor} vehicle
+ * @returns {number}
+ */
+export const headsAboard = (vehicle) => ridersOf(vehicle).reduce((sum, rider) => sum + headCount(rider.system?.crowd), 0);
+
+// ---------- Seats and cargo (p226–227; M121) ----------
+
+/**
+ * Something past a vehicle's limits (its seats, its cargo's weight or Size): a player is refused, and the GC is asked
+ * whether to allow it anyway.
+ * @param {Actor} vehicle
+ * @param {string} key  A key under spycraft.vehicle whose `refused` and `ask` texts say what's over.
+ * @param {object} data
+ * @returns {Promise<boolean>} Whether it goes ahead.
+ */
+async function gcAllows(vehicle, key, data) {
+	if (!game.user.isGM) {
+		warn(`spycraft.vehicle.${key}.refused`, data);
+		return false;
+	}
+	return confirm(t("spycraft.vehicle.overTitle", { vehicle: vehicle.name }), t(`spycraft.vehicle.${key}.ask`, data));
+}
+
+/**
+ * Whether there's a seat for someone getting in (p227): a vehicle seats its crew and passengers, and no more. A drone's
+ * operator takes none (p294), and one whose Occupancy isn't on record has no limit.
+ * @param {Actor} vehicle
+ * @param {Actor} actor
+ * @returns {Promise<boolean>}
+ */
+async function seatFor(vehicle, actor) {
+	const system = vehicle.system;
+	const seats = system.seats;
+	if (!seats || (!system.driver && hasQuality(system.qualityList ?? [], "DRN"))) return true;
+	const taken = headsAboard(vehicle);
+	const needed = headCount(actor.system?.crowd);
+	if (taken + needed <= seats.total) return true;
+	return gcAllows(vehicle, "seats", { name: actor.name, vehicle: vehicle.name, seats: seats.total, taken, needed });
+}
+
+/**
+ * The vehicle upgrades and Mechanisms fitted to a vehicle: the gear a weapon/secondary gear result hits (p293).
+ * @param {Actor} vehicle
+ * @returns {Item[]}
+ */
+export const fittingsOf = (vehicle) => vehicle.items.filter(fittedToVehicle);
+
+/**
+ * The items a vehicle carries as cargo: every piece of gear on it that isn't fitted to it.
+ * @param {Actor} vehicle
+ * @returns {Item[]}
+ */
+export const cargoItemsOf = (vehicle) => vehicle.items.filter((item) => GEAR_TYPES.includes(item.type) && !fittedToVehicle(item));
+
+/**
+ * An item's weight as cargo, with how many of it there are.
+ * @param {Item} item
+ * @returns {{weight: number, quantity: number}}
+ */
+const cargoWeight = (item) => ({ weight: item.system.carriedWeight ?? item.system.weight ?? 0, quantity: item.system.quantity ?? 1 });
+
+/**
+ * What a vehicle carries and may carry (p226–227): its cargo items, their weight, the weight its Cargo column, empty
+ * passenger seats and removed seats hold between them, and the items too big for it.
+ * @param {Actor} vehicle
+ * @returns {{items: Item[], load: number, capacity: ReturnType<typeof cargoCapacity>, over: boolean, misfits: Item[]}}
+ */
+export function cargoOf(vehicle) {
+	const system = vehicle.system;
+	const items = cargoItemsOf(vehicle);
+	const load = cargoLoad(items.map(cargoWeight));
+	const capacity = cargoCapacity({ cargo: system.cargoListed, seats: system.seats, aboard: headsAboard(vehicle) });
+	return {
+		items, load, capacity, over: Boolean(capacity) && load > capacity.total,
+		misfits: items.filter((item) => !cargoFits(item.system.sizeCategory ?? "", system.sizeCategory ?? ""))
+	};
+}
+
+/** The fields that tie an owned item to others its owner holds, which a copy stowed elsewhere leaves behind. */
+const OWNER_LINKS = Object.freeze(["installedIn", "housing", "includedWith", "mountedOn", "runsOn", "stockpileAmmo", "loadedAmmo"]);
+
+/**
+ * Stow an item in a vehicle as cargo (p226–227): nothing the vehicle's own Size or bigger, and no more weight than it
+ * holds, unless the GC allows it. The item is copied onto the vehicle, and its owner's own entry stops counting as
+ * carried.
+ * @param {Actor} vehicle
+ * @param {Item} item
+ * @returns {Promise<Item|null>} The cargo item.
+ */
+export async function stowCargo(vehicle, item) {
+	if (!vehicle?.isOwner || !item || !GEAR_TYPES.includes(item.type) || fittedToVehicle(item)) return null;
+	const system = vehicle.system;
+	const names = { name: item.name, vehicle: vehicle.name };
+	if (!cargoFits(item.system.sizeCategory ?? "", system.sizeCategory ?? "")) {
+		const sizes = { size: t(`spycraft.sizes.${item.system.sizeCategory}`), vehicleSize: t(`spycraft.sizes.${system.sizeCategory}`) };
+		if (!(await gcAllows(vehicle, "cargo.tooBig", { ...names, ...sizes }))) return null;
+	}
+	const held = cargoOf(vehicle);
+	const weight = cargoLoad([cargoWeight(item)]);
+	if (held.capacity && held.load + weight > held.capacity.total
+		&& !(await gcAllows(vehicle, "cargo.tooHeavy", { ...names, weight, load: held.load, limit: held.capacity.total }))) return null;
+	const data = item.toObject();
+	delete data._id;
+	for (const key of OWNER_LINKS) if (typeof data.system?.[key] === "string") data.system[key] = "";
+	const [stowed] = await vehicle.createEmbeddedDocuments("Item", [data]);
+	// Whoever carried it no longer does.
+	const owner = item.parent;
+	if (stowed && owner?.documentName === "Actor" && owner !== vehicle && item.isOwner && item.system.carried === true) await item.update({ "system.carried": false });
+	return stowed ?? null;
+}
+
+/**
+ * Repaired, as a broken vehicle is (p292–293): its vehicle damage is gone, its redundant systems are whole again
+ * (p296), and it has back the qualities critical hits cost it (p296; M121).
+ * @param {Actor} vehicle
+ */
+export async function repairVehicle(vehicle) {
+	if (vehicle?.isOwner) await vehicle.update({ "system.harm": harmOf(), "system.redundantSpent": [], "system.criticalsTaken": 0 });
 }
 
 /**
@@ -119,7 +251,7 @@ async function chargeEntry(actor, vehicle, kind) {
 
 /**
  * Put a character into a vehicle (p291): its driver if it has none, otherwise aboard. They leave any other vehicle
- * they were in.
+ * they were in. Past its seats they're refused, unless the GC allows it (p227).
  * @param {Actor} vehicle
  * @param {Actor} actor
  * @returns {Promise<boolean>} Whether they got in.
@@ -127,6 +259,8 @@ async function chargeEntry(actor, vehicle, kind) {
 export async function boardVehicle(vehicle, actor) {
 	const system = vehicle.system;
 	if (!vehicle.isOwner || actor.type === "vehicle" || system.driver === actor.uuid || system.occupants.includes(actor.uuid)) return false;
+	// It seats its crew and passengers and no more, unless the GC lets another in (p227; M121).
+	if (!(await seatFor(vehicle, actor))) return false;
 	const other = vehicleAboard(actor)?.vehicle;
 	if (other && other !== vehicle && other.isOwner) await removeFromVehicle(other, actor.uuid);
 	if (!system.driver) await vehicle.update({ "system.driver": actor.uuid });
@@ -202,7 +336,11 @@ export async function accelerateVehicle(vehicle) {
 	if (system.immobilized) return warn("spycraft.vehicle.cantMove", { name: vehicle.name });
 	const hazards = hazardsOf(vehicle);
 	if (hazards.impassable) warn("spycraft.vehicleHazards.impassable", { name: vehicle.name });
-	const { top } = speedsOf(vehicle, hazards);
+	// Under sail, the wind's speed is as fast as it goes (p297; M121).
+	const sail = system.windPower;
+	if (sail && !sail.possible) return warn("spycraft.vehicle.wind.impossible", { name: vehicle.name });
+	if (sail && !(sail.mph > 0)) return warn("spycraft.vehicle.wind.becalmed", { name: vehicle.name });
+	const top = sail ? sail.mph : speedsOf(vehicle, hazards).top;
 	if (!(top > 0)) return warn("spycraft.vehicle.noTopSpeed", { name: vehicle.name });
 	const result = accelerate({ speed: system.moving ? system.currentMph : 0, top, rating: system.acceleration ?? 0, drawn: (system.draftAnimals ?? 0) > 0 });
 	await vehicle.update({ "system.moving": true, "system.speed": result.speed });
@@ -683,8 +821,44 @@ async function afterUpdate(actor, _changes, options, userId) {
 	}
 }
 
+// ---------- A pilot's multi-tasking (p100, p299, p367; M121) ----------
+
+/** The Maneuver checks a vehicle's driver makes, by skill (Table 4.71): all but the one on foot. */
+const PILOT_CHECKS = Object.freeze(Object.keys(MANEUVER_CHECKS).filter((key) => MANEUVER_CHECKS[key] !== "foot"));
+
+/**
+ * A pilot who fired a vehicle weapon by multi-tasking this round (module/actions/attack/roll.js) makes the round's
+ * Maneuver checks multi-tasking too (p100: every check made while multi-tasking takes its penalties): the roll dialog's
+ * Multi-tasking counts as ticked, and the card says why.
+ * @param {Actor} actor
+ * @param {{form?: object}} context
+ * @returns {{reason: string}|null}
+ */
+function pilotMultitasks(actor, { form } = {}) {
+	if (!form) return null;
+	const combatant = combatantOf(actor);
+	const marked = combatant?.combat?.started
+		? combatant.getFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG) === combatant.combat.round
+		: Boolean(chasePilotRound(actor)) && actor.getFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG) === chasePilotRound(actor);
+	if (!marked) return null;
+	form.multitasking = true;
+	return { reason: t("spycraft.attack.chaseMultitaskManeuver") };
+}
+
+/**
+ * Mark a pilot's multi-tasked shot in a chase run without a combat (p100, p299): recordAttack marks the combatant
+ * when a combat counts the rounds, and otherwise the pilot is marked with the chase's own round.
+ * @param {Actor} actor
+ */
+export async function markChaseMultitask(actor) {
+	if (combatantOf(actor)?.combat?.started || !actor?.isOwner) return;
+	const round = chasePilotRound(actor);
+	if (round) await actor.setFlag(SYSTEM_ID, PILOT_MULTITASK_FLAG, round);
+}
+
 /** Called during init. */
 export function registerVehicles() {
+	for (const key of PILOT_CHECKS) registerCheckSituation(key, pilotMultitasks, { everyRoll: true });
 	// Moving vehicles, and those in chases run alongside, burn a minute of fuel each round (p227, p367).
 	onRoundStart((combat) => vehicleRound(combat, chaseVehicles(combat)));
 	Hooks.on("preUpdateActor", beforeUpdate);
@@ -696,6 +870,8 @@ export function registerVehicles() {
 	// Fuel burned as the clock moves, and journeys (p227); drones' control links (p294, p297).
 	registerVehicleTravel();
 	registerDroneLinks();
+	// A sensor sweep's degraded signal, whose card rolls the search once it's picked up (p278, p293; M121).
+	registerVehicleSensors();
 	// The attack's step (module/actions/attack-steps.js): firing a firmpoint's weapon exposes the gunner at ½ cover until
 	// their next count (p295). Last once the attack is made.
 	registerAttackStep("firmpointGunner", {

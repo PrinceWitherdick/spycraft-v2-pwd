@@ -49,12 +49,42 @@ export function parseBattery(text) {
  * - `used`: seconds run (timed, not counting the stretch since `since`) or uses spent;
  * - `depleted`: its charge ran out and it hasn't been recharged since;
  * - `rolls`: uses since it was depleted, each of which rolled the d20;
- * - `dry`: the power ran completely dry, so it won't work until recharged.
- * @typedef {{on: boolean, since: number|null, used: number, depleted: boolean, rolls: number, dry: boolean}} Power
+ * - `dry`: the power ran completely dry, so it won't work until recharged;
+ * - `offSince`: when a timed item was last switched off (world time, seconds), for one that recharges by itself.
+ * @typedef {{on: boolean, since: number|null, used: number, depleted: boolean, rolls: number, dry: boolean,
+ *   offSince?: number|null}} Power
  */
 
 /** A full charge, as a recharge leaves it (p226). */
-export const FRESH_POWER = Object.freeze({ on: false, since: null, used: 0, depleted: false, rolls: 0, dry: false });
+export const FRESH_POWER = Object.freeze({ on: false, since: null, used: 0, depleted: false, rolls: 0, dry: false, offSince: null });
+
+/**
+ * A battery that recharges by itself while its item is switched off: the security drone's, fully in 8 hours (Table
+ * 4.12 **, p233). The item's own `rechargeOff` rule gives the hours.
+ * @param {Battery|null} battery
+ * @param {number|null|undefined} hours
+ * @returns {Battery|null} The battery with `rechargeOff` in seconds; unchanged without hours, or for uses and doses.
+ */
+export function selfRecharging(battery, hours) {
+	const time = Number(hours) || 0;
+	return battery?.kind === "time" && time > 0 ? { ...battery, rechargeOff: time * TIME_UNITS.hour } : battery;
+}
+
+/**
+ * An item's stored power once its time switched off is counted (p233): a battery that recharges by itself is full
+ * again, and no longer dry, when it has been off for its whole recharge time. The book gives only the full recharge,
+ * so a shorter rest gives nothing back.
+ * @param {Battery|null} battery
+ * @param {Partial<Power>|null|undefined} stored
+ * @param {number} now World time, seconds.
+ * @returns {Power}
+ */
+export function restedPower(battery, stored, now) {
+	const power = powerOf(stored);
+	if (!battery?.rechargeOff || power.on || power.offSince == null) return power;
+	if (now - power.offSince < battery.rechargeOff) return power;
+	return { ...FRESH_POWER };
+}
 
 /**
  * Power as stored, with anything missing filled in.
@@ -72,7 +102,7 @@ export const powerOf = (power) => ({ ...FRESH_POWER, ...(power ?? {}) });
  *   `left` is seconds (timed) or uses until the charge is gone, or until the next d20 roll once depleted.
  */
 export function batteryStatus(battery, stored, now) {
-	const power = powerOf(stored);
+	const power = restedPower(battery, stored, now);
 	if (!battery) return { left: null, of: null, kind: null, on: false, depleted: false, dry: false, rolls: 0 };
 	const of = battery.kind === "time" ? battery.seconds : battery.uses;
 	const used = power.used + (battery.kind === "time" && power.on && power.since != null ? Math.max(0, now - power.since) : 0);
@@ -102,7 +132,8 @@ export function settleRoll(battery, stored, roll, now) {
 	const power = powerOf(stored);
 	const rolls = power.rolls + 1;
 	const dry = runsDry(roll, rolls);
-	if (dry) return { power: { ...power, on: false, since: null, depleted: true, rolls, dry: true }, dry, rolls };
+	// Dry, it's off from now on, which is when one that recharges by itself starts to (p233).
+	if (dry) return { power: { ...power, on: false, since: null, depleted: true, rolls, dry: true, offSince: now }, dry, rolls };
 	if (battery.kind === "time") return { power: { ...power, depleted: true, rolls, used: 0, since: power.on ? now : power.since }, dry, rolls };
 	return { power: { ...power, depleted: true, rolls }, dry, rolls };
 }
@@ -131,16 +162,17 @@ export function spendUse(battery, stored) {
 
 /**
  * Switch a timed item on. A dry one won't; a depleted one rolls the d20 first,
- * since turning it on is a use (p225).
+ * since turning it on is a use (p225). One that recharges by itself comes on with whatever its rest gave back (p233).
  * @param {Partial<Power>} stored
  * @param {number} now
+ * @param {Battery|null} [battery] The item's battery, for one that recharges while it's off.
  * @returns {{power: Power|null, roll: boolean, dry: boolean}}
  */
-export function switchOn(stored, now) {
-	const power = powerOf(stored);
+export function switchOn(stored, now, battery = null) {
+	const power = restedPower(battery, stored, now);
 	if (power.dry) return { power: null, roll: false, dry: true };
 	if (power.on) return { power, roll: false, dry: false };
-	return { power: { ...power, on: true, since: now }, roll: power.depleted, dry: false };
+	return { power: { ...power, on: true, since: now, offSince: null }, roll: power.depleted, dry: false };
 }
 
 /**
@@ -152,7 +184,7 @@ export function switchOn(stored, now) {
 export function switchOff(stored, now) {
 	const power = powerOf(stored);
 	if (!power.on) return power;
-	return { ...power, on: false, since: null, used: power.used + Math.max(0, now - (power.since ?? now)) };
+	return { ...power, on: false, since: null, used: power.used + Math.max(0, now - (power.since ?? now)), offSince: now };
 }
 
 /**
