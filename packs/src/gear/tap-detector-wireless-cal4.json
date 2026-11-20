@@ -27,6 +27,7 @@
 		"battery": "8 hrs.",
 		"damageSave": "+7",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"id": "detector",

@@ -31,7 +31,10 @@
 		"cargo": "400 lbs.",
 		"rangeFuel": "3/G",
 		"qualities": "LUX",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "06f6ac620ccb70d2",

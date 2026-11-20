@@ -28,6 +28,7 @@
 		"speed": "",
 		"noticeDc": "obvious",
 		"upgrades": 0,
+		"traumaPlates": false,
 		"worn": false
 	},
 	"effects": [],

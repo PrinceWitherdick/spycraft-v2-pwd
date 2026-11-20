@@ -27,6 +27,7 @@
 		"battery": "",
 		"damageSave": "+8",
 		"reputation": "15/$750,000",
+		"reputationOnly": true,
 		"rules": [
 			{
 				"kind": "modifier",
@@ -39,7 +40,7 @@
 				"text": "Making this check with the computer"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "73ee34b2f1f019dc",

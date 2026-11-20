@@ -27,6 +27,7 @@
 		"battery": "1 hr.",
 		"damageSave": "+1",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"id": "record",

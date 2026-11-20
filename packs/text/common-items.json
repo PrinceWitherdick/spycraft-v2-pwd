@@ -1,0 +1,7 @@
+{
+	"Binoculars": "<p>A sample Common Item. While you look through them, the 2nd and 4th of your visual range increments add no penalty.</p>",
+	"Fatigues": "<p>A sample Common Item. Worn, this outfit works as a weaker version of the camouflaged (CMF) vehicle quality: a +1 gear bonus with the checks that quality helps, in the 1 terrain type the pattern matches. Face paint adds nothing more.</p>",
+	"Flashlight": "<p>A sample Common Item: Tiny, used in 1 hand. It helps you see in dim light or darkness. As a half action you may also make a ranged attack with it; on a hit, the target may suffer a –1 penalty with every action that has the Vision tag.</p>",
+	"Tactical/Headset Radio, Basic": "<p>A sample Common Item: Tiny, used in 1 hand. It follows the standard rules for signals and jamming, with the Signal Power Rating, range, battery life, Damage save bonus, Complexity and weight listed in its statistics.</p>",
+	"Torch": "<p>A sample Common Item: Tiny, used in 1 hand. It lights a 10-ft. radius moderately and a further 10 ft. dimly, and usually burns for 30 minutes.</p>"
+}

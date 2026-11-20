@@ -29,7 +29,10 @@
 		"cargo": "85 tons",
 		"rangeFuel": "N/A",
 		"qualities": "FLM (no blast), LUX, LVQ, SEN (radar 1), LOB (sonar L, thermal M), WND",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "61771a0c79be0e83",

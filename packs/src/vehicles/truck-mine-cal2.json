@@ -29,11 +29,14 @@
 		"cargo": "230 tons",
 		"rangeFuel": "16/D",
 		"qualities": "ORD",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "319d0dbd38a37c40",
-	"sort": 1100,
+	"sort": 800,
 	"ownership": {
 		"default": 0
 	},

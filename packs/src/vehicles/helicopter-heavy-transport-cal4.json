@@ -29,7 +29,10 @@
 		"cargo": "20 tons",
 		"rangeFuel": "3/V",
 		"qualities": "DUC, FMP (3), SEN (radar 1), UNF, VTL",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "fda55b57dc468a06",

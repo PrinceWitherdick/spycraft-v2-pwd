@@ -29,7 +29,10 @@
 		"cargo": "200 lbs.",
 		"rangeFuel": "4/G",
 		"qualities": "ENV (desert), OPN (1/4 cover), ORD",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "ef78ac7dc6f19b94",

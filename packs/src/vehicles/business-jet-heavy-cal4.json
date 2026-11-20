@@ -29,7 +29,10 @@
 		"cargo": "1,600 lbs.",
 		"rangeFuel": "10/J",
 		"qualities": "DUC, LUX, SEN (radar 1)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "43fc2470775d12a3",

@@ -28,6 +28,7 @@
 		"speed": "–15 ft.",
 		"noticeDc": "obvious",
 		"upgrades": 0,
+		"traumaPlates": false,
 		"worn": false,
 		"rules": [
 			{

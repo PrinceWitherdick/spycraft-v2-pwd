@@ -1,0 +1,52 @@
+{
+	"_id": "15737fac0085d486",
+	"_key": "!items!15737fac0085d486",
+	"name": "Flashlight",
+	"type": "gear",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p>A sample Common Item: Tiny, used in 1 hand. It helps you see in dim light or darkness. As a half action you may also make a ranged attack with it; on a hit, the target may suffer a –1 penalty with every action that has the Vision tag.</p>",
+		"source": "Spycraft 2.0 Rulebook p214",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "",
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "light",
+				"kind": "note",
+				"text": "Flashlight: helps you see in dim light or darkness."
+			},
+			{
+				"id": "dazzle",
+				"kind": "note",
+				"text": "Flashlight: a half-action ranged attack that hits may give the target −1 with every action that has the Vision tag."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "6e6cd32930a9fd93",
+	"sort": 300,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

@@ -26,7 +26,8 @@
 		"sizeHands": "",
 		"battery": "1 use",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"reputationOnly": false
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

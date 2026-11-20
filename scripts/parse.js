@@ -7,7 +7,8 @@
  *   talents      28 Talents (p20–23)
  *   specialties  40 Specialties (p23–28)
  *   feats        314 feats in 13 trees (Chapter 3, p174–211)
- *   gear         Electronic, Resource, Security and Tradecraft picks and the kits (Tables 4.9, 4.11, 4.12, 4.15; p215–217)
+ *   gear         Electronic, Resource, Security and Tradecraft picks and the kits (Tables 4.9, 4.11, 4.12, 4.15; p215–217),
+ *                and the sample Common Items with rules (p214)
  *   gadgets      gadget Mechanisms (Table 4.10)
  *   armor        armor and protective gear (Table 4.13)
  *   weapons      melee, hurled, firearm and heavy weapons (Tables 4.30–4.59)
@@ -54,7 +55,7 @@ import { CLASS_OVERRIDES, CLASS_PAGES, classSection, parseClassProse, parseClass
 import { classDocument, featDocument, fileName, folderDocument, originDocument } from "./parse/documents.js";
 import { parseFeats } from "./parse/feats.js";
 import { npcDocument, splitStatBlocks } from "./parse/npcs.js";
-import { CELL_FIXES, GEAR_TABLES, buildGearEntries, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
+import { CELL_FIXES, COMMON_ITEMS, GEAR_TABLES, buildGearEntries, commonItemEntry, gearDocuments, kitEntry, parseKits, readGearTables } from "./parse/gear.js";
 import { describe, textIndex } from "./parse/gear-text.js";
 import { parseOrigins } from "./parse/origins.js";
 import { normalizePrerequisites } from "./parse/prerequisites.js";
@@ -246,6 +247,8 @@ function parseGear(values, drafts) {
 	const read = readGearTables(pages("table", 228, 277));
 	const { entries, report } = buildGearEntries(read);
 	entries.push(...parseKits(pages("pages", 215, 217)).map(kitEntry));
+	// The sample Common Items with rules of their own (p214; M120).
+	entries.push(...COMMON_ITEMS.map(commonItemEntry));
 
 	const index = textIndex(readText());
 	const unmatched = [];

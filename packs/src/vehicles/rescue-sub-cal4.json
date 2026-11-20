@@ -29,7 +29,10 @@
 		"cargo": "250 lbs.",
 		"rangeFuel": "18/B",
 		"qualities": "DEP, LSP (16 man-days), UNF, SEN (sonar 3)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "558ec323f54b079f",

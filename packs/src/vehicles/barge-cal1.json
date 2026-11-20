@@ -29,7 +29,10 @@
 		"cargo": "600 tons",
 		"rangeFuel": "N/A",
 		"qualities": "UNP",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "4c1cb8536e14873e",

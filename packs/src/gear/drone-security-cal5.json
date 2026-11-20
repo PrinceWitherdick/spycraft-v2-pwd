@@ -26,7 +26,17 @@
 		"sizeHands": "",
 		"battery": "24 hours",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "recharge",
+				"kind": "effect",
+				"key": "rechargeOff",
+				"value": 8
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "f042b12b66b22999",

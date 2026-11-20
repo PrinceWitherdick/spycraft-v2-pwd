@@ -28,6 +28,7 @@
 		"speed": "–5 ft.",
 		"noticeDc": "as clothing",
 		"upgrades": 2,
+		"traumaPlates": false,
 		"worn": false
 	},
 	"effects": [],

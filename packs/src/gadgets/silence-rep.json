@@ -12,13 +12,15 @@
 		"quantity": 1,
 		"complexity": "40/+3",
 		"year": "",
-		"streetValue": "15/$750,000",
+		"streetValue": "",
 		"includes": [],
 		"pick": {
 			"source": "",
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "15/$750,000",
+		"reputationOnly": true,
 		"powerRating": "7",
 		"cap": "",
 		"range": "",
@@ -33,7 +35,7 @@
 				"text": "Silence (on/off: half action): you or 1 item up to Medium make no sound. Observers without line of sight take −14 on Notice and Search checks, and their error range rises by 7. Battery: 10 minutes."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d2a8370019102ab9",

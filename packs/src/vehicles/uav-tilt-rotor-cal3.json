@@ -29,7 +29,10 @@
 		"cargo": "",
 		"rangeFuel": "4/V",
 		"qualities": "DRN, UNF, UNR, VTL, SEN (radar 2, thermal 4)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "af4bd4d6b6a1d33a",

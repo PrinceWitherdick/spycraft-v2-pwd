@@ -29,7 +29,10 @@
 		"cargo": "125 lbs.",
 		"rangeFuel": "",
 		"qualities": "OPN (1/2 cover)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "1239b7bbb038c683",

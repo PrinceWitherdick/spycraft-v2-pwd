@@ -5,7 +5,9 @@
  * and the few phrases the parser keys on are real.
  */
 import { describe, expect, it } from "vitest";
-import { GEAR_TABLES, buildGearEntries, cellValue, gearDocuments, kitEntry, parseKits, quantityOf, readGearTable, tidyQualities } from "../../scripts/parse/gear.js";
+import {
+	COMMON_ITEMS, GEAR_TABLES, buildGearEntries, cellValue, commonItemEntry, gearDocuments, kitEntry, parseKits, quantityOf, readGearTable, tidyQualities
+} from "../../scripts/parse/gear.js";
 import { describe as describeEntry, findText, headingKeys, nameKeys, overrideFor, textIndex } from "../../scripts/parse/gear-text.js";
 import { marksOf, readTable, sectionCaliber, splitCells, stripMarks, tableSegments } from "../../scripts/parse/tables.js";
 
@@ -216,6 +218,107 @@ describe("firearm rows (Table 4.36's shape)", () => {
 		expect(entries[0].system.includes).toEqual(["12 doses of any Caliber I poison"]);
 		expect(entries[0].system.upgrades).toBe(1);
 		expect(entries[1].system.includes).toEqual([]);
+	});
+});
+
+describe("what M120 reads beyond the columns", () => {
+	it("marks an armor that takes trauma plates from its footnote (Table 4.13's shape)", () => {
+		const widths = [26, 6, 6, 13, 5, 6, 8, 12, 5, 9, 7, 7];
+		const text = [
+			"Table 4.13: Security picks: Armor and Protective Gear (descriptions: See page 999)",
+			line(widths, ["Armor Name", "Type", "DR*", "Resistances", "DP", "ACP", "Speed", "Search DC", "Upg", "Wgt", "Comp", "Year", "Value"]),
+			line(widths, ["Caliber I"]),
+			line(widths, ["Invented vest**", "P", "3/1", "—", "–1", "–1", "—", "14", "1", "4 lbs.", "15/+0", "1990s", "$300"]),
+			line(widths, ["Invented coat", "P", "2/1", "—", "–1", "–1", "—", "16", "—", "5 lbs.", "15/+0", "1990s", "$200"]),
+			"    **  This armor can accept trauma plates."
+		].join("\n");
+		const built = buildGearEntries({ tables: [read("4.13", text)] });
+		expect(built.entries.map((entry) => [entry.name, entry.system.traumaPlates])).toEqual([["Invented vest", true], ["Invented coat", false]]);
+		expect(built.report.footnotes, "the footnote is a field now").toEqual([]);
+	});
+
+	const vehicleWidths = [22, 16, 6, 6, 10, 8, 7, 7, 10, 8, 14, 7];
+	const vehicleHead = ["Vehicle", "Size", "Occ", "A/T", "MPH", "D/S", "Upg", "Comp", "Cargo", "R/F", "Qualities", "Year", "SV"];
+
+	it("reads a Reputation-only vehicle's cost from its Upg cell (Table 4.22's shape)", () => {
+		const text = [
+			"Table 4.22: performance aircraft Picks (descriptions: See page 999)",
+			line(vehicleWidths, vehicleHead),
+			line(vehicleWidths, ["Caliber V"]),
+			line(vehicleWidths, ["Glider, invented", "H (2×8, W9)", "1", "3/4", "60/90", "8/+9", "2", "20/+1", "50 lbs.", "4/J", "DUC", "1990s", "$90,000"]),
+			line(vehicleWidths, ["Reputation/Net Worth Only"]),
+			line(vehicleWidths, ["Jet, invented", "H (2×9, W9)", "1", "5/5", "600/900", "8/+10", "15/3*", "30/+2", "50 lbs.", "5/J", "DUC", "1990s", "R$9,000,000"]),
+			line(vehicleWidths, ["Liner, invented", "G (5×30, W20)", "3+90", "2/1", "500/600", "2/+12", "20/—*", "30/+2", "2 tons", "6/J", "DUC", "1980s", "$90,000,000"]),
+			"    *  The number to the left of the slash is the vehicle’s Reputation cost; an invented rest of the note."
+		].join("\n");
+		const built = buildGearEntries({ tables: [read("4.22", text)] });
+		const [glider, jet, liner] = built.entries;
+		expect(glider.system).toMatchObject({ caliber: 5, upgrades: 2, reputation: "", reputationOnly: false, optionRows: [] });
+		// 15 Reputation and 3 upgrades; the Net Worth is the Reputation × $50,000.
+		expect(jet.system).toMatchObject({ caliber: 5, upgrades: 3, reputation: "15/$750,000", reputationOnly: true, streetValue: "R$9,000,000" });
+		expect(liner.system).toMatchObject({ upgrades: 0, reputation: "20/$1,000,000", reputationOnly: true });
+		expect(jet.caliberKey).toBe("rep");
+		expect(built.report.footnotes).toEqual([]);
+	});
+
+	it("keeps a vehicle's option rows on it, and its trailers out of the picks (Table 4.19's shape)", () => {
+		const text = [
+			"Table 4.19: Heavy Ground Vehicle Picks (descriptions: See page 999)",
+			line(vehicleWidths, vehicleHead),
+			line(vehicleWidths, ["Caliber II"]),
+			line(vehicleWidths, ["Hauler, invented", "H (2×5)", "1+1", "0/2", "50/80", "8/+15", "2", "22/+1", "200 lbs.", "20/D", "TRO", "1920s", "$90,000"]),
+			line(vehicleWidths, ["Hauler, invented", "H (2×5)", "1+1", "0/2", "50/80", "8/+15", "2*", "22/+1", "200 lbs.", "20/D", "TRO", "1920s", "$90,000"]),
+			line(vehicleWidths, ["+Sleeper cab", "—", "1+2", "0/2", "60/80", "8/+15", "—", "22/+1", "400 lbs.", "–10/D", "LVQ, TRO", "1950s", "$95,000"]),
+			line(vehicleWidths, ["+1 trailer", "H (2×16)", "—", "0/2", "50/80", "8/+15", "—", "12/+0", "—", "–15/D", "TRO", "1920s", "—"]),
+			"    *  If the sleeper cab is chosen, an invented rest of the note.",
+			line(vehicleWidths, ["Trailer, invented", "H (2×11)", "0", "—/—", "—/—", "8/+10", "—", "12/+0", "30 tons", "—", "UNP", "1920s", "$20,000"])
+		].join("\n");
+		const built = buildGearEntries({ tables: [read("4.19", text)] });
+		expect(built.entries.map((entry) => entry.name)).toEqual(["Hauler, invented", "Trailer, invented"]);
+		const [hauler, trailer] = built.entries;
+		// The two printed rows are one entry, and the options hang on it rather than being picks of their own.
+		expect(hauler.system.upgrades).toBe(2);
+		expect(hauler.system.optionRows).toEqual([
+			{
+				key: "sleeperCab", name: "Sleeper cab", size: "", occupancy: "1+2", accelerationTurning: "0/2", mph: "60/80", defenseSave: "8/+15",
+				cargo: "400 lbs.", rangeFuel: "–10/D", qualities: "LVQ, TRO", year: "1950s", streetValue: "$95,000"
+			},
+			{
+				key: "trailers1", name: "1 trailer", size: "H (2×16)", occupancy: "", accelerationTurning: "0/2", mph: "50/80", defenseSave: "8/+15",
+				cargo: "", rangeFuel: "–15/D", qualities: "TRO", year: "1920s", streetValue: ""
+			}
+		]);
+		expect(trailer.system).toMatchObject({ caliber: 0, cargo: "30 tons", optionRows: [] });
+		expect(built.report.footnotes).toEqual([]);
+	});
+
+	it("moves a Reputation-only Mechanism's cost out of its street value (Table 4.10's shape)", () => {
+		const widths = [26, 5, 6, 12, 9, 10, 6, 8, 8, 6];
+		const text = [
+			"Table 4.10: gadget mechanism Picks (descriptions: See page 999)",
+			line(widths, ["Mechanisms by Caliber", "PR", "Cap", "Rng", "SZ/Hand", "Battery", "Save", "Weight", "Comp", "Year", "Street Value*"]),
+			line(widths, ["Caliber V"]),
+			line(widths, ["Gizmo, plain", "4", "—", "—", "—/1h", "3 uses", "—", "—", "30/+2", "—", "—"]),
+			line(widths, ["Reputation/Net Worth Only"]),
+			line(widths, ["Gizmo, grand", "8", "—", "self", "—/1h", "10 min.", "—", "—", "35/+2", "—", "12/$600,000"])
+		].join("\n");
+		const { entries } = buildGearEntries({ tables: [read("4.10", text)] });
+		expect(entries[0].system).toMatchObject({ reputation: "", reputationOnly: false, streetValue: "" });
+		expect(entries[1].system).toMatchObject({ caliber: 5, reputation: "12/$600,000", reputationOnly: true, streetValue: "", powerRating: "8" });
+	});
+
+	it("makes the sample Common Items entries no pick buys (p214)", () => {
+		expect(COMMON_ITEMS.map((item) => item.name)).toEqual(["Binoculars", "Fatigues", "Flashlight", "Tactical/headset radio, basic", "Torch"]);
+		const radio = commonItemEntry(COMMON_ITEMS[3]);
+		expect(radio).toMatchObject({ pack: "gear", type: "gear", caliberKey: 0, config: { folder: "Common Items", text: ["common-items"] } });
+		expect(radio.system).toMatchObject({
+			caliber: 0, source: "Spycraft 2.0 Rulebook p214", powerRating: "1", range: "1/4 mile", battery: "4 hrs.", damageSave: "+5", complexity: "15/+1",
+			weight: 1, sizeHands: "T/1h", reputationOnly: false
+		});
+		const [folder, ...items] = gearDocuments(COMMON_ITEMS.map((item) => ({ ...commonItemEntry(item), system: { ...commonItemEntry(item).system, description: "<p>x</p>" } }))).get("gear");
+		expect(folder.document.name).toBe("Common Items");
+		expect(items.map(({ file }) => file)).toEqual(["binoculars.json", "fatigues.json", "flashlight.json", "tactical-headset-radio-basic.json", "torch.json"]);
+		for (const { document } of items) expect(document.folder).toBe(folder.document._id);
 	});
 });
 

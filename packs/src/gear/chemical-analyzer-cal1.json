@@ -27,6 +27,7 @@
 		"battery": "8 hrs.",
 		"damageSave": "+6",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"kind": "modifier",

@@ -164,18 +164,18 @@ describe("classes (p32–87)", () => {
  */
 const GEAR_BASE = ["description", "source", "caliber", "weight", "quantity", "complexity", "year", "streetValue", "includes", "pick", "carried"];
 const GEAR_FIELDS = {
-	gear: [...GEAR_BASE, "category", "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "reputation"],
+	gear: [...GEAR_BASE, "category", "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "reputation", "reputationOnly"],
 	kit: [...GEAR_BASE, "kit", "grade", "size", "portable"],
-	mechanism: [...GEAR_BASE, "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "housing"],
+	mechanism: [...GEAR_BASE, "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "housing", "reputation", "reputationOnly"],
 	weapon: [...GEAR_BASE, "category", "damage", "errorThreat", "ammo", "recoil", "range", "sizeHands", "qualities", "subCategory", "upgrades",
 		"upgradeCost", "time", "installedIn"],
 	armor: [...GEAR_BASE, "slot", "armorType", "damageReduction", "resistances", "defensePenalty", "armorCheckPenalty", "speed", "noticeDc",
-		"upgrades", "worn"],
+		"upgrades", "traumaPlates", "worn"],
 	upgrade: [...GEAR_BASE, "slot", "worn", "target", "cost", "availableFor", "location", "time", "group", "ground", "air", "water", "damageReduction",
 		"resistances", "defensePenalty", "armorCheckPenalty", "speed", "noticeDc", "damage", "errorThreat", "sizeHands", "qualities", "installedIn"],
 	ammunition: [...GEAR_BASE, "availableFor", "damage", "errorThreat", "qualities", "cost", "firstStockpile", "stockpiles", "weapon"],
 	vehicle: [...GEAR_BASE, "vehicleType", "size", "occupancy", "accelerationTurning", "mph", "defenseSave", "upgrades", "cargo", "rangeFuel",
-		"qualities", "perTeam"]
+		"qualities", "perTeam", "reputation", "reputationOnly", "optionRows"]
 };
 
 /**
@@ -194,14 +194,19 @@ const unlistedQualities = (text, catalog) => unknownQualities(text, catalog).fil
 describe("gear (p213–323)", () => {
 	const gearItems = ["gear", "gadgets", "armor", "weapons", "vehicles", "upgrades"].flatMap((pack) => items(pack).map((doc) => ({ pack, doc })));
 	const count = (pack, type) => items(pack).filter((doc) => doc.type === type).length;
+	/** The folders of what no pick buys: the Common Items and the trailers (M120). */
+	const unpicked = new Set(["gear", "vehicles"].flatMap((pack) => documents[pack])
+		.filter((doc) => doc._key.startsWith("!folders!") && ["Common Items", "Trailers"].includes(doc.name)).map((doc) => doc._id));
 
 	it("hold every pick table, kit and upgrade", () => {
-		expect(count("gear", "gear")).toBe(249);
+		// M120 adds the 5 sample Common Items with rules (p214; scripts/parse/gear.js COMMON_ITEMS).
+		expect(count("gear", "gear")).toBe(254);
 		expect(count("gear", "kit")).toBe(48);
 		expect(count("gadgets", "mechanism")).toBe(108);
 		expect(count("armor", "armor")).toBe(43);
 		expect(count("weapons", "weapon")).toBe(456);
-		expect(count("vehicles", "vehicle")).toBe(209);
+		// M120 keeps the tractor-trailer's 4 option rows on the tractor itself (Table 4.19, p240).
+		expect(count("vehicles", "vehicle")).toBe(205);
 		expect(count("upgrades", "upgrade")).toBe(154);
 		expect(count("upgrades", "weapon")).toBe(62);
 		// M119 adds the missile, BS-1 grenade and vehicle-reload rows the footnotes give (scripts/parse/gear.js EXTRA_AMMUNITION).
@@ -225,8 +230,14 @@ describe("gear (p213–323)", () => {
 			expect(doc.system.caliber, doc.name).toBeLessThanOrEqual(5);
 			// Vehicle weapons are bought with vehicle upgrades, not picks (p248).
 			const picked = ["gear", "weapon", "armor", "vehicle", "mechanism", "kit"].includes(doc.type) && doc.system.category !== "vehicle";
-			if (picked) expect(doc.system.caliber, doc.name).toBeGreaterThanOrEqual(1);
+			// No pick buys a Common Item (p214) or a trailer, which comes with its tractor for an upgrade (Table 4.19 *, p240; M120).
+			if (picked && !unpicked.has(doc.folder)) expect(doc.system.caliber, doc.name).toBeGreaterThanOrEqual(1);
+			if (unpicked.has(doc.folder)) expect(doc.system.caliber, doc.name).toBe(0);
 		}
+		expect(gearItems.filter(({ doc }) => unpicked.has(doc.folder)).map(({ doc }) => doc.name).sort()).toEqual([
+			"Binoculars", "Fatigues", "Flashlight", "Tactical/headset radio, basic", "Torch",
+			"Trailer, box/cooler", "Trailer, car transport", "Trailer, flatbed", "Trailer, tanker"
+		]);
 	});
 
 	it("give weapons a category and qualities from the catalog", () => {
@@ -793,7 +804,8 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	// What changes a weapon. An item's air supply is its own number, held by suits and tanks (module/rules/sealed.js).
 	// An item's own effects that gear and armor read off themselves: a suit's air (p286), and the recording devices,
 	// voice modulator, Media-safe Mechanism, taps and tap detectors of M82 (p280, p282, p288).
-	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector"]);
+	// M120: the hours switched off in which a battery recharges by itself (the security drone's, p233).
+	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff"]);
 	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && !OWN_GEAR_EFFECTS.has(key)).map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);

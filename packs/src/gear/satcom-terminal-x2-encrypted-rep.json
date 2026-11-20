@@ -27,13 +27,14 @@
 		"battery": "24 hrs.",
 		"damageSave": "+8",
 		"reputation": "25/$1,250,000",
+		"reputationOnly": true,
 		"rules": [
 			{
 				"kind": "note",
 				"text": "Cracking its traffic takes an Analysis/Decipher check (DC 40). Each relay post doubles as a transceiver for your electronic gear (1-mile range increment)."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "73ee34b2f1f019dc",

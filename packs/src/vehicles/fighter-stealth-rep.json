@@ -29,7 +29,12 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "4/J",
 		"qualities": "CHF, EJS, HDP (2), TRO, LOB (radar M, thermal L), SEN (radar 2, thermal 8)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "15/$750,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "219fc9ac61a332d8",

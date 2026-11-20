@@ -29,7 +29,10 @@
 		"cargo": "5 tons",
 		"rangeFuel": "50 days/E",
 		"qualities": "CAP, FSS, LVQ, LSP (125 man-days), LOB (radar M, sonar T, thermal S), LVQ, SEN (radar 3, sonar 8), TRO, WPN (8 × heavy torpedo tube)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "9680976cf6edc645",

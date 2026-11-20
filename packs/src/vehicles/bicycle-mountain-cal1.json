@@ -29,7 +29,10 @@
 		"cargo": "PD",
 		"rangeFuel": "PD",
 		"qualities": "MUS, OPN (no cover), ORD",
-		"perTeam": true
+		"perTeam": true,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "ee6a5823c1c53407",

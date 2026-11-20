@@ -31,7 +31,10 @@
 		"cargo": "250 lbs.",
 		"rangeFuel": "7/G",
 		"qualities": "",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "06f6ac620ccb70d2",

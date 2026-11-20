@@ -29,7 +29,12 @@
 		"cargo": "15,000 tons",
 		"rangeFuel": "20 years/N",
 		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, PDC (4), SEN (radar 7, sonar 4), TRO",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "50/$2,500,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3507d9e4b48be1a1",

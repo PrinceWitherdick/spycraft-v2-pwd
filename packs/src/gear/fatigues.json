@@ -1,0 +1,57 @@
+{
+	"_id": "f20b35142456c084",
+	"_key": "!items!f20b35142456c084",
+	"name": "Fatigues",
+	"type": "gear",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p>A sample Common Item. Worn, this outfit works as a weaker version of the camouflaged (CMF) vehicle quality: a +1 gear bonus with the checks that quality helps, in the 1 terrain type the pattern matches. Face paint adds nothing more.</p>",
+		"source": "Spycraft 2.0 Rulebook p214",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "S",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "",
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "terrain",
+				"kind": "modifier",
+				"roll": "skill",
+				"type": "gear",
+				"value": 1,
+				"when": {
+					"check": [
+						"blend.stealth",
+						"sneak.hide"
+					],
+					"ask": true
+				},
+				"text": "In the terrain the fatigues match"
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "6e6cd32930a9fd93",
+	"sort": 200,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

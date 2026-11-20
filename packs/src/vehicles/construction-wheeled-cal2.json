@@ -29,7 +29,10 @@
 		"cargo": "1,000 lbs.",
 		"rangeFuel": "8/D",
 		"qualities": "OPN (1/2 cover), ORD",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "319d0dbd38a37c40",

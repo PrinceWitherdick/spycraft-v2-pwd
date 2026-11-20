@@ -27,6 +27,7 @@
 		"battery": "40 uses",
 		"damageSave": "+6",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"id": "record",

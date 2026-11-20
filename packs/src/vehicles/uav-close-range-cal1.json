@@ -29,7 +29,10 @@
 		"cargo": "",
 		"rangeFuel": "8/V",
 		"qualities": "CMF (sky), DRN (radio)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "414ede98f7600b26",

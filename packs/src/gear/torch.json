@@ -1,0 +1,47 @@
+{
+	"_id": "84fdd105308ad939",
+	"_key": "!items!84fdd105308ad939",
+	"name": "Torch",
+	"type": "gear",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p>A sample Common Item: Tiny, used in 1 hand. It lights a 10-ft. radius moderately and a further 10 ft. dimly, and usually burns for 30 minutes.</p>",
+		"source": "Spycraft 2.0 Rulebook p214",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "T/1h",
+		"battery": "30 min.",
+		"damageSave": "",
+		"reputation": "",
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "light",
+				"kind": "note",
+				"text": "Torch: moderate light within 10 ft. and dim light for 10 ft. more, while it burns (switch it on to burn its 30 minutes)."
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "6e6cd32930a9fd93",
+	"sort": 500,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

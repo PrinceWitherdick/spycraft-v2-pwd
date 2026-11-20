@@ -29,7 +29,10 @@
 		"cargo": "500 lbs.",
 		"rangeFuel": "12/D",
 		"qualities": "LVQ",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "06f6ac620ccb70d2",

@@ -1,0 +1,57 @@
+{
+	"_id": "8d63ad81c0a98217",
+	"_key": "!items!8d63ad81c0a98217",
+	"name": "Binoculars",
+	"type": "gear",
+	"img": "icons/containers/bags/pack-simple-leather.webp",
+	"system": {
+		"description": "<p>A sample Common Item. While you look through them, the 2nd and 4th of your visual range increments add no penalty.</p>",
+		"source": "Spycraft 2.0 Rulebook p214",
+		"caliber": 0,
+		"weight": 0,
+		"quantity": 1,
+		"complexity": "",
+		"year": "",
+		"streetValue": "",
+		"includes": [],
+		"pick": {
+			"source": "",
+			"category": ""
+		},
+		"carried": true,
+		"category": "T",
+		"powerRating": "",
+		"cap": "",
+		"range": "",
+		"sizeHands": "",
+		"battery": "",
+		"damageSave": "",
+		"reputation": "",
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "increments",
+				"kind": "effect",
+				"key": "ignoredVisualIncrements",
+				"value": [
+					2,
+					4
+				],
+				"box": "binoculars",
+				"when": {
+					"tags": "VIS",
+					"ask": true
+				},
+				"text": "Looking through the binoculars"
+			}
+		],
+		"rulesVersion": 1
+	},
+	"effects": [],
+	"folder": "6e6cd32930a9fd93",
+	"sort": 100,
+	"ownership": {
+		"default": 0
+	},
+	"flags": {}
+}

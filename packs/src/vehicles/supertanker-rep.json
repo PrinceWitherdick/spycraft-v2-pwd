@@ -29,7 +29,12 @@
 		"cargo": "",
 		"rangeFuel": "60 days/F",
 		"qualities": "CAP, FLM, FSS, LVQ, TRO, SEN (radar 1)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "15/$750,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3507d9e4b48be1a1",

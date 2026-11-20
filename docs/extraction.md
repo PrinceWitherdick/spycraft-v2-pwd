@@ -125,6 +125,20 @@ The weapon and vehicle qualities' rules are tooltips, so they live in `languages
 (`spycraft.weaponQualities`, `spycraft.vehicleQualities`). `npm run overlap` checks both. The parse reports skipped rows, unplaced lines, qualities that
 don't parse, entries without text and footnotes that no field records.
 
+What `gear.js` reads beyond the columns (M120):
+- **Reputation/Net Worth Only sections** set `reputationOnly`, with the cost in `reputation`: the Street Value
+  column's on Tables 4.9–4.15, and the Reputation before the slash of a vehicle's Upg cell on Tables 4.22–4.27.
+- **Table 4.13's \*\*** sets an armor's `traumaPlates`.
+- **Table 4.19's option rows** (the tractor-trailer's sleeper cab and trailers) are kept on the tractor as
+  `optionRows`, not as entries of their own; the trailers listed under its notes are Caliber 0.
+- **The sample Common Items** (p214) aren't in a table. `COMMON_ITEMS` lists them, their text is in
+  `packs/text/common-items.json`, and their rules are written by hand in `packs/src/gear` like any entry's.
+
+The table-mode pages must come from the xpdf build. On 2026-11-19 `pdftotext` on the development machine's PATH was
+poppler's, which has no `-table`, and a copy of p232 extracted some other way split "Unmarked weapon (melee,
+handgun, hurled)" into two cells, so the parse renamed the entry. If a re-parse renames or drops entries you didn't
+touch, look at the page's extraction before the parser.
+
 ## The NPC parse stage (M6)
 
 ```sh

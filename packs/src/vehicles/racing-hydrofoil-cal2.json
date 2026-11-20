@@ -29,7 +29,10 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "1/J",
 		"qualities": "APP (20), UNF, HOB (sonar G, thermal E)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "61771a0c79be0e83",

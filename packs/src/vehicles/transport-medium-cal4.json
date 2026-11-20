@@ -29,7 +29,10 @@
 		"cargo": "20 tons",
 		"rangeFuel": "8/V",
 		"qualities": "DUC, SEN (radar 2)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "43fc2470775d12a3",

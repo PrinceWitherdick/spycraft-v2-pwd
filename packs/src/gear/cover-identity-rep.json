@@ -27,6 +27,7 @@
 		"battery": "",
 		"damageSave": "",
 		"reputation": "25/$1,250,000",
+		"reputationOnly": true,
 		"rules": [
 			{
 				"kind": "note",
@@ -37,7 +38,7 @@
 				"text": "Proving it false takes a Complex Investigation/Research Task (DC 55, 9 Challenges); one at DC 45 with 9 Challenges blows it."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "4ec7ec2082fae555",

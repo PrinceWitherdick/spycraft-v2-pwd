@@ -29,7 +29,10 @@
 		"cargo": "50 lbs.",
 		"rangeFuel": "3/V",
 		"qualities": "DUC",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "70ac3ab0872e3624",

@@ -29,7 +29,10 @@
 		"cargo": "100 tons",
 		"rangeFuel": "5 days/D",
 		"qualities": "CAP, CRW, FLM, LUX, LVQ, VTL",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "43fc2470775d12a3",

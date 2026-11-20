@@ -29,7 +29,10 @@
 		"cargo": "450 lbs.",
 		"rangeFuel": "7/D",
 		"qualities": "CMF (any one), FMP (1), FSS, HAR (1), PVI (–6), SEN (thermal 3), TRK, WPN (25mm machine gun, GPMG)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "78ba9e1b9a5a8db1",

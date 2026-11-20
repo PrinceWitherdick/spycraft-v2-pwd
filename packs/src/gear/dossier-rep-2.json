@@ -27,6 +27,7 @@
 		"battery": "",
 		"damageSave": "+2",
 		"reputation": "25/$1,250,000",
+		"reputationOnly": true,
 		"rules": [
 			{
 				"kind": "modifier",
@@ -54,7 +55,7 @@
 				"text": "A cover identity its subject uses against you counts 7 lower in Power Rating."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "4ec7ec2082fae555",

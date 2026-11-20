@@ -29,7 +29,12 @@
 		"cargo": "300 lbs.",
 		"rangeFuel": "11/J",
 		"qualities": "CHF, DUC, EJS, HDP (30), JAM (4), LOB (radar H), SEN (radar 5)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "15/$750,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "219fc9ac61a332d8",

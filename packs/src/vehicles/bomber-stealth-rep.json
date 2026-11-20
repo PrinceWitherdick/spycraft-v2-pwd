@@ -29,7 +29,12 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "16/J",
 		"qualities": "CHF, DUC, EJS, HDP (16), LOB (radar S, thermal S), TRO",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "20/$1,000,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "aa4f42eec1882926",

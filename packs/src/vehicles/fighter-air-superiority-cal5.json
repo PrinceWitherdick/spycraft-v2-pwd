@@ -29,7 +29,10 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "3/J",
 		"qualities": "CHF, CMF (sky), EJS, HDP (7), SEN (radar 7, thermal 6), TRO, WPN (20mm Gatling)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "8da957fce14454cc",

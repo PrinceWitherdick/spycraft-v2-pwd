@@ -26,7 +26,8 @@
 		"sizeHands": "",
 		"battery": "3 doses",
 		"damageSave": "",
-		"reputation": ""
+		"reputation": "",
+		"reputationOnly": false
 	},
 	"effects": [],
 	"folder": "cea488652992060a",

@@ -12,13 +12,15 @@
 		"quantity": 1,
 		"complexity": "75/+6",
 		"year": "",
-		"streetValue": "300/$15,000,000",
+		"streetValue": "",
 		"includes": [],
 		"pick": {
 			"source": "",
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "300/$15,000,000",
+		"reputationOnly": true,
 		"powerRating": "3",
 		"cap": "",
 		"range": "25 miles",
@@ -33,7 +35,7 @@
 				"text": "Weather control: creates any weather effect costing up to 3 action dice (Nature's Fury, p402), or a flash flood, blizzard or dust storm, within 25 miles. Battery: 6 hours."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d2a8370019102ab9",

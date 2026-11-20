@@ -19,6 +19,8 @@
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "",
+		"reputationOnly": false,
 		"powerRating": "8",
 		"cap": "",
 		"range": "",

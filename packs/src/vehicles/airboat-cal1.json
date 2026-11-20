@@ -29,7 +29,10 @@
 		"cargo": "150 lbs.",
 		"rangeFuel": "5/G",
 		"qualities": "ENV (swamp), OPN (no cover)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "7117001a0609d441",

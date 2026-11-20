@@ -29,7 +29,10 @@
 		"cargo": "25 tons",
 		"rangeFuel": "20 days/D",
 		"qualities": "DEP, FSS, LVQ, SEN (radar 1)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "716443f0c8924d9e",

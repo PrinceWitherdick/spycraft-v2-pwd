@@ -29,7 +29,10 @@
 		"cargo": "300 lbs.",
 		"rangeFuel": "8/D",
 		"qualities": "CMF (any one), FMP (2), FSS, HAR (2), PVI (–8), RAR, SEN (thermal 5), TRK, UNF, WPN (120mm cannon, GPMG)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "89c5b7801297db19",

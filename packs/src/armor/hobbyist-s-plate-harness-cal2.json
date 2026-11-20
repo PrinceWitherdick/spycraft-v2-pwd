@@ -31,6 +31,7 @@
 		"speed": "–10 ft.",
 		"noticeDc": "obvious",
 		"upgrades": 0,
+		"traumaPlates": false,
 		"worn": false,
 		"rules": [
 			{

@@ -29,7 +29,10 @@
 		"cargo": "25 lbs.",
 		"rangeFuel": "4/V",
 		"qualities": "CMF (any one), HDP (1), HOT, LOB (radar L)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "70ac3ab0872e3624",

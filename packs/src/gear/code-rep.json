@@ -26,7 +26,10 @@
 		"sizeHands": "",
 		"battery": "",
 		"damageSave": "",
-		"reputation": "10/$500,000"
+		"reputation": "10/$500,000",
+		"reputationOnly": true,
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "4ec7ec2082fae555",

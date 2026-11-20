@@ -26,7 +26,8 @@
 		"sizeHands": "N/1h",
 		"battery": "48 hrs.",
 		"damageSave": "+2",
-		"reputation": ""
+		"reputation": "",
+		"reputationOnly": false
 	},
 	"effects": [],
 	"folder": "d53c55cd0d4cebd2",

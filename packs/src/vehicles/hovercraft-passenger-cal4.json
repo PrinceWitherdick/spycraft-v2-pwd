@@ -29,7 +29,10 @@
 		"cargo": "3 tons",
 		"rangeFuel": "8/G",
 		"qualities": "GEV, UNF",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "a971112e39a475ef",

@@ -12,13 +12,15 @@
 		"quantity": 1,
 		"complexity": "35/+2",
 		"year": "",
-		"streetValue": "12/$600,000",
+		"streetValue": "",
 		"includes": [],
 		"pick": {
 			"source": "",
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "12/$600,000",
+		"reputationOnly": true,
 		"powerRating": "8",
 		"cap": "",
 		"range": "self",
@@ -33,7 +35,7 @@
 				"text": "Sensor mask (on/off: half action): security devices of its 2 chosen types lose 8 Power Rating (minimum 0) when they try to find or attack you. Battery: 10 minutes."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d2a8370019102ab9",

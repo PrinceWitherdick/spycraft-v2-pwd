@@ -31,7 +31,10 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "N/A",
 		"qualities": "MUS, OPN (1/4 cover)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "5ee078eced2f273c",

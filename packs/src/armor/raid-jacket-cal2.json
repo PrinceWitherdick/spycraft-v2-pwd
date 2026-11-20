@@ -28,6 +28,7 @@
 		"speed": "",
 		"noticeDc": "18D",
 		"upgrades": 1,
+		"traumaPlates": false,
 		"worn": false
 	},
 	"effects": [],

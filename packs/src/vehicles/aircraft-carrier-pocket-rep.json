@@ -29,7 +29,12 @@
 		"cargo": "5,000 tons",
 		"rangeFuel": "16 days/F",
 		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, PDC (3), SEN (radar 6, sonar 3), TRO",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "40/$2,000,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3507d9e4b48be1a1",

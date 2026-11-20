@@ -29,7 +29,10 @@
 		"cargo": "700 lbs.",
 		"rangeFuel": "10/D",
 		"qualities": "CMF (any one), DEP, FMP (1), HAR (1), PVI (–6), TRK",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "cc7ecc467691fb94",

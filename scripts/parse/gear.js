@@ -11,7 +11,8 @@
  */
 import { VEHICLE_TYPES } from "../../module/config.js";
 import { parseNumber, parseWeight } from "../../module/rules/gear-codes.js";
-import { caliberNumeral } from "../../module/rules/wealth.js";
+import { optionKey } from "../../module/rules/vehicle-upgrades.js";
+import { caliberNumeral, standingCostText } from "../../module/rules/wealth.js";
 import { vehicleWeaponType } from "../../module/rules/weapons.js";
 import { folderDocument, itemDocument, sourceFor } from "./documents.js";
 import { marksOf, readTable, stripMarks, tableSegments } from "./tables.js";
@@ -516,6 +517,10 @@ function rowFootnotes(row, footnotes) {
 /** Footnotes that set a field: a team gets one vehicle each (p238, p241, p244), a weapon comes with poison (p257, p265). */
 const PER_TEAM = /per team member/i;
 const POISON = /comes with 12 doses of any Caliber I poison/i;
+/** Footnotes M120 reads: an armor that takes trauma plates (p235), a Reputation-only vehicle's cost in its Upg cell (p242–246), and the tractor-trailer's options (p240). */
+const TRAUMA_PLATES = /can accept trauma plates/i;
+const REPUTATION_UPGRADES = /left of the slash is the vehicle.s Reputation cost/i;
+const TRAILER_OPTIONS = /If the sleeper cab is chosen/i;
 /** Footnotes marking the ammunition a weapon comes with, which set `firstStockpile` (p249, p275). */
 const FIRST_STOCKPILE = /first stockpile that comes with|automatically comes with any 1 ammunition type bearing/i;
 
@@ -534,6 +539,8 @@ export function buildGearEntries(read) {
 			for (const note of notes) {
 				if (PER_TEAM.test(note.text) && config.family === "vehicle" && note.field === "name") continue;
 				if (POISON.test(note.text) || FIRST_STOCKPILE.test(note.text)) continue;
+				if (config.family === "armor" && note.field === "name" && TRAUMA_PLATES.test(note.text)) continue;
+				if (config.family === "vehicle" && note.field === "upgrades" && (REPUTATION_UPGRADES.test(note.text) || TRAILER_OPTIONS.test(note.text))) continue;
 				used.add(`${note.mark} ${note.text.slice(0, 60)}`);
 			}
 			return notes;
@@ -565,12 +572,14 @@ function dedupe(entries, report) {
 	const kept = new Map();
 	const out = [];
 	for (const entry of entries) {
-		const statKey = JSON.stringify({ ...entry.system, caliber: 0, source: "", includes: [] }).replace(/[+–−-]0\b/g, "0");
+		// A vehicle's option rows hang under one of its two printed rows (Table 4.19's tractor-trailer), so they don't tell them apart.
+		const statKey = JSON.stringify({ ...entry.system, caliber: 0, source: "", includes: [], ...(entry.system.optionRows ? { optionRows: [] } : {}) }).replace(/[+–−-]0\b/g, "0");
 		const key = entry.shared ? `${entry.table}:${entry.name}:${statKey}` : `${entry.table}:${entry.name}:${entry.caliberKey}:${entry.group ?? ""}:${statKey}`;
 		const earlier = kept.get(key);
 		if (earlier) {
 			report.merged.push(`${entry.table} ${entry.name}`);
 			if (entry.shared && entry.system.caliber < earlier.system.caliber) earlier.system.caliber = entry.system.caliber;
+			if (entry.system.optionRows?.length && !earlier.system.optionRows?.length) earlier.system.optionRows = entry.system.optionRows;
 			continue;
 		}
 		kept.set(key, entry);
@@ -602,13 +611,20 @@ function buildRow(config, row, notes, state) {
 				battery: v.battery ?? "",
 				damageSave: v.damageSave ?? "",
 				// When only Reputation or Net Worth buys it, the SV column lists that cost (p229 note).
-				reputation: reputationOnly ? v.streetValue ?? "" : v.reputation ?? ""
+				reputation: reputationOnly ? v.streetValue ?? "" : v.reputation ?? "",
+				// The section after Caliber V: bought only that way, Resources too (p227, p232; M120).
+				reputationOnly: key === "rep"
 			};
 			return { entries: [{ ...common, name: row.name, type: "gear", icon: config.icon, system }] };
 		}
 		case "mechanism": {
+			// When only Reputation or Net Worth buys it, the Street Value column lists that cost (Table 4.10 *, p231; M120).
+			const standing = key === "rep";
 			const system = {
-				...baseSystem({ page, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year, streetValue: v.streetValue }),
+				...baseSystem({ page, caliber, weight: weightOf(v.weight), quantity: quantityOf(row.name), complexity: v.complexity, year: v.year,
+					streetValue: standing ? "" : v.streetValue }),
+				reputation: standing ? v.streetValue ?? "" : "",
+				reputationOnly: standing,
 				powerRating: v.powerRating,
 				cap: v.cap,
 				range: v.range,
@@ -626,6 +642,8 @@ function buildRow(config, row, notes, state) {
 			});
 			const main = { ...common, name: row.name, type: "armor", ...armorEntry(config, row, row.name, caliber) };
 			main.system.includes = subs.map((sub) => sub.name);
+			// **: this armor can accept trauma plates (Table 4.13, p235; M120).
+			main.system.traumaPlates = notes.some((note) => note.field === "name" && TRAUMA_PLATES.test(note.text));
 			return { entries: [main, ...subs] };
 		}
 		case "armorUpgrade": {
@@ -748,6 +766,7 @@ function armorEntry(config, row, name, caliber) {
 		speed: v.speed,
 		noticeDc: v.noticeDc,
 		upgrades: countOf(v.upgrades),
+		traumaPlates: false,
 		worn: false
 	};
 	const icon = { armor: "armor", helmet: "helmet", shield: "shield", other: "otherProtection" }[slot];
@@ -756,6 +775,7 @@ function armorEntry(config, row, name, caliber) {
 
 /** A vehicle row, with what comes with it and, for Table 4.19's tractor-trailer, its cab and trailer options. */
 function vehicleEntries(config, row, notes, common, caliber) {
+	const standing = common.caliberKey === "rep";
 	const vehicle = (source, name, extra = {}) => {
 		const v = source.values;
 		return {
@@ -776,6 +796,11 @@ function vehicleEntries(config, row, notes, common, caliber) {
 				rangeFuel: v.rangeFuel,
 				qualities: tidyQualities(v.qualities),
 				perTeam: false,
+				// A Reputation-only vehicle's Upg cell is "Reputation/upgrades"; its Net Worth is the Reputation × $50,000
+				// (p242–246; M120).
+				reputation: standing ? standingCostText(parseNumber(String(v.upgrades).split("/")[0]) ?? 0) : "",
+				reputationOnly: standing,
+				optionRows: [],
 				...extra
 			}
 		};
@@ -783,18 +808,24 @@ function vehicleEntries(config, row, notes, common, caliber) {
 	const perTeam = notes.some((note) => note.field === "name" && PER_TEAM.test(note.text));
 	// The trailers listed under Table 4.19's notes go with the tractor-trailer, a Caliber II pick (p240).
 	if (row.afterFootnotes) {
+		// Each is taken with the cab for 1 of its upgrades, never with a pick of its own (Table 4.19 *; M120).
 		const trailer = vehicle(row, row.name);
-		trailer.system.caliber = 2;
+		trailer.system.caliber = 0;
 		return [{ ...trailer, group: "Trailers", caliberKey: "trailer" }];
 	}
 	const main = vehicle(row, row.name, { perTeam });
 	main.system.includes = row.subRows.filter((sub) => !sub.isRow).map((sub) => sub.text.replace(/^\+\s*/, "").replace(/\s*\(see page \d+\)\s*$/i, ""));
-	// Stat rows under a vehicle are its options: the tractor-trailer's sleeper cab and trailers (p240).
-	const options = row.subRows.filter((sub) => sub.isRow).map((sub) => {
-		const option = cellValue(sub.values.name).replace(/^\+\s*/, "");
-		return { ...vehicle(sub, `${row.name} (${option.toLowerCase()})`), shared: true, caliberKey: "option" };
+	// Stat rows under a vehicle are its options: the tractor-trailer's sleeper cab and trailers (p240). Each is taken
+	// with the vehicle for 1 of its upgrades (Table 4.19 *), so they're kept on it, with the cells each prints (M120).
+	main.system.optionRows = row.subRows.filter((sub) => sub.isRow).map((sub) => {
+		const name = cellValue(sub.values.name).replace(/^\+\s*/, "");
+		const s = sub.values;
+		return {
+			key: optionKey(name), name, size: s.size, occupancy: s.occupancy, accelerationTurning: s.accelerationTurning, mph: s.mph,
+			defenseSave: s.defenseSave, cargo: s.cargo, rangeFuel: s.rangeFuel, qualities: tidyQualities(s.qualities), year: s.year, streetValue: s.streetValue
+		};
 	});
-	return [main, ...options];
+	return [main];
 }
 
 /** A vehicle weapon, or an ammunition row under the weapon above it (Table 4.29, p246–249). */
@@ -912,6 +943,52 @@ export function kitEntry(kit) {
 			grade: kit.grade,
 			size: kit.size,
 			portable: kit.portable
+		}
+	};
+}
+
+/* -------------------------------------------- */
+/*  Common Items                                */
+/* -------------------------------------------- */
+
+/**
+ * The sample Common Items the book gives rules (p214; M120), as gear no pick buys: Caliber 0, in a folder of their
+ * own. The radio's numbers are the ones its entry lists; the rest have only a Size and hands, or nothing. What each
+ * does as data is written by hand in packs/src (module/rules/gear-rules.js), and a re-parse keeps it.
+ */
+export const COMMON_ITEMS = Object.freeze([
+	{ name: "Binoculars", category: "T" },
+	{ name: "Fatigues", category: "S" },
+	{ name: "Flashlight", category: "T", sizeHands: "T/1h" },
+	{
+		name: "Tactical/headset radio, basic", category: "E", sizeHands: "T/1h", powerRating: "1", range: "1/4 mile", battery: "4 hrs.", damageSave: "+5",
+		complexity: "15/+1", weight: 1
+	},
+	{ name: "Torch", category: "T", sizeHands: "T/1h", battery: "30 min." }
+]);
+
+/** A Common Item's entry (GearModel), which no pick buys. */
+export function commonItemEntry(item) {
+	return {
+		table: "common",
+		pack: "gear",
+		name: item.name,
+		type: "gear",
+		icon: "kit",
+		caliberKey: 0,
+		group: "",
+		config: { id: "common", folder: "Common Items", noun: "Common Item", text: ["common-items"] },
+		system: {
+			...baseSystem({ page: 214, caliber: 0, weight: item.weight ?? 0, complexity: item.complexity ?? "" }),
+			category: item.category,
+			powerRating: item.powerRating ?? "",
+			cap: "",
+			range: item.range ?? "",
+			sizeHands: item.sizeHands ?? "",
+			battery: item.battery ?? "",
+			damageSave: item.damageSave ?? "",
+			reputation: "",
+			reputationOnly: false
 		}
 	};
 }

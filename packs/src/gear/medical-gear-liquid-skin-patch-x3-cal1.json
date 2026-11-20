@@ -27,6 +27,7 @@
 		"battery": "1 use each",
 		"damageSave": "+2",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"kind": "note",

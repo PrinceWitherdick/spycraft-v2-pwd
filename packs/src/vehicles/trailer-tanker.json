@@ -7,7 +7,7 @@
 	"system": {
 		"description": "<p>The cab of a semi truck. It can tow up to 3 semi-trailers, each of which adjusts its statistics as shown in the trailer's table entry. Every attack on the vehicle must target either the cab or 1 trailer.</p>",
 		"source": "Spycraft 2.0 Rulebook p240",
-		"caliber": 2,
+		"caliber": 0,
 		"weight": 0,
 		"quantity": 1,
 		"complexity": "12/+0",
@@ -29,7 +29,10 @@
 		"cargo": "7,000",
 		"rangeFuel": "",
 		"qualities": "UNP",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "29c5274a0d97885a",

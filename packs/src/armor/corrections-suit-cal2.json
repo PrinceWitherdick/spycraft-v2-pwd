@@ -28,7 +28,10 @@
 		"speed": "–5 ft.",
 		"noticeDc": "10",
 		"upgrades": 0,
-		"worn": false
+		"traumaPlates": true,
+		"worn": false,
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "8eef15e3be2ab612",

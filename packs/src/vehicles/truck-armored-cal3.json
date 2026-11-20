@@ -29,7 +29,10 @@
 		"cargo": "1 ton",
 		"rangeFuel": "6/D",
 		"qualities": "HAR (1)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "5cbee0a621bc85f4",

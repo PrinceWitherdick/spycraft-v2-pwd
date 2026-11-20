@@ -29,7 +29,12 @@
 		"cargo": "35 tons",
 		"rangeFuel": "9 years/N",
 		"qualities": "CAP, FSS, LVQ, SEN (radar 4, sonar 9), LOB (radar H, sonar S, thermal T), TRO, WPN (4 × heavy torpedo tube, 24 × ICBM)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "50/$2,500,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "1f7f6698aa6e2da3",

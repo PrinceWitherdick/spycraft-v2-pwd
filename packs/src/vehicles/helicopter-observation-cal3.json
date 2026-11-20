@@ -29,7 +29,10 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "2/V",
 		"qualities": "DUC, UNF, VTL, OPN (3/4 cover)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "af4bd4d6b6a1d33a",

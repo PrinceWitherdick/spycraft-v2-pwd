@@ -31,7 +31,10 @@
 		"cargo": "100 lbs.",
 		"rangeFuel": "4/G",
 		"qualities": "OPN (no cover), ORD",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "ee6a5823c1c53407",

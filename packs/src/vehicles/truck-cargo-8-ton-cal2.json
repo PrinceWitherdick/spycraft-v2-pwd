@@ -29,11 +29,14 @@
 		"cargo": "8 tons",
 		"rangeFuel": "5/D",
 		"qualities": "",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": []
 	},
 	"effects": [],
 	"folder": "319d0dbd38a37c40",
-	"sort": 900,
+	"sort": 600,
 	"ownership": {
 		"default": 0
 	},

@@ -27,6 +27,7 @@
 		"battery": "",
 		"damageSave": "+6",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"kind": "modifier",

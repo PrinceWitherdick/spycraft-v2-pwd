@@ -29,7 +29,12 @@
 		"cargo": "1,200 tons",
 		"rangeFuel": "18 days/D",
 		"qualities": "CAP, CHF, CMF (sea), FSS, LVQ, JAM (8), PDC (2), SEN (radar 5, sonar 5), WPN (2 × 120mm artillery, 2 × heavy torpedo tube, 2 × heavy anti-air radar-guided missile launcher, 2 × heavy anti-surface radar-guided missile launcher, 2 × cruise missile launcher)",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "30/$1,500,000",
+		"reputationOnly": true,
+		"optionRows": [],
+		"rules": [],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "3507d9e4b48be1a1",

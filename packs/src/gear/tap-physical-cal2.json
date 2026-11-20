@@ -27,6 +27,7 @@
 		"battery": "",
 		"damageSave": "+7",
 		"reputation": "",
+		"reputationOnly": false,
 		"rules": [
 			{
 				"id": "tap",

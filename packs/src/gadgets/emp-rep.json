@@ -12,13 +12,15 @@
 		"quantity": 1,
 		"complexity": "40/+3",
 		"year": "",
-		"streetValue": "15/$750,000",
+		"streetValue": "",
 		"includes": [],
 		"pick": {
 			"source": "",
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "15/$750,000",
+		"reputationOnly": true,
 		"powerRating": "",
 		"cap": "",
 		"range": "10d6 blast",
@@ -33,7 +35,7 @@
 				"text": "EMP (on the gadget's sheet): within 10d6 ft. it shorts out every electronic device and magnetic media without a Power Rating, and each with one on a d10 at or above its Power Rating. EMP-hardened devices and vehicles are spared. 1 use; recharge to reuse."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d2a8370019102ab9",

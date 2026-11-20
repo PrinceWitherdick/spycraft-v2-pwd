@@ -29,7 +29,67 @@
 		"cargo": "200 lbs.",
 		"rangeFuel": "20/D",
 		"qualities": "TRO",
-		"perTeam": false
+		"perTeam": false,
+		"reputation": "",
+		"reputationOnly": false,
+		"optionRows": [
+			{
+				"key": "sleeperCab",
+				"name": "Sleeper cab",
+				"size": "",
+				"occupancy": "1+2",
+				"accelerationTurning": "0/2",
+				"mph": "65/90",
+				"defenseSave": "8/+15",
+				"cargo": "500 lbs.",
+				"rangeFuel": "–10/D",
+				"qualities": "LVQ, TRO",
+				"year": "1950s",
+				"streetValue": "$125,000"
+			},
+			{
+				"key": "trailers1",
+				"name": "1 trailer",
+				"size": "H (2×16)",
+				"occupancy": "",
+				"accelerationTurning": "0/2",
+				"mph": "55/90",
+				"defenseSave": "8/+15",
+				"cargo": "",
+				"rangeFuel": "–15/D",
+				"qualities": "TRO",
+				"year": "1920s",
+				"streetValue": ""
+			},
+			{
+				"key": "trailers2",
+				"name": "2 trailers",
+				"size": "C (2×28)",
+				"occupancy": "",
+				"accelerationTurning": "0/1",
+				"mph": "55/90",
+				"defenseSave": "6/+15",
+				"cargo": "",
+				"rangeFuel": "–20/D",
+				"qualities": "TRO",
+				"year": "1920s",
+				"streetValue": ""
+			},
+			{
+				"key": "trailers3",
+				"name": "3 trailers",
+				"size": "C (2×40)",
+				"occupancy": "",
+				"accelerationTurning": "0/0",
+				"mph": "65/90",
+				"defenseSave": "6/+15",
+				"cargo": "",
+				"rangeFuel": "–25/D",
+				"qualities": "TRO",
+				"year": "1950s",
+				"streetValue": ""
+			}
+		]
 	},
 	"effects": [],
 	"folder": "cc7ecc467691fb94",

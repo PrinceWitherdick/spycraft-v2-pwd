@@ -19,6 +19,8 @@
 			"category": ""
 		},
 		"carried": true,
+		"reputation": "",
+		"reputationOnly": false,
 		"powerRating": "",
 		"cap": "",
 		"range": "20 ft.",
