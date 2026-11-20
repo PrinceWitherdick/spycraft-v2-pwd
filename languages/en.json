@@ -12547,7 +12547,7 @@
       },
       "gentlemanSpy": {
         "name": "Gentleman Spy",
-        "inspiredBy": "In the vein of James Bond (the 007 films, such as Casino Royale)",
+        "inspiredBy": "ex: JAMES BOND (the 007 films, such as Casino Royale)",
         "summary": "A polished operative who wins on charm, nerve and a well-tailored sidearm. Starts as a Faceman with a Soldier's training, and grows into a Con Artist.",
         "interests": {
           "baccaratHigh": "Baccarat and high-stakes cards",
@@ -12571,7 +12571,7 @@
       },
       "amnesiacOperative": {
         "name": "Amnesiac Operative",
-        "inspiredBy": "In the vein of Jason Bourne (The Bourne Identity)",
+        "inspiredBy": "ex: JASON BOURNE (The Bourne Identity)",
         "summary": "A trained killer with no memory of who trained them, who fights with whatever is at hand. A Soldier who becomes a Brawler, with an Amnesia Subplot.",
         "interests": {
           "languages": "Languages",
@@ -12592,7 +12592,7 @@
       },
       "impossibleOperative": {
         "name": "Impossible Operative",
-        "inspiredBy": "In the vein of Ethan Hunt (Mission: Impossible)",
+        "inspiredBy": "ex: ETHAN HUNT (Mission: Impossible)",
         "summary": "The team's infiltrator, who climbs, leaps and hangs off things nobody else would. An Intruder who becomes a Stuntman.",
         "interests": {
           "freeClimbing": "Free climbing",
@@ -12613,7 +12613,7 @@
       },
       "deepCoverAgent": {
         "name": "Deep Cover Agent",
-        "inspiredBy": "In the vein of Sydney Bristow (the TV series Alias)",
+        "inspiredBy": "ex: SYDNEY BRISTOW (the TV series Alias)",
         "summary": "A double agent with a wig for every mission and a second life nobody at home suspects. A Faceman who becomes an Illuminatus.",
         "interests": {
           "wigsCostumes": "Wigs and costumes",
@@ -12634,7 +12634,7 @@
       },
       "retiredHitman": {
         "name": "Retired Hitman",
-        "inspiredBy": "In the vein of John Wick (John Wick)",
+        "inspiredBy": "ex: JOHN WICK (John Wick)",
         "summary": "A legendary killer pulled back out of retirement, two pistols at a time. A Soldier who becomes a Triggerman.",
         "interests": {
           "classicMuscle": "Classic muscle cars",
@@ -12655,7 +12655,7 @@
       },
       "digitalGhost": {
         "name": "Digital Ghost",
-        "inspiredBy": "In the vein of Lisbeth Salander (The Girl with the Dragon Tattoo)",
+        "inspiredBy": "ex: LISBETH SALANDER (The Girl with the Dragon Tattoo)",
         "summary": "A loner hacker who lives in other people's computers and settles scores. A Hacker all the way.",
         "interests": {
           "chess": "Chess",
@@ -12676,7 +12676,7 @@
       },
       "fieldGadgeteer": {
         "name": "Field Gadgeteer",
-        "inspiredBy": "In the vein of MacGyver (the TV series MacGyver)",
+        "inspiredBy": "ex: MACGYVER (the TV series MacGyver)",
         "summary": "A resourceful problem-solver who builds a way out of anything from what's lying around. A Scientist who becomes an Inventor.",
         "interests": {
           "iceHockey": "Ice hockey",
@@ -12692,7 +12692,7 @@
       },
       "wheelmanCourier": {
         "name": "Wheelman Courier",
-        "inspiredBy": "In the vein of Frank Martin (The Transporter)",
+        "inspiredBy": "ex: FRANK MARTIN (The Transporter)",
         "summary": "A professional driver who moves packages, asks nothing and keeps to the rules until someone breaks them. A Wheelman who becomes a Transporter.",
         "interests": {
           "classicCars": "Classic cars",
@@ -12708,7 +12708,7 @@
       },
       "spymaster": {
         "name": "Spymaster",
-        "inspiredBy": "In the vein of George Smiley (Tinker Tailor Soldier Spy)",
+        "inspiredBy": "ex: GEORGE SMILEY (Tinker Tailor Soldier Spy)",
         "summary": "A quiet, rumpled intelligence officer who reads people like files and never forgets a detail. A Sleuth who becomes a Field Analyst.",
         "interests": {
           "baroquePoetry": "Baroque poetry",
@@ -12730,7 +12730,7 @@
       },
       "surveillanceExpert": {
         "name": "Surveillance Expert",
-        "inspiredBy": "In the vein of Harry Caul (The Conversation)",
+        "inspiredBy": "ex: HARRY CAUL (The Conversation)",
         "summary": "A meticulous eavesdropper who can bug a room, trace a call and hear a whisper across a square. A Snoop all the way.",
         "interests": {
           "jazzSaxophone": "Jazz saxophone",
@@ -12751,7 +12751,7 @@
       },
       "teamLeader": {
         "name": "Team Leader",
-        "inspiredBy": "In the vein of Hannibal Smith (the TV series The A-Team)",
+        "inspiredBy": "ex: HANNIBAL SMITH (the TV series The A-Team)",
         "summary": "A cigar-chewing planner who loves it when a plan comes together, and keeps the team alive while it does. A Pointman who becomes a Tactician.",
         "interests": {
           "fineCigars": "Fine cigars",
@@ -12772,7 +12772,7 @@
       },
       "adventurerArchaeologist": {
         "name": "Adventurer Archaeologist",
-        "inspiredBy": "In the vein of Indiana Jones (Raiders of the Lost Ark)",
+        "inspiredBy": "ex: INDIANA JONES (Raiders of the Lost Ark)",
         "summary": "A professor in a battered hat who chases relics across the world and gets out of trouble with a whip and a grin. An Explorer who becomes a Guide.",
         "interests": {
           "ancientLanguages": "Ancient languages",
@@ -12794,7 +12794,7 @@
       },
       "jungleCommando": {
         "name": "Jungle Commando",
-        "inspiredBy": "In the vein of John Rambo (First Blood)",
+        "inspiredBy": "ex: JOHN RAMBO (First Blood)",
         "summary": "A haunted veteran of jungle wars who disappears into the trees and comes out with a bow and a knife. A Scout all the way.",
         "interests": {
           "solitude": "Solitude",
@@ -12813,7 +12813,7 @@
       },
       "crusadingAnalyst": {
         "name": "Crusading Analyst",
-        "inspiredBy": "In the vein of Jack Ryan (The Hunt for Red October)",
+        "inspiredBy": "ex: JACK RYAN (The Hunt for Red October)",
         "summary": "A desk analyst with a conscience who keeps getting pulled into the field, and into the halls of power. An Advocate who becomes a Politico.",
         "interests": {
           "navalHistory": "Naval history",
