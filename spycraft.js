@@ -174,6 +174,7 @@ import { registerRequestCard } from "./module/chat/request-card.js";
 import { registerDice } from "./module/dice.js";
 import { defaultTokenRotation, registerActor } from "./module/documents/actor.js";
 import { registerCombat } from "./module/documents/combat.js";
+import { registerItem } from "./module/documents/item.js";
 import * as actionDiceRules from "./module/rules/action-dice.js";
 import { deriveAgent } from "./module/rules/agent.js";
 import * as checkRules from "./module/rules/checks.js";
@@ -263,6 +264,8 @@ Hooks.once("init", () => {
 	// New agents start with the spy portrait (module/documents/actor.js).
 	registerActor();
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
+	// Core's Create Item and delete dialogs in the system's look (module/documents/item.js).
+	registerItem();
 	// A combatant's fluid Initiative for the round (module/data-models/combatant.js).
 	CONFIG.Combatant.dataModels.base = CombatantModel;
 	// Intel Phase briefings, written as journal pages and played out for the players (M128, module/actions/briefing.js).

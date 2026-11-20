@@ -2,6 +2,10 @@
  * The GC's test macros (tests/macros/, module/test-macros.js): each script run as its macro would
  * run it, and what it makes checked.
  */
+import { currentIntelFiles } from "../../module/actions/briefing.js";
+import { currentMission } from "../../module/actions/campaign.js";
+import { currentBoard } from "../../module/actions/intel-phase.js";
+import { fileOf, receiptTally } from "../../module/rules/intel-files.js";
 import { describe, expect, it, waitFor } from "./harness.js";
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
@@ -15,7 +19,7 @@ async function runMacro(file, scope = {}) {
 
 describe("test-macros", () => {
 	it("builds a Level 5 agent for each base class, each with gear", async () => {
-		await runMacro("level-5-agents.js");
+		await runMacro("level-5-agents.js", { replaceMission: true });
 		const folder = game.folders.find((entry) => entry.type === "Actor" && entry.name === "Level 5 test agents");
 		const agents = folder.contents.filter((actor) => actor.type === "agent");
 		const bases = (await game.packs.get(`${game.system.id}.classes`).getDocuments()).filter((cls) => cls.system.tier === "base");
@@ -58,12 +62,52 @@ describe("test-macros", () => {
 			await actor.sheet.close();
 		}
 
+		// The test mission, in its Intel Phase, with the example NPCs and a draft bundle.
+		const ledger = currentMission();
+		expect(ledger.name, "the test mission").toBe("Operation Glass Harbor");
+		expect(ledger.intelPhase, "in its Intel Phase").toBe(true);
+		expect(ledger.location?.name, "its place on the globe").toBe("Lisbon");
+		expect(ledger.objectives.length, "its objectives").toBe(4);
+		expect(ledger.objectives.filter((objective) => objective.briefed).length, "objectives told to the team").toBe(3);
+		expect(ledger.npcs.map((npc) => npc.name).sort(), "its NPCs").toEqual(["Bodyguard", "Crime Lord", "Hitman"]);
+		expect(ledger.bundle.status, "a draft bundle").toBe("draft");
+		expect(ledger.bundle.items.some((entry) => entry.kind === "pick" && entry.uuid), "gear in the bundle").toBe(true);
+		expect(ledger.bundle.items.some((entry) => entry.kind === "pick" && !entry.uuid), "a pick to choose later").toBe(true);
+		expect(ledger.bundle.items.filter((entry) => entry.kind === "common").length, "Common Items in the bundle").toBe(2);
+
+		// A briefing in each look: two sent to test players only, with receipts back; one shown by hand; one not shown.
+		const briefings = () => game.journal.filter((entry) => entry.getFlag(game.system.id, "testAgent")).flatMap((entry) => entry.pages.contents);
+		const pages = briefings();
+		expect(pages.map((page) => page.system.style).sort(), "a briefing in each look").toEqual(["cipher", "dossier", "terminal", "typewriter"]);
+		const testPlayers = new Set(game.users.filter((user) => user.getFlag(game.system.id, "testPlayer")).map((user) => user.id));
+		const sent = (list) => currentBoard().transmissions.filter((record) => list.some((page) => page.uuid === record.page));
+		const transmissions = sent(pages);
+		expect(transmissions.length, "the transmissions").toBe(2);
+		expect(transmissions.every((record) => record.to.length && record.to.every((id) => testPlayers.has(id))), "sent to test players only").toBe(true);
+		// Sent quietly, so the GC's screen doesn't play them as the macro runs.
+		expect(transmissions.every((record) => record.quiet), "sent quietly").toBe(true);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		expect(Boolean(foundry.applications.instances.get(`${game.system.id}-briefing`)?.rendered), "no briefing playing").toBe(false);
+		const files = currentIntelFiles();
+		const page = (style) => pages.find((entry) => entry.system.style === style);
+		const [sending] = fileOf(files, page("terminal").uuid).sent;
+		expect(receiptTally(sending), "the terminal's receipts").toEqual({ audience: 4, opened: 2, finished: 1 });
+		expect(fileOf(files, page("typewriter").uuid).shownBy, "the memo shown by hand").toBe("hand");
+		expect(fileOf(files, page("dossier").uuid).shown, "the dossier not shown").toBe(false);
+		expect(page("dossier").parent.folder, "the dossier unfiled").toBeFalsy();
+		expect(page("terminal").parent.folder?.name, "the others filed").toBe("Level 5 test briefings");
+
 		// A second run replaces everything rather than adding to it. One class is enough to show that.
 		const [first] = bases;
-		await runMacro("level-5-agents.js", { classes: [first.name] });
+		await runMacro("level-5-agents.js", { classes: [first.name], replaceMission: true });
 		expect(agents.some((actor) => game.actors.has(actor.id)), "the first run's agents gone").toBe(false);
 		const flagged = game.actors.filter((actor) => actor.getFlag(game.system.id, "testAgent"));
 		expect(flagged.filter((actor) => actor.type === "agent").length, "the second run's one agent").toBe(1);
 		expect(flagged.length, "one set of test actors").toBe(1 + 2 + 5 + 4);
+		expect(pages.some((entry) => game.journal.has(entry.parent.id)), "the first run's briefings gone").toBe(false);
+		expect(briefings().length, "one set of briefings").toBe(4);
+		expect(sent(pages).length, "the first run's transmissions gone").toBe(0);
+		expect(sent(briefings()).length, "the second run's transmissions").toBe(2);
+		expect(currentMission().npcs.length, "the ledger's NPCs replaced, not added to").toBe(3);
 	}, { timeout: 420_000 });
 });

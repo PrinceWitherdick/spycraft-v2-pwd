@@ -10,6 +10,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { cardDice } from "../rules/own-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustAgentDice, canSpendAgentDice, choosePayment, diceHolder, ownsDice } from "./action-dice.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * M85: action dice that come and go, the Foundry side (module/rules/bonus-dice.js). Here:
@@ -271,7 +272,7 @@ async function passStartDie(combat, giver, takerUuid, source) {
  * @returns {Promise<string|null>}
  */
 async function answerPass(data) {
-	const choice = await foundry.applications.api.DialogV2.wait({
+	const choice = await spycraftDialog.wait({
 		window: { title: t("spycraft.bonusDice.passTitle", { source: data.source }), icon: "fa-solid fa-hand-holding-heart" },
 		content: `<p>${t("spycraft.bonusDice.passHint")}</p>`,
 		buttons: [

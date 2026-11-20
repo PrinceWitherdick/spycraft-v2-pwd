@@ -7,6 +7,7 @@ import { activeAgents, countsAsPlayerCharacter, missionThreatLevel, playerAgents
 import { activeCampaign } from "./campaign.js";
 import { formatReward } from "./mission.js";
 import { actorsInPlay } from "./scene.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The GC moves the mission's Threat Level from the team's default by up to 2 either way (p425). Each move is shown
@@ -97,9 +98,9 @@ export async function adjustThreatLevel(adjustment) {
 	if (!now.fixed && to === now.value) return false;
 	const context = threatChangeContext(now.value, to);
 	const card = await renderCard("threat-card", context);
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.threat.confirmTitle"), icon: "fa-solid fa-gauge-high" },
-		classes: ["spycraft", "spycraft-dialog", "spycraft-threat-dialog"],
+		classes: ["spycraft-threat-dialog"],
 		position: { width: 520 },
 		content: `<p class="hint">${t("spycraft.threat.confirm", { from: now.value, to, step: context.step })}</p>${card}`,
 		yes: { label: t("spycraft.threat.apply"), icon: "fa-solid fa-check" },

@@ -6,6 +6,7 @@ import { addStatus } from "./conditions.js";
 import { characterMoved } from "./exertion.js";
 import { combatantOf } from "./initiative.js";
 import { answererFor } from "./stand-off.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Suppressive Fire's square (p363). The shooter clicks the square on the
@@ -191,7 +192,7 @@ async function onMoveToken(token, movement, operation) {
 		}
 		// The shooter's player is offered the final attack (1 shot, −4, no Aim).
 		if (shooter && answererFor(shooter) === game.user && finalAttack) {
-			const go = await foundry.applications.api.DialogV2.confirm({
+			const go = await spycraftDialog.confirm({
 				window: { title: t("spycraft.attack.finalFrom.suppressiveFire") },
 				content: `<p>${t("spycraft.attack.suppressedOffer", { name: token.name, weapon: shooter.items.get(zone.weapon)?.name ?? "" })}</p>`,
 				rejectClose: false

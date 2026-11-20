@@ -27,6 +27,7 @@ import { feetBetween, tokenCenter } from "./area.js";
 import { inHearing, oddsFor, rangeIncrements, readsMap } from "./map-reading.js";
 import { actorToken } from "./scene.js";
 import { onRoundStart } from "./initiative.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Morale and Rally (p149–150, p171). A Resolve/Morale check reads Table
@@ -277,7 +278,7 @@ async function answerBuyOff({ actor: uuid, effect: key }) {
 	const actor = fromUuidSync(uuid);
 	const effect = MORALE_EFFECTS.find((entry) => entry.key === key);
 	if (!actor?.isOwner || !effect) return false;
-	const yes = await foundry.applications.api.DialogV2.confirm({
+	const yes = await spycraftDialog.confirm({
 		window: { title: t("spycraft.morale.buyOffTitle", { name: actor.name }) },
 		content: `<p>${t("spycraft.morale.buyOff", {
 			name: foundry.utils.escapeHTML(actor.name), effect: t(`spycraft.conditions.${effect.key}`), dice: effect.dice, stress: effect.stress

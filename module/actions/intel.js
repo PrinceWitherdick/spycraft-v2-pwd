@@ -20,6 +20,7 @@ import { npcStatBlock } from "../sheets/NpcSheet.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { chooseMany, chooseOption } from "./check.js";
 import { membersOf, organizationOf } from "./membership.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * What sides learn in Dramatic Conflicts, and what outlasts them
@@ -300,9 +301,8 @@ export async function revealIntel(organization, knowers, { kinds, pieces = Infin
  * @returns {Promise<string|null>}
  */
 async function askText({ title, hint, ok }) {
-	const form = await foundry.applications.api.DialogV2.input({
+	const form = await spycraftDialog.input({
 		window: { title, icon: "fa-solid fa-user-secret" },
-		classes: ["spycraft", "spycraft-dialog"],
 		content: `<p class="hint">${foundry.utils.escapeHTML(hint)}</p><textarea name="text" rows="5" class="spycraft-intel__textarea"></textarea>`,
 		ok: { label: ok, icon: "fa-solid fa-check" },
 		rejectClose: false

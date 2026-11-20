@@ -15,6 +15,7 @@ import { contestState } from "./contest.js";
 import { actorSize, tokensAdjacent } from "./grapple.js";
 import { actorToken, shownName } from "./scene.js";
 import { feetBetween, placeTokens, squareOf } from "./token-moves.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * M83: sneak attacks, stances and close-quarters reactions, the Foundry side (module/rules/close-combat.js). Sneak
@@ -122,7 +123,7 @@ async function answerLifeline({ holder: holderUuid, target: targetUuid, need }) 
 	const timer = setTimeout(() => foundry.applications.instances.get(id)?.close(), LIFELINE_ANSWER_TIME);
 	let yes;
 	try {
-		yes = await foundry.applications.api.DialogV2.confirm({
+		yes = await spycraftDialog.confirm({
 			id,
 			window: { title: rule.name },
 			content: `<p>${t(`spycraft.closeCombat.lifelineAsk.${need}`, { name: shownName(target) })}</p>`

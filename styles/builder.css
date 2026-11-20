@@ -329,7 +329,7 @@ on its line as the others are, with an arrow after them. */
 	list-style: none;
 }
 
-/* Padded like the class and archetype cards, with the same centred button along the bottom. */
+/* Padded like the class and archetype cards, with the same button at the top right. */
 .spycraft-builder .spycraft-builder__origin {
 	display: flex;
 	flex-direction: column;
@@ -352,11 +352,11 @@ on its line as the others are, with an arrow after them. */
 	font-weight: bold;
 }
 
-.spycraft-builder .spycraft-builder__origin > .spycraft-builder__card-choose {
-	align-self: center;
+/* The button sits at the header's right, beside the name. */
+.spycraft-builder .spycraft-builder__origin > header > .spycraft-builder__card-choose {
+	flex: none;
 	width: auto;
-	/* Pinned to the bottom, so the buttons of a row of cards line up. */
-	margin: auto 0 0;
+	margin: 0 0 0 auto;
 }
 
 .spycraft-builder .spycraft-builder__origin .spycraft-builder__description ul {
@@ -377,13 +377,13 @@ on its line as the others are, with an arrow after them. */
 	list-style: none;
 }
 
-/* A card to choose from, a class or an archetype: picture and name on top, then what it's about, and the button
-centred along the bottom, level across a row of cards whatever their text. */
+/* A card to choose from, a class or an archetype: picture, name and button along the top, the button at the
+right, then what it's about across the card. */
 .spycraft-builder .spycraft-builder__card {
 	display: grid;
-	grid-template-columns: 40px minmax(0, 1fr);
-	grid-template-rows: auto 1fr auto;
+	grid-template-columns: 40px minmax(0, 1fr) auto;
 	align-items: center;
+	align-content: start;
 	gap: 0.5rem;
 	padding: 0.6rem 0.75rem;
 	border: 1px solid var(--spycraft-rule);
@@ -391,8 +391,6 @@ centred along the bottom, level across a row of cards whatever their text. */
 }
 
 .spycraft-builder .spycraft-builder__card-choose {
-	grid-column: 1 / -1;
-	justify-self: center;
 	width: auto;
 	margin: 0;
 }

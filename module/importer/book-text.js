@@ -8,6 +8,7 @@ import { BOOK_DIR, hasRulebook, isOwnCopy, keepRulebook, makeDataFolder, uploadT
 import { BOOK_TEXT_HOOK, SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, packId, templatePath } from "../system-id.js";
 import { drawnBlob, openPdf, pageItems, pagePictures, pictureBlob } from "./pdf.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The optional importer (docs/LEGAL.md): the GM picks their own copy of the
@@ -173,9 +174,8 @@ async function choosePdf() {
 		pages: EXPECTED_PAGES,
 		folder: BOOK_DIR
 	});
-	return foundry.applications.api.DialogV2.prompt({
+	return spycraftDialog.prompt({
 		window: { title: t("spycraft.importer.title"), icon: "fa-solid fa-book-open" },
-		classes: ["spycraft", "spycraft-dialog"],
 		content,
 		ok: {
 			label: t("spycraft.importer.start"),
@@ -213,7 +213,7 @@ async function wantedEntries() {
  * @returns {Promise<boolean>}
  */
 function confirmMismatch(message) {
-	return foundry.applications.api.DialogV2.confirm({
+	return spycraftDialog.confirm({
 		window: { title: t("spycraft.importer.mismatchTitle"), icon: "fa-solid fa-triangle-exclamation" },
 		content: `<p>${message}</p>`
 	});

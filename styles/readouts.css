@@ -223,7 +223,7 @@
 	text-align: center;
 }
 
-/* Under the icon and name, above the card's centred button (the card's grid is in builder.css). */
+/* Under the icon, name and button, across the card (the card's grid is in builder.css). */
 .spycraft-builder .spycraft-builder__archetype-summary {
 	grid-column: 1 / -1;
 	align-self: start;

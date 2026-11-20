@@ -25,6 +25,7 @@ import { markNpcDefeated } from "./mission.js";
 import { rollSave } from "./save.js";
 import { actorToken, actorsInPlay, distanceBetween } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * NPC qualities in play (p400, p447–454): the saves captivating, fearsome and
@@ -345,7 +346,7 @@ export async function cheatFate(npc) {
 		warn("spycraft.npc.cheatFate.dramatic", { name: npc.name });
 		return false;
 	}
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.npc.cheatFate.title", { name: npc.name }) },
 		content: `<p>${t("spycraft.npc.cheatFate.confirm", { name: foundry.utils.escapeHTML(npc.name), cost: cheatFateCost(npc.system.villain) })}</p>`
 	});

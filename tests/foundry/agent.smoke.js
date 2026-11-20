@@ -143,9 +143,14 @@ describe("agent", () => {
 		await openTab(sheet, "career");
 		const soldier = owned(actor, "class", "Soldier");
 		// Foundry's delete dialog defaults to No.
-		answerDialog(() => "yes");
+		let classes = [];
+		answerDialog((dialog) => {
+			classes = [...dialog.element.classList];
+			return "yes";
+		});
 		find(sheet, `[data-item-id="${soldier.id}"] [data-action=deleteItem]`).click();
 		await waitFor(() => !actor.items.has(soldier.id) && actor.system.careerLevel === 0, { message: "the class and its levels to go" });
+		expect(classes, "the delete dialog in the system's look").toContain("spycraft-dialog");
 		expect(actor.system._source.advancement).toHaveLength(0);
 	});
 

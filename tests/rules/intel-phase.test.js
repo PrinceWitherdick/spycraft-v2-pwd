@@ -255,6 +255,11 @@ describe("the Intel Phase board", () => {
 		expect(normalizeBoard(undefined, 1)).toEqual({ mission: 1, transmissions: [], ready: {}, timer: null, located: null });
 	});
 
+	it("keeps a briefing sent quietly as quiet, and any other as not", () => {
+		const board = normalizeBoard({ mission: 1, transmissions: [record("quiet", { quiet: true }), record("loud"), record("odd", { quiet: "yes" })] }, 1);
+		expect(board.transmissions.map((entry) => entry.quiet)).toEqual([true, false, false]);
+	});
+
 	it("keeps only the newest briefings", () => {
 		let board = normalizeBoard({}, 1);
 		for (let index = 0; index < MAX_TRANSMISSIONS + 3; index++) board = addTransmission(board, record(`t${index}`));

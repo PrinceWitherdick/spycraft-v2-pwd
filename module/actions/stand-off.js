@@ -25,6 +25,7 @@ import { dropVulnerable } from "./grapple.js";
 import { addFluid } from "./initiative.js";
 import { rollSave } from "./save.js";
 import { shownName } from "./scene.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Stand offs (p361–362). When an attack targets a special character from
@@ -82,7 +83,7 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	const attacker = fromUuidSync(attackerUuid);
 	const no = { accepted: false, success: false };
 	if (!target?.isOwner || !attacker) return no;
-	const accepted = await foundry.applications.api.DialogV2.confirm({
+	const accepted = await spycraftDialog.confirm({
 		window: { title: t("spycraft.standOff.title") },
 		content: `<p>${t("spycraft.standOff.offer", { name: attacker.name, target: target.name, weapon, dc })}</p>`,
 		rejectClose: false
@@ -90,7 +91,7 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	if (!accepted) return no;
 	// Showdown spends a use in place of the action die (p52; M106): asked while there are dice to spend instead.
 	const freeRule = free ? await showdownRule(target, free) : null;
-	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await foundry.applications.api.DialogV2.confirm({
+	const useFree = Boolean(freeRule) && (rollerDice(target).value < STAND_OFF.dice || await spycraftDialog.confirm({
 		window: { title: freeRule.name },
 		content: `<p>${t("spycraft.standOff.useShowdown", { name: freeRule.name })}</p>`,
 		rejectClose: false
@@ -104,7 +105,7 @@ async function answerOffer({ attacker: attackerUuid, target: targetUuid, weapon,
 	// The save may be boosted before the attack goes ahead (p63).
 	while (message && cardOutcome(cardState(message)).success === false && cardOutcome(cardState(message)).canBoost
 		&& rollerDice(target).value > 0) {
-		const again = await foundry.applications.api.DialogV2.confirm({
+		const again = await spycraftDialog.confirm({
 			window: { title: t("spycraft.standOff.title") },
 			content: `<p>${t("spycraft.standOff.boostSave", { result: cardOutcome(cardState(message)).result, dc })}</p>`,
 			rejectClose: false

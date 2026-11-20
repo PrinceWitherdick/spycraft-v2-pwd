@@ -13,9 +13,16 @@ from there carry over directly.
 | Sheets and apps | `module/sheets/`, `module/apps/` | `HandlebarsApplicationMixin(ActorSheetV2 / ItemSheetV2 / ApplicationV2)`. |
 | Actions | `module/actions/` | Glue between rules and Foundry: dialogs, rolls, updates, chat cards. |
 | Chat | `module/chat/` | Chat card rendering and button handlers. |
-| Documents | `module/documents/` | Document subclasses where a data model isn't enough: the Combat and Combatant for fluid Initiative. |
+| Documents | `module/documents/` | Document subclasses where a data model isn't enough: the Combat and Combatant for fluid Initiative, and the Actor and Item for their dialogs' look. |
 
 The system id appears in `module/system-id.js` only. ESLint rejects it anywhere else.
+
+**Dialogs go through `module/dialogs.js`.** `spycraftDialog.confirm/prompt/wait/input` are core's DialogV2 helpers with
+the system's classes (`spycraft spycraft-dialog`) and the colour scheme of the window passed as their second argument,
+so a dialog raised from a sheet with its own theme matches it. ESLint rejects a bare `DialogV2.confirm` (or `prompt`,
+`wait`, `input`, `new DialogV2`) anywhere else in `module/`. Core's own document dialogs get the same look from the
+document classes: Create Actor/Item and the delete "Are you sure?" (`SpycraftActor`, `SpycraftItem`), and End Combat
+(`SpycraftCombat`). `tests/foundry/dialogs.smoke.js` checks them.
 
 **The agent sheet comes in layouts.** `module/sheets/AgentSheet.js` isn't registered. It holds what
 every layout shares: the context, the actions, the edit switch, the form handling, the size and the

@@ -72,6 +72,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { IntelApp } from "./IntelApp.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { strategyCardContext, strategyUuids } from "./strategy-card.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /** Conflicts whose sides' organizations matter: their Strategies or the Prey's Security ask for Ratings. */
 const ORG_TYPES = Object.freeze(["infiltration", "manhunt", "seduction"]);
@@ -1052,10 +1053,10 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	static async #onConcede(_event, target) {
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.conflict.concede") },
 			content: `<p>${t("spycraft.conflict.concedeConfirm")}</p>`
-		});
+		}, this);
 		if (confirmed) await conflictAction("concede", { id: this.selected, side: target.dataset.side });
 	}
 
@@ -1065,10 +1066,10 @@ export class ConflictTracker extends SingletonApp {
 	}
 
 	static async #onDelete() {
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.conflict.delete") },
 			content: `<p>${t("spycraft.conflict.deleteConfirm")}</p>`
-		});
+		}, this);
 		if (confirmed) await conflictAction("delete", { id: this.selected });
 	}
 }

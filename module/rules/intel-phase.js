@@ -207,6 +207,8 @@ export const MAX_TRANSMISSIONS = 10;
  * @property {string} reader The user id of whoever reads it aloud, if anyone.
  * @property {number} at When it was sent (ms).
  * @property {string} by The user id of the GC who sent it.
+ * @property {boolean} quiet It doesn't open by itself in the sender's browser (a macro's, such as the test macro's); it
+ *   still does for the players it was sent to.
  */
 
 /**
@@ -245,7 +247,8 @@ export function normalizeBoard(stored, mission) {
 			to: Array.isArray(record.to) ? record.to.map(String) : [],
 			reader: text(record.reader),
 			at: Number(record.at) || 0,
-			by: text(record.by)
+			by: text(record.by),
+			quiet: record.quiet === true
 		}));
 	const ready = Object.fromEntries(Object.entries(value.ready && typeof value.ready === "object" ? value.ready : {}).filter(([, on]) => on === true));
 	return { mission, transmissions, ready, timer: normalizeTimer(value.timer), located: normalizeShowing(value.located) };

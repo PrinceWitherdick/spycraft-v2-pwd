@@ -2,6 +2,7 @@ import { SKILLS } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { levelSpending, setRanksAt, spendSkillPoints } from "../rules/skills.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
+import { spycraftDialog } from "../dialogs.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -218,10 +219,10 @@ export class RespecApp extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 		const plan = spendSkillPoints({ levels: this.#levels, bought: this.#bought, ...this.#pooled });
 		if (plan.overspent.length || plan.overMax.length) {
-			const confirmed = await foundry.applications.api.DialogV2.confirm({
+			const confirmed = await spycraftDialog.confirm({
 				window: { title: t("spycraft.respec.saveAnyway") },
 				content: `<p>${t("spycraft.respec.saveAnywayText")}</p>`
-			});
+			}, this);
 			if (!confirmed) return;
 		}
 		await actor.update(Object.fromEntries(Object.entries(this.#bought).map(([key, perLevel]) => [`system.skills.${key}.bought`, perLevel])));

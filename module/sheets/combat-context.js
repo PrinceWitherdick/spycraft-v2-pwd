@@ -12,8 +12,8 @@ import { signed, t, warn } from "../i18n.js";
 import { EXPOSURE, attributeDamageOf, exposureOf } from "../rules/attribute-damage.js";
 import { CONDITIONS, SHAKEN } from "../rules/conditions.js";
 import { STRESS_THRESHOLDS, SUBDUAL_THRESHOLDS, TABLE_OF_OUCH } from "../rules/damage.js";
-import { sheetDialogClasses } from "./actor-sheets.js";
 import { qualityTags } from "./quality-tags.js";
+import { dialogClasses, spycraftDialog } from "../dialogs.js";
 
 /**
  * The combat an NPC's Combat tab shows (templates/actor/combat.hbs):
@@ -224,9 +224,9 @@ async function pickCondition(sheet) {
 		`<li data-condition-label="${escape(condition.label)}"><button type="button" class="spycraft-condition${condition.implied ? " spycraft-condition--implied" : ""}" data-pick="${condition.id}">`
 		+ `<span class="spycraft-condition__icon" style="mask-image: url('${condition.img}')" aria-hidden="true"></span> ${escape(condition.label)}</button></li>`).join("");
 	let picked = null;
-	await foundry.applications.api.DialogV2.wait({
+	await spycraftDialog.wait({
 		window: { title: t("spycraft.combat.addCondition"), icon: "fa-solid fa-plus" },
-		classes: sheetDialogClasses(sheet, "spycraft-condition-picker"),
+		classes: dialogClasses(sheet, "spycraft-condition-picker"),
 		position: { width: 520 },
 		content: `<input type="search" class="spycraft-conditions__search" placeholder="${label}" aria-label="${label}" autocomplete="off" autofocus>`
 			+ `<ul class="spycraft-conditions">${items}</ul>`

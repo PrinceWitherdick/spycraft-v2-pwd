@@ -19,6 +19,7 @@ import { damageCarriedItem } from "../actions/item-damage.js";
 import { damageAimedItem } from "../actions/item-defense.js";
 import { afterDamageApplied } from "../actions/hit-triggers.js";
 import { hurtPrior, noteHurt } from "../actions/standing.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The damage card: a hit's rolled damage, one total per shot, with buttons
@@ -281,7 +282,7 @@ async function itemSaves(message) {
 	const escape = foundry.utils.escapeHTML;
 	const rows = units.map(({ item, name, save }) => `<div class="form-group"><label class="checkbox"><input type="checkbox" name="pick-${item.id}"> ${escape(name)}</label>`
 		+ `<div class="form-fields"><input type="number" name="save-${item.id}" value="${save}" step="1"></div></div>`).join("");
-	const form = await foundry.applications.api.DialogV2.input({
+	const form = await spycraftDialog.input({
 		window: { title: t("spycraft.damage.itemSavesTitle", { name: target.name }), icon: "fa-solid fa-box-open" },
 		content: `<p class="hint">${t("spycraft.damage.itemSavesHint")}</p>${rows}`,
 		ok: { label: t("spycraft.damage.itemSavesRoll"), icon: "fa-solid fa-dice-d20" },
@@ -339,7 +340,7 @@ async function applyThroughCover(message) {
 	let bonus;
 	if (shield) bonus = targetKind(shield) === "special" ? shield.system.attributes?.con?.value ?? 10 : shield.system.damageSaveTotal ?? 0;
 	else {
-		const form = await foundry.applications.api.DialogV2.input({
+		const form = await spycraftDialog.input({
 			window: { title: t("spycraft.damage.coverTitle"), icon: "fa-solid fa-shield-halved" },
 			content: `<p class="hint">${t("spycraft.damage.coverHint")}</p><div class="form-group"><label>${t("spycraft.damage.coverSave")}</label>`
 				+ `<div class="form-fields"><input type="number" name="bonus" value="0" step="1" autofocus></div></div>`,

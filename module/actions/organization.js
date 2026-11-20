@@ -27,6 +27,7 @@ import { formDialog, registerCheckDialogPart, registerCheckSituation, rollSkillC
 import { addStatus } from "./conditions.js";
 import { heldGoalDice, membersOf, organizationById, organizationOf, organizationOptions, spendGoalDice } from "./membership.js";
 import { rederiveActors } from "./scene.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Organizations in play (p391–397): the goal dice the leaders hand out each
@@ -318,7 +319,7 @@ export async function spinOffSubsidiary(organization) {
 	const result = spinOff(organization.system.ratings);
 	if (!result) return warn("spycraft.organization.cantSpinOff");
 	const name = t("spycraft.organization.subsidiaryName", { name: organization.name });
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.organization.spinOff"), icon: ICON },
 		content: `<p>${t("spycraft.organization.spinOffConfirm", { name: organization.name })}</p>`,
 		rejectClose: false

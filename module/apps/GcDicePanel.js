@@ -42,6 +42,7 @@ import { TERMINAL } from "../rules/combat.js";
 import { IntelPhaseApp } from "./IntelPhaseApp.js";
 import { MissionLedger } from "./MissionLedger.js";
 import { SingletonApp } from "./SingletonApp.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The GC's action dice (p399–400) and the agents' pools, in one small window:
@@ -187,10 +188,10 @@ export class GcDicePanel extends SingletonApp {
 		const agents = activeAgents();
 		// Players choose their agents' names, so escape them before they go into the dialog's HTML.
 		const names = agents.map((actor) => foundry.utils.escapeHTML(actor.name)).join(", ") || "—";
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.dice.startSession") },
 			content: `<p>${t("spycraft.dice.startSessionConfirm", { names })}</p>`
-		});
+		}, this);
 		if (confirmed) await startSession(agents);
 	}
 

@@ -24,6 +24,7 @@ import { addStatus, removeStatuses } from "./conditions.js";
 import { formDialog } from "./check.js";
 import { changeDisposition, setDisposition } from "./disposition.js";
 import { diedInDramaticScene } from "./dramatic.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Campaign qualities and disposition rules in play (p99, p123, p408–410,
@@ -321,7 +322,7 @@ export async function reviveAgent(actor, campaign = activeCampaign()) {
 	const cost = revivalCost(campaign, key);
 	const price = key === "reputation" ? t("spycraft.mission.reputationValue", { value: signed(-cost) })
 		: t("spycraft.mission.netWorthValue", { value: signed(-cost, money) });
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.campaign.revive") },
 		content: `<p>${t("spycraft.campaign.reviveConfirm", { name: foundry.utils.escapeHTML(actor.name), price })}</p>`
 	});
@@ -362,7 +363,7 @@ export async function buyFeat(actor) {
 		warn("spycraft.campaign.featPurchaseRefused", { cost });
 		return false;
 	}
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.campaign.buyFeat") },
 		content: `<p>${t("spycraft.campaign.buyFeatConfirm", { cost: cost.toLocaleString(game.i18n.lang) })}</p>`
 	});

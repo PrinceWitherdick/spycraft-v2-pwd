@@ -1,6 +1,7 @@
 import { FOCUSED_STATUSES, addStatuses, askStatusFocus } from "../actions/conditions.js";
 import { GM_TOOLKIT_TYPE, offersGmToolkit } from "../actions/gm-toolkit.js";
 import { miniatureMechanisms } from "../data-models/gear.js";
+import { dialogClasses } from "../dialogs.js";
 import { SYSTEM_PATH } from "../system-id.js";
 
 /** A new agent's portrait and token until the player picks their own: a figure in a hat, dark glasses and a raincoat. */
@@ -47,8 +48,15 @@ export class SpycraftActor extends foundry.documents.Actor {
 	 */
 	static async createDialog(data = {}, createOptions = {}, { types, classes = [], ...options } = {}) {
 		if (!offersGmToolkit()) types = (types ?? this.TYPES).filter((type) => type !== GM_TOOLKIT_TYPE);
-		classes = ["spycraft", "spycraft-dialog", ...classes];
-		return super.createDialog(data, createOptions, { types, classes, ...options });
+		return super.createDialog(data, createOptions, { types, classes: dialogClasses(null, ...classes), ...options });
+	}
+
+	/**
+	 * Core's "Are you sure?" before deleting, from the sidebar or a sheet, in the system's dialog look.
+	 * @override
+	 */
+	async deleteDialog({ classes = [], ...options } = {}, operation = {}) {
+		return super.deleteDialog({ classes: dialogClasses(null, ...classes), ...options }, operation);
 	}
 
 	/** @override */

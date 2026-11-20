@@ -13,6 +13,7 @@ import { askNumber } from "./check.js";
 import { addStatus } from "./conditions.js";
 import { addFluid, inCombat } from "./initiative.js";
 import { holdersOf } from "./team-rules.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Spending, refunding and handing out action dice (p63–65, p399–400). An
@@ -316,7 +317,7 @@ const POOL = "pool";
  */
 export async function choosePayment(actor, options) {
 	if (!options.length) return null;
-	const choice = await foundry.applications.api.DialogV2.wait({
+	const choice = await spycraftDialog.wait({
 		window: { title: t("spycraft.dice.payTitle"), icon: "fa-solid fa-dice" },
 		content: `<p>${t("spycraft.dice.payHint")}</p>`,
 		buttons: [

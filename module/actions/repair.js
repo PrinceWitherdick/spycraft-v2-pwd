@@ -32,6 +32,7 @@ import { actorToken, actorsInPlay, distanceBetween, rederiveActors } from "./sce
 import { currentThreatLevel } from "./threat-level.js";
 import { weaponFocusDc } from "./workshop.js";
 import { graspTouch } from "./item-defense.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
@@ -302,7 +303,7 @@ async function applySabotage(_message, state, tier) {
 			lines.push(t("spycraft.repair.spotDc", { dc: outcome.spotDc }));
 		} else if (outcome.outcome === "disable") {
 			// The saboteur's choice: the GC asks them (p130).
-			const disable = await foundry.applications.api.DialogV2.confirm({
+			const disable = await spycraftDialog.confirm({
 				window: { title: t("spycraft.repair.disableTitle") },
 				content: `<p>${t("spycraft.repair.disableAsk", { item: item.name, name: saboteur?.name ?? "—" })}</p>`,
 				rejectClose: false

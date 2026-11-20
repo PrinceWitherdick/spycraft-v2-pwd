@@ -47,12 +47,12 @@ The archetypes are the system's own, not the book's, which the heading's note sa
 				<small class="spycraft-muted">{{inspiredBy}}</small>
 				<small>{{path}} · {{origin}}</small>
 			</div>
-			<p class="spycraft-builder__archetype-summary">{{summary}}</p>
 			{{!-- A second click on the chosen card's button lets the archetype go, keeping what it filled (onChooseArchetype). --}}
 			<button type="button" class="spycraft-button spycraft-builder__card-choose" data-action="chooseArchetype" data-archetype="{{key}}"
 			        aria-pressed="{{#if chosen}}true{{else}}false{{/if}}" {{#if chosen}}data-tooltip="{{localize 'spycraft.archetypes.unchoose'}}"{{/if}}>
 				{{#if chosen}}{{localize "spycraft.builder.selected"}}{{else}}{{localize "spycraft.builder.select"}}{{/if}}
 			</button>
+			<p class="spycraft-builder__archetype-summary">{{summary}}</p>
 		</li>
 		{{/each}}
 	</ul>

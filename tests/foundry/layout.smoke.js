@@ -507,6 +507,32 @@ describe("layout", () => {
 		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(4);
 	}, BUILDING);
 
+	// A confirmation in the system's look (module/dialogs.js), such as the builder's "replace the choices made?", and
+	// core's delete dialog, which the system's documents give the same look: their Yes and No buttons.
+	it("a confirmation and the delete dialog", async () => {
+		const { spycraftDialog } = await import("../../module/dialogs.js");
+		const findings = [];
+		const measured = new Map();
+		const audit = (where) => answerDialog((dialog, element) => {
+			expect([...dialog.element.classList], `${where} in the system's look`).toContain("spycraft-dialog");
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+			return "no";
+		});
+		audit("confirmation");
+		await spycraftDialog.confirm({
+			window: { title: game.i18n.localize("spycraft.archetypes.heading") },
+			content: `<p>${game.i18n.format("spycraft.archetypes.replaceConfirm", { name: "Layout" })}</p>`
+		});
+		const actor = await makeActor("agent", { name: "Layout delete" });
+		const [item] = await actor.createEmbeddedDocuments("Item", [{ name: "Layout contact", type: "contact" }]);
+		audit("delete dialog");
+		await item.deleteDialog();
+		expect(actor.items.has(item.id), "No keeps the item").toBe(true);
+		expect(findings, listed(findings)).toEqual([]);
+		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(1);
+	}, BUILDING);
+
 	// What M121 adds to the vehicle sheets, on a sailing boat with sensors, two aboard, cargo stowed (one piece too big)
 	// and a critical hit taken: the seats line, the wind's field and select, the Sensor sweep button, the Cargo box's
 	// rows, total and Unload buttons, the Critical hits box and the lost quality; locked and in edit mode, where the

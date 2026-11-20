@@ -14,6 +14,14 @@
  * and holding its goal dice), a subsidiary cell under it, NPCs who join the
  * cell, and vehicles with agents at the wheel and aboard.
  *
+ * Then a test mission for the Intel Phase (M127–M136), in the mission ledger: its name, a place on the mission globe,
+ * objectives (some told to the team, one kept back), the example NPCs, a gear restriction, security, a time limit and a
+ * draft bundle, with the Intel Phase started. Four briefings go with it, one in each look, in the "Level 5 test
+ * briefings" Journal folder and one unfiled, so the GC Toolkit's Intel files have two drawers. Two are transmitted to
+ * the test players, quietly so they don't play on the GC's screen, with read receipts as if some had read them; one is marked shown
+ * by hand, as if read aloud; the last isn't shown yet. A ledger holding some other mission is replaced only if the GC
+ * says so.
+ *
  * The GM's "(TEST ONLY) Level 5 Agents" macro runs this file, which the system
  * copies into it when the world loads (module/test-macros.js). Everything goes in
  * the "Level 5 test agents" folder, and a run first deletes what it made
@@ -21,7 +29,8 @@
  * ones. A whisper lists what each agent's sheet still warns about.
  *
  * Run with a `scope` of `{ classes: ["Soldier"] }` (Macro#execute's scope) it builds only those base classes' agents;
- * the smoke test's second run does, to check that a run replaces the last one's actors.
+ * the smoke test's second run does, to check that a run replaces the last one's actors. `{ replaceMission: true }`
+ * replaces the ledger's mission without asking.
  */
 /* global scope */
 
@@ -36,13 +45,17 @@ const SPLITS = [[3, 2], [4, 1], [2, 3], [3, 1, 1], [2, 2, 1]];
 /** The system's own modules, so the rules match what the sheets use. */
 const load = (path) => import(foundry.utils.getRoute(`systems/${game.system.id}/module/${path}`));
 const [
-	{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign }, { isOpenGrant }, { grantChoiceOptions },
+	{ ATTRIBUTES, FOCUS_OPTIONS, PROFICIENCIES, SKILLS }, { maxSkillRank }, { activeCampaign, currentMission }, { isOpenGrant }, { grantChoiceOptions },
 	{ originFeatTree, startingXp }, { checkPrerequisites }, { defaultPickCategory, isPickable }, { WEAPON_CATEGORIES }, { goalDiceGrant, toolLimit },
-	{ boostedFacts }
+	{ boostedFacts },
+	{ BRIEFING_TYPE, changeIntelFiles, setBriefingShown, transmitBriefing }, { addReceipt }, { bundleEntryFor, changeBoard },
+	{ addNpc, saveMission }, { emptyMission }, { normalizeEntry }, { normalizeLocation }, { SETTINGS, getSetting }
 ] = await Promise.all([
 	load("config.js"), load("rules/core-tables.js"), load("actions/campaign.js"), load("rules/grants.js"),
 	load("sheets/grant-labels.js"), load("rules/creation.js"), load("rules/prerequisites.js"), load("rules/gear.js"),
-	load("rules/weapons.js"), load("rules/organizations.js"), load("rules/feat-picks.js")
+	load("rules/weapons.js"), load("rules/organizations.js"), load("rules/feat-picks.js"),
+	load("actions/briefing.js"), load("rules/intel-files.js"), load("actions/intel-phase.js"),
+	load("actions/mission.js"), load("rules/mission.js"), load("rules/intel-phase.js"), load("rules/locator.js"), load("settings.js")
 ]);
 
 /** Marks the actors a run makes, so the next run can replace them. */
@@ -121,6 +134,95 @@ const VEHICLES = [
 	{ name: "Drone, recon", crew: [5] },
 	{ name: "Motorcycle, touring", crew: [] }
 ];
+/** The Journal folder the test briefings go in, one of the Intel files' drawers. */
+const BRIEFING_FOLDER = "Level 5 test briefings";
+/** The test mission, made up for testing: none of it is from the book. */
+const MISSION = {
+	name: "Operation Glass Harbor",
+	location: { name: "Lisbon", region: "Portugal", country: "Portugal", lat: 38.7223, lon: -9.1393, images: [] },
+	// Table 7.6's types (p433–435). `briefed`: told to the team, so the Intel Phase window shows it to the players.
+	objectives: [
+		{ type: "infiltrate", grade: 2, scene: 1, critical: true, label: "Get into the harbour authority's records room", briefed: true },
+		{ type: "acquire", grade: 2, scene: 2, label: "Copy the last ninety days of shipping manifests", briefed: true },
+		{ type: "observe", grade: 1, scene: 2, secondary: true, label: "Photograph whoever the shipping agent meets", briefed: true },
+		{ type: "neutralize", grade: 3, scene: 3, label: "Stop the buyer leaving by sea", briefed: false }
+	],
+	// The example NPCs by name, with the scene each turns up in.
+	npcs: [["Bodyguard", 1], ["Hitman", 2], ["Crime Lord", 3]],
+	commonItems: ["Tourist map of Lisbon", "Spare SIM card"]
+};
+/**
+ * The test briefings, one in each look (module/rules/briefing.js). `send`: who it's transmitted to, by test player
+ * index, with `reader` reading it aloud, and the receipts it gets back; `shown`: marked shown by hand, unsent. One is
+ * neither, so the Intel Phase window has a briefing on file not yet shown. `filed: false` leaves it out of the folder.
+ */
+const BRIEFINGS = [
+	{
+		name: "Glass Harbor: Tasking",
+		system: {
+			style: "terminal", classification: "secret", stamps: ["classified"], from: "CONTROL", subject: "Operation Glass Harbor",
+			preamble: "LOGIN: FIELD-7 // SECURE CHANNEL OPEN", speed: 1.5
+		},
+		text: (team) => [
+			"<h2>Operation Glass Harbor</h2>",
+			`<p>${team}: you fly to Lisbon tonight. A shipping agent at the harbour, known to us only as @Redact[Teodoro Vaz],`
+				+ " has been selling berth schedules to a buyer we have not yet named.</p>",
+			"<h3>Your tasking</h3>",
+			"<ul><li>Get into the harbour authority's records room.</li><li>Copy the last ninety days of shipping manifests.</li>"
+				+ "<li>Photograph whoever the shipping agent meets.</li></ul>",
+			"<p>Your cover is a marine insurance audit. Your papers are waiting at @Redact[the Hotel Miradouro, room 412].</p>",
+			"<section class=\"secret\" id=\"secret-glass-harbor\"><p>Control thinks the buyer means to leave by sea on the third night."
+				+ " Keep it back until the team asks about the way out.</p></section>"
+		].join(""),
+		send: { to: [0, 1, 2, 3], reader: 0, receipts: [[0, "finished"], [1, "opened"]] }
+	},
+	{
+		name: "Glass Harbor: Intercept",
+		system: {
+			style: "cipher", classification: "topSecret", stamps: ["urgent"], from: "SIGINT RELAY", subject: "Intercept 7-Alpha",
+			preamble: "CHANNEL 7 // KEY ROTATED 0300", speed: 1
+		},
+		text: () => [
+			"<p>INTERCEPT 7-ALPHA // RELAYED 0340 LOCAL</p>",
+			"<p>THE CRATES MOVE ON THE THIRD TIDE. BERTH @Redact[NINE] IS PAID FOR. NO PHONES AFTER MIDNIGHT.</p>",
+			"<p>THE BUYER WANTS PROOF BEFORE PAYMENT. BRING THE SCHEDULES IN PERSON.</p>",
+			"<p>END OF MESSAGE</p>"
+		].join(""),
+		send: { to: [1, 2], receipts: [[2, "finished"]] }
+	},
+	{
+		name: "Glass Harbor: Field Memo",
+		system: {
+			style: "typewriter", classification: "confidential", stamps: ["approved"], from: "Station Chief, Lisbon",
+			subject: "Arrangements on the ground", preamble: "Ref. GH/114", speed: 1.5
+		},
+		text: () => [
+			"<p>A car will meet you at the airport's south rank. The driver will ask whether you have come for the fado; say you"
+				+ " prefer the football.</p>",
+			"<p>The safe flat is above a bakery in the old town. The key is with @Redact[the woman who runs the bakery].</p>",
+			"<ol><li>Check in by telephone every evening at nine.</li><li>No contact with the embassy.</li>"
+				+ "<li>If the flat is blown, go to the cathedral and wait.</li></ol>"
+		].join(""),
+		shown: true
+	},
+	{
+		name: "Glass Harbor: Target Dossier",
+		system: {
+			style: "dossier", classification: "eyesOnly", stamps: ["topSecret", "eyesOnly", "burnAfterReading"], from: "Analysis Desk",
+			subject: "The buyer", preamble: "File 88-K", speed: 1
+		},
+		text: (_team, image) => [
+			"<h2>The buyer</h2>",
+			image ? `<p><img src="${image}" width="96" height="96"></p>` : "",
+			"<p>Known as @Redact[Anselm Kreutz]. Travels with a bodyguard and a hired gun, and never sleeps two nights in the"
+				+ " same place.</p>",
+			"<h3>What we know</h3>",
+			"<ul><li>Pays in bearer bonds.</li><li>Keeps a yacht off the coast.</li><li>Has bought from the shipping agent twice before.</li></ul>"
+		].join(""),
+		filed: false
+	}
+];
+
 /** A vehicle pick's statistics, which a vehicle actor copies. */
 const VEHICLE_STATS = [
 	"vehicleType", "size", "occupancy", "accelerationTurning", "mph", "defenseSave", "upgrades", "cargo", "rangeFuel", "qualities", "complexity"
@@ -546,11 +648,120 @@ async function buildExamples(agents, folder) {
 	return examples;
 }
 
+/**
+ * @param {import("../../module/rules/mission.js").Ledger} ledger
+ * @returns {boolean} Whether it holds a mission someone has started on, other than this macro's.
+ */
+const ledgerInUse = (ledger) => ledger.name !== MISSION.name
+	&& Boolean(ledger.name || ledger.npcs.length || ledger.objectives.length || ledger.bundle.items.length || ledger.location);
+
+/**
+ * The test mission in the ledger, in its Intel Phase (p219, p400, p428–442): objectives, the example NPCs, a gear
+ * restriction (Table 7.8), security, a time limit, and a draft bundle (p431) of two pieces of gear, a pick to choose
+ * later and Common Items. It replaces whatever the ledger held.
+ * @param {{actor: Actor|null}[]} examples As buildExamples gives them.
+ * @param {object[]} gear As gearCatalog gives it.
+ * @param {string[]} notes
+ * @returns {Promise<import("../../module/rules/mission.js").Ledger>}
+ */
+async function stageMission(examples, gear, notes) {
+	const id = () => foundry.utils.randomID();
+	const caliber = getSetting(SETTINGS.missionCaliber) ?? 1;
+	const taken = new Set();
+	const tangible = (type) => (entry) => entry.type === type && entry.tangible;
+	const chosen = [
+		chooseGear(gear, caliber, taken, [tangible("kit"), tangible("gear")]),
+		chooseGear(gear, caliber, taken, [(entry) => entry.sidearm, (entry) => entry.type === "weapon" && !entry.heavy])
+	].filter(Boolean);
+	await saveMission({
+		...emptyMission(),
+		name: MISSION.name,
+		location: normalizeLocation(MISSION.location),
+		objectives: MISSION.objectives.map((objective) => ({ id: id(), critical: false, secondary: false, ...objective })),
+		gearRestrictions: [{ id: id(), key: "onePickPlayer", ignored: false }],
+		security: [{ id: id(), key: "deadBolt", pr: 2, dice: 1, scene: 1, ignored: false }],
+		timeLimit: { scene: 3, ignored: false },
+		bundle: {
+			items: [
+				...chosen.map((entry) => bundleEntryFor(entry.document)).filter(Boolean),
+				normalizeEntry({ kind: "pick", caliber: Math.min(2, caliber), category: chosen[0]?.category ?? "" }, id()),
+				...MISSION.commonItems.map((name) => normalizeEntry({ kind: "common", name }, id()))
+			],
+			status: "draft",
+			votes: {}
+		},
+		intelPhase: true
+	});
+	for (const [name, scene] of MISSION.npcs) {
+		const actor = examples.find((example) => example.actor?.type === "npc" && example.actor.name === name)?.actor;
+		if (actor) await addNpc(actor, scene);
+		else notes.push(`no ${name} to put in the ledger`);
+	}
+	return currentMission();
+}
+
+/**
+ * The test briefings (module/actions/briefing.js), each in a journal entry of its own, with what becomes of each: sent
+ * to test players with some read receipts back (module/rules/intel-files.js), marked shown by hand, or left unshown.
+ * Only test players are sent any, so no one else's screen opens one, and quietly, so the GC's doesn't either.
+ * @param {Actor[]} agents
+ * @param {{actor: Actor|null}[]} examples
+ * @param {User[]} players The test players.
+ * @param {string[]} notes
+ * @returns {Promise<{page: JournalEntryPage, state: string}[]>}
+ */
+async function writeBriefings(agents, examples, players, notes) {
+	const folder = game.folders.find((entry) => entry.type === "JournalEntry" && entry.name === BRIEFING_FOLDER)
+		?? await CONFIG.Folder.documentClass.create({ name: BRIEFING_FOLDER, type: "JournalEntry" });
+	const team = agents.map((actor) => actor.system.details.codeName).filter(Boolean).join(", ") || "Team";
+	const image = examples.find((example) => example.actor?.name === "Crime Lord")?.actor.img ?? "";
+	const results = [];
+	// One at a time, so the Journal lists them in this order.
+	for (const briefing of BRIEFINGS) {
+		const entry = await CONFIG.JournalEntry.documentClass.create({
+			name: briefing.name,
+			folder: briefing.filed === false ? null : folder.id,
+			flags: { [game.system.id]: { [FLAG]: true } },
+			pages: [{ name: briefing.name, type: BRIEFING_TYPE, text: { content: briefing.text(team, image) }, system: { to: team, ...briefing.system } }]
+		});
+		const page = entry.pages.contents[0];
+		let state = "not shown yet";
+		if (briefing.send) {
+			const userId = (index) => players[index]?.id ?? "";
+			const to = briefing.send.to.map(userId).filter(Boolean);
+			// Quiet, so they don't play on the GC's screen as the macro runs.
+			const record = to.length ? await transmitBriefing(page, { to, reader: userId(briefing.send.reader), quiet: true }) : null;
+			if (record) {
+				// As if the players' browsers had told the GC's they opened it, or read it to the end.
+				await changeIntelFiles((files) => briefing.send.receipts
+					.reduce((next, [index, stage]) => addReceipt(next, record.id, userId(index), stage, game.time.serverTime).state, files));
+				const read = briefing.send.receipts.filter(([, stage]) => stage === "finished").length;
+				state = `sent to ${to.length} test players, ${briefing.send.receipts.length} opened it, ${read} read it all`;
+			} else {
+				notes.push(`${briefing.name} wasn't sent`);
+			}
+		} else if (briefing.shown) {
+			await setBriefingShown(page, true);
+			state = "marked shown by hand";
+		}
+		results.push({ page, state });
+	}
+	return results;
+}
+
 async function main() {
 	if (!game.user.isGM) {
 		ui.notifications.warn("Only the GM can run the Level 5 test agents macro.");
 		return;
 	}
+	// The test mission replaces the ledger's, so a mission the GC has started on is replaced only if they say so.
+	const replaceMission = (typeof scope === "object" && scope?.replaceMission === true) || !ledgerInUse(currentMission())
+		|| Boolean(await foundry.applications.api.DialogV2.confirm({
+			window: { title: `Level ${LEVEL} test agents` },
+			content: `<p>The mission ledger holds another mission. Replace it with the test mission, ${MISSION.name}?`
+				+ " Its objectives, NPCs and bundle will be lost. Say no to leave the ledger as it is.</p>",
+			rejectClose: false
+		}));
 	const FolderClass = CONFIG.Folder.documentClass;
 	const folder = game.folders.find((entry) => entry.type === "Actor" && entry.name === FOLDER)
 		?? await FolderClass.create({ name: FOLDER, type: "Actor" });
@@ -558,6 +769,15 @@ async function main() {
 	const stale = game.actors.filter((actor) => actor.getFlag(game.system.id, FLAG)
 		|| (actor.folder?.id === folder.id && actor.type === "agent" && actor.name.startsWith(`L${LEVEL} `)));
 	if (stale.length) await Actor.implementation.deleteDocuments(stale.map((actor) => actor.id));
+	// The last run's briefings, and their transmissions on the Intel Phase board.
+	const staleBriefings = game.journal.filter((entry) => entry.getFlag(game.system.id, FLAG));
+	const stalePages = new Set(staleBriefings.flatMap((entry) => entry.pages.map((page) => page.uuid)));
+	if (staleBriefings.length) await CONFIG.JournalEntry.documentClass.deleteDocuments(staleBriefings.map((entry) => entry.id));
+	if (stalePages.size) {
+		await changeBoard((board) => {
+			board.transmissions = board.transmissions.filter((record) => !stalePages.has(record.page));
+		});
+	}
 
 	const [classes, talents, specialties, feats, ...gearPacks] = await Promise.all(
 		["classes", "talents", "specialties", "feats", "gear", "gadgets", "armor", "weapons", "vehicles"].map(pack)
@@ -604,12 +824,41 @@ async function main() {
 		? `<li>@UUID[${actor.uuid}]{${actor.name}} <em>(${label})</em></li>`
 		: `<li><strong>${label}</strong>: <em>${notes.join("; ")}</em></li>`));
 
+	ui.notifications.info("Staging the test mission and its briefings…");
+	const agents = results.map((result) => result.actor).filter(Boolean);
+	const missionNotes = [];
+	let missionLine = "<em>left as it was</em>";
+	if (replaceMission) {
+		try {
+			const ledger = await stageMission(examples, gear, missionNotes);
+			const briefed = ledger.objectives.filter((objective) => objective.briefed).length;
+			missionLine = `${ledger.name}, ${ledger.location?.name}, ${ledger.location?.region}: ${ledger.objectives.length} objectives`
+				+ ` (${briefed} told to the team), ${ledger.npcs.length} NPCs, a draft bundle of ${ledger.bundle.items.length}, in its Intel Phase`;
+		} catch (error) {
+			console.error(`Level ${LEVEL} test agents | mission`, error);
+			missionNotes.push(`the mission failed: ${error.message}`);
+		}
+	}
+	let briefings = [];
+	try {
+		briefings = await writeBriefings(agents, examples, players, missionNotes);
+	} catch (error) {
+		console.error(`Level ${LEVEL} test agents | briefings`, error);
+		missionNotes.push(`the briefings failed: ${error.message}`);
+	}
+	const briefingRows = briefings.map(({ page, state }) => `<li>@UUID[${page.uuid}]{${page.name}} <em>(${page.system.style}; ${state})</em></li>`);
+	const missionHtml = `<h3>Test mission</h3><p>${missionLine}</p>`
+		+ `${missionNotes.length ? `<ul>${missionNotes.map((note) => `<li><em>${note}</em></li>`).join("")}</ul>` : ""}`
+		+ `<ul>${briefingRows.join("")}</ul>`
+		+ "<p>The Intel Phase window offers the bundle, shows the team the globe and starts the countdown."
+		+ " The GC Toolkit's Intel files hold the briefings.</p>";
+
 	await ChatMessage.create({
-		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul><h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>`,
+		content: `<h3>Level ${LEVEL} test agents</h3><ul>${rows.join("")}</ul><h3>Example sheets</h3><ul>${exampleRows.join("")}</ul>${missionHtml}`,
 		whisper: [game.user.id]
 	});
-	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${building.length} Level ${LEVEL} agents`
-		+ ` and ${examples.filter((example) => example.actor).length} of ${examples.length} examples.`);
+	ui.notifications.info(`Built ${results.filter((result) => result.actor).length} of ${building.length} Level ${LEVEL} agents,`
+		+ ` ${examples.filter((example) => example.actor).length} of ${examples.length} examples and ${briefings.length} of ${BRIEFINGS.length} briefings.`);
 }
 
 await main();

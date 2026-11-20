@@ -40,6 +40,7 @@ import { startMissionIntel } from "./intel.js";
 import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
 import { actorsInPlay } from "./scene.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The gear system in play (p221–224): Request checks and Gear checks in the
@@ -827,7 +828,7 @@ function clearedGear() {
 export async function endMission() {
 	const gear = game.actors.filter((actor) => actor.type === "agent").map((actor) => ({ actor, ...missionGearOf(actor) }));
 	const count = gear.reduce((sum, { ids }) => sum + ids.length, 0);
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.dice.endMission") },
 		content: `<p>${t("spycraft.dice.endMissionConfirm", { count })}</p>`
 	});

@@ -21,6 +21,7 @@ import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../r
 import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
@@ -55,6 +56,20 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @type {Set<string>}
 	 */
 	#reeling = new Set();
+
+	/**
+	 * Core's "End this combat?", from the tracker, in the system's dialog look (module/dialogs.js). Core's words.
+	 * @override
+	 */
+	async endCombat() {
+		await spycraftDialog.confirm({
+			window: { icon: "fa-solid fa-xmark", title: "COMBAT.EndTitle" },
+			content: `<p>${game.i18n.localize("COMBAT.EndConfirmation")}</p>`,
+			yes: { callback: () => this.delete() },
+			modal: true
+		});
+		return this;
+	}
 
 	/**
 	 * Joint Action members sort with their leader in the round it's for
@@ -161,7 +176,7 @@ export class SpycraftCombat extends foundry.documents.Combat {
 		if (game.user.isGM) {
 			const unrolled = this.combatants.filter((combatant) => !Number.isFinite(combatant.initiative));
 			if (unrolled.length) {
-				const roll = await foundry.applications.api.DialogV2.confirm({
+				const roll = await spycraftDialog.confirm({
 					window: { title: t("spycraft.combat.unrolledTitle") },
 					content: `<p>${t("spycraft.combat.unrolled", { names: unrolled.map((combatant) => foundry.utils.escapeHTML(combatant.name)).join(", ") })}</p>`,
 					yes: { label: t("spycraft.combat.unrolledRoll"), icon: "fa-solid fa-dice-d20", default: true },

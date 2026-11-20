@@ -744,9 +744,16 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   booking (p285).
 - A Guides compendium: a Player's Guide, a GC's Guide and a Rules Quick Reference (M55).
 - Test macros, which a world setting turns on, ship with every release. The Level 5 Agents macro also makes
-  an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds.
+  an example organization, subsidiary, NPCs and vehicles, tied to the agents it builds. It also stages a test
+  mission for the Intel Phase, with a place on the mission globe, objectives, NPCs and a draft bundle. Four briefings
+  go with it, one in each look. Two are transmitted to the test players, with read receipts as if some had read them.
+  They're sent quietly, so they don't play on the GC's screen as the macro runs.
 
 ### Under the hood
+- Every confirmation and question the system asks now opens in its own dialog look, in the colour scheme of the
+  window it came from: the builder's "replace your choices with this archetype?", the Finish confirmations, conceding
+  or deleting a conflict, Start Session, clearing the mission ledger, and the rest. So do Foundry's Create Item, the
+  "Are you sure?" before deleting an actor or item, and End Combat.
 - Conflicts, intel, the mission ledger and log, codes and inventions are kept in one hidden journal entry
   rather than world settings; an older world's settings move there when the GC loads it (M55).
 - Releases load one bundled script, and the system's manifest carries its project, issue and changelog links

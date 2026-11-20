@@ -26,6 +26,7 @@ import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rule
 import { askActiveGm } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "./cards.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The check card (p63–64, p98–99): the roll, its modifiers and cap, and
@@ -776,7 +777,7 @@ function opposingAgent(roller, user = game.user) {
  * @returns {Promise<number|null|undefined>} Undefined if cancelled; null clears it.
  */
 async function askDc(current) {
-	const data = await foundry.applications.api.DialogV2.input({
+	const data = await spycraftDialog.input({
 		window: { title: t("spycraft.check.setDc") },
 		content: `<div class="form-group"><label>${t("spycraft.check.dc")}</label>`
 			+ `<div class="form-fields"><input type="number" name="dc" value="${current ?? ""}" step="1" autofocus></div></div>`,
@@ -792,7 +793,7 @@ async function askDc(current) {
  * @param {string} text
  * @returns {Promise<boolean>}
  */
-const confirmCut = async (title, text) => Boolean(await foundry.applications.api.DialogV2.confirm({
+const confirmCut = async (title, text) => Boolean(await spycraftDialog.confirm({
 	window: { title }, content: `<p>${foundry.utils.escapeHTML(text)}</p>`, rejectClose: false
 }));
 

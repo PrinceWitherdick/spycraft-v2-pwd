@@ -103,8 +103,13 @@ describe("archetypes", () => {
 		// Filling again over the choices made asks first; the default answer keeps them.
 		const talent = builder.draft.items.find((item) => item.type === "talent")._id;
 		await click(builder, "[data-action=goStep][data-step=concept]");
+		let classes = null;
+		answerDialog((dialog) => {
+			classes = [...dialog.element.classList];
+		});
 		await click(builder, "[data-action=chooseArchetype][data-archetype=spymaster]");
-		await waitFor(() => builder.rendered);
+		await waitFor(() => classes && builder.rendered, { message: "the confirmation" });
+		expect(classes, "the confirmation in the system's look").toContain("spycraft-dialog");
 		expect(builder.draft.archetype).toBe("gentlemanSpy");
 		expect(builder.draft.items.find((item) => item.type === "talent")._id).toBe(talent);
 		// The chosen card's button, clicked again, lets the archetype go and keeps what it filled.

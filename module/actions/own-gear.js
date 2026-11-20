@@ -9,6 +9,7 @@ import { chooseItem, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { flatSave } from "./save.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * M92: gear you call your own, the Foundry side (module/rules/own-gear.js).
@@ -69,7 +70,7 @@ async function answerFavored({ actor: uuid, item: itemUuid, owe, caliber }) {
 	const item = fromUuidSync(itemUuid);
 	if (!actor?.isOwner || !item) return null;
 	const affordable = agentDice(actor).value >= owe;
-	const choice = affordable ? await foundry.applications.api.DialogV2.wait({
+	const choice = affordable ? await spycraftDialog.wait({
 		window: { title: t("spycraft.ownGear.overTitle", { name: item.name }), icon: "fa-solid fa-star" },
 		content: `<p>${t("spycraft.ownGear.overHint", {
 			name: actor.name, item: foundry.utils.escapeHTML(item.name), itemCaliber: caliberNumeral(item.system.caliber), caliber: caliberNumeral(caliber), count: owe

@@ -51,6 +51,7 @@ import { chanceOfSuccess } from "../rules/core-tables.js";
 import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -550,9 +551,8 @@ export async function formDialog(template, context, title, {
 	label = t("spycraft.check.roll"), icon = "fa-solid fa-dice-d20", okIcon = "fa-solid fa-dice-d20", width = 460, render
 } = {}) {
 	const content = await foundry.applications.handlebars.renderTemplate(templatePath(`dialogs/${template}.hbs`), context);
-	return foundry.applications.api.DialogV2.input({
+	return spycraftDialog.input({
 		window: { title, icon },
-		classes: ["spycraft", "spycraft-dialog"],
 		position: { width },
 		content,
 		ok: { label, icon: okIcon },
@@ -631,7 +631,7 @@ const optionTags = (options, selected = null) => options.map((option) => `<optio
  * @param {{label: string, icon?: string}} [input.ok]
  * @returns {Promise<object|null>} The form's values.
  */
-const inputDialog = ({ title, icon, classes, content, ok }) => foundry.applications.api.DialogV2.input({
+const inputDialog = ({ title, icon, classes, content, ok }) => spycraftDialog.input({
 	window: { title, ...(icon ? { icon } : {}) }, ...(classes ? { classes } : {}), content, ...(ok ? { ok } : {}), rejectClose: false
 });
 
@@ -685,7 +685,7 @@ export async function askText({ title, label = title, hint = "", icon, ok, class
  * @returns {Promise<boolean>} False if closed.
  */
 export async function confirm(title, text) {
-	return Boolean(await foundry.applications.api.DialogV2.confirm({
+	return Boolean(await spycraftDialog.confirm({
 		window: { title }, content: `<p>${foundry.utils.escapeHTML(String(text))}</p>`, rejectClose: false
 	}));
 }
@@ -761,7 +761,7 @@ export async function askFields({ title, icon, hint = "", fields, ok }) {
 			+ `${Number.isFinite(field.min) ? ` min="${field.min}"` : ""}>`;
 	};
 	const form = await inputDialog({
-		title, icon, classes: ["spycraft", "spycraft-dialog"], ok: ok ? { label: ok, icon: "fa-solid fa-check" } : undefined,
+		title, icon, ok: ok ? { label: ok, icon: "fa-solid fa-check" } : undefined,
 		content: `${hintLine(hint)}${fields.map((field) => formGroup(field.label, input(field))).join("")}`
 	});
 	return form ? Object.fromEntries(fields.map((field) => [field.name, String(form[field.name] ?? "")])) : null;

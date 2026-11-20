@@ -14,6 +14,7 @@ import { postResult } from "./check-results.js";
 import { actorSize } from "./grapple.js";
 import { weaponJammed } from "./critical-miss.js";
 import { combatantOf } from "./initiative.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Weapons in hand (module/rules/readiness.js, p349, p358–359): drawing,
@@ -240,7 +241,7 @@ export async function findImprovised(actor) {
 	const free = offer?.rule ?? null;
 	const { effects, applied } = ruleEffects(rules, "improvised", {}, { usesLeft, ticked: new Set(offer ? [offer.ref] : []) });
 	const adjacent = Boolean(effects.improvisedAnyType);
-	const ok = await foundry.applications.api.DialogV2.confirm({
+	const ok = await spycraftDialog.confirm({
 		window: { title: t("spycraft.improvised.title"), icon: "fa-solid fa-chair" },
 		content: `<p>${free
 			? t("spycraft.improvised.confirmFree", { name: free.name, squares: IMPROVISED_SEARCH.squares })

@@ -22,6 +22,7 @@ import { missionEpoch } from "./check-results.js";
 import { registerActionPart } from "./feat-rules.js";
 import { targetedActor } from "./scene.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /** GM query that makes an automatic shift for a player who doesn't own the NPC. */
 const SHIFT_QUERY = `${SYSTEM_ID}.automaticShift`;
@@ -434,9 +435,8 @@ export async function questionNpc(npc) {
 	}
 	const competence = npc.system.stats?.competence ?? 0;
 	const senseMotive = npc.system.skills?.senseMotive?.bonuses?.wis ?? competence;
-	const form = await foundry.applications.api.DialogV2.input({
+	const form = await spycraftDialog.input({
 		window: { title: t("spycraft.snitch.title", { name: npc.name }), icon: "fa-solid fa-comment-dots" },
-		classes: ["spycraft", "spycraft-dialog"],
 		content: `<p class="hint">${t("spycraft.snitch.hint")}</p>
 			<div class="form-group"><label>${t("spycraft.snitch.result")}</label><div class="form-fields"><input type="number" name="result" step="1" autofocus></div></div>
 			<div class="form-group"><label>${t("spycraft.snitch.against")}</label><div class="form-fields"><select name="against">

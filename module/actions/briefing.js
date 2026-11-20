@@ -8,6 +8,7 @@ import { INTEL_PHASE_HOOK, SETTINGS, getSetting, safeSetting, setSetting } from 
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { storeEntry } from "../world-store.js";
 import { currentBoard, recordTransmission } from "./intel-phase.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Briefings (M128): the GC writes the mission's briefing as a journal page of the "briefing" type
@@ -301,9 +302,10 @@ function closeNewBriefing(page) {
  * @param {string[]} [options.to=[]] User ids; none for everyone.
  * @param {string} [options.reader=""] The user id of whoever reads it aloud: the others wait until they're done.
  * @param {string} [options.style] The style it plays in, if not the page's own.
+ * @param {boolean} [options.quiet=false] Don't open it by itself here, in the sender's browser (a macro sending several).
  * @returns {Promise<import("../rules/intel-phase.js").Transmission|null>}
  */
-export async function transmitBriefing(page, { to = [], reader = "", style } = {}) {
+export async function transmitBriefing(page, { to = [], reader = "", style, quiet = false } = {}) {
 	if (!game.user.isGM) {
 		warn("spycraft.briefing.gcOnly");
 		return null;
@@ -321,7 +323,8 @@ export async function transmitBriefing(page, { to = [], reader = "", style } = {
 		to: audience,
 		reader: reader || "",
 		at: game.time.serverTime,
-		by: game.user.id
+		by: game.user.id,
+		quiet: Boolean(quiet)
 	};
 	// On file before it's on the board, so a receipt can't come back for a sending the files don't hold yet.
 	await changeIntelFiles((state) => addSending(state, page.uuid, {
@@ -351,10 +354,10 @@ export async function openTransmitDialog(page) {
 		styles: BRIEFING_STYLES.map((key) => ({ value: key, label: t(`spycraft.briefing.styles.${key}`) })),
 		style: page.system.style
 	});
-	const form = await foundry.applications.api.DialogV2.input({
+	const form = await spycraftDialog.input({
 		window: { title: t("spycraft.briefing.transmitTitle", { name: page.name }), icon: "fa-solid fa-satellite-dish" },
 		// In the ops look, dark in both themes (styles/ops.css).
-		classes: ["spycraft", "spycraft-dialog", "spycraft-transmit-dialog", "spycraft-ops", "themed", "theme-dark"],
+		classes: ["spycraft-transmit-dialog", "spycraft-ops", "themed", "theme-dark"],
 		position: { width: 440 },
 		content,
 		render: (_event, dialog) => bootOps(dialog.element, ".spycraft-transmit > *"),
@@ -448,12 +451,12 @@ export async function createBriefing({ folder = "" } = {}) {
 /** Transmissions this client has met, so a change to the board opens only the new ones. */
 const known = new Set();
 
-/** Open the newest briefing just sent to this user. */
+/** Open the newest briefing just sent to this user, unless this user sent it quietly. */
 async function onBoardChange() {
 	const board = currentBoard();
 	const fresh = board.transmissions.filter((record) => !known.has(record.id));
 	for (const record of fresh) known.add(record.id);
-	const mine = fresh.filter((record) => sentTo(record, game.user.id, game.user.isGM));
+	const mine = fresh.filter((record) => sentTo(record, game.user.id, game.user.isGM) && !(record.quiet && record.by === game.user.id));
 	if (mine.length) await playTransmission(mine.at(-1));
 }
 

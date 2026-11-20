@@ -12,6 +12,7 @@ import { registerActionPart } from "./feat-rules.js";
 import { tokensAdjacent } from "./grapple.js";
 import { combatantOf } from "./initiative.js";
 import { actorToken, distanceBetween, sceneCharacters, shownName } from "./scene.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * M80: guarding others, Defense and cover, the Foundry side (module/rules/guarding.js).
@@ -361,7 +362,7 @@ async function tryTakeHit(message, guard, dc, target) {
 	}
 	// The save may be boosted before the attack goes on (p63).
 	while (save && cardOutcome(cardState(save)).success === false && cardOutcome(cardState(save)).canBoost && rollerDice(guard).value > 0) {
-		const again = await foundry.applications.api.DialogV2.confirm({
+		const again = await spycraftDialog.confirm({
 			window: { title: t("spycraft.guarding.takeHitTitle") },
 			content: `<p>${t("spycraft.guarding.boostSave", { result: cardOutcome(cardState(save)).result, dc })}</p>`,
 			rejectClose: false
@@ -449,7 +450,7 @@ export async function guardStandOff(attacker, cargo, { weapon }) {
 async function answerThinkAgain({ attacker: attackerUuid, guard: guardUuid, cargo: cargoUuid, weapon }) {
 	const [attacker, guard, cargo] = [fromUuidSync(attackerUuid), fromUuidSync(guardUuid), fromUuidSync(cargoUuid)];
 	if (!guard?.isOwner || !attacker || !cargo) return false;
-	return Boolean(await foundry.applications.api.DialogV2.confirm({
+	return Boolean(await spycraftDialog.confirm({
 		window: { title: t("spycraft.guarding.thinkAgainTitle") },
 		content: `<p>${t("spycraft.guarding.thinkAgainOffer", { name: shownName(attacker), cargo: shownName(cargo), weapon })}</p>`,
 		rejectClose: false

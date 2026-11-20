@@ -46,6 +46,7 @@ import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { SingletonApp } from "./SingletonApp.js";
 import { IntelPhaseApp } from "./IntelPhaseApp.js";
 import { bundleContext } from "./intel-phase/bundle-context.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /** The ledger's lists of rows, and what a new row holds. */
 const NEW_ROWS = Object.freeze({
@@ -409,10 +410,10 @@ export class MissionLedger extends SingletonApp {
 
 	/** Start the ledger again without paying anything out. Bundle gear comes back first, while the ledger says who has it. */
 	static async #onClear() {
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.mission.clear") },
 			content: `<p>${t("spycraft.mission.clearConfirm")}</p>`
-		});
+		}, this);
 		if (!confirmed) return;
 		await reclaimBundle();
 		await saveMission(emptyMission());

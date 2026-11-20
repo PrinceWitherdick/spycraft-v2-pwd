@@ -26,6 +26,7 @@ import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./a
 import { activeCampaign, activeQualityKeys, currentMission, inIntelPhase, scriptedQualitiesXp, seasonCampaign } from "./campaign.js";
 import { subplotPayoutUpdates } from "./dossier.js";
 import { awardCompletions, projectedCompletions } from "./subplot-play.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * The mission ledger in play (p428–442): the GC records the mission's
@@ -376,7 +377,7 @@ export async function awardMission() {
 		warn("spycraft.mission.noAgents");
 		return false;
 	}
-	const confirmed = await foundry.applications.api.DialogV2.confirm({
+	const confirmed = await spycraftDialog.confirm({
 		window: { title: t("spycraft.mission.award") },
 		content: `<p>${t("spycraft.mission.awardConfirm", { count: totals.agents.length })}</p>`
 	});

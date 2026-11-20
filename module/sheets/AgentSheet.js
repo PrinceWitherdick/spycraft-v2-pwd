@@ -33,7 +33,7 @@ import { standingKey } from "../rules/mission.js";
 import { HOME_SLOTS, WEALTH_STATS, caliberNumeral, lifestyleBenefits } from "../rules/wealth.js";
 import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext, sheetDialogClasses } from "./actor-sheets.js";
+import { RailSheetMixin, actorSheetActions, enrichNotes, healthFormData, interestsFormData, languagesContext } from "./actor-sheets.js";
 import { DICE_CONTROLS, bindConditionSearch, combatActions, readyControl, statusContext, weaponRow } from "./combat-context.js";
 import { armorInfo, categoryLabel, isWearable, kitSummary, pickSourceOptions } from "./gear-labels.js";
 import { gearPicksContext } from "./gear-picks-context.js";
@@ -43,6 +43,7 @@ import { describeGrant } from "./grant-labels.js";
 import { membershipContext } from "./membership-context.js";
 import { EditModeMixin } from "./edit-mode.js";
 import { qualityTags } from "./quality-tags.js";
+import { dialogClasses, spycraftDialog } from "../dialogs.js";
 
 /**
  * The button that buys a pick with Reputation or Net Worth (p223), whichever the agent has.
@@ -1353,10 +1354,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	 */
 	static async #onRespreadRanks() {
 		const system = this.actor.system;
-		const confirmed = await foundry.applications.api.DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.agent.respreadRanks") },
 			content: `<p>${t("spycraft.agent.respreadRanksConfirm")}</p>`
-		});
+		}, this);
 		if (!confirmed) return;
 		const bought = distributeRanks({
 			// Ranks Talented's pair gives aren't bought (p203), nor those Skill training lends for the mission (p284).
@@ -1455,7 +1456,7 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			label: t(`spycraft.skills.${skill}`),
 			icon: "fa-solid fa-plus",
 			ok: { label, icon: "fa-solid fa-plus" },
-			classes: sheetDialogClasses(this)
+			classes: dialogClasses(this)
 		});
 		if (!name) return;
 		const focuses = this.actor.system._source.skills[skill]?.focuses ?? [];
@@ -1570,10 +1571,10 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		if (refusal) {
 			const text = this.#levelRefusalText(refusal);
 			if (!game.user.isGM) return ui.notifications.warn(text);
-			const override = await foundry.applications.api.DialogV2.confirm({
+			const override = await spycraftDialog.confirm({
 				window: { title: t("spycraft.builder.levelUp", { level: actor.system.careerLevel + 1 }) },
 				content: `<p>${text}</p><p>${t("spycraft.builder.levelOverride")}</p>`
-			});
+			}, this);
 			if (!override) return;
 		}
 		AgentBuilder.open(actor, { mode: "level" });

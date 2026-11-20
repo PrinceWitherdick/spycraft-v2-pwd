@@ -228,3 +228,15 @@ it stays deleted. To add another test macro, put its script in `tests/macros/` a
   Isolated Cell under it, five NPCs (Crime Lord, Hitman and Bodyguard join the cell; Cyborg and a
   work dog don't), and four vehicles: a sedan, a helicopter and a recon drone crewed by agents, and an
   uncrewed motorcycle. The whisper links each of them too.
+
+  It also stages a test mission for the Intel Phase: Operation Glass Harbor in the mission ledger, with
+  Lisbon set for the mission globe, four objectives (three told to the team, one kept back), the Bodyguard,
+  Hitman and Crime Lord, a gear restriction, security, a time limit and a draft bundle (two pieces of gear,
+  a pick to choose later and two Common Items), with the Intel Phase started. A ledger holding some other
+  mission is replaced only if the GC says yes. Four briefings go with it, one in each look: three in the
+  "Level 5 test briefings" Journal folder and one unfiled, so the Intel files have two drawers. The
+  terminal and cipher briefings are transmitted to the test players only, with read receipts as if some had
+  read them. They're sent quietly, so they don't play on the GC's screen as the macro runs; a test player
+  logging in still has the newest open by itself. The typewriter memo is marked shown by hand, and the dossier
+  isn't shown. A run replaces the last run's briefings and their transmissions. Run with a `scope` of
+  `{ replaceMission: true }`, it replaces the ledger without asking.

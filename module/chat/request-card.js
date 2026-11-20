@@ -7,6 +7,7 @@ import { mayRollRequest, requestMode, requestRows } from "../rules/roll-requests
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, postCard, renderCard } from "./cards.js";
 import { cardState, commitCheckChange, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
+import { spycraftDialog } from "../dialogs.js";
 
 /**
  * Rolls the GC asks for (module/rules/roll-requests.js): the GC posts a card
@@ -230,7 +231,7 @@ async function answerPopup({ messageId, actor: actorUuid }) {
 	if (!state || !actor?.isOwner) return false;
 	const escape = foundry.utils.escapeHTML;
 	const dc = state.hideDc || state.dc == null ? "" : ` ${t("spycraft.rollRequest.popupDc", { dc: state.dc })}`;
-	const accepted = await foundry.applications.api.DialogV2.confirm({
+	const accepted = await spycraftDialog.confirm({
 		window: { title: t("spycraft.rollRequest.cardTitle"), icon: "fa-solid fa-bullhorn" },
 		content: `<p>${escape(t("spycraft.rollRequest.popup", { name: actor.name, roll: requestTitle(state) }) + dc)}</p>`,
 		yes: { label: t("spycraft.check.roll"), icon: "fa-solid fa-dice-d20" },

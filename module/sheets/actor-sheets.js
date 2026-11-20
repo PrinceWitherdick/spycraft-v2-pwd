@@ -2,6 +2,7 @@ import { rollKnowledgeCheck, rollSkillCheck } from "../actions/check.js";
 import { enterStance, leaveStance, useFeatAction } from "../actions/feat-rules.js";
 import { languagesNow, linguisticsInPlay } from "../actions/talk.js";
 import { HEALTH_TRACKS } from "../data-models/fields.js";
+import { dialogClasses } from "../dialogs.js";
 import { t } from "../i18n.js";
 import { startingLanguages } from "../rules/talk.js";
 import { templatePath } from "../system-id.js";
@@ -122,7 +123,7 @@ export const actorSheetActions = {
 
 	/** Delete an owned item; an agent's class takes its Career Levels with it (ClassModel). */
 	async deleteItem(_event, target) {
-		await this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.deleteDialog();
+		await this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.deleteDialog({ classes: dialogClasses(this) });
 	},
 
 	async rollSkill(_event, target) {
@@ -342,18 +343,4 @@ export function RailSheetMixin(Base) {
 			fadeTabScrollbars(this.element);
 		}
 	};
-}
-
-/**
- * The classes for a dialog a sheet opens, such as one that adds a row to it: the system's dialog look, in the
- * sheet's colour scheme. A dialog takes the applications' scheme from the page, but a document can be given a
- * sheet theme of its own (core's sheet configuration), so without this its sheet's dialog could open in the other.
- * @param {ApplicationV2} sheet
- * @param {...string} extra More classes for the dialog.
- * @returns {string[]}
- */
-export function sheetDialogClasses(sheet, ...extra) {
-	const own = [...(sheet.element?.classList ?? [])].find((name) => name.startsWith("theme-"))?.slice("theme-".length);
-	const scheme = own ?? game.settings.get("core", "uiConfig")?.colorScheme?.applications;
-	return ["spycraft", "spycraft-dialog", ...extra, ...(scheme ? ["themed", `theme-${scheme}`] : [])];
 }

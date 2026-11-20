@@ -10,14 +10,12 @@ import { tierRules } from "../../rules/classes.js";
 import { HEIGHT_DICE, WEIGHT_DICE, heightAndWeight, mergedContact, originFeatTree, sizeForAge } from "../../rules/creation.js";
 import { PERSONAL_SOURCES, PICKED_TYPES } from "../../rules/gear.js";
 import { namedFocus } from "../../rules/grants.js";
-import { sheetDialogClasses } from "../../sheets/actor-sheets.js";
 import { markChips } from "../catalog-filters.js";
 import { internals } from "./internals.js";
 import { POINT_BUY_MAX, POINT_BUY_MIN, draftItems, newId, setRanks } from "./shared.js";
 import { originShown } from "./steps-concept-to-class.js";
 import { rankLevelIndex, skillRanks } from "./steps-skills-to-gear.js";
-
-const { DialogV2 } = foundry.applications.api;
+import { dialogClasses, spycraftDialog } from "../../dialogs.js";
 
 /**
  * The character builder's (module/apps/AgentBuilder.js) step buttons: its
@@ -43,10 +41,10 @@ export async function onChooseArchetype(_event, target) {
 	if (!archetype) return;
 	const made = this.draft.items.some((item) => ["class", "talent", "specialty", "feat"].includes(item.type));
 	if (made) {
-		const confirmed = await DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.archetypes.heading") },
 			content: `<p>${t("spycraft.archetypes.replaceConfirm", { name: t(`spycraft.archetypes.${archetype.key}.name`) })}</p>`
-		});
+		}, this);
 		if (!confirmed) return;
 	}
 	const previous = this.draft.archetype;
@@ -325,7 +323,7 @@ export async function onAddEntry(_event, target) {
 		label,
 		icon: "fa-solid fa-plus",
 		ok: { label: title, icon: "fa-solid fa-plus" },
-		classes: sheetDialogClasses(this)
+		classes: dialogClasses(this)
 	});
 	if (!name) return;
 	await kit.change((draft) => {

@@ -8,8 +8,7 @@ import { SYSTEM_ID } from "../../system-id.js";
 import { serialize } from "./draft.js";
 import { internals } from "./internals.js";
 import { DRAFT_FLAG, LEVELS_APPLIED_HOOK, startingLevelSetting, windowId } from "./shared.js";
-
-const { DialogV2 } = foundry.applications.api;
+import { spycraftDialog } from "../../dialogs.js";
 
 /**
  * Finishing a build or level in the character builder
@@ -105,18 +104,18 @@ async function finish(app) {
 	const status = app.status();
 	if (status.blocking) {
 		if (!game.user.isGM) return warn("spycraft.builder.blocked", { count: status.blocking });
-		const override = await DialogV2.confirm({
+		const override = await spycraftDialog.confirm({
 			window: { title: t("spycraft.builder.finish") },
 			content: `<p>${t(levelMode ? "spycraft.builder.levelOverrideConfirm" : "spycraft.builder.overrideConfirm", { count: status.blocking })}</p>`
-		});
+		}, app);
 		if (!override) return;
 	}
 	if (status.confirm.length) {
 		const list = status.confirm.map((issue) => `<li>${t(issue.key, issue.data)}</li>`).join("");
-		const confirmed = await DialogV2.confirm({
+		const confirmed = await spycraftDialog.confirm({
 			window: { title: t("spycraft.builder.finish") },
 			content: `<p>${t(levelMode ? "spycraft.builder.levelConfirmIntro" : "spycraft.builder.confirmIntro")}</p><ul>${list}</ul>`
-		});
+		}, app);
 		if (!confirmed) return;
 	}
 	// The GC approves every player's build (p55, p62–63). A level goes straight to the agent.
@@ -180,11 +179,11 @@ export async function onWithdraw() {
 /** The GM sends a player's build back with a note saying what to change; the GM's own changes are kept with it. */
 export async function onSendBack() {
 	const kit = internals(this);
-	const note = await DialogV2.prompt({
+	const note = await spycraftDialog.prompt({
 		window: { title: t("spycraft.builder.review.sendBack") },
 		content: `<p>${t("spycraft.builder.review.noteHint")}</p><textarea name="note" rows="4"></textarea>`,
 		ok: { label: t("spycraft.builder.review.sendBack"), icon: "fa-solid fa-reply", callback: (_event, button) => button.form.elements.note.value }
-	});
+	}, this);
 	if (note == null) return;
 	await kit.saving;
 	await kit.saveDraft();
