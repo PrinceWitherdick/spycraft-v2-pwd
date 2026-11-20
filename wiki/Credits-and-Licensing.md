@@ -10,6 +10,10 @@ The mechanics (numbers, tables, prerequisites, formulas) are Open Game Content, 
 
 If you own the book, the optional importer can add its text to your own world. It saves that text in your Foundry's Data folder, which anyone signed in to your Foundry can reach, so keep it to your own table: see [The importer and the rulebook reader](GCs-Guide-The-importer-and-the-rulebook-reader).
 
+## The mission globe
+
+The globe's map is made with [Natural Earth](https://www.naturalearthdata.com), free vector map data in the public domain, by way of the [world-atlas](https://github.com/topojson/world-atlas) package (ISC). Pictures of a mission's location aren't part of the system: the GC adds their own, or looks up freely licensed ones on Wikimedia Commons, and the globe shows each one's maker and licence when it's enlarged.
+
 ## Icons
 
 NPC pictures are drawn from [game-icons.net](https://game-icons.net) icons, under CC BY 3.0. [assets/icons/npcs/CREDITS.md](https://github.com/PrinceWitherdick/spycraft-v2-pwd/blob/main/assets/icons/npcs/CREDITS.md) names each icon's artist.

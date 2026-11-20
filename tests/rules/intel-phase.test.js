@@ -251,8 +251,8 @@ describe("the Intel Phase board", () => {
 	it("reads a board from an earlier mission as empty", () => {
 		const stored = { mission: 2, transmissions: [record("t1")], ready: { a: true } };
 		expect(normalizeBoard(stored, 2).transmissions).toHaveLength(1);
-		expect(normalizeBoard(stored, 3)).toEqual({ mission: 3, transmissions: [], ready: {}, timer: null });
-		expect(normalizeBoard(undefined, 1)).toEqual({ mission: 1, transmissions: [], ready: {}, timer: null });
+		expect(normalizeBoard(stored, 3)).toEqual({ mission: 3, transmissions: [], ready: {}, timer: null, located: null });
+		expect(normalizeBoard(undefined, 1)).toEqual({ mission: 1, transmissions: [], ready: {}, timer: null, located: null });
 	});
 
 	it("keeps only the newest briefings", () => {

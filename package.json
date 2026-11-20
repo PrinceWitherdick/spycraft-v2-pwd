@@ -15,6 +15,7 @@
     "parse": "node scripts/parse.js",
     "overlap": "node scripts/overlap.js",
     "icons": "node scripts/icons.js",
+    "globe": "node scripts/globe.js",
     "premades": "node scripts/premades.js",
     "cross-class": "node scripts/cross-class.js",
     "factory-upgrades": "node scripts/factory-upgrades.js",

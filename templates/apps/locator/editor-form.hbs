@@ -1,0 +1,60 @@
+{{!-- The mission's place, as the GC writes it (module/apps/LocationEditor.js): found among the map's cities or
+      typed, with what it's in and its coordinates, and its pictures. Nothing is kept until Save. --}}
+<div class="spycraft-location-editor__form">
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.locator.edit.place"}} <span class="spycraft-muted">{{localize "spycraft.locator.edit.placeHint"}}</span></h2>
+		<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.search"}}</span><input type="text" data-search placeholder="{{localize 'spycraft.locator.edit.searchHint'}}" autocomplete="off"></label>
+		<ul class="spycraft-list spycraft-location-editor__results" data-results></ul>
+		<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.name"}}</span><input type="text" name="name" value="{{draft.name}}" maxlength="120" autocomplete="off"></label>
+		<label class="spycraft-location-editor__field" data-tooltip="{{localize 'spycraft.locator.edit.regionHint'}}"><span>{{localize "spycraft.locator.edit.region"}}</span><input type="text" name="region" value="{{draft.region}}" maxlength="120" autocomplete="off"></label>
+		<div class="spycraft-location-editor__row">
+			<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.lat"}}</span><input type="number" name="lat" value="{{#if placed}}{{draft.lat}}{{/if}}" min="-90" max="90" step="any"></label>
+			<label class="spycraft-location-editor__field"><span>{{localize "spycraft.locator.edit.lon"}}</span><input type="number" name="lon" value="{{#if placed}}{{draft.lon}}{{/if}}" min="-180" max="180" step="any"></label>
+		</div>
+		<p class="spycraft-muted spycraft-location-editor__note" data-country-line>{{countryLine}}</p>
+	</section>
+	<section class="spycraft-panel">
+		<h2 class="spycraft-heading">{{localize "spycraft.locator.images.title"}} <span class="spycraft-muted">{{imageCount}}</span></h2>
+		{{#if images.length}}
+		<ul class="spycraft-list spycraft-ops__rows">
+			{{#each images}}
+			<li class="spycraft-ops__row spycraft-location-editor__image" data-image="{{id}}">
+				<img src="{{src}}" alt="" referrerpolicy="no-referrer">
+				<input type="text" data-caption="{{id}}" value="{{caption}}" maxlength="120" placeholder="{{localize 'spycraft.locator.edit.caption'}}" aria-label="{{localize 'spycraft.locator.edit.caption'}}">
+				<button type="button" class="spycraft-button" data-action="removeImage" data-id="{{id}}" data-tooltip="{{localize 'spycraft.locator.edit.removeImage'}}" aria-label="{{localize 'spycraft.locator.edit.removeImage'}}"><i class="fa-solid fa-trash" inert></i></button>
+			</li>
+			{{/each}}
+		</ul>
+		{{else}}
+		<p class="spycraft-placeholder">{{localize "spycraft.locator.edit.noImages"}}</p>
+		{{/if}}
+		{{#if room}}
+		<div class="spycraft-location-editor__field">
+			<span>{{localize "spycraft.locator.edit.ownImage"}}</span>
+			<file-picker type="image" data-new-image placeholder="{{localize 'spycraft.locator.edit.ownImageHint'}}"></file-picker>
+			<button type="button" class="spycraft-button" data-action="addImage"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.locator.edit.addImage"}}</button>
+		</div>
+		<div class="spycraft-location-editor__foot">
+			<button type="button" class="spycraft-button" data-action="findImages" data-needs-pin{{#unless placed}} disabled{{/unless}}{{#if finding}} disabled{{/if}}><i class="fa-solid fa-magnifying-glass" inert></i> {{#if finding}}{{localize "spycraft.locator.edit.looking"}}{{else}}{{localize "spycraft.locator.edit.lookup"}}{{/if}}</button>
+		</div>
+		<p class="spycraft-muted spycraft-location-editor__note">{{localize "spycraft.locator.edit.lookupHint"}}</p>
+		{{/if}}
+		{{#if found}}
+		<ul class="spycraft-list spycraft-ops__rows spycraft-location-editor__found">
+			{{#each found}}
+			<li class="spycraft-ops__row">
+				<label><input type="checkbox" data-found="{{index}}"><img src="{{src}}" alt="" referrerpolicy="no-referrer"><span class="spycraft-ops__grow">{{caption}}</span></label>
+			</li>
+			{{/each}}
+		</ul>
+		<div class="spycraft-location-editor__foot">
+			<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="addFound"><i class="fa-solid fa-check" inert></i> {{localize "spycraft.locator.edit.addFound"}}</button>
+		</div>
+		{{/if}}
+	</section>
+	<footer class="spycraft-location-editor__foot">
+		<button type="button" class="spycraft-button spycraft-ops__button--danger" data-action="clear"><i class="fa-solid fa-eraser" inert></i> {{localize "spycraft.locator.edit.clear"}}</button>
+		<button type="button" class="spycraft-button" data-action="preview" data-needs-pin{{#unless placed}} disabled{{/unless}}><i class="fa-solid fa-play" inert></i> {{localize "spycraft.locator.edit.preview"}}</button>
+		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="save" data-needs-pin{{#unless placed}} disabled{{/unless}}><i class="fa-solid fa-floppy-disk" inert></i> {{localize "spycraft.locator.edit.save"}}</button>
+	</footer>
+</div>

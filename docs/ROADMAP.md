@@ -3946,6 +3946,34 @@ Four readings were settled on 2026-11-13 by following the rules as written (see 
 
 Long-Term Gear is an optional setting, off by default (M135).
 
+### M136: The mission globe (built)
+Where the mission is, found on a globe for the whole table, as a spy film would (`module/actions/locator.js`,
+`module/apps/LocatorViewer.js`). The book has no rule for it: it's dressing for the briefing (p425).
+- **A place in the ledger.** `ledger.location` holds its name, what it's in, the country to light, its coordinates
+  and up to six pictures (`module/rules/locator.js`). Clearing the ledger clears it; New Mission doesn't, so it can
+  be set ahead.
+- **The globe** is a canvas drawn from a bundled map (`module/apps/globe/renderer.js`, `module/rules/globe.js`):
+  coasts, borders and a faint fill for land, in the ops look's tokens. It needs no network.
+- **The show.** The globe turns to the place and its country blinks on with a ring closing on it. Then three
+  enhances: each closes in while the picture breaks into blocks and tears, then resolves a size at a time. The first
+  fits the country, the second the city (about 250 km to the edge), the third the site (about 75 km), with the place
+  pinned after the first, range rings and the nearby cities named in the close views. Pictures come up while each
+  view holds. Sounds are the briefings' own. Skip (or Space) shows it found; Replay plays it again.
+- **Showing it.** *Show the team* opens the globe for everyone logged in and plays it. The Intel Phase board keeps
+  the showing (`board.located`), and until then the players' window doesn't name the place.
+- **The GC's form** (`module/apps/LocationEditor.js`): a globe to drag, scroll and click to pin; a search over 7,342
+  cities; the name, region and coordinates; and the pictures. Preview plays it unsaved.
+- **Pictures** are the GC's own files, web addresses, or ones looked up on Wikimedia: the lead picture of Wikipedia's
+  article on the place and of the best-read articles about what's within 10 km, each with its maker and licence. The
+  lookup runs only when the GC presses it, and the GC chooses which to keep.
+- **Motion.** Each browser follows the Briefing animation setting and its reduced-motion choice: in full, as cuts
+  from view to view, or found already.
+- **The map** is Natural Earth's (public domain), from `npm run globe` (`assets/globe/CREDITS.md`).
+- Left to the GC: a place the map's cities don't have is pinned by hand. A picture found on the web is fetched from
+  there by each browser that shows it. Like a kept-back objective, the place is hidden in the interface only.
+- Still to run in Foundry: the smoke batch `m136-locator` and the layout batch's new test, which were written without
+  one to hand. The Wikimedia lookup is tested against answers written by hand in the API's shape, not a live one.
+
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

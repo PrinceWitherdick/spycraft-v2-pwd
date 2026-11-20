@@ -1,5 +1,6 @@
 import { CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
 import { TEAM_PICK_SIZE, bundleXpCost } from "./gear.js";
+import { normalizeShowing } from "./locator.js";
 import { wholeNumber } from "./modifiers.js";
 
 /**
@@ -220,6 +221,8 @@ export const MAX_TRANSMISSIONS = 10;
  * @property {Transmission[]} transmissions
  * @property {Record<string, boolean>} ready By actor id.
  * @property {PlanningTimer|null} timer The planning countdown, while one runs or has just run out.
+ * @property {import("./locator.js").Showing|null} located The last time the GC showed the team where the mission is
+ *   (module/actions/locator.js). Until then the players' window keeps the place to itself.
  */
 
 /**
@@ -231,7 +234,7 @@ export const MAX_TRANSMISSIONS = 10;
  */
 export function normalizeBoard(stored, mission) {
 	const value = stored && typeof stored === "object" ? stored : {};
-	if (Number(value.mission) !== mission) return { mission, transmissions: [], ready: {}, timer: null };
+	if (Number(value.mission) !== mission) return { mission, transmissions: [], ready: {}, timer: null, located: null };
 	const transmissions = (Array.isArray(value.transmissions) ? value.transmissions : [])
 		.filter((record) => record && typeof record === "object" && record.id && record.page)
 		.map((record) => ({
@@ -245,7 +248,7 @@ export function normalizeBoard(stored, mission) {
 			by: text(record.by)
 		}));
 	const ready = Object.fromEntries(Object.entries(value.ready && typeof value.ready === "object" ? value.ready : {}).filter(([, on]) => on === true));
-	return { mission, transmissions, ready, timer: normalizeTimer(value.timer) };
+	return { mission, transmissions, ready, timer: normalizeTimer(value.timer), located: normalizeShowing(value.located) };
 }
 
 /* -------------------------------------------- */

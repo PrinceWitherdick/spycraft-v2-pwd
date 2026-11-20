@@ -12,7 +12,7 @@ const read = (path) => readFileSync(join(ROOT, path), "utf8");
 
 const SHARED = "styles/ops.css";
 /** The stylesheets that draw ops surfaces. */
-const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css"].filter((path) => existsSync(join(ROOT, path)));
+const OPS = [SHARED, "styles/intel-phase.css", "styles/intel-files.css", "styles/locator.css"].filter((path) => existsSync(join(ROOT, path)));
 const GUIDE = "docs/design/ops-style.md";
 
 /** The shared pieces ops.css styles, each by its class. */
@@ -25,7 +25,7 @@ const PIECES = [
 ];
 
 /** The windows and dialogs in the look: each carries the class and core's dark theme. */
-const SURFACES = ["module/apps/IntelPhaseApp.js", "module/actions/briefing.js"];
+const SURFACES = ["module/apps/IntelPhaseApp.js", "module/actions/briefing.js", "module/apps/LocatorViewer.js", "module/apps/LocationEditor.js"];
 
 /** The pages in the look inside another window: each carries the classes on its own element. */
 const PAGES = ["templates/actor/gm-toolkit/intel.hbs"];
@@ -132,6 +132,15 @@ describe("the ops look", () => {
 	it("styles each shared piece in ops.css", () => {
 		const css = read(SHARED);
 		for (const piece of PIECES) expect(css, piece).toMatch(new RegExp(`\\.${piece}(?![\\w-])`));
+	});
+
+	it("draws the globe in the look's tokens, and names no colour of its own", () => {
+		const renderer = read("module/apps/globe/renderer.js");
+		const named = tokens();
+		const used = [...renderer.matchAll(/"(--spycraft-ops-[\w-]+)"/g)].map((match) => match[1]);
+		expect(used.length).toBeGreaterThan(5);
+		for (const token of used) expect(named, token).toContain(token);
+		expect(renderer.match(/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/i)).toBeNull();
 	});
 
 	it("is described by its guide, token by token and piece by piece", () => {

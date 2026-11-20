@@ -635,6 +635,17 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   (M129): brushed metal, dark green panels, phosphor headings and amber highlights, dark in both of Foundry's themes.
   Windows power up as they open. The Briefing animation setting, and each browser's reduced-motion choice, turn the
   movement down or off.
+- A mission globe (M136): the GC sets where the mission is, and shows the team on a globe that opens for everyone.
+  - It turns to the place, lights its country, and enhances down to it in three steps, each breaking into blocks and
+    tearing before it resolves. The place is pinned with range rings, and the nearby cities are named.
+  - Up to six pictures of the place come up as it closes in, and enlarge when pressed: the GC's own files, web
+    addresses, or freely licensed ones looked up on Wikimedia, each credited.
+  - The GC's form finds a city by name among 7,342, or pins anywhere on a globe that drags and zooms. Preview plays
+    it before it's saved.
+  - The Intel Phase window names the place, to the players only once they've been shown it, with a button to see
+    the globe again. Skip, Replay, the briefings' sounds, and the Briefing animation setting all apply.
+  - The map is bundled (Natural Earth, public domain), so the globe works with no network. Pictures from the web
+    are fetched by each browser that shows them.
 - Intel files (M130): a page of the GC Toolkit that keeps every briefing the GC has written, as folders in a filing
   cabinet with a drawer for each Journal folder.
   - Each folder shows whether its briefing has been shown to the players. Sending one marks it; a tick marks one by

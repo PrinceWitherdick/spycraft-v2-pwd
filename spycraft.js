@@ -129,6 +129,7 @@ import { IntelApp, registerIntelApp } from "./module/apps/IntelApp.js";
 import { IntelPhaseApp, registerIntelPhaseApp } from "./module/apps/IntelPhaseApp.js";
 import { registerIntelPhase } from "./module/actions/intel-phase.js";
 import { BRIEFING_TYPE, openBriefing, registerBriefings, transmitBriefing } from "./module/actions/briefing.js";
+import { openLocationEditor, openLocator, registerLocator, setMissionLocation, showLocation } from "./module/actions/locator.js";
 import { BriefingPageModel } from "./module/data-models/briefing.js";
 import { BriefingPageSheet } from "./module/sheets/BriefingPageSheet.js";
 import { registerPackEntries } from "./module/apps/pack-entries.js";
@@ -429,6 +430,7 @@ Hooks.once("init", () => {
 	registerIntelPhase();
 	registerIntelPhaseApp();
 	registerBriefings();
+	registerLocator();
 	registerCampaign();
 	registerCampaignPlay();
 	// Mission tools for the GC (M32): events, security devices, exposure as it happens, and dispositions.
@@ -585,6 +587,12 @@ Hooks.once("init", () => {
 		// A briefing by its page's uuid (the newest sent of it, or the GC's preview), and sending one: game.system.api.transmitBriefing(page, { to: [userId] }).
 		openBriefing,
 		transmitBriefing,
+		// The mission globe (module/actions/locator.js): open it, set the mission's place, e.g.
+		// game.system.api.setMissionLocation({ name: "Dubai", lat: 25.2048, lon: 55.2708 }), and show the team.
+		openLocator,
+		openLocationEditor,
+		setMissionLocation,
+		showLocation,
 		// A Complex Task's card, from a dialog that may start from some values: game.system.api.startComplexTask({ challenges: 5 }).
 		startComplexTask,
 		// The catalog browser, optionally on one list: game.system.api.openCatalog("weapons").

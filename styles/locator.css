@@ -1,0 +1,545 @@
+/* The mission globe (module/apps/LocatorViewer.js) and the GC's form for the mission's place
+(module/apps/LocationEditor.js), in the ops look (styles/ops.css, docs/design/ops-style.md), whose tokens hold every
+colour: this file names none. The globe itself is a canvas, drawn in the same tokens (module/apps/globe/renderer.js).
+What's laid over it is in place from the start and only made visible, so nothing moves as the show plays. */
+
+.spycraft-locator .window-content {
+	display: flex;
+	flex-direction: column;
+	padding: 0.75rem;
+}
+
+.spycraft-location-editor .window-content {
+	padding: 0.75rem;
+}
+
+.spycraft-locator .spycraft-locator__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-height: 0;
+}
+
+/* ---------- The stage ---------- */
+
+.spycraft-locator .spycraft-locator__stage {
+	/* Where the globe's middle sits across the stage: left of centre when pictures stand down its right-hand side. */
+	--spycraft-locator-middle: 50%;
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 16rem;
+	overflow: hidden;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 2px;
+	outline: none;
+	background: var(--spycraft-ops-void);
+}
+
+.spycraft-locator .spycraft-locator__stage--shots {
+	--spycraft-locator-middle: 39%;
+}
+
+.spycraft-locator .spycraft-locator__stage:focus-visible {
+	border-color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-locator .spycraft-locator__globe {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* Scanlines over the picture. */
+.spycraft-locator .spycraft-locator__veil {
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(0deg, var(--spycraft-ops-scan) 0 1px, transparent 1px 3px);
+	pointer-events: none;
+}
+
+/* The readout, top left: what the terminal is doing, and where it's looking. */
+.spycraft-locator .spycraft-locator__hud {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	pointer-events: none;
+}
+
+.spycraft-locator .spycraft-locator__status {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	color: var(--spycraft-ops-edge);
+}
+
+.spycraft-locator .spycraft-locator__status > i {
+	flex: none;
+	width: 0.75rem;
+	text-align: center;
+}
+
+.spycraft-locator .spycraft-locator__status > .spycraft-ops__readout {
+	color: var(--spycraft-ops-phosphor);
+}
+
+/* The word across the globe while a view resolves. */
+.spycraft-locator .spycraft-locator__enhance {
+	position: absolute;
+	top: 14%;
+	left: var(--spycraft-locator-middle);
+	visibility: hidden;
+	padding: 0.3rem 0.75rem;
+	border: 1px solid var(--spycraft-ops-amber);
+	background: color-mix(in srgb, var(--spycraft-ops-void) 78%, transparent);
+	box-shadow: 0 0 0.75rem var(--spycraft-ops-glow-amber);
+	color: var(--spycraft-ops-amber);
+	font-size: 1.75rem;
+	letter-spacing: 0.3em;
+	translate: -50% 0;
+	pointer-events: none;
+}
+
+.spycraft-locator .spycraft-locator__enhance--on {
+	visibility: visible;
+}
+
+/* The place's names, bottom left: what it's in over what it is, and the stamp once it's found. */
+.spycraft-locator .spycraft-locator__names {
+	position: absolute;
+	bottom: 0.75rem;
+	left: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.4rem;
+	max-width: 55%;
+	pointer-events: none;
+}
+
+.spycraft-locator .spycraft-locator__label {
+	max-width: 100%;
+	margin: 0;
+	padding: 0.2rem 0.5rem;
+	border: none;
+	border-left: 3px solid var(--spycraft-ops-amber);
+	overflow: hidden;
+	background: color-mix(in srgb, var(--spycraft-ops-void) 72%, transparent);
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* Each is in its place from the start, and shows once the show reaches it. */
+.spycraft-locator .spycraft-locator__label:not(.spycraft-locator__label--on),
+.spycraft-locator .spycraft-locator__lock:not(.spycraft-locator__lock--on) {
+	visibility: hidden;
+}
+
+.spycraft-locator .spycraft-locator__region {
+	color: var(--spycraft-ops-amber);
+	font-family: var(--spycraft-ops-font-readout);
+	font-size: 1.25rem;
+	line-height: 1;
+	letter-spacing: 0.12em;
+}
+
+.spycraft-locator .spycraft-locator__place {
+	color: var(--spycraft-ops-chrome-hi);
+	font-family: var(--font-body);
+	font-size: 2rem;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: var(--spycraft-ops-track);
+}
+
+.spycraft-locator .spycraft-locator__lock {
+	margin: 0.25rem 0 0.15rem 0.5rem;
+	border-color: var(--spycraft-ops-alert);
+	background: color-mix(in srgb, var(--spycraft-ops-void) 72%, transparent);
+	color: var(--spycraft-ops-alert);
+	font-size: 0.9rem;
+}
+
+/* ---------- The pictures ---------- */
+
+/* Down the stage's right-hand side, sharing its height. Each comes up as the show reaches it. */
+.spycraft-locator .spycraft-locator__shots {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	bottom: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.5rem;
+	width: min(27%, 15rem);
+	margin: 0;
+	padding: 0;
+}
+
+.spycraft-locator .spycraft-locator__shot {
+	position: relative;
+	flex: 0 1 8.5rem;
+	visibility: hidden;
+	min-height: 0;
+	margin: 0;
+	border: 1px solid var(--spycraft-ops-edge);
+	border-radius: 2px;
+	overflow: hidden;
+	background: var(--spycraft-ops-void);
+	box-shadow: 0 0 0.6rem var(--spycraft-ops-glow);
+}
+
+.spycraft-locator .spycraft-locator__shot--on {
+	visibility: visible;
+}
+
+.spycraft-locator .spycraft-locator__shot-button {
+	display: block;
+	width: 100%;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: none;
+	cursor: zoom-in;
+}
+
+.spycraft-locator .spycraft-locator__shot-button > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: none;
+	object-fit: cover;
+}
+
+.spycraft-locator .spycraft-locator__caption {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	padding: 0.2rem 0.4rem;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--spycraft-ops-void) 80%, transparent);
+	color: var(--spycraft-ops-text);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+/* A picture put up large, over the globe. */
+.spycraft-locator .spycraft-locator__large {
+	position: absolute;
+	inset: 1.25rem;
+	z-index: 2;
+	display: none;
+	flex-direction: column;
+	margin: 0;
+	border: 1px solid var(--spycraft-ops-navy-edge);
+	border-radius: 2px;
+	background: var(--spycraft-ops-navy);
+	box-shadow: 0 0 1.5rem var(--spycraft-ops-glow);
+}
+
+.spycraft-locator .spycraft-locator__large--on {
+	display: flex;
+}
+
+.spycraft-locator .spycraft-locator__large > img {
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 0;
+	border: none;
+	background: var(--spycraft-ops-void);
+	object-fit: contain;
+}
+
+.spycraft-locator .spycraft-locator__large-foot,
+.spycraft-locator .spycraft-locator__bar {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.spycraft-locator .spycraft-locator__large-foot {
+	flex-wrap: nowrap;
+	padding: 0.4rem 0.6rem;
+	color: var(--spycraft-ops-chrome-hi);
+}
+
+.spycraft-locator .spycraft-locator__large-foot > a {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	font-size: var(--font-size-12, 12px);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.spycraft-locator .spycraft-locator__large-foot > a[href] {
+	color: var(--spycraft-ops-cyan);
+}
+
+/* ---------- The bar, and the window with no place set ---------- */
+
+.spycraft-locator .spycraft-locator__bar > .spycraft-muted {
+	font-size: var(--font-size-12, 12px);
+}
+
+.spycraft-locator .spycraft-locator__empty {
+	align-items: center;
+	justify-content: center;
+	flex: 1 1 auto;
+	gap: 0.75rem;
+}
+
+.spycraft-locator .spycraft-locator__empty > .spycraft-placeholder {
+	margin: 0;
+}
+
+/* ---------- The GC's form ---------- */
+
+/* The window's two parts side by side: the globe, and the form. */
+.spycraft-location-editor .window-content {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 0.85fr);
+	gap: 0.75rem;
+}
+
+/* The globe to find the place on: dragged to turn it, clicked to pin. */
+.spycraft-location-editor .spycraft-location-editor__map {
+	position: relative;
+	min-height: 18rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 2px;
+	overflow: hidden;
+	background: var(--spycraft-ops-void);
+	cursor: grab;
+}
+
+.spycraft-location-editor .spycraft-location-editor__map--turning {
+	cursor: grabbing;
+}
+
+.spycraft-location-editor .spycraft-location-editor__map > canvas {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+
+.spycraft-location-editor .spycraft-location-editor__hint {
+	position: absolute;
+	bottom: 0.5rem;
+	left: 0.6rem;
+	pointer-events: none;
+}
+
+.spycraft-location-editor .spycraft-location-editor__form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	min-height: 0;
+	padding-right: 0.25rem;
+	overflow-y: auto;
+}
+
+/* A field: its name, then what's typed. */
+.spycraft-location-editor .spycraft-location-editor__field,
+.spycraft-location-editor .spycraft-location-editor__row,
+.spycraft-location-editor .spycraft-location-editor__foot {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.spycraft-location-editor .spycraft-location-editor__field > span {
+	flex: 0 0 5.25rem;
+	color: var(--spycraft-ops-dim);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.spycraft-location-editor .spycraft-location-editor__field > :is(input, file-picker) {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft-location-editor .spycraft-location-editor__row > .spycraft-location-editor__field {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.spycraft-location-editor .spycraft-location-editor__row > .spycraft-location-editor__field > span {
+	flex-basis: auto;
+}
+
+.spycraft-location-editor .spycraft-location-editor__note {
+	margin: 0;
+	font-size: var(--font-size-12, 12px);
+}
+
+/* What a search found: a button a city, its country after its name. */
+.spycraft-location-editor .spycraft-location-editor__results {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.spycraft-location-editor .spycraft-location-editor__results:empty {
+	display: none;
+}
+
+.spycraft-location-editor .spycraft-location-editor__result {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0.5rem;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0.3rem 0.4rem;
+	border: none;
+	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
+	border-radius: 0;
+	background: none;
+	color: var(--spycraft-ops-text);
+	text-align: left;
+	cursor: pointer;
+}
+
+.spycraft-location-editor .spycraft-location-editor__result:hover {
+	background: var(--spycraft-ops-tint-strong);
+	color: var(--spycraft-ops-phosphor);
+}
+
+.spycraft-location-editor .spycraft-location-editor__result > strong {
+	flex: none;
+}
+
+/* A picture's row: itself small, its caption to type, and the way to take it out. */
+.spycraft-location-editor .spycraft-location-editor__image > img,
+.spycraft-location-editor .spycraft-location-editor__found img {
+	flex: none;
+	width: 3.5rem;
+	height: 2.5rem;
+	border: 1px solid var(--spycraft-ops-edge-dim);
+	border-radius: 2px;
+	object-fit: cover;
+}
+
+.spycraft-location-editor .spycraft-location-editor__image > input {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.spycraft-location-editor .spycraft-location-editor__found label {
+	flex: 1 1 auto;
+	gap: 0.5rem;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.spycraft-location-editor .spycraft-location-editor__foot {
+	flex: none;
+	justify-content: flex-end;
+}
+
+/* ---------- The Intel Phase window's line ---------- */
+
+.spycraft-intel-phase .spycraft-intel-phase__location-line > i {
+	flex: none;
+	color: var(--spycraft-ops-amber);
+}
+
+.spycraft-intel-phase .spycraft-intel-phase__location-line > .spycraft-placeholder {
+	margin: 0;
+}
+
+/* ---------- Motion ---------- */
+
+/* The word blinks while a view resolves: the class is on only for that long, set by the window's code. */
+.spycraft-locator[data-ops-motion="full"] .spycraft-locator__enhance--on {
+	animation: spycraft-locator-blink 280ms steps(2, jump-none) infinite;
+}
+
+/* A picture as it comes up: it tears in from a sliver. */
+.spycraft-locator[data-ops-motion="full"] .spycraft-locator__shot--flash {
+	animation: spycraft-locator-shot 520ms steps(8, jump-none) both;
+}
+
+/* The stamp as it's struck. */
+.spycraft-locator[data-ops-motion="full"] .spycraft-locator__lock--strike {
+	animation: spycraft-locator-strike 420ms var(--spycraft-ops-ease) both;
+}
+
+@keyframes spycraft-locator-blink {
+	0% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0.25;
+	}
+}
+
+@keyframes spycraft-locator-shot {
+	0% {
+		clip-path: inset(48% 0 48% 0);
+		filter: brightness(3) saturate(0);
+		translate: 1.5rem 0;
+	}
+
+	35% {
+		clip-path: inset(30% 0 12% 0);
+		filter: brightness(2) saturate(0);
+		translate: -0.6rem 0;
+	}
+
+	65% {
+		clip-path: inset(6% 0 22% 0);
+		filter: brightness(1.5) saturate(0.4);
+		translate: 0.3rem 0;
+	}
+
+	100% {
+		clip-path: inset(0);
+		filter: none;
+		translate: 0 0;
+	}
+}
+
+@keyframes spycraft-locator-strike {
+	0% {
+		opacity: 0;
+		scale: 2.2;
+	}
+
+	100% {
+		opacity: 1;
+		scale: 1;
+	}
+}

@@ -1,0 +1,57 @@
+{{!-- The mission globe (module/apps/LocatorViewer.js): a canvas the world is drawn on, with the readout, the place's
+      names, the pictures and the Located stamp laid over it. They're all in place from the start and come up as the
+      show reaches them, so nothing moves. Under it: Replay and Skip, and for the GC the way to change the place and
+      to show it to the team. --}}
+<div class="spycraft-locator__body">
+	{{#if missing}}
+	<div class="spycraft-locator__empty spycraft-ops__panel">
+		<p class="spycraft-placeholder">{{#if gm}}{{localize "spycraft.locator.noneSet"}}{{else}}{{localize "spycraft.locator.notShown"}}{{/if}}</p>
+		{{#if gm}}<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="edit"><i class="fa-solid fa-location-dot" inert></i> {{localize "spycraft.locator.set"}}</button>{{/if}}
+	</div>
+	{{else}}
+	<div class="spycraft-locator__stage{{#if images.length}} spycraft-locator__stage--shots{{/if}}" data-stage tabindex="0">
+		<canvas class="spycraft-locator__globe" data-globe role="img" aria-label="{{localize 'spycraft.locator.globe'}}"></canvas>
+		<div class="spycraft-locator__veil" aria-hidden="true"></div>
+		<div class="spycraft-locator__hud">
+			<p class="spycraft-locator__status"><i class="spycraft-ops__led-icon spycraft-ops__led-icon--on spycraft-ops__led-icon--pulse" inert></i><span class="spycraft-ops__readout" data-status aria-live="polite">{{localize "spycraft.locator.status.uplink"}}</span></p>
+			<p class="spycraft-locator__status"><i class="fa-solid fa-location-crosshairs" inert></i><span class="spycraft-ops__readout" data-coords>{{coordinates}}</span></p>
+		</div>
+		<p class="spycraft-ops__readout spycraft-locator__enhance" data-enhance aria-hidden="true">{{localize "spycraft.locator.enhance"}}</p>
+		<div class="spycraft-locator__names">
+			{{#if region}}<p class="spycraft-locator__label spycraft-locator__region" data-region>{{region}}</p>{{/if}}
+			{{#if name}}<h2 class="spycraft-locator__label spycraft-locator__place" data-place>{{name}}</h2>{{/if}}
+			<span class="spycraft-ops__stamp spycraft-locator__lock" data-lock>{{localize "spycraft.locator.located"}}</span>
+		</div>
+		{{#if images.length}}
+		<ul class="spycraft-list spycraft-locator__shots" aria-label="{{localize 'spycraft.locator.images.title'}}">
+			{{#each images}}
+			<li class="spycraft-locator__shot" data-shot="{{id}}">
+				<button type="button" class="spycraft-locator__shot-button" data-action="enlarge" data-id="{{id}}" data-tooltip="{{localize 'spycraft.locator.images.enlarge'}}"><img src="{{src}}" alt="{{caption}}" referrerpolicy="no-referrer"></button>
+				{{#if caption}}<span class="spycraft-ops__readout spycraft-locator__caption">{{caption}}</span>{{/if}}
+			</li>
+			{{/each}}
+		</ul>
+		<figure class="spycraft-locator__large" data-large>
+			<img src="" alt="" referrerpolicy="no-referrer">
+			<figcaption class="spycraft-locator__large-foot">
+				<strong class="spycraft-ops__grow" data-large-caption></strong>
+				<a class="spycraft-muted" data-large-credit target="_blank" rel="noopener noreferrer"></a>
+				<button type="button" class="spycraft-button" data-action="shrink"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.locator.images.close"}}</button>
+			</figcaption>
+		</figure>
+		{{/if}}
+	</div>
+	<footer class="spycraft-locator__bar">
+		<button type="button" class="spycraft-button" data-action="replay"><i class="fa-solid fa-rotate-left" inert></i> {{localize "spycraft.locator.replay"}}</button>
+		<button type="button" class="spycraft-button" data-action="skip"><i class="fa-solid fa-forward-fast" inert></i> {{localize "spycraft.locator.skip"}}</button>
+		<span class="spycraft-muted spycraft-ops__grow">{{#if preview}}{{localize "spycraft.locator.previewNote"}}{{else}}{{localize "spycraft.locator.mapCredit"}}{{/if}}</span>
+		{{#if gm}}
+		{{#unless preview}}
+		{{#if shown}}<span class="spycraft-pill spycraft-tag spycraft-tag--good">{{localize "spycraft.locator.shown"}}</span>{{else}}<span class="spycraft-pill spycraft-tag spycraft-ops__chip--amber">{{localize "spycraft.locator.unshown"}}</span>{{/if}}
+		<button type="button" class="spycraft-button" data-action="edit"><i class="fa-solid fa-pen" inert></i> {{localize "spycraft.locator.edit.open"}}</button>
+		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="showTeam"><i class="fa-solid fa-tower-broadcast" inert></i> {{localize "spycraft.locator.show"}}</button>
+		{{/unless}}
+		{{/if}}
+	</footer>
+	{{/if}}
+</div>

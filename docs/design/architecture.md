@@ -5908,7 +5908,8 @@ Intel Phase as it's played (p219–221): the mission's facts, the briefings sent
 a card per agent with their steps. It's drawn in the ops look (below). Don't confuse it with `IntelApp`, the Dramatic
 Conflicts' intel.
 
-Its parts, top to bottom: `header` (the mission's name, the phase's status, the countdown), `facts`, `briefings`,
+Its parts, top to bottom: `header` (the mission's name, the phase's status, the countdown), `facts`, `location`
+(where the mission is, once shown: The mission globe, below), `briefings`,
 `bundle`, `board` (the agents' cards) and, for the GC, `gc` (the countdown's controls, New Mission, and Start or End
 the phase).
 
@@ -6064,6 +6065,67 @@ What became of each briefing, kept across missions, and the GC Toolkit page that
   by a class set in the click handler, so their slide plays; the sheet notes what's open (`#intelView`) and draws it
   that way on the next redraw. It redraws on `INTEL_FILES_HOOK`, journal and folder changes and `userConnected`, and
   only if its context changed; out of sight it's marked stale and catches up when the GC turns to it.
+
+## The mission globe (M136)
+
+Where the mission is, found on a globe for the whole table. The book has no rule for it: it's dressing for the
+briefing (p425).
+
+**State, and who writes it:**
+
+| What | Where | Written by |
+|---|---|---|
+| The place: `{name, region, country, lat, lon, images}` | the mission ledger (`ledger.location`) | the GC, through `setMissionLocation` |
+| The last showing: `{id, at, by}` | the Intel Phase board (`board.located`) | the GC, through `showLocation` and `hideLocation` |
+
+- **Rules** (`module/rules/locator.js`, pure): `normalizeLocation` (coordinates held to the globe; each picture's
+  `src` passed by `safeSource`, which takes a web address or a path and refuses any other scheme; at most
+  `MAX_IMAGES`), `locatorStages` (the three views: the country fitted to four-fifths of the view from
+  `countryReach`, then `CITY_SCALE` and `SITE_SCALE`, each at least twice the last), `locatorTimeline` (the beats:
+  lead, spin, mark, then enhance and hold for each view, the pin after the first, lock; with the sounds and when each
+  picture comes up) and `sampleTimeline(timeline, ms)`, which gives a `Frame`: the turn made, the scale, the size of
+  the picture's blocks, the glitch, how lit the country is, the ring, the pin and how many pictures are up.
+  `cameraAt` turns a frame into where the globe looks from. A reduced timeline has no spin and cuts between views.
+- **Geometry** (`module/rules/globe.js`, pure): a point is a unit vector, x east, y north, z toward the viewer.
+  `viewMatrix(lat, lon)` faces a place; a point shows when its turned z is above zero. `decodeWorld` reads the
+  TopoJSON once: each arc as vectors with a bounding circle, marked a coast (used by one country) or a border; each
+  country's polygons; the land. Every ring is turned to run clockwise round its smaller side (`ringArea`), and a ring
+  that's all one point is dropped (the map closes Antarctica with one at the pole). `countryAt` is a winding test
+  round the place (`windingAbout`), then the nearest outline within 60 km, since a coastal city often falls just
+  off the simplified shore.
+- **Filling a ring on the disc** (`discRing`): a point on the far side is drawn on the rim in its own direction, and
+  a hidden stretch runs along the rim in small steps (`alongRim`), so it encloses nothing. A straight step across
+  the disc there filled a wedge wrongly when a coast passed near the point behind the globe. A ring holding that
+  point circles the whole disc: its winding round the view's axis is positive, `behind` says so, and the caller adds
+  the disc's circle to the path and fills even-odd. `tests/rules/globe.test.js` checks the fill against the winding
+  test over random views of the largest continents.
+- **The map** (`assets/globe`, built by `npm run globe`): `world.json` is world-atlas's 1:50m countries (Natural
+  Earth), about 750 KB; `places.json` is 7,342 cities with their country's index. `loadAtlas()`
+  (`module/actions/locator.js`) fetches and decodes both the first time a globe is wanted, about 70 ms.
+- **The renderer** (`module/apps/globe/renderer.js`) reads no Foundry global. It reads the ops tokens off its canvas
+  (`globeColours`), so `tests/ops-style.test.js` holds it to them. A view is `{lat, lon, scale, blocks, glitch,
+  country, pin, ring, ranges}`. It draws the sea, the grid (closer the closer the view), the land (each polygon its
+  own path: one path for all the land took 60 ms to fill), borders and coasts (skipping points and sub-pixel islands
+  when the globe is small, and anything outside the view's circle), the lit country, the nearby cities, the pin and
+  range rings. An enhance not yet resolved is the scene drawn small and enlarged with hard edges; the glitch shoves
+  bands of the canvas sideways, the same for a few frames at a time. A frame takes 2 to 4 ms without a GPU.
+- **The viewer** (`module/apps/LocatorViewer.js`, a `SingletonApp`, id `<system>-locator`): `show({animate,
+  location})`, `skip()`, `replay()`, `playing` and a `finished` promise. One `requestAnimationFrame` loop samples the
+  timeline, draws, plays the sounds that fell due (not those a background tab missed) and brings the page's own
+  pieces into step (`#sync`): the readout, the names, the stamp, the pictures. Those are in place from the start and
+  only made visible, each written only when it changes. A `location` given is the GC's unsaved preview.
+- **Showing.** `showLocation` stamps the board; `registerLocator` hears `INTEL_PHASE_HOOK` and opens the globe on a
+  showing this client hasn't met. On `MISSION_HOOK` an open globe redraws, found, if its place changed, and closes
+  for a player whose place went. `canSeeLocation` is what the Intel Phase window's `location` part and `openLocator`
+  ask: the GC, or anyone once it's shown. As with a kept-back objective, that hides it in the interface only.
+- **The form** (`module/apps/LocationEditor.js`) keeps a draft until Save. Its globe part is drawn once and its form
+  part redrawn; a pin writes the fields in place. The region follows the pinned country until the GC types one.
+- **Pictures from Wikimedia** (`findImages`): two reads of Wikipedia's API with `origin=*`, so no cookie goes with
+  them: a `geosearch` for the lead picture (`pageimages`, free ones only by default) and readership (`pageviews`)
+  of articles within 10 km, and the article named for the place. `foundImages` drops flags, maps and thumbnails;
+  `rankImages` puts the place's own first, then the best-read. A third read (`imageinfo`, `extmetadata`) gives each
+  one's maker and licence, read as plain words (`plainText`). Only addresses are stored, and each browser that
+  shows the place fetches the pictures from Wikimedia itself, with no referrer.
 
 ## Sum Up (M134)
 
