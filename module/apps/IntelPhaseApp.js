@@ -2,6 +2,7 @@ import { activeAgents, missionThreatLevel, playerAgents } from "../actions/actio
 import { briefingPages, createBriefing, currentIntelFiles, onJournalChange, openTransmitDialog, playTransmission, previewBriefing } from "../actions/briefing.js";
 import { currentMission, currentReview, inIntelPhase } from "../actions/campaign.js";
 import { confirm } from "../actions/check.js";
+import { canSeeLocation, currentLocation, locationShown, openLocationEditor, openLocator, showLocation } from "../actions/locator.js";
 import {
 	addBundleEntry,
 	addBundleItem,
@@ -30,6 +31,8 @@ import { KEPT_SOURCE } from "../rules/long-term-gear.js";
 import { nextUnshown, receiptTally } from "../rules/intel-files.js";
 import { MAX_PLANNING_MINUTES, PLANNING_MINUTES, intelSteps, timerLeft, transmissionsFor } from "../rules/intel-phase.js";
 import { briefedObjectives } from "../rules/mission.js";
+import { formatCoordinates } from "../rules/globe.js";
+import { locationLine } from "../rules/locator.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { INTEL_FILES_HOOK, INTEL_PHASE_HOOK, MISSION_HOOK, SETTINGS, getSetting, safeSetting } from "../settings.js";
 import { categoryLabel, categoryOptions } from "../sheets/gear-labels.js";
@@ -53,6 +56,7 @@ const STEP_CHIPS = Object.freeze({
  *  - the head: the mission, whether the phase is on, and the planning countdown (p425);
  *  - the mission's facts: its Caliber, Threat Level, time limit and gear restrictions, and the objectives the GC has
  *    told the team of;
+ *  - where the mission is, once the GC has shown the team, with the globe that finds it (module/actions/locator.js);
  *  - the briefings sent to each player;
  *  - the mission bundle the GC builds and offers, with each agent's vote, which settles it once the team agrees (p219);
  *  - a card for every agent, with their steps through the phase in the book's order, the mission gear they've picked,
@@ -67,7 +71,7 @@ export class IntelPhaseApp extends SingletonApp {
 		classes: ["spycraft", "spycraft-intel-phase", "spycraft-ops", "themed", "theme-dark"],
 		tag: "section",
 		window: { title: "spycraft.intelPhase.title", icon: "fa-solid fa-satellite-dish", resizable: true },
-		position: { width: 940, height: 820 },
+		position: { width: 940, height: 860 },
 		actions: {
 			play: IntelPhaseApp.#onPlay,
 			transmit: IntelPhaseApp.#onTransmit,
@@ -76,6 +80,10 @@ export class IntelPhaseApp extends SingletonApp {
 			openPage: IntelPhaseApp.#onOpenPage,
 			// The GC's Intel files, where every briefing is kept (the GC Toolkit's page).
 			openIntelFiles: () => game.system.api.openGmToolkit("intel"),
+			// The mission's place: the globe, the GC's form for it, and showing it to the team.
+			viewLocation: () => openLocator({ animate: true }),
+			editLocation: () => openLocationEditor(),
+			showLocation: () => showLocation(),
 			vote: IntelPhaseApp.#onVote,
 			offer: () => offerBundle(),
 			withdraw: IntelPhaseApp.#onWithdraw,
@@ -105,6 +113,7 @@ export class IntelPhaseApp extends SingletonApp {
 	static PARTS = {
 		header: { template: templatePath("apps/intel-phase/header.hbs") },
 		facts: { template: templatePath("apps/intel-phase/facts.hbs") },
+		location: { template: templatePath("apps/intel-phase/location.hbs") },
 		briefings: { template: templatePath("apps/intel-phase/briefings.hbs") },
 		bundle: { template: templatePath("apps/intel-phase/bundle.hbs") },
 		board: { template: templatePath("apps/intel-phase/board.hbs"), scrollable: [""] },
@@ -145,6 +154,7 @@ export class IntelPhaseApp extends SingletonApp {
 		const caliber = getSetting(SETTINGS.missionCaliber);
 		if (partId === "header") Object.assign(context, this.#headerContext(caliber));
 		if (partId === "facts") context.facts = this.#factsContext(caliber);
+		if (partId === "location") context.location = IntelPhaseApp.#locationContext();
 		if (partId === "briefings") context.briefings = this.#briefingsContext(currentBoard());
 		if (partId === "bundle") {
 			const bundle = currentBundle();
@@ -232,6 +242,20 @@ export class IntelPhaseApp extends SingletonApp {
 			],
 			objectives,
 			anyObjectives: ledger.objectives.length > 0
+		};
+	}
+
+	/**
+	 * Where the mission is, for whoever is let see it: the GC, and the players once they've been shown.
+	 * @returns {{line: string, coordinates: string, shown: boolean}|null}
+	 */
+	static #locationContext() {
+		const location = canSeeLocation() ? currentLocation() : null;
+		if (!location) return null;
+		return {
+			line: locationLine(location) || t("spycraft.locator.unnamed"),
+			coordinates: formatCoordinates(location.lat, location.lon, 2),
+			shown: locationShown()
 		};
 	}
 
@@ -761,7 +785,7 @@ export function registerIntelPhaseApp() {
 		armAlarm();
 	});
 	Hooks.on(INTEL_PHASE_HOOK, () => {
-		redrawParts("header", "briefings", "board", "gc");
+		redrawParts("header", "location", "briefings", "board", "gc");
 		armAlarm();
 	});
 	// The GC's list shows who has read each briefing, and which is next to send.

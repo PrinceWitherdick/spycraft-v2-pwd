@@ -282,6 +282,69 @@ describe("layout", () => {
 		expect(ledgerMeasured, "the ledger's bundle rows").toBeGreaterThan(3);
 	}, BUILDING);
 
+	// The mission globe (M136): the Intel Phase window's location line, with its chip and buttons; the globe found,
+	// with its readout, the place's names, the stamp, a picture's caption and its bar; a picture put up large; and the
+	// GC's form, with a picture's row, a search's results and a found picture's tick.
+	it("the mission globe, its form and the Intel Phase window's location line", async () => {
+		const { hideLocation, openLocationEditor, openLocator, setMissionLocation } = await import("../../module/actions/locator.js");
+		const { setIntelPhase } = await import("../../module/actions/mission.js");
+		const { SETTINGS } = await import("../../module/settings.js");
+		const { setSetting } = await import("./helpers.js");
+		await setIntelPhase(true);
+		await setSetting(SETTINGS.briefingMotion, "off");
+		await setMissionLocation({
+			name: "Dubai", region: "United Arab Emirates", country: "United Arab Emirates", lat: 25.2048, lon: 55.2708,
+			images: [
+				{ id: "one", src: "icons/svg/castle.svg", caption: "The tower", credit: "A. Someone · CC BY-SA 4.0", link: "https://commons.wikimedia.org/wiki/File:Tower.jpg" },
+				{ id: "two", src: "icons/svg/bridge.svg", caption: "The creek" }
+			]
+		});
+		const findings = [];
+		const measured = new Map();
+		const audit = (element, where) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			for (const { kind } of auditLayout(element, { all: true })) measured.set(kind, (measured.get(kind) ?? 0) + 1);
+		};
+		const opened = (id, selector, what) => waitFor(() => {
+			const app = foundry.applications.instances.get(`${game.system.id}-${id}`);
+			return app?.rendered && app.element.querySelector(selector) && app;
+		}, { message: what });
+		await game.system.api.openIntelPhase();
+		const phase = await opened("intel-phase", "[data-location-name]", "the Intel Phase window's location line");
+		audit(phase.element.querySelector(".spycraft-intel-phase__location"), "location line");
+		await openLocator({ animate: false });
+		const globe = await opened("locator", ".spycraft-locator__lock--on", "the globe, found");
+		expect(globe.element.querySelectorAll(".spycraft-locator__shot--on").length, "the pictures").toBe(2);
+		audit(globe.element, "globe");
+		await click(globe, "[data-action=enlarge][data-id=one]");
+		audit(globe.element.querySelector(".spycraft-locator__large"), "large picture");
+		await openLocationEditor();
+		const form = await opened("location-editor", ".spycraft-location-editor__image", "the location form");
+		const search = form.element.querySelector("[data-search]");
+		await waitFor(async () => {
+			search.value = "san";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+			return form.element.querySelector(".spycraft-location-editor__result");
+		}, { message: "the cities found" });
+		// Found pictures, as a lookup would list them, so their ticks are drawn.
+		const list = document.createElement("ul");
+		list.className = "spycraft-list spycraft-ops__rows spycraft-location-editor__found";
+		list.innerHTML = "<li class=\"spycraft-ops__row\"><label><input type=\"checkbox\"><img src=\"icons/svg/castle.svg\" alt=\"\"><span class=\"spycraft-ops__grow\">The tower</span></label></li>".repeat(2);
+		form.element.querySelector(".spycraft-location-editor__form > section:last-of-type").append(list);
+		audit(form.element, "location form");
+		await form.close({ animate: false });
+		await globe.close({ animate: false });
+		await phase.close({ animate: false });
+		await hideLocation();
+		await setMissionLocation(null);
+		await setSetting(SETTINGS.briefingMotion, "auto");
+		expect(findings, listed(findings)).toEqual([]);
+		// The Shown chip and the buttons; the readout's and the fields' rows; the found pictures' ticks.
+		expect(measured.get("chip") ?? 0, "the chips and buttons").toBeGreaterThan(10);
+		expect(measured.get("row") ?? 0, "the icon rows").toBeGreaterThan(8);
+		expect(measured.get("tick") ?? 0, "the found pictures' ticks").toBe(2);
+	}, BUILDING);
+
 	// The GC Toolkit's pages, with a premade agent holding dice in every place an agent keeps them, so the Agents
 	// panel's cards and the Action dice page's totals, notes and lists are drawn. The Intel files page has a drawer of
 	// three briefings: one not sent, one sent and read by the player, and one marked shown by hand, with a folder open.

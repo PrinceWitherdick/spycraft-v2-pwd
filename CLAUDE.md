@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53, M55–M121 and M127–M135 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
+Milestones M1–M53, M55–M121 and M127–M136 are built (`docs/ROADMAP.md`). Nothing has been released yet. M54's release
 tooling is in place, but the rename the Spycraft name needs waits on the IP owners, and Alex handles that.
 
 ## Legal rules (read before touching data)
@@ -46,6 +46,7 @@ npm run extract   # rulebook -> .extract/pages (local only)
 npm run parse     # .extract -> packs/src; keeps written descriptions and grants, gear text from packs/text
 npm run overlap   # flag descriptions that share long runs of words with the book
 npm run icons     # redraw the NPC pictures in assets/icons/npcs from game-icons.net (needs network)
+npm run globe     # rebuild the mission globe's map in assets/globe from Natural Earth (needs network)
 npm run premades  # rebuild packs/src/agents, one agent per archetype, in a sandbox (--check only reports)
 npm run cross-class  # copy the cross-class abilities' data into the Pointman and Schemer (--check only reports)
 npm run wiki      # wiki/ + the Guides pages -> dist/wiki (HTML site and GitHub-wiki tree; --publish later)
@@ -103,8 +104,8 @@ against the next entry in a row. The rules are in `docs/design/classic-style.md`
 - `docs/rules/`: the rules reference.
 - `docs/design/architecture.md`: how the system fits together.
 - `docs/design/classic-style.md`: the Classic sheets' style guide (tokens and shared pieces in `styles/classic.css`).
-- `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window and the Toolkit's Intel files
-  (tokens and shared pieces in `styles/ops.css`).
-- `docs/ROADMAP.md`: milestones M0–M135.
+- `docs/design/ops-style.md`: the ops look's style guide, for the Intel Phase window, the mission globe and the
+  Toolkit's Intel files (tokens and shared pieces in `styles/ops.css`).
+- `docs/ROADMAP.md`: milestones M0–M136.
 - `CHANGELOG.md`: what each release holds.
 - `docs/LEGAL.md`: the OGL and Product Identity rules.

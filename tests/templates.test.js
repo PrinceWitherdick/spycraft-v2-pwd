@@ -481,7 +481,9 @@ describe("localization", () => {
 		...under("briefing.classifications", CLASSIFICATIONS),
 		...under("briefing.stamps", STAMPS),
 		...under("briefing.memo", ["from", "to", "subject"]),
-		...under("settings.briefingMotion", ["auto", "full", "reduced", "off"])
+		...under("settings.briefingMotion", ["auto", "full", "reduced", "off"]),
+		// The mission globe's readout (module/rules/locator.js statusKey).
+		...under("locator.status", ["uplink", "acquiring", "region", "enhancing", "tracking", "locked"])
 	];
 
 	// Quoted keys that name a group of keys, such as a tab label prefix.

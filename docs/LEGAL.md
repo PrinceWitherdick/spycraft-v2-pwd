@@ -70,6 +70,16 @@ The briefing viewer's fonts are bundled in `assets/fonts/` under the SIL Open Fo
 beside it: VT323 (`VT323-OFL.txt`) and Courier Prime (`CourierPrime-OFL.txt`). The OFL lets us bundle and ship them
 with the system, but not sell them on their own. We converted them to WOFF, which the OFL allows, and kept their names.
 
+## The mission globe's map and pictures
+
+- **The map** in `assets/globe/` is Natural Earth's, which is in the public domain: its authors ask no credit, and we
+  give one (`assets/globe/CREDITS.md`, and a line in the globe's window). `npm run globe` rebuilds it. It holds real
+  countries and cities only, so none of the setting's places: Product Identity doesn't come into it.
+- **Pictures aren't bundled.** A location stores the address of each picture, never the picture. The lookup offers
+  only what Wikipedia's API marks as freely licensed, and keeps each one's maker, licence and page, which the globe
+  shows beside the picture when it's enlarged. A picture the GC adds by address is the GC's to answer for.
+- **Don't commit a location's pictures, or a world's data.** Test fixtures name core Foundry icons.
+
 ## License obligations we meet
 
 - **Full license text:** `LICENSE-OGL.md` includes the complete OGL v1.0a.

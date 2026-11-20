@@ -9,6 +9,7 @@ import { THREAT_LEVEL_ADJUSTMENT, awardedDiceXp } from "./action-dice.js";
 import { attackKind } from "./combat.js";
 import { bundleXpCost, restrictedName } from "./gear.js";
 import { bundleXpInput, normalizeBundle } from "./intel-phase.js";
+import { normalizeLocation } from "./locator.js";
 import { deviceNumbers } from "./security.js";
 import { wholeNumber } from "./modifiers.js";
 
@@ -694,6 +695,8 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  * @property {import("./intel-phase.js").SumUp|null} sumUp The Field Analyst's extra Intel Phase (p73), while it lasts.
  * @property {number|null} fieldSince The world's scene count when the mission's Intel Phase first ended: its first
  *   scene in the field. Null until then.
+ * @property {import("./locator.js").MissionLocation|null} location Where the mission is, for the globe the GC shows
+ *   the team in the Intel Phase (module/actions/locator.js). Null until the GC sets one.
  * @property {boolean} intelPhase Whether the mission is still in its Intel Phase (p219, p400): from New Mission until
  *   the GC ends it or the first scene ends. Some rules apply only then: adding qualities for dice, Under Review, Subplot
  *   activations and raises, gear and cakewalk picks.
@@ -726,6 +729,7 @@ export function emptyMission() {
 		agents: {},
 		fieldSince: null,
 		sumUp: null,
+		location: null,
 		intelPhase: false
 	};
 }
@@ -782,6 +786,7 @@ export function normalizeMission(stored) {
 		agents: value.agents && typeof value.agents === "object" ? value.agents : {},
 		sumUp: value.sumUp && typeof value.sumUp === "object" && value.sumUp.by
 			? { by: String(value.sumUp.by), held: Math.max(0, Math.trunc(Number(value.sumUp.held) || 0)) } : null,
+		location: normalizeLocation(value.location),
 		// A ledger saved before the Intel Phase was tracked, or none at all, counts as in it, so nothing it gates is
 		// locked until the GC or the first scene's end closes it.
 		intelPhase: "intelPhase" in value ? value.intelPhase === true : true

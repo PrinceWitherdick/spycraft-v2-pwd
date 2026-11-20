@@ -1,6 +1,7 @@
 # The ops look
 
-The Intel Phase window, the GC Toolkit's Intel files page and the Transmit dialog are drawn as a field terminal:
+The Intel Phase window, the mission globe and its form, the GC Toolkit's Intel files page and the Transmit dialog are
+drawn as a field terminal:
 brushed metal around dark green panels, phosphor headings, amber highlights and navy cards. The mood and palette
 follow the rulebook's pages. The shapes are our own: the book's page layout is Product Identity
 (`docs/LEGAL.md`), so nothing here copies its frames, furniture or art.
@@ -12,7 +13,8 @@ The agent sheets and the rest of the GC Toolkit keep the Classic look (`docs/des
 ## Rules
 
 - **Every colour is a token in `styles/ops.css`.** The other ops stylesheets (`styles/intel-phase.css`,
-  `styles/intel-files.css`) name no colour. A new colour is a new token, added to the table below.
+  `styles/intel-files.css`, `styles/locator.css`) name no colour. A new colour is a new token, added to the table
+  below. A canvas reads the tokens off its own element (`globeColours` in `module/apps/globe/renderer.js`).
 - **Always dark.** An ops surface carries `spycraft-ops themed theme-dark`, on its window
   (`classes` in `DEFAULT_OPTIONS`) or, for a page inside another window, on the page's own element with
   `spycraft-ops--surface`. Core's dark variables then apply under it in either Foundry theme.
@@ -121,6 +123,30 @@ New markup uses the look's own pieces:
 `--now` rings the one the agent is on, `--skip` strikes one that isn't theirs), and the card's Reserve fields
 (`spycraft-intel-card__editor`).
 
+## The mission globe
+
+`styles/locator.css` styles the globe's window (`module/apps/LocatorViewer.js`), the GC's form for the place
+(`module/apps/LocationEditor.js`) and the Intel Phase window's location line. The globe is a canvas, drawn in the
+tokens; what's laid over it is the page's own.
+
+| Class | What it is |
+|---|---|
+| `spycraft-locator__stage` | The canvas and all that's laid over it. `--shots` moves the globe's middle left, for pictures down the right. |
+| `spycraft-locator__hud`, `spycraft-locator__status` | The readout, top left: a light or an icon and a line in the terminal's type. |
+| `spycraft-locator__enhance` | The word across the globe while a view resolves. It blinks only while `--on`. |
+| `spycraft-locator__label` | A name on a dark plate with an amber edge: `spycraft-locator__region` in the terminal's type, `spycraft-locator__place` large. |
+| `spycraft-locator__lock` | The Located stamp (`spycraft-ops__stamp`, in the alert colour). |
+| `spycraft-locator__shots`, `spycraft-locator__shot` | The pictures, sharing the stage's height; each a button that enlarges it, under a caption. |
+| `spycraft-locator__large` | A picture put up large on a navy panel, with its caption, credit and Close. |
+| `spycraft-location-editor__field` | A field of the form: its name, then what's typed. |
+| `spycraft-location-editor__result` | A city a search found: a button the width of the panel. |
+
+- **In place from the start.** A name, the stamp or a picture is hidden with `visibility` until its `--on` class,
+  so nothing moves as the show plays. Its flourish (`--flash`, `--strike`, the decode) is a passing class or call
+  made as it comes up, never for a redraw.
+- **The canvas's motion isn't CSS.** The viewer plays the show only when `applyOpsMotion` gives `full` or `reduced`,
+  and a reduced show has no turn and no glitch (`locatorTimeline`).
+
 ## The filing cabinet
 
 The Intel files page (`styles/intel-files.css`, `templates/actor/gm-toolkit/intel.hbs`) adds its own pieces:
@@ -144,5 +170,5 @@ redraw (`GmToolkitSheet`).
 
 1. `npm test` runs `tests/ops-style.test.js`.
 2. `npm run smoke -- --batch layout` measures every chip, tick row, icon row and row of entries in the ops
-   windows. Add what you build to `tests/foundry/layout.smoke.js`, with enough content that it is drawn.
+   windows, the globe's among them. Add what you build to `tests/foundry/layout.smoke.js`, with enough content that it is drawn.
 3. For a new chip or button, run the `text-centring` skill at 1.25× and 1.5× as well.

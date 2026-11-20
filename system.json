@@ -48,7 +48,8 @@
     "styles/readouts.css",
     "styles/briefing.css",
     "styles/intel-phase.css",
-    "styles/intel-files.css"
+    "styles/intel-files.css",
+    "styles/locator.css"
   ],
   "languages": [
     {
