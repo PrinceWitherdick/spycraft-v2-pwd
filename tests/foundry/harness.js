@@ -221,22 +221,19 @@ export async function importFromPack(pack, name) {
 /**
  * Make embedded documents and hand them back in the order given. Foundry's server makes the documents of one call side
  * by side and returns each as its id comes back (server-backend.mjs _createDocuments), so the result isn't always in
- * the order asked for. Each is matched to its entry by `key`, which reads an entry's data and a made document alike.
+ * the order asked for. Each entry is given a fresh id to keep, and matched to its document by that id, so entries with
+ * the same name (one pack item twice) or renamed on creation still come back in place.
  * @param {foundry.abstract.Document} parent
  * @param {string} type The embedded document type ("Item", "Wall", …).
  * @param {object[]} data
- * @param {(entry: object) => unknown} [key] Tells the entries apart: the name unless given.
- * @returns {Promise<Array<foundry.abstract.Document|null>>} An entry nothing matched (its creation renamed it) takes what's
- *   left over in turn when every entry was made; null when one was refused.
+ * @returns {Promise<Array<foundry.abstract.Document|null>>} Null for an entry that was refused.
  */
-export async function createInOrder(parent, type, data, key = (entry) => entry.name) {
-	const created = await parent.createEmbeddedDocuments(type, data);
-	const left = [...created];
-	const matched = data.map((entry) => {
-		const index = left.findIndex((document) => key(document) === key(entry));
-		return index < 0 ? null : left.splice(index, 1)[0];
-	});
-	return created.length === data.length ? matched.map((document) => document ?? left.shift()) : matched;
+export async function createInOrder(parent, type, data) {
+	// Any id the data brings (a pack document's) is replaced: the same entry twice would otherwise collide.
+	const entries = data.map((entry) => ({ ...entry, _id: foundry.utils.randomID() }));
+	const created = await parent.createEmbeddedDocuments(type, entries, { keepId: true });
+	const byId = new Map(created.map((document) => [document.id, document]));
+	return entries.map((entry) => byId.get(entry._id) ?? null);
 }
 
 /** Add pack items to an actor, as a drop onto its sheet would, in the order named. */

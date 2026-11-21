@@ -10,7 +10,7 @@ import { applyDamage } from "../../module/actions/damage.js";
 import { actorRules, useFeatAction } from "../../module/actions/feat-rules.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
-import { SLOW, cardWith, fillNext, loc, rollGcCheck, withDice } from "./helpers.js";
+import { SLOW, cardWith, fillNext, loc, operatedFor, rollGcCheck, withDice } from "./helpers.js";
 
 /**
  * Give an actor a homemade Chase feat carrying some rules, and wait for them to reach it.
@@ -173,6 +173,8 @@ describe("m44 vehicles", () => {
 		stage("souping it up");
 		// Only a vehicle the Wheelman picked as familiar (p54, M76).
 		expect(await useFeatAction(agent, soup.ref), "not familiar yet").toBe(false);
+		// A mission-gear vehicle needs hours at the controls before it's picked (p53; M126).
+		await operatedFor(car, agent);
 		fillNext({ choice: car.uuid });
 		expect(await useFeatAction(agent, pick.ref)).toBe(true);
 		fillNext({ acceleration: 1, turning: 1, top: 2 });

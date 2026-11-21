@@ -19,7 +19,7 @@ import { attackDefense } from "../../module/rules/combat.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	BUY, SLOW, boughtAttributes, cardWith, fight, fillNext, giveFeats, loc, rollGcCheck, tokenOf, tokensDrawn, viewScene, withDice
+	BUY, SLOW, boughtAttributes, cardWith, fight, fillNext, giveFeats, loc, operatedFor, rollGcCheck, tokenOf, tokensDrawn, viewScene, withDice
 } from "./helpers.js";
 
 /** Give an actor a homemade feat carrying some rules, and wait for them to reach it. */
@@ -56,6 +56,9 @@ describe("m76 drivers, mounts and familiar vehicles", () => {
 		const [, pick] = await knack(agent, FAMILIARITY);
 		const car = await sedan(agent);
 		const other = await sedan(null, { name: "Smoke hatchback" });
+		// Mission-gear vehicles need hours at the controls before they're picked (M126's test covers the asking).
+		await operatedFor(car, agent);
+		await operatedFor(other, agent);
 		const attacker = await makeActor("agent");
 		const plain = defenseAgainst(car, { attacker });
 		const otherPlain = defenseAgainst(other, { attacker });

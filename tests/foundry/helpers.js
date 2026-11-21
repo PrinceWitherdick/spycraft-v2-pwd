@@ -6,6 +6,7 @@
 import { rollSkillCheck } from "../../module/actions/check.js";
 import { endScene } from "../../module/actions/scene.js";
 import { cardState } from "../../module/chat/check-card.js";
+import { OPERATED_FLAG, addOperated } from "../../module/rules/drivers.js";
 import { getSetting, setSetting as setSettingOf } from "../../module/settings.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { answerDialog, expect, giveItems, makeActor, messagesSince, renderSheet, sceneWithTokens, stage, waitFor } from "./harness.js";
@@ -110,6 +111,17 @@ export function fillNext(values = {}, action) {
 		fill(element, values);
 		return action;
 	});
+}
+
+/**
+ * Record hours a driver has spent at a vehicle's controls, as the clock would (p53; M126), so that Vehicle Familiarity
+ * may pick it without asking.
+ * @param {Actor} vehicle
+ * @param {Actor} driver
+ * @param {number} [hours] Enough for any vehicle up to Caliber 2 at stage I.
+ */
+export async function operatedFor(vehicle, driver, hours = 4) {
+	await vehicle.setFlag(SYSTEM_ID, OPERATED_FLAG, addOperated(vehicle.getFlag(SYSTEM_ID, OPERATED_FLAG), driver.uuid, hours * 3600));
 }
 
 /**
