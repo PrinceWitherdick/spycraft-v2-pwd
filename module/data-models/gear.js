@@ -361,7 +361,8 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	get setAside() {
 		const flags = this.parent?.flags?.[SYSTEM_ID];
 		const mark = flags?.[ASIDE_FLAG];
-		// Left behind for a Confront's fight while it lasts: only Possessions are carried there (p387; M123).
+		// Left behind for a Confront's fight while it lasts: only Possessions are carried there (p387; M123). The mark is
+		// cleared as the combat ends (module/actions/conflict-scenes.js returnConfrontGear); this check covers one missed.
 		const confront = flags?.[CONFRONT_FLAG];
 		return (Boolean(mark) && markedIn(mark, missionNow())) || (Boolean(confront) && Boolean(game.combats?.has(confront)));
 	}

@@ -285,11 +285,16 @@ describe("m50-conflicts", () => {
 		// Its combat ends with the hunter down: the Prey wins.
 		const combat = await CONFIG.Combat.documentClass.create({});
 		await force(conflict.id, { fight: { combat: combat.id } });
+		// Mission gear left behind for the fight (p387; M123) comes back as its combat ends.
+		const [rifle] = await hunter.createEmbeddedDocuments("Item", [{ name: "Rifle", type: "weapon", flags: { [SYSTEM_ID]: { confrontAside: combat.id } } }]);
+		expect(hunter.items.get(rifle.id).system.setAside, "set aside for the fight").toBe(true);
 		await hunter.toggleStatusEffect("unconscious", { active: true });
 		await combat.delete();
 		const ended = await until(conflict.id, (entry) => entry.status === "ended", "the manhunt to end");
 		expect(ended.winner).toBe("b");
 		await cardWith(loc("spycraft.conflictScenes.fightOver.confront.prey"));
+		await waitFor(() => hunter.items.get(rifle.id)?.getFlag(SYSTEM_ID, "confrontAside") === undefined, { message: "the mark cleared" });
+		expect(hunter.items.get(rifle.id).system.setAside).toBe(false);
 	}, SLOW);
 
 	it("Free Time's late return is rolled from the Intel window, and failing it unmasks the infiltrator (p379)", async () => {

@@ -27,6 +27,27 @@ export function dialogClasses(app, ...extra) {
  */
 export const styled = (options = {}, app) => ({ ...options, classes: dialogClasses(app, ...(options.classes ?? [])) });
 
+/** The window titles (i18n keys) of core's own dialogs that take no options from the system, given its look. */
+const CORE_TITLES = new Set();
+
+/**
+ * Give one of core's dialogs the system's look when core opens it with options the system can't pass in (End Combat,
+ * from the tracker), rather than copying core's method to add classes. Core passes the window title as its i18n key,
+ * so the key picks the dialog out; a renamed key only leaves it in Foundry's look. Called during init.
+ * @param {string} titleKey
+ */
+export function styleCoreDialog(titleKey) {
+	if (!CORE_TITLES.size) {
+		// Core freezes a window's options, but not their list of classes, which it reads as it draws the frame.
+		Hooks.on("preRenderDialogV2", (dialog, _context, options) => {
+			const classes = dialog.options.classes;
+			if (!options.isFirstRender || !CORE_TITLES.has(dialog.options.window?.title)) return;
+			classes.push(...dialogClasses(null).filter((name) => !classes.includes(name)));
+		});
+	}
+	CORE_TITLES.add(titleKey);
+}
+
 const api = () => foundry.applications.api.DialogV2;
 
 /**

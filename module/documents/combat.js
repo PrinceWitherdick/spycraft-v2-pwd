@@ -21,7 +21,7 @@ import { compareInitiative, endRound, roundEndReset, turnStartReset } from "../r
 import { FLIGHT } from "../rules/movement.js";
 import { fullRoundMarksKept } from "../rules/strikes.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { spycraftDialog } from "../dialogs.js";
+import { spycraftDialog, styleCoreDialog } from "../dialogs.js";
 
 /** GM query that ends a round for a player whose turn was the last. */
 const ROUND_QUERY = `${SYSTEM_ID}.nextRound`;
@@ -56,20 +56,6 @@ export class SpycraftCombat extends foundry.documents.Combat {
 	 * @type {Set<string>}
 	 */
 	#reeling = new Set();
-
-	/**
-	 * Core's "End this combat?", from the tracker, in the system's dialog look (module/dialogs.js). Core's words.
-	 * @override
-	 */
-	async endCombat() {
-		await spycraftDialog.confirm({
-			window: { icon: "fa-solid fa-xmark", title: "COMBAT.EndTitle" },
-			content: `<p>${game.i18n.localize("COMBAT.EndConfirmation")}</p>`,
-			yes: { callback: () => this.delete() },
-			modal: true
-		});
-		return this;
-	}
 
 	/**
 	 * Joint Action members sort with their leader in the round it's for
@@ -586,5 +572,7 @@ export function registerCombat() {
 	Hooks.on("combatStart", onCombatStart);
 	Hooks.on("combatRound", onCombatRound);
 	Hooks.on("combatTurnChange", noticeMustPress);
+	// Core's "End this combat?", from the tracker, in the system's dialog look.
+	styleCoreDialog("COMBAT.EndTitle");
 	registerExertion();
 }

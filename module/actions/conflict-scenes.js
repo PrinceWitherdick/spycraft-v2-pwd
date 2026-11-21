@@ -226,8 +226,22 @@ async function onCombatDeleted(combat) {
 	const { allConflicts, conflictAction } = await conflicts();
 	for (const conflict of Object.values(allConflicts())) {
 		const fight = conflict.fight;
-		if (conflict.status !== "active" || fight?.status !== "running" || fight.combat !== combat.id) continue;
-		await conflictAction("settleFight", { id: conflict.id, ...fightStanding(fight.fighters, combat) });
+		if (fight?.combat !== combat.id) continue;
+		if (conflict.status === "active" && fight.status === "running") await conflictAction("settleFight", { id: conflict.id, ...fightStanding(fight.fighters, combat) });
+		await returnConfrontGear(fight.fighters, combat.id);
+	}
+}
+
+/**
+ * A Confront's fighters take back what was set aside for its combat (p387; M123), clearing the mark the gear data
+ * model's `setAside` reads. That getter's own check on the combat still covers a mark this misses.
+ * @param {{predator: string[], prey: string[]}} fighters
+ * @param {string} combatId
+ */
+async function returnConfrontGear(fighters, combatId) {
+	for (const actor of [...fighters?.predator ?? [], ...fighters?.prey ?? []].map((uuid) => fromUuidSync(uuid)).filter((entry) => entry?.type === "agent")) {
+		const back = actor.items.filter((item) => item.getFlag(SYSTEM_ID, CONFRONT_FLAG) === combatId);
+		if (back.length) await actor.updateEmbeddedDocuments("Item", back.map((item) => ({ _id: item.id, [`flags.${SYSTEM_ID}.-=${CONFRONT_FLAG}`]: null })));
 	}
 }
 

@@ -6434,7 +6434,8 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
 - **Posting.** `setup.posting` ("site" or "hq") is the infiltration's Transfer posting; `showdownFoes` refuses the
   mastermind unless it's the HQ.
 - **Confront.** `startFightCombat` marks an agent's weapons and armor that aren't Possessions with `CONFRONT_FLAG`
-  (the combat's id), which `setAside` reads while that combat exists.
+  (the combat's id), which `setAside` reads while that combat exists. As the combat is deleted, `onCombatDeleted`
+  clears the mark from the fighters' items (`returnConfrontGear`).
 - **Each participant's Crisis.** `applyAdvantages` gives every `crisisRollers` entry a prompt with its `actor`, which
   `rollForPrompt` rolls for. `resolveCrisis` takes each role's list; `crashSide`'s `only` crashes a lone runner.
 - **The clock.** `passRoundTime` (`endings.js`) advances `game.time` by the round's length at `nextRound` and as a
