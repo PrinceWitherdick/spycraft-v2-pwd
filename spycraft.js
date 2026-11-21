@@ -62,6 +62,11 @@ import { registerDetection } from "./module/actions/detection.js";
 import { registerInventions } from "./module/actions/inventions.js";
 import { registerBuilding } from "./module/actions/building.js";
 import { registerCodes } from "./module/actions/codes.js";
+import { registerRedHerrings } from "./module/actions/red-herrings.js";
+import { registerJinx } from "./module/actions/jinx.js";
+import { registerSceneryStash } from "./module/actions/scenery-stash.js";
+import { registerClassExtras } from "./module/actions/class-extras.js";
+import { registerAskedAbilities } from "./module/actions/gc-asked-abilities.js";
 import { registerCash } from "./module/actions/cash.js";
 import { registerFieldPicks } from "./module/actions/field-picks.js";
 import { registerRequestDice } from "./module/actions/request-dice.js";
@@ -511,6 +516,11 @@ Hooks.once("init", () => {
 	// Building items, and making and cracking codes (M39).
 	registerBuilding();
 	registerCodes();
+	registerRedHerrings();
+	registerJinx();
+	registerSceneryStash();
+	registerClassExtras();
+	registerAskedAbilities();
 	registerBookText();
 	// After the old text is forgotten, so the window reads the new.
 	Hooks.on(BOOK_TEXT_HOOK, () => BookImportApp.refresh());

@@ -3,7 +3,10 @@ import { t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { EARMARKED_EVENTS, FIGHTS, SNAP_DAMAGE, outOfFight } from "../rules/conflict-scenes.js";
 import { sideOf } from "../rules/conflicts.js";
+import { PERSONAL_SOURCES } from "../rules/gear.js";
+import { CONFRONT_FLAG, leftForConfront } from "../rules/own-gear.js";
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { grantAmbush } from "./ambush.js";
 import { damageAttribute } from "./attribute-damage.js";
 import { chooseMany, chooseOption, rollSkillCheck } from "./check.js";
@@ -127,6 +130,12 @@ async function showdownFoes(conflict, preySide) {
 		warn("spycraft.conflictScenes.oneSpecial");
 		return null;
 	}
+	// The mastermind only once a Transfer has posted the infiltrator to the HQ (p380; M123).
+	const mastermind = chosen.find((actor) => (actor.system.qualities ?? []).some((entry) => entry.key === "mastermind"));
+	if (mastermind && conflict.setup?.posting !== "hq") {
+		warn("spycraft.conflictScenes.mastermindAtHq", { name: mastermind.name });
+		return null;
+	}
 	return chosen.map((actor) => actor.uuid);
 }
 
@@ -174,6 +183,14 @@ export async function startFightCombat(kind, fighters) {
 	}
 	const combat = await CONFIG.Combat.documentClass.create({ scene: canvas.scene.id, active: true });
 	await combat.createEmbeddedDocuments("Combatant", tokens.map((token) => ({ tokenId: token.id, sceneId: canvas.scene.id, actorId: token.actorId, hidden: token.hidden })));
+	// Both sides of a Confront carry only their Possessions (p387; M123): an agent's other weapons and armor are set
+	// aside while its combat lasts.
+	if (kind === "confront") {
+		for (const actor of [...fighters.predator, ...fighters.prey].map((uuid) => fromUuidSync(uuid)).filter((entry) => entry?.type === "agent")) {
+			const left = actor.items.filter((item) => leftForConfront(item.type, item.system.pick?.source ?? "", PERSONAL_SOURCES));
+			if (left.length) await actor.updateEmbeddedDocuments("Item", left.map((item) => ({ _id: item.id, [`flags.${SYSTEM_ID}.${CONFRONT_FLAG}`]: combat.id })));
+		}
+	}
 	return combat;
 }
 

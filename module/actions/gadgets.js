@@ -11,12 +11,17 @@ import { RESISTANCE_TARGETS } from "../rules/feat-rules.js";
 import { housingMax } from "../rules/gear-feats.js";
 import { MINIATURE_OVERSIZE, miniatureFits } from "../rules/workbench.js";
 import {
+	AHEAD_YEARS,
 	ATTACK_TYPES,
+	CHEMICAL_RELOAD,
+	GADGET_FLIGHT,
 	HIDDEN_COMPARTMENT,
 	INCINERATORS,
 	MASKED_SENSORS,
 	MINIATURES,
+	PROTEUS,
 	SOLID_AGAIN_WOUNDS,
+	WEATHER_CONTROL,
 	attackModes,
 	empReach,
 	empShorts,
@@ -24,15 +29,19 @@ import {
 	gadgetAttack,
 	gadgetNumbers,
 	healingAmount,
+	hologramDc,
 	housingBurrow,
 	incinerated,
 	incineratorGrade,
 	loseMechanisms,
 	miniatureChanges,
 	murderCost,
+	proteusMisfits,
 	remoteWalk,
 	silenced,
-	skillCheckBonus
+	skillCheckBonus,
+	weatherGrade,
+	weatherOptions
 } from "../rules/gadgets.js";
 import { standingKey } from "../rules/mission.js";
 import { askOrRun } from "../queries.js";
@@ -41,10 +50,12 @@ import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, tokenCenter } from "./area.js";
 import { useCharge } from "./battery.js";
 import { activeCampaign } from "./campaign.js";
-import { chooseMany, chooseOption, confirm, registerCheckSituation } from "./check.js";
+import { askNumber, chooseMany, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { healTracks, postResult, rollAmount } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { addStatus, removeStatuses } from "./conditions.js";
+import { dosesLeft, takeDose } from "./covert-gear.js";
+import { contagionName, exposeTo } from "./hazards.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { formatStanding } from "./gear.js";
 import { wallCover } from "./map-reading.js";
@@ -85,6 +96,13 @@ const TRACELESS_FLAG = "traceless";
 const COMPARTMENT_FLAG = "compartmentSpot";
 const SOLID_FLAG = "solidAgain";
 
+/**
+ * Flags (M122): the chemical sample a Chemical transfer holds ({contagion, name}, p280), and a Proteus modification
+ * in its second Housing's form (p282).
+ */
+const SAMPLE_FLAG = "chemicalSample";
+const PROTEUS_FLAG = "proteusForm";
+
 /** The movement action an incorporeal character walks through walls with (p282). */
 const PHASE = "phase";
 
@@ -107,6 +125,14 @@ const kindOf = (item) => (item?.type === "mechanism" ? item.system.mechanism ?? 
 const mechanismsIn = (actor, key) => (key ? actor.items.filter((item) => item.type === "mechanism" && item.system.housing === key) : []);
 
 /**
+ * The Housing an owned item's gadget is keyed by: a Mechanism's, the gadget a Proteus modification's second Housing
+ * stands in for (damage to one is suffered by both, p282; module/data-models/gear.js applyProteus), or its own id.
+ * @param {Item} item
+ * @returns {string}
+ */
+const housingKeyOf = (item) => (item.type === "mechanism" ? item.system.housing : item.system?.proteusOf || item.id);
+
+/**
  * The gadget an owned item belongs to: a Mechanism's, or the one a Housing holds (p280).
  * @param {Item} item
  * @returns {{key: string, housing: Item|null, name: string, size: string, mechanisms: Item[], knowledgeDc: number|null,
@@ -116,7 +142,7 @@ const mechanismsIn = (actor, key) => (key ? actor.items.filter((item) => item.ty
 export function gadgetOf(item) {
 	const actor = item?.parent;
 	if (!actor) return null;
-	const key = item.type === "mechanism" ? item.system.housing : item.id;
+	const key = housingKeyOf(item);
 	const mechanisms = mechanismsIn(actor, key);
 	if (!mechanisms.length) return null;
 	const housing = actor.items.get(key) ?? null;
@@ -132,17 +158,19 @@ export function gadgetOf(item) {
 }
 
 /**
- * Whether a Mechanism's Housing is to hand (p280, p282): a Common Item, or an owned Housing that's carried. One left
- * elsewhere is worked only from a remote, with an intact Remote control Mechanism in the gadget.
+ * Whether a Mechanism's Housing is to hand (p280, p282–283): a Common Item, or an owned Housing that's carried. One
+ * left elsewhere is worked only from a remote, with an intact Remote control Mechanism in the gadget, or by spoken
+ * commands, with an intact Voice control (within earshot, which is the GC's to judge).
  * @param {Item} item A Mechanism.
- * @returns {"hand"|"remote"|"away"}
+ * @returns {"hand"|"remote"|"voice"|"away"}
  */
 export function housingReach(item) {
 	const actor = item.parent;
 	const housing = actor?.items.get(item.system.housing);
 	if (!housing || housing.system.carried !== false) return "hand";
-	const remote = mechanismsIn(actor, housing.id).some((entry) => kindOf(entry)?.key === "remoteControl" && entry.system.condition === "intact");
-	return remote ? "remote" : "away";
+	const has = (key) => mechanismsIn(actor, housing.id).some((entry) => kindOf(entry)?.key === key && entry.system.condition === "intact");
+	if (has("remoteControl")) return "remote";
+	return has("voiceControl") ? "voice" : "away";
 }
 
 /**
@@ -198,6 +226,11 @@ export function mechanismChoices(item) {
 			return [select(owned((other) => (vehicle ? other.type === "vehicle" : other.type !== "vehicle")))];
 		}
 		case "gearPick": return [select(owned((other) => !["vehicle", "mechanism", "upgrade", "ammunition"].includes(other.type)))];
+		// A Proteus modification's second Housing (p282): another owned item, or a Common Item carried.
+		case "secondHousing": return [select([
+			...owned((other) => other.id !== item.system.housing && !["mechanism", "upgrade", "ammunition"].includes(other.type)),
+			...(actor.system.gear?.carriedCommonItems ?? []).filter((name) => name !== item.system.housing).map((name) => ({ value: name, label: name }))
+		])];
 		case "commonItem": {
 			return [select((actor.system.gear?.carriedCommonItems ?? []).map((name) => ({ value: name, label: name })))];
 		}
@@ -287,7 +320,7 @@ function gadgetPlay(item, { editable, button }) {
 	lines.push(...mechanismLines(item, kind, gadget));
 	// A Housing that isn't carried is worked only by Remote control (p282).
 	const reach = housingReach(item);
-	if (reach !== "hand") lines.push(t(reach === "remote" ? "spycraft.gadgets.byRemote" : "spycraft.gadgets.outOfReach"));
+	if (reach !== "hand") lines.push(t({ remote: "spycraft.gadgets.byRemote", voice: "spycraft.gadgets.byVoice" }[reach] ?? "spycraft.gadgets.outOfReach"));
 	const working = editable && item.system.condition === "intact" && !item.system.disabled && reach !== "away";
 	// A † Mechanism with a timed battery switches with it (module/actions/battery.js); one with none, here.
 	if (kind.standing && !item.system.batteryLife) {
@@ -309,6 +342,17 @@ function gadgetPlay(item, { editable, button }) {
 		case "incinerator": buttons.push(button("incinerate", "spycraft.gadgets.incinerate", "fa-solid fa-fire")); break;
 		// A spike dropper, oil slick or smokescreen behind the vehicle (p283, module/actions/defense-system.js).
 		case "vehicleDefenseSystem": buttons.push(button("deployObstacle", "spycraft.defenseSystem.deploy", "fa-solid fa-road-barrier")); break;
+		// M122 (p280–283): a sharp turn in flight, a hologram's image, the weather, a chemical sample, a Proteus's form.
+		case "flight": if (!item.system.idle) buttons.push(button("turnSharply", "spycraft.gadgets.flight.turn", "fa-solid fa-arrow-turn-up")); break;
+		case "hologram": if (!item.system.idle) buttons.push(button("projectHologram", "spycraft.gadgets.hologram.project", "fa-solid fa-person-rays")); break;
+		case "weatherControl": if (!item.system.idle) buttons.push(button("controlWeather", "spycraft.gadgets.weather.make", "fa-solid fa-cloud-bolt")); break;
+		case "chemicalTransfer":
+			buttons.push(button("loadSample", "spycraft.gadgets.chemical.load", "fa-solid fa-flask"));
+			if (item.getFlag(SYSTEM_ID, SAMPLE_FLAG)) buttons.push(button("transferSample", "spycraft.gadgets.chemical.transfer", "fa-solid fa-hand-dots"));
+			break;
+		case "proteusModification":
+			if (item.system.choice) buttons.push(button("transformHousing", "spycraft.gadgets.proteus.transform", "fa-solid fa-shuffle"));
+			break;
 		case "commonItemMiniature":
 		case "gearPickMiniature": {
 			const out = Boolean(item.getFlag(SYSTEM_ID, READIED_FLAG));
@@ -364,6 +408,19 @@ function mechanismLines(item, kind, gadget) {
 			const speed = remoteWalk(item.system.caliber);
 			return speed ? [t("spycraft.gadgets.remoteWalks", { speed })] : [];
 		}
+		case "flight": return item.system.idle ? [] : [t("spycraft.gadgets.flight.line", GADGET_FLIGHT)];
+		case "xRayVision": {
+			const limit = Number(item.parent.system.featEffects?.xRaySees) || 0;
+			return item.system.idle || !limit ? [] : [t("spycraft.gadgets.xRay.line", { limit })];
+		}
+		case "weatherControl": return [t("spycraft.gadgets.weather.line", { miles: WEATHER_CONTROL[weatherGrade(item.name)].miles, dice: item.system.powerValue ?? 0 })];
+		case "chemicalTransfer": {
+			const sample = item.getFlag(SYSTEM_ID, SAMPLE_FLAG);
+			return [sample ? t("spycraft.gadgets.chemical.loaded", { sample: sample.name }) : t("spycraft.gadgets.chemical.empty")];
+		}
+		case "proteusModification": return proteusLines(item, gadget);
+		case "voiceControl": return [t("spycraft.gadgets.voiceLine")];
+		case "aheadOfItsTime": return [t("spycraft.gadgets.aheadLine", { years: aheadYearsOf(item) })];
 		default: return [];
 	}
 }
@@ -606,6 +663,141 @@ async function gadgetCheck(item) {
 }
 
 /* -------------------------------------------- */
+/*  M122: Flight, Hologram, Weather control,     */
+/*  Chemical transfer, Proteus (p280–283)        */
+/* -------------------------------------------- */
+
+/** @param {Item} item An Ahead of its Time Mechanism. @returns {number} The years past the campaign's it reaches (p281). */
+const aheadYearsOf = (item) => AHEAD_YEARS * Math.max(1, Math.trunc(Number(item.system.caliber)) || 1);
+
+/**
+ * Turn more than 45° in flight (p281): an Acrobatics/Tumble check at DC 25. No turn may pass 90°.
+ * @param {Item} item A Flight Mechanism.
+ * @returns {Promise<ChatMessage|null>}
+ */
+function turnSharply(item) {
+	const { skill, check } = GADGET_FLIGHT.check;
+	return rollSkillCheck(item.parent, skill, { check, dc: GADGET_FLIGHT.dc, fresh: true, cardExtra: { reason: t("spycraft.gadgets.flight.turnReason", { most: GADGET_FLIGHT.maxTurn }) } });
+}
+
+/**
+ * Project a Hologram's image (p281): the GC is told the Notice/Awareness or Search/Perception DC that sees it for
+ * what it is, 5 × the Power Rating, less 1 Power Rating for each image recorded beyond the first.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function projectHologram(item) {
+	const images = await askNumber({
+		title: item.name, label: t("spycraft.gadgets.hologram.images"), hint: t("spycraft.gadgets.hologram.imagesHint"), value: 1, min: 1, icon: "fa-solid fa-person-rays"
+	});
+	if (images === null || images === undefined) return null;
+	const dc = hologramDc({ power: item.system.powerValue, images });
+	const actor = item.parent;
+	await postResult(actor, item.name, [t("spycraft.gadgets.hologram.projected", { name: actor.name })]);
+	return postResult(actor, item.name, [t("spycraft.gadgets.hologram.dc", { name: actor.name, dc, images })], [], { mode: "gm" });
+}
+
+/**
+ * Make the weather with a Weather control Mechanism (p283): any Nature's Fury effect its Power Rating's dice pay for,
+ * and the flash flood, blizzard or dust storm (constrained) or anything (apocalyptic) beyond. The GC's client posts
+ * the effect's card, spending no action dice.
+ * @param {Item} item
+ * @returns {Promise<unknown>}
+ */
+async function controlWeather(item) {
+	const grade = weatherGrade(item.name);
+	const options = weatherOptions(grade, item.system.powerValue).map(({ kind, key, dice }) => ({
+		value: `${kind}.${key}`,
+		label: `${t(`spycraft.events.fury.${kind}.name`)}: ${t(`spycraft.events.fury.${kind}.${key}.name`)}${dice ? ` (${t("spycraft.events.diceCount", { count: dice })})` : ""}`
+	}));
+	const picked = await chooseOption({ title: item.name, label: t("spycraft.gadgets.weather.which"), hint: t("spycraft.gadgets.weather.hint", { miles: WEATHER_CONTROL[grade].miles }), options });
+	if (!picked) return null;
+	const [kind, key] = picked.split(".");
+	await takeAction(item.parent, "half");
+	return askOrRun(QUERY, answer, { action: "weather", item: item.uuid, kind, key });
+}
+
+/**
+ * Load a chemical sample into a Chemical transfer (p280): 3 full actions, taking a dose from one of the owner's
+ * Poison picks. Samples are gained separately; one from anywhere else is the GC's to name on the item.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function loadSample(item) {
+	const actor = item.parent;
+	const picks = actor.items.filter((other) => other.id !== item.id && dosesLeft(other) > 0);
+	if (!picks.length) return warn("spycraft.gadgets.chemical.noSamples", { name: actor.name });
+	const id = picks.length === 1 ? picks[0].id : await chooseOption({
+		title: item.name, label: t("spycraft.gadgets.chemical.from"), options: picks.map((other) => ({ value: other.id, label: `${other.name} (${dosesLeft(other)})` }))
+	});
+	const pick = actor.items.get(id);
+	if (!pick) return null;
+	// More than a full action takes the whole round, as readying a gear pick miniature does; the card says how many.
+	await takeAction(actor, "round");
+	const contagion = await takeDose(pick);
+	if (!contagion) return null;
+	await item.setFlag(SYSTEM_ID, SAMPLE_FLAG, { contagion, name: contagionName(contagion) });
+	return postResult(actor, item.name, [t("spycraft.gadgets.chemical.loadedFrom", { sample: contagionName(contagion), item: pick.name, actions: CHEMICAL_RELOAD.actions })]);
+}
+
+/**
+ * Transfer the loaded sample to the character targeted, on contact, or to a surface when none is (p280): a use of
+ * the battery, and the sample is gone.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function transferSample(item) {
+	const actor = item.parent;
+	const sample = item.getFlag(SYSTEM_ID, SAMPLE_FLAG);
+	if (!sample?.contagion) return warn("spycraft.gadgets.chemical.none", { item: item.name });
+	const target = targetedActor();
+	if (!target && !(await confirm(item.name, t("spycraft.gadgets.chemical.surfaceAsk", { sample: sample.name })))) return null;
+	if (!(await useCharge(item))) return null;
+	await takeAction(actor, "half");
+	await item.unsetFlag(SYSTEM_ID, SAMPLE_FLAG);
+	if (!target) return postResult(actor, item.name, [t("spycraft.gadgets.chemical.onSurface", { name: actor.name, sample: sample.name })]);
+	const line = await askOrRun(QUERY, answer, { action: "sample", item: item.uuid, target: target.uuid, contagion: sample.contagion },
+		{ local: game.user.isGM || target.isOwner });
+	return postResult(actor, item.name, [t("spycraft.gadgets.chemical.onTarget", { name: actor.name, target: target.name, sample: sample.name }),
+		...(typeof line === "string" && line ? [line] : [])]);
+}
+
+/**
+ * What a Proteus modification's sheet says (p282): its second Housing, which form it's in, and what's wrong with the
+ * second Housing.
+ * @param {Item} item
+ * @param {ReturnType<typeof gadgetOf>} gadget
+ * @returns {string[]}
+ */
+function proteusLines(item, gadget) {
+	if (!item.system.choice) return [];
+	const second = item.parent.items.get(item.system.choice);
+	const name = second?.name ?? item.system.choice;
+	const lines = [t(item.getFlag(SYSTEM_ID, PROTEUS_FLAG) ? "spycraft.gadgets.proteus.asSecond" : "spycraft.gadgets.proteus.asFirst", { first: gadget?.name ?? "", second: name })];
+	const misfits = proteusMisfits({
+		housingSize: gadget?.size ?? "", secondSize: second?.system.sizeCategory ?? "", caliber: item.system.caliber, secondCaliber: second ? second.system.caliber ?? null : null
+	});
+	for (const misfit of misfits) lines.push(t(`spycraft.gadgets.proteus.misfit.${misfit}`, { second: name, caliber: item.system.caliber }));
+	return lines;
+}
+
+/**
+ * Switch a Proteus modification's Housing to its other form (p282): 2 full rounds.
+ * @param {Item} item
+ * @returns {Promise<ChatMessage|null>}
+ */
+async function transformHousing(item) {
+	const second = !item.getFlag(SYSTEM_ID, PROTEUS_FLAG);
+	await takeAction(item.parent, "round");
+	await item.setFlag(SYSTEM_ID, PROTEUS_FLAG, second);
+	const gadget = gadgetOf(item);
+	const other = item.parent.items.get(item.system.choice)?.name ?? item.system.choice;
+	return postResult(item.parent, item.name, [t("spycraft.gadgets.proteus.transformed", {
+		name: item.parent.name, form: second ? other : gadget?.name ?? "", rounds: PROTEUS.rounds
+	})]);
+}
+
+/* -------------------------------------------- */
 /*  Self-destruct, lost Mechanisms               */
 /* -------------------------------------------- */
 
@@ -681,8 +873,9 @@ function onPreUpdateItem(item, changes, options) {
 	const failures = Number(next) - (item.system.failedSaves ?? 0);
 	if (!(failures > 0)) return;
 	const actor = item.parent;
-	// A Mechanism built into no Housing yet isn't a gadget, and saves as any item does.
-	const key = item.type === "mechanism" ? item.system.housing : item.id;
+	// A Mechanism built into no Housing yet isn't a gadget, and saves as any item does. A Proteus's second Housing saves
+	// as the gadget (p282).
+	const key = housingKeyOf(item);
 	const mechanisms = mechanismsIn(actor, key);
 	if (!mechanisms.some((entry) => !entry.system.lost)) return;
 	foundry.utils.setProperty(changes, "system.failedSaves", item.system.failedSaves ?? 0);
@@ -1005,8 +1198,23 @@ async function trapped(message, part) {
  * @param {{user: User}} _context
  * @returns {Promise<string[]|boolean>}
  */
-async function answer(data, _context) {
+async function answer(data, context) {
 	switch (data?.action) {
+		// A Weather control's weather, for an item the asking user owns (p283).
+		case "weather": {
+			const item = await fromUuid(data.item);
+			if (!item || (context?.user && !item.testUserPermission(context.user, "OWNER")) || kindOf(item)?.key !== "weatherControl") return false;
+			if (!weatherOptions(weatherGrade(item.name), item.system.powerValue).some((option) => option.kind === data.kind && option.key === data.key)) return false;
+			const { bringWeather } = await import("./events.js");
+			await bringWeather(data.kind, data.key, { source: t("spycraft.gadgets.weather.source", { name: item.parent?.name ?? "", item: item.name }) });
+			return true;
+		}
+		// A Chemical transfer's sample, on contact (p280).
+		case "sample": {
+			const [item, target] = await Promise.all([fromUuid(data.item), fromUuid(data.target)]);
+			if (!item || !target || (context?.user && !item.testUserPermission(context.user, "OWNER"))) return "";
+			return (await exposeTo(target, data.contagion, item.name, "contact")) ?? "";
+		}
 		case "heal": {
 			const patient = await fromUuid(data.actor);
 			if (!patient) return [];
@@ -1037,7 +1245,10 @@ export function registerGadgets() {
 	CONFIG.queries[QUERY] = answer;
 	registerGearPlay("gadget", {
 		order: 5, context: gadgetPlay,
-		actions: { switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature, incinerate, deployObstacle }
+		actions: {
+			switchGadget, restoreMechanism, fireGadget, healGadget, regenerateGadget, pulseGadget, gadgetCheck, selfDestruct, readyMiniature, incinerate, deployObstacle,
+			turnSharply, projectHologram, controlWeather, loadSample, transferSample, transformHousing
+		}
 	});
 	for (const row of CHECKS.filter((entry) => ["notice", "search"].includes(entry.skill))) {
 		registerCheckSituation(`${row.skill}.${row.key}`, silenceSituation, { quick: true });

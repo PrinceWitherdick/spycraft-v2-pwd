@@ -1,19 +1,20 @@
 import { postNote } from "../../chat/cards.js";
 import { t } from "../../i18n.js";
 import { combatCue } from "../../rules/conflict-play.js";
-import { SIDES, sideOf } from "../../rules/conflicts.js";
+import { SIDES, combatRoundsFor, sideOf } from "../../rules/conflicts.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { getConflict, groupPairs } from "./reading.js";
-import { queued } from "./run.js";
+import { queued, save } from "./run.js";
 import { HANDLERS } from "./handlers.js";
 
 // ---------- Alongside combat ----------
 
 /**
- * Keep a chase run alongside combat in step with it (p367): a new combat
- * round starts the next Conflict round, and the (first) Predator's
- * Initiative Count reveals the Strategies for the opposed check. Runs on the
- * active GM's client.
+ * Keep a chase or hack run alongside combat in step with it (p367, p373): a
+ * new combat round starts the next Conflict round (a hack's after as many
+ * combat rounds as its round lasts), and the (first) Predator's Initiative
+ * Count reveals the Strategies for the opposed check. Runs on the active GM's
+ * client.
  * @param {Combat} combat
  * @param {object} changed
  */
@@ -49,6 +50,16 @@ async function combatStep(combat, conflict, newRound) {
 	};
 	let current = state();
 	if (!current.pairs.length) return;
+	// A hack's round spans as many combat rounds as its length in 6-second rounds (p373, Table 6.6; M124): only the
+	// last of them starts the next hack round.
+	if (newRound && conflict.type === "hacking") {
+		const fresh = getConflict(conflict.id);
+		const spent = (fresh.combatRounds ?? 0) + 1;
+		const due = spent >= combatRoundsFor(fresh.duration) && ["outside", "paused"].includes(fresh.step);
+		fresh.combatRounds = due ? 0 : spent;
+		await save(fresh);
+		if (!due) newRound = false;
+	}
 	const run = (action) => (conflict.group ? HANDLERS[`group${action[0].toUpperCase()}${action.slice(1)}`] : HANDLERS[action]).run(getConflict(conflict.id), { internal: true }, game.user);
 	if (combatCue({ step: current.step, newRound, predatorTurn: false, picked: current.picked }) === "nextRound") {
 		await run(conflict.group ? "next" : "nextRound");

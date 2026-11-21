@@ -13,7 +13,12 @@ import {
 } from "../rules/subplots.js";
 import { adjustGcDice, playerAgents } from "./action-dice.js";
 import { inIntelPhase } from "./campaign.js";
-import { rollSkillCheck } from "./check.js";
+import { confirm, rollSkillCheck } from "./check.js";
+import { epochs } from "./feat-rules.js";
+import { cardState } from "../chat/check-card.js";
+import { cardOutcome } from "../rules/check-card.js";
+import { LIAISON_GOAL_BONUS, SUBPLOT_PACING, challengeRefusal } from "../rules/subplots.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { actorsInPlay } from "./scene.js";
 import { bringNemesis, chargeDiscredited, postActivationPrompts, rollSubplotSave, sendCollectors } from "./subplot-play.js";
 import { currentThreatLevel } from "./threat-level.js";
@@ -120,6 +125,21 @@ export function subplotButton(item, isGM = game.user.isGM) {
 	return "";
 }
 
+/** The flag on a paced Subplot holding its Challenge tries: [{mission, scene, card}] (p56, p59; M126). */
+const ATTEMPTS_FLAG = "challengeAttempts";
+
+/**
+ * A paced Subplot's earlier Challenge tries, each with its card's outcome; a deleted card's try counts for nothing.
+ * @param {Item} item
+ * @returns {{mission: string, scene: string, success: boolean|null}[]}
+ */
+function challengeAttempts(item) {
+	return (item.getFlag(SYSTEM_ID, ATTEMPTS_FLAG) ?? []).flatMap((entry) => {
+		const state = cardState(game.messages.get(entry.card));
+		return state ? [{ mission: entry.mission, scene: entry.scene, success: cardOutcome(state).success ?? null }] : [];
+	});
+}
+
 /**
  * Do what the Subplot's button does (subplotButton): roll a Challenge's
  * check, a Will save against a Compulsion or Fear, or the GC's climax roll;
@@ -134,11 +154,23 @@ export async function rollSubplot(item) {
 	const threatLevel = itemThreatLevel(item);
 	const dc = subplotDc(item.system.kind, threatLevel);
 	switch (rules.progress) {
-		case "challenges":
+		case "challenges": {
+			// Some Subplots pace their Challenges (p56, p59; M126).
+			const refusal = challengeRefusal(item.system.kind, challengeAttempts(item), epochs());
+			if (refusal) return warn(`spycraft.subplot.pacing.${refusal}`, { name: item.name });
+			// Liaison's +4 when compared with a party whose goal was met this mission (p59).
+			const goalMet = item.system.kind === "liaison" && await confirm(item.name, t("spycraft.subplot.pacing.liaisonGoal", { bonus: LIAISON_GOAL_BONUS }));
 			// The card names the Subplot, whose count follows it (module/chat/task-card.js).
-			return rollSkillCheck(actor, rules.check.skill, {
-				check: rules.check.check, attribute: rules.check.attribute, dc, complexTask: { subplot: item.uuid, kind: "challenge" }
+			const card = await rollSkillCheck(actor, rules.check.skill, {
+				check: rules.check.check, attribute: rules.check.attribute, dc, complexTask: { subplot: item.uuid, kind: "challenge" },
+				...(goalMet ? { parts: [{ modifiers: [{ label: "liaisonGoal", name: t("spycraft.subplot.pacing.liaisonGoalName"), value: LIAISON_GOAL_BONUS }] }] } : {})
 			});
+			if (card && SUBPLOT_PACING[item.system.kind]) {
+				const { mission, scene } = epochs();
+				await item.setFlag(SYSTEM_ID, ATTEMPTS_FLAG, [...(item.getFlag(SYSTEM_ID, ATTEMPTS_FLAG) ?? []).slice(-19), { mission, scene, card: card.id }]);
+			}
+			return card;
+		}
 		case "saves":
 			return rollSubplotSave(item);
 		case "standing":

@@ -47,6 +47,8 @@ import {
 	CONFLICT_TYPES,
 	INTERROGATION_MODIFIERS,
 	INTERROGATION_RISK,
+	incentivesOf,
+	refusedByFreePrey,
 	LEAD_MAX,
 	MANHUNT_MODIFIERS,
 	MANHUNT_RADIUS,
@@ -54,6 +56,7 @@ import {
 	ROLES,
 	ROOM_GRADES,
 	chaseDistance,
+	closingIn,
 	chaseSpeed,
 	crisisCheck,
 	hackWipes,
@@ -91,6 +94,18 @@ const HUNTER_ROLES = Object.freeze(["predator2", "predator3", "predator4"]);
 const choices = (keys, prefix) => keys.map((key) => ({ value: key, label: t(`${prefix}.${key}`) }));
 
 /**
+ * The combat a chase or hack runs alongside (p367, p373), for the setup.
+ * @param {object} conflict
+ * @returns {object}
+ */
+const combatField = (conflict) => field("combat", "select", conflict.combat ?? "", {
+	options: [
+		{ value: "", label: t("spycraft.conflict.noCombat") },
+		...game.combats.filter((combat) => combat.started).map((combat) => ({ value: combat.id, label: combat.scene?.name ?? combat.id }))
+	]
+});
+
+/**
  * A field of the setup or a side, for the template to draw.
  * @param {string} path  Where it lives in the conflict.
  * @param {string} kind  "number", "select", "checkbox", "text" or "list".
@@ -114,12 +129,7 @@ function setupFields(conflict) {
 		case "chase":
 			return [
 				// A chase may run alongside a combat, in step with its rounds (p367).
-				field("combat", "select", conflict.combat ?? "", {
-					options: [
-						{ value: "", label: t("spycraft.conflict.noCombat") },
-						...game.combats.filter((combat) => combat.started).map((combat) => ({ value: combat.id, label: combat.scene?.name ?? combat.id }))
-					]
-				}),
+				combatField(conflict),
 				field(s("room"), "select", setup.room, { options: choices(ROOM_GRADES, "spycraft.conflict.room") }),
 				field(s("ships"), "checkbox", setup.ships),
 				field(s("smash.side"), "select", setup.smash?.side ?? "", {
@@ -130,12 +140,18 @@ function setupFields(conflict) {
 				// Altitude gives Smash to a powered aircraft 200 ft. above the rest (p367).
 				...["a", "b"].map((side) => field(s(`altitude.${side}`), "number", setup.altitude?.[side] ?? null, {
 					nullable: true, label: t("spycraft.conflict.fields.altitude", { name: conflict.sides[side].label }), hint: t("spycraft.conflict.fields.altitudeHint")
+				})),
+				// A performance aircraft may close to 200 ft. a Lead point to engage other aircraft (Table 6.2 *, p367; M123).
+				...["a", "b"].filter((side) => conflict.sides[side].stats?.chaseClass === "performanceAircraft").map((side) => field(s(`closeIn.${side}`), "checkbox", Boolean(setup.closeIn?.[side]), {
+					label: t("spycraft.conflict.fields.closeIn", { name: conflict.sides[side].label }), hint: t("spycraft.conflict.fields.closeInHint")
 				}))
 			];
 		case "brainwashing":
 			return [field(s("approach"), "select", setup.approach, { options: choices(Object.keys(APPROACHES.brainwashing), "spycraft.conflict.approaches") })];
 		case "hacking":
 			return [
+				// A hack may run alongside a combat, a round of it spanning its length in combat rounds (p373; M124).
+				combatField(conflict),
 				field(s("access"), "select", setup.access, { options: choices(ACCESS, "spycraft.conflict.access") }),
 				field(s("security"), "number", setup.security),
 				field(s("priorBackDoor"), "number", setup.priorBackDoor, { nullable: true }),
@@ -150,15 +166,25 @@ function setupFields(conflict) {
 		case "infiltration":
 			return [
 				field(s("approach"), "select", setup.approach, { options: choices(Object.keys(APPROACHES.infiltration), "spycraft.conflict.approaches") }),
-				field(s("contactMinutes"), "number", setup.contactMinutes)
+				field(s("contactMinutes"), "number", setup.contactMinutes),
+				// A Transfer may post the infiltrator to the HQ, where a Showdown may be with the mastermind (p380–381; M123).
+				field(s("posting"), "select", setup.posting ?? "site", { options: choices(["site", "hq"], "spycraft.conflict.posting"), hint: t("spycraft.conflict.fields.postingHint") })
 			];
 		case "interrogation":
 			return [
 				field(s("force"), "select", setup.force, { options: choices(["mental", "physical"], "spycraft.conflict.force") }),
 				field(s("risk"), "select", setup.risk, { options: choices(Object.keys(INTERROGATION_RISK), "spycraft.conflict.risk") }),
 				field(s("repeat"), "checkbox", setup.repeat),
-				...["situation", "hope", "duress", "incentive"].map((group) =>
-					field(s(group), "select", setup[group], { options: choices(Object.keys(INTERROGATION_MODIFIERS[group]), `spycraft.conflict.${group}`) })),
+				...["situation", "hope", "duress"].map((group) =>
+					field(s(group), "select", setup[group], {
+						options: choices(Object.keys(INTERROGATION_MODIFIERS[group]), `spycraft.conflict.${group}`),
+						...(group === "duress" && refusedByFreePrey(setup, group, setup.duress) ? { hint: t("spycraft.conflict.fields.refusedHint") } : {})
+					})),
+				// Incentives stack (Table 6.11, p383; M124), each a tick; a Prey free to leave takes none of them.
+				...Object.keys(INTERROGATION_MODIFIERS.incentive).filter((key) => key !== "none").map((key) => field(s(`incentives.${key}`), "checkbox", incentivesOf(setup).includes(key), {
+					name: key, label: t(`spycraft.conflict.incentive.${key}`), disabled: refusedByFreePrey(setup, "incentive", key),
+					...(refusedByFreePrey(setup, "incentive", key) ? { hint: t("spycraft.conflict.fields.refusedHint") } : {})
+				})),
 				field(s("moneyDoublings"), "number", setup.moneyDoublings),
 				field(s("clues"), "number", setup.clues)
 			];
@@ -296,6 +322,22 @@ export class ConflictTracker extends SingletonApp {
 			endSurprise: ConflictTracker.#onSimple,
 			endImpact: ConflictTracker.#onSimple,
 			endCrisis: ConflictTracker.#onSimple,
+			// The endings an infiltration's, manhunt's or brainwashing's winner picks one of, and an infiltrator inside (M123).
+			endStayInside: ConflictTracker.#onSimple,
+			endStealBenefit: ConflictTracker.#onSimple,
+			endSetAmbush: ConflictTracker.#onSimple,
+			endEject: ConflictTracker.#onSimple,
+			endStringAlong: ConflictTracker.#onSimple,
+			endSlowAmbush: ConflictTracker.#onSimple,
+			endMoveIn: ConflictTracker.#onSimple,
+			endKeepTabs: ConflictTracker.#onSimple,
+			endForget: ConflictTracker.#onSimple,
+			endCompel: ConflictTracker.#onSimple,
+			seekBenefit: ConflictTracker.#onSimple,
+			huntTraced: ConflictTracker.#onSimple,
+			startTransfer: ConflictTracker.#onTransfer,
+			inflict: ConflictTracker.#onInflict,
+			slipAway: ConflictTracker.#onSimple,
 			singleCheck: ConflictTracker.#onSimple,
 			quickVersion: ConflictTracker.#onQuick,
 			leapAboard: ConflictTracker.#onLeap,
@@ -419,11 +461,19 @@ export class ConflictTracker extends SingletonApp {
 			chase: conflict.type === "manhunt" && (conflict.applied?.choices?.chase ?? 0) > 0,
 			fight: conflict.status === "active" && ["pending", "running"].includes(conflict.fight?.status) ? { kind: conflict.fight.kind, status: conflict.fight.status } : null,
 			lasting: conflict.lasting?.kind ?? "",
+			// An infiltrator who stayed inside (p381; M123).
+			inside: Boolean(conflict.inside),
+			// A character a failed Trace located, whom the GC may hunt down (p376; M123).
+			traced: Boolean(conflict.traced && !conflict.traced.hunt),
+			// A hack's file transfers, which the GC starts (p375; M124).
+			hacking: conflict.type === "hacking" && conflict.status === "active",
+			// An interrogation's acts of violence or torture, which the GC inflicts (p382; M124).
+			interrogating: conflict.type === "interrogation" && conflict.status === "active",
 			ended: this.#winnerText(conflict),
 			// Settling it the quick way, before the first round is under way (p366, p373, p382, p384).
 			quick: quickOpen(conflict) && Boolean(QUICK_VERSIONS[conflict.type]),
 			mismatched: quickOpen(conflict) && conflict.type === "chase"
-				&& chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats?.chaseClass)).mismatched,
+				&& chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats?.chaseClass), closingIn(conflict)).mismatched,
 			// A finished chase's ending moves, and the leap an Impact between vehicles offers (p369).
 			endings: endingMoves(conflict),
 			leap: Boolean(conflict.leap) && (conflict.status !== "active" || conflict.leap.round === conflict.round)
@@ -727,7 +777,8 @@ export class ConflictTracker extends SingletonApp {
 		return {
 			id: prompt.id,
 			side: prompt.side,
-			name: sideName(conflict, prompt.side),
+			// A Crisis is each participant's own, so it names them (p369, p372; M123).
+			name: (prompt.kind === "crisis" && prompt.actor && fromUuidSync(prompt.actor)?.name) || sideName(conflict, prompt.side),
 			kind: t(`spycraft.conflict.prompts.${prompt.kind}`),
 			dc: prompt.dc,
 			arrival: prompt.arrival ? t(`spycraft.conflict.arrival.${prompt.arrival}`) : "",
@@ -751,7 +802,7 @@ export class ConflictTracker extends SingletonApp {
 		const lines = [];
 		const setup = conflict.setup;
 		if (conflict.type === "chase") {
-			const { feet, mismatched } = chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats.chaseClass));
+			const { feet, mismatched } = chaseDistance(["a", "b"].map((side) => conflict.sides[side].stats.chaseClass), closingIn(conflict));
 			lines.push(t("spycraft.conflict.info.distance", { feet: feet * Math.max(0, conflict.lead), per: feet }));
 			if (mismatched) lines.push(t("spycraft.conflict.info.mismatched"));
 			const speed = chaseSpeed(setup.room, ["a", "b"].map((side) => conflict.sides[side].stats.top));
@@ -918,6 +969,40 @@ export class ConflictTracker extends SingletonApp {
 	static async #onSimple(_event, target) {
 		const answer = await conflictAction(target.dataset.action, { id: this.selected });
 		if (answer?.id) ConflictTracker.show(answer.id);
+	}
+
+	/**
+	 * Inflict an act of violence or torture on an interrogation's Prey (p382; M124): its lethal damage, and for torture
+	 * whether it was a critical injury. The act sets the duress once it qualifies; a Prey free to leave never submits.
+	 */
+	static async #onInflict() {
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		const form = await askFields({
+			title: t("spycraft.conflict.inflict.title"), icon: "fa-solid fa-hand-back-fist", hint: t("spycraft.conflict.inflict.hint"),
+			fields: [
+				{ name: "act", label: t("spycraft.conflict.inflict.act"), value: "violence", options: ["violence", "torture"].map((value) => ({ value, label: t(`spycraft.conflict.inflict.${value === "torture" ? "actTorture" : "actViolence"}`) })) },
+				{ name: "damage", label: t("spycraft.conflict.inflict.damage"), value: 5, min: 0 },
+				{ name: "critical", label: t("spycraft.conflict.inflict.critical"), value: "no", options: ["no", "yes"].map((value) => ({ value, label: t(`spycraft.conflict.inflict.criticalChoice.${value}`) })) }
+			],
+			ok: t("spycraft.conflict.inflict.ok")
+		});
+		if (form) await conflictAction("inflict", { id: conflict.id, act: form.act, damage: form.damage, critical: form.critical === "yes" });
+	}
+	/** Start an Extract File's transfer (p375; M124): whose, the file's Complexity DC, and any Research time. */
+	static async #onTransfer() {
+		const conflict = getConflict(this.selected);
+		if (!conflict) return;
+		const form = await askFields({
+			title: t("spycraft.conflict.transferTitle"), icon: "fa-solid fa-file-export", hint: t("spycraft.conflict.transferHint"),
+			fields: [
+				{ name: "side", label: t("spycraft.conflict.transferSide"), value: sideOf(conflict, "predator"), options: ["a", "b"].map((side) => ({ value: side, label: conflict.sides[side].label })) },
+				{ name: "dc", label: t("spycraft.conflict.transferDc"), value: 20, min: 1 },
+				{ name: "research", label: t("spycraft.conflict.transferResearch"), value: 0, min: 0 }
+			],
+			ok: t("spycraft.conflict.startTransfer")
+		});
+		if (form) await conflictAction("startTransfer", { id: conflict.id, side: form.side, dc: form.dc, research: form.research });
 	}
 
 	/** How a Showdown's or Confront's fight went (p380, p387): read from the fighters, or the GC's word. */

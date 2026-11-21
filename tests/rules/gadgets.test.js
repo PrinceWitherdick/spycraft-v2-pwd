@@ -128,7 +128,8 @@ describe("miniatures (p281–282)", () => {
 			options: [{ key: "batteryLifeBoost", battery: "×3" }, { key: "powerRatingBoost", powerRating: "+1" }, { key: "resultCapBoost", cap: "+10" }]
 		});
 		expect(changes).toEqual({
-			complexity: { dc: 15, error: 2 }, weightScale: 0.5, batteryScale: 1.5, power: 1, cap: 10, recoil: 5, housingSize: "T", itemSize: "S", readyActions: 3
+			complexity: { dc: 15, error: 2 }, weightScale: 0.5, batteryScale: 1.5, power: 1, cap: 10, recoil: 5, housingSize: "T", itemSize: "S", readyActions: 3,
+			upgrades: 0, aheadYears: 0
 		});
 		expect(miniatureChanges({ key: "commonItemMiniature", housingSize: "N", itemSize: "D" })).toMatchObject({ recoil: 0, readyActions: 1 });
 	});

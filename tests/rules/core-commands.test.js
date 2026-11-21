@@ -23,24 +23,24 @@ describe("core commands (p376)", () => {
 	});
 
 	it("give a hacker in control every command the system plays, and the Core Command Advantage no purge or power down (p375)", () => {
-		expect(commandsFor("control")).toEqual(["deleteProgram", "executeProgram", "purge", "powerDown", "uploadProgram"]);
-		expect(commandsFor("advantage")).toEqual(["deleteProgram", "executeProgram", "uploadProgram"]);
+		expect(commandsFor("control")).toEqual(["alterRecords", "authorizeUser", "deleteProgram", "executeProgram", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
+		expect(commandsFor("advantage")).toEqual(["alterRecords", "deleteProgram", "executeProgram", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
 		expect(commandsFor("advantage")).not.toContain("purge");
 		expect(commandsFor("seize")).toEqual(["executeProgram", STOP_PROGRAM]);
 		// A failed Probe's command has no such limit.
 		expect(commandsFor("probe")).toEqual(commandsFor("control"));
-		expect(commandsFor("owner")).toEqual(["deleteProgram", "purge", "powerDown"]);
+		expect(commandsFor("owner")).toEqual(["deleteProgram", "purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
 		expect(commandsFor("nobody")).toEqual([]);
 	});
 
 	it("offer only what the computer as it stands lets run, and nothing but powering up on one that's off (p376)", () => {
 		const empty = { poweredDown: false, foreign: [], programs: [] };
-		expect(offeredCommands("owner", empty)).toEqual(["purge", "powerDown"]);
-		expect(offeredCommands("control", empty)).toEqual(["purge", "powerDown", "uploadProgram"]);
+		expect(offeredCommands("owner", empty)).toEqual(["purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
+		expect(offeredCommands("control", empty)).toEqual(["alterRecords", "authorizeUser", "purge", "powerDown", "searchSystem", "uploadProgram", "usePeripheral", "viewFile"]);
 		expect(offeredCommands("seize", empty)).toEqual([]);
 		const idle = { poweredDown: false, foreign: [{ running: false }], programs: [{ id: "a" }] };
 		expect(offeredCommands("seize", idle)).toEqual(["executeProgram", STOP_PROGRAM]);
-		expect(offeredCommands("owner", idle)).toEqual(["deleteProgram", "purge", "powerDown"]);
+		expect(offeredCommands("owner", idle)).toEqual(["deleteProgram", "purge", "powerDown", "viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
 		const running = { poweredDown: false, foreign: [{ running: true }], programs: [] };
 		expect(offeredCommands("seize", running)).toEqual([STOP_PROGRAM]);
 		const off = { ...idle, poweredDown: true };

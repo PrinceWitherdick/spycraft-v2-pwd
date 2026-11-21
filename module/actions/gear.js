@@ -2,6 +2,7 @@ import { postCard, postNote, renderCard } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS } from "../config.js";
 import { AgentModel } from "../data-models/agent.js";
 import { money, signed, t, warn } from "../i18n.js";
+import { sideOf } from "../rules/conflicts.js";
 import { requestDc } from "../rules/core-tables.js";
 import { matchWhen } from "../rules/feat-conditions.js";
 import { appliedNames, ruleEffects } from "../rules/feat-rules.js";
@@ -95,6 +96,21 @@ export function hasMissionAccess(actor) {
 }
 
 /**
+ * The Tools of the organizations a character is inside, staying in after winning an infiltration (p381; M123).
+ * @param {Actor} actor
+ * @returns {Record<string, number>[]}
+ */
+export function insideTools(actor) {
+	const conflicts = Object.values(getSetting(SETTINGS.conflicts) ?? {});
+	return conflicts.filter((conflict) => conflict?.type === "infiltration" && conflict.status === "active" && conflict.inside)
+		.filter((conflict) => (conflict.sides?.[sideOf(conflict, "predator")]?.actors ?? []).includes(actor.uuid))
+		.map((conflict) => conflict.sides[sideOf(conflict, "prey")]?.organization)
+		.filter(Boolean)
+		.map((uuid) => fromUuidSync(uuid)?.system?.tools)
+		.filter(Boolean);
+}
+
+/**
  * Whether a pick's Caliber is within the agent's organization's Tools for its category (p396), warning if not.
  * @param {Actor} actor
  * @param {string} category A gear category letter.
@@ -102,7 +118,8 @@ export function hasMissionAccess(actor) {
  * @returns {boolean}
  */
 export function withinTools(actor, category, caliber) {
-	const limit = toolLimit(actor.system.toolLimits, category);
+	// An infiltrator staying inside may Request with the organization's Tools (p381; M123), the better of the two.
+	const limit = Math.max(toolLimit(actor.system.toolLimits, category), ...insideTools(actor).map((tools) => toolLimit(tools, category)));
 	if (caliber <= limit) return true;
 	warn("spycraft.request.outsideTools", { name: organizationOf(actor)?.name ?? "", category: categoryLabel(category), caliber: caliberNumeral(limit) });
 	return false;
@@ -833,8 +850,22 @@ export async function endMission() {
 		content: `<p>${t("spycraft.dice.endMissionConfirm", { count })}</p>`
 	});
 	if (!confirmed) return null;
+	// What the team brings home against the gear picks it spent, which the next Under Review event reads (p406; M125).
+	await logGearHome(gear.map(({ actor }) => actor));
 	// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
 	await Promise.all(gear.map(({ actor }) => returnMissionGear(actor)));
+	// So do NPCs' weapons, each NPC or token its own (p447; M125).
+	await refillNpcs();
+	// A vehicle traded in from an agent's own gear comes back to them (Trade-In, p54; M126).
+	const { tradedInReturns } = await import("./wheels.js");
+	// Every safe house is gone once the mission ends (Safe House, p211; M126).
+	const { clearSafeHouses } = await import("./scenery-stash.js");
+	for (const { actor } of gear) {
+		const back = tradedInReturns(actor);
+		if (back.length) await actor.updateEmbeddedDocuments("Item", back);
+		const cleared = clearSafeHouses(actor);
+		if (cleared) await actor.update(cleared);
+	}
 	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
 	await Promise.all(gear.map(({ actor }) => keepMissionGear(actor)));
 	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
@@ -855,6 +886,30 @@ export async function endMission() {
 	await offerDrainRecovery();
 	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
 	return count;
+}
+
+/** End Mission refills every NPC's weapons, world actors and each scene's unlinked tokens alike (p447; M125). */
+async function refillNpcs() {
+	const { actorsInPlay } = await import("./scene.js");
+	const npcs = new Set([...game.actors.filter((actor) => actor.type === "npc"), ...actorsInPlay({ allScenes: true, type: "npc" })]);
+	for (const npc of npcs) {
+		const updates = refillUpdates(npc);
+		if (updates.length) await npc.updateEmbeddedDocuments("Item", updates);
+	}
+}
+
+/**
+ * Log what a mission's team brings home (p406; M125): the gear picks its agents spent, and the mission items with a
+ * pick of their own still intact. An item given away or lost off the sheet leaves both counts, so only destroyed gear
+ * shows as left behind; the GC ticks the trigger for the rest.
+ * @param {Actor[]} agents
+ */
+async function logGearHome(agents) {
+	const picked = agents.reduce((sum, actor) => sum + (Number(actor.system.loadout?.picks?.total?.spent) || 0), 0);
+	const home = agents.reduce((sum, actor) => sum + actor.items.filter((item) => MISSION_SOURCES.includes(item.system?.pick?.source)
+		&& !item.system.includedWith && item.system.condition !== "destroyed").length, 0);
+	const { logGear } = await import("./events.js");
+	await logGear({ picked, home });
 }
 
 /**
@@ -882,6 +937,9 @@ export async function newMission() {
 	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
 	// Access Points and Free Time (p375, p379).
 	await Promise.all([startMissionDispositions(), rollLiquidations(), startMissionContacts(), startMissionNpcs(), startMissionIntel()]);
+	// A Wanted hunt ends with the mission, and a team left in custody is sprung for a price (p406; M125).
+	const { settleWanted } = await import("./events.js");
+	await settleWanted();
 	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
 	await reviveFallen();
 	await clearCakewalkPicks();

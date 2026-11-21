@@ -40,8 +40,8 @@ describe("M99 the packs: no notes left", () => {
 		const action = keys.find((rule) => rule.key === "spareKeys");
 		expect(action).toMatchObject({ kind: "action", spareKeys: true, uses: { per: "mission", max: 1 } });
 		for (const rule of [...radical, ...relative, action]) expect(ruleProblems(rule, { options: ["spareKeys"] }), rule.id).toEqual([]);
-		// Trade-In is still the GC's.
-		expect(notes(abilityRules("wheelman", "Drivers Only", ["tradeIn"])).map((rule) => rule.id)).toEqual(["tradeIn"]);
+		// Trade-In is an action since M126.
+		expect(notes(abilityRules("wheelman", "Drivers Only", ["tradeIn"])).map((rule) => rule.id)).toEqual([]);
 	});
 });
 

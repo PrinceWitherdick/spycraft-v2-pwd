@@ -12,6 +12,8 @@
  */
 
 import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strategies.js";
+import { stringAlongState } from "./conflict-endings.js";
+import { GADGET_FLIGHT } from "./gadgets.js";
 import { wholeNumber } from "./modifiers.js";
 import { easedRoom } from "./vehicle-feats.js";
 
@@ -253,6 +255,53 @@ export const CHASE_DISTANCE = Object.freeze({
 	space: 5280
 });
 
+/** The conflicts that may run alongside a combat: a chase (p367) and a hack (p373; M124). */
+export const ALONGSIDE_COMBAT = Object.freeze(["chase", "hacking"]);
+
+/**
+ * How many combat rounds a conflict round alongside a combat spans (p373, Table 6.6; M124): its length in 6-second
+ * rounds, rounded up, at least 1. A chase round is always one.
+ * @param {number|null} seconds The conflict round's length.
+ * @returns {number}
+ */
+export const combatRoundsFor = (seconds) => Math.max(1, Math.ceil((Number(seconds) || 0) / ROUND_SECONDS));
+
+/** A file transfer, or the Research that finds the file, costs the hacker this on each round's check it outlasts (p375). */
+export const TRANSFER_PENALTY = -4;
+
+/**
+ * The time an Extract File's transfer takes (p375–376; M124): full rounds equal to the file's Complexity DC over the
+ * lower Power Rating of the two computers, rounded down, at least 1, after any Research to find an unknown file.
+ * @param {object} input
+ * @param {number} input.rounds core-commands.js transferRounds.
+ * @param {number} [input.researchSeconds=0]
+ * @returns {number} Seconds.
+ */
+export const transferSeconds = ({ rounds, researchSeconds = 0 }) => Math.max(1, Math.trunc(Number(rounds) || 1)) * ROUND_SECONDS
+	+ Math.max(0, Number(researchSeconds) || 0);
+
+/**
+ * The penalty a transfer still under way gives its hacker's opposed check this round (p375): −4 while it takes longer
+ * than the round.
+ * @param {number} remaining Seconds left of it.
+ * @param {number|null} roundSeconds This round's length.
+ * @returns {number}
+ */
+export const transferPenalty = (remaining, roundSeconds) => ((Number(remaining) || 0) > (Number(roundSeconds) || 0) ? TRANSFER_PENALTY : 0);
+
+/** The aircraft chase classes of Table 6.2 (p367). */
+export const AIR_CLASSES = Object.freeze(["personalAircraft", "lightAircraft", "heavyAircraft", "rotorWing", "performanceAircraft"]);
+
+/** The feet a Lead point a performance aircraft may close to, to engage other aircraft (Table 6.2 *, p367). */
+export const PERFORMANCE_CLOSE = 200;
+
+/**
+ * Which of a chase's sides close in to 200 ft. a Lead point, as the GC ticks them (Table 6.2 *, p367; M123).
+ * @param {object} conflict
+ * @returns {boolean[]} Side a's, then side b's.
+ */
+export const closingIn = (conflict) => SIDES.map((side) => Boolean(conflict.setup?.closeIn?.[side]));
+
 /** A Ship-against-Ship chase round takes 2 minutes (Table 6.2 **). */
 const SHIP_ROUND = 2 * MINUTE;
 
@@ -302,12 +351,16 @@ export function chaseModeFor(vehicleType, crew = false) {
 }
 
 /**
- * Acceleration and Turning on foot (p366): the Str and Dex modifiers, at least 0.
+ * Acceleration and Turning on foot (p366): the Str and Dex modifiers, at least 0. Flying on a Flight Mechanism, each is
+ * 4 (p281).
  * @param {number} strMod
  * @param {number} dexMod
+ * @param {{flying?: boolean}} [options]
  * @returns {{acceleration: number, turning: number}}
  */
-export const footRatings = (strMod, dexMod) => ({ acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
+export const footRatings = (strMod, dexMod, { flying = false } = {}) => (flying
+	? { acceleration: GADGET_FLIGHT.ratings, turning: GADGET_FLIGHT.ratings }
+	: { acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
 
 /**
  * A starting Lead from comparing the two sides (p366, p389): 4 if the
@@ -339,11 +392,16 @@ export function chaseStartingLead(room, predator, prey) {
  * Feet per Lead point in a chase (p366): the shortest of the vehicles
  * involved; and whether they're so mismatched (one more than double
  * another's) that a single opposed check settles it.
+ * A performance aircraft may close to 200 ft. a Lead point to engage other aircraft (Table 6.2 *; M123): a side's
+ * tick in `closing`, which counts only against an aircraft.
  * @param {string[]} classes Keys of CHASE_DISTANCE.
+ * @param {boolean[]} [closing] By the same index, the sides closing in.
  * @returns {{feet: number, mismatched: boolean}}
  */
-export function chaseDistance(classes) {
-	const feet = classes.map((key) => CHASE_DISTANCE[key]).filter(Number.isFinite);
+export function chaseDistance(classes, closing = []) {
+	const aircraft = (key) => AIR_CLASSES.includes(key);
+	const feet = classes.map((key, index) => (key === "performanceAircraft" && closing[index] && classes.some((other, at) => at !== index && aircraft(other))
+		? PERFORMANCE_CLOSE : CHASE_DISTANCE[key])).filter(Number.isFinite);
 	if (!feet.length) return { feet: CHASE_DISTANCE.foot, mismatched: false };
 	const shortest = Math.min(...feet);
 	return { feet: shortest, mismatched: Math.max(...feet) > shortest * 2 };
@@ -594,6 +652,66 @@ export const INTERROGATION_MODIFIERS = Object.freeze({
 /** Each doubling of a bribe adds +2 to the money offer (Table 6.11 ††). */
 export const MONEY_DOUBLING = 2;
 
+/**
+ * Table 6.11's daggered rows (p383; M124): a Prey who may willingly leave never submits to the acts of violence,
+ * killing or torture, nor to any incentive (the dagger is on the Incentive heading), and most of the acts expose.
+ */
+export const DAGGERED_DURESS = Object.freeze(["actViolence", "actKilling", "actTorture"]);
+
+/** The interrogation situation in which the Prey may willingly leave (Table 6.11). */
+export const FREE_TO_LEAVE = "leave";
+
+/**
+ * The lethal damage an act of violence must deal (p382; M124): 5, or 1/4 the target's total wound points (rounded up),
+ * whichever is lower.
+ * @param {number} wounds The target's wound points.
+ * @returns {number}
+ */
+export const violenceThreshold = (wounds) => Math.max(1, Math.min(5, Math.ceil((Number(wounds) || 0) / 4)));
+
+/**
+ * The lethal damage an act of torture must deal without a critical injury (p382; M124): 10, or 1/3 the target's total
+ * wound points (rounded up), whichever is lower.
+ * @param {number} wounds
+ * @returns {number}
+ */
+export const tortureThreshold = (wounds) => Math.max(1, Math.min(10, Math.ceil((Number(wounds) || 0) / 3)));
+
+/**
+ * Whether an act qualifies for its Table 6.11 row (p382): enough lethal damage, or for torture a critical injury.
+ * @param {"violence"|"torture"} act
+ * @param {{damage: number, wounds: number, critical?: boolean}} input
+ * @returns {boolean}
+ */
+export function actQualifies(act, { damage, wounds, critical = false }) {
+	if (act === "torture") return Boolean(critical) || (Number(damage) || 0) >= tortureThreshold(wounds);
+	return (Number(damage) || 0) >= violenceThreshold(wounds);
+}
+
+/**
+ * The incentives an interrogation's setup offers (Table 6.11, p383; M124): they stack, so the setup holds a set of them
+ * (`incentives`, an object of ticks or a list). A setup from before keeps one `incentive`, "none" for none.
+ * @param {object} setup
+ * @returns {string[]} Keys of INTERROGATION_MODIFIERS.incentive.
+ */
+export function incentivesOf(setup) {
+	const known = (key) => key !== "none" && Object.hasOwn(INTERROGATION_MODIFIERS.incentive, key);
+	const held = setup?.incentives;
+	if (Array.isArray(held)) return held.filter(known);
+	if (held && typeof held === "object") return Object.keys(held).filter((key) => held[key] && known(key));
+	return known(setup?.incentive) ? [setup.incentive] : [];
+}
+
+/**
+ * Whether a Prey free to leave refuses a duress or the incentives (Table 6.11 †, p383).
+ * @param {object} setup
+ * @param {"duress"|"incentive"} group
+ * @param {string} key
+ * @returns {boolean}
+ */
+export const refusedByFreePrey = (setup, group, key) => setup?.situation === FREE_TO_LEAVE
+	&& (group === "incentive" ? key !== "none" : DAGGERED_DURESS.includes(key));
+
 // ---------- Manhunts ----------
 
 /** A manhunt's starting Lead by the starting search radius (p385). */
@@ -650,22 +768,34 @@ export const CLUE_BONUS = 2;
 /**
  * Table 6.15: Profiling Delay (p387), by the Lead as the profile sees it:
  * when the profiler arrives, and the Canvass Area or Perception DC. At 6
- * or more there's nothing to find.
+ * or more there's nothing to find. `delay` is the roll of how long before
+ * or after the Prey (M123): `formula` in `unit`s, times `times`; the same
+ * time has none, as the GC's to say.
  * @param {number} lead
- * @returns {{arrival: string, dc: number|null}}
+ * @returns {{arrival: string, dc: number|null, delay: {formula: string, times: number, unit: "minute"|"hour", before: boolean}|null}}
  */
 export function profilingDelay(lead) {
 	const rows = [
-		{ arrival: "before", dc: 15 },
-		{ arrival: "same", dc: 20 },
-		{ arrival: "minutes", dc: 25 },
-		{ arrival: "tensOfMinutes", dc: 30 },
-		{ arrival: "hours", dc: 35 },
-		{ arrival: "manyHours", dc: 40 }
+		{ arrival: "before", dc: 15, delay: { formula: "1d4", times: 1, unit: "hour", before: true } },
+		{ arrival: "same", dc: 20, delay: null },
+		{ arrival: "minutes", dc: 25, delay: { formula: "4d4", times: 1, unit: "minute", before: false } },
+		{ arrival: "tensOfMinutes", dc: 30, delay: { formula: "2d4", times: 10, unit: "minute", before: false } },
+		{ arrival: "hours", dc: 35, delay: { formula: "1d6", times: 1, unit: "hour", before: false } },
+		{ arrival: "manyHours", dc: 40, delay: { formula: "4d6", times: 1, unit: "hour", before: false } }
 	];
-	if (lead >= rows.length) return { arrival: "days", dc: null };
+	if (lead >= rows.length) return { arrival: "days", dc: null, delay: null };
 	return rows[Math.max(0, lead)];
 }
+
+/** Table 6.14's −1 to the Prey's check is for each member of the Prey group above this many (p386). */
+export const LARGE_PREY_GROUP = 3;
+
+/**
+ * How many of a manhunt's Prey count for Table 6.14's large group row (p386; M123): each member above 3.
+ * @param {number} members
+ * @returns {number}
+ */
+export const largePreyCount = (members) => Math.max(0, (Math.trunc(Number(members)) || 0) - LARGE_PREY_GROUP);
 
 /**
  * The Lead a profile works from (p387): 1 more if the Prey has a cover
@@ -982,17 +1112,32 @@ export function situationModifiers(conflict, role) {
 			const approach = APPROACHES[conflict.type][setup.approach];
 			if (approach) add("approach", approach.check[role], approach.error[role]);
 			if (conflict.type === "infiltration" && role === "prey") add("outsideContact", outsideContactBonus(setup.contactMinutes ?? 0));
+			// An infiltrator the Prey strings along takes more error range with its checks each time (p381; M123).
+			if (conflict.type === "infiltration" && role === "predator" && conflict.strungAlong) add("strungAlong", 0, stringAlongState(conflict.strungAlong).error);
 			break;
 		}
 		case "hacking":
 			if (role === "prey") add("silhouettes", Math.max(0, setup.silhouettes ?? 0));
+			// A transfer or Research still under way past this round (p375; M124).
+			add("transfer", transferPenalty(setup.transfers?.[sideOf(conflict, role)]?.seconds, conflict.duration));
 			break;
 		case "interrogation": {
-			for (const group of ["situation", "hope", "duress", "incentive"]) {
+			for (const group of ["situation", "hope", "duress"]) {
 				const entry = INTERROGATION_MODIFIERS[group][setup[group]];
-				if (!entry) continue;
-				const money = group === "incentive" && setup.incentive === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0;
-				add(group, entry.check[index] + money, entry.error[index]);
+				// A Prey free to leave never submits to a daggered act (p383; M124).
+				if (!entry || (group === "duress" && refusedByFreePrey(setup, group, setup[group]))) continue;
+				add(group, entry.check[index], entry.error[index]);
+			}
+			// Incentives stack, the money's doubling on its own row (Table 6.11, p383; M124), and a Prey free to leave takes none.
+			if (setup.situation !== FREE_TO_LEAVE) {
+				let check = 0;
+				let error = 0;
+				for (const key of incentivesOf(setup)) {
+					const entry = INTERROGATION_MODIFIERS.incentive[key];
+					check += entry.check[index] + (key === "money" && role === "predator" ? MONEY_DOUBLING * Math.max(0, setup.moneyDoublings ?? 0) : 0);
+					error += entry.error[index];
+				}
+				add("incentive", check, error);
 			}
 			break;
 		}
@@ -1148,19 +1293,35 @@ export function crisisPrompts(conflict, winner, count, levels) {
 }
 
 /**
- * How a Crisis ends once both have rolled or skipped (p369, p372, p379,
- * p384, p389). Skipping gives the opponent Lead. If exactly one fails, the
+ * Who makes a side's Crisis check (p369, p372; M123): each participant, its roller and those who help; in a chase, each
+ * vehicle, which its driver rolls for. A side with no character still makes one, the GC's flat roll ("").
+ * @param {string} type
+ * @param {{roller?: string, helpers?: string[], vehicle?: string}} side
+ * @returns {string[]} UUIDs, or [""].
+ */
+export function crisisRollers(type, side) {
+	if (type === "chase" && side?.vehicle) return [side.roller ?? ""];
+	const rollers = [...new Set([side?.roller, ...(side?.helpers ?? [])].filter(Boolean))];
+	return rollers.length ? rollers : [""];
+}
+
+/**
+ * How a Crisis ends once everyone has rolled or skipped (p369, p372, p379,
+ * p384, p389). Each who skips gives the opponent Lead. A side fails only when
+ * every one of its participants failed (M123). If exactly one side fails, the
  * other wins; if both do, it goes on, except in a chase, where each who
  * fails crashes and a crash takes that side out.
  * @param {string} type
- * @param {{predator: "pass"|"fail"|"skip", prey: "pass"|"fail"|"skip"}} results
+ * @param {Record<"predator"|"prey", "pass"|"fail"|"skip"|("pass"|"fail"|"skip")[]>} results Each role's, or each of its
+ *   participants'.
  * @returns {{shift: number, winner: "predator"|"prey"|"none"|null, failed: string[]}}
  */
 export function resolveCrisis(type, results) {
 	const rules = CRISIS[type];
+	const listed = Object.fromEntries(ROLES.map((role) => [role, [results[role]].flat().filter(Boolean)]));
 	let shift = 0;
-	for (const role of ROLES) if (results[role] === "skip") shift += inFavorOf(otherRole(role), rules.skip);
-	const failed = ROLES.filter((role) => results[role] === "fail");
+	for (const role of ROLES) shift += listed[role].filter((status) => status === "skip").length * inFavorOf(otherRole(role), rules.skip);
+	const failed = ROLES.filter((role) => listed[role].length > 0 && listed[role].every((status) => status === "fail"));
 	let winner = null;
 	if (failed.length === 1) winner = otherRole(failed[0]);
 	else if (failed.length === 2 && type === "chase") winner = "none";
@@ -1387,8 +1548,10 @@ export function applyAdvantages(conflict, {
 	if (count("fakeOut")) setup.fakeOuts = (setup.fakeOuts ?? 0) + advantageNumbers(next.type, "fakeOut", count("fakeOut")).profiles;
 
 	if (count("crisis") && CRISIS[next.type]) {
+		// Each participant makes it, a vehicle's driver for it in a chase (p369, p372; M123).
 		for (const prompt of crisisPrompts(next, winner, count("crisis"), levels)) {
-			prompts.push({ kind: "crisis", side: sideOf(next, prompt.role), dc: prompt.dc, skip: prompt.skip });
+			const side = sideOf(next, prompt.role);
+			for (const actor of crisisRollers(next.type, next.sides[side])) prompts.push({ kind: "crisis", side, dc: prompt.dc, skip: prompt.skip, actor });
 		}
 	}
 	for (const kind of ["trace", "probe"]) {
@@ -1412,7 +1575,7 @@ export function applyAdvantages(conflict, {
 		if (setup.fakeOuts) setup.fakeOuts -= 1;
 		const delay = profilingDelay(lead);
 		if (delay.dc == null) notes.push("profileTooLate");
-		else prompts.push({ kind: "profile", side: winnerSide, dc: delay.dc, arrival: delay.arrival });
+		else prompts.push({ kind: "profile", side: winnerSide, dc: delay.dc, arrival: delay.arrival, delay: delay.delay });
 	}
 
 	// Each Swap trades the roles and adds 1 to the Lead (p369, p390). It goes last, so the checks above

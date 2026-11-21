@@ -52,7 +52,7 @@ describe("climbing (p198)", () => {
 		expect(ruleEffects(rules, "check", context, { ticked }).effects.checkDc).toBe(-5);
 		expect(rollModifiers(rules, "skill", context, { field: "error", ticked }).modifiers.map((entry) => entry.value)).toEqual([-1]);
 		// What's left: the opponents' surprise penalty, which the system can't give them.
-		expect(notes(rules)).toHaveLength(1);
+		expect(notes(rules), "the surprise penalty plays itself from M126").toHaveLength(0);
 	});
 });
 

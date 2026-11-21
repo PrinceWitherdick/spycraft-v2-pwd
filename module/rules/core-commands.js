@@ -23,19 +23,50 @@ import { complexityOf } from "./repair.js";
  * those a Core Command Advantage may not use: a system purge, a power down, or locking another user out.
  */
 export const CORE_COMMANDS = Object.freeze({
-	alterRecords: { time: "falsify", data: false, lockOut: false },
-	authorizeUser: { time: "full", data: false, lockOut: true },
+	alterRecords: { time: "falsify", data: true, lockOut: false },
+	authorizeUser: { time: "full", data: true, lockOut: true },
 	changeNetwork: { time: "full", data: false, lockOut: true },
 	deleteProgram: { time: "full", data: true, lockOut: false },
 	executeProgram: { time: "full", data: true, lockOut: false },
 	extractFile: { time: "transfer", data: false, lockOut: false },
 	purge: { time: "purge", data: true, lockOut: true },
 	powerDown: { time: "full", data: true, lockOut: true },
-	searchSystem: { time: "research", data: false, lockOut: false },
+	searchSystem: { time: "research", data: true, lockOut: false },
 	uploadProgram: { time: "transfer", data: true, lockOut: false },
-	usePeripheral: { time: "device", data: false, lockOut: false },
-	viewFile: { time: "half", data: false, lockOut: false }
+	usePeripheral: { time: "device", data: true, lockOut: false },
+	viewFile: { time: "half", data: true, lockOut: false }
 });
+
+/** The core commands a computer's owner runs beyond cleaning and powering it, as any legitimate user may (p376; M124). */
+export const OWNER_EXTRAS = Object.freeze(["viewFile", "searchSystem", "usePeripheral", "alterRecords", "authorizeUser"]);
+
+/**
+ * View File's reading pace (p376; M124): 1 page a round, and 1 more for each point of the lower of Intelligence and
+ * Wisdom above 10. Int 15 and Wis 12 read 3.
+ * @param {number} int
+ * @param {number} wis
+ * @returns {number}
+ */
+export const pagesPerRound = (int, wis) => 1 + Math.max(0, Math.min(Number(int) || 0, Number(wis) || 0) - 10);
+
+/** Use Peripheral: a skill check made remotely through the computer's device is at −4 (p376). */
+export const REMOTE_PENALTY = -4;
+
+/** Search System's time (p376), as Table 2.33 gives a Research check's for a computer of each scope (p139). */
+export const SEARCH_TIMES = Object.freeze({
+	personalComputer: Object.freeze({ formula: "1d6", times: 1, unit: "minute" }),
+	businessNetwork: Object.freeze({ formula: "2d6", times: 1, unit: "minute" }),
+	governmentNetwork: Object.freeze({ formula: "1d6", times: 10, unit: "minute" }),
+	internet: Object.freeze({ formula: "2d6", times: 10, unit: "minute" })
+});
+
+/**
+ * Whether a user Restrict User has locked out may use a computer's core commands (p376; M124).
+ * @param {string[]|undefined} lockedOut The locked-out users' actors, by UUID.
+ * @param {string} uuid The user's actor.
+ * @returns {boolean}
+ */
+export const lockedOutOf = (lockedOut, uuid) => Boolean(uuid) && (lockedOut ?? []).includes(uuid);
 
 /** Seize Control's stopping a program (p375), which isn't one of the core commands but is played beside them. */
 export const STOP_PROGRAM = "stopProgram";
@@ -56,7 +87,8 @@ export function commandsFor(grant) {
 	switch (grant) {
 		// The owner's own programs are run and stopped from their items, and an upload is a program put on the
 		// computer from elsewhere, so the owner's commands here are the ones that clean or shut it.
-		case "owner": return ["deleteProgram", "purge", "powerDown"];
+		// and, as any legitimate user, views, searches, works peripherals, alters records and authorizes users (M124).
+		case "owner": return ["deleteProgram", "purge", "powerDown", ...OWNER_EXTRAS];
 		// A failed Probe's command isn't limited as the Advantage's is (p375).
 		case "control":
 		case "probe": return data;

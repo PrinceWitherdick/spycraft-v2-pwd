@@ -1,3 +1,4 @@
+import { activeCampaign } from "../actions/campaign.js";
 import { ruleButtons } from "../actions/feat-rules.js";
 import { playerAgents } from "../actions/action-dice.js";
 import {
@@ -121,7 +122,7 @@ export function npcStatBlock(actor, qualityLines = npcQualityLines(actor)) {
 		xp: system.xp.total,
 		grades: system.grades,
 		skilled: system.skilled,
-		equipment: system.equipmentCounts,
+		equipment: system.equipmentCarried ?? system.equipmentCounts,
 		qualities
 	}, {
 		skills: lists().skillNames,
@@ -280,6 +281,7 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			})),
 			caliberLabels: fixed.caliberLabels,
 			equipment: this.#equipmentRows(),
+			equipmentShifted: this.#equipmentShifted(),
 			ownedItems: actor.items.filter((item) => QUALITY_ITEMS.includes(item.type))
 				.sort((a, b) => (a.type.localeCompare(b.type)) || (a.sort - b.sort))
 				.map((item) => ({ id: item.id, name: item.name, img: item.img, typeLabel: t(`TYPES.Item.${item.type}`) })),
@@ -530,6 +532,22 @@ export class NpcSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplication
 			counts: CALIBER_KEYS.map((key, index) => ({ key, value: system.equipment[kind][key], caliber: gradeNumeral(index + 1) })),
 			xp: signed(system.xp.gear.kinds[kind].xp)
 		}));
+	}
+
+	/**
+	 * What the NPC carries when big budget or shoe string moves its gear's Calibers (p408, p410; M125), in words: empty
+	 * when nothing moves them.
+	 * @returns {string}
+	 */
+	#equipmentShifted() {
+		const system = this.actor.system;
+		const shift = activeCampaign().caliberShift;
+		if (!shift || !system.equipmentCarried) return "";
+		const kinds = EQUIPMENT_KINDS.map((kind) => {
+			const held = system.equipmentCarried[kind].map((count, index) => (count ? `${count} × ${gradeNumeral(index + 1)}` : "")).filter(Boolean);
+			return `${t(`spycraft.npc.equipmentKinds.${kind}`)} ${held.join(", ") || "—"}`;
+		});
+		return t(shift > 0 ? "spycraft.npc.carriedUp" : "spycraft.npc.carriedDown", { items: kinds.join("; ") });
 	}
 
 	/** The XP reward, part by part (p448, p452). */

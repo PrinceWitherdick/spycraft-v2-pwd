@@ -3,13 +3,14 @@ import { registerCardNotes } from "../chat/check-card.js";
 import { t } from "../i18n.js";
 import { DC_TABLES, cardReading } from "../rules/dc-tables.js";
 import { arrivalTime } from "../rules/friends.js";
-import { JUMP_ROWS, jumpRow, vehicleJumpFeet } from "../rules/wheels.js";
+import { JUMP_ROWS, TRADED_FLAG, TRADE_IN_FAMILIAR, TRADE_IN_HOURS, TRADE_IN_KEPT, jumpRow, tradeInChoices, vehicleJumpFeet } from "../rules/wheels.js";
+import { SYSTEM_ID } from "../system-id.js";
 import { chooseOption, registerCheckSituation } from "./check.js";
 import { refuse } from "./check-results.js";
 import { abilityClass, dueCardFlag, sendLater } from "./companions.js";
 import { storedTable } from "./dc-tables.js";
 import { familiarPicksOf } from "./drivers.js";
-import { registerActionPart } from "./feat-rules.js";
+import { epochs, registerActionPart } from "./feat-rules.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 
 /**
@@ -135,8 +136,84 @@ async function runSpareKeys(actor, _rule, { vehicle, cls }) {
 	return true;
 }
 
+/* -------------------------------------------- */
+/*  Trade-In (p54; M126)                         */
+/* -------------------------------------------- */
+
+/**
+ * The agent's vehicle picks they may trade in: those whose vehicle they picked as familiar this mission, by name.
+ * @param {Actor} actor
+ * @returns {Item[]}
+ */
+function tradeable(actor) {
+	const familiar = new Set(familiarPicksOf(actor).map(vehicleOf).filter(Boolean).map((vehicle) => vehicle.name));
+	return actor.items.filter((item) => item.type === "vehicle" && familiar.has(item.name) && !item.getFlag(SYSTEM_ID, TRADED_FLAG));
+}
+
+/**
+ * Ask which familiar vehicle goes back, and which vehicle of no higher Caliber replaces it. Spends nothing.
+ * @param {Actor} actor
+ * @param {object} rule
+ * @returns {Promise<{item: Item, replacement: string}|false>}
+ */
+async function prepareTradeIn(actor, rule) {
+	const picks = tradeable(actor);
+	if (!picks.length) return refuse("spycraft.wheels.tradeIn.none", { name: actor.name });
+	const chosen = picks.length === 1 ? picks[0].id : await chooseOption({
+		title: rule.label || rule.name, label: t("spycraft.wheels.tradeIn.pick"), hint: rule.text,
+		options: picks.map((item) => ({ value: item.id, label: item.name }))
+	});
+	const item = chosen ? actor.items.get(chosen) : null;
+	if (!item) return false;
+	const { packEntries } = await import("../apps/pack-entries.js");
+	const entries = (await packEntries("vehicles", ["system.caliber"], ["vehicle"])).map((entry) => ({ ...entry, caliber: entry.system?.caliber }));
+	const options = tradeInChoices(entries, item.system.caliber).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+	if (!options.length) return refuse("spycraft.wheels.tradeIn.noReplacement");
+	const replacement = await chooseOption({
+		title: rule.label || rule.name, label: t("spycraft.wheels.tradeIn.replacement", { caliber: item.system.caliber }),
+		options: options.map((entry) => ({ value: entry.uuid, label: entry.name }))
+	});
+	return replacement ? { item, replacement } : false;
+}
+
+/**
+ * Hand the vehicle back and take the replacement (p54): a mission pick goes, its pick regained; the agent's own
+ * vehicle is set aside until the mission ends. The replacement is a mission pick, ready in 1 hour where the agent
+ * chooses, and familiar to them.
+ * @param {Actor} actor
+ * @param {object} _rule
+ * @param {{item: Item, replacement: string}} state
+ */
+async function runTradeIn(actor, _rule, { item, replacement }) {
+	const source = await fromUuid(replacement);
+	if (!source) return false;
+	const kept = TRADE_IN_KEPT.includes(item.system.pick?.source);
+	const mission = epochs().mission;
+	const data = source.toObject();
+	delete data._id;
+	foundry.utils.setProperty(data, "system.pick", { ...(data.system.pick ?? {}), source: "mission", category: item.system.pick?.category ?? "" });
+	foundry.utils.setProperty(data, `flags.${SYSTEM_ID}.${TRADED_FLAG}Ready`, game.time.worldTime + TRADE_IN_HOURS * 3600);
+	if (kept) await item.update({ [`flags.${SYSTEM_ID}.${TRADED_FLAG}`]: { mission }, "system.carried": false });
+	else await item.delete();
+	await actor.createEmbeddedDocuments("Item", [data]);
+	await actor.setFlag(SYSTEM_ID, TRADE_IN_FAMILIAR, { name: data.name, mission });
+	await postNote(actor, t(kept ? "spycraft.wheels.tradeIn.doneKept" : "spycraft.wheels.tradeIn.done", {
+		name: actor.name, old: item.name, vehicle: data.name, hours: TRADE_IN_HOURS
+	}));
+	return true;
+}
+
+/**
+ * End Mission gives back the vehicles traded in from the agent's own gear (p54).
+ * @param {Actor} actor
+ * @returns {object[]} Item updates.
+ */
+export const tradedInReturns = (actor) => actor.items.filter((item) => item.getFlag(SYSTEM_ID, TRADED_FLAG))
+	.map((item) => ({ _id: item.id, [`flags.${SYSTEM_ID}.-=${TRADED_FLAG}`]: null, "system.carried": true }));
+
 /** Called during init. */
 export function registerWheels() {
+	registerActionPart({ field: "tradeIn", posts: true, prepare: prepareTradeIn, run: runTradeIn });
 	for (const key of VEHICLE_MANEUVERS) registerCheckSituation(key, jumpSituation, { everyRoll: true });
 	registerCardNotes(jumpNotes);
 	registerActionPart({ field: "spareKeys", posts: true, prepare: prepareSpareKeys, run: runSpareKeys });

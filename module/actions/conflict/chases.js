@@ -1,6 +1,6 @@
 import { t, warn } from "../../i18n.js";
 import { altitudeAfter, altitudeSmash, edgeBetween } from "../../rules/conflict-scenes.js";
-import { SIDES, chaseDistance, chaseSpeed, otherSide } from "../../rules/conflicts.js";
+import { SIDES, chaseDistance, chaseSpeed, closingIn, otherSide } from "../../rules/conflicts.js";
 import { AIR_VEHICLES, chaseRangeFeet } from "../../rules/vehicles.js";
 import { SETTINGS, getSetting } from "../../settings.js";
 import { addStatuses } from "../conditions.js";
@@ -68,8 +68,9 @@ export async function grantSmashDefense(conflict, sideKey) {
  * @param {string} sideKey
  * @param {object} [options]
  * @param {string} [options.reason] Why, for the crash card: a failed Crisis check by default.
+ * @param {string} [options.only] The one runner on foot who failed their own Crisis check (p369; M123); "" for all.
  */
-export async function crashSide(conflict, sideKey, { reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) }) } = {}) {
+export async function crashSide(conflict, sideKey, { reason = t("spycraft.conflict.crisisFailed.chase", { name: sideName(conflict, sideKey) }), only = "" } = {}) {
 	const side = conflict.sides[sideKey];
 	const vehicle = actorOf(side.vehicle);
 	if (vehicle) {
@@ -77,7 +78,8 @@ export async function crashSide(conflict, sideKey, { reason = t("spycraft.confli
 		await crashVehicle(vehicle, { mph: speed, reason });
 		return;
 	}
-	for (const actor of side.actors.map(actorOf).filter((entry) => entry?.system.isCharacter)) await crashOnFoot(actor, reason);
+	const runners = side.actors.map(actorOf).filter((entry) => entry?.system.isCharacter);
+	for (const actor of only ? runners.filter((entry) => entry.uuid === only) : runners) await crashOnFoot(actor, reason);
 }
 
 /**
@@ -187,7 +189,7 @@ export const flies = (side) => AIR_VEHICLES.includes(actorOf(side?.vehicle)?.sys
  * @param {object} conflict
  * @returns {number}
  */
-const perLeadOf = (conflict) => chaseDistance(SIDES.map((side) => conflict.sides[side].stats?.chaseClass)).feet;
+const perLeadOf = (conflict) => chaseDistance(SIDES.map((side) => conflict.sides[side].stats?.chaseClass), closingIn(conflict)).feet;
 
 /**
  * Smash from the sides' altitudes (p367), set on the chase, when the GC changes one.

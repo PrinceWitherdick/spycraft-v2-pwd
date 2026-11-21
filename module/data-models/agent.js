@@ -1,4 +1,7 @@
 import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
+import { secretWeaponWarnings } from "../rules/gear-feats.js";
+import { attackKind } from "../rules/combat.js";
+import { REGIONS, homeRegionOf, homelandWarning } from "../rules/talk.js";
 import { conditionAddsOf } from "../actions/conditions.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { lentInForce } from "../rules/lent-feats.js";
@@ -21,7 +24,7 @@ import { ageYears } from "../rules/creation.js";
 import { ledgerEntry } from "../rules/subplots.js";
 import { CROSSROADS_ORDER, standing, standingKey } from "../rules/mission.js";
 import { SETTINGS, getSetting, safeSetting } from "../settings.js";
-import { HOME_SLOTS, STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN } from "../rules/wealth.js";
+import { HOME_SLOTS, STARTING_NET_WORTH, STARTING_REPUTATION, WEALTH_STAT_MAX, WEALTH_STAT_MIN, startingNetWorth } from "../rules/wealth.js";
 import {
 	HEALTH_TRACKS, attributeDamageField, countField, exposureField, featStateFields, featUsesField, healthUpdate, htmlField, injuriesField, signedField, textField
 } from "./fields.js";
@@ -228,6 +231,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			})),
 			// Faction characters track Reputation, Freelancers Net Worth (p14, p62).
 			allegiance: new fields.StringField({ required: true, initial: "faction", choices: ["faction", "freelance"] }),
+			// The agent's homeland, a Cultures region (p100, p125; M126): blank until chosen.
+			homeRegion: new fields.StringField({ required: true, blank: true, initial: "", choices: ["", ...REGIONS] }),
 			faction: textField(),
 			// The organization the agent belongs to (p391), whose Tools limit a Faction agent's gear (p221).
 			organization: membershipField(),
@@ -329,12 +334,19 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 
 	/**
 	 * A player character's token is linked to it, so the sheet, the token and its combatant are one
-	 * character: Initiative rolled from the sheet reaches the combatant, and damage to the token the sheet.
+	 * character: Initiative rolled from the sheet reaches the combatant, and damage to the token the sheet. A new agent's
+	 * $100,000 starting Net Worth falls with the GC's Net Worth scale, as every Net Worth value does (p442; M125), and so
+	 * does a compendium agent's (the premades, built unscaled) that still holds it; one made with its own Net Worth
+	 * keeps it.
 	 * @override
 	 */
 	async _preCreate(data, options, user) {
 		if ((await super._preCreate(data, options, user)) === false) return false;
 		if (data.prototypeToken?.actorLink === undefined) this.parent.updateSource({ "prototypeToken.actorLink": true });
+		const scale = Number(safeSetting(SETTINGS.netWorthScale, 1)) || 1;
+		const stored = data.system?.netWorth;
+		const unscaledImport = Boolean(data._stats?.compendiumSource) && Number(stored) === STARTING_NET_WORTH;
+		if (scale !== 1 && (stored === undefined || unscaledImport)) this.parent.updateSource({ "system.netWorth": startingNetWorth(scale) });
 	}
 
 	/**
@@ -418,7 +430,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		const { restrictions, review } = missionGearRules();
 		// Burned below 0, targeted for liquidation below −20 or −$1,000,000 (p442).
 		const key = standingKey(this.allegiance);
-		this.standing = standing(this[key], key);
+		this.standing = standing(this[key], key, activeCampaign().money);
 		// Burned or targeted alike: no mission gear or resources (p442).
 		this.burned = this.standing !== "good";
 		const caliberShift = activeCampaign().caliberShift;
@@ -594,6 +606,17 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		if (this.featEffects?.subplotRequired && this.careerLevel >= 1 && !this.subplotsOpen) this.warnings.push({ key: "spycraft.warnings.subplotRequired", data: {} });
 		// Field of Expertise's key skill: 6 ranks, its focus for a focus skill, and a related Profession focus (p86; M98).
 		this.warnings.push(...fieldWarnings(this.featEffects?.expertField ?? [], this.skills));
+		// The homeland (p100, p125; M126): the region a listener's Communication check reads (module/actions/talk.js), and
+		// a Cultures focus the agent must hold.
+		this.region = homeRegionOf(this.homeRegion, this.skills?.cultures?.focuses);
+		const homeland = homelandWarning(this.homeRegion, this.skills?.cultures?.focuses);
+		if (homeland) this.warnings.push(homeland);
+		// Secret Weapon's gear feats are for one melee or hurled weapon type (p80; M126).
+		if (this.featEffects?.secretWeapon) {
+			const feats = ofType("feat").map((item) => ({ name: item.name, pick: item.system.pick }));
+			const weapons = ofType("weapon").map((item) => ({ name: item.name, kind: attackKind(item.system.category) }));
+			this.warnings.push(...secretWeaponWarnings(feats, weapons));
+		}
 		const contacts = ofType("contact");
 		const contactSources = contacts.map(({ system }) => ({ source: system.gainedFrom, base: system.base, improvements: system.improvements }));
 		this.contactAllowance = contactAllowance({
@@ -652,8 +675,9 @@ function inventoryEntry(item) {
 		name: item.name,
 		type: item.type,
 		shoddy: system.shoddy ?? 0,
-		// Under historical, an item from after the season's year is a gadget 1 Caliber higher (p409).
-		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10)),
+		// Under historical, an item from after the season's year is a gadget 1 Caliber higher (p409), unless an Ahead of its
+		// Time Mechanism in its Housing reaches its year as a miniature gear pick (p281; M122).
+		caliber: historicalCaliber(activeCampaign(), system.caliber, Number.parseInt(system.year, 10), system.miniature?.aheadYears ?? 0),
 		category: system.pickCategory,
 		// What it works as, for the feats' Possessions of one kind (module/rules/requested-gear.js, p210–211).
 		gearKind: system.itemKind ?? "",
@@ -669,6 +693,8 @@ function inventoryEntry(item) {
 		// A favored item set aside for the mission is out of reach: neither carried nor worn, and no kit (p199; M92).
 		carried: system.carried && !system.setAside,
 		upgrades: system.upgrades ?? 0,
+		// The upgrades Upgraded Mechanisms build into it as a miniature gear pick (p281; M122).
+		gadgetUpgrades: system.miniature?.upgrades ?? 0,
 		// A towed or tripod-mounted vehicle weapon costs its share more (p304).
 		cost: item.type === "upgrade" ? system.cost : (vehicleWeapon ? system.mountedCost ?? system.upgradeCost : 0),
 		vehicleWeapon,

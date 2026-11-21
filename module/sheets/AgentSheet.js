@@ -1,4 +1,5 @@
 import { ruleButtons } from "../actions/feat-rules.js";
+import { regionOptions } from "./region-options.js";
 import { loadedAmmoName, reloadSources, reloadWeapon, shotsLabel } from "../actions/ammo.js";
 import { attackLabel, isVehicleWeapon, weaponSlots, weaponsOf } from "../actions/attack.js";
 import { missionKitAction } from "../actions/archetypes.js";
@@ -332,6 +333,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 				})),
 			isFaction: system.allegiance === "faction",
 			allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
+			// The homeland, Table 2.27's listener region (p100, p125; M126).
+			regionOptions: regionOptions(),
 			dossier: this.#dossierContext(),
 			membership: membershipContext(actor),
 			enrichedNotes: await enrichNotes(actor)

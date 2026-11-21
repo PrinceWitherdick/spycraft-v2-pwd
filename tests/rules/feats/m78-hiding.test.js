@@ -157,11 +157,12 @@ describe("M78 Armor Basics: partial armor is 4 harder to spot (p174)", () => {
 });
 
 describe("M78 Explosive Basics: Reflex saves against the explosives placed are 2 harder (p176)", () => {
-	it("adds 2, and leaves finding them to the GC", () => {
+	it("adds 2, and makes them 4 harder to locate (M126)", () => {
 		const rules = rulesOf(["explosive-basics"]);
 		expect(EXPLOSIVE_BASICS_SAVE).toBe(2);
 		expect(effectsOf(rules, "actor", {}).placedSaveDc).toBe(EXPLOSIVE_BASICS_SAVE);
-		expect(notes(rules)).toEqual(["Mines and explosives you place are 4 harder to locate; the system doesn't search for them."]);
+		expect(effectsOf(rules, "actor", {}).placedLocateDc).toBe(4);
+		expect(notes(rules)).toEqual([]);
 	});
 });
 

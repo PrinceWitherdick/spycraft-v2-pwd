@@ -56,7 +56,8 @@ describe("M104 the packs: these options are rules, not notes", () => {
 		expect(left("pointman", "Assistance")).toBe(1);
 		expect(left("politico", "Security Detail")).toBe(1);
 		expect(left("tactician", "Ten Against Ten Thousand")).toBe(1);
-		expect(writtenRules("wheelman", "Drivers Only").rules.find((rule) => rule.id === "tradeIn").kind).toBe("note");
+		// Trade-In plays itself from M126 (module/actions/wheels.js).
+		expect(writtenRules("wheelman", "Drivers Only").rules.find((rule) => rule.id === "tradeIn").kind).toBe("action");
 	});
 
 	it("bumps the changed classes' rules versions", () => {

@@ -338,7 +338,30 @@ export function knowledgeOf(org, members, knowers = null) {
  * Effects that end with the mission (p375, p379): and a conflict's bar on trying again, which a Prey's win at a
  * brainwashing, hack or infiltration sets (p372, p376, p381).
  */
-export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime", "barred", "cracked", "converted"]);
+export const MISSION_EFFECTS = Object.freeze(["silhouette", "conspiracy", "accessPoint", "freeTime", "barred", "cracked", "converted", "spurned"]);
+
+/**
+ * A spurned seduction's lock (p390; M123): the Prey who won it is `by`, the Predator side's characters `against`.
+ * @param {string} type
+ * @param {"predator"|"prey"|null} winner
+ * @param {{predator: string[], prey: string[]}} parties
+ * @returns {object|null} The effect, without an id.
+ */
+export function spurnedEffect(type, winner, { predator, prey }) {
+	if (type !== "seduction" || winner !== "prey" || !predator?.length || !prey?.length) return null;
+	return { kind: "spurned", by: prey, against: predator };
+}
+
+/**
+ * Whether a spurned seduction holds a character's disposition toward another where it is (p390): for the rest of the
+ * mission, the Prey's toward the Predator may not rise in any way.
+ * @param {object[]} effects
+ * @param {string} prey The character whose disposition it is, as a UUID.
+ * @param {string} predator The one it's toward, as a UUID.
+ * @returns {boolean}
+ */
+export const spurnedCap = (effects, prey, predator) => (effects ?? []).some((entry) => entry.kind === "spurned"
+	&& (entry.by ?? []).includes(prey) && (entry.against ?? []).includes(predator));
 
 /**
  * Every effect: a back door stays until the GC clears it or a system purge does (p376), and an invader keeps control
@@ -351,6 +374,9 @@ export const SECRET_EFFECTS = Object.freeze(["altered"]);
 
 /** The conflicts a Prey's win bars the Predator from trying again this mission (p372, p376, p381, p384, p390). */
 export const BARRING_CONFLICTS = Object.freeze(["brainwashing", "hacking", "infiltration", "interrogation", "seduction"]);
+
+/** The reason a manhunt ends when its publicity reaches the limit (p384), as module/actions/conflict/endings.js gives it. */
+export const CALLED_OFF = "spycraft.conflict.calledOff";
 
 /** The conflicts barred between the same characters: the Prey by the Predator's side (p372, p384, p390). */
 const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction"]);
@@ -369,9 +395,12 @@ const PERSONAL_BARS = Object.freeze(["brainwashing", "interrogation", "seduction
  * @param {string[]} parties.prey The Prey side's characters.
  * @param {string} [parties.system] A hack's system.
  * @param {string} [parties.organization] An infiltrated organization's UUID.
+ * @param {string} [reason] Why it ended: a manhunt called off for its publicity (CALLED_OFF) bars its Predator from
+ *   starting any manhunt this mission (p384; M123).
  * @returns {object|null} The effect, without an id.
  */
-export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }) {
+export function conflictBar(type, winner, { predator, prey, system = "", organization = "" }, reason = "") {
+	if (type === "manhunt") return winner === "prey" && reason === CALLED_OFF && predator?.length ? { kind: "barred", conflict: type, by: [], against: predator, any: true } : null;
 	if (winner !== "prey" || !BARRING_CONFLICTS.includes(type) || !predator?.length) return null;
 	if (PERSONAL_BARS.includes(type)) return prey?.length ? { kind: "barred", conflict: type, by: prey, against: predator } : null;
 	if (type === "hacking") return system ? { kind: "barred", conflict: type, by: prey ?? [], against: predator, system } : null;
@@ -388,6 +417,8 @@ export function conflictBar(type, winner, { predator, prey, system = "", organiz
 export function barredBy(effects, type, { predator, prey, system = "", organization = "" }) {
 	return (effects ?? []).find((entry) => {
 		if (entry.kind !== "barred" || entry.conflict !== type || !overlaps(entry.against, predator)) return false;
+		// A manhunt called off bars its Predator from hunting anyone (p384).
+		if (entry.any) return true;
 		if (PERSONAL_BARS.includes(type)) return overlaps(entry.by, prey);
 		if (type === "hacking") return Boolean(system) && entry.system === system;
 		return Boolean(organization) && entry.organization === organization;
@@ -497,7 +528,26 @@ export const accessPointLeft = (hours, seconds) => Math.max(0, Math.round((Numbe
  * @param {string} uuid
  * @returns {object|null}
  */
-export const turnedBy = (effects, uuid) => (effects ?? []).find((entry) => entry.kind === "conspiracy" && (entry.turned ?? []).includes(uuid)) ?? null;
+export const turnedBy = (effects, uuid) => (wonOverBy(effects, uuid) ? null
+	: (effects ?? []).find((entry) => entry.kind === "conspiracy" && (entry.turned ?? []).includes(uuid)) ?? null);
+
+/**
+ * The Conspiracy that won a character over this mission (p379; M123), if one did: one already neutral to both sides,
+ * now Friendly toward the Predator and Unfriendly toward the organization, who joins the Predator in combats and chases.
+ * @param {object[]} effects
+ * @param {string} uuid
+ * @returns {object|null}
+ */
+export const wonOverBy = (effects, uuid) => (effects ?? []).find((entry) => entry.kind === "conspiracy" && (entry.won ?? []).includes(uuid)) ?? null;
+
+/**
+ * The characters Conspiracies won over for any of these agents (p379; M123), to join their side in a chase.
+ * @param {object[]} effects
+ * @param {string[]} agents The side's characters, as UUIDs.
+ * @returns {string[]}
+ */
+export const wonOverFor = (effects, agents) => [...new Set((effects ?? [])
+	.filter((entry) => entry.kind === "conspiracy" && overlaps(entry.by, agents)).flatMap((entry) => entry.won ?? []))];
 
 /**
  * Free Time's Bluff check for coming back late (p379): DC 20 + 4 × the organization's Goals Rating.

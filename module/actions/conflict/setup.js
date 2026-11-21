@@ -2,6 +2,7 @@ import { t, warn } from "../../i18n.js";
 import { PURSUITS, PURSUIT_TYPES, pursuitPairs } from "../../rules/conflict-play.js";
 import { crackedLead } from "../../rules/conflict-scenes.js";
 import {
+	ALONGSIDE_COMBAT,
 	CHASE_CLASS_BY_VEHICLE,
 	MANHUNT_RADIUS,
 	ROLES,
@@ -14,13 +15,14 @@ import {
 	holdLead,
 	iceManRating,
 	infiltratedOrganization,
+	largePreyCount,
 	infiltrationStartingLead,
 	interrogationStartingLead,
 	roleOf,
 	seductionStartingLead,
 	sideOf
 } from "../../rules/conflicts.js";
-import { accessPointFor, carriedSilhouettes, crackedBefore, priorBackDoor } from "../../rules/intel.js";
+import { accessPointFor, carriedSilhouettes, crackedBefore, priorBackDoor, wonOverFor } from "../../rules/intel.js";
 import { terminalPower } from "../../rules/core-commands.js";
 import { RATINGS } from "../../rules/organizations.js";
 import { bestComputer } from "../electronics.js";
@@ -52,7 +54,9 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 	const effects = type === "chase" ? intelEffects() : [];
 	const turned = type === "chase" ? all.filter((actor) => turnedCharacter(actor, effects)) : [];
 	for (const actor of turned) warn("spycraft.conflict.turnedOut", { name: actor.name });
-	const found = all.filter((actor) => !turned.includes(actor));
+	// One a Conspiracy won over joins its Predator's side in a chase (p379; M123).
+	const joined = type === "chase" ? wonOverFor(effects, all.map((actor) => actor.uuid)).map(actorOf).filter((actor) => actor && !all.includes(actor)) : [];
+	const found = [...all.filter((actor) => !turned.includes(actor)), ...joined];
 	// A vehicle's driver rolls for it (p366).
 	const vehicle = found.find((actor) => actor.type === "vehicle") ?? null;
 	const driver = vehicle ? actorOf(vehicle.system.driver) : null;
@@ -73,7 +77,8 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 			mode: chaseModeFor(system.vehicleType, (system.qualityList ?? []).some((quality) => quality.code === "CRW" || quality.code === "CAP"))
 		});
 	} else if (rollerActor?.system.attributes) {
-		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod));
+		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod,
+			{ flying: Boolean(rollerActor.system.featEffects?.gadgetFlight) }));
 	}
 	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
 	const computer = bestComputer(rollerActor);
@@ -199,12 +204,13 @@ function rulesLead(conflict) {
 }
 
 /**
- * The combat a new chase runs alongside (p367): the one under way that any of its actors fights in.
+ * The combat a new chase or hack runs alongside (p367, p373): the one under way that any of its actors fights in.
  * @param {object} conflict
  * @returns {string} The combat's id, or "".
  */
 function combatFor(conflict) {
-	if (conflict.type !== "chase") return "";
+	// A chase (p367) or a hack (p373; M124) may run alongside a combat.
+	if (!ALONGSIDE_COMBAT.includes(conflict.type)) return "";
 	const actors = new Set(SIDES.flatMap((side) => conflict.sides[side].actors));
 	const combat = game.combats.find((entry) => entry.started && entry.combatants.some((combatant) => actors.has(combatant.actor?.uuid)));
 	return combat?.id ?? "";
@@ -241,6 +247,11 @@ export function buildConflict({ type, name, sides, group = null }) {
 		...freshRound()
 	};
 	if (type === "hacking") carryIntoHack(conflict);
+	// Table 6.14's large Prey group, each member above 3 (p386; M123); the GC may change it.
+	if (type === "manhunt") {
+		const count = largePreyCount(conflict.sides[sideOf(conflict, "prey")].actors.filter((uuid) => actorOf(uuid)?.system?.isCharacter).length);
+		if (count) conflict.setup.modifiers = { ...conflict.setup.modifiers, largePreyGroup: count };
+	}
 	conflict.lead = suggestedLead(conflict).lead;
 	conflict.duration = conflictRoundLength(conflict);
 	conflict.combat = combatFor(conflict);

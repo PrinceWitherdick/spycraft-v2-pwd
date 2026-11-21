@@ -138,7 +138,8 @@ describe("M103 the notes left to the GC", () => {
 	it("keeps Faceless', Fire-Team Mastery's, Plausible Deniability's, Cover-Up's and Connected's notes", () => {
 		for (const file of ["faceless", "fire-team-mastery"]) expect(notes(rulesOf([file])), file).toHaveLength(1);
 		expect(notes(abilityDefinition("Illuminatus", "Plausible Deniability").rules)).toHaveLength(1);
-		expect(notes(abilityDefinition("Advocate", "Small Steps").rules).map((rule) => rule.id)).toEqual(["coverUp"]);
+		// Cover-Up plays itself from M126 (module/actions/gc-asked-abilities.js).
+		expect(notes(abilityDefinition("Advocate", "Small Steps").rules).map((rule) => rule.id)).toEqual([]);
 		expect(notes(abilityDefinition("Explorer", "Connected").rules)).toHaveLength(1);
 	});
 

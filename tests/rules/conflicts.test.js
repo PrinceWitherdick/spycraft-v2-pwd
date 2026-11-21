@@ -524,7 +524,7 @@ describe("Advantages", () => {
 		expect(profiled.notes).toContain("profileTooLate");
 		expect(profiled.conflict.setup.fakeOuts).toBe(0);
 		const close = applyAdvantages(conflict("manhunt", { lead: 2 }), { winner: "predator", choices: { profile: 1 } });
-		expect(close.prompts).toEqual([{ kind: "profile", side: "a", dc: 25, arrival: "minutes" }]);
+		expect(close.prompts).toEqual([{ kind: "profile", side: "a", dc: 25, arrival: "minutes", delay: { formula: "4d4", times: 1, unit: "minute", before: false } }]);
 	});
 });
 
@@ -575,8 +575,11 @@ describe("other numbers", () => {
 	it("profiles from the adjusted Lead (Table 6.15)", () => {
 		expect(profileLead({ lead: 4, count: 1, cover: true })).toBe(5);
 		expect(profileLead({ lead: 4, count: 5, fakeOut: true })).toBe(4);
-		expect(profilingDelay(5)).toEqual({ arrival: "manyHours", dc: 40 });
-		expect(profilingDelay(-1)).toEqual({ arrival: "before", dc: 15 });
+		expect(profilingDelay(5)).toEqual({ arrival: "manyHours", dc: 40, delay: { formula: "4d6", times: 1, unit: "hour", before: false } });
+		expect(profilingDelay(-1)).toEqual({ arrival: "before", dc: 15, delay: { formula: "1d4", times: 1, unit: "hour", before: true } });
+		// The rows Table 6.15 prints: 2d4 × 10 minutes at Lead 3, nothing to roll at the same time (p387; M123).
+		expect(profilingDelay(3).delay).toEqual({ formula: "2d4", times: 10, unit: "minute", before: false });
+		expect(profilingDelay(1).delay).toBeNull();
 		expect(profilingDelay(6).dc).toBeNull();
 	});
 

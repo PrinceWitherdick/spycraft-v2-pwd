@@ -37,6 +37,7 @@ import {
 } from "./npc-qualities.js";
 import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGradeBonus } from "./npc-tables.js";
 import { drainedGrade, drainedLevels } from "./drain.js";
+import { GADGET_FLIGHT } from "./gadgets.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
 import { partnerVitalityGrade } from "./partners.js";
@@ -136,6 +137,29 @@ export function defaultAttributes(category) {
 
 /** The kinds of gear a stat block lists. */
 export const EQUIPMENT_KINDS = Object.freeze(["weapon", "gear", "vehicle"]);
+
+/**
+ * What an NPC carries of one kind under big budget or shoe string (p408, p410; M125), which move every gear pick's
+ * Caliber, NPCs' too. A step up moves each item a Caliber higher, and one pushed past V stays V and brings 1 more
+ * Caliber I item of the kind; a step down moves each a Caliber lower, and one pushed below I is lost. The XP the GC
+ * spent stays as entered.
+ * @param {number[]} counts Items by Caliber, I to V.
+ * @param {number} [shift=0] The campaign's caliberShift.
+ * @returns {number[]}
+ */
+export function shiftedEquipment(counts, shift = 0) {
+	const held = Array.from({ length: 5 }, (_, index) => Math.max(0, Math.trunc(Number(counts?.[index]) || 0)));
+	const steps = Math.trunc(Number(shift) || 0);
+	if (steps > 0) {
+		const past = held.slice(5 - Math.min(steps, 5)).reduce((sum, count) => sum + count, 0);
+		const moved = [...Array(Math.min(steps, 5)).fill(0), ...held].slice(0, 5);
+		moved[4] += past;
+		moved[0] += past;
+		return moved;
+	}
+	if (steps < 0) return [...held.slice(Math.min(-steps, 5)), ...Array(Math.min(-steps, 5)).fill(0)];
+	return held;
+}
 
 /** XP per item beyond the starting ones, per Caliber raised, and back per starting item removed (p447). */
 export const EQUIPMENT_XP = Object.freeze({ extra: 1, raise: 1, removed: -2 });
@@ -647,7 +671,8 @@ export function deriveNpc(input) {
 		},
 		trainingDc: animal ? (effects.trained ? Math.max(TRAINING_DC.min, TRAINING_DC.wild - attributes.wis.value) : TRAINING_DC.wild) : null,
 		speed: conditions.speedHalf ? Math.floor(speed / 2) : speed,
-		flightSpeed: effects.flightSpeed,
+		// Its flight quality's, or a Flight Mechanism's switched on (p449, p281).
+		flightSpeed: Math.max(effects.flightSpeed, featEffects.gadgetFlight ? GADGET_FLIGHT.speed : 0),
 		// What it tunnels through, burrowing (p448).
 		burrow: keys.has("burrow") ? burrowing(attributes.str.value) : null,
 		// Extended training's weapon proficiencies, which count for a non-combatant (p449–450).

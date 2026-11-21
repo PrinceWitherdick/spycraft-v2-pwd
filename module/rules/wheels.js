@@ -12,6 +12,30 @@ import { fittedToVehicle } from "./vehicles.js";
 /** Table 2.28's stunt rows that are jumps, and whether the vehicle went straight for the whole round before. */
 export const JUMP_ROWS = Object.freeze({ jumpStraight: true, jumpTurning: false });
 
+/** The flag on a vehicle pick traded in from the agent's own gear, back at the mission's end: {mission} (p54; M126). */
+export const TRADED_FLAG = "tradedIn";
+
+/** The flag on an agent naming the vehicle a Trade-In brought, which they're familiar with: {name, mission}. */
+export const TRADE_IN_FAMILIAR = "tradeInFamiliar";
+
+/** Trade-In's hours until the replacement is ready (Wheelman, p54; M126). */
+export const TRADE_IN_HOURS = 1;
+
+/** The pick sources a traded-in vehicle comes back from at the mission's end: an agent's own (p54). */
+export const TRADE_IN_KEPT = Object.freeze(["possession", "lifestyle"]);
+
+/**
+ * The vehicles a Trade-In may bring (p54): those costing no more picks than the one handed back, read as no higher a
+ * Caliber, since a vehicle pick is one pick of its Caliber.
+ * @param {{caliber?: number}[]} entries
+ * @param {number} caliber The traded-in vehicle's.
+ * @returns {object[]}
+ */
+export function tradeInChoices(entries, caliber) {
+	const most = Math.max(1, Math.trunc(Number(caliber)) || 1);
+	return (entries ?? []).filter((entry) => (Math.trunc(Number(entry.caliber)) || 1) <= most);
+}
+
 /**
  * The jump row a Maneuver check's table picks name, if any.
  * @param {{group: string, row: string}[]|null|undefined} picks

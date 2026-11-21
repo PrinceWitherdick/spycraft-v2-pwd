@@ -41,6 +41,30 @@ export function regionKey(focus) {
 }
 
 /**
+ * An agent's home region (p100, p125; M126): the one chosen, or else the region of their first Cultures focus, the
+ * Level 1 focus that must be their homeland. "" when neither names a region.
+ * @param {string} homeRegion
+ * @param {Iterable<string>} [focuses] Their Cultures focuses.
+ * @returns {string}
+ */
+export function homeRegionOf(homeRegion, focuses = []) {
+	if (REGIONS.includes(homeRegion)) return homeRegion;
+	return [...(focuses ?? [])].map(regionKey).find(Boolean) ?? "";
+}
+
+/**
+ * The homeland warning (p100; M126): a home region chosen that the agent holds no Cultures focus for.
+ * @param {string} homeRegion
+ * @param {Iterable<string>} [focuses]
+ * @returns {{key: string, data: object}|null}
+ */
+export function homelandWarning(homeRegion, focuses = []) {
+	if (!REGIONS.includes(homeRegion)) return null;
+	const held = new Set([...(focuses ?? [])].map(regionKey).filter(Boolean));
+	return held.has(homeRegion) ? null : { key: "spycraft.warnings.homeland", data: { region: homeRegion } };
+}
+
+/**
  * A focus or language as compared: its region's key, or the words lowercased.
  * @param {string} entry
  * @returns {string}

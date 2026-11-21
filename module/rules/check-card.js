@@ -584,7 +584,9 @@ export function changeCard(state, change) {
 		case "error": {
 			if (!outcome.canActivateError || !Number.isInteger(change.dice) || change.dice > errorDiceLeft(state)) return null;
 			if (outcome.criticalFailure) return change.dice > 0 ? { ...state, errorDice: state.errorDice + change.dice } : null;
-			if (change.dice < (state.errorCost ?? 1) || change.dice < 0) return null;
+			// Jinx takes 1 die off the first activation, to no less than 0 (p192; M126).
+			const discount = change.discount === 1 ? 1 : 0;
+			if (change.dice < Math.max(0, (state.errorCost ?? 1) - discount) || change.dice < 0) return null;
 			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "", errorFrom: change.from ?? "" };
 		}
 		case "dc":

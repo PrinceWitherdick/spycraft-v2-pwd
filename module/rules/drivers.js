@@ -20,6 +20,38 @@ export const FAMILIAR_PICKS_FLAG = "familiarVehicles";
  */
 export const familiarLimit = (stage) => (stage >= 5 ? 3 : stage >= 3 ? 2 : 1);
 
+/** The flag on a vehicle holding the seconds each character has operated it, by UUID (p53; M126). */
+export const OPERATED_FLAG = "operated";
+
+/**
+ * The hours a character must have operated a mission-gear vehicle or mount before picking it as familiar (p53; M126):
+ * twice the highest Caliber of it and its installed weapons and gadgets; half that, rounded down, from Vehicle
+ * Familiarity II; 1 hour from IV. Lifestyle vehicles and those chosen with Favored Gear need none.
+ * @param {{caliber: number, stage?: number}} input
+ * @returns {number}
+ */
+export function familiarHoursNeeded({ caliber, stage = 1 }) {
+	const base = 2 * Math.max(1, Math.trunc(Number(caliber)) || 1);
+	if (stage >= 4) return 1;
+	return stage >= 2 ? Math.floor(base / 2) : base;
+}
+
+/**
+ * Add time a character spent at the controls to a vehicle's record.
+ * @param {Record<string, number>|undefined} stored Seconds by operatorKey.
+ * @param {string} driver
+ * @param {number} seconds
+ * @returns {Record<string, number>}
+ */
+export const addOperated = (stored, driver, seconds) => ({ ...(stored ?? {}), [operatorKey(driver)]: (Number(stored?.[operatorKey(driver)]) || 0) + Math.max(0, Number(seconds) || 0) });
+
+/**
+ * A driver's key in a vehicle's record: their UUID without its dots, which a flag would read as nesting.
+ * @param {string} uuid
+ * @returns {string}
+ */
+export const operatorKey = (uuid) => String(uuid ?? "").replaceAll(".", "_");
+
 /**
  * @typedef {object} FamiliarPicks
  * @property {string} mission The mission count they were picked in.

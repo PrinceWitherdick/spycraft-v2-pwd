@@ -988,6 +988,7 @@ export const UPGRADE_CATEGORIES = Object.freeze(["S", "V", "W"]);
  * @property {number} quantity
  * @property {boolean} carried
  * @property {number} [upgrades]  Upgrades that come with it.
+ * @property {number} [gadgetUpgrades] Upgrades its gadget's Upgraded Mechanisms give it as a miniature gear pick (p281).
  * @property {number} [cost]      What an upgrade or a vehicle weapon costs in upgrades.
  * @property {boolean} [vehicleWeapon] A vehicle weapon, bought with Vehicle upgrades rather than a pick (p301).
  * @property {string} [size]      A Size letter, for gadget housings.
@@ -1358,8 +1359,10 @@ export function deriveLoadout({
 	// Upgrades (p214): an item's own upgrades, and those a pick traded down brings with it, go
 	// only on that item. Picks traded for upgrades give 2 × Caliber of the category's, for
 	// anything in it: whatever an item's own don't cover, and upgrades not installed yet.
-	// Armor and protective gear traded down always brings 2 (Table 4.13, p234–235).
-	const ownUpgrades = (item) => (item.upgrades ?? 0) + (item.source === "mission" && item.mode === "down" ? tradeDownUpgrades(missionCaliber, item.type) : 0);
+	// Armor and protective gear traded down always brings 2 (Table 4.13, p234–235). A miniature gear pick takes up to 3
+	// more for each Upgraded Mechanism in its Housing (p281; M122).
+	const ownUpgrades = (item) => (item.upgrades ?? 0) + (item.gadgetUpgrades ?? 0)
+		+ (item.source === "mission" && item.mode === "down" ? tradeDownUpgrades(missionCaliber, item.type) : 0);
 	const itemUpgrades = {};
 	const pooled = {};
 	for (const { host, category, cost } of charges) {

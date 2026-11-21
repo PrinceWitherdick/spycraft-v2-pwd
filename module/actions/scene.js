@@ -253,8 +253,10 @@ export async function endScene() {
 	// An infiltrator a Convert won over may try to break free at each scene's end (p379).
 	const { endSceneConverted } = await import("./conflict-scenes.js");
 	await endSceneConverted();
-	const { setIntelPhase } = await import("./mission.js");
+	const { setIntelPhase, startScriptedScene } = await import("./mission.js");
 	await setIntelPhase(false);
+	// The next scene may be scripted dramatic in the ledger's scene list, and starts so, free (p426, p432; M125).
+	await startScriptedScene();
 	// Rage, fixation and fear end with the scene (p343–344).
 	const { endSceneConditions } = await import("./condition-play.js");
 	const calmed = await endSceneConditions(actors);

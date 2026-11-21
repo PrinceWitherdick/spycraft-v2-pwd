@@ -1,14 +1,16 @@
 import { t } from "../../i18n.js";
 import { pairsReached } from "../../rules/conflict-play.js";
 import { edgeLapsed, nextLasting } from "../../rules/conflict-scenes.js";
-import { SIDES, demandFavor } from "../../rules/conflicts.js";
+import { FREE_TO_LEAVE, SIDES, actQualifies, demandFavor, sideOf, tortureThreshold, transferSeconds, violenceThreshold } from "../../rules/conflicts.js";
+import { documentOf as actorOf } from "../vehicle-feats.js";
+import { transferRounds } from "../../rules/core-commands.js";
 import { accessPointLeft } from "../../rules/intel.js";
 import { removeStatuses } from "../conditions.js";
 import { burnFuel } from "../vehicles.js";
 import { DAILY_MODIFIERS } from "./constants.js";
 import { conflictRoundLength, controlsSide, getConflict, groupPairs } from "./reading.js";
 import { commandsLeft, postConflictCard, save, sideName } from "./run.js";
-import { leadEnding, markEnded, postEnding } from "./endings.js";
+import { leadEnding, markEnded, passRoundTime, postEnding } from "./endings.js";
 import { freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 import { needsGroup } from "./actions-check.js";
@@ -28,8 +30,9 @@ Object.assign(HANDLERS, {
 			// A Showdown or Confront is fought out before the conflict goes on (p380, p387).
 			if (conflict.fight && ["pending", "running"].includes(conflict.fight.status)) return { warning: "spycraft.conflictScenes.fightFirst" };
 			const checked = Boolean(conflict.outcome);
-			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193).
+			// The round ends: a Prey who chose Long Gone through Bail Out! crashes (p193), and its time passes (M123).
 			await crashBailedOut(conflict);
+			await passRoundTime(conflict);
 			conflict.elapsed += conflict.duration ?? 0;
 			for (const side of SIDES) {
 				const entry = conflict.sides[side];
@@ -49,6 +52,14 @@ Object.assign(HANDLERS, {
 				}
 			}
 			if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
+			// A file transfer counts down with each round's time; one done is gone (p375; M124).
+			if (conflict.type === "hacking" && conflict.setup.transfers) {
+				for (const key of SIDES) {
+					const left = (conflict.setup.transfers[key]?.seconds ?? 0) - (conflict.duration ?? 0);
+					if (left > 0) conflict.setup.transfers[key].seconds = left;
+					else delete conflict.setup.transfers[key];
+				}
+			}
 			// An Access Point gives only so many hours at the terminal; then the hacker goes on from their own computer
 			// with External Access (p379).
 			const point = conflict.type === "hacking" && conflict.setup.access === "internal" ? conflict.setup.accessPoint : null;
@@ -84,6 +95,66 @@ Object.assign(HANDLERS, {
 			}
 			await save(conflict);
 			if (lapsed) await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflict.accessPointOver") }] });
+		}
+	},
+
+	/**
+	 * Start an Extract File's transfer for a side (p375–376; M124): full rounds by the file's Complexity DC over the
+	 * lower Power Rating of the two computers, after any Research the GC times for an unknown file. While it outlasts a
+	 * round, the side takes −4 on that round's opposed check.
+	 */
+	startTransfer: {
+		gm: true,
+		async run(conflict, { side, dc, research = 0 }) {
+			if (conflict.type !== "hacking" || conflict.status !== "active" || !SIDES.includes(side)) return { warning: "spycraft.conflict.notNow" };
+			const target = Math.trunc(Number(dc));
+			if (!Number.isFinite(target) || target < 1) return null;
+			const rounds = transferRounds(target, SIDES.map((key) => conflict.sides[key].stats?.computer ?? 0));
+			const seconds = transferSeconds({ rounds, researchSeconds: Math.max(0, Number(research) || 0) * 60 });
+			conflict.setup.transfers = { ...(conflict.setup.transfers ?? {}), [side]: { seconds, rounds } };
+			await save(conflict);
+			await postConflictCard(conflict, {
+				title: t("spycraft.conflict.transferTitle"),
+				lines: [{ text: t("spycraft.conflict.transferStarted", { name: sideName(conflict, side), rounds, minutes: Math.max(0, Number(research) || 0) }) }]
+			});
+			return null;
+		}
+	},
+
+	/**
+	 * An act of violence or torture on an interrogation's Prey (p382–383, p435; M124): the damage card is posted, and
+	 * once it deals enough lethal damage (or, for torture, a critical injury) the duress is set to the act. A Prey free
+	 * to leave never submits to either.
+	 */
+	inflict: {
+		gm: true,
+		async run(conflict, { act, damage, critical = false }) {
+			if (conflict.type !== "interrogation" || conflict.status !== "active" || !["violence", "torture"].includes(act)) return { warning: "spycraft.conflict.notNow" };
+			if (conflict.setup.situation === FREE_TO_LEAVE) return { warning: "spycraft.conflict.freeToLeave" };
+			const prey = actorOf(conflict.sides[sideOf(conflict, "prey")].roller);
+			if (!prey) return { warning: "spycraft.conflictEndings.needsRoller" };
+			const actKey = act === "torture" ? "actTorture" : "actViolence";
+			const amount = Math.max(0, Math.trunc(Number(damage) || 0));
+			const wounds = prey.system.wounds?.max ?? 0;
+			const qualifies = actQualifies(act, { damage: amount, wounds, critical });
+			if (amount > 0) {
+				const { postDamageCard } = await import("../../chat/damage-card.js");
+				await postDamageCard(null, {
+					target: prey.uuid, targetName: prey.name, weapon: t(`spycraft.conflict.inflict.${actKey}`), formula: String(amount),
+					hits: [{ total: amount, boosted: true }], types: ["lethal"]
+				}, []);
+			}
+			if (qualifies) conflict.setup.duress = act === "torture" ? "actTorture" : "actViolence";
+			await save(conflict);
+			const needed = act === "torture" ? tortureThreshold(wounds) : violenceThreshold(wounds);
+			await postConflictCard(conflict, {
+				title: t(`spycraft.conflict.inflict.${actKey}`),
+				lines: [
+					{ text: t(qualifies ? "spycraft.conflict.inflict.qualifies" : "spycraft.conflict.inflict.short", { name: prey.name, amount, needed, act: t(`spycraft.conflict.inflict.${actKey}`) }), tone: qualifies ? "bad" : "" },
+					{ text: t("spycraft.conflict.inflict.exposure") }
+				]
+			});
+			return null;
 		}
 	},
 

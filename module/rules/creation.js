@@ -228,6 +228,8 @@ export const CREATION_STEPS = Object.freeze([
  */
 export const WARNING_STEPS = Object.freeze({
 	allegianceCampaign: "concept",
+	// The Level 1 Cultures focus must be the homeland (p100; M126).
+	homeland: "skills",
 	pointBuyRange: "attributes",
 	pointBuyOver: "attributes",
 	startingScoreOver: "attributes",
@@ -462,9 +464,10 @@ function summarizeSteps(order, issues) {
  * @param {boolean} input.specialty   Whether a Specialty is chosen.
  * @param {number} [input.startingLevel=1] The Career Level the build is for.
  * @param {boolean|null} [input.debt=null] Under shoe string, whether the build has its Debt Subplot (p410); null otherwise.
+ * @param {number} [input.netWorthStart] The starting Net Worth at the GC's Net Worth scale (p442), the book's by default.
  * @returns {{steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
  */
-export function creationSteps({ agent, name, talent, specialty, startingLevel = 1, debt = null }) {
+export function creationSteps({ agent, name, talent, specialty, startingLevel = 1, debt = null, netWorthStart = STARTING_NET_WORTH }) {
 	const { issues, block, confirm } = stepIssues(CREATION_STEPS);
 
 	for (const warning of agent.warnings ?? []) {
@@ -496,7 +499,7 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	if (itemsOpen) confirm("gear", "spycraft.builder.issues.commonItemsOpen", { count: itemsOpen });
 	// Every agent starts with 2 Reputation or $100,000 Net Worth, at any level (p219).
 	const standing = agent.allegiance === "freelance"
-		? { key: "netWorth", value: agent.netWorth, start: STARTING_NET_WORTH }
+		? { key: "netWorth", value: agent.netWorth, start: netWorthStart }
 		: { key: "reputation", value: agent.reputation, start: STARTING_REPUTATION };
 	if (typeof standing.value === "number" && standing.value !== standing.start) {
 		confirm("gear", `spycraft.builder.issues.${standing.key}Changed`, { value: standing.value, start: standing.start });

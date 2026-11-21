@@ -490,7 +490,7 @@ describe("localization", () => {
 	const prefixes = new Set([
 		"spycraft.agent.tabs", "spycraft.agent.classicTabs", "spycraft.npc.tabs", "spycraft.npc.classicTabs", "spycraft.vehicle.classicTabs", "spycraft.damageTypes", "spycraft.npc.terrains", "spycraft.npc.seekTargets",
 		"spycraft.npc.naturalAttacks", "spycraft.conflict.types", "spycraft.conflict.room", "spycraft.conflict.approaches",
-		"spycraft.conflict.access", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
+		"spycraft.conflict.access", "spycraft.conflict.posting", "spycraft.conflict.force", "spycraft.conflict.risk", "spycraft.conflict.radius", "spycraft.conflict.authority",
 		"spycraft.conflict.notoriety", "spycraft.conflict.chaseClasses", "spycraft.conflict.modes", "spycraft.conflict.pursuits", "spycraft.organization.tabs", "spycraft.organization.classicTabs",
 		"spycraft.organization.goals", "spycraft.organization.turningPoints", "spycraft.organization.sites", "spycraft.conflict.cta",
 		"spycraft.social.request.actions", "spycraft.social.request.durations", "spycraft.rest.healed", "spycraft.gadgets.healed",

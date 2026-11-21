@@ -179,7 +179,8 @@ export async function rollForHelper(conflict, side, uuid) {
  * @param {string} [save] For a brainwashing Crisis: "fortitude" or "will".
  */
 export async function rollForPrompt(conflict, prompt, save) {
-	const actor = actorOf(conflict.sides[prompt.side].roller);
+	// A Crisis is each participant's own (p369, p372; M123); the rest, the side's roller's.
+	const actor = actorOf((prompt.kind === "crisis" && prompt.actor) || conflict.sides[prompt.side].roller);
 	if (!actor) return conflictAction("promptFlat", { id: conflict.id, prompt: prompt.id });
 	const link = { id: conflict.id, round: conflict.round, side: prompt.side, prompt: prompt.id };
 	const reason = t(`spycraft.conflict.prompts.${prompt.kind}`);

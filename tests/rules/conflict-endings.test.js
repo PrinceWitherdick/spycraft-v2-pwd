@@ -5,7 +5,8 @@ import {
 	MEMORY_TASK,
 	QUICK_MANHUNT_TAGS,
 	QUICK_VERSIONS,
-	chaseEndingMoves,
+	ENDING_MOVES,
+	endingMovesFor,
 	conflictHeldStress,
 	defenseSystemCatches,
 	defenseSystemReach,
@@ -28,13 +29,30 @@ describe("a chase's ending (p369)", () => {
 
 	it("offers each once, to a finished chase's winner only", () => {
 		const chase = { type: "chase", status: "ended", winnerRole: "predator" };
-		expect(chaseEndingMoves(chase)).toEqual(["surprise", "impact"]);
-		expect(chaseEndingMoves({ ...chase, ending: { impact: true } })).toEqual(["surprise"]);
-		expect(chaseEndingMoves({ ...chase, winnerRole: "prey" })).toEqual(["crisis"]);
-		expect(chaseEndingMoves({ ...chase, winnerRole: "prey", ending: { crisis: "msg" } })).toEqual([]);
-		expect(chaseEndingMoves({ ...chase, winnerRole: null })).toEqual([]);
-		expect(chaseEndingMoves({ ...chase, status: "active" })).toEqual([]);
-		expect(chaseEndingMoves({ ...chase, type: "manhunt" })).toEqual([]);
+		expect(endingMovesFor(chase)).toEqual(["surprise", "impact"]);
+		expect(endingMovesFor({ ...chase, ending: { impact: true } })).toEqual(["surprise"]);
+		expect(endingMovesFor({ ...chase, winnerRole: "prey" })).toEqual(["crisis"]);
+		expect(endingMovesFor({ ...chase, winnerRole: "prey", ending: { crisis: "msg" } })).toEqual([]);
+		expect(endingMovesFor({ ...chase, winnerRole: null })).toEqual([]);
+		expect(endingMovesFor({ ...chase, status: "active" })).toEqual([]);
+		expect(endingMovesFor({ ...chase, type: "interrogation" })).toEqual([]);
+	});
+});
+
+describe("the endings a winner picks one of (p372, p381, p388; M123)", () => {
+	it("lists each type's moves by role", () => {
+		expect(ENDING_MOVES.infiltration.predator).toEqual(["stayInside", "stealBenefit", "setAmbush"]);
+		expect(ENDING_MOVES.infiltration.prey).toEqual(["eject", "stringAlong", "slowAmbush"]);
+		expect(ENDING_MOVES.manhunt.predator).toEqual(["moveIn", "keepTabs"]);
+		expect(ENDING_MOVES.brainwashing.predator).toEqual(["forget", "compel"]);
+	});
+
+	it("offers nothing more once one is claimed", () => {
+		const infiltration = { type: "infiltration", status: "ended", winnerRole: "prey" };
+		expect(endingMovesFor(infiltration)).toEqual(["eject", "stringAlong", "slowAmbush"]);
+		expect(endingMovesFor({ ...infiltration, ending: { eject: true } })).toEqual([]);
+		expect(endingMovesFor({ type: "manhunt", status: "ended", winnerRole: "prey" }), "the Prey escapes, with nothing to pick").toEqual([]);
+		expect(endingMovesFor({ type: "brainwashing", status: "ended", winnerRole: "predator", ending: { compel: "msg" } })).toEqual([]);
 	});
 });
 

@@ -2,6 +2,7 @@ import { attackDefense, exposedDex, sightDefense, vehicleDefense } from "../../r
 import { campaignDefense } from "../campaign-play.js";
 import { stackModifiers } from "../../rules/modifiers.js";
 import { conditionModifiers } from "../../rules/conditions.js";
+import { footRatings } from "../../rules/conflicts.js";
 import { effectsToward, statusFocus } from "../conditions.js";
 import { anticipatedBy } from "../combat-actions.js";
 import { roundDefenses } from "../stance-moves.js";
@@ -66,7 +67,9 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	// Night Training: never blinded against a target within 10 ft., unless deafened (p209).
 	const closeSight = seesClose(attacker, target);
 	return defenseAgainst(target, {
-		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize), halveDodge: Boolean(effects.halveDodge),
+		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize),
+		// Flying on a Flight Mechanism halves the flier's own dodge bonus, rounded down (p281).
+		halveDodge: Boolean(effects.halveDodge) || Boolean(target.system.featEffects?.gadgetFlight),
 		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft),
 		// Turning Punch counts the target's dodge bonus twice (p187).
 		doubleDodge: Boolean(effects.doubleDodge)
@@ -112,8 +115,8 @@ export function defenseAgainst(target, {
 			moving: system.moving,
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
 			vehicle: { acceleration: system.acceleration, turning: system.turning },
-			// An attacker on foot rates their Str and Dex modifiers (p366).
-			attacker: { acceleration: Math.max(0, attributes.str?.mod ?? 0), turning: Math.max(0, attributes.dex?.mod ?? 0) },
+			// An attacker on foot rates their Str and Dex modifiers (p366), or 4 each flying on a Flight Mechanism (p281).
+			attacker: footRatings(attributes.str?.mod ?? 0, attributes.dex?.mod ?? 0, { flying: Boolean(attacker.system.featEffects?.gadgetFlight) }),
 			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"
 		});
 		// A mount takes its rider's Defense when higher (Mount Up, p194), and a vehicle or mount someone picked as

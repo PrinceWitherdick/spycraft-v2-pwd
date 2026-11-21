@@ -26,6 +26,7 @@
 	display: flex;
 	flex: none;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.25rem;
 }
 
@@ -572,15 +573,25 @@
 }
 
 .spycraft-conflicts .spycraft-conflict__badge {
-	display: inline-grid;
-	place-items: center;
+	display: inline-block;
+	box-sizing: border-box;
 	min-width: 1.3rem;
-	height: 1.3rem;
-	padding: 0 0.3rem;
+	padding: 0.25rem 0.3rem;
 	border-radius: 999px;
 	background: var(--spycraft-warn);
 	color: var(--color-light-1, #f7f3e8);
 	font-size: 0.75rem;
+	line-height: 1;
+	text-align: center;
+	vertical-align: middle;
+}
+
+/* A block, so its figure trims to its capitals and sits on the badge's middle. */
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-conflicts .spycraft-conflict__badge {
+		padding-block: 0.275rem;
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .spycraft-conflicts .spycraft-conflict__drawer-body {

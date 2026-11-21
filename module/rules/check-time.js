@@ -16,6 +16,22 @@ export const CHECK_UNIT_SECONDS = Object.freeze({
 	minute: TIME_UNITS.minute, hour: TIME_UNITS.hour, day: TIME_UNITS.day, month: TIME_UNITS.month
 });
 
+/** A long check's day of work: 8 hours (p104; M126). */
+export const CHECK_DAY_HOURS = 8;
+
+/**
+ * A check longer than 8 hours (p104; M126): it's done in 8-hour increments, one a day, and a second or later increment
+ * in one day counts as a day without sleep (p349). Days are counted for a time in hours or days; a day's listed time is
+ * read as a full 24 hours of work.
+ * @param {{count: number|null, unit: string}|null|undefined} time
+ * @returns {{days: number}|null} Null for a time of 8 hours or less, or none.
+ */
+export function longCheckDays(time) {
+	const seconds = Number(time?.count) * (CHECK_UNIT_SECONDS[time?.unit] ?? 0);
+	const day = CHECK_DAY_HOURS * TIME_UNITS.hour;
+	return Number.isFinite(seconds) && seconds > day ? { days: Math.ceil(seconds / day) } : null;
+}
+
 /** The shortest a cut time is unless a rule says otherwise: 1 round. */
 export const DEFAULT_TIME_MIN = TIME_UNITS.round;
 

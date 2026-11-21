@@ -78,6 +78,16 @@ export const SETTINGS = Object.freeze({
 	linguistics: "linguistics",
 	// The optional Long-Term Gear rule, for Freelance agents (p224, module/rules/long-term-gear.js).
 	longTermGear: "longTermGear",
+	// Whether a Dramatic Conflict's rounds move the game clock on when no combat runs alongside (p367–389; M123).
+	conflictAdvancesTime: "conflictAdvancesTime",
+	// The GC's smaller Net Worth scale (p442; M125): 1, 100 or 1000, dividing every Net Worth reward, cost and penalty.
+	netWorthScale: "netWorthScale",
+	// Whether NPCs count their shots and reloads (p447; M125), on by default.
+	npcAmmo: "npcAmmo",
+	// The team's Wanted manhunt this mission (p406; M125): {active, escapes, attackedPolice, custody}, kept by the GC.
+	wanted: "wanted",
+	// What GC events' triggers read later (p405–406; M125): {blasts: [{scene, mission, damage}], escapes: [{scene, mission, name}]}.
+	eventLog: "eventLog",
 	// The Intel Phase's shared board (module/actions/intel-phase.js): {mission, transmissions, ready}, kept by the GC.
 	intelPhaseBoard: "intelPhaseBoard",
 	// The GC's Intel files (module/actions/briefing.js): {files: {pageUuid: {shown, sent: [...]}}}, kept across missions.
@@ -248,6 +258,40 @@ export function registerSettings() {
 	game.settings.register(SYSTEM_ID, SETTINGS.agentsLinked, { scope: "world", config: false, type: Boolean, default: false });
 	game.settings.register(SYSTEM_ID, SETTINGS.animationPreset, { scope: "world", config: false, type: Number, default: 0 });
 	game.settings.register(SYSTEM_ID, SETTINGS.welcomePosted, { scope: "world", config: false, type: Boolean, default: false });
+
+	game.settings.register(SYSTEM_ID, SETTINGS.wanted, { scope: "world", config: false, type: Object, default: {} });
+	game.settings.register(SYSTEM_ID, SETTINGS.eventLog, { scope: "world", config: false, type: Object, default: {} });
+
+	game.settings.register(SYSTEM_ID, SETTINGS.npcAmmo, {
+		name: "spycraft.settings.npcAmmo.name",
+		hint: "spycraft.settings.npcAmmo.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
+
+	game.settings.register(SYSTEM_ID, SETTINGS.netWorthScale, {
+		name: "spycraft.settings.netWorthScale.name",
+		hint: "spycraft.settings.netWorthScale.hint",
+		scope: "world",
+		config: true,
+		type: Number,
+		choices: {
+			1: "spycraft.settings.netWorthScale.standard",
+			100: "spycraft.settings.netWorthScale.hundredth",
+			1000: "spycraft.settings.netWorthScale.thousandth"
+		},
+		default: 1,
+		onChange: () => Hooks.callAll(CAMPAIGN_HOOK)
+	});
+
+	game.settings.register(SYSTEM_ID, SETTINGS.conflictAdvancesTime, {
+		name: "spycraft.settings.conflictAdvancesTime.name",
+		hint: "spycraft.settings.conflictAdvancesTime.hint",
+		scope: "world",
+		config: true,
+		type: new BooleanField({ initial: true })
+	});
 
 	game.settings.register(SYSTEM_ID, SETTINGS.longTermGear, {
 		name: "spycraft.settings.longTermGear.name",

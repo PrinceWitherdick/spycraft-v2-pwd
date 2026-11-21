@@ -551,6 +551,9 @@
       "factionOrFreelance": "Faction/Freelance",
       "faction": "Organization",
       "factionHint": "Whichever organization your campaign uses.",
+      "homeRegion": "Home region",
+      "homeRegionHint": "Your homeland: your Level 1 Cultures focus must be it (p100), and a Communication check made to you reads it (Table 2.27, p125).",
+      "homeRegionNone": "Not chosen",
       "reputation": "Reputation",
       "netWorth": "Net Worth ($)",
       "wealth": "Wealth",
@@ -689,6 +692,13 @@
       "npcHint": "What this NPC cares about, separated by commas. An agent who shares one gains +1 with Disposition checks to win it over (p55)."
     },
     "subplot": {
+      "pacing": {
+        "oncePerMission": "{name} has had its Challenge this mission; the next comes at the end of the next mission it's active (p56, p59).",
+        "convinced": "{name}'s misunderstanding was cleared up this mission; it can't surface again until the next (p59).",
+        "nextScene": "{name}'s Challenge failed this scene; try again from the next scene (p59).",
+        "liaisonGoal": "Was any party's goal met this mission? The check gets +{bonus} when compared with that party (p59).",
+        "liaisonGoalName": "A party's goal met"
+      },
       "intelOnly": "The GC activates Subplots at the start of a mission, in its Intel Phase (p55). A Compulsion or Fear activates itself when its focus turns up.",
       "raiseIntelOnly": "The GC raises a Subplot's Threat Level before the mission begins, in its Intel Phase (p55).",
       "rollClimax": "Roll for the climax (1d20)",
@@ -878,6 +888,7 @@
       "chooseKind": "Choose whether this is a consultant or a specialist first.",
       "chooseSkill": "Choose the consultant's skill first.",
       "alreadySummoned": "{person} has already been called on this mission.",
+      "bribeSpent": "{name} has answered their one summons and won't answer again.",
       "unavailable": {
         "scene": "{name} can't be reached until the scene ends.",
         "mission": "{name} can't be reached this mission."
@@ -1307,6 +1318,9 @@
       "originPicksBad": "{name} has an NPC quality picked twice, one it doesn't offer, or one still missing its terrain or damage type.",
       "bankedUnspent": "I Can Swim:Career Level(s) {levels} still have skill points to spend, and they had to be spent before the next level.",
       "subplotRequired": "Trouble Magnet: the agent must always have at least 1 Subplot in play.",
+      "secretWeaponSplit": "Secret Weapon's gear feats are for one weapon type, but they name {picks} (p80).",
+      "secretWeaponKind": "Secret Weapon's gear feats name {name}, which isn't a melee or hurled weapon (p80).",
+      "homeland": "Your home region needs a Cultures focus of its own: your Level 1 Cultures focus must be your homeland (p100).",
       "featContactMissing": "A Contacts feat's contact isn't on the Dossier yet: {names}. The feat's button adds it.",
       "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}.",
       "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet.",
@@ -1650,6 +1664,9 @@
       "spend": "Spend",
       "needsGM": "A GC needs to be logged in to change this card.",
       "changeRefused": "The card no longer allows that. Any dice spent were given back.",
+      "longDays": "Over 8 hours: done 8 hours a day, over {days} days. A second 8 hours in one day counts as a day without sleep, and a Concentration check needs its 8 hours unbroken (p104).",
+      "jinxAsk": "Use Jinx, so {name} activates this error for 1 action die less?",
+      "jinxFromCard": "{name} uses Jinx from a check card, as they activate an opponent's error.",
       "gone": "The character who rolled this check is gone.",
       "noOpponent": "Only the GC, or a player with their own agent assigned, can activate this error.",
       "doubled": "Doubled action dice",
@@ -2231,6 +2248,12 @@
         "coneBlast": "spreads as a cone from the attacker",
         "burrow": "burrows (a Burrow Mechanism)",
         "incorporeal": "incorporeal: physical damage passes through",
+        "gadgetFlight": "flies on a gadget (a Flight Mechanism)",
+        "backsInto": "rolls beside an adjacent teammate's Power Lifting or Forced March check",
+        "secretWeapon": "its Secret Weapon's gear feats are for one melee or hurled weapon type",
+        "placedLocateDc": "mines and explosives it places are harder to locate",
+        "climbSurprise": "climbing as combat starts, gives opponents' surprise checks a morale penalty",
+        "xRaySees": "sees through Damage saves totalling up to +{value} (X-ray vision)",
         "bailOut": "crash damage 1 lower a die on a failed Reflex save",
         "flurry": "{value} Standard Attacks in one action",
         "noStrengthDamage": "no Strength modifier to damage",
@@ -3610,7 +3633,8 @@
         "invisible": "Who or what it makes invisible: you, or 1 item up to Medium Size (p283).",
         "sensors": "The 2 kinds of security sensor it masks you from (p283).",
         "burrower": "Who gains the burrow quality while it's on: you, or the Housing, whose Strength is its Damage save (p280).",
-        "stored": "The 1 item hidden in it, at least 1 Size smaller than the Housing (p281)."
+        "stored": "The 1 item hidden in it, at least 1 Size smaller than the Housing (p281).",
+        "secondHousing": "The second Housing it turns into: the same Size as the first, and of the Mechanism's Caliber, a Common Item counting as Caliber I (p282)."
       },
       "theHousing": "The Housing",
       "burrowYou": "You burrow through anything with a 1-in. Damage save of {through} or less (half your Strength), and nothing without burrow follows you through {sealed} or less. Use the Burrow movement action; you can't Run while burrowing.",
@@ -3652,6 +3676,57 @@
       "outOfReach": "The Housing isn't carried: carry it, or build a Remote control into it, to work its Mechanisms.",
       "byRemote": "The Housing isn't carried: its Mechanisms are worked by remote control.",
       "remoteWalks": "The Housing walks at a Speed of {speed} ft. under remote control. Moving it is the GC's to describe.",
+      "byVoice": "The Housing isn't carried: its Mechanisms are worked by spoken commands, if it can hear you (the GC's call).",
+      "voiceLine": "Spoken commands work the Housing and its Mechanisms when it isn't carried.",
+      "aheadLine": "A gear pick built into this Housing as a miniature may come from up to {years} years after the campaign's year.",
+      "flight": {
+        "line": "Flying: Speed {speed} ft. ({climbing} ft. climbing), at least {minimum} ft. a round. Your dodge bonus is halved, you can't Aim or Brace, and your Acceleration and Turning are {ratings}.",
+        "turn": "Turn sharply",
+        "turnReason": "A turn past 45° in flight. No turn may pass {most}°.",
+        "sharp": "{name} turns past {turn}° {count} time(s) in flight: each needs an Acrobatics/Tumble check (DC {dc}). Use the Flight Mechanism's Turn sharply.",
+        "tooSharp": "{name} turns past {most}° in flight, which flying on a gadget never allows.",
+        "barred": "{name} is flying on a gadget, so can't {action}."
+      },
+      "xRay": {
+        "line": "X-ray vision: you see through walls and people whose Damage saves add up to +{limit} or less."
+      },
+      "hologram": {
+        "project": "Project",
+        "images": "Images recorded",
+        "imagesHint": "Each image beyond the first lowers the Power Rating by 1.",
+        "projected": "{name} projects a hologram.",
+        "dc": "{name}'s hologram: seeing through it takes a Notice/Awareness or Search/Perception check, DC {dc} ({images} image(s) held)."
+      },
+      "weather": {
+        "make": "Make weather",
+        "which": "Weather",
+        "hint": "Within {miles} miles. Any effect whose dice the Power Rating pays for, and those this model allows besides. It spends no dice of the GC's.",
+        "line": "Makes any Nature's Fury effect worth up to {dice} action dice within {miles} miles.",
+        "source": "{name} makes this weather with {item}."
+      },
+      "chemical": {
+        "load": "Load sample",
+        "transfer": "Transfer",
+        "from": "Sample from",
+        "noSamples": "{name} has no poison doses to load. Samples are gained separately; one from anywhere else is the GC's to name.",
+        "none": "{item} holds no sample.",
+        "empty": "No sample loaded.",
+        "loaded": "Loaded: {sample}.",
+        "loadedFrom": "Loaded {sample} from {item} ({actions} full actions).",
+        "surfaceAsk": "Nobody is targeted. Put the {sample} on a surface?",
+        "onSurface": "{name} leaves the {sample} on a surface.",
+        "onTarget": "{name} transfers the {sample} to {target}."
+      },
+      "proteus": {
+        "transform": "Transform",
+        "asFirst": "In the form of {first}. It can turn into {second}.",
+        "asSecond": "In the form of {second}. It can turn back into {first}.",
+        "transformed": "{name}'s gadget turns into {form} ({rounds} full rounds).",
+        "misfit": {
+          "size": "{second} isn't the same Size as the first Housing.",
+          "caliber": "{second} isn't Caliber {caliber}, as the Mechanism is (a Common Item counts as Caliber I)."
+        }
+      },
       "sensors": {
         "chemicalSniffer": "Chemical sniffer",
         "electricEye": "Electric eye",
@@ -4238,6 +4313,7 @@
       "included": "Stockpile it came with",
       "source": "{name}: {shots} shots left",
       "reload": "Reload",
+      "npcShotsHint": "Shots loaded and the magazine's size. A standard NPC carries 1 stockpile per weapon and a special NPC 3, plus any bought with XP (p447); End Mission refills them.",
       "reloadTitle": "Reload {weapon}",
       "loadFrom": "Load from",
       "reloadHint": "Reload is a half action. A magazine, belt or drum swaps for a full one (or the fullest part-used one) and the one taken out is kept; a single-fed weapon takes up to 3 shots. Loading different ammunition puts what was loaded back in its own stockpile.",
@@ -5218,6 +5294,8 @@
       "addSkill": "Add skill",
       "focus": "Focus",
       "equipment": "Equipment",
+      "carriedUp": "Big budget lifts each pick a Caliber (one past V brings another Caliber I item). It carries: {items}.",
+      "carriedDown": "Shoe string drops each pick a Caliber (one below I is lost). It carries: {items}.",
       "equipmentHint": "Picks by Caliber. It starts with 1 Caliber I weapon and gear pick, and a vehicle if special or a group: 1 XP per extra item or Caliber above I, −2 per starting item given up.",
       "equipmentKinds": {
         "weapon": "Weapons",
@@ -5717,6 +5795,21 @@
         "name": "Track Sleep, Food and Water",
         "hint": "As the game clock moves, count each agent's hours awake and days without food or fluids, and post the Fortitude saves going without calls for (p351). Resting with sleep, a meal or a drink starts a count over."
       },
+      "npcAmmo": {
+        "name": "NPCs count their ammunition",
+        "hint": "NPCs' weapons run dry and reload as agents' do: a standard NPC carries 1 stockpile per weapon, a special NPC 3, plus any bought with XP (p447). End Mission refills them. Turn it off to let NPCs fire freely."
+      },
+      "netWorthScale": {
+        "name": "Net Worth scale",
+        "hint": "Play with smaller Net Worth numbers (p442): every Net Worth reward, cost, penalty and threshold the system works out falls by the same fraction, and new agents start at the same fraction of $100,000. Net Worth agents already hold stays as it is.",
+        "standard": "Standard",
+        "hundredth": "1/100",
+        "thousandth": "1/1,000"
+      },
+      "conflictAdvancesTime": {
+        "name": "Dramatic Conflicts move the clock",
+        "hint": "Each conflict round moves the game clock on by its length (p367–389), unless a combat runs alongside it, whose rounds keep the time instead. Turn it off to keep the clock by hand."
+      },
       "longTermGear": {
         "name": "Long-Term Gear (optional, Freelance)",
         "hint": "The book's variant for tables that itemize what agents own (p224). A Freelance agent keeps mission gear between missions, up to their Net Worth in street value; brings as many picks each mission as their class and Charisma picks come to, with no other limit; sells that gear with no Net Worth lost; makes no Gear checks, choosing every Common Item in the Intel Phase; and keeps cash on hand from mission to mission. Faction agents play as usual."
@@ -5808,6 +5901,8 @@
       "noVehicles": "There's no vehicle or mount in play to pick.",
       "pickLabel": "Vehicle or mount",
       "pickHint": "You may be familiar with {limit} at a time this mission. A new pick takes the place of the oldest.",
+      "hoursShort": "{name} needs {need} hours at its controls before you're familiar with it, and you have {have}. Is it from your Lifestyle or chosen with Favored Gear, which needs none (p53)?",
+      "notYet": "Operate {name} for {need} hours first (p53).",
       "alreadyFamiliar": "{name} (familiar already)",
       "already": "You're familiar with {name} already this mission.",
       "picked": "{name} is familiar with {vehicle} this mission: +{bonus} to its Defense and Damage saves, and to their Initiative and Maneuver checks with it.",
@@ -6191,6 +6286,8 @@
         "ended": "{text}",
         "heldConvert": "The seduction waits for the next Convert.",
         "heldRomance": "The seduction waits for the next mission the Romance is active.",
+        "heldInside": "The infiltrator is inside: Seek a benefit when they go after one, or let them slip away.",
+        "waitingInside": "The infiltrator is inside. The GC goes on when they seek a benefit.",
         "startFight": "Start the fight.",
         "settleFight": "Settle the fight once it's over.",
         "waitingFight": "Waiting for the fight.",
@@ -6381,6 +6478,8 @@
         "brainwashed": "{name} remembers nothing of the brainwashing ({conflict}).",
         "relocate": "{name} moves up to {count} Site(s) somewhere {from} doesn't know.",
         "raid": "{name} loses 1 Site's benefit to the raid.",
+        "stolen": "{name} steals or destroys 1 of {organization}'s Site benefits.",
+        "forgotten": "{name} has lost the memory of 1 event of up to {hours} hours, for good. The GC says which.",
         "conspiracy": "{name} turned {count} of {organization}'s standard characters or squads. Pick who.",
         "conditioning": "{name} carries {kind} as conditioning that Therapy may clear ({conflict})."
       },
@@ -6464,6 +6563,10 @@
         "manyHours": "arrives 4d6 hours after the Prey",
         "days": "more than a day behind"
       },
+      "profileDelay": {
+        "before": "{name}'s profiler arrives {count} {unit} before the Prey ({formula}).",
+        "after": "{name}'s profiler arrives {count} {unit} after the Prey ({formula})."
+      },
       "durations": {
         "days": "{count} day(s)",
         "hours": "{count} hour(s)",
@@ -6500,6 +6603,8 @@
         "called": "Strategy called (Driving Instincts)",
         "approach": "Approach",
         "outsideContact": "Outside contact",
+        "strungAlong": "Strung along",
+        "transfer": "File transfer under way",
         "silhouettes": "Silhouettes",
         "situation": "Situation",
         "hope": "Hope of rescue",
@@ -6535,6 +6640,9 @@
         "silhouettes": "Silhouettes of the invader",
         "backDoor": "Back door installed at Lead",
         "contactMinutes": "Minutes of outside contact last round",
+        "posting": "Posted to",
+        "refusedHint": "The Prey may willingly leave, so they never submit to this (Table 6.11, p383).",
+        "postingHint": "Where a Transfer has posted the infiltrator. A Showdown may set them against the mastermind only at the HQ (p380–381).",
         "force": "Interrogation method",
         "risk": "Prey's risk in answering",
         "repeat": "Same pair again this mission",
@@ -6575,6 +6683,8 @@
         "computerItem": "Computer",
         "altitude": "Altitude (ft.): {name}",
         "altitudeHint": "A powered aircraft 200 ft. or more above the other side holds Smash, a point for each Lead point's distance.",
+        "closeIn": "{name} closes to 200 ft. a Lead point",
+        "closeInHint": "A performance aircraft may close to 200 ft. a Lead point to engage other aircraft (Table 6.2, p367).",
         "iceMan": "Ice Man raises",
         "iceManHint": "The Prey's Ice Man adds 2 to one of its system's Power Ratings, to at most 10 (p39)."
       },
@@ -6593,6 +6703,10 @@
       "access": {
         "external": "External",
         "internal": "Internal"
+      },
+      "posting": {
+        "site": "One of its Sites",
+        "hq": "Its HQ"
       },
       "force": {
         "mental": "Mental tricks (Wis)",
@@ -7010,6 +7124,8 @@
       "noneToTurn": "{name} has no standard characters left to turn.",
       "turnHint": "Pick up to {count} of {organization}'s standard characters or squads of minions. Each becomes neutral toward the Predator's agents, and sits out the organization's fights and chases this mission.",
       "turnTooMany": "Pick no more than {count}.",
+      "winOver": "{name}: win over (already neutral)",
+      "wonOver": "{names} won over: Friendly toward the Predator, Unfriendly toward {organization}, and with the Predator in its fights and chases this mission.",
       "startFight": "Start the fight",
       "fightRead": "As it stands",
       "fightReadHint": "Decide the fight from the fighters as they are now: down, captured or dead.",
@@ -7028,8 +7144,58 @@
         "impact": "Free Impact",
         "impactHint": "Before the surprise round, the Predator applies 1 Impact Advantage to the Prey (p369).",
         "crisis": "Parting Crisis",
-        "crisisHint": "As the Prey gets away, the Predator makes a Maneuver check against the Crisis DC or crashes (p369)."
+        "crisisHint": "As the Prey gets away, the Predator makes a Maneuver check against the Crisis DC or crashes (p369).",
+        "stayInside": "Stay inside",
+        "stayInsideHint": "The infiltrator stays in the organization: no rounds run until they seek a benefit, they make outside contact freely, Request with its Tools, and may slip away at any time (p381).",
+        "stealBenefit": "Steal a Site benefit",
+        "stealBenefitHint": "The infiltrator steals or destroys 1 Site benefit and escapes for the scene. Their cover identity is blown (p381).",
+        "setAmbush": "Set up an ambush",
+        "setAmbushHint": "A quick ambush on the mastermind, or a slow one on another special NPC (p381).",
+        "eject": "Eject",
+        "ejectHint": "The organization throws the infiltrator out. With legal protection, legal action costs them 4 Reputation or $200,000 (p381).",
+        "stringAlong": "String along",
+        "stringAlongHint": "The conflict goes on at Lead 8, the infiltrator takes +1 error range a time, and the organization 2 dice for its defence a time (p381).",
+        "slowAmbush": "Slow ambush",
+        "slowAmbushHint": "The organization sets up a slow ambush on the infiltrator, with 4 free action dice for that encounter (p381).",
+        "moveIn": "Move in",
+        "moveInHint": "The hunter acts on the Prey's location now, with a slow ambush's edge (p388).",
+        "keepTabs": "Keep tabs",
+        "keepTabsHint": "The hunter waits: the Lead goes back to 1 and the hunt goes on the next day (p388).",
+        "forget": "Forget an event",
+        "forgetHint": "The Prey loses the memory of 1 event of up to 24 hours, for good (p372).",
+        "compel": "Compel an act",
+        "compelHint": "The Prey performs 1 act as if persuaded at a penalty of up to −18, never one that exposes them (p372)."
       },
+      "inflict": {
+        "title": "An act of violence or torture",
+        "hint": "Violence needs at least 5 lethal damage or 1/4 the Prey's wound points, whichever is lower; torture a critical injury, or at least 10 or 1/3. Most such acts expose the one who commits them (p382, p435).",
+        "act": "Act",
+        "damage": "Lethal damage dealt",
+        "critical": "A critical injury",
+        "criticalChoice": { "no": "No", "yes": "Yes" },
+        "ok": "Inflict",
+        "actViolence": "An act of violence",
+        "actTorture": "An act of torture",
+        "qualifies": "That's enough: the duress is now {act}.",
+        "short": "Not yet enough for {name}'s duress: {amount} of the {needed} lethal damage it takes.",
+        "exposure": "Most acts of violence and torture expose those who commit them, and some honour codes forbid them (p435). The GC sets the exposure."
+      },      "inflictAct": "Inflict",
+      "inflictActHint": "An act of violence or torture on the Prey: post its lethal damage, and once it's enough the duress is set (p382).",
+      "freeToLeave": "The Prey may willingly leave, so they never submit to an act of violence or torture (p383).",
+      "huntTraced": "Hunt them down",
+      "startTransfer": "Start a file transfer",
+      "startTransferHint": "An Extract File's transfer: full rounds by the file's Complexity DC over the lower Power Rating of the two computers, after any Research for an unknown file. While it outlasts a round, its side takes −4 on that round's check (p375).",
+      "transferTitle": "A file transfer",
+      "transferHint": "The file's Complexity DC (the GC sets 10 to 60 when none is known, p376), and how many minutes of Investigation/Research finding it takes, if the hacker doesn't know where it is.",
+      "transferSide": "Who's transferring",
+      "transferDc": "File's Complexity DC",
+      "transferResearch": "Research minutes",
+      "transferStarted": "{name} starts a file transfer: {rounds} full round(s), after {minutes} minute(s) of Research.",
+      "huntTracedHint": "The Trace found where its target is: start a manhunt with the trace's winner hunting them (p376).",
+      "seekBenefit": "Seek a benefit",
+      "seekBenefitHint": "The infiltrator inside goes after a new benefit or Advantage: the conflict goes on at Lead 2 (p381).",
+      "slipAway": "Slip away",
+      "slipAwayHint": "The infiltrator leaves the organization with no chance of being caught (p381).",
       "iceMan": {
         "none": "Neither",
         "computer": "Computer Power Rating",
@@ -7045,6 +7211,7 @@
       }
     },
     "intel": {
+      "anyPrey": "anyone",
       "appTitle": "Intel",
       "openHint": "What your side has found out, and what lasts beyond a conflict.",
       "gcHint": "Everything any side has found out and who knows it, the log of what was learned, and what outlasts a conflict. An information Advantage waits in the Dramatic Conflicts drawer until you pick what it reveals.",
@@ -7120,6 +7287,7 @@
         "conspiracyTurned": "{by} turned {names} of {organization}: neutral toward them, and out of the organization's fights and chases.",
         "cracked": "{by} cracked {against}: a later interrogation between them this mission starts 2 lower.",
         "converted": "{against} serves {by} until the mission ends. Each scene's end brings a Will save against DC {dc} to break free.",
+        "spurned": "{by} spurned {against}'s seduction: their disposition toward {against} can't rise this mission.",
         "altered": "{by} altered {against}'s memories. A Medicine/Therapy Complex Task at DC {dc} may bring them back."
       },
       "turnedRefuses": "{name} was turned by a Conspiracy this mission and won't fight for the organization.",
@@ -7454,6 +7622,73 @@
       "revived": "{name} returns from the dead ({price}).",
       "reviveDramatic": "{name} died in a dramatic scene and can't return."
     },
+    "askedAbilities": {
+      "coldRead": {
+        "name": "Cold Read",
+        "noTarget": "Target the character you've just met first.",
+        "line": "{name} cold-reads {target}: {questions} personal questions for the GC to answer (p36).",
+        "refused": "{count} refused for an action die each; {left} left. A refused question can't be asked of them again this mission.",
+        "refuse": "Refuse a question (1 die)"
+      },
+      "intercept": {
+        "name": "Intercept Communication",
+        "title": "Intercept the next message",
+        "hint": "A place you know of: the next call, email or other message to or from it comes to you, with where it was sent from (p49).",
+        "place": "The place",
+        "line": "{name} will intercept the next message to or from {place}.",
+        "delivered": "{name} intercepted the next message to or from {place}.",
+        "deliver": "Deliver the message",
+        "message": "The message (encrypted ones still need deciphering)",
+        "from": "Sent from (address, number or frequency)",
+        "received": "Intercepted from {place}: {text} (sent from {from})."
+      },
+      "trueBeliever": {
+        "name": "True Believer",
+        "line": "{name} rallies the room: {count} standard characters swayed 2 grades friendlier. For {minutes} minutes, they, {name} and the team are immune to Morale checks and take +4 synergy with {name}'s By Any Means skills (p33).",
+        "speak": "Keep speaking (10 more targeted)",
+        "noneMore": "Target standard characters at Neutral or better toward the speaker who aren't swayed yet.",
+        "immune": "{name} is caught up in {by}'s cause and immune to Morale checks (True Believer, p33).",
+        "synergy": "+4 synergy: {by}'s cause (True Believer, p33)."
+      },
+      "coverUp": {
+        "name": "Cover-Up",
+        "title": "Cover up an event",
+        "hint": "After 4 hours with your supporters in a city: one event of this session you want buried (p32).",
+        "event": "The event",
+        "line": "{name} covers up {event}: checks to learn about it this session are {dc} harder.",
+        "box": "Learning about a covered-up event",
+        "none": "No",
+        "option": "{event} (+{dc} DC, {by})",
+        "reason": "Covered up by {by}: +{dc} DC to learn about {event} (p32)."
+      }
+    },
+    "sceneryStash": {
+      "title": "Hide in the scenery",
+      "item": "The item to hide",
+      "button": "Hide an item here",
+      "placeHint": "Pick the square the item is hidden in.",
+      "noMap": "Hiding an item in the scenery needs the stasher on the map.",
+      "nothing": "{name} carries nothing to hide.",
+      "regionName": "Stash: {item}",
+      "hidden": "The {item} is hidden in the scenery (result {result}).",
+      "check": "Check the scenery stashes ({count})",
+      "checkTitle": "Scenery stashes",
+      "found": "{name} finds the {item} (hidden at {dc}, against {result}).",
+      "missed": "{name} misses {count} hidden here (result {result})."
+    },
+    "safeHouse": {
+      "card": "{name} has a safe house nearby, a home at Lifestyle {lifestyle} (housing {housing}). It's gone once the mission ends (Safe House, p211)."
+    },
+    "redHerrings": {
+      "square": "Spoil a square",
+      "placeHint": "Pick the 5-ft. square to spoil.",
+      "noMap": "Spoiling a square needs a scene on the map.",
+      "regionName": "Spoiled by {name}",
+      "box": "Examining a spoiled square (+{dc} DC)",
+      "boxHint": "A Cleaner spoiled a square here (Red Herrings, p69). Ticked when one lies within {reach} ft.",
+      "reason": "A spoiled square: +{dc} DC (Red Herrings, p69).",
+      "activate": "{name}: activate the error (Red Herrings)"
+    },
     "snitch": {
       "button": "Question for intel",
       "buttonHint": "Ask what this NPC knows of its masters and their plans (Table 7.15). The agents' check opposes its Competence or Sense Motive.",
@@ -7464,6 +7699,10 @@
       "competence": "Competence (+{bonus})",
       "senseMotive": "Sense Motive (+{bonus})",
       "roll": "Roll its resistance",
+      "how": "How it goes",
+      "question": "Question them",
+      "knowsNothing": "They know nothing ({dice} action dice)",
+      "nothing": "{name} knows nothing worth telling. The GC spent {dice} action dice.",
       "steadfast": "{name} is steadfast and won't give anything up.",
       "silent": "{name} rolled {roll} and gives nothing away.",
       "talks": "{name} rolled {roll}; the agents won by {margin}, for grade {grade} knowledge. Some of it may be wrong or a red herring, as the GC decides:",
@@ -7505,6 +7744,7 @@
       "startHint": "Where this disposition began the mission. It may move no more than 2 grades from there this mission.",
       "limitHint": "A disposition moves at most 2 grades a mission. Hold Shift while choosing to set it outright.",
       "limited": "{name}'s disposition can't move more than 2 grades this mission.",
+      "spurned": "{name} spurned {agent}'s seduction, so their disposition toward them can't rise this mission (p390).",
       "rollJoin": "Roll to join a fight",
       "joins": "{name} ({grade} toward {toward}) rolled {roll} against {target}: joins the fight.",
       "staysOut": "{name} ({grade} toward {toward}) rolled {roll} against {target}: stays out of the fight.",
@@ -7574,6 +7814,52 @@
     "mission": {
       "intelOnly": "The GC adds qualities for dice during the Intel Phase (p400). Tick Intel Phase on the dice panel, or start a New Mission.",
       "appTitle": "Mission Ledger",
+      "withheld": "A critical objective failed, so no one is paid the Caliber's base Reputation or Net Worth (p441). The Threat Level shift, Accomplishment checks and exposure still count.",
+      "design": {
+        "title": "Mission design",
+        "hint": "The worksheet's notes, in your own words (p428–432).",
+        "plot": "Plot",
+        "plotHint": "What the villains want, and how the team gets drawn in.",
+        "motivation": "Motivation",
+        "motivationHint": "Why the agents care: duty, money, revenge, ideals…",
+        "sceneList": "Scene list",
+        "addScene": "Add a scene",
+        "sceneNumber": "Scene {number}",
+        "sceneName": "Where and what",
+        "dramatic": "Dramatic",
+        "dramaticHint": "Scripted dramatic: the scene starts dramatic, free, when End scene (or the Intel Phase's end) reaches it (p426).",
+        "notes": "Plot points and notes",
+        "reserveEvents": "Events in reserve",
+        "addReserve": "Hold an event in reserve",
+        "event": "Event",
+        "when": "When it comes in",
+        "note": "Its trigger or time, in your words",
+        "bringNow": "Bring now",
+        "timings": {
+          "time": "At a set time",
+          "trigger": "When triggered",
+          "needed": "When needed"
+        }
+      },
+      "crucial": {
+        "title": "Crucial skill check (grade {grade})",
+        "post": "Post task",
+        "postHint": "Post this crucial skill check objective's task for the team, at its grade's DC (Table 7.6, p433).",
+        "noAgents": "No player agents are in play to take the task.",
+        "form": "As",
+        "check": "A standard check (DC {dc})",
+        "task": "A Complex Task ({min}–{max} Challenges, DC {dc})",
+        "skill": "Skill and check",
+        "challenges": "Challenges ({min}–{max})",
+        "opposed": "Or an opposed check against an NPC with a skill bonus {bonus}.",
+        "conflict": "Or a Dramatic Conflict at Lead {min}–{max}, against an opponent with a skill bonus {bonus}.",
+        "bonus": {
+          "half": "up to half the team's best",
+          "best": "over half the team's best, up to it",
+          "upTo": "up to the team's best",
+          "over": "higher than the team's best"
+        }
+      },
       "ledger": "Mission ledger",
       "ledgerHint": "Design the mission's XP reward, charge exposure, and pay the agents out (p428–442).",
       "name": "Mission",
@@ -9154,6 +9440,8 @@
       "tripBackButton": "{name}: Trip back"
     },
     "mapReading": {
+      "wallSave": "Damage save",
+      "wallSaveHint": "The wall's Damage save bonus, its material plus its thickness (Table 4.8, p226), which X-ray vision reads. Blank is drywall 4–7 in. thick (+{save}).",
       "occupied": "{name} can't end a move in {other}'s square.",
       "occupiedUnseen": "{name} can't end a move there: someone already holds that square.",
       "terrain": "Terrain",
@@ -10259,6 +10547,7 @@
       "charge": "Charge",
       "buildFirst": "The {weapon} is a raw explosive: build it into a bomb before setting it.",
       "noDetonator": "The {weapon} has no detonator with a blasting cap of its kind installed.",
+      "locateHarder": "Placed with Explosive Basics: the DC to locate it is {bonus} higher (p176).",
       "regionName": "Charge: {weapon}",
       "setTitle": "Set: {weapon}",
       "setHint": "A 1-minute attack check against no target.",
@@ -10600,6 +10889,11 @@
         "rivalExposure": "{name} lost 2 Reputation or $100,000 to exposure last mission.",
         "rivalAccomplishment": "{name} erred on last mission's Accomplishment check.",
         "reviewExposure": "The team lost 10 Reputation or $500,000 to exposure last mission.",
+        "attentionBlast": "An explosion of 20 or more damage went off this scene. Was it in public?",
+        "reviewIgnored": "Last mission the team ignored {count} objective(s).",
+        "reviewGear": "Last mission the team brought home {home} of its {picked} gear picks.",
+        "thief": "The team holds {item}, prize enough for a thief.",
+        "escaped": "An opponent got away from the team this scene or the last.",
         "attentionExposure": "The team has lost 4 Reputation or $200,000 to incident, noise or anonymity exposure this mission."
       },
       "fields": {
@@ -10645,7 +10939,66 @@
         "worsen": "Halfway roll",
         "expose": "Expose selected",
         "placeDevice": "Place the device",
+        "bringCast": "Bring them in",
+        "startHunt": "Start the manhunt",
+        "wantedEscaped": "They escaped",
+        "wantedCustody": "Taken into custody",
+        "rivalAccept": "Team accepts",
+        "rivalRefuse": "Someone refuses",
         "reveal": "Show to players"
+      },
+      "rival": {
+        "ask": {
+          "fail": "The rival offers {name} a contact of {gain} grade, good for one call, to fail a mission objective. Do you accept?",
+          "join": "The rival offers {name} {gain} to join their organization. Do you accept?"
+        },
+        "reputation": "{count} Reputation",
+        "waiting": "Waiting for {name}'s player to answer the rival's offer.",
+        "noAgents": "No player agents are in play to answer the offer.",
+        "contactName": "The rival's contact",
+        "contactText": "A contact a rival gave as a bribe. No Contact check is needed to reach them, but they answer only one summons.",
+        "bribed": "{name} gains a contact of {grade} grade.",
+        "joined": "{name} gains {gain}.",
+        "struck": {
+          "fail": "The team takes the rival's bribe to fail an objective.",
+          "join": "The team joins the rival's organization."
+        },
+        "refused": "Someone refuses, and the rival withdraws the offer.",
+        "refusedBy": "{name} refuses, and the rival withdraws the offer."
+      },
+      "wanted": {
+        "notActive": "No Wanted hunt is on this mission.",
+        "huntName": "Wanted (wave {wave})",
+        "huntStarted": "Wave {wave}: a Tier {tier} police detective hunts the team with {officers} officer(s).",
+        "attackedAsk": "Did the team attack the police as it escaped? Springing it from custody would cost twice as much.",
+        "escaped": "The team escaped. Wave {wave} comes next, at Tier {tier}.",
+        "custody": "The team is in custody. Before the next mission, its backers spring each agent for {reputation} Reputation or {netWorth}.",
+        "sprung": "{name} is sprung from custody for {cost}."
+      },      "cast": {
+        "hint": "Who the event brings depends on the team: whether it's armed, or whether it drives and how many each pursuing vehicle seats (p405).",
+        "foes": "The team",
+        "foeKinds": {
+          "armed": "Armed: soldiers-for-hire and hired guns",
+          "master": "Unarmed: a martial arts master and mooks",
+          "brawler": "Unarmed: a street brawler and street fighters"
+        },
+        "driving": "The team drives",
+        "yesNo": { "yes": "Yes", "no": "No" },
+        "seats": "Passengers each pursuing vehicle seats",
+        "sample": "Which sample, at Tier {tier}",
+        "line": "{count} × {name} (Tier {tier}) brought in.",
+        "roles": {
+          "leader": "The soldier-for-hire",
+          "thief": "The thief",
+          "responsibility": "The responsibility",
+          "hunter": "Those after it",
+          "rival": "The rival"
+        },
+        "notes": {
+          "armedLike": "Each is armed with 1 weapon of a category and Caliber the team carries.",
+          "sameVehicle": "Each hunter drives a vehicle of the team's category and Caliber.",
+          "caliberBelow": "The hired guns aboard are armed one Caliber below the hunters."
+        }
       },
       "cost": "{count} GC dice ({dice} chosen)",
       "free": "Free ({dice} dice' worth)",
@@ -13762,6 +14115,22 @@
       "purged": "{name} purges {computer}. It takes {minutes} minute(s): {programs} foreign program(s) and {doors} back door(s) are gone, and {restored} Power Rating comes back.",
       "poweredDown": "{name} powers {computer} down. Its programs stop.",
       "poweredUp": "{name} powers {computer} back up.",
+      "viewing": "{name} calls up a file on {computer}, then reads {pages} page(s) a round.",
+      "peripheral": "{name} works a device through {computer}. A skill check made through it is at {penalty}.",
+      "scope": "The system's scope (Table 2.33)",
+      "searched": "{name} searches {computer}: whatever matches is found in {minutes} minute(s), with no check.",
+      "altering": "{name} alters or deletes records on {computer}. Unseen, it takes a Falsify/Forgery check.",
+      "lockHint": "Restrict a user from this computer's core commands, or authorize one again (p376).",
+      "lockMode": "Do what",
+      "lockModes": {
+        "restrict": "Restrict",
+        "authorize": "Authorize"
+      },
+      "lockTarget": "Whom",
+      "lockedName": "{name} (locked out)",
+      "restricted": "{name} locks {target} out of {computer}'s core commands.",
+      "authorized": "{name} lets {target} use {computer}'s core commands again.",
+      "noOneThere": "There's no one by that name.",
       "use": {
         "advantage": "{name}: core command ({count} left)",
         "seize": "{name}: Seize Control ({count} left)",
@@ -13954,6 +14323,7 @@
       },
       "startFight": "Start the fight",
       "oneSpecial": "Tick exactly 1 special NPC for a Showdown.",
+      "mastermindAtHq": "{name} is the mastermind: a Showdown may be with them only once a Transfer has posted the infiltrator to the HQ.",
       "noFighters": "Both sides need a character to fight.",
       "noTokens": "None of the fighters has a token on this scene, so no combat was made: fight it out, then say how it went in the tracker.",
       "noLateRoller": "You play none of the characters on this Free Time.",
@@ -14106,7 +14476,30 @@
       "memoryRestored": "{name} remembers what really happened.",
       "memoryElude": "{name}'s true memories elude them. No more Medicine/Therapy tasks may try this mission.",
       "singleTitle": "A mismatched chase",
-      "singleReason": "One opposed check settles the chase (p366)"
+      "singleReason": "One opposed check settles the chase (p366)",
+      "stayInside": "{name} stays inside. No rounds run until they seek a benefit; meanwhile they learn of new goals, henchmen and Site benefits, make outside contact freely, and Request with the organization's Tools.",
+      "stayInsideTitle": "An infiltrator inside",
+      "huntName": "Hunting {name}",
+      "huntBegins": "{name} hunts {target}, whom a Trace located.",
+      "seekBenefit": "The infiltrator seeks a new benefit. The conflict goes on at Lead {lead}.",
+      "slippedAway": "{name} slips away, with no chance of being caught.",
+      "stealBenefit": "{name} steals or destroys a Site benefit and can't be caught this scene. Their cover identity is blown.",
+      "ambushOn": "Ambush",
+      "ambushMastermind": "Quick, on the mastermind",
+      "ambushSpecial": "Slow, on another special NPC",
+      "setAmbush": {
+        "quick": "{names} get a quick ambush on the organization's mastermind. The GC sets where.",
+        "slow": "{names} get a slow ambush on one of the organization's special NPCs. The GC sets who and where."
+      },
+      "legalAsk": "Does {name} have legal protection, so it may take legal action?",
+      "eject": "{name} is thrown out of the organization.",
+      "legalAction": "Legal action: {name} loses {cost}.",
+      "stringAlong": "{name} strings the infiltrator along. The conflict goes on at Lead {lead}, with +{error} error range on the infiltrator's checks and {dice} more dice for {name}'s defence.",
+      "slowAmbush": "{names} get a slow ambush on the infiltrator, with {dice} free action dice for that encounter. The GC spends them there.",
+      "moveIn": "{names} move in on the Prey, with a slow ambush's edge.",
+      "keepTabs": "{name} keeps tabs on the Prey. The Lead goes back to {lead}, and the hunt goes on the next day.",
+      "forget": "{name} loses the memory of 1 event of up to {hours} hours, for good.",
+      "compel": "{name} performs 1 act as if persuaded at a penalty of up to {penalty}. It can't be one that would expose them."
     },
     "chaseChecks": {
       "crash": {
@@ -14580,6 +14973,14 @@
         "clears": "{vehicle} clears {feet} ft. at {mph} MPH.",
         "clearsFarther": "{vehicle} clears {feet} ft. at {mph} MPH, {bonus}% farther for Get Radical!"
       },
+      "tradeIn": {
+        "none": "{name} has no vehicle pick they picked as familiar this mission to trade in.",
+        "pick": "The vehicle to hand back",
+        "replacement": "Its replacement (Caliber {caliber} or lower)",
+        "noReplacement": "The vehicles compendium has nothing to replace it with.",
+        "done": "{name} trades in the {old}: its pick comes back for the {vehicle}, ready in {hours} hour at a place of their choosing. They're familiar with it.",
+        "doneKept": "{name} trades in the {old}, theirs to get back at the mission's end, for the {vehicle}, ready in {hours} hour at a place of their choosing. They're familiar with it."
+      },
       "spareKeys": {
         "none": "{name} isn't familiar with any vehicle or mount this mission, so there's nothing to replace.",
         "pick": "Lost, killed or destroyed",
@@ -14751,6 +15152,17 @@
         "saveDue": "{rule}: {target} is a special character of equal or higher career level, and may make a Will save (DC {dc}) to see through the lie.",
         "untargetedHint": "No NPC is targeted. If the NPC has a token, close this and target it, and the system works out their save. If not, name them here, and the GC calls for it.",
         "untargetedSave": "With no NPC targeted, the GC calls for the save: a special character of career level {level} or higher may make a Will save (DC {dc}) to see through the lie (p37)."
+      },
+      "spiderSurprise": "Spider Supremacy: a climber's surprise (p198)",
+      "breakthrough": {
+        "name": "Breakthrough",
+        "noKey": "{name} has no Field of Expertise key skill to use.",
+        "ready": "{name}'s next Int- or Wis-based check this scene uses {skill}'s bonus of {bonus} (Breakthrough)."
+      },
+      "backsInto": {
+        "button": "{name}: roll beside them",
+        "lower": "{name} rolls beside {other}: {result} doesn't beat their {theirs}.",
+        "taken": "{name} puts their back into it: {other}'s result is {result} (Put Your Backs Into It!)."
       },
       "abort": {
         "button": "\"Abort!\"",

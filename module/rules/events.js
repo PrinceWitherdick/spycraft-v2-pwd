@@ -429,6 +429,124 @@ export function thief({ tier = 0, items = 0, caliber = 0 }) {
 	return { tier: Math.min(5, 3 + counts.tier), items: 3 + counts.items, caliber: Math.min(5, 2 + counts.caliber), total: counts.tier + counts.items + counts.caliber };
 }
 
+/**
+ * The sample NPCs an event brings (p401–406; M125), by their names in the npcs compendium. `null` is a pick the GC
+ * makes among the samples, the book naming none: Surprise Combat's soldier-for-hire, a Thief, a Responsibility,
+ * those hunting it, and a Rival Approach's rival.
+ */
+export const CAST_SAMPLES = Object.freeze({
+	hiredGun: "Hired Gun", hunter: "Hunter", assassin: "Assassin", bystander: "Bystander", observer: "Observer",
+	martialArtsMaster: "Martial Arts Master", martialArtsMook: "Martial Arts Mook", streetBrawler: "Street Brawler", streetFighter: "Street Fighter"
+});
+
+/**
+ * Who an event brings, as groups (p401–406; M125). Each group is `{role, npc, tier, count, each}`: the sample's name
+ * (null for the GC's pick, `special` saying whether a special one), its Tier, how many (a number, or a formula rolled
+ * for each of the group it follows, `each`), and `note` keys for what the card says besides.
+ * @param {string} event A key of GC_EVENTS.
+ * @param {object} input What the event's form chose.
+ * @param {number} [input.dice=1]   Dice for the count.
+ * @param {number} [input.raise=0]  Dice raising every Tier (Surprise Chase or Combat).
+ * @param {number} [input.tier]     A Thief's Tier dice, or a Rival Approach's dice.
+ * @param {number} [input.lower=0]  Endangered Bystanders' dice lowering the Tier.
+ * @param {number} [input.count]    How many bystanders were endangered.
+ * @param {number} [input.hunters=1] A Responsibility's hunters.
+ * @param {object} [context]
+ * @param {boolean} [context.armed=true]  The team carries weapons (Surprise Combat).
+ * @param {"master"|"brawler"} [context.style="master"] Unarmed foes: a martial arts master and mooks, or a street
+ *   brawler and street fighters.
+ * @param {boolean} [context.driving=false] The team drives (Surprise Chase).
+ * @param {number} [context.seats=4] The most passengers each hunter's vehicle holds.
+ * @returns {{role: string, npc: string|null, special?: boolean, tier: number, count: number|string, each?: boolean, cap?: number, note?: string}[]}
+ */
+export function eventCast(event, input = {}, { armed = true, style = "master", driving = false, seats = 4 } = {}) {
+	const dice = Math.max(1, Math.trunc(Number(input.dice)) || 1);
+	switch (event) {
+		case "surpriseCombat": {
+			const party = surprise({ count: dice, raise: input.raise ?? 0 });
+			const [leader, follower] = armed ? [null, CAST_SAMPLES.hiredGun]
+				: style === "brawler" ? [CAST_SAMPLES.streetBrawler, CAST_SAMPLES.streetFighter] : [CAST_SAMPLES.martialArtsMaster, CAST_SAMPLES.martialArtsMook];
+			return [
+				{ role: "leader", npc: leader, special: true, tier: party.leaderTier, count: party.leaders, note: armed ? "armedLike" : "" },
+				{ role: "squad", npc: follower, tier: party.followerTier, count: party.followers, each: true }
+			];
+		}
+		case "surpriseChase": {
+			const party = surprise({ count: dice, raise: input.raise ?? 0 });
+			return [
+				{ role: "hunter", npc: CAST_SAMPLES.hunter, tier: party.leaderTier, count: party.leaders, note: driving ? "sameVehicle" : "" },
+				...(driving ? [{ role: "passengers", npc: CAST_SAMPLES.hiredGun, tier: party.followerTier, count: party.followers, each: true, cap: Math.max(0, Math.trunc(seats) || 0), note: "caliberBelow" }] : [])
+			];
+		}
+		case "markedForDeath": return [{ role: "assassin", npc: CAST_SAMPLES.assassin, tier: assassinTier(dice), count: 1 }];
+		case "thief": return [{ role: "thief", npc: null, special: true, tier: thief({ tier: input.tier ?? 0 }).tier, count: 1 }];
+		case "responsibility": {
+			const parts = responsibility({ scenes: 1, hunters: input.hunters ?? 1 });
+			return [
+				{ role: "responsibility", npc: null, special: false, tier: parts.tier, count: 1 },
+				{ role: "hunter", npc: null, special: false, tier: parts.hunterTier, count: parts.hunters }
+			];
+		}
+		case "endangeredBystanders": {
+			const party = bystanders({ dice: input.dice ?? 0, lower: input.lower ?? 0 });
+			return [{ role: "bystander", npc: CAST_SAMPLES.bystander, tier: party.tier, count: Math.max(1, Math.trunc(Number(input.count)) || party.perDie * Math.max(1, Math.trunc(input.dice) || 1)) }];
+		}
+		case "rivalApproach": return [{ role: "rival", npc: null, special: true, tier: rivalApproach(input.tier ?? dice).tier, count: 1 }];
+		case "underReview": return [{ role: "observer", npc: CAST_SAMPLES.observer, tier: 3, count: 1 }];
+		default: return [];
+	}
+}
+
+/** What a Thief's trigger reads as a prize (p405): Caliber III or higher, or a street value over $50,000. */
+export const THIEF_PRIZE = Object.freeze({ caliber: 3, value: 50000 });
+
+/**
+ * A Thief's trigger (p405; M125): an item the team holds that's a prize, after the Intel Phase.
+ * @param {{name: string, caliber: number, price: number}[]} items The team's gear.
+ * @returns {{name: string, caliber: number, price: number}|null} The first prize, or null.
+ */
+export const thiefTrigger = (items) => (items ?? []).find((item) => (Number(item.caliber) || 0) >= THIEF_PRIZE.caliber
+	|| (Number(item.price) || 0) > THIEF_PRIZE.value) ?? null;
+
+/**
+ * Under Review's gear trigger (p406; M125): the team brought home no more than half its gear picks last mission.
+ * @param {{picked: number, home: number}|null} gear
+ * @returns {boolean}
+ */
+export const gearHomeTrigger = (gear) => (Number(gear?.picked) || 0) > 0 && 2 * (Number(gear.home) || 0) <= Number(gear.picked);
+
+/**
+ * The objectives a mission's ledger left ignored (p406; M125): neither met nor failed.
+ * @param {{done?: boolean, failed?: boolean}[]} objectives
+ * @returns {number}
+ */
+export const ignoredObjectives = (objectives) => (objectives ?? []).filter((objective) => !objective.done && !objective.failed).length;
+
+/** Undesired Attention's blast (p406): a public explosion of 20 damage or more. */
+export const ATTENTION_BLAST = 20;
+
+/**
+ * Whether a blast logged this scene sets off Undesired Attention (p406; M125): 20 damage or more.
+ * @param {{scene: number, mission: number, damage: number}[]} blasts
+ * @param {{scene: number, mission: number}} now
+ * @returns {boolean}
+ */
+export const blastTrigger = (blasts, now) => loggedRecently((blasts ?? []).filter((entry) => (Number(entry.damage) || 0) >= ATTENTION_BLAST), now, 0);
+
+/**
+ * Whether something logged happened this scene or the last (p405–406; M125): an opponent escaping, for a Surprise
+ * Chase or Combat; a blast big enough, for Undesired Attention, this scene alone.
+ * The epochs may be stored as numeric strings, so they're compared as numbers.
+ * @param {{scene: number|string, mission: number|string}[]} log
+ * @param {{scene: number|string, mission: number|string}} now
+ * @param {number} [scenes=1] How many scenes back count, 0 for this one only.
+ * @returns {boolean}
+ */
+export const loggedRecently = (log, now, scenes = 1) => (log ?? []).some((entry) => {
+	const back = Number(now.scene) - Number(entry.scene);
+	return String(entry.mission) === String(now.mission) && back >= 0 && back <= scenes;
+});
+
 /** The lowest Caliber a team under review is held to (p406). */
 export const REVIEW_CALIBER_FLOOR = 2;
 
@@ -554,9 +672,10 @@ export function exposureTotal(charges, groups) {
  * Exposure triggers (p404–406): a total of so much Reputation or Net Worth lost.
  * @param {{reputation: number, netWorth: number}} total
  * @param {{reputation: number, netWorth: number}} limit
+ * @param {number} [money=1] The campaign's multiplier on Net Worth amounts (p409, p442), which the Net Worth line moves with.
  * @returns {boolean}
  */
-export const exposureReaches = (total, limit) => total.reputation >= limit.reputation || total.netWorth >= limit.netWorth;
+export const exposureReaches = (total, limit, money = 1) => total.reputation >= limit.reputation || total.netWorth >= limit.netWorth * money;
 
 /** The exposure each trigger asks for (p404–406). */
 export const EXPOSURE_TRIGGERS = Object.freeze({

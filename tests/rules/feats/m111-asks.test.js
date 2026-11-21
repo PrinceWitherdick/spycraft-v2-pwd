@@ -312,8 +312,9 @@ describe("M111 the packs", () => {
 		expect(behind.when).toEqual({ terrain: "urban" });
 		const procure = abilityOf("intruder", "Criminal Mind").rules.filter((rule) => ["procureRequest", "procureDelivery"].includes(rule.id));
 		expect(procure.map((rule) => [rule.when, rule.box])).toEqual([[{ terrain: "urban" }, "procure"], [{ terrain: "urban" }, "procure"]]);
-		// Cover-Up's city is still the GC's: it's a note.
-		expect(doc("classes/advocate").system.abilities.flatMap((entry) => entry.rules ?? []).find((rule) => rule.id === "coverUp").kind).toBe("note");
+		// Cover-Up is an action held to a city too, since M126.
+		const coverUp = doc("classes/advocate").system.abilities.flatMap((entry) => entry.rules ?? []).find((rule) => rule.id === "coverUp");
+		expect([coverUp.kind, coverUp.when]).toEqual(["action", { terrain: "urban" }]);
 	});
 
 	it("holds the temporary feats, War Chest, Security Detail and Total Control to the Intel Phase (p37, p50, p72, p79, p80, p83, p211)", () => {

@@ -116,6 +116,8 @@ describe("core commands", () => {
 		const shown = await tracker(id);
 		expectClean(shown.element, "the tracker with a core command to run");
 		const before = game.messages.size;
+		// The Advantage offers the GC-played commands too (M124), so the upload is picked first.
+		fillNext({ choice: "uploadProgram" });
 		fillNext({ dc: 30 });
 		await click(shown, "[data-action=coreCommands][data-grant=advantage]");
 		await waitFor(() => desktop.system.foreign.length === 1, { message: "the Virus uploaded" });

@@ -344,3 +344,30 @@ export function ledgerEntry(subplot) {
 		raise: subplotThreatLevel({ threatLevel: 0, raise: subplot.raise ?? 0, crossroads: subplot.crossroads ?? "", finale: Boolean(subplot.finale) })
 	};
 }
+
+/**
+ * How often a Subplot's Challenges may be tried (p56, p59; M126): Amnesia's and Liaison's once each mission, at its
+ * end or when the GC calls for it; Mistaken Identity's any time, but after a failure not again until the next scene,
+ * and after a success not again this mission.
+ */
+export const SUBPLOT_PACING = Object.freeze({ amnesia: "mission", liaison: "mission", mistakenIdentity: "scene" });
+
+/** Liaison's bonus against any party whose goal was met this mission (p59). */
+export const LIAISON_GOAL_BONUS = 4;
+
+/**
+ * Why a Subplot's next Challenge can't be tried now, or null when it can (p56, p59).
+ * @param {string} kind
+ * @param {{mission: string, scene: string, success: boolean|null}[]} attempts Its earlier tries, with their outcomes.
+ * @param {{mission: string, scene: string}} now
+ * @returns {"oncePerMission"|"convinced"|"nextScene"|null}
+ */
+export function challengeRefusal(kind, attempts, now) {
+	const pace = SUBPLOT_PACING[kind];
+	if (!pace) return null;
+	const thisMission = (attempts ?? []).filter((attempt) => attempt.mission === now.mission);
+	if (pace === "mission") return thisMission.length ? "oncePerMission" : null;
+	if (thisMission.some((attempt) => attempt.success === true)) return "convinced";
+	if (thisMission.some((attempt) => attempt.success === false && attempt.scene === now.scene)) return "nextScene";
+	return null;
+}

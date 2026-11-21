@@ -11,7 +11,8 @@ import { currentThreatLevel } from "../actions/threat-level.js";
 import { partnerThreatLevel } from "../rules/partners.js";
 import { ATTRIBUTES, CALIBERS, GEAR_TYPES, ORIGIN_TYPES, SKILLS } from "../config.js";
 import { DEFAULT_DISPOSITION, DISPOSITION_ORDER, dispositionOrNeutral, friendlyStartSteps, startingDisposition } from "../rules/disposition.js";
-import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc } from "../rules/npc.js";
+import { ANIMAL_INT, EQUIPMENT_KINDS, NPC_ATTRIBUTE, NPC_CATEGORIES, NPC_GRADES, XP_ADJUSTMENT_LIMIT, deriveNpc, shiftedEquipment } from "../rules/npc.js";
+import { activeCampaign } from "../actions/campaign.js";
 import { NPC_QUALITIES, PRESENCE_QUALITIES } from "../rules/npc-qualities.js";
 import { EXPOSURE } from "../rules/mission.js";
 import { REGIONS } from "../rules/talk.js";
@@ -307,6 +308,9 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 		const origins = items.filter((item) => ORIGIN_TYPES.includes(item.type));
 		// Item counts by kind, one per Caliber.
 		this.equipmentCounts = Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, CALIBER_KEYS.map((key) => this.equipment[kind][key])]));
+		// What it carries: big budget and shoe string move every gear pick's Caliber, NPCs' too (p408, p410; M125).
+		const caliberShift = activeCampaign().caliberShift;
+		this.equipmentCarried = Object.fromEntries(EQUIPMENT_KINDS.map((kind) => [kind, shiftedEquipment(this.equipmentCounts[kind], caliberShift)]));
 		// The periods feats' marks last (module/actions/feat-rules.js).
 		const now = epochs();
 		// A feat lent for a combat counts while that combat runs, viewed or not (p73).

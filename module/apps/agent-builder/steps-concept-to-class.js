@@ -1,4 +1,5 @@
 import { ATTRIBUTES, ORIGIN_CATEGORIES, ORIGIN_TYPES, SAVES } from "../../config.js";
+import { regionOptions } from "../../sheets/region-options.js";
 import { archetypeCards } from "../../actions/archetypes.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { signed, t } from "../../i18n.js";
@@ -28,6 +29,9 @@ export function conceptContext(app) {
 		allegianceOptions: { faction: "spycraft.allegiance.faction", freelance: "spycraft.allegiance.freelance" },
 		isFaction: system.allegiance === "faction",
 		faction: system.faction,
+		// The homeland the Level 1 Cultures focus must be, and Table 2.27's listener region (p100, p125; M126).
+		homeRegion: system.homeRegion ?? "",
+		regionOptions: regionOptions(),
 		startingLevel: app.draft.startingLevel,
 		levelOptions: STARTING_LEVELS.map((level) => ({ value: level, label: t(`spycraft.builder.startingLevels.${level}`) })),
 		// The level a game starts at is the GC's (p29).

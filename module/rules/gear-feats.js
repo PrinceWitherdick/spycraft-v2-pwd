@@ -303,3 +303,24 @@ export function unbreakableItem(name, effects = {}) {
 	return Boolean(value) && [effects.unbreakable ?? []].flat()
 		.some((entry) => typeof entry?.name === "string" && entry.name.trim() && value.includes(entry.name.trim().toLowerCase()));
 }
+
+/** The gear feats Secret Weapon grants, all for its one weapon type (Raptor, p80; M126). */
+export const SECRET_WEAPON_FEATS = Object.freeze(["Signature Gear", "Trademark Gear"]);
+
+/**
+ * What the agent sheet warns of about a Secret Weapon (p80; M126): its gear feats picking different gear, or picking
+ * one of the agent's weapons that isn't a melee or hurled weapon.
+ * @param {{name: string, pick: string}[]} feats The agent's Signature and Trademark Gear, with their picks.
+ * @param {{name: string, kind: string}[]} weapons The agent's weapons, each with its attack kind.
+ * @returns {{key: string, data: object}[]}
+ */
+export function secretWeaponWarnings(feats, weapons) {
+	const picks = [...new Set((feats ?? []).filter((feat) => SECRET_WEAPON_FEATS.includes(feat.name)).map((feat) => String(feat.pick ?? "").trim()).filter(Boolean))];
+	const warnings = [];
+	if (picks.length > 1) warnings.push({ key: "spycraft.warnings.secretWeaponSplit", data: { picks: picks.join(", ") } });
+	for (const pick of picks) {
+		const weapon = (weapons ?? []).find((entry) => entry.name.toLowerCase() === pick.toLowerCase());
+		if (weapon && !["melee", "hurled"].includes(weapon.kind)) warnings.push({ key: "spycraft.warnings.secretWeaponKind", data: { name: pick } });
+	}
+	return warnings;
+}

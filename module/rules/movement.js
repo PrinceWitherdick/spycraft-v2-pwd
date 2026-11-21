@@ -368,6 +368,25 @@ export function flightManeuver(points) {
 }
 
 /**
+ * The turns of a flight on a Flight Mechanism (p281): each past 45° takes an Acrobatics/Tumble check (DC 25), and none
+ * may pass 90°. It has no 15-ft. step, as the flight quality does.
+ * @param {{x: number, y: number}[]} points The move's waypoints, the start first, in feet.
+ * @param {{sharpTurn: number, maxTurn: number}} limits module/rules/gadgets.js GADGET_FLIGHT.
+ * @returns {{sharp: number, tooSharp: boolean}} How many turns need the check, and whether one passed the most allowed.
+ */
+export function gadgetFlightTurns(points, { sharpTurn, maxTurn }) {
+	const legs = flightLegs(points);
+	let sharp = 0;
+	let tooSharp = false;
+	for (let index = 1; index < legs.length; index++) {
+		const turn = turnBetween(legs[index - 1].heading, legs[index].heading);
+		if (turn > maxTurn + 1e-6) tooSharp = true;
+		else if (turn > sharpTurn + 1e-6) sharp++;
+	}
+	return { sharp, tooSharp };
+}
+
+/**
  * Whether a flight turns no sharper than 45° per 15 ft. of forward flight (p449): each turn needs 15 ft. flown
  * straight since the last for every 45° of it.
  * @param {{x: number, y: number}[]} points The move's waypoints, the start first, in feet.

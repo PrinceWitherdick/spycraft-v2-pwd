@@ -14,9 +14,11 @@ export const SETUP = Object.freeze({
 	chase: { room: "open", ships: false, smash: { side: null, points: 0 }, altitude: { a: null, b: null } },
 	brainwashing: { approach: "mental" },
 	hacking: { access: "external", security: 5, priorBackDoor: null, backDoor: null, silhouettes: 0, accessPoint: null },
-	infiltration: { approach: "low", contactMinutes: 0 },
+	// Where a Transfer has posted the infiltrator: only at the HQ may a Showdown be with the mastermind (p380–381; M123).
+	infiltration: { approach: "low", contactMinutes: 0, posting: "site" },
 	interrogation: {
-		force: "mental", risk: "moderate", repeat: false, situation: "imprisoned", hope: "none", duress: "none", incentive: "none",
+		// Incentives stack, as ticks by key (Table 6.11, p383; M124); an older conflict's single `incentive` still reads.
+		force: "mental", risk: "moderate", repeat: false, situation: "imprisoned", hope: "none", duress: "none", incentives: {},
 		moneyDoublings: 0, clues: 0
 	},
 	manhunt: { radius: "city", authority: "littleKnown", notoriety: "interesting", publicity: 0, modifiers: {}, clues: 0, fakeOuts: 0 },

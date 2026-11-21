@@ -657,17 +657,31 @@ export const standingKey = (allegiance) => (allegiance === "freelance" ? "netWor
  * @param {string} [input.accomplishment="none"] A key of ACCOMPLISHMENT.
  * @param {number} [input.money=1] Historical money's multiplier on Net Worth (Table 7.4, p409), from campaignEffects.
  * @param {number} [input.career=0] Career Agent's extra rewards (module/rules/gear-feats.js missionFeatures, p210).
- * @returns {{key: "reputation"|"netWorth", base: number, shift: number, accomplishment: number, career: number, total: number}}
+ * @param {boolean} [input.withheld=false] A critical objective failed, so the Caliber's base reward isn't paid (p441,
+ *   p437; M125). The page names only the base, so the Threat Level shift, the Accomplishment check and Career Agent
+ *   still pay, and exposure is charged as ever.
+ * @returns {{key: "reputation"|"netWorth", base: number, shift: number, accomplishment: number, career: number, total: number,
+ *   withheld: boolean}}
  */
-export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1, career = 0 }) {
+export function standingReward({ allegiance, caliber, threatShift = 0, accomplishment = "none", money = 1, career = 0, withheld = false }) {
 	const key = standingKey(allegiance);
 	const scale = (value) => scaledReward(key, value, money);
-	const base = CALIBER_REWARDS[key][wholeNumber(caliber, { min: 1, max: 5 })];
+	const base = withheld ? 0 : CALIBER_REWARDS[key][wholeNumber(caliber, { min: 1, max: 5 })];
 	const shift = threatShiftReward(key, threatShift);
 	const check = (ACCOMPLISHMENT[accomplishment] ?? ACCOMPLISHMENT.none)[key];
 	const extra = wholeNumber(career) * CAREER_REWARD[key];
-	return { key, base: scale(base), shift: scale(shift), accomplishment: scale(check), career: scale(extra), total: scale(base + shift + check + extra) };
+	return {
+		key, base: scale(base), shift: scale(shift), accomplishment: scale(check), career: scale(extra), total: scale(base + shift + check + extra),
+		withheld: Boolean(withheld)
+	};
 }
+
+/**
+ * Whether the mission's base reward is withheld (p441): an objective marked critical failed.
+ * @param {{critical?: boolean, failed?: boolean}[]} objectives
+ * @returns {boolean}
+ */
+export const rewardWithheld = (objectives = []) => objectives.some((objective) => objective.critical === true && objective.failed === true);
 
 /** Career Agent's extra reward at each mission's end: +1 Reputation or +$50,000 Net Worth (p210). */
 export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
@@ -697,6 +711,11 @@ export const CAREER_REWARD = Object.freeze({ reputation: 1, netWorth: 50000 });
  *   scene in the field. Null until then.
  * @property {import("./locator.js").MissionLocation|null} location Where the mission is, for the globe the GC shows
  *   the team in the Intel Phase (module/actions/locator.js). Null until the GC sets one.
+ * @property {string} plot The GC's plot (p428), in their own words.
+ * @property {string} motivation What draws the team in (p430).
+ * @property {{id: string, name: string, dramatic: boolean, notes: string}[]} sceneList The scenes as scripted (p432);
+ *   one ticked dramatic starts dramatic, free, when play reaches it.
+ * @property {{id: string, event: string, when: string, note: string}[]} reserveEvents Events held back (p432).
  * @property {boolean} intelPhase Whether the mission is still in its Intel Phase (p219, p400): from New Mission until
  *   the GC ends it or the first scene ends. Some rules apply only then: adding qualities for dice, Under Review, Subplot
  *   activations and raises, gear and cakewalk picks.
@@ -730,7 +749,80 @@ export function emptyMission() {
 		fieldSince: null,
 		sumUp: null,
 		location: null,
-		intelPhase: false
+		intelPhase: false,
+		// The Mission Design worksheet's own fields (p428–432, p494; M125): the GC's words, never sample text.
+		plot: "",
+		motivation: "",
+		sceneList: [],
+		reserveEvents: []
+	};
+}
+
+/** When a reserve event comes in (p432): at a set time, when something triggers it, or whenever it's needed. */
+export const RESERVE_TIMINGS = Object.freeze(["time", "trigger", "needed"]);
+
+/**
+ * A scene list entry as stored, with anything missing filled in (p432; M125).
+ * @param {object} entry
+ * @returns {{id: string, name: string, dramatic: boolean, notes: string}}
+ */
+export const sceneEntry = (entry = {}) => ({
+	id: String(entry.id ?? ""), name: String(entry.name ?? ""), dramatic: entry.dramatic === true, notes: String(entry.notes ?? "")
+});
+
+/**
+ * A reserve event as stored (p432; M125): which GC event, when it comes in, and the GC's note.
+ * @param {object} entry
+ * @returns {{id: string, event: string, when: string, note: string}}
+ */
+export const reserveEntry = (entry = {}) => ({
+	id: String(entry.id ?? ""), event: String(entry.event ?? ""),
+	when: RESERVE_TIMINGS.includes(entry.when) ? entry.when : "needed", note: String(entry.note ?? "")
+});
+
+/**
+ * Whether the mission's scene so numbered is scripted dramatic in the ledger's scene list (p426, p432; M125), so it
+ * starts dramatic for free when play reaches it.
+ * @param {{sceneList?: object[]}} ledger
+ * @param {number|null} scene The mission's scene, from 1 (missionScene).
+ * @returns {boolean}
+ */
+export function scriptedDramatic(ledger, scene) {
+	if (!Number.isInteger(scene) || scene < 1) return false;
+	return ledger?.sceneList?.[scene - 1]?.dramatic === true;
+}
+
+/**
+ * Table 7.6's crucial skill check objectives (p433): by grade, the standard check's DC and the Complex Task's
+ * Challenges and DC (each before the Threat Level), the opposed check's skill bonus against the team's best ("half":
+ * up to half of it; "best": over half, up to it; "upTo": up to it; "over": more than it), and the Dramatic Conflict's Lead, whose
+ * opponent's bonus is up to the team's best or more than it.
+ */
+export const CRUCIAL_CHECKS = Object.freeze({
+	1: { check: 10, task: null, opposed: "half", conflict: null },
+	2: { check: 15, task: null, opposed: "best", conflict: null },
+	3: { check: 20, task: { min: 2, max: 4, dc: 10 }, opposed: "over", conflict: null },
+	4: { check: 25, task: { min: 5, max: 7, dc: 15 }, opposed: null, conflict: { min: 2, max: 6, opposed: "upTo" } },
+	5: { check: null, task: { min: 8, max: 10, dc: 20 }, opposed: null, conflict: { min: 7, max: 10, opposed: "over" } }
+});
+
+/**
+ * A crucial skill check objective's numbers at a Threat Level (Table 7.6, p433).
+ * @param {number} grade 1–5.
+ * @param {number} threatLevel
+ * @returns {{grade: number, check: number|null, task: {min: number, max: number, dc: number}|null, opposed: string|null,
+ *   conflict: {min: number, max: number, opposed: string}|null}}
+ */
+export function crucialCheck(grade, threatLevel) {
+	const held = objectiveGrade(grade);
+	const row = CRUCIAL_CHECKS[held];
+	const tl = Math.max(0, Math.trunc(Number(threatLevel)) || 0);
+	return {
+		grade: held,
+		check: row.check === null ? null : row.check + tl,
+		task: row.task ? { ...row.task, dc: row.task.dc + tl } : null,
+		opposed: row.opposed,
+		conflict: row.conflict ? { ...row.conflict } : null
 	};
 }
 
@@ -787,6 +879,11 @@ export function normalizeMission(stored) {
 		sumUp: value.sumUp && typeof value.sumUp === "object" && value.sumUp.by
 			? { by: String(value.sumUp.by), held: Math.max(0, Math.trunc(Number(value.sumUp.held) || 0)) } : null,
 		location: normalizeLocation(value.location),
+		// A ledger saved before the worksheet's fields (M125) has none of them.
+		plot: typeof value.plot === "string" ? value.plot : base.plot,
+		motivation: typeof value.motivation === "string" ? value.motivation : base.motivation,
+		sceneList: list("sceneList").map(sceneEntry),
+		reserveEvents: list("reserveEvents").map(reserveEntry),
 		// A ledger saved before the Intel Phase was tracked, or none at all, counts as in it, so nothing it gates is
 		// locked until the GC or the first scene's end closes it.
 		intelPhase: "intelPhase" in value ? value.intelPhase === true : true
@@ -824,10 +921,11 @@ export const LIQUIDATION = Object.freeze({ reputation: -20, netWorth: -1000000 }
  * 0, targeted for liquidation below −20 or −$1,000,000.
  * @param {number} value Reputation or Net Worth.
  * @param {"reputation"|"netWorth"} key
+ * @param {number} [money=1] The campaign's multiplier on Net Worth amounts, which the liquidation line moves with (p442).
  * @returns {"good"|"burned"|"targeted"}
  */
-export function standing(value, key) {
-	if (value < LIQUIDATION[key]) return "targeted";
+export function standing(value, key, money = 1) {
+	if (value < (key === "netWorth" ? LIQUIDATION.netWorth * money : LIQUIDATION[key])) return "targeted";
 	if (value < 0) return "burned";
 	return "good";
 }

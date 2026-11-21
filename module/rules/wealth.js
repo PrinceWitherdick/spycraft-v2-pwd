@@ -164,6 +164,13 @@ export const STARTING_REPUTATION = 2;
 export const STARTING_NET_WORTH = 100000;
 
 /**
+ * The starting Net Worth at the GC's Net Worth scale (p442; M125).
+ * @param {number} [scale=1] 1, 100 or 1000.
+ * @returns {number}
+ */
+export const startingNetWorth = (scale = 1) => Math.round(STARTING_NET_WORTH / ([1, 100, 1000].includes(Number(scale)) ? Number(scale) : 1));
+
+/**
  * A Caliber as the book writes it, I to V.
  * @param {number} caliber
  * @returns {string}

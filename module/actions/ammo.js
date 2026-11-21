@@ -16,6 +16,7 @@ import {
 } from "../rules/ammo.js";
 import { bottomlessClip } from "../rules/campaign-qualities.js";
 import { hasQuality } from "../rules/gear-codes.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { activeCampaign } from "./campaign.js";
 import { formDialog } from "./check.js";
@@ -30,7 +31,8 @@ import { reloadQuirks } from "./weapon-quirks.js";
  * weapon, reloading from the stockpile it came with or from ammunition items
  * linked to it, the shots given back when an attack's card is deleted,
  * refilling at the end of a mission, and what the round loaded does to an
- * attack. NPCs don't count shots.
+ * attack. NPCs count shots too, behind the npcAmmo setting (p447; M125): their
+ * stockpiles come from module/rules/ammo.js npcStockpiles.
  */
 
 /** Flag on a note for shots fired without an attack card (Cover Fire, Suppressive Fire). */
@@ -43,7 +45,9 @@ export const AMMO_FLAG = "ammo";
  * @returns {boolean}
  */
 export function tracksAmmo(actor, weapon) {
-	if (actor?.type !== "agent" || !weapon?.system.ammoState?.tracked) return false;
+	if (!weapon?.system.ammoState?.tracked) return false;
+	// NPCs count shots too, behind the npcAmmo setting (p447; M125).
+	if (actor?.type !== "agent" && !(actor?.type === "npc" && getSetting(SETTINGS.npcAmmo))) return false;
 	// Bottomless clip: a weapon whose stockpile holds 5 shots or more never runs out (p408).
 	return !bottomlessClip(activeCampaign(), chosenAmmo(weapon.system.ammoOptions, weapon.system.ammoChoice));
 }

@@ -6,9 +6,10 @@ import { movementBlock } from "../rules/conditions.js";
 import { FLUID_EVENTS } from "../rules/initiative.js";
 import { balanceChecks, runPath, runProblem, runTurnsAllowed } from "../rules/running.js";
 import {
-	SURFACES, adjacencyStop, betweenOpponents, blendedSpeed, flightManeuver, flightTurns, movementAction, standardReachFor, stopsAdjacent, terrainPenalties,
-	surfaceRoll, terrainSpeedBonus, walkedSquares, withdrawStartClear
+	SURFACES, adjacencyStop, betweenOpponents, blendedSpeed, flightManeuver, flightTurns, gadgetFlightTurns, movementAction, standardReachFor, stopsAdjacent,
+	terrainPenalties, surfaceRoll, terrainSpeedBonus, walkedSquares, withdrawStartClear
 } from "../rules/movement.js";
+import { GADGET_FLIGHT } from "../rules/gadgets.js";
 import { spendTumble, tumbleFeetLeft } from "./body-outcomes.js";
 import { combatantOf, fluidUpdate } from "./initiative.js";
 import { tokenCenter } from "./area.js";
@@ -135,7 +136,9 @@ async function onMoveToken(token, movement, operation, user) {
 	// Flight (p449): anything but straight, level flight costs 1 subdual as the round ends, and a turn sharper than 45°
 	// per 15 ft. is warned of.
 	const flight = flightPath(token, movement);
-	if (flight) {
+	// A Flight Mechanism flies on its own terms (p281): a turn past 45° takes a Tumble check, and none passes 90°.
+	if (flight && token.actor?.system?.featEffects?.gadgetFlight) await noteGadgetTurns(token, flight);
+	else if (flight) {
 		const { level, straight } = flightManeuver(flight);
 		if (!(level && straight) && !combatant.system.flightManeuver) update["system.flightManeuver"] = true;
 		if (!flightTurns(flight).ok) await noteFlightTurn(token);
@@ -208,6 +211,23 @@ async function noteFlightTurn(token) {
 	const text = t("spycraft.npc.flightTurn", { name: token.name });
 	ui.notifications.warn(text);
 	if (!game.user.isGM) await postNote(token.actor, text, { whisper: game.users.filter((user) => user.isGM).map((user) => user.id) });
+}
+
+/**
+ * A Flight Mechanism's turns (p281): a turn past 90° isn't allowed, and each past 45° needs a successful
+ * Acrobatics/Tumble check (DC 25), which the Flight Mechanism's Turn sharply button rolls (module/actions/gadgets.js).
+ * Both are warnings, told to the GC when a player made the move.
+ * @param {TokenDocument} token
+ * @param {{x: number, y: number}[]} flight The move's waypoints, in feet.
+ */
+async function noteGadgetTurns(token, flight) {
+	const { sharp, tooSharp } = gadgetFlightTurns(flight, GADGET_FLIGHT);
+	if (!sharp && !tooSharp) return;
+	const text = tooSharp
+		? t("spycraft.gadgets.flight.tooSharp", { name: token.name, most: GADGET_FLIGHT.maxTurn })
+		: t("spycraft.gadgets.flight.sharp", { name: token.name, count: sharp, dc: GADGET_FLIGHT.dc, turn: GADGET_FLIGHT.sharpTurn });
+	ui.notifications.warn(text);
+	await postNote(token.actor, text, game.user.isGM ? {} : { whisper: [game.user.id, ...game.users.filter((user) => user.isGM).map((user) => user.id)] });
 }
 
 /**

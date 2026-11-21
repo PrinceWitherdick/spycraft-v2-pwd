@@ -94,6 +94,23 @@
 	width: 3.5rem;
 }
 
+/* The Mission Design worksheet's own fields (p428–432; M125): the GC's plot and motivation, a line each, wrapping. */
+.spycraft-ledger .spycraft-ledger__text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	margin-bottom: 0.5rem;
+}
+
+.spycraft-ledger .spycraft-ledger__text textarea {
+	resize: vertical;
+}
+
+.spycraft-ledger .spycraft-ledger__design .spycraft-ledger__row input[type="text"] {
+	flex: 1 1 10rem;
+	width: auto;
+}
+
 .spycraft-ledger .spycraft-ledger__numbers {
 	flex-basis: 100%;
 	margin: 0;

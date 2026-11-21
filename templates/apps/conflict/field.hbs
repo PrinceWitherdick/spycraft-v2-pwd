@@ -6,7 +6,7 @@
 		{{else if multi}}
 		<select data-path="{{path}}" data-kind="multi" multiple aria-label="{{label}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
 		{{else if checkbox}}
-		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}} aria-label="{{label}}">
+		<input type="checkbox" data-path="{{path}}" data-kind="checkbox" {{#if count}}data-count="1"{{/if}} {{checked value}} {{#if disabled}}disabled{{/if}} aria-label="{{label}}">
 		{{else if number}}
 		<input type="number" step="1" data-path="{{path}}" data-kind="number" {{#if nullable}}data-nullable="1"{{/if}} value="{{value}}" aria-label="{{label}}">
 		{{else if list}}

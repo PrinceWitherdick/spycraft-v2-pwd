@@ -9,6 +9,7 @@
  */
 
 import { parseRange } from "./combat.js";
+import { NATURES_FURY } from "./events.js";
 import { GADGET_HOUSINGS } from "./gear.js";
 import { SIZE_ORDER } from "./gear-codes.js";
 import { burrowing } from "./npc-qualities.js";
@@ -51,7 +52,7 @@ const MECHANISMS = [
 	["invisibility", { key: "invisibility", activation: true, choice: "invisible" }],
 	["media-safe", { key: "mediaSafe" }],
 	["power rating boost", { key: "powerRatingBoost", option: true }],
-	["proteus modification", { key: "proteusModification", activation: true }],
+	["proteus modification", { key: "proteusModification", activation: true, choice: "secondHousing" }],
 	["regeneration", { key: "regeneration", activation: true, use: true }],
 	["remote control", { key: "remoteControl" }],
 	["result cap boost", { key: "resultCapBoost", option: true }],
@@ -410,6 +411,126 @@ export function silenced(power) {
 }
 
 /* -------------------------------------------- */
+/*  Flight, Hologram, X-ray vision (p281–283)    */
+/* -------------------------------------------- */
+
+/**
+ * The Flight Mechanism (p281): a flying Speed of 60 ft., 30 ft. climbing, never less than 30 ft. a round, since it
+ * can't hover; a turn past 45° takes an Acrobatics/Tumble check at DC 25 and none passes 90°; the dodge bonus is
+ * halved (rounded down); no Aim or Brace; Acceleration and Turning Ratings of 4.
+ */
+export const GADGET_FLIGHT = Object.freeze({
+	speed: 60, climbing: 30, minimum: 30, sharpTurn: 45, maxTurn: 90, dc: 25, ratings: 4,
+	check: Object.freeze({ skill: "acrobatics", check: "tumble" }),
+	barred: Object.freeze(["aim", "brace"])
+});
+
+/**
+ * The DC of the Notice/Awareness or Search/Perception check that sees through a Hologram (p281): 5 × its Power Rating,
+ * which each image recorded beyond the first lowers by 1.
+ * @param {object} input
+ * @param {number|null} input.power The Mechanism's Power Rating.
+ * @param {number} [input.images=1] The images it holds.
+ * @returns {number}
+ */
+export function hologramDc({ power, images = 1 }) {
+	const rating = Math.max(0, (Math.trunc(Number(power)) || 0) - Math.max(0, (Math.trunc(Number(images)) || 1) - 1));
+	return 5 * rating;
+}
+
+/** An X-ray vision Mechanism sees through scenery and people whose Damage saves total up to 8 a Power Rating (p283). */
+export const XRAY_PER_POWER = 8;
+
+/**
+ * The most Damage save bonus an X-ray vision Mechanism sees through (p283).
+ * @param {number|null} power
+ * @returns {number}
+ */
+export const xRayLimit = (power) => XRAY_PER_POWER * Math.max(0, Math.trunc(Number(power)) || 0);
+
+/**
+ * Whether X-ray vision sees through what stands in the way (p283): the scenery and people between, their Damage save
+ * bonuses added together, are no more than its limit. The holder may choose not to see through some of it.
+ * @param {number} limit xRayLimit's, or the `xRaySees` effect.
+ * @param {number[]} saves The Damage save bonus of each wall or person between.
+ * @returns {boolean}
+ */
+export function xRaySees(limit, saves) {
+	const total = (saves ?? []).reduce((sum, save) => sum + (Number(save) || 0), 0);
+	return total <= (Number(limit) || 0);
+}
+
+/**
+ * A wall's Damage save when the GC hasn't set one: drywall 4–7 in. thick (Table 4.8, p226; module/rules/damage.js),
+ * the same scenery Bull Rush starts from.
+ */
+export const DEFAULT_WALL_SAVE = 10;
+
+/* -------------------------------------------- */
+/*  Weather control (p283)                       */
+/* -------------------------------------------- */
+
+/** What the two Weather control models reach, beyond the Nature's Fury effects their Power Rating's dice pay for (p231, p283). */
+export const WEATHER_CONTROL = Object.freeze({
+	constrained: Object.freeze({ miles: 25, extra: Object.freeze(["rainSnow.flashFlood", "rainSnow.blizzard", "wind.dustStorm"]) }),
+	apocalyptic: Object.freeze({ miles: 50, extra: null })
+});
+
+/**
+ * A Weather control Mechanism's model, by its name as Table 4.10 prints it ("Weather control, apocalyptic").
+ * @param {string} name
+ * @returns {"constrained"|"apocalyptic"}
+ */
+export const weatherGrade = (name) => (/apocalyptic/i.test(String(name ?? "")) ? "apocalyptic" : "constrained");
+
+/**
+ * The Nature's Fury effects a Weather control Mechanism may make (p283, Table 7.3): any whose action dice cost is no
+ * more than its Power Rating; the constrained model may also make a flash flood, blizzard or dust storm, and the
+ * apocalyptic one any effect the table lists. It spends no dice of the GC's.
+ * @param {"constrained"|"apocalyptic"} grade
+ * @param {number|null} power
+ * @returns {{kind: string, key: string, dice: number|null}[]}
+ */
+export function weatherOptions(grade, power) {
+	const rating = Math.max(0, Math.trunc(Number(power)) || 0);
+	const extra = WEATHER_CONTROL[grade]?.extra;
+	// The apocalyptic model (extra null) reaches every row, whatever its dice cost.
+	return Object.entries(NATURES_FURY).flatMap(([kind, rows]) => rows
+		.filter((row) => extra === null || (row.dice != null ? row.dice <= rating : Boolean(extra?.includes(`${kind}.${row.key}`))))
+		.map((row) => ({ kind, key: row.key, dice: row.dice })));
+}
+
+/* -------------------------------------------- */
+/*  Chemical transfer, Proteus (p280, p282)      */
+/* -------------------------------------------- */
+
+/** Loading a new chemical sample into a Chemical transfer takes 3 full actions (p280). */
+export const CHEMICAL_RELOAD = Object.freeze({ actions: 3 });
+
+/**
+ * A Proteus modification (p282): its second Housing, of the Housing's Size and the Mechanism's Caliber (a Common Item
+ * counts as Caliber I), keeps its own numbers but its Complexity rises by 15/+2; switching takes 2 full rounds, and
+ * damage to either Housing is suffered by both.
+ */
+export const PROTEUS = Object.freeze({ complexity: Object.freeze({ dc: 15, error: 2 }), rounds: 2, commonItemCaliber: 1 });
+
+/**
+ * What's wrong with a Proteus modification's second Housing (p282), if anything.
+ * @param {object} input
+ * @param {string} input.housingSize  The first Housing's Size letter.
+ * @param {string} input.secondSize   The second's.
+ * @param {number} input.caliber      The Mechanism's Caliber.
+ * @param {number|null} input.secondCaliber The second Housing's Caliber; null for a Common Item.
+ * @returns {("size"|"caliber")[]} Empty when it fits, or when a Size is unknown.
+ */
+export function proteusMisfits({ housingSize, secondSize, caliber, secondCaliber }) {
+	const problems = [];
+	if (housingSize && secondSize && housingSize !== secondSize) problems.push("size");
+	if ((secondCaliber ?? PROTEUS.commonItemCaliber) !== (Math.trunc(Number(caliber)) || 1)) problems.push("caliber");
+	return problems;
+}
+
+/* -------------------------------------------- */
 /*  Miniatures and their options (p281–282)      */
 /* -------------------------------------------- */
 
@@ -435,33 +556,47 @@ export const miniatureRecoil = (housingSize, itemSize, cut = 0) => ((miniatureOv
  * - Battery life boost multiplies the halved battery life (its Battery column, "×2");
  * - Power Rating boost adds to its Power Rating, and Result cap boost to its result cap modifier;
  * - Recoil +5 when the Housing is a smaller Size than the item;
- * - readying or concealing it takes 1 full action (a Common Item) or a full action a Caliber (a gear pick).
+ * - readying or concealing it takes 1 full action (a Common Item) or a full action a Caliber (a gear pick);
+ * - each Upgraded adds up to 3 upgrades for the gear pick (UPGRADED_UPGRADES), on top of its own;
+ * - each Ahead of its Time lets the gear pick come from up to 1 decade a Caliber after the campaign's year
+ *   (AHEAD_YEARS), which a historical season otherwise counts 1 Caliber higher (p409).
  * @param {object} input
  * @param {"commonItemMiniature"|"gearPickMiniature"} input.key
  * @param {number} [input.caliber=1]  The gear pick's Caliber.
  * @param {string} [input.housingSize] Size letters.
  * @param {string} [input.itemSize]
- * @param {{key: string, battery?: string, powerRating?: string, cap?: string}[]} [input.options] The option
- *   Mechanisms in the Housing, with their columns.
+ * @param {{key: string, battery?: string, powerRating?: string, cap?: string, caliber?: number}[]} [input.options] The
+ *   option Mechanisms in the Housing, with their columns and Calibers.
  * @returns {{complexity: {dc: number, error: number}, weightScale: number, batteryScale: number, power: number,
- *   cap: number, recoil: number, housingSize: string, itemSize: string, readyActions: number}}
+ *   cap: number, recoil: number, housingSize: string, itemSize: string, readyActions: number, upgrades: number,
+ *   aheadYears: number}}
  */
 export function miniatureChanges({ key, caliber = 1, housingSize = "", itemSize = "", options = [] }) {
 	const number = (text) => Number(String(text ?? "").replace(/[–−]/g, "-").match(/[+-]?\d+/)?.[0] ?? 0) || 0;
 	const sum = (option, column) => options.filter((entry) => entry.key === option).reduce((total, entry) => total + number(entry[column]), 0);
 	const batteryBoost = options.filter((entry) => entry.key === "batteryLifeBoost").reduce((scale, entry) => scale * (number(entry.battery) || 1), 1);
+	const pick = key === "gearPickMiniature";
 	return {
 		complexity: { ...MINIATURE_COMPLEXITY },
 		weightScale: 0.5,
 		batteryScale: 0.5 * batteryBoost,
 		power: sum("powerRatingBoost", "powerRating"),
 		cap: sum("resultCapBoost", "cap"),
-		recoil: key === "gearPickMiniature" ? miniatureRecoil(housingSize, itemSize) : 0,
+		recoil: pick ? miniatureRecoil(housingSize, itemSize) : 0,
 		// The Sizes it was worked out from, which the owner's Micro-Miniaturized reads again (p199; M93).
 		housingSize, itemSize,
-		readyActions: key === "gearPickMiniature" ? Math.max(1, Math.trunc(caliber) || 1) : 1
+		readyActions: pick ? Math.max(1, Math.trunc(caliber) || 1) : 1,
+		upgrades: pick ? UPGRADED_UPGRADES * options.filter((entry) => entry.key === "upgraded").length : 0,
+		aheadYears: pick ? options.filter((entry) => entry.key === "aheadOfItsTime")
+			.reduce((total, entry) => total + AHEAD_YEARS * Math.max(1, Math.trunc(Number(entry.caliber)) || 1), 0) : 0
 	};
 }
+
+/** The upgrades each Upgraded Mechanism builds into a miniature gear pick in its Housing, at most (p281). */
+export const UPGRADED_UPGRADES = 3;
+
+/** The years past the campaign's that each Caliber of an Ahead of its Time Mechanism reaches (p281). */
+export const AHEAD_YEARS = 10;
 
 /**
  * Half a weight, rounded up to a whole pound (p281); a weight under a pound is halved as it is.

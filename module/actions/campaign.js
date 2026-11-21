@@ -50,7 +50,7 @@ export function activeQualityKeys() {
 export function activeCampaign() {
 	if (cached) return cached;
 	try {
-		cached = campaignEffects(activeQualityKeys(), { year: seasonCampaign().year });
+		cached = campaignEffects(activeQualityKeys(), { year: seasonCampaign().year, netWorthScale: safeSetting(SETTINGS.netWorthScale, 1) });
 	} catch {
 		return NO_CAMPAIGN;
 	}

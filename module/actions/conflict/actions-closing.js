@@ -1,10 +1,11 @@
 import { postTaskCard } from "../../chat/task-card.js";
 import { t } from "../../i18n.js";
 import { JUMP_DC } from "../../rules/athletics.js";
-import { QUICK_VERSIONS, chaseEndingMoves, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
+import { QUICK_VERSIONS, endingMovesFor, quickOpen, quickWinner } from "../../rules/conflict-endings.js";
 import { SIDES, chaseSpeed, crisisDc, roleOf, sideOf } from "../../rules/conflicts.js";
 import { grantSurprise } from "../ambush.js";
 import { postChaseChecks } from "../chase-checks.js";
+import { rollEncounterDistance } from "../encounters.js";
 import { postContest } from "../contest.js";
 import { aboardOf, stopVehicle } from "../vehicles.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -24,20 +25,21 @@ import { HANDLERS } from "./handlers.js";
 const winnerRoleOf = (conflict) => (SIDES.includes(conflict.winner) ? roleOf(conflict, conflict.winner) : null);
 
 /**
- * The ending moves still open to a chase (p369).
+ * The ending moves still open to a finished conflict's winner (p369, p372, p381, p388; M123).
  * @param {object} conflict
  * @returns {string[]}
  */
-export const endingMoves = (conflict) => chaseEndingMoves({ type: conflict.type, status: conflict.status, winnerRole: winnerRoleOf(conflict), ending: conflict.ending });
+export const endingMoves = (conflict) => endingMovesFor({ type: conflict.type, status: conflict.status, winnerRole: winnerRoleOf(conflict), ending: conflict.ending });
 
 /**
- * Claim one of a chase's ending moves, if it's still open: mark it taken (with a value, such as a card's id).
+ * Claim one of a finished conflict's ending moves, if it's still open: mark it taken (with a value, such as a card's
+ * id). A pick-one type's other moves close with it.
  * @param {object} conflict
  * @param {string} move
  * @param {*} [value=true]
  * @returns {boolean} Whether the move was open.
  */
-function claimEnding(conflict, move, value = true) {
+export function claimEnding(conflict, move, value = true) {
 	if (!endingMoves(conflict).includes(move)) return false;
 	conflict.ending = { ...(conflict.ending ?? {}), [move]: value };
 	return true;
@@ -101,6 +103,9 @@ Object.assign(HANDLERS, {
 			];
 			if (vehicle?.type === "vehicle") lines.push({ text: t("spycraft.conflictEndings.trapped", { name: vehicle.name }), tone: "bad" });
 			await postConflictCard(conflict, { title: t("spycraft.conflictEndings.surpriseTitle"), lines });
+			// A team chase: everyone but the leaders starts at Table 5.1's encounter distance (p369, p323; M123).
+			const everyone = [...team, ...teamOf(prey)];
+			if (everyone.length > 2) await rollEncounterDistance();
 		}
 	},
 

@@ -4,19 +4,24 @@ import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualitie
 import {
 	EXPOSURE,
 	characterXp,
+	crucialCheck,
 	distributedXp,
 	emptyMission,
 	exposurePenalty,
 	failedObjectiveInfraction,
 	ledgerInput,
+	missionScene,
 	missionXp,
 	normalizeMission,
+	rewardWithheld,
+	scriptedDramatic,
 	standing,
 	standingKey,
 	standingReward,
 	standingWorsened,
 	subplotCounts
 } from "../rules/mission.js";
+import { ignoredObjectives } from "../rules/events.js";
 import { missionFeatures } from "../rules/gear-feats.js";
 import { FULL_SPECIAL_XP } from "../rules/npc.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -186,6 +191,68 @@ export async function setIntelPhase(on) {
 		// A Sum Up's extra Intel Phase is over with it (module/actions/sum-up.js).
 		if (!on) ledger.sumUp = null;
 	});
+	// The first scene in the field may be scripted dramatic (M125).
+	if (!on) await startScriptedScene();
+}
+
+/**
+ * Post a crucial skill check objective's task for the team (Table 7.6, p433; M125): the standard check, as a task of
+ * one Challenge, or the Complex Task of so many Challenges, at the grade's DC plus the Threat Level, with the skill and
+ * check the GC picks. The dialog says what an opposed check or a Dramatic Conflict for the grade would take. GM only.
+ * @param {number} index The objective's place in the ledger.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function postCrucialTask(index) {
+	if (!game.user.isGM) return null;
+	const objective = currentMission().objectives[index];
+	if (!objective || objective.type !== "crucialSkillCheck") return null;
+	const lead = playerAgents()[0];
+	if (!lead) return warn("spycraft.mission.crucial.noAgents");
+	const numbers = crucialCheck(objective.grade, missionThreatLevel(activeAgents()).value);
+	const forms = [
+		...(numbers.check === null ? [] : [{ value: "check", label: t("spycraft.mission.crucial.check", { dc: numbers.check }) }]),
+		...(numbers.task ? [{ value: "task", label: t("spycraft.mission.crucial.task", { ...numbers.task }) }] : [])
+	];
+	const { SKILLS } = await import("../config.js");
+	const { askFields, checkChoices, parseCheck } = await import("./check.js");
+	const checks = Object.keys(SKILLS).flatMap((skill) => checkChoices(skill, `${skill}|`)
+		.map((choice) => ({ value: choice.value, label: `${t(`spycraft.skills.${skill}`)}: ${choice.label}` })));
+	const hint = [
+		numbers.opposed ? t("spycraft.mission.crucial.opposed", { bonus: t(`spycraft.mission.crucial.bonus.${numbers.opposed}`) }) : "",
+		numbers.conflict ? t("spycraft.mission.crucial.conflict", { min: numbers.conflict.min, max: numbers.conflict.max, bonus: t(`spycraft.mission.crucial.bonus.${numbers.conflict.opposed}`) }) : ""
+	].filter(Boolean).join(" ");
+	const form = await askFields({
+		title: t("spycraft.mission.crucial.title", { grade: caliberNumeral(numbers.grade) }), icon: "fa-solid fa-list-check", hint,
+		fields: [
+			{ name: "form", label: t("spycraft.mission.crucial.form"), options: forms },
+			{ name: "check", label: t("spycraft.mission.crucial.skill"), options: checks },
+			...(numbers.task ? [{ name: "challenges", label: t("spycraft.mission.crucial.challenges", { ...numbers.task }), value: numbers.task.min, min: numbers.task.min }] : [])
+		],
+		ok: t("spycraft.mission.crucial.post")
+	});
+	const picked = parseCheck(form?.check);
+	if (!form || !picked) return null;
+	const task = form.form === "task" || numbers.check === null ? numbers.task : null;
+	const challenges = task ? Math.min(task.max, Math.max(task.min, Math.trunc(Number(form.challenges)) || task.min)) : 1;
+	const { postTaskCard } = await import("../chat/task-card.js");
+	return postTaskCard({
+		actor: lead.uuid, skill: picked.skill, check: picked.check, attribute: picked.attribute, dc: task ? task.dc : numbers.check, challenges,
+		name: objective.label || t("spycraft.mission.objectiveTypes.crucialSkillCheck"), team: true
+	});
+}
+
+/**
+ * Start the scene play has reached dramatic, free, when the ledger's scene list scripts it so (p426, p432; M125).
+ * End Scene and the Intel Phase's end call this. Nothing happens when it's already dramatic. GM only.
+ * @returns {Promise<boolean>} Whether it started one.
+ */
+export async function startScriptedScene() {
+	if (!game.user.isGM) return false;
+	const ledger = currentMission();
+	const scene = missionScene({ fieldSince: ledger.fieldSince, sceneNow: getSetting(SETTINGS.sceneCount) ?? 1 });
+	if (!scriptedDramatic(ledger, scene) || getSetting(SETTINGS.dramaticScene)) return false;
+	const { startDramaticScene } = await import("./dramatic.js");
+	return startDramaticScene({ how: "scripted" });
 }
 
 /**
@@ -343,7 +410,9 @@ export function missionTotals(ledger = currentMission(), { projected = false } =
 			accomplishment: own.accomplishment ?? "none",
 			money: campaign.money,
 			// Career Agent's +1 Reputation or +$50,000 Net Worth (p210).
-			career: missionFeatures(system.featEffects ?? {}).missionReward
+			career: missionFeatures(system.featEffects ?? {}).missionReward,
+			// A failed critical objective withholds the Caliber's base reward (p441; M125).
+			withheld: rewardWithheld(ledger.objectives)
 		});
 		// A Debt paid off or a Discredited agent's standing won back completes as the mission ends (p57).
 		const completes = projectedCompletions(actor, reward);
@@ -386,7 +455,7 @@ export async function awardMission() {
 	// An agent this burns or targets gets the GC's note from the update (standingAfterUpdate).
 	await Actor.implementation.updateDocuments(totals.agents.map(({ actor, xp, reward }) => {
 		const after = actor.system[reward.key] + reward.total;
-		const targeted = standing(after, reward.key) === "targeted";
+		const targeted = standing(after, reward.key, activeCampaign().money) === "targeted";
 		return {
 			_id: actor.id,
 			"system.xp": actor.system.xp + xp.total,
@@ -417,6 +486,8 @@ export async function awardMission() {
 		base: totals.distributed.earned,
 		caliber: caliberNumeral(totals.caliber),
 		threatLevel: totals.threat.value,
+		// Why the Caliber's base reward wasn't paid (p441; M125).
+		withheld: rewardWithheld(ledger.objectives) ? t("spycraft.mission.withheld") : "",
 		rows
 	}));
 	const log = getSetting(SETTINGS.missionLog) ?? [];
@@ -426,6 +497,8 @@ export async function awardMission() {
 		base: totals.distributed.earned,
 		caliber: totals.caliber,
 		threatLevel: totals.threat.value,
+		// The objectives the team ignored, which the next Under Review event reads (p406; M125).
+		ignored: ignoredObjectives(ledger.objectives),
 		// What exposure cost each agent and how their Accomplishment check went, which the next mission's events read (p404–406).
 		agents: totals.agents.map(({ actor, own, xp, reward }) => ({
 			id: actor.id, name: actor.name, xp: xp.total, [reward.key]: reward.total, exposure: own.exposure ?? [], accomplishment: own.accomplishment ?? "none"

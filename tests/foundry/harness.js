@@ -68,6 +68,7 @@ export function expect(actual, label = "") {
 				`expected ${show(actual)} to equal ${show(expected)}`),
 			toBeTruthy: () => check(Boolean(actual), `expected ${show(actual)} to be truthy`),
 			toBeFalsy: () => check(!actual, `expected ${show(actual)} to be falsy`),
+			toBeNull: () => check(actual === null, `expected ${show(actual)} to be null`),
 			toBeFinite: () => check(Number.isFinite(actual), `expected ${show(actual)} to be a finite number`),
 			toBeGreaterThan: (n) => check(actual > n, `expected ${show(actual)} > ${n}`),
 			toBeLessThan: (n) => check(actual < n, `expected ${show(actual)} < ${n}`),
@@ -124,7 +125,12 @@ async function deleteCreated() {
 	// Combats before scenes before actors, so nothing points at what's already gone.
 	const order = ["Combat", "ChatMessage", "Scene", "Actor", "Item", "Macro", "JournalEntry", "RollTable", "Folder", "User"];
 	const entries = [...byClass].sort(([a], [b]) => order.indexOf(a.documentName) - order.indexOf(b.documentName));
-	for (const [cls, ids] of entries) await cls.deleteDocuments(ids);
+	for (const [cls, ids] of entries) {
+		await cls.deleteDocuments(ids);
+		// A deleted save or Challenge card takes its count back from its Subplot; let that finish before the agent
+		// holding the Subplot goes, or the update reaches the server after the agent is gone.
+		if (cls.documentName === "ChatMessage") await (await import("../../module/chat/task-card.js")).subplotCardsSettled();
+	}
 }
 
 const openApps = () => new Set(foundry.applications.instances.keys());

@@ -156,6 +156,26 @@ async function dose(item) {
 }
 
 /**
+ * The doses a Poison pick has left to give, 0 for an item that isn't one.
+ * @param {Item} item
+ * @returns {number}
+ */
+export const dosesLeft = (item) => (poisonFor(item) ? stockOf(item).doses : 0);
+
+/**
+ * Take a Poison pick's dose to load into something else, as a Chemical transfer's sample (p280; M122).
+ * @param {Item} item
+ * @returns {Promise<string|null>} The poison taken, or null when the pick has none left.
+ */
+export async function takeDose(item) {
+	const poison = poisonFor(item);
+	const stock = stockOf(item);
+	if (!poison || !stock.doses) return null;
+	await item.setFlag(SYSTEM_ID, POISON_FLAG, { ...stock, doses: stock.doses - 1 });
+	return poison;
+}
+
+/**
  * Give one of a Poison pick's antidotes (p290) to the character targeted, or the owner: it cures that poison alone.
  * @param {Item} item
  */

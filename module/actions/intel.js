@@ -245,6 +245,15 @@ export async function removeIntel(list, id) {
 }
 
 /**
+ * Whether any of an organization's facts of these kinds are still hidden from the knowers.
+ * @param {Actor} organization
+ * @param {string[]} knowers
+ * @param {string[]} kinds
+ * @returns {boolean}
+ */
+export const hasHiddenIntel = (organization, knowers, kinds) => hiddenFacts(orgData(organization), memberKinds(organization), knowers, kinds).length > 0;
+
+/**
  * The GC picks which of an organization's hidden facts the knowers learn,
  * up to `pieces` of them, from the kinds the Advantage allows; or with `all`,
  * they learn every one. The organization records it, the log keeps it, and

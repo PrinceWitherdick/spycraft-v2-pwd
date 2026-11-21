@@ -481,8 +481,60 @@ async function answer(data) {
 /* -------------------------------------------- */
 
 /** Called during init. */
+/**
+ * The Grunts this user plays who may roll beside a teammate's Power Lifting or Forced March check ("Put Your Backs Into
+ * It!", p74; M126): agents holding the rule, adjacent to the roller, other than the roller.
+ * @param {Actor} roller
+ * @returns {Actor[]}
+ */
+function backsBeside(roller) {
+	const token = actorToken(roller);
+	if (!token?.parent) return [];
+	const scene = token.parent;
+	const middle = (document) => ({ x: document.x + (document.width * scene.grid.size) / 2, y: document.y + (document.height * scene.grid.size) / 2 });
+	const reach = scene.grid.distance * 1.5;
+	return game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && actor !== roller && actor.system.featEffects?.backsInto)
+		.filter((actor) => {
+			const other = actorToken(actor);
+			return other?.parent === scene && scene.grid.measurePath([middle(token), middle(other)]).distance <= reach;
+		});
+}
+
+/**
+ * The Grunt makes the same check beside the teammate, and a higher result stands in its place (p74).
+ * @param {ChatMessage} message The teammate's card.
+ * @param {Actor} grunt
+ */
+async function rollBeside(message, grunt) {
+	const state = cardState(message);
+	const { rollSkillCheck } = await import("./check.js");
+	const card = await rollSkillCheck(grunt, state.skill, { check: state.check, attribute: state.attribute, dc: state.dc ?? null });
+	const own = card ? cardState(card) : null;
+	if (!own) return;
+	const result = Number(cardOutcome(own).result) || 0;
+	const theirs = Number(cardOutcome(cardState(game.messages.get(message.id) ?? message)).result) || 0;
+	const roller = resolved(state.actor);
+	if (result <= theirs) {
+		await postNote(grunt, t("spycraft.classAbilities.backsInto.lower", { name: grunt.name, other: roller?.name ?? "", result, theirs }));
+		return;
+	}
+	if (await recordCheckChange(message, { type: "backsInto", result, by: grunt.name })) {
+		await postNote(grunt, t("spycraft.classAbilities.backsInto.taken", { name: grunt.name, other: roller?.name ?? "", result }));
+	} else warn("spycraft.check.changeRefused");
+}
+
 export function registerClassPlay() {
 	CONFIG.queries[QUERY] = answer;
+	// "Put Your Backs Into It!"'s button on an adjacent teammate's Power Lifting or Forced March card (p74; M126).
+	registerCardControls((message, state) => {
+		if (!cardAllows(message, state, "backsInto")) return [];
+		const roller = resolved(state.actor);
+		if (!roller) return [];
+		return backsBeside(roller).map((grunt) => ({
+			action: `backsInto.${grunt.id}`, icon: "fa-solid fa-people-carry-box", label: t("spycraft.classAbilities.backsInto.button", { name: grunt.name }),
+			run: () => rollBeside(message, grunt)
+		}));
+	});
 	registerDamageControls(deadToRightsControls);
 	registerDamageControls(absorbControls);
 	registerActionPart({ field: "battleCry", posts: true, prepare: prepareBattleCry, run: runBattleCry });

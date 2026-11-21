@@ -12,6 +12,9 @@
 					<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 				</th>
 				{{> spycraft-attack-cell}}
+				{{#if shots}}
+				<td><span class="spycraft-attacks__ammo"><span data-tooltip="{{localize 'spycraft.ammo.npcShotsHint'}}">{{shots}}</span> <button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reload'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button></span></td>
+				{{/if}}
 			</tr>
 			{{/each}}
 			<tr>

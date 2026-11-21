@@ -21,17 +21,7 @@ const GENERIC = ["mark", "status", "finalAttack", "extraHalf", "gainDice", "ends
  * listed here whose rules all have a handler fails the test.
  */
 const COUNTERS = {
-	// Left by M110, whose brief has only the Chance feats' reactions.
-	jinx: "M126: a cheaper error activation for whoever activates it, which the card's error flow doesn't know yet",
-	// M126: the long tail.
-	redHerrings: "M126: the system keeps no record of which checks examine the spoiled square",
-	breakthrough: "M126: the Virtuoso's breakthrough",
-	nimbleAcrobatics: "M126: the Raptor's acrobatics",
-	safeHouse: "M126: a scenery stash",
-	// Listed for M108 by M106, but no Strategy: each needs new state (M126), or is the GC's to play out.
-	coldRead: "M126: the GC answers the questions; the target's dice to refuse need a budget",
-	interceptCommunication: "M126: the next message to or from a place is the GC's to give",
-	trueBeliever: "M126: a crowd's dispositions and synergy for Cha minutes need new state",
+	// Listed for M108 by M106, but no Strategy: each is the GC's to play out (M126 confirmed it).
 	doppelganger: "the GC: a persona's own character sheet is the table's to run",
 	crowdControl: "the GC: what a crowd does with its orders is the GC's to play",
 	switcheroo: "the GC: which cargo was a decoy is the player's story to tell"

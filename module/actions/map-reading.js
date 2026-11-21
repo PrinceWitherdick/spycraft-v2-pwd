@@ -9,6 +9,7 @@ import {
 	senseIncrements, sideOdds
 } from "../rules/map-reading.js";
 import { SIGHTS, bestLight } from "../rules/field-gear.js";
+import { DEFAULT_WALL_SAVE, xRaySees } from "../rules/gadgets.js";
 import { nightVisual } from "../rules/senses.js";
 import { lookingThrough } from "../rules/surveillance.js";
 import { inFight } from "../rules/team.js";
@@ -104,6 +105,15 @@ function walled(from, to, type = "sight") {
 export const moveWalled = (scene, from, to) => canvas.ready && canvas.scene === scene && walled(from, to, "move");
 
 /**
+ * Whether a wall that blocks sight stands between two points on the viewed scene (a scenery stash, p163; M126).
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} from
+ * @param {{x: number, y: number}} to
+ * @returns {boolean}
+ */
+export const sightWalled = (scene, from, to) => canvas.ready && canvas.scene === scene && walled(from, to, "sight");
+
+/**
  * Whether one token can see another on the canvas: no wall that blocks sight stands between their centers. Used by
  * the conditions that end out of sight (module/actions/condition-play.js, p343–344).
  * @param {Token|TokenDocument} from
@@ -112,7 +122,36 @@ export const moveWalled = (scene, from, to) => canvas.ready && canvas.scene === 
  */
 export function inSight(from, to) {
 	if (!onCanvas(from) || !onCanvas(to)) return false;
-	return !walled(tokenCenter(docOf(from)), tokenCenter(docOf(to)), "sight");
+	const [start, end] = [tokenCenter(docOf(from)), tokenCenter(docOf(to))];
+	if (!walled(start, end, "sight")) return true;
+	// X-ray vision sees through walls whose Damage saves add up to no more than its limit (p283; M122).
+	const limit = Number(docOf(from).actor?.system?.featEffects?.xRaySees) || 0;
+	return limit > 0 && xRaySees(limit, sightWallsBetween(start, end).map(wallSave));
+}
+
+/** The wall flag holding its Damage save bonus, which the GC sets in the wall's config (Table 4.8, p226; M122). */
+export const WALL_SAVE_FLAG = "damageSave";
+
+/**
+ * A wall's Damage save bonus: the GC's, or drywall 4–7 in. thick (+10).
+ * @param {WallDocument} wall
+ * @returns {number}
+ */
+export function wallSave(wall) {
+	const value = wall?.getFlag?.(SYSTEM_ID, WALL_SAVE_FLAG);
+	return value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : DEFAULT_WALL_SAVE;
+}
+
+/**
+ * The walls on the canvas's scene that block sight across a line: any that sight doesn't pass, but an open door.
+ * @param {{x: number, y: number}} from
+ * @param {{x: number, y: number}} to
+ * @returns {WallDocument[]}
+ */
+function sightWallsBetween(from, to) {
+	const { NONE } = CONST.WALL_SENSE_TYPES;
+	return (canvas.scene?.walls ?? []).filter((wall) => wall.sight !== NONE && !(wall.door && wall.ds === CONST.WALL_DOOR_STATES.OPEN)
+		&& foundry.utils.lineSegmentIntersects(from, to, { x: wall.c[0], y: wall.c[1] }, { x: wall.c[2], y: wall.c[3] }));
 }
 
 /**
@@ -837,6 +876,27 @@ async function onKilled(effect) {
 	await postNote(actor, t(leftover ? "spycraft.mapReading.leftover" : "spycraft.mapReading.leftoverAny", { name: token.name, other: pick.name, amount: leftover }), { mode: "gm" });
 }
 
+/**
+ * A wall's Damage save bonus on its sheet (Table 4.8, p226), which X-ray vision reads (p283; M122). Left blank, a
+ * wall is drywall 4–7 in. thick.
+ * @param {WallDocument} wall
+ * @param {HTMLElement} html
+ */
+function addWallSaveField(wall, html) {
+	const marker = "spycraft-wall-save-field";
+	if (!game.user.isGM || !(html instanceof HTMLElement) || html.querySelector(`.${marker}`)) return;
+	const form = html.querySelector("form") ?? (html.tagName === "FORM" ? html : null);
+	const anchor = form?.querySelector(".form-group:last-of-type, fieldset:last-of-type");
+	if (!anchor) return;
+	const value = wall.getFlag(SYSTEM_ID, WALL_SAVE_FLAG);
+	const group = document.createElement("div");
+	group.className = `form-group ${marker}`;
+	group.innerHTML = `<label>${t("spycraft.mapReading.wallSave")}</label><div class="form-fields">`
+		+ `<input type="number" step="1" name="flags.${SYSTEM_ID}.${WALL_SAVE_FLAG}" value="${Number.isFinite(value) ? value : ""}" placeholder="${DEFAULT_WALL_SAVE}"></div>`
+		+ `<p class="hint">${t("spycraft.mapReading.wallSaveHint", { save: DEFAULT_WALL_SAVE })}</p>`;
+	anchor.after(group);
+}
+
 /** Called during init. */
 export function registerMapReading() {
 	for (const feature of MAP_FEATURES) {
@@ -852,6 +912,7 @@ export function registerMapReading() {
 	Hooks.on("preMoveToken", onPreMoveToken);
 	Hooks.on("createActiveEffect", (effect) => onKilled(effect).catch((error) => console.error(error)));
 	Hooks.on("preUpdateWall", onPreUpdateWall);
+	Hooks.on("renderWallConfig", (app, html) => addWallSaveField(app.document, html));
 	Hooks.on("renderRegionConfig", (app, html) => {
 		addTerrainField(app.document, html);
 		addSurfaceField(app.document, html);

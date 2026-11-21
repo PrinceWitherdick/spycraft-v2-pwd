@@ -21,7 +21,7 @@ import {
 } from "../rules/check-card.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
-import { wholeTime } from "../rules/check-time.js";
+import { longCheckDays, wholeTime } from "../rules/check-time.js";
 import { criticalMissOptions, hitsFor, resolveAttack, strafeHits } from "../rules/combat.js";
 import { askActiveGm } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -411,6 +411,9 @@ function campaignNotes(state, outcome) {
 				? t("spycraft.check.timeVariesMin", { multiplier: state.time.multiplier, count: atLeast.count, unit: t(`spycraft.check.timeUnits.${atLeast.unit}`) })
 				: t("spycraft.check.timeVaries", { multiplier: state.time.multiplier }))
 			: t("spycraft.check.timeLine", { count: state.time.count, unit }));
+		// Over 8 hours: one 8-hour increment a day, more in a day costing sleep (p104; M126).
+		const long = state.time.free ? null : longCheckDays(state.time);
+		if (long) notes.push(t("spycraft.check.longDays", { days: long.days }));
 	}
 	if (outcome.autoCritical) notes.push(t("spycraft.campaign.bloodbathCritical"));
 	else if (state.criticalDeclined) notes.push(t("spycraft.campaign.criticalDeclined"));
@@ -686,7 +689,12 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	if (!actions.includes(change.type) && !helping && !activator) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
 	const by = activator?.actor ?? opponent;
-	return commitCheckChange(message, change.type === "error" ? { ...change, by: by?.name ?? t("spycraft.dice.gc"), from: by?.uuid ?? "" } : change);
+	// Jinx's die off is kept only for an agent who holds the feat (p192; M126); its use was spent on their client.
+	const { actorRules } = await import("../actions/feat-rules.js");
+	const jinx = change.discount === 1 && by?.type === "agent" && actorRules(by).some((rule) => rule.key === "jinx" && rule.kind === "action");
+	const { discount: _discount, ...plain } = change;
+	return commitCheckChange(message, change.type === "error"
+		? { ...plain, ...(jinx ? { discount: 1 } : {}), by: by?.name ?? t("spycraft.dice.gc"), from: by?.uuid ?? "" } : change);
 }
 
 /**
@@ -815,6 +823,46 @@ async function spendThreatCut(message, actor, cut, dice) {
 }
 
 /**
+ * Jinx (p192; M126): an agent activating an opponent's error as a critical failure may pay 1 die less (to no less than
+ * 0), a use a session for each Chance feat. Asked only when they hold a use, and spent before the dice.
+ * @param {Actor|null} payer The agent activating it.
+ * @param {object} outcome The card's.
+ * @returns {Promise<{discount: number, refund: () => Promise<void>}|null>}
+ */
+async function offerJinx(payer, outcome) {
+	if (payer?.type !== "agent" || outcome.criticalFailure) return null;
+	const { refundRuleUses, ruleWithUse, spendRuleUses } = await import("../actions/feat-rules.js");
+	const rule = ruleWithUse(payer, "jinx", "action");
+	if (!rule || !(await confirmCut(rule.name, t("spycraft.check.jinxAsk", { name: payer.name })))) return null;
+	const spent = await spendRuleUses(payer, [rule]);
+	if (rule.uses && !spent.length) return null;
+	return { discount: 1, refund: () => refundRuleUses(payer, spent) };
+}
+
+/**
+ * Activate a card's error with an agent's own dice, Jinx's 1 die less offered (p192): the dice asked from the cost
+ * the discount leaves, and the use given back if the card refuses.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {Actor|null} payer
+ * @param {{min?: number, max?: number, by: string, from: string, activator?: boolean}} options
+ */
+async function activateErrorWith(message, state, payer, { min: least = 0, max: most = Infinity, by, from, activator = false }) {
+	const outcome = cardOutcome(state);
+	const jinx = await offerJinx(payer, outcome);
+	const cost = outcome.criticalFailure ? 1 : Math.max(0, (state.errorCost ?? 1) - (jinx?.discount ?? 0));
+	const min = Math.max(least, cost);
+	const max = Math.min(most, errorDiceLeft(state));
+	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max });
+	if (dice === null) {
+		await jinx?.refund();
+		return;
+	}
+	const change = { type: "error", dice, by, from, ...(activator ? { activator: true } : {}), ...(jinx ? { discount: jinx.discount } : {}) };
+	if (!(await spendOn(message, { payer, count: dice, change }))) await jinx?.refund();
+}
+
+/**
  * Activate a card's error with the dice of a saboteur or code maker this user owns (M117): they pay, even away.
  * @param {ChatMessage} message
  * @param {object} state
@@ -825,11 +873,7 @@ async function activateErrorAs(message, state, roller, uuid) {
 	const entry = errorActivatorsOf(state, roller).find((each) => each.actor.uuid === uuid && each.actor.isOwner);
 	const outcome = cardOutcome(state);
 	if (!entry || !outcome.canActivateError) return warn("spycraft.check.changeRefused");
-	const min = Math.max(entry.min ?? 0, outcome.criticalFailure ? 1 : state.errorCost ?? 1);
-	const max = Math.min(entry.max ?? Infinity, errorDiceLeft(state));
-	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max });
-	if (dice === null) return;
-	await spendOn(message, { payer: entry.actor, count: dice, change: { type: "error", dice, by: entry.actor.name, from: entry.actor.uuid, activator: true } });
+	return activateErrorWith(message, state, entry.actor, { min: entry.min, max: entry.max, by: entry.actor.name, from: entry.actor.uuid, activator: true });
 }
 
 /**
@@ -867,10 +911,7 @@ async function onAction(message, button) {
 		case "error": {
 			const opponent = game.user.isGM ? null : opposingAgent(actor);
 			if (!game.user.isGM && !opponent) return warn("spycraft.check.noOpponent");
-			const outcome = cardOutcome(state);
-			const dice = await askDice({ title: t("spycraft.check.activateError"), min: outcome.criticalFailure ? 1 : state.errorCost ?? 1, max: errorDiceLeft(state) });
-			if (dice !== null) await spendOn(message, { payer: opponent, count: dice, change: { type: "error", dice, by: opponent?.name ?? t("spycraft.dice.gc"), from: opponent?.uuid ?? "" } });
-			return;
+			return activateErrorWith(message, state, opponent, { by: opponent?.name ?? t("spycraft.dice.gc"), from: opponent?.uuid ?? "" });
 		}
 		case "dcBoost":
 			return boostDc(message, actor);

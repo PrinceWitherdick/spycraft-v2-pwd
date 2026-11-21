@@ -75,6 +75,8 @@ export function callToAction(facts) {
 		case "ended":
 			return { key: `${CTA}.ended`, data: { text: facts.ended ?? "" }, tone: "done", icon: "fa-solid fa-flag-checkered" };
 		case "held":
+			// An infiltrator who stayed inside waits on the GC's Seek a benefit (p381; M123).
+			if (facts.inside) return gm ? act("heldInside", "fa-solid fa-user-secret") : wait("waitingInside");
 			return wait(facts.lasting === "romance" ? "heldRomance" : "heldConvert");
 		case "quick":
 			return wait("waitingQuick");
@@ -112,8 +114,14 @@ export function callToAction(facts) {
 	}
 }
 
-/** The icons of a finished chase's ending moves (p369). */
-const ENDING_ICONS = Object.freeze({ surprise: "fa-solid fa-user-ninja", impact: "fa-solid fa-car-burst", crisis: "fa-solid fa-road-barrier" });
+/** The icons of a finished conflict's ending moves (p369, p372, p381, p388). */
+const ENDING_ICONS = Object.freeze({
+	surprise: "fa-solid fa-user-ninja", impact: "fa-solid fa-car-burst", crisis: "fa-solid fa-road-barrier",
+	stayInside: "fa-solid fa-user-secret", stealBenefit: "fa-solid fa-sack-dollar", setAmbush: "fa-solid fa-crosshairs",
+	eject: "fa-solid fa-door-open", stringAlong: "fa-solid fa-link", slowAmbush: "fa-solid fa-hourglass-half",
+	moveIn: "fa-solid fa-person-rifle", keepTabs: "fa-solid fa-binoculars",
+	forget: "fa-solid fa-eraser", compel: "fa-solid fa-hand-point-right"
+});
 
 /**
  * The GC's buttons at the foot of the stage, from callToAction's facts.
@@ -138,7 +146,16 @@ export function stageActions(facts) {
 		button("fightPrey", "fa-solid fa-trophy", "fightPrey"),
 		...(facts.fight.kind === "confront" ? [button("fightNone", "fa-solid fa-equals", "fightNone")] : [])
 	] : [];
-	const leap = facts.leap ? [button("leapAboard", "fa-solid fa-person-falling", "leapAboard", { tooltip: "spycraft.conflict.leapAboardHint" })] : [];
+	const leap = [
+		...(facts.leap ? [button("leapAboard", "fa-solid fa-person-falling", "leapAboard", { tooltip: "spycraft.conflict.leapAboardHint" })] : []),
+		// A failed Trace's location is enough to start a manhunt (p376; M123).
+		...(facts.traced ? [button("huntTraced", "fa-solid fa-magnifying-glass-location", "huntTraced", { tooltip: "spycraft.conflict.huntTracedHint" })] : [])
+	];
+	// What the GC does to a running hack or interrogation between its steps, any round (p375, p382; M124).
+	const tools = [
+		...(facts.hacking ? [button("startTransfer", "fa-solid fa-file-export", "startTransfer", { tooltip: "spycraft.conflict.startTransferHint" })] : []),
+		...(facts.interrogating ? [button("inflict", "fa-solid fa-hand-back-fist", "inflictAct", { tooltip: "spycraft.conflict.inflictActHint" })] : [])
+	];
 	switch (facts.stage) {
 		case "choose":
 		case "reveal":
@@ -146,18 +163,21 @@ export function stageActions(facts) {
 				...(facts.quick ? [button("quickVersion", "fa-solid fa-forward-fast", "quickVersion", { tooltip: "spycraft.conflict.quickVersionHint" })] : []),
 				// A chase between vehicles more than twice as far apart a Lead point is one opposed check (p366).
 				...(facts.mismatched ? [button("singleCheck", "fa-solid fa-scale-unbalanced", "singleCheck", { tooltip: "spycraft.conflict.singleCheckHint" })] : []),
-				...(own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : [])
+				...(own ? [button("reveal", "fa-solid fa-eye", "reveal", { disabled: facts.stage !== "reveal", tooltip: "spycraft.conflict.revealHint" })] : []),
+				...tools
 			];
 		case "roll":
 			return [
 				...(facts.tied ? [button("rollOff", "fa-solid fa-scale-balanced", "rollOff")] : []),
-				...(own ? [button("resolve", "fa-solid fa-gavel", "resolve")] : [])
+				...(own ? [button("resolve", "fa-solid fa-gavel", "resolve")] : []),
+				...tools
 			];
 		// A chase may start as soon as the Advantages call for it, before their checks are settled.
 		case "checks":
 			return [
 				...(facts.chase ? [chase] : []),
 				...leap,
+				...tools,
 				...fight,
 				...(facts.settled ? [button("resolvePrompts", "fa-solid fa-gavel", "resolvePrompts")] : [])
 			];
@@ -165,10 +185,17 @@ export function stageActions(facts) {
 			return [
 				...(facts.chase ? [chase] : []),
 				...leap,
+				...tools,
 				...fight,
 				...(own && !facts.fight ? [button("nextRound", "fa-solid fa-forward-step", facts.paused ? "passPause" : "nextRound")] : [])
 			];
-		// What a finished chase's winner may still do (p369).
+		// An infiltrator who stayed inside seeks a benefit or slips away (p381; M123).
+		case "held":
+			return facts.inside ? [
+				button("seekBenefit", "fa-solid fa-forward-step", "seekBenefit", { tooltip: "spycraft.conflict.seekBenefitHint" }),
+				button("slipAway", "fa-solid fa-person-walking-arrow-right", "slipAway", { tooltip: "spycraft.conflict.slipAwayHint" })
+			] : [];
+		// What a finished conflict's winner may still do (p369, p372, p381, p388).
 		case "ended":
 			return [
 				...(facts.endings ?? []).map((move) => button(`end${move[0].toUpperCase()}${move.slice(1)}`, ENDING_ICONS[move], `endingMoves.${move}`, {

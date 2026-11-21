@@ -126,7 +126,9 @@ export async function setCharge(actor, weapon, rollAttack, { point: at } = {}) {
 		timerRounds: setting.trigger === "timer" ? setting.rounds : 0,
 		damage: { formula: damage.formula ?? "", types: damage.types ?? [], ap: damage.ap ?? null, qualities: damage.qualities ?? [], area: damage.area ?? null },
 		status: "armed",
-		noReflex: []
+		noReflex: [],
+		// Explosive Basics: 4 harder to locate (p176; M126). The book prints no locate DC of its own for a charge.
+		locateHarder: Number(actor.system?.featEffects?.placedLocateDc) || 0
 	};
 	if (point) {
 		state.region = await createRegion(canvas.scene, {
@@ -180,6 +182,7 @@ async function renderChargeCard(state) {
 		if (setting.dc != null) line(t("spycraft.explosives.disarmDc", { dc: setting.dc }));
 	}
 	if (state.trigger) line(t(`spycraft.explosives.triggers.${state.trigger}`, { rounds: state.timerRounds ?? 0, round: state.timer?.round ?? "—" }));
+	if (state.locateHarder) line(t("spycraft.explosives.locateHarder", { bonus: state.locateHarder }));
 	if (state.cause) line(state.cause, "bad");
 	line(t(`spycraft.explosives.status.${state.status}`), { disarmed: "good", detonated: "bad", triggered: "bad" }[state.status]);
 	const who = (state.actor ? fromUuidSync(state.actor)?.name : null) ?? "—";

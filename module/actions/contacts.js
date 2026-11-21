@@ -17,6 +17,11 @@ import { caliberNumeral } from "../rules/wealth.js";
 import { checkChoices, formDialog, parseCheckChoice, rollSkillCheck } from "./check.js";
 import { actorsInPlay } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
+import { SYSTEM_ID } from "../system-id.js";
+
+/** The flags on a contact a rival's bribe gave (p404; M125), and once it has answered its one summons. */
+export const BRIBE_FLAG = "rivalBribe";
+const BRIBE_SPENT = "bribeSpent";
 
 /**
  * Calling on contacts (p146, p460–461). The agent picks one of a contact's
@@ -92,6 +97,12 @@ export async function callContact(actor, contact, index) {
 	const call = contactCheck({
 		grade: system.grade, threatLevel, careerLevel: actor.system.careerLevel, dodging: system.dodging, favored: system.favored
 	});
+	// A rival's bribe (p404; M125) comes without a check, once: after that it declines every summons.
+	if (contact.getFlag(SYSTEM_ID, BRIBE_FLAG)) {
+		if (contact.getFlag(SYSTEM_ID, BRIBE_SPENT)) return warn("spycraft.contacts.bribeSpent", { name: contact.name });
+		await contact.setFlag(SYSTEM_ID, BRIBE_SPENT, true);
+		return bringPerson(contact, index, { responseDice: call.responseDice, responseFactor: call.responseFactor }, "success");
+	}
 	const circle = CONTACT_CIRCLES[system.circle];
 	const reason = [
 		t("spycraft.contacts.checkReason", { contact: contact.name, person: personLabel(person), time: formatDuration(call.summonSeconds) }),
@@ -128,28 +139,39 @@ async function settleContact(message, state) {
 	if (result.dodge) update["system.dodging"] = contact.system.dodging + result.dodge;
 	if (result.unavailable && contact.system.unavailable !== "mission") update["system.unavailable"] = result.unavailable;
 	if (!foundry.utils.isEmpty(update)) await contact.update(update);
-	const actor = contact.parent;
 	if (!result.summoned) {
 		const key = result.unavailable === "mission" ? "spycraft.contacts.lostMission" : "spycraft.contacts.lostScene";
-		return postCard(actor, await renderCard("contact-card", {
+		return postCard(contact.parent, await renderCard("contact-card", {
 			title: contact.name,
 			lines: [t(key, { name: contact.name }), result.dodge ? t("spycraft.contacts.dodging", { name: contact.name }) : ""].filter(Boolean)
 		}));
 	}
 
-	await updatePerson(contact, link.person, { summoned: true, withdrawn: false });
-	const roll = await new Roll(`${link.responseDice}d6`).evaluate();
+	return bringPerson(contact, link.person, link, outcome.critical ? "critical" : outcome.threat ? "threat" : "success");
+}
+
+/**
+ * A contact's person answers (p146): the response time is rolled, and their card posted.
+ * @param {Item} contact
+ * @param {number} index The person's place in the contact's list.
+ * @param {{responseDice: number, responseFactor: number}} call
+ * @param {"success"|"threat"|"critical"} cut What the check made, for the response time.
+ * @returns {Promise<ChatMessage>}
+ */
+async function bringPerson(contact, index, call, cut) {
+	const actor = contact.parent;
+	await updatePerson(contact, index, { summoned: true, withdrawn: false });
+	const roll = await new Roll(`${call.responseDice}d6`).evaluate();
 	await showDice(roll);
-	const cut = outcome.critical ? "critical" : outcome.threat ? "threat" : "success";
-	const minutes = responseMinutes(roll.total, link.responseFactor, cut);
-	const person = contact.system.people[link.person];
+	const minutes = responseMinutes(roll.total, call.responseFactor, cut);
+	const person = contact.system.people[index];
 	return postCard(actor, await renderCard("contact-card", {
 		title: contact.name,
 		lines: [
 			t("spycraft.contacts.responds", { person: personLabel(person), time: formatDuration(minutes * 60) }),
 			...personLines(person)
 		]
-	}), { rolls: [roll], flags: { [FLAG]: { item: contact.uuid, person: link.person } } });
+	}), { rolls: [roll], flags: { [FLAG]: { item: contact.uuid, person: index } } });
 }
 
 /**

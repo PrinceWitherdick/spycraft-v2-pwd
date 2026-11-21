@@ -18,21 +18,78 @@ import { COLLISION_STEP } from "./collisions.js";
 /* -------------------------------------------- */
 
 /**
- * What the winner of a chase may still do once it's over (p369):
- * - the Predator's team has a half-action surprise round, and the Predator may apply 1 Impact Advantage to the Prey;
- * - the Prey may apply 1 Crisis Advantage to the Predator as they get away.
+ * What a finished conflict's winner may still do, by type and role (M123):
+ * - a chase (p369), each once: the Predator's team has a half-action surprise round and the Predator may apply 1
+ *   Impact Advantage to the Prey; the Prey may apply 1 Crisis Advantage to the Predator as they get away;
+ * - an infiltration (p381), one: the Predator stays inside, steals or destroys a Site benefit, or sets up an ambush;
+ *   the Prey ejects the Predator, strings them along, or sets up a slow ambush;
+ * - a manhunt (p388), one: the Predator moves in (a slow ambush) or keeps tabs on the Prey;
+ * - a brainwashing (p372), one: the Prey forgets an event for good, or performs one compelled act.
+ * `each` lets every move be taken once; otherwise taking one closes the rest.
  */
-export const CHASE_ENDINGS = Object.freeze({ predator: Object.freeze(["surprise", "impact"]), prey: Object.freeze(["crisis"]) });
+export const ENDING_MOVES = Object.freeze({
+	chase: Object.freeze({ each: true, predator: Object.freeze(["surprise", "impact"]), prey: Object.freeze(["crisis"]) }),
+	infiltration: Object.freeze({ each: false, predator: Object.freeze(["stayInside", "stealBenefit", "setAmbush"]), prey: Object.freeze(["eject", "stringAlong", "slowAmbush"]) }),
+	manhunt: Object.freeze({ each: false, predator: Object.freeze(["moveIn", "keepTabs"]), prey: Object.freeze([]) }),
+	brainwashing: Object.freeze({ each: false, predator: Object.freeze(["forget", "compel"]), prey: Object.freeze([]) })
+});
+
+/** A chase's ending moves (p369), as ENDING_MOVES holds them. */
+export const CHASE_ENDINGS = ENDING_MOVES.chase;
 
 /**
- * The ending moves still open to a finished chase's winner, each once.
- * @param {{type: string, status: string, winnerRole: "predator"|"prey"|null, ending?: Record<string, unknown>}} chase
- * @returns {string[]} Keys of CHASE_ENDINGS' lists.
+ * The ending moves still open to a finished conflict's winner (M123): each once for a chase; one, and then none, for
+ * the others.
+ * @param {{type: string, status: string, winnerRole: "predator"|"prey"|null, ending?: Record<string, unknown>}} conflict
+ * @returns {string[]} Keys of the type's ENDING_MOVES list.
  */
-export function chaseEndingMoves({ type, status, winnerRole, ending = {} }) {
-	if (type !== "chase" || status === "active" || !CHASE_ENDINGS[winnerRole]) return [];
-	return CHASE_ENDINGS[winnerRole].filter((move) => !ending?.[move]);
+export function endingMovesFor({ type, status, winnerRole, ending = {} }) {
+	const moves = ENDING_MOVES[type];
+	if (!moves || status !== "ended" || !moves[winnerRole]?.length) return [];
+	const taken = moves[winnerRole].filter((move) => ending?.[move]);
+	if (!moves.each && taken.length) return [];
+	return moves[winnerRole].filter((move) => !ending?.[move]);
 }
+
+/** The Lead a dormant infiltration restarts at once its Predator seeks a new benefit (p381). */
+export const STAY_INSIDE_LEAD = 2;
+
+/** String along (p381): the Lead it reopens at, and per time chosen the Predator's added error range and the Prey's dice. */
+export const STRING_ALONG = Object.freeze({ lead: 8, error: 1, dice: 2 });
+
+/**
+ * What stringing the Predator along leaves (p381), the times it's been chosen added together.
+ * @param {number} times How many infiltrations the Prey has strung the Predator along with, this one included.
+ * @returns {{lead: number, error: number, dice: number}}
+ */
+export function stringAlongState(times) {
+	const count = Math.max(1, Math.trunc(Number(times)) || 1);
+	return { lead: STRING_ALONG.lead, error: STRING_ALONG.error * count, dice: STRING_ALONG.dice * count };
+}
+
+/** Legal action an ejecting organization with legal protection may take (p381): 4 Reputation or $200,000 Net Worth. */
+export const LEGAL_ACTION = Object.freeze({ reputation: 4, netWorth: 200000 });
+
+/**
+ * What legal action costs the ejected Predator (p381), in whichever of Reputation or Net Worth they keep.
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} [scale=1] The campaign's money scale, for Net Worth.
+ * @returns {number}
+ */
+export const legalAction = (key, scale = 1) => (key === "netWorth" ? Math.round(LEGAL_ACTION.netWorth * (Number(scale) || 1)) : LEGAL_ACTION.reputation);
+
+/** The free action dice a Prey's slow ambush gains for its encounter (p381). */
+export const SLOW_AMBUSH_DICE = 4;
+
+/** Keeping tabs on a manhunt's Prey resets the Lead to 1, and the hunt goes on the next day (p388). */
+export const KEEP_TABS_LEAD = 1;
+
+/** A compelled act after a brainwashing (p372): a Persuasion success with a penalty of up to −18, never exposure. */
+export const COMPELLED_PENALTY = -18;
+
+/** The longest event a brainwashed Prey forgets for good, in hours (p372). */
+export const FORGOTTEN_HOURS = 24;
+
 
 /* -------------------------------------------- */
 /*  Impact's leap (p369)                         */

@@ -16,8 +16,11 @@ import {
 	hackControl,
 	hackSettled,
 	intelKinds,
-	intelPieces
+	intelPieces,
+	spurnedEffect,
+	wonOverBy
 } from "../../rules/intel.js";
+import { postNote } from "../../chat/cards.js";
 import { CONDITIONING_FLAG } from "../../rules/medicine.js";
 import { SILVER_TONGUE, flooredLoss } from "../../rules/standing.js";
 import { SYSTEM_ID } from "../../system-id.js";
@@ -243,6 +246,34 @@ export function advantageChanges(conflict, winnerSide, counts, { coverCut = 0 } 
 }
 
 /**
+ * What an infiltrator's Steal or destroy ending changes (p381; M123): 1 of the organization's Site benefits, shut as a
+ * Raid's is, and the cover identity they're in blown, read as their highest-rated one still standing.
+ * @param {object} conflict
+ * @returns {object[]}
+ */
+export function stealChanges(conflict) {
+	const predator = conflict.sides[sideOf(conflict, "predator")];
+	const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
+	const entries = organization ? [change("site", t("spycraft.conflict.changes.stolen", { name: predator.label, organization: organization.name }), { organization: organization.uuid })] : [];
+	const current = coverItemsOf(predator).sort((a, b) => b.rating - a.rating)[0];
+	if (current) {
+		entries.push(change("cover", t("spycraft.conflict.changes.coverBlown", { name: actorOf(current.owner)?.name ?? predator.label, from: current.rating }), {
+			item: current.id, to: 0, blown: true
+		}));
+	}
+	return entries;
+}
+
+/**
+ * A note for each character of a side's records (p372; M123): a brainwashed Prey's lost event.
+ * @param {object} side
+ * @param {string} key A localization key under spycraft.conflict.changes.
+ * @param {object} data
+ * @returns {object[]}
+ */
+export const sideNotes = (side, key, data) => charactersOf(side).flatMap((actor) => noteChange(actor, key, data));
+
+/**
  * What every effect a side wins carries: who holds it, the conflict it came from, and the names to show.
  * @param {object} conflict
  * @param {string} sideKey
@@ -365,9 +396,10 @@ export function hackEndingSettled(effects, conflict, winner) {
  * bar on the Predator trying again this mission.
  * @param {object} conflict
  * @param {"predator"|"prey"|null} winner
+ * @param {string} [reason] Why it ended, which a called-off manhunt's bar reads (p384).
  * @returns {object[]}
  */
-export function endingEffects(conflict, winner) {
+export function endingEffects(conflict, winner, reason = "") {
 	const parties = hackParties(conflict);
 	const predator = conflict.sides[sideOf(conflict, "predator")];
 	const prey = conflict.sides[sideOf(conflict, "prey")];
@@ -381,14 +413,17 @@ export function endingEffects(conflict, winner) {
 	// An interrogator who cracks the Prey starts 2 lower against them later this mission (p384).
 	const cracked = crackedEffect(conflict.type, winner, parties);
 	if (cracked) effects.push({ ...cracked, source: conflict.name, labels: { by: predator.label, against: prey.label } });
+	// A Prey who spurns a seduction never warms to its Predator again this mission (p390; M123).
+	const spurned = spurnedEffect(conflict.type, winner, parties);
+	if (spurned) effects.push({ ...spurned, source: conflict.name, labels: { by: prey.label, against: predator.label } });
 	// A brainwashed Prey loses all memory of it (p372), which a Medicine/Therapy task may bring back (p370).
 	const altered = conflict.type === "brainwashing" && winner === "predator" ? alteredEffect(conflict) : null;
 	if (altered) effects.push(altered);
-	const bar = conflictBar(conflict.type, winner, parties);
+	const bar = conflictBar(conflict.type, winner, parties, reason);
 	if (bar) {
 		effects.push({
 			...bar, source: conflict.name,
-			labels: { by: prey.label, against: predator.label, target, conflict: t(`spycraft.conflict.types.${conflict.type}`) }
+			labels: { by: prey.label, against: predator.label, target: bar.any ? t("spycraft.intel.anyPrey") : target, conflict: t(`spycraft.conflict.types.${conflict.type}`) }
 		});
 	}
 	return effects;
@@ -605,8 +640,11 @@ async function applyConspiracy(entry) {
 	const organization = actorOf(entry.organization);
 	if (!organization) return false;
 	const effects = intelEffects();
-	const candidates = membersOf(organization).filter((actor) => actor.type === "npc" && !actor.system.special && !turnedCharacter(actor, effects));
-	if (!candidates.length) {
+	const members = membersOf(organization).filter((actor) => actor.type === "npc" && !actor.system.special && !wonOverBy(effects, actor.uuid));
+	// A pick may instead win over one already neutral to both (p379; M123): one an earlier Conspiracy turned.
+	const candidates = members.filter((actor) => !turnedCharacter(actor, effects));
+	const winnable = members.filter((actor) => turnedCharacter(actor, effects));
+	if (!candidates.length && !winnable.length) {
 		warn("spycraft.conflict.noneToTurn", { name: organization.name });
 		return false;
 	}
@@ -614,7 +652,10 @@ async function applyConspiracy(entry) {
 		title: t("spycraft.conflict.advantages.conspiracy"),
 		icon: "fa-solid fa-user-secret",
 		hint: t("spycraft.conflict.turnHint", { count: entry.targets, organization: organization.name }),
-		entries: candidates.map((actor) => ({ id: actor.id, label: actor.name })),
+		entries: [
+			...candidates.map((actor) => ({ id: actor.id, label: actor.name })),
+			...winnable.map((actor) => ({ id: actor.id, label: t("spycraft.conflict.winOver", { name: actor.name }) }))
+		],
 		ok: t("spycraft.conflict.applyChange")
 	});
 	if (!picked?.size) return false;
@@ -623,11 +664,17 @@ async function applyConspiracy(entry) {
 		return false;
 	}
 	const turned = candidates.filter((actor) => picked.has(actor.id));
-	// One update per NPC, toward every agent.
-	await Promise.all(turned.map((npc) => setDispositions(npc, entry.agents ?? [], "neutral", { force: true })));
+	const won = winnable.filter((actor) => picked.has(actor.id));
+	// One update per NPC, toward every agent: neutral when turned, Friendly when won over (p379).
+	await Promise.all([
+		...turned.map((npc) => setDispositions(npc, entry.agents ?? [], "neutral", { force: true })),
+		...won.map((npc) => setDispositions(npc, entry.agents ?? [], "friendly", { force: true })),
+		...won.map((npc) => setDispositions(npc, [organization.id], "unfriendly", { force: true }))
+	]);
 	await addEffects([{
-		kind: "conspiracy", targets: turned.length, turned: turned.map((actor) => actor.uuid), ...entry.effect,
-		labels: { ...entry.effect?.labels, names: turned.map((actor) => actor.name).join(", ") }
+		kind: "conspiracy", targets: turned.length + won.length, turned: turned.map((actor) => actor.uuid), won: won.map((actor) => actor.uuid), ...entry.effect,
+		labels: { ...entry.effect?.labels, names: [...turned, ...won].map((actor) => actor.name).join(", ") }
 	}]);
+	if (won.length) await postNote(null, t("spycraft.conflict.wonOver", { names: won.map((actor) => actor.name).join(", "), organization: organization.name }), { mode: "gm" });
 	return true;
 }

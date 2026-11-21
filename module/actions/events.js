@@ -35,24 +35,33 @@ import {
 	reviewCaliber,
 	reviewProgress,
 	rivalApproach,
+	eventCast,
 	shoddyItem,
 	surprise,
 	thief,
 	undesiredExposure,
 	wantedIncident,
+	blastTrigger,
+	gearHomeTrigger,
+	loggedRecently,
+	springPrice,
+	thiefTrigger,
 	wantedWave
 } from "../rules/events.js";
 import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey } from "../rules/mission.js";
+import { MISSION_SOURCES } from "../rules/gear.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SETTINGS, getSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { ANSWER_TIMEOUT, askAnswerer } from "../queries.js";
 import { activeAgents, missionThreatLevel, playerAgents, spendGcDice } from "./action-dice.js";
 import { pickPoint, placeBlast, tokenCenter } from "./area.js";
 import { activeCampaign, currentMission, currentReview, inIntelPhase } from "./campaign.js";
-import { askNumber, chooseOption, formDialog, registerCheckSituation } from "./check.js";
+import { askNumber, chooseOption, confirm, formDialog, registerCheckSituation } from "./check.js";
 import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatus } from "./conditions.js";
+import { BRIBE_FLAG } from "./contacts.js";
 import { applyDamage } from "./damage.js";
 import { contagionName, exposeTo } from "./hazards.js";
 import { rollSave } from "./save.js";
@@ -147,6 +156,39 @@ async function recordError(message) {
 const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null;
 
 /**
+ * Note something an event's trigger reads later (p405–406; M125): a big blast, an opponent escaping. Each entry keeps
+ * the scene and mission it happened in, the last 20 of each kind. The active GC's client; others are ignored.
+ * @param {"blasts"|"escapes"} kind
+ * @param {object} data
+ */
+export async function logEvent(kind, data) {
+	if (!game.user.isActiveGM) return;
+	const log = getSetting(SETTINGS.eventLog) ?? {};
+	await setSetting(SETTINGS.eventLog, { ...log, [kind]: [...(log[kind] ?? []).slice(-19), { ...data, scene: sceneEpoch(), mission: missionEpoch() }] });
+}
+
+/**
+ * Keep what a mission's team brought home against its gear picks (p406; M125), for the next Under Review.
+ * @param {{picked: number, home: number}} gear
+ */
+export async function logGear(gear) {
+	if (!game.user.isGM) return;
+	await setSetting(SETTINGS.eventLog, { ...(getSetting(SETTINGS.eventLog) ?? {}), gear: { ...gear, mission: missionEpoch() } });
+}
+
+/** @returns {{scene: number, mission: number}} Now, as the event log counts it. */
+const nowEpochs = () => ({ scene: sceneEpoch(), mission: missionEpoch() });
+
+/**
+ * The mission gear the team holds that a Thief would want (p405; M125): the agents' items from this mission's sources.
+ * @param {Actor[]} agents
+ * @returns {{name: string, caliber: number, price: number}[]}
+ */
+const missionGearOfTeam = (agents) => agents.flatMap((actor) => actor.items
+	.filter((item) => MISSION_SOURCES.includes(item.system?.pick?.source) && item.system.condition !== "destroyed")
+	.map((item) => ({ name: item.name, caliber: Number(item.system.caliber) || 0, price: Number(item.system.price) || 0 })));
+
+/**
  * Whether one of an event's triggers has happened, as far as the system can
  * tell (p401–406). The GC may tick the box anyway for what it can't see:
  * someone let an opponent escape, the team committed a felony and so on.
@@ -156,7 +198,7 @@ const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null
  * @param {Item|null} [context.item]    A Shoddy Item's item.
  * @returns {string} Why it's triggered, or "" when nothing shows it.
  */
-function detectTrigger(event, { target = null, item = null } = {}) {
+export function detectTrigger(event, { target = null, item = null } = {}) {
 	const mission = missionEpoch();
 	const scene = sceneEpoch();
 	const agents = playerAgents();
@@ -183,20 +225,37 @@ function detectTrigger(event, { target = null, item = null } = {}) {
 		}
 		case "rivalApproach": {
 			const last = lastMission();
-			const hurt = (last?.agents ?? []).find((entry) => exposureReaches(exposureTotal(entry.exposure), EXPOSURE_TRIGGERS.rivalApproach));
+			const hurt = (last?.agents ?? []).find((entry) => exposureReaches(exposureTotal(entry.exposure), EXPOSURE_TRIGGERS.rivalApproach, activeCampaign().money));
 			if (hurt) return t("spycraft.events.triggers.rivalExposure", { name: hurt.name });
 			const erred = (last?.agents ?? []).find((entry) => entry.accomplishment === "error");
 			return erred ? t("spycraft.events.triggers.rivalAccomplishment", { name: erred.name }) : "";
 		}
 		case "underReview": {
-			const charges = (lastMission()?.agents ?? []).flatMap((entry) => entry.exposure ?? []);
-			return exposureReaches(exposureTotal(charges), EXPOSURE_TRIGGERS.underReview) ? t("spycraft.events.triggers.reviewExposure") : "";
+			const last = lastMission();
+			const charges = (last?.agents ?? []).flatMap((entry) => entry.exposure ?? []);
+			if (exposureReaches(exposureTotal(charges), EXPOSURE_TRIGGERS.underReview, activeCampaign().money)) return t("spycraft.events.triggers.reviewExposure");
+			// Last mission the team ignored an objective, or brought home no more than half its gear picks (p406; M125).
+			if ((last?.ignored ?? 0) > 0) return t("spycraft.events.triggers.reviewIgnored", { count: last.ignored });
+			const gear = getSetting(SETTINGS.eventLog)?.gear;
+			return gearHomeTrigger(gear) ? t("spycraft.events.triggers.reviewGear", { home: gear.home, picked: gear.picked }) : "";
 		}
 		case "undesiredAttention": {
 			const charges = Object.values(ledger.agents ?? {}).flatMap((own) => own.exposure ?? []);
 			const limit = EXPOSURE_TRIGGERS.undesiredAttention;
-			return exposureReaches(exposureTotal(charges, limit.groups), limit) ? t("spycraft.events.triggers.attentionExposure") : "";
+			if (exposureReaches(exposureTotal(charges, limit.groups), limit, activeCampaign().money)) return t("spycraft.events.triggers.attentionExposure");
+			// A public explosion of 20 damage or more this scene (p406; M125); whether it was in public is the GC's.
+			return blastTrigger(getSetting(SETTINGS.eventLog)?.blasts, nowEpochs()) ? t("spycraft.events.triggers.attentionBlast") : "";
 		}
+		// After the Intel Phase, the team holds a Caliber III+ item or one worth over $50,000 (p405; M125).
+		case "thief": {
+			if (inIntelPhase()) return "";
+			const prize = thiefTrigger(missionGearOfTeam(agents));
+			return prize ? t("spycraft.events.triggers.thief", { item: prize.name }) : "";
+		}
+		// An opponent escaped this scene or the last (p405; M125).
+		case "surpriseChase":
+		case "surpriseCombat":
+			return loggedRecently(getSetting(SETTINGS.eventLog)?.escapes, nowEpochs(), 1) ? t("spycraft.events.triggers.escaped") : "";
 		default:
 			return "";
 	}
@@ -310,7 +369,107 @@ export async function bringEvent(event, form, { budget = null } = {}) {
 	if (cost && !(await spendGcDice(cost))) return null;
 	const state = { event, dice, cost, target: target?.uuid ?? null, lines: [], controls: [], rolls: [] };
 	await EFFECTS[event](state, form, target);
+	// The NPCs the event brings, for the GC's Bring them in (p401–406; M125).
+	state.castInput = castInput(event, form, state);
+	state.cast = eventCast(event, state.castInput);
+	if (state.cast.length) state.controls.push("bringCast");
 	return postEventCard(state);
+}
+
+/**
+ * What an event's form chose that its cast reads (p401–406; M125).
+ * @param {string} event
+ * @param {object} form
+ * @param {object} state
+ * @returns {object}
+ */
+function castInput(event, form, state) {
+	switch (event) {
+		case "surpriseChase":
+		case "surpriseCombat": return { dice: wholeNumber(form.dice, { min: 1 }), raise: wholeNumber(form.raise) };
+		case "thief": return { tier: wholeNumber(form.tierDice) };
+		case "responsibility": return { hunters: wholeNumber(form.hunters) };
+		case "endangeredBystanders": return { dice: wholeNumber(form.dice), lower: wholeNumber(form.lower), count: state.endangered };
+		default: return { dice: state.dice };
+	}
+}
+
+/**
+ * Bring an event's NPCs onto the scene (p401–406; M125): each group made from its sample at its Tier, or a sample
+ * the GC picks where the book names none, its tokens beside the event's target. A Surprise Combat asks whether the
+ * team is armed, a Surprise Chase whether it drives. GM only.
+ * @param {object} state The event card's.
+ * @returns {Promise<Actor[]>}
+ */
+async function bringCast(state) {
+	if (!game.user.isGM) return [];
+	const target = state.target ? await fromUuid(state.target) : null;
+	const ask = await castContext(state.event);
+	if (!ask) return [];
+	const cast = ask.changed ? eventCast(state.event, state.castInput ?? {}, ask.context) : state.cast ?? [];
+	const { makeSampleNpc } = await import("./companions.js");
+	const made = [];
+	const lines = [];
+	const rolls = [];
+	let leaders = 1;
+	for (const group of cast) {
+		const npc = group.npc ?? await pickSample(group);
+		if (!npc) continue;
+		let count = Number.isFinite(group.count) ? group.count : 0;
+		if (!Number.isFinite(group.count)) {
+			for (let index = 0; index < (group.each ? leaders : 1); index++) {
+				const roll = await new Roll(String(group.count)).evaluate();
+				rolls.push(roll);
+				count += group.cap != null ? Math.min(roll.total, group.cap) : roll.total;
+			}
+		}
+		if (!group.each) leaders = count;
+		const actor = await makeSampleNpc({ npc, tier: group.tier, near: target, count, folder: CAST_FOLDER, flag: "events", flags: { eventCast: { event: state.event } } });
+		if (!actor) continue;
+		made.push(actor);
+		lines.push(toneLine(t("spycraft.events.cast.line", { count, name: actor.name, tier: caliberNumeral(group.tier) })));
+		if (group.note) lines.push(toneLine(t(`spycraft.events.cast.notes.${group.note}`)));
+	}
+	if (lines.length) await postNote(null, lines.map((line) => line.text).join(" "), { mode: "gm", rolls });
+	return made;
+}
+
+/** The world folder an event's NPCs go in (M125). */
+const CAST_FOLDER = "Events";
+
+/**
+ * The GC's pick of a sample for a group the book names none for.
+ * @param {{role: string, special?: boolean, tier: number}} group
+ * @returns {Promise<string|null>} The sample's UUID.
+ */
+async function pickSample(group) {
+	const { packEntries } = await import("../apps/pack-entries.js");
+	const samples = (await packEntries("npcs", ["system.category"], ["npc"])).filter((entry) => (group.special ? entry.system.category === "special" : true));
+	if (!samples.length) return null;
+	return chooseOption({
+		title: t(`spycraft.events.cast.roles.${group.role}`), label: t("spycraft.events.cast.sample", { tier: caliberNumeral(group.tier) }),
+		options: samples.map((entry) => ({ value: entry.uuid, label: entry.name }))
+	});
+}
+
+/**
+ * Ask the GC what the cast depends on: whether the team is armed for a Surprise Combat, and whether it drives and how
+ * many each vehicle seats for a Surprise Chase (p405).
+ * @param {string} event
+ * @returns {Promise<{changed: boolean, input?: object, context?: object}|null>}
+ */
+async function castContext(event) {
+	if (!["surpriseCombat", "surpriseChase"].includes(event)) return { changed: false };
+	const { askFields } = await import("./check.js");
+	const fields = event === "surpriseCombat"
+		? [{ name: "foes", label: t("spycraft.events.cast.foes"), value: "armed", options: ["armed", "master", "brawler"].map((value) => ({ value, label: t(`spycraft.events.cast.foeKinds.${value}`) })) }]
+		: [{ name: "driving", label: t("spycraft.events.cast.driving"), value: "yes", options: ["yes", "no"].map((value) => ({ value, label: t(`spycraft.events.cast.yesNo.${value}`) })) },
+			{ name: "seats", label: t("spycraft.events.cast.seats"), value: 4, min: 0 }];
+	const form = await askFields({ title: t(`spycraft.events.names.${event}`), icon: "fa-solid fa-people-group", hint: t("spycraft.events.cast.hint"), fields, ok: t("spycraft.events.controls.bringCast") });
+	if (!form) return null;
+	return { changed: true, context: event === "surpriseCombat"
+		? { armed: form.foes === "armed", style: form.foes === "brawler" ? "brawler" : "master" }
+		: { driving: form.driving === "yes", seats: Number(form.seats) || 0 } };
 }
 
 /**
@@ -353,6 +512,7 @@ const EFFECTS = {
 			state.rolls.push(roll);
 			count = roll.total;
 		}
+		state.endangered = count;
 		state.lines.push(toneLine(t("spycraft.events.lines.bystanders", { count, tier: caliberNumeral(result.tier) })));
 		state.lines.push(toneLine(t("spycraft.events.lines.bystandersExposure"), "bad"));
 	},
@@ -435,6 +595,9 @@ const EFFECTS = {
 			? t("spycraft.events.lines.rivalJoin", { reputation: offer.reputation, netWorth: money(offer.netWorth * activeCampaign().money) })
 			: t("spycraft.events.lines.rivalFail", { contact: t(`spycraft.agent.contactGrades.${offer.contact}`) })));
 		state.lines.push(toneLine(t("spycraft.events.lines.rivalTeam")));
+		// Every agent answers the offer, and one refusal withdraws it (p405; M125).
+		state.rival = { offer: form.offer === "join" ? "join" : "fail", dice: state.dice };
+		state.controls.push("rivalAccept", "rivalRefuse");
 	},
 
 	async shoddyItem(state, form) {
@@ -496,8 +659,182 @@ const EFFECTS = {
 			const { flagInfraction } = await import("./exposure-flags.js");
 			for (const actor of playerAgents()) await flagInfraction(actor, "incidents", incident, t("spycraft.events.names.wanted"));
 		}
+		// The hunt goes on the rest of the mission (p406; M125): the GC starts it, and counts escapes and custody.
+		await setSetting(SETTINGS.wanted, { active: true, escapes: wholeNumber(form.escapes), attackedPolice: false, custody: false });
+		state.controls.push("startHunt", "wantedEscaped", "wantedCustody");
 	}
 };
+
+/* -------------------------------------------- */
+/*  Wanted, followed through (p406; M125)        */
+/* -------------------------------------------- */
+
+/** @returns {{active: boolean, escapes: number, attackedPolice: boolean, custody: boolean}} The team's Wanted state. */
+export const wantedState = () => ({ active: false, escapes: 0, attackedPolice: false, custody: false, ...(getSetting(SETTINGS.wanted) ?? {}) });
+
+/** The samples a Wanted manhunt is made from (p406): a police detective, and officers or, from the second wave, SWAT. */
+const WANTED_SAMPLES = Object.freeze({ detective: "Police Detective", officers: "Police Officer", swat: "SWAT/Strike Team Member" });
+
+/**
+ * Start the Wanted manhunt (p406, p382): the wave's detective, at its Tier, hunts the team with as many officers as
+ * the team has characters (SWAT from the second wave on). The detective's side is the Predator. GM only.
+ * @returns {Promise<object|null>}
+ */
+async function startWantedHunt() {
+	const wanted = wantedState();
+	const agents = playerAgents();
+	if (!game.user.isGM || !wanted.active || !agents.length) return warn("spycraft.events.wanted.notActive");
+	const wave = wantedWave(wanted.escapes);
+	const { makeSampleNpc } = await import("./companions.js");
+	const near = agents[0];
+	const made = { folder: CAST_FOLDER, flag: "events", flags: { eventCast: { event: "wanted" } } };
+	const detective = await makeSampleNpc({ npc: WANTED_SAMPLES.detective, tier: wave.tier, near, count: 1, ...made });
+	const officers = await makeSampleNpc({ npc: wave.shoots ? WANTED_SAMPLES.swat : WANTED_SAMPLES.officers, tier: wave.tier, near, count: agents.length, ...made });
+	if (!detective) return null;
+	const { startConflict } = await import("./conflict.js");
+	const answer = await startConflict({
+		type: "manhunt", name: t("spycraft.events.wanted.huntName", { wave: wave.wave }),
+		sides: { a: { actors: [detective.uuid, ...(officers ? [officers.uuid] : [])], roller: detective.uuid }, b: { actors: agents.map((actor) => actor.uuid) } }
+	});
+	await postNote(null, t("spycraft.events.wanted.huntStarted", { wave: wave.wave, tier: caliberNumeral(wave.tier), officers: agents.length }), { mode: "gm" });
+	return answer;
+}
+
+/**
+ * The team escapes the hunt by violence (p406): the next wave comes a Tier higher. The GC says whether they attacked
+ * the police, which doubles what springing them from custody costs.
+ * @returns {Promise<void>}
+ */
+async function wantedEscaped() {
+	const wanted = wantedState();
+	if (!game.user.isGM || !wanted.active) return warn("spycraft.events.wanted.notActive");
+	const attacked = wanted.attackedPolice || await confirm(t("spycraft.events.names.wanted"), t("spycraft.events.wanted.attackedAsk"));
+	const next = { ...wanted, escapes: wanted.escapes + 1, attackedPolice: attacked };
+	await setSetting(SETTINGS.wanted, next);
+	const wave = wantedWave(next.escapes);
+	await postNote(null, t("spycraft.events.wanted.escaped", { wave: wave.wave, tier: caliberNumeral(wave.tier) }), { mode: "gm" });
+}
+
+/** The team is taken into custody (p406): springing them is charged before the next mission. */
+async function wantedCustody() {
+	const wanted = wantedState();
+	if (!game.user.isGM || !wanted.active) return warn("spycraft.events.wanted.notActive");
+	await setSetting(SETTINGS.wanted, { ...wanted, custody: true });
+	const price = springPrice(wanted.attackedPolice);
+	await postNote(null, t("spycraft.events.wanted.custody", { reputation: price.reputation, netWorth: money(price.netWorth * activeCampaign().money) }), { mode: "gm" });
+}
+
+/**
+ * New Mission ends a Wanted hunt (p406; M125). A team left in custody pays its backers to spring it: each agent 10
+ * Reputation or $1,000,000, twice that if they attacked the police, in whichever they keep. GM only.
+ * @returns {Promise<void>}
+ */
+export async function settleWanted() {
+	if (!game.user.isGM) return;
+	const wanted = wantedState();
+	if (!wanted.active) return;
+	await setSetting(SETTINGS.wanted, {});
+	if (!wanted.custody) return;
+	const price = springPrice(wanted.attackedPolice);
+	const lines = [];
+	for (const actor of playerAgents()) {
+		const key = standingKey(actor.system.allegiance);
+		const cost = key === "netWorth" ? Math.round(price.netWorth * (Number(activeCampaign().money) || 1)) : price.reputation;
+		await actor.update({ [`system.${key}`]: (actor.system[key] ?? 0) - cost });
+		lines.push(t("spycraft.events.wanted.sprung", { name: actor.name, cost: key === "netWorth" ? money(cost) : cost }));
+	}
+	if (lines.length) await postNote(null, lines.join(" "), { mode: "gm" });
+}
+
+/* -------------------------------------------- */
+/*  Rival Approach's offer (p404–405; M125)      */
+/* -------------------------------------------- */
+
+/** The query that asks an agent's player whether they take the rival's offer. */
+const RIVAL_QUERY = `${SYSTEM_ID}.rivalOffer`;
+
+/**
+ * An agent's player answers the rival's offer (p405). Runs on their client.
+ * @param {{actor: string, offer: string, dice: number}} data
+ * @returns {Promise<boolean>}
+ */
+async function answerRival({ actor: uuid, offer, dice }) {
+	const actor = await fromUuid(uuid);
+	if (!actor) return false;
+	const terms = rivalApproach(dice);
+	const key = standingKey(actor.system.allegiance);
+	const gain = offer === "join"
+		? (key === "netWorth" ? money(terms.netWorth * activeCampaign().money) : t("spycraft.events.rival.reputation", { count: terms.reputation }))
+		: t(`spycraft.agent.contactGrades.${terms.contact}`);
+	return confirm(t("spycraft.events.names.rivalApproach"), t(`spycraft.events.rival.ask.${offer}`, { name: actor.name, gain }));
+}
+
+/**
+ * Close the offer on its card: its buttons go.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function closeRivalOffer(message, state) {
+	const controls = (state.controls ?? []).filter((action) => !["rivalAccept", "rivalRefuse"].includes(action));
+	await message.setFlag(SYSTEM_ID, FLAG, { ...state, controls, rival: { ...state.rival, settled: true } });
+}
+
+/**
+ * The team answers the rival (p404–405): every agent's player is asked, and one refusal withdraws the offer. Struck,
+ * a bribe to fail an objective gives each agent a contact of the dice's grade, which needs no check and answers one
+ * summons; a bribe to join gives each 1 Reputation or $50,000 a die, in whichever they keep. GM only.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {Promise<boolean|null>} Whether the deal was struck.
+ */
+async function rivalAccept(message, state) {
+	if (!game.user.isGM || !state.rival || state.rival.settled) return null;
+	const agents = playerAgents();
+	if (!agents.length) return warn("spycraft.events.rival.noAgents");
+	for (const actor of agents) {
+		const yes = await askAnswerer(actor, RIVAL_QUERY, answerRival, { actor: actor.uuid, offer: state.rival.offer, dice: state.rival.dice }, {
+			timeout: ANSWER_TIMEOUT,
+			waiting: t("spycraft.events.rival.waiting", { name: actor.name }),
+			away: t("spycraft.request.teammateAway", { name: actor.name }),
+			fallback: false
+		});
+		if (!yes) return rivalRefuse(message, state, actor);
+	}
+	const terms = rivalApproach(state.rival.dice);
+	const lines = [];
+	for (const actor of agents) {
+		if (state.rival.offer === "join") {
+			const key = standingKey(actor.system.allegiance);
+			const gain = key === "netWorth" ? Math.round(terms.netWorth * (Number(activeCampaign().money) || 1)) : terms.reputation;
+			await actor.update({ [`system.${key}`]: (actor.system[key] ?? 0) + gain });
+			lines.push(t("spycraft.events.rival.joined", { name: actor.name, gain: key === "netWorth" ? money(gain) : t("spycraft.events.rival.reputation", { count: gain }) }));
+		} else {
+			await actor.createEmbeddedDocuments("Item", [{
+				name: t("spycraft.events.rival.contactName"), type: "contact",
+				system: { base: terms.contact, gainedFrom: "other", description: `<p>${t("spycraft.events.rival.contactText")}</p>` },
+				flags: { [SYSTEM_ID]: { [BRIBE_FLAG]: true } }
+			}]);
+			lines.push(t("spycraft.events.rival.bribed", { name: actor.name, grade: t(`spycraft.agent.contactGrades.${terms.contact}`) }));
+		}
+	}
+	await closeRivalOffer(message, state);
+	await postNote(null, [t(`spycraft.events.rival.struck.${state.rival.offer}`), ...lines].join(" "), { mode: "gm" });
+	return true;
+}
+
+/**
+ * Someone refuses (p405): the rival withdraws the offer. GM only.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {Actor} [actor] The agent who refused, when asked.
+ * @returns {Promise<false|null>}
+ */
+async function rivalRefuse(message, state, actor) {
+	if (!game.user.isGM || !state.rival || state.rival.settled) return null;
+	await closeRivalOffer(message, state);
+	await postNote(null, actor ? t("spycraft.events.rival.refusedBy", { name: actor.name }) : t("spycraft.events.rival.refused"), { mode: "gm" });
+	return false;
+}
 
 /**
  * A Surprise Chase's or Combat's line (p405): the opponents the dice bought.
@@ -648,6 +985,21 @@ async function rollWorsen(message, state) {
 }
 
 /**
+ * Weather a gadget makes (Weather control, p283; M122): a Nature's Fury card of the intensity picked, which spends no
+ * action dice, with its usual buttons. The GC's client.
+ * @param {string} kind
+ * @param {string} key
+ * @param {{source: string}} options Who made it, and with what, for the card's first line.
+ * @returns {Promise<ChatMessage|null>}
+ */
+export async function bringWeather(kind, key, { source }) {
+	if (!game.user.isGM || !furyIntensity(kind, key)) return null;
+	const state = { event: "naturesFury", dice: furyIntensity(kind, key).dice ?? 0, cost: 0, target: null, lines: [toneLine(source)], controls: [], rolls: [] };
+	await describeFury(state, kind, key);
+	return postEventCard(state);
+}
+
+/**
  * Expose the selected characters to a contagion hazard's contagion (Table 7.2).
  * @param {object} state
  */
@@ -685,6 +1037,15 @@ function activateEventCard(message, html) {
 				const { placeDevice } = await import("./security.js");
 				return placeDevice({ pr: now.pr });
 			}
+			// The NPCs the event brings (p401–406; M125).
+			case "bringCast": return bringCast(now);
+			// Wanted, followed through (p406; M125).
+			case "startHunt": return startWantedHunt();
+			case "wantedEscaped": return wantedEscaped();
+			case "wantedCustody": return wantedCustody();
+			// Rival Approach's offer (p405; M125).
+			case "rivalAccept": return rivalAccept(current, now);
+			case "rivalRefuse": return rivalRefuse(current, now);
 			case "reveal": return current.update({ whisper: [], blind: false });
 			default: return null;
 		}
@@ -696,7 +1057,13 @@ const CONTROL_ICONS = Object.freeze({
 	applyFury: "fa-solid fa-cloud-bolt",
 	worsen: "fa-solid fa-dice-d10",
 	expose: "fa-solid fa-biohazard",
-	placeDevice: "fa-solid fa-shield-halved"
+	placeDevice: "fa-solid fa-shield-halved",
+	bringCast: "fa-solid fa-people-group",
+	startHunt: "fa-solid fa-handcuffs",
+	wantedEscaped: "fa-solid fa-person-running",
+	wantedCustody: "fa-solid fa-building-shield",
+	rivalAccept: "fa-solid fa-handshake",
+	rivalRefuse: "fa-solid fa-hand"
 });
 
 /**
@@ -900,6 +1267,7 @@ export async function eventTaskFailed(task) {
 
 /** Called during init. */
 export function registerEvents() {
+	CONFIG.queries[RIVAL_QUERY] = answerRival;
 	Hooks.on("renderChatMessageHTML", activateEventCard);
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("renderChatMessageHTML", activateBudget);

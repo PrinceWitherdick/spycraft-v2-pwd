@@ -1,13 +1,14 @@
 import { t, warn } from "../i18n.js";
 import {
-	CORE_COMMANDS, POWER_UP, ROUND_GRANTS, STOP_PROGRAM, commandsFor, foreignProgram, offeredCommands, programDc, purgeOutcome, transferRounds
+	CORE_COMMANDS, POWER_UP, REMOTE_PENALTY, ROUND_GRANTS, SEARCH_TIMES, STOP_PROGRAM, commandsFor, foreignProgram, lockedOutOf, offeredCommands, pagesPerRound,
+	programDc, purgeOutcome, transferRounds
 } from "../rules/core-commands.js";
 import { softwareFits, virusDamage } from "../rules/electronics.js";
 import { controlsOf, purgedEffects } from "../rules/intel.js";
 import { askOrRun } from "../queries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { askFields, chooseOption } from "./check.js";
+import { askFields, chooseOption, rollSkillCheck } from "./check.js";
 import { postResult } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
 import { commandsLeft, spendCommand } from "./conflict.js";
@@ -27,6 +28,9 @@ import { currentThreatLevel } from "./threat-level.js";
 
 const QUERY = `${SYSTEM_ID}.coreCommand`;
 
+/** The flag on a computer holding the characters Restrict User locked out of its core commands, by UUID (p376; M124). */
+const LOCKED_FLAG = "lockedOut";
+
 /**
  * What a computer holds, as the user choosing a command needs it: its programs running, the foreign ones with
  * whether each runs, and whether it's powered down.
@@ -41,6 +45,8 @@ function computerState(computer) {
 		owner: computer.parent?.name ?? "",
 		power: system.powerValue ?? 0,
 		poweredDown: Boolean(system.poweredDown),
+		// Who Restrict User has locked out of its core commands (p376; M124).
+		lockedOut: [...(computer.getFlag(SYSTEM_ID, LOCKED_FLAG) ?? [])],
 		foreign: (system.foreign ?? []).map((entry, index) => ({ index, name: entry.name, power: entry.power, kind: entry.kind, running: entry.running })),
 		programs: programsOn(computer).map((item) => ({ id: item.id, name: item.name, power: item.system.powerValue ?? 0 }))
 	};
@@ -57,7 +63,9 @@ function computerState(computer) {
  * @param {User} user
  * @returns {boolean}
  */
-function mayUse(computer, { grant, conflict, side }, user) {
+function mayUse(computer, { grant, conflict, side, actor = "" }, user) {
+	// A user Restrict User locked out can't use its commands (p376; M124); the GC always can.
+	if (!user.isGM && lockedOutOf(computer.getFlag(SYSTEM_ID, LOCKED_FLAG), actor || user.character?.uuid || "")) return false;
 	if (grant === "owner") return computer.testUserPermission(user, "OWNER");
 	if (grant === "control") {
 		return user.isGM || controlsOf(intelStore().effects, userKnowers(user)).some((entry) => entry.computer === computer.uuid);
@@ -132,9 +140,43 @@ async function askCommand(keys, state, actor, grant) {
 			const target = await program([...foreign(() => true), ...(grant === "owner" ? [] : own)]);
 			return target ? { command, args: { target } } : null;
 		}
+		// Search System takes Table 2.33's Research time for the computer's scope (p376, p139; M124).
+		case "searchSystem": {
+			const scope = await chooseOption({
+				title: commandLabel(command), label: t("spycraft.coreCommand.scope"),
+				options: Object.keys(SEARCH_TIMES).map((key) => ({ value: key, label: t(`spycraft.dcTables.research.groups.source.rows.${key}`) }))
+			});
+			return scope ? { command, args: { scope } } : null;
+		}
+		// Authorize/Restrict User grants or takes away a user's core commands (p376; M124).
+		case "authorizeUser": {
+			const form = await askFields({
+				title: commandLabel(command), icon: "fa-solid fa-user-lock", hint: t("spycraft.coreCommand.lockHint"),
+				fields: [
+					{ name: "mode", label: t("spycraft.coreCommand.lockMode"), value: "restrict", options: ["restrict", "authorize"].map((value) => ({ value, label: t(`spycraft.coreCommand.lockModes.${value}`) })) },
+					{ name: "target", label: t("spycraft.coreCommand.lockTarget"), value: "", options: lockCandidates(state, actor) }
+				],
+				ok: commandLabel(command)
+			});
+			return form?.target ? { command, args: { mode: form.mode, target: String(form.target) } } : null;
+		}
 		default:
 			return { command, args: {} };
 	}
+}
+
+/**
+ * Who Restrict User may lock out or let back in (p376): the world's characters but the one running it, those already
+ * locked out first.
+ * @param {object} state
+ * @param {Actor|null} actor
+ * @returns {{value: string, label: string}[]}
+ */
+function lockCandidates(state, actor) {
+	const locked = new Set(state.lockedOut ?? []);
+	return game.actors.filter((entry) => entry.system?.isCharacter && entry !== actor)
+		.sort((a, b) => Number(locked.has(b.uuid)) - Number(locked.has(a.uuid)) || a.name.localeCompare(b.name))
+		.map((entry) => ({ value: entry.uuid, label: locked.has(entry.uuid) ? t("spycraft.coreCommand.lockedName", { name: entry.name }) : entry.name }));
 }
 
 /**
@@ -155,7 +197,11 @@ export async function openCoreCommands(computer, { grant, actor = "", conflict =
 	if (!keys.length) return warn("spycraft.coreCommand.nothing", { computer: state.name });
 	const chosen = await askCommand(keys, state, documentOf(actor), grant);
 	if (!chosen) return null;
-	return coreCommandQuery({ ...request, op: "run", ...chosen });
+	const answer = await coreCommandQuery({ ...request, op: "run", ...chosen });
+	// Alter Records unseen is the user's own Falsify/Forgery check (p376, p130; M124).
+	const forger = answer?.falsify ? documentOf(answer.falsify) : null;
+	if (forger) await rollSkillCheck(forger, "falsify", { check: "forgery", fresh: true });
+	return answer;
 }
 
 /**
@@ -228,6 +274,7 @@ async function runCommand(computer, command, args, { actor, grant }) {
 	const data = { computer: computer.name, owner: computer.parent?.name ?? "", name: actor?.name ?? t("spycraft.coreCommand.someone") };
 	const foreign = foundry.utils.deepClone(system._source.foreign ?? []);
 	const lines = [];
+	const rolls = [];
 	switch (command) {
 		case "uploadProgram": {
 			const program = await fromUuid(args.program ?? "");
@@ -317,13 +364,50 @@ async function runCommand(computer, command, args, { actor, grant }) {
 			await computer.update({ "system.poweredDown": false });
 			lines.push(t("spycraft.coreCommand.poweredUp", data));
 			break;
+		// View File: called up as a half action, then read at 1 page a round, 1 more a point of the lower of Int and
+		// Wis above 10 (p376; M124).
+		case "viewFile": {
+			const attributes = actor?.system.attributes ?? {};
+			lines.push(t("spycraft.coreCommand.viewing", { ...data, pages: pagesPerRound(attributes.int?.value, attributes.wis?.value) }));
+			break;
+		}
+		// Use Peripheral: a device worked through the computer, a skill check made through it at −4 (p376; M124).
+		case "usePeripheral":
+			lines.push(t("spycraft.coreCommand.peripheral", { ...data, penalty: REMOTE_PENALTY }));
+			break;
+		// Search System: a full action to start, then Table 2.33's time for the computer's scope; whatever matches is
+		// found with no check (p376, p139; M124).
+		case "searchSystem": {
+			const time = SEARCH_TIMES[args.scope];
+			if (!time) return { warning: "spycraft.coreCommand.notAllowed" };
+			const roll = await new Roll(time.formula).evaluate();
+			rolls.push(roll);
+			lines.push(t("spycraft.coreCommand.searched", { ...data, minutes: roll.total * time.times }));
+			break;
+		}
+		// Alter/Delete Records: simple, but unseen it's the user's Falsify/Forgery check (p376, p130; M124).
+		case "alterRecords":
+			lines.push(t("spycraft.coreCommand.altering", data));
+			await postResult(actor ?? computer.parent, t("spycraft.coreCommand.cardTitle", { computer: computer.name }), lines);
+			return { done: true, falsify: actor?.uuid ?? "" };
+		// Authorize/Restrict User: lock a user out of the computer's core commands, or let them back in (p376; M124).
+		case "authorizeUser": {
+			const target = await fromUuid(args.target ?? "");
+			if (!target) return { warning: "spycraft.coreCommand.noOneThere" };
+			const locked = new Set(computer.getFlag(SYSTEM_ID, LOCKED_FLAG) ?? []);
+			if (args.mode === "authorize") locked.delete(target.uuid);
+			else locked.add(target.uuid);
+			await computer.setFlag(SYSTEM_ID, LOCKED_FLAG, [...locked]);
+			lines.push(t(args.mode === "authorize" ? "spycraft.coreCommand.authorized" : "spycraft.coreCommand.restricted", { ...data, target: target.name }));
+			break;
+		}
 		default:
 			return { warning: "spycraft.coreCommand.notAllowed" };
 	}
 	// Outside a hack's Advantages, a command takes its own time: a full or half action in a fight (p376).
 	const time = CORE_COMMANDS[command]?.time;
 	if (actor && ["owner", "control"].includes(grant) && ["full", "half"].includes(time)) await takeAction(actor, time);
-	await postResult(actor ?? computer.parent, t("spycraft.coreCommand.cardTitle", { computer: computer.name }), lines);
+	await postResult(actor ?? computer.parent, t("spycraft.coreCommand.cardTitle", { computer: computer.name }), lines, rolls);
 	return { done: true };
 }
 

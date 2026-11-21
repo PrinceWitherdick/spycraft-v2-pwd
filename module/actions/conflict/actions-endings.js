@@ -1,22 +1,293 @@
 import { postNote } from "../../chat/cards.js";
 import { t } from "../../i18n.js";
+import {
+	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, legalAction, stringAlongState
+} from "../../rules/conflict-endings.js";
 import { FIGHTS, fightOutcome, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
+import { INFILTRATION_WIN } from "../../rules/intel.js";
+import { standingKey } from "../../rules/mission.js";
 import { SETTINGS, setSetting } from "../../settings.js";
+import { grantAmbush } from "../ambush.js";
+import { activeCampaign } from "../campaign.js";
+import { chooseOption, confirm } from "../check.js";
 import { chooseFighters, fightStanding, startFightCombat } from "../conflict-scenes.js";
+import { formatStanding } from "../gear.js";
 import { intelEffects, removeIntel } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
-import { CHASE_RESERVE } from "./constants.js";
-import { allConflicts, controlsSide, getConflict } from "./reading.js";
-import { postConflictCard, save } from "./run.js";
-import { applyChange, conflictBarred } from "./changes.js";
+import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
+import { allConflicts, charactersOf, conflictRoundLength, controlsSide, getConflict, knowersOf } from "./reading.js";
+import { postConflictCard, save, sideName } from "./run.js";
+import { applyChange, conflictBarred, sideNotes, stealChanges } from "./changes.js";
+import { claimEnding, endingMoves } from "./actions-closing.js";
 import { earmarkDice, finish, giveRounds, leadEnding, markEnded, postEnding } from "./endings.js";
-import { buildConflict } from "./setup.js";
+import { buildConflict, freshRound } from "./setup.js";
 import { HANDLERS } from "./handlers.js";
 
-// ---------- The actions: changes, endings, romances, fights and a manhunt's chase ----------
+// ---------- The endings a winner picks one of (p372, p381, p388; M123) ----------
+
+/**
+ * Open a finished conflict again, as an ending that goes on does (p381, p388): no winner, a fresh round at the Lead
+ * given, and the moves open again for its next end. Out-in-the-Cold minutes start from none.
+ * @param {object} conflict
+ * @param {object} changes
+ * @param {number} changes.lead
+ * @param {string} [changes.step="choose"] "held" for an infiltrator staying inside, until they seek a benefit.
+ */
+function reopen(conflict, { lead, step = "choose" }) {
+	Object.assign(conflict, freshRound(), { status: "active", winner: "", lead, step, ending: {} });
+	conflict.round += 1;
+	conflict.duration = conflictRoundLength(conflict);
+	if (conflict.type === "infiltration") conflict.setup.contactMinutes = 0;
+}
+
+/**
+ * Take an ending move for a finished conflict's winner, and post its card.
+ * @param {object} conflict
+ * @param {string} move
+ * @param {(conflict: object) => Promise<{lines: object[], changes?: object[]}|null>|{lines: object[], changes?: object[]}|null} act
+ * @returns {Promise<object|null>}
+ */
+async function takeEnding(conflict, move, act) {
+	if (!claimEnding(conflict, move)) return { warning: "spycraft.conflict.notNow" };
+	const result = await act(conflict);
+	if (!result) return null;
+	if (result.changes?.length) conflict.changes = [...(conflict.changes ?? []), ...result.changes];
+	await save(conflict);
+	await postConflictCard(conflict, { title: t(`spycraft.conflict.endingMoves.${move}`), lines: result.lines });
+	return null;
+}
+
+/** The conflicts whose infiltrator is learning now, so updates during the reveal don't start another. */
+const LEARNING = new Set();
+
+/**
+ * An infiltrator inside learns of the organization's new goals, henchmen and Site benefits as they come (p381; M123):
+ * once the organization or one of its members changes, every fact the knowers don't know yet. Nothing happens when
+ * nothing new is hidden, so an ordinary change to a member, or the reveal's own update, is quiet. The active GC's client.
+ * @param {Actor} actor The organization, or an NPC who may be one of its members.
+ */
+export async function learnInside(actor) {
+	if (!game.user.isActiveGM || !actor) return;
+	for (const conflict of Object.values(allConflicts())) {
+		if (conflict.type !== "infiltration" || conflict.status !== "active" || !conflict.inside || LEARNING.has(conflict.id)) continue;
+		const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
+		if (!organization || (actor !== organization && actor.system?.organization !== organization.id && actor.system?.organization !== organization.uuid)) continue;
+		const { hasHiddenIntel, revealIntel } = await import("../intel.js");
+		const predator = conflict.sides[sideOf(conflict, "predator")];
+		const knowers = knowersOf(predator);
+		if (!hasHiddenIntel(organization, knowers, INFILTRATION_WIN)) continue;
+		LEARNING.add(conflict.id);
+		try {
+			await revealIntel(organization, knowers, {
+				kinds: INFILTRATION_WIN, all: true, title: t("spycraft.conflictEndings.stayInsideTitle"), source: conflict.name, who: predator.label
+			});
+		} finally {
+			LEARNING.delete(conflict.id);
+		}
+	}
+}
+
+/** The characters of a conflict's role, for an ambush's edge. */
+const roleCharacters = (conflict, role) => charactersOf(conflict.sides[sideOf(conflict, role)]);
+
+/** @param {Actor[]} actors @returns {string} */
+const namesOf = (actors) => actors.map((actor) => actor.name).join(", ");
 
 Object.assign(HANDLERS, {
+	/**
+	 * The infiltrator stays inside (p381): no rounds run until they seek a new benefit, and they may slip away at any
+	 * time. Meanwhile they learn of the organization's new goals, henchmen and Site benefits, make outside contact with
+	 * no Out-in-the-Cold penalty, and Request with its Tools (module/actions/gear.js withinTools).
+	 */
+	endStayInside: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "stayInside", (next) => {
+			const winner = next.winner;
+			reopen(next, { lead: STAY_INSIDE_LEAD, step: "held" });
+			next.inside = { winner, since: game.time.worldTime };
+			return { lines: [{ text: t("spycraft.conflictEndings.stayInside", { name: sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
+		})
+	},
+
+	/** An infiltrator inside seeks a new benefit (p381): the conflict goes on at Lead 2. */
+	seekBenefit: {
+		gm: true,
+		async run(conflict) {
+			if (conflict.status !== "active" || !conflict.inside) return { warning: "spycraft.conflict.notNow" };
+			delete conflict.inside;
+			conflict.step = "choose";
+			conflict.lead = STAY_INSIDE_LEAD;
+			await save(conflict);
+			await postConflictCard(conflict, { title: t("spycraft.conflict.roundTitle", { round: conflict.round }), lines: [{ text: t("spycraft.conflictEndings.seekBenefit", { lead: STAY_INSIDE_LEAD }) }] });
+			return null;
+		}
+	},
+
+	/** An infiltrator inside slips away (p381), with no chance of being caught: the conflict ends as it had. */
+	slipAway: {
+		gm: true,
+		async run(conflict) {
+			if (conflict.status !== "active" || !conflict.inside) return { warning: "spycraft.conflict.notNow" };
+			Object.assign(conflict, { status: "ended", winner: conflict.inside.winner, step: "outside", ending: { stayInside: "left" } });
+			delete conflict.inside;
+			await save(conflict);
+			await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines: [{ text: t("spycraft.conflictEndings.slippedAway", { name: sideName(conflict, sideOf(conflict, "predator")) }) }] });
+			return null;
+		}
+	},
+
+	/** The infiltrator steals or destroys a Site benefit and escapes for the scene; their cover is blown (p381). */
+	endStealBenefit: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "stealBenefit", (next) => ({
+			changes: stealChanges(next),
+			lines: [{ text: t("spycraft.conflictEndings.stealBenefit", { name: sideName(next, sideOf(next, "predator")) }), tone: "good" }]
+		}))
+	},
+
+	/**
+	 * The infiltrator sets up an ambush (p381): quick on the organization's mastermind, or slow on another of its
+	 * special NPCs, where the GC places it.
+	 */
+	endSetAmbush: {
+		gm: true,
+		async run(conflict) {
+			if (!endingMoves(conflict).includes("setAmbush")) return { warning: "spycraft.conflict.notNow" };
+			const speed = await chooseOption({
+				title: t("spycraft.conflict.endingMoves.setAmbush"), label: t("spycraft.conflictEndings.ambushOn"),
+				options: [{ value: "quick", label: t("spycraft.conflictEndings.ambushMastermind") }, { value: "slow", label: t("spycraft.conflictEndings.ambushSpecial") }]
+			});
+			if (!["quick", "slow"].includes(speed)) return null;
+			return takeEnding(conflict, "setAmbush", async (next) => {
+				const team = roleCharacters(next, "predator");
+				await grantAmbush(team, speed);
+				return { lines: [{ text: t(`spycraft.conflictEndings.setAmbush.${speed}`, { names: namesOf(team) || sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
+			});
+		}
+	},
+
+	/**
+	 * The organization ejects the infiltrator (p381). With legal protection, which the GC says it has, legal action costs
+	 * each of the Predator's agents 4 Reputation or $200,000 Net Worth.
+	 */
+	endEject: {
+		gm: true,
+		async run(conflict) {
+			if (!endingMoves(conflict).includes("eject")) return { warning: "spycraft.conflict.notNow" };
+			const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
+			const legal = await confirm(t("spycraft.conflict.endingMoves.eject"), t("spycraft.conflictEndings.legalAsk", { name: organization?.name ?? sideName(conflict, sideOf(conflict, "prey")) }));
+			return takeEnding(conflict, "eject", async (next) => {
+				const lines = [{ text: t("spycraft.conflictEndings.eject", { name: sideName(next, sideOf(next, "predator")) }) }];
+				if (!legal) return { lines };
+				for (const agent of roleCharacters(next, "predator").filter((actor) => actor.type === "agent")) {
+					const key = standingKey(agent.system.allegiance);
+					const cost = legalAction(key, activeCampaign().money);
+					await agent.update({ [`system.${key}`]: (agent.system[key] ?? 0) - cost });
+					lines.push({ text: t("spycraft.conflictEndings.legalAction", { name: agent.name, cost: formatStanding(key, cost) }), tone: "bad" });
+				}
+				return { lines };
+			});
+		}
+	},
+
+	/**
+	 * The organization strings the infiltrator along (p381): the conflict goes on at Lead 8, the Predator's error range
+	 * with its checks 1 higher and the Prey 2 dice for its defence, each time it's chosen adding as much again.
+	 */
+	endStringAlong: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "stringAlong", (next) => {
+			const times = (next.strungAlong ?? 0) + 1;
+			const state = stringAlongState(times);
+			const prey = sideOf(next, "prey");
+			reopen(next, { lead: state.lead });
+			next.strungAlong = times;
+			next.sides[prey].reserve = (next.sides[prey].reserve ?? 0) + STRING_ALONG.dice;
+			return { lines: [{ text: t("spycraft.conflictEndings.stringAlong", { name: sideName(next, prey), lead: state.lead, error: state.error, dice: STRING_ALONG.dice }) }] };
+		})
+	},
+
+	/** The organization sets up a slow ambush on the infiltrator, with 4 free action dice for it (p381). */
+	endSlowAmbush: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "slowAmbush", async (next) => {
+			const team = roleCharacters(next, "prey");
+			await grantAmbush(team, "slow");
+			return { lines: [{ text: t("spycraft.conflictEndings.slowAmbush", { names: namesOf(team) || sideName(next, sideOf(next, "prey")), dice: SLOW_AMBUSH_DICE }) }] };
+		})
+	},
+
+	/** The hunter moves in on the Prey they found, with a slow ambush's edge (p388). */
+	endMoveIn: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "moveIn", async (next) => {
+			const team = roleCharacters(next, "predator");
+			await grantAmbush(team, "slow");
+			return { lines: [{ text: t("spycraft.conflictEndings.moveIn", { names: namesOf(team) || sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
+		})
+	},
+
+	/** The hunter keeps tabs on the Prey instead (p388): the Lead goes back to 1, and the hunt goes on the next day. */
+	endKeepTabs: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "keepTabs", (next) => {
+			reopen(next, { lead: KEEP_TABS_LEAD });
+			for (const key of DAILY_MODIFIERS) delete next.setup.modifiers?.[key];
+			return { lines: [{ text: t("spycraft.conflictEndings.keepTabs", { name: sideName(next, sideOf(next, "predator")), lead: KEEP_TABS_LEAD }) }] };
+		})
+	},
+
+	/** A brainwashed Prey forgets 1 event of up to 24 hours for good (p372): a note on their record, for the GC. */
+	endForget: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "forget", (next) => ({
+			changes: sideNotes(next.sides[sideOf(next, "prey")], "forgotten", { hours: FORGOTTEN_HOURS }),
+			lines: [{ text: t("spycraft.conflictEndings.forget", { name: sideName(next, sideOf(next, "prey")), hours: FORGOTTEN_HOURS }) }]
+		}))
+	},
+
+	/**
+	 * A brainwashed Prey performs 1 compelled act (p372): as a Persuasion success with a penalty of up to −18, as a
+	 * called-in Favor is (p389), and never one that would expose them.
+	 */
+	endCompel: {
+		gm: true,
+		run: (conflict) => takeEnding(conflict, "compel", (next) => ({
+			lines: [{ text: t("spycraft.conflictEndings.compel", { name: sideName(next, sideOf(next, "prey")), penalty: COMPELLED_PENALTY }) }]
+		}))
+	},
+
+	/**
+	 * Hunt down a character a Trace located (p376; M123): a manhunt with the trace's winner the Predator and the
+	 * traced side the Prey. Once.
+	 */
+	huntTraced: {
+		gm: true,
+		async run(conflict) {
+			const traced = conflict.traced;
+			if (!traced || traced.hunt) return { warning: "spycraft.conflict.notNow" };
+			const side = (key) => {
+				const entry = conflict.sides[key];
+				return { actors: entry.actors, roller: entry.roller, label: entry.label };
+			};
+			const manhunt = buildConflict({
+				type: "manhunt", name: t("spycraft.conflictEndings.huntName", { name: conflict.sides[otherSide(traced.hunter)].label }),
+				sides: { a: side(traced.hunter), b: side(otherSide(traced.hunter)) }
+			});
+			if (conflictBarred(manhunt)) return { warning: "spycraft.conflict.barred" };
+			await save(manhunt);
+			const fresh = getConflict(conflict.id) ?? conflict;
+			fresh.traced = { ...traced, hunt: manhunt.id };
+			await save(fresh);
+			await postConflictCard(manhunt, {
+				title: t("spycraft.conflict.begins"),
+				lines: [{ text: t("spycraft.conflictEndings.huntBegins", { name: manhunt.sides.a.label, target: manhunt.sides.b.label }) }, { text: t("spycraft.conflict.startingLead", { lead: manhunt.lead }) }]
+			});
+			return { id: manhunt.id };
+		}
+	},
+
 	/** The GM applies a waiting change to its document, or sets it aside. */
 	settleChange: {
 		gm: true,

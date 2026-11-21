@@ -18,6 +18,10 @@
 		</label>
 		{{/unless}}
 		{{/if}}
+		<label class="spycraft-line spycraft-line--half" data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}">
+			<select name="system.homeRegion">{{selectOptions regionOptions selected=system.homeRegion valueAttr="value" labelAttr="label"}}</select>
+			<span class="spycraft-line__caption">{{localize "spycraft.agent.homeRegion"}}</span>
+		</label>
 		{{#each dossier.looks}}
 		<label class="spycraft-line spycraft-line--narrow{{#if @first}} spycraft-line--row-start{{/if}}">
 			<input type="text" name="system.details.{{key}}" value="{{value}}" autocomplete="off">

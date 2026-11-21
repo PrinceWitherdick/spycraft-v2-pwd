@@ -112,9 +112,11 @@ export function onDramaticSceneStart(listener) {
  * Make the current scene dramatic (p400, p426): scripted as a complication,
  * which the mission ledger prices, or prompted in play for 4 of the GC's
  * dice. Opponents' counts double. GM only.
+ * @param {object} [options]
+ * @param {"scripted"|"prompted"} [options.how] Skip the question: the ledger's scene list scripts it (M125).
  * @returns {Promise<boolean>} Whether the scene is dramatic now.
  */
-export async function startDramaticScene() {
+export async function startDramaticScene({ how: preset } = {}) {
 	if (!game.user.isGM) return false;
 	if (getSetting(SETTINGS.dramaticScene)) return true;
 	// Nothing turns a Level 8 Cool Customer's scene dramatic (p70; M109).
@@ -122,7 +124,7 @@ export async function startDramaticScene() {
 		warn("spycraft.classAbilities.coolCustomer.noDramatic");
 		return false;
 	}
-	const how = await chooseOption({
+	const how = preset ?? await chooseOption({
 		title: t("spycraft.dramatic.startTitle"),
 		options: [
 			{ value: "prompted", label: t("spycraft.dramatic.prompted", { cost: GC_COSTS.dramaticScene }) },

@@ -6,6 +6,7 @@ import { getConflict } from "./reading.js";
 import { indexMessage, linkKey, linkedCards, syncHelp } from "./rolls.js";
 import { conflictAction, runAction } from "./run.js";
 import { onCombatUpdate } from "./combat.js";
+import { learnInside } from "./actions-endings.js";
 
 // ---------- Starting and registering ----------
 
@@ -51,6 +52,8 @@ export function registerConflicts() {
 		Hooks.callAll(CONFLICT_HOOK);
 	});
 	Hooks.on("updateCombat", onCombatUpdate);
+	// An infiltrator inside learns what the organization gains as it comes (p381; M123).
+	Hooks.on("updateActor", (actor) => learnInside(actor).catch((error) => console.error(error)));
 	Hooks.once("ready", () => {
 		for (const message of game.messages) indexMessage(message);
 	});

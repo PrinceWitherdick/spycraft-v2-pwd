@@ -1,7 +1,7 @@
 import { packDocumentByName } from "../apps/pack-entries.js";
 import { appendControls, flagState, flaggedMessages, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { FAMILIAR_PICKS_FLAG, familiarLimit } from "../rules/drivers.js";
 import { arrivals } from "../rules/friends.js";
@@ -92,6 +92,56 @@ const DUE_CARD = "companionDue";
  */
 export async function sampleNpc(npc) {
 	return (String(npc).startsWith("Compendium.") ? await fromUuid(npc) : await packDocumentByName("npcs", npc)) ?? null;
+}
+
+/**
+ * Make an NPC from the npcs compendium's sample at a Tier, for a rule that brings one (a GC event's cast, p401–406;
+ * M125), and put its tokens beside a character if they're on the scene the GC is viewing. GM only.
+ * @param {object} input
+ * @param {string} input.npc   The sample's name or UUID.
+ * @param {string} [input.name] Its name, the sample's if left out.
+ * @param {number} input.tier
+ * @param {Actor|null} [input.near] Whose token the new tokens stand beside.
+ * @param {number} [input.count=0] Tokens to place; 0 places none.
+ * @param {string} input.folder The world folder's name.
+ * @param {string} input.flag   The system flag that marks the folder.
+ * @param {object} [input.flags] More flags for the NPC, under the system's.
+ * @param {number} [input.disposition] The tokens' disposition, hostile by default.
+ * @returns {Promise<Actor|null>}
+ */
+export async function makeSampleNpc({ npc, name = "", tier, near = null, count = 0, folder, flag, flags = {}, disposition = CONST.TOKEN_DISPOSITIONS.HOSTILE }) {
+	const sample = await sampleNpc(npc);
+	if (!sample) {
+		warn("spycraft.companions.noSample", { name: npc });
+		return null;
+	}
+	const data = sample.toObject();
+	data.name = name || data.name;
+	data.folder = await npcFolderId(folder, flag);
+	data.system = foundry.utils.mergeObject(data.system ?? {}, { tier });
+	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: false, disposition };
+	data.flags = foundry.utils.mergeObject(data.flags ?? {}, { [SYSTEM_ID]: flags });
+	data._stats = { compendiumSource: sample.uuid };
+	const actor = await Actor.implementation.create(data);
+	if (actor && count && near) await placeRow(actor, near, count);
+	return actor;
+}
+
+/**
+ * Put an NPC's tokens in a row beside a character's, on that character's scene, if the GC is viewing it.
+ * @param {Actor} actor
+ * @param {Actor} near
+ * @param {number} count
+ */
+export async function placeRow(actor, near, count) {
+	const token = actorToken(near);
+	const scene = token?.parent ?? null;
+	if (!scene || scene !== canvas.scene) return;
+	const size = scene.grid.size;
+	const tokens = await Promise.all(Array.from({ length: count }, (_, index) => actor.getTokenDocument({
+		x: token.x + size * (Math.max(1, token.width ?? 1) + index), y: token.y + size
+	})));
+	await scene.createEmbeddedDocuments("Token", tokens.map((document) => document.toObject()));
 }
 
 /**

@@ -31,12 +31,11 @@ import { activeCampaign } from "./campaign.js";
 import { cashOf } from "./cash.js";
 import { missionEpoch } from "./check-results.js";
 import { askNumber, formDialog } from "./check.js";
-import { npcFolderId, sampleNpc } from "./companions.js";
+import { makeSampleNpc } from "./companions.js";
 import { durationOf, gainConditionOn } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { standingAmount } from "./gear.js";
 import { rollSave } from "./save.js";
-import { actorToken } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
 
 /**
@@ -270,40 +269,9 @@ const debtFor = (actor) => debtOwed(actor.system.careerLevel, activeCampaign().m
  * @param {number} [input.count=0] Tokens to place; 0 places none.
  * @returns {Promise<Actor|null>}
  */
-async function makeNpc({ npc, name, tier, item, count = 0 }) {
-	const sample = await sampleNpc(npc);
-	if (!sample) {
-		warn("spycraft.companions.noSample", { name: npc });
-		return null;
-	}
-	const data = sample.toObject();
-	data.name = name || data.name;
-	data.folder = await npcFolderId(FOLDER, "subplots");
-	data.system = foundry.utils.mergeObject(data.system ?? {}, { tier });
-	data.prototypeToken = { ...(data.prototypeToken ?? {}), name: data.name, actorLink: false, disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE };
-	data.flags = foundry.utils.mergeObject(data.flags ?? {}, { [SYSTEM_ID]: { [SUBPLOT_FLAG]: { subplot: item.uuid } } });
-	data._stats = { compendiumSource: sample.uuid };
-	const actor = await Actor.implementation.create(data);
-	if (actor && count) await placeNear(actor, item.parent, count);
-	return actor;
-}
-
-/**
- * Put an NPC's tokens in a row beside an agent's, on the agent's scene, if the GC is viewing it.
- * @param {Actor} actor
- * @param {Actor} agent
- * @param {number} count
- */
-async function placeNear(actor, agent, count) {
-	const token = actorToken(agent);
-	const scene = token?.parent ?? null;
-	if (!scene || scene !== canvas.scene) return;
-	const size = scene.grid.size;
-	const tokens = await Promise.all(Array.from({ length: count }, (_, index) => actor.getTokenDocument({
-		x: token.x + size * (Math.max(1, token.width ?? 1) + index), y: token.y + size
-	})));
-	await scene.createEmbeddedDocuments("Token", tokens.map((document) => document.toObject()));
-}
+const makeNpc = ({ npc, name, tier, item, count = 0 }) => makeSampleNpc({
+	npc, name, tier, near: item.parent, count, folder: FOLDER, flag: "subplots", flags: { [SUBPLOT_FLAG]: { subplot: item.uuid } }
+});
 
 /**
  * Make or bring up a Nemesis Subplot's nemesis (p60): a sample special NPC of the GC's choice at Tier III, 1 higher

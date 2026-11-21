@@ -379,6 +379,17 @@ export function snitchKnowledge({ margin, competence, villain = "standard" }) {
 }
 
 /**
+ * What it costs the GC to decide an NPC knows nothing (p461–462; M125): 1 action die for a standard NPC or minion, 2
+ * for a special NPC or henchman. A mastermind always knows something, so no dice may buy that.
+ * @param {{villain?: string, special?: boolean}} npc
+ * @returns {number|null} Null for a mastermind.
+ */
+export function silenceCost({ villain = "standard", special = false } = {}) {
+	if (villain === "mastermind") return null;
+	return special || villain === "henchman" ? 2 : 1;
+}
+
+/**
  * @typedef {object} FriendlyStart
  * A class ability that makes NPCs in the holder's field start out friendlier (Professional Recognition p33, p44;
  * Hacker Culture p39; Professional Courtesy p87): the `friendlyStart` effect's entries.

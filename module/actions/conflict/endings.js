@@ -2,6 +2,8 @@ import { t } from "../../i18n.js";
 import { convertBonus, earmarkedDice, grantLasting, romanceEnding, startLasting } from "../../rules/conflict-scenes.js";
 import { LEAD_MAX, SIDES, conflictWinner, roleOf, sideOf } from "../../rules/conflicts.js";
 import { postEarmarkedDice } from "../conflict-scenes.js";
+import { CALLED_OFF } from "../../rules/intel.js";
+import { SETTINGS, getSetting } from "../../settings.js";
 import { addEffects, settleEffects } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { allConflicts, charactersOf, conflictRoundLength, flatBonus, getConflict, knowersOf } from "./reading.js";
@@ -27,7 +29,27 @@ export function leadEnding(conflict) {
 	const role = conflictWinner(conflict);
 	if (!role) return null;
 	const publicity = conflict.type === "manhunt" && role === "prey" && conflict.lead < LEAD_MAX;
-	return { winner: sideOf(conflict, role), reason: publicity ? "spycraft.conflict.calledOff" : "spycraft.conflict.leadDecides" };
+	return { winner: sideOf(conflict, role), reason: publicity ? CALLED_OFF : "spycraft.conflict.leadDecides" };
+}
+
+/** The group rounds whose time has passed on this client, as "groupId:round". */
+const GROUP_ROUNDS_PASSED = new Set();
+
+/**
+ * A conflict round's time passes on the game clock (p367–389; M123), behind the conflictAdvancesTime setting: its
+ * length in seconds, unless a combat runs alongside, whose rounds keep the time. A group's pairs share their rounds
+ * (p366, p385), so a group's round passes once, whichever pair ends or moves on first. The GC's client.
+ * @param {object} conflict
+ */
+export async function passRoundTime(conflict) {
+	const seconds = Number(conflict.duration) || 0;
+	if (!game.user.isGM || conflict.combat || seconds <= 0 || !getSetting(SETTINGS.conflictAdvancesTime)) return;
+	if (conflict.group?.id) {
+		const key = `${conflict.group.id}:${conflict.round}`;
+		if (GROUP_ROUNDS_PASSED.has(key)) return;
+		GROUP_ROUNDS_PASSED.add(key);
+	}
+	await game.time.advance(seconds);
 }
 
 /**
@@ -44,12 +66,25 @@ export function markEnded(conflict, winner) {
 }
 
 /**
+ * Whether a conflict's Prey, who won it, were opponents fleeing the team (p405; M125): no agent among them, and one
+ * among the Predators.
+ * @param {object} conflict
+ * @returns {boolean}
+ */
+function fledFromAgents(conflict) {
+	const agents = (key) => charactersOf(conflict.sides[sideOf(conflict, key)]).some((actor) => actor.type === "agent");
+	return !agents("prey") && agents("predator");
+}
+
+/**
  * Post the card that ends a conflict. A chase a manhunt's Chase started
  * decides the manhunt too (p387).
  * @param {object} conflict
  * @param {Ending} ending
  */
 export async function postEnding(conflict, { winner, reason }) {
+	// The last round's time passes as it ends (p367–389; M123).
+	await passRoundTime(conflict);
 	const lines = [];
 	if (reason) lines.push({ text: t(reason) });
 	if (winner === "none") lines.push({ text: t("spycraft.conflict.noWinner") });
@@ -64,9 +99,14 @@ export async function postEnding(conflict, { winner, reason }) {
 	const winnerRole = SIDES.includes(winner) ? roleOf(conflict, winner) : null;
 	// A hack's back door and silhouettes outlast it, and those it wiped out are gone (p375). Its winner holds the
 	// system, and an Access Point it went through keeps the hours left (p376, p379).
-	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole)]);
+	if (conflict.type === "hacking") await settleEffects((effects) => hackEndingSettled(effects, conflict, winnerRole), [...hackEffects(conflict), ...endingEffects(conflict, winnerRole, reason)]);
 	// A Prey who holds out bars the Predator from trying again this mission (p372, p381).
-	else await addEffects(endingEffects(conflict, winnerRole));
+	else await addEffects(endingEffects(conflict, winnerRole, reason));
+	// An opponent who got away from the team, which a Surprise Chase or Combat may follow (p405; M125).
+	if (winnerRole === "prey" && ["chase", "manhunt"].includes(conflict.type) && fledFromAgents(conflict)) {
+		const { logEvent } = await import("../events.js");
+		await logEvent("escapes", { name: conflict.sides[sideOf(conflict, "prey")].label });
+	}
 	const parent = conflict.parent ? getConflict(conflict.parent.id) : null;
 	if (parent?.status === "active" && winner !== "none") await finish(parent, conflict.parent.sides[winner], "spycraft.conflict.chaseDecides");
 	await endLasting(conflict, winnerRole);

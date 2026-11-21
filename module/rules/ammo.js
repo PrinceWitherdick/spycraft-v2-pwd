@@ -66,14 +66,29 @@ export function chosenAmmo(options, index = 0) {
  */
 const cleanPartials = (list) => (Array.isArray(list) ? list.map((value) => Math.trunc(Number(value))).filter((value) => value > 0) : []);
 
+/** The ammunition stockpiles an NPC carries per weapon (p447): a standard NPC 1, a special NPC 3. */
+export const NPC_STOCKPILES = Object.freeze({ standard: 1, special: 3 });
+
+/**
+ * The stockpiles an NPC carries for each weapon (p447; M125): 1 for a standard NPC or 3 for a special one, and the
+ * extra stockpiles the GC bought with XP (1 XP per 2). The book doesn't share the extras out, so each weapon carries
+ * them.
+ * @param {{special?: boolean, extra?: number}} npc
+ * @returns {number}
+ */
+export function npcStockpiles({ special = false, extra = 0 } = {}) {
+	return (special ? NPC_STOCKPILES.special : NPC_STOCKPILES.standard) + Math.max(0, Math.trunc(Number(extra) || 0));
+}
+
 /**
  * A weapon's ammunition now. A stored count of null means full, so a weapon
- * starts loaded with its whole stockpile.
+ * starts loaded with its whole stockpile, or the stockpiles an NPC carries.
  * @param {AmmoOption|null} option
- * @param {{shots?: number|null, reloads?: number|null, partials?: number[]}} [stored]
+ * @param {{shots?: number|null, reloads?: number|null, partials?: number[], stockpiles?: number}} [stored]
+ *   `stockpiles`: how many stockpiles a full one holds (npcStockpiles), 1 by default.
  * @returns {AmmoState}
  */
-export function ammoState(option, { shots = null, reloads = null, partials = [] } = {}) {
+export function ammoState(option, { shots = null, reloads = null, partials = [], stockpiles = 1 } = {}) {
 	if (!option) return { tracked: false, code: "", feed: "", capacity: 0, loaded: 0, reloads: 0, partials: [] };
 	const clamp = (value, max) => Math.max(0, Math.min(max, Math.trunc(value)));
 	return {
@@ -82,7 +97,7 @@ export function ammoState(option, { shots = null, reloads = null, partials = [] 
 		feed: option.type,
 		capacity: option.shots,
 		loaded: shots == null ? option.shots : clamp(shots, option.shots),
-		reloads: reloads == null ? option.reloads : Math.max(0, Math.trunc(reloads)),
+		reloads: reloads == null ? option.reloads * Math.max(1, Math.trunc(stockpiles) || 1) : Math.max(0, Math.trunc(reloads)),
 		partials: cleanPartials(partials).map((value) => Math.min(value, option.shots))
 	};
 }

@@ -9,6 +9,7 @@ import {
 	SOFTWARE_SKIP,
 	applyAdvantages,
 	chaseSpeed,
+	ROLES,
 	inFavorOf,
 	otherSide,
 	resolveCrisis,
@@ -168,15 +169,18 @@ Object.assign(HANDLERS, {
 			const snapped = [];
 			const crisis = conflict.prompts.filter((prompt) => prompt.kind === "crisis");
 			if (crisis.length) {
-				const byRole = Object.fromEntries(crisis.map((prompt) => [roleOf(conflict, prompt.side), promptStatus(conflict, prompt)]));
+				// Each participant makes it; a side fails only when all of them do (p369, p372; M123).
+				const byRole = Object.fromEntries(ROLES.map((role) => [role, crisis.filter((prompt) => roleOf(conflict, prompt.side) === role).map((prompt) => promptStatus(conflict, prompt))]));
 				const settled = resolveCrisis(conflict.type, byRole);
 				conflict.lead += settled.shift;
 				for (const role of settled.failed) {
 					lines.push({ text: t(`spycraft.conflict.crisisFailed.${conflict.type}`, { name: sideName(conflict, sideOf(conflict, role)) }), tone: "bad" });
 				}
-				// Failing a brainwashing's Crisis save snaps the one who made it (p372).
-				if (conflict.type === "brainwashing") snapped.push(...settled.failed.map((role) => actorOf(conflict.sides[sideOf(conflict, role)].roller)).filter(Boolean));
-				crashed = conflict.type === "chase" ? settled.failed.map((role) => sideOf(conflict, role)) : [];
+				const failing = crisis.filter((prompt) => promptStatus(conflict, prompt) === "fail");
+				// Failing a brainwashing's Crisis save snaps whoever made it (p372).
+				if (conflict.type === "brainwashing") snapped.push(...failing.map((prompt) => actorOf(prompt.actor || conflict.sides[prompt.side].roller)).filter(Boolean));
+				// In a chase, only those who fail crash: their vehicle, or themselves on foot (p369; M123).
+				crashed = conflict.type === "chase" ? failing.map((prompt) => ({ side: prompt.side, actor: prompt.actor ?? "" })) : [];
 				if (settled.winner === "none") winner = "none";
 				else if (settled.winner) winner = sideOf(conflict, settled.winner);
 				// A threat with a Crisis's Maneuver check moves Smash too (p367).
@@ -197,6 +201,8 @@ Object.assign(HANDLERS, {
 							lines.push({ text: t(`spycraft.conflict.promptFailed.${prompt.kind}`, { name }), tone: "bad" });
 							// A traced invader loses the hack if the defender chooses (p376), which they always would.
 							if (prompt.kind === "trace" && winnerRole === "prey") winner = prompt.winner;
+							// The traced character's location is enough to start a manhunt (p376; M123): the GC's button.
+							if (prompt.kind === "trace") conflict.traced = { hunter: prompt.winner, hunt: "" };
 							// A failed Probe lets its winner run a core command at once (p375).
 							if (prompt.kind === "probe") {
 								const commands = conflict.sides[prompt.winner].commands ?? {};
@@ -218,6 +224,13 @@ Object.assign(HANDLERS, {
 						break;
 					}
 					case "profile":
+						// When the profiler arrives, before or after the Prey (Table 6.15, p387; M123).
+						if (prompt.delay) {
+							const roll = await new Roll(prompt.delay.formula).evaluate();
+							lines.push({ text: t(`spycraft.conflict.profileDelay.${prompt.delay.before ? "before" : "after"}`, {
+								name, count: roll.total * prompt.delay.times, unit: t(`spycraft.time.${prompt.delay.unit}`), formula: `${prompt.delay.formula}${prompt.delay.times > 1 ? ` × ${prompt.delay.times}` : ""}`
+							}) });
+						}
 						if (status === "pass") conflict.setup.clues = (conflict.setup.clues ?? 0) + 1;
 						lines.push({ text: t(`spycraft.conflict.profile.${status === "pass" ? "pass" : "fail"}`, { name }) });
 						break;
@@ -234,7 +247,7 @@ Object.assign(HANDLERS, {
 			if (ending) markEnded(conflict, ending.winner);
 			await save(conflict);
 			if (lines.length) await postConflictCard(conflict, { title: t("spycraft.conflict.promptsTitle"), lines });
-			for (const side of crashed) await crashSide(conflict, side);
+			for (const { side, actor } of crashed) await crashSide(conflict, side, { only: actor });
 			for (const actor of snapped) {
 				const { lines: hurt, rolls } = await snap(actor);
 				await postNote(actor, [t("spycraft.conflictScenes.snapped", { name: actor.name }), ...hurt].join(" "), { rolls, mode: "public" });

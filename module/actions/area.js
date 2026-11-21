@@ -33,6 +33,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { contagion, contagionIds } from "../rules/contagions.js";
 import { SQUARE_DEFENSE, parseRange, rangePenalty } from "../rules/combat.js";
 import { ACID_SHED, acidShed, damageSaveDc } from "../rules/damage.js";
+import { ATTENTION_BLAST } from "../rules/events.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, spendRollerDice } from "./action-dice.js";
 import { RINGS_FLAG, registerAreaRings, shapeCenter } from "./area-rings.js";
@@ -938,6 +939,12 @@ async function applyArea(message) {
 	state.applied = true;
 	await saveArea(message, state);
 	await leaveBehind(state);
+	// A big enough blast this scene may draw Undesired Attention (p406; M125): logged for the event's trigger.
+	const biggest = Math.max(0, ...state.targets.filter((entry) => entry.applied).map((entry) => Number(entry.amount) || 0));
+	if (biggest >= ATTENTION_BLAST) {
+		const { logEvent } = await import("./events.js");
+		await logEvent("blasts", { damage: biggest });
+	}
 }
 
 /**

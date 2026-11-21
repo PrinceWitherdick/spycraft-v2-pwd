@@ -29,6 +29,7 @@ import { doubledTime, timeOverrides } from "../rules/action-time.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
 import { animalAllows } from "../rules/npc.js";
 import { matchWhen } from "../rules/feat-conditions.js";
+import { GADGET_FLIGHT } from "../rules/gadgets.js";
 import { FIRST_STRIKE_MARK } from "../rules/class-abilities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { refundRollerDice, rollRollerDice, spendRollerDice } from "./action-dice.js";
@@ -256,6 +257,11 @@ function mayBegin(combatant, action) {
 	// Enraged characters may not Regroup, Refresh or Withdraw, nor entangled ones Regroup or Refresh (p343).
 	if (actionBarred(combatant.actor.system.conditionEffects, action)) {
 		warn("spycraft.conditions.play.actionBarred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
+		return false;
+	}
+	// A character flying on a Flight Mechanism may not Aim or Brace (p281).
+	if (combatant.actor.system.featEffects?.gadgetFlight && GADGET_FLIGHT.barred.includes(action)) {
+		warn("spycraft.gadgets.flight.barred", { name: combatant.name, action: t(`spycraft.combat.${action}`) });
 		return false;
 	}
 	// An animal takes only some actions (p447).

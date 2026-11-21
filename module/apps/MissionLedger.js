@@ -1,5 +1,5 @@
 import { currentMission, currentReview, seasonCampaign } from "../actions/campaign.js";
-import { endReview } from "../actions/events.js";
+import { endReview, promptEvent } from "../actions/events.js";
 import { placeDevice } from "../actions/security.js";
 import {
 	addMissionQuality,
@@ -12,6 +12,7 @@ import {
 	isFullSpecialNpc,
 	liveNpcs,
 	missionTotals,
+	postCrucialTask,
 	saveMission
 } from "../actions/mission.js";
 import { addBundleEntry, addBundleItem, reclaimBundle, removeBundleEntry } from "../actions/intel-phase.js";
@@ -33,13 +34,16 @@ import {
 	XP_DISTRIBUTIONS,
 	accomplishmentDc,
 	complicationXp,
+	RESERVE_TIMINGS,
 	emptyMission,
 	objectiveGrade,
+	reserveEntry,
+	sceneEntry,
 	subplotCounts
 } from "../rules/mission.js";
 import { SECURITY_DEVICES, deviceNumbers } from "../rules/security.js";
 import { wholeNumber } from "../rules/modifiers.js";
-import { REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber } from "../rules/events.js";
+import { EVENT_KEYS, REVIEW_CALIBER_FLOOR, reviewAccomplishment, reviewCaliber } from "../rules/events.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { categoryOptions } from "../sheets/gear-labels.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -52,7 +56,10 @@ import { spycraftDialog } from "../dialogs.js";
 const NEW_ROWS = Object.freeze({
 	objectives: () => ({ id: foundry.utils.randomID(), type: "infiltrate", grade: 2, scene: 1, critical: false, secondary: false, label: "" }),
 	gearRestrictions: () => ({ id: foundry.utils.randomID(), key: "onePickPlayer", ignored: false }),
-	security: () => ({ id: foundry.utils.randomID(), key: "deadBolt", pr: 2, dice: 1, scene: 1, ignored: false })
+	security: () => ({ id: foundry.utils.randomID(), key: "deadBolt", pr: 2, dice: 1, scene: 1, ignored: false }),
+	// The Mission Design worksheet's scene list and reserve events (p432; M125).
+	sceneList: () => ({ id: foundry.utils.randomID(), name: "", dramatic: false, notes: "" }),
+	reserveEvents: () => ({ id: foundry.utils.randomID(), event: "surpriseCombat", when: "needed", note: "" })
 });
 
 /** Lists whose rows the delete button removes. */
@@ -109,6 +116,8 @@ export class MissionLedger extends SingletonApp {
 			openNpc: MissionLedger.#onOpenNpc,
 			endReview: () => endReview(),
 			placeDevice: MissionLedger.#onPlaceDevice,
+			bringReserve: MissionLedger.#onBringReserve,
+			postCrucial: (_event, target) => postCrucialTask(Number(target.closest("[data-index]")?.dataset.index)),
 			addBundlePick: MissionLedger.#onAddBundlePick,
 			addBundleCommon: MissionLedger.#onAddBundleCommon,
 			removeBundleEntry: (_event, target) => removeBundleEntry(target.dataset.id),
@@ -144,8 +153,15 @@ export class MissionLedger extends SingletonApp {
 			gradeOptions: Object.fromEntries(OBJECTIVE_GRADES.map((grade) => [grade, caliberNumeral(grade)])),
 			objectives: ledger.objectives.map((objective, index) => ({
 				...objective, index, xp: objectiveGrade(objective.grade) * OBJECTIVE_XP_PER_GRADE,
-				done: Boolean(objective.done), share: objective.share ?? "", shareXp: totals.distributed.shares.objectives[index]
+				done: Boolean(objective.done), share: objective.share ?? "", shareXp: totals.distributed.shares.objectives[index],
+				// Table 7.6's crucial skill check posts its task from here (p433; M125).
+				crucial: objective.type === "crucialSkillCheck"
 			})),
+			// The Mission Design worksheet's scene list and reserve events (p432; M125).
+			sceneList: ledger.sceneList.map((entry, index) => ({ ...entry, index, number: index + 1 })),
+			reserveEvents: ledger.reserveEvents.map((entry, index) => ({ ...entry, index })),
+			eventOptions: Object.fromEntries(EVENT_KEYS.map((key) => [key, `spycraft.events.names.${key}`])),
+			timingOptions: Object.fromEntries(RESERVE_TIMINGS.map((key) => [key, `spycraft.mission.design.timings.${key}`])),
 			exposure: EXPOSURE_OBJECTIVES.map((key) => ({
 				key,
 				label: t(`spycraft.mission.exposure.${key}`),
@@ -333,6 +349,11 @@ export class MissionLedger extends SingletonApp {
 		ledger.triumph = Boolean(data.triumph);
 		if (XP_DISTRIBUTIONS.includes(data.distribution)) ledger.distribution = data.distribution;
 		const merge = (list, rows) => list.map((entry, index) => ({ ...entry, ...(rows[index] ?? {}) }));
+		// The worksheet's own fields (p428–432; M125).
+		if ("plot" in data) ledger.plot = String(data.plot ?? "");
+		if ("motivation" in data) ledger.motivation = String(data.motivation ?? "");
+		ledger.sceneList = merge(ledger.sceneList, rowsOf(data.sceneList)).map(sceneEntry);
+		ledger.reserveEvents = merge(ledger.reserveEvents, rowsOf(data.reserveEvents)).map(reserveEntry);
 		// Beaten or met, and a share the GC set when the reward is split (p442); only the fields the form shows change.
 		const progress = (entry, row = {}) => ({
 			done: "done" in row ? Boolean(row.done) : Boolean(entry.done),
@@ -423,6 +444,12 @@ export class MissionLedger extends SingletonApp {
 	static async #onPlaceDevice(_event, target) {
 		const entry = currentMission().security[Number(target.closest("[data-index]")?.dataset.index)];
 		if (entry) await placeDevice({ key: entry.key, pr: entry.pr, dice: entry.dice });
+	}
+
+	/** Bring a reserve event now (p432): the event's own dialog, as the GC Toolkit opens it. */
+	static async #onBringReserve(_event, target) {
+		const entry = currentMission().reserveEvents[Number(target.closest("[data-index]")?.dataset.index)];
+		if (entry?.event) await promptEvent(entry.event);
 	}
 
 	static async #onOpenNpc(_event, target) {

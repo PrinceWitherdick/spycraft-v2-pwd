@@ -69,7 +69,7 @@ import { deriveLoadout, withFavoredGear } from "./gear.js";
 import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
-import { userBurrow } from "./gadgets.js";
+import { GADGET_FLIGHT, userBurrow } from "./gadgets.js";
 import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
 import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -1015,6 +1015,8 @@ function deriveOnce(input, lapsed) {
 		// A Burrow Mechanism switched on for the agent gives them the burrow NPC quality (p280, p448), which token
 		// movement reads (module/actions/exertion.js).
 		burrow: userBurrow(featEffects.burrow, attributes.str.value),
+		// A Flight Mechanism switched on: its flying Speed, which token movement reads (p281; module/actions/exertion.js).
+		flightSpeed: featEffects.gadgetFlight ? GADGET_FLIGHT.speed : 0,
 		featChecks,
 		// The feats and classes that do nothing until their prerequisites are met again (p67, p173), by id.
 		lapsed: {

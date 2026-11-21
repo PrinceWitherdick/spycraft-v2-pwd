@@ -216,6 +216,255 @@ describe("layout", () => {
 		expect(homes, "the homes' selects, three a layout").toBe(3 * Object.keys(CONFIG.Actor.sheetClasses.agent).length);
 	}, BUILDING);
 
+	// What M122 adds: the play buttons of Flight, a Hologram, Weather control, a loaded Chemical transfer and a Proteus
+	// modification, each switched on, and the Damage save a wall's sheet now holds.
+	it("the gadget Mechanisms' buttons and a wall's Damage save (M122)", async () => {
+		const { runGearPlay } = await import("../../module/sheets/gear-play.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { viewScene } = await import("./helpers.js");
+		const actor = await makeActor("agent");
+		const fromPack = async (name) => (await game.packs.find((entry) => entry.metadata.name === "gadgets").getDocuments({ name }))[0].toObject();
+		const [housing, second] = await actor.createEmbeddedDocuments("Item", [
+			{ name: "Layout case", type: "gear", system: { category: "T", caliber: 1, sizeHands: "M/1h" } },
+			{ name: "Layout lamp", type: "gear", system: { category: "T", caliber: 1, sizeHands: "M/1h" } }
+		]);
+		const named = ["Flight", "Hologram, static", "Weather control, constrained", "Chemical transfer", "Proteus modification"];
+		const made = await actor.createEmbeddedDocuments("Item", await Promise.all(named.map(async (name) => {
+			const data = await fromPack(name);
+			return { ...data, system: { ...data.system, housing: housing.id, ...(name.startsWith("Proteus") ? { choice: second.id } : {}) } };
+		})));
+		const byName = (name) => made.find((item) => item.name === name);
+		for (const name of named.slice(0, 3)) await runGearPlay(byName(name), "switchGadget");
+		await byName("Chemical transfer").setFlag(SYSTEM_ID, "chemicalSample", { contagion: "basic.knockoutPoison", name: "Layout sample" });
+		const findings = [];
+		let rows = 0;
+		for (const [name, selector] of [
+			["Flight", "[data-play=turnSharply]"], ["Hologram, static", "[data-play=projectHologram]"], ["Weather control, constrained", "[data-play=controlWeather]"],
+			["Chemical transfer", "[data-play=transferSample]"], ["Proteus modification", "[data-play=transformHousing]"]
+		]) {
+			const sheet = await renderSheet(byName(name));
+			await waitFor(() => sheet.element?.querySelector(selector), { message: `${name}'s ${selector}` });
+			findings.push(...auditLayout(sheet.element).map((finding) => ({ ...finding, path: `${name}: ${finding.path}` })));
+			rows += auditLayout(sheet.element, { all: true }).filter((entry) => entry.kind === "row").length;
+			await sheet.close({ animate: false });
+		}
+		await viewScene([]);
+		const [wall] = await canvas.scene.createEmbeddedDocuments("Wall", [{ c: [100, 100, 100, 600] }]);
+		const config = wall.sheet;
+		await config.render({ force: true });
+		await waitFor(() => config.element?.querySelector(".spycraft-wall-save-field"), { message: "the wall's Damage save" });
+		findings.push(...auditLayout(config.element).map((finding) => ({ ...finding, path: `wall: ${finding.path}` })));
+		await config.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(rows, "the play buttons' icon rows").toBeGreaterThan(4);
+	}, BUILDING);
+
+	// What M123 adds to the Dramatic Conflicts window: an ended infiltration's ending buttons, an infiltrator inside
+	// waiting on Seek a benefit, and the drawer's posting select and a performance aircraft's close-in tick.
+	it("the conflict tracker's endings, its held stage and its drawer (M123)", async () => {
+		const { conflictAction, getConflict } = await import("../../module/actions/conflict.js");
+		const { ConflictTracker } = await import("../../module/apps/ConflictTracker.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const start = async (type, a, b) => getConflict((await game.system.api.startConflict({ type, name: `Layout ${type}`, sides: { a: { actors: [a.uuid] }, b: { actors: [b.uuid] } } })).id);
+		const [agent, organization, flier, other] = await Promise.all([
+			makeActor("agent"), makeActor("organization", { name: "Layout Outfit" }), makeActor("agent"), makeActor("agent")
+		]);
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const shown = async (id, selector) => {
+			await ConflictTracker.show(id);
+			return waitFor(() => {
+				const app = foundry.applications.instances.get(`${SYSTEM_ID}-conflicts`);
+				return app?.rendered && app.selected === id && app.element?.querySelector(selector) ? app : null;
+			}, { message: selector });
+		};
+		const infiltration = await start("infiltration", agent, organization);
+		await conflictAction("end", { id: infiltration.id, winner: "a" });
+		let app = await shown(infiltration.id, "[data-action=endStayInside]");
+		// The parts M123 adds: the stage's buttons, the tabs, and the drawer's fields. The strategy cards and the board's
+		// facts are older, measured there apart (see M123's ROADMAP entry).
+		const added = (where) => { for (const part of app.element.querySelectorAll(".spycraft-conflict__stage-foot, .spycraft-conflict__tabs, .spycraft-conflict__drawer > summary, [data-path]")) audit(where, part.closest(".form-group") ?? part); };
+		added("ended infiltration");
+		await conflictAction("endStayInside", { id: infiltration.id });
+		app = await shown(infiltration.id, "[data-action=seekBenefit]");
+		const drawer = app.element.querySelector("details.spycraft-conflict__drawer");
+		if (drawer) drawer.open = true;
+		await waitFor(() => app.element.querySelector("[data-path='setup.posting']"), { message: "the posting select" });
+		added("infiltrator inside");
+		const { setSetting, setting } = await import("./helpers.js");
+		const chase = await start("chase", flier, other);
+		await waitFor(() => setting("conflicts")?.[chase.id], { message: "the chase saved" });
+		const all = foundry.utils.deepClone(setting("conflicts"));
+		all[chase.id].sides.a.stats.chaseClass = "performanceAircraft";
+		all[chase.id].sides.b.stats.chaseClass = "lightAircraft";
+		await setSetting("conflicts", all);
+		app = await shown(chase.id, "[data-path='setup.closeIn.a']");
+		added("an aircraft chase's drawer");
+		// M124: a hack's Start a file transfer and combat select, and an interrogation's Inflict and incentive ticks.
+		const [hacker, sysop, cop, suspect] = await Promise.all([makeActor("agent"), makeActor("agent"), makeActor("agent"), makeActor("agent")]);
+		const hack = await start("hacking", hacker, sysop);
+		app = await shown(hack.id, "[data-action=startTransfer]");
+		const hackDrawer = app.element.querySelector("details.spycraft-conflict__drawer");
+		if (hackDrawer) hackDrawer.open = true;
+		await waitFor(() => app.element.querySelector("[data-path='combat']"), { message: "the hack's combat select" });
+		added("a hack");
+		const interrogation = await start("interrogation", cop, suspect);
+		app = await shown(interrogation.id, "[data-action=inflict]");
+		const askDrawer = app.element.querySelector("details.spycraft-conflict__drawer");
+		if (askDrawer) askDrawer.open = true;
+		await waitFor(() => app.element.querySelector("[data-path='setup.incentives.money']"), { message: "the incentive ticks" });
+		added("an interrogation");
+		await app.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the tracker's pieces").toBeGreaterThan(5);
+	}, BUILDING);
+
+	// What M125 adds: the ledger's Mission Design section (plot, a scene list with a dramatic tick, a reserve event and
+	// its Bring now) and a crucial check objective's Post task; a special NPC's shots and Reload under big budget, with
+	// its carried line; a Rival Approach card's Team accepts and Someone refuses; and the award card's withheld line.
+	it("the ledger's worksheet, an NPC's shots and the event and award cards (M125)", async () => {
+		const { changeMission } = await import("../../module/actions/mission.js");
+		const { bringEvent } = await import("../../module/actions/events.js");
+		const { postCard, renderCard } = await import("../../module/chat/cards.js");
+		const { PISTOL, cardElement, rendered, setSetting } = await import("./helpers.js");
+		const { giveItems } = await import("./harness.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		await changeMission((ledger) => {
+			ledger.plot = "A courier carries the codes across the border.";
+			ledger.motivation = "The team owes the courier a favor.";
+			ledger.sceneList = [{ id: "s1", name: "The station", dramatic: false, notes: "Meet the courier" }, { id: "s2", name: "The bridge", dramatic: true, notes: "" }];
+			ledger.reserveEvents = [{ id: "r1", event: "surpriseChase", when: "trigger", note: "If the courier runs" }];
+			ledger.objectives = [{ id: "c1", type: "crucialSkillCheck", grade: 3, scene: 1, label: "Crack the case" }];
+		});
+		await game.system.api.openLedger();
+		const ledger = await waitFor(() => {
+			const open = foundry.applications.instances.get(`${game.system.id}-mission-ledger`);
+			return open?.rendered && open.element.querySelector("[data-action=bringReserve]") && open;
+		}, { message: "the ledger's worksheet" });
+		audit("ledger worksheet", ledger.element.querySelector(".spycraft-ledger__design"));
+		audit("ledger objective", ledger.element.querySelector("[data-action=postCrucial]")?.closest("tr"));
+		await ledger.close({ animate: false });
+		await changeMission((ledger) => { Object.assign(ledger, { plot: "", motivation: "", sceneList: [], reserveEvents: [], objectives: [] }); });
+
+		await setSetting("npcAmmo", true);
+		await setSetting("campaign", { qualities: ["bigBudget"], year: null });
+		const npc = await makeActor("npc", { system: { category: "special" } });
+		await giveItems(npc, "weapons", PISTOL);
+		// The modern NPC sheet draws the shared combat section on its Combat tab; the Classic one its Record's Gear box.
+		for (const sheetClass of Object.keys(CONFIG.Actor.sheetClasses.npc)) {
+			const classic = /classic/i.test(sheetClass);
+			await npc.update({ "flags.core.sheetClass": sheetClass });
+			const sheet = await renderSheet(npc);
+			if (!classic) await openTab(sheet, "combat");
+			const shots = await waitFor(() => sheet.element.querySelector(".spycraft-attacks__ammo"), { message: `the NPC's shots (${sheetClass})` });
+			audit(`npc shots (${classic ? "classic" : "modern"})`, shots.closest("tr"));
+			await sheet.close({ animate: false });
+		}
+		await setSetting("campaign", { qualities: [], year: null });
+
+		await setSetting("gcActionDice", 6);
+		const count = game.messages.size;
+		await bringEvent("rivalApproach", { dice: 1, offer: "join" });
+		const card = await waitFor(() => game.messages.contents.slice(count).find((message) => message.content.includes("Rival")), { message: "the rival's card" });
+		await rendered(card, (element) => element.querySelector("[data-event-action=rivalAccept]"));
+		audit("rival card", cardElement(card));
+		const award = await postCard(null, await renderCard("mission-card", {
+			title: "Operation Layout", base: 300, caliber: "II", threatLevel: 3, withheld: game.i18n.localize("spycraft.mission.withheld"),
+			rows: [{ name: "Layout agent", xp: "300", reward: "+0 Reputation" }]
+		}));
+		await rendered(award);
+		audit("award card", cardElement(award));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(10);
+	}, BUILDING);
+
+	// What M126 adds: Cold Read's and Intercept Communication's cards with their buttons, a Stash Item (Scenery) card's
+	// Hide an item here, and the roll dialog with a spoiled square's box (Red Herrings) and a covered-up event's select.
+	it("the asked abilities' cards, a scenery stash's button and the roll dialog's new boxes (M126)", async () => {
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { useFeatAction } = await import("../../module/actions/feat-rules.js");
+		const { rollSkillCheck } = await import("../../module/actions/check.js");
+		const { cardElement, fillNext, linked, newMessage, rendered, tokensDrawn, viewScene, pause, releaseTargets, tokenOf } = await import("./helpers.js");
+		const { cardState } = await import("../../module/chat/check-card.js");
+		const { giveItems } = await import("./harness.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			expect(element, where).toBeTruthy();
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const classAgent = async (name, levels) => {
+			const agent = await makeActor("agent", { ...linked, name: `Layout ${name}` });
+			const [cls] = await giveItems(agent, "classes", name);
+			await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
+			await waitFor(() => agent.system.careerLevel === levels, { message: `${name} ${levels}` });
+			return agent;
+		};
+		const face = await classAgent("Faceman", 2);
+		const snoop = await classAgent("Snoop", 3);
+		const mark = await makeActor("npc", { ...linked, name: "Layout Mark" });
+		await viewScene([{ actor: face, x: 5, y: 5 }, { actor: mark, x: 7, y: 5 }, { actor: snoop, x: 9, y: 5 }]);
+		releaseTargets();
+		await tokensDrawn();
+		await pause(500);
+		tokenOf(mark).setTarget(true, { releaseOthers: true });
+		const ruleOf = (actor, id) => waitFor(() => actor.system.rules?.find((rule) => rule.id === id), { timeout: 20_000, message: id });
+		let count = game.messages.size;
+		await useFeatAction(face, (await ruleOf(face, "coldRead")).ref);
+		const cold = await newMessage(count, (message) => message.getFlag(SYSTEM_ID, "askedAbility")?.kind === "coldRead", "the Cold Read card");
+		await rendered(cold, (element) => element.querySelector("[data-asked-action=refuse]"));
+		audit("cold read card", cardElement(cold));
+		releaseTargets();
+		count = game.messages.size;
+		fillNext({ place: "The embassy" });
+		await useFeatAction(snoop, (await ruleOf(snoop, "interceptCommunication")).ref);
+		const intercept = await newMessage(count, (message) => message.getFlag(SYSTEM_ID, "askedAbility")?.kind === "intercept", "the intercept card");
+		await rendered(intercept, (element) => element.querySelector("[data-asked-action=deliver]"));
+		audit("intercept card", cardElement(intercept));
+		await snoop.createEmbeddedDocuments("Item", [{ name: "Layout Microfilm", type: "gear", system: { category: "T", caliber: 1 } }]);
+		count = game.messages.size;
+		fillNext({});
+		await rollSkillCheck(snoop, "sneak", { check: "stashItemScenery" });
+		const stash = await newMessage(count, (message) => cardState(message)?.check === "stashItemScenery", "the Stash Item card");
+		await rendered(stash, (element) => element.querySelector("[data-card-extra=sceneryStash]"));
+		audit("stash card", cardElement(stash));
+		// A spoiled square beside the searcher and a cover-up this session, so the roll dialog draws both.
+		await canvas.scene.createEmbeddedDocuments("Region", [{
+			name: "Layout spoil", shapes: [{ type: "rectangle", x: 900, y: 600, width: 100, height: 100 }],
+			flags: { [SYSTEM_ID]: { redHerring: { by: face.uuid } } }
+		}]);
+		const { epochs } = await import("../../module/actions/feat-rules.js");
+		await face.setFlag(SYSTEM_ID, "coverUps", [{ event: "The break-in", dc: 4, session: epochs().session }]);
+		let dialogAudited = false;
+		answerDialog((_dialog, element) => {
+			if (element.querySelector("[name=redHerring]")) {
+				audit("roll dialog's spoiled square", element.querySelector("[name=redHerring]").closest(".form-group"));
+				dialogAudited = true;
+			}
+			return undefined;
+		});
+		await rollSkillCheck(snoop, "investigation", { check: "detectSearch" });
+		expect(dialogAudited, "the spoiled-square box drawn").toBe(true);
+		answerDialog((_dialog, element) => {
+			audit("roll dialog's cover-up", element.querySelector("[name=coverUp]")?.closest(".form-group"));
+			return undefined;
+		});
+		await rollSkillCheck(snoop, "investigation", { check: "research" });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the pieces measured").toBeGreaterThan(6);
+	}, BUILDING);
+
 	// The Intel Phase window (M127, M131–M132), with a player's premade agent holding mission gear, a bundle offered
 	// with a pick, a pick still to choose and a Common Item, and one of two agents' votes cast, so every row, chip and
 	// button is drawn; the mission's facts with objectives briefed, met and kept back; the planning countdown running;

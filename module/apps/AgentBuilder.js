@@ -11,6 +11,8 @@ import { CREATION_STEPS, LEVEL_STEPS, creationSteps, levelSteps, levelUpRefusal 
 import { PICKED_TYPES } from "../rules/gear.js";
 import { heldKey } from "../rules/gear-picker.js";
 import { checkPrerequisites, parsePrerequisites } from "../rules/prerequisites.js";
+import { startingNetWorth } from "../rules/wealth.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
 import { enrichOnce } from "./enrich-once.js";
 import { GearPicker, gearPickerCatalog } from "./GearPicker.js";
@@ -491,7 +493,9 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			specialty: draftItems(this, "specialty").length > 0,
 			startingLevel: this.draft.startingLevel,
 			// Shoe string gives every new agent a Debt Subplot (p410).
-			debt: activeCampaign().debtSubplot ? draftItems(this, "subplot").some((item) => item.system?.kind === "debt") : null
+			debt: activeCampaign().debtSubplot ? draftItems(this, "subplot").some((item) => item.system?.kind === "debt") : null,
+			// The GC's Net Worth scale shrinks the starting $100,000 (p442; M125).
+			netWorthStart: startingNetWorth(getSetting(SETTINGS.netWorthScale))
 		});
 	}
 

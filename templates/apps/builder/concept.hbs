@@ -18,6 +18,11 @@
 		<input type="text" name="system.faction" value="{{faction}}" autocomplete="off">
 	</label>
 	{{/if}}
+	{{!-- The homeland: the Level 1 Cultures focus must be it (p100), and Table 2.27 reads it for a listener (p125). --}}
+	<label data-tooltip="{{localize 'spycraft.agent.homeRegionHint'}}">
+		<span>{{localize "spycraft.agent.homeRegion"}}</span>
+		<select name="system.homeRegion">{{selectOptions regionOptions selected=homeRegion valueAttr="value" labelAttr="label"}}</select>
+	</label>
 	<label>
 		<span>{{localize "spycraft.agent.details.campaign"}}</span>
 		<input type="text" name="system.details.campaign" value="{{campaign}}" autocomplete="off">

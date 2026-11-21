@@ -14,6 +14,14 @@
 	width: 2rem;
 }
 
+/* An NPC's shots and its Reload (p447; M125): the count and the button on one centred line. */
+.spycraft .spycraft-attacks__ammo {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	white-space: nowrap;
+}
+
 .spycraft .spycraft-button-row {
 	display: flex;
 	flex-wrap: wrap;

@@ -96,6 +96,25 @@ export function ownGearWarnings({ feats, inventory, favoredCaliber }) {
 export const ASIDE_FLAG = "favoredAside";
 
 /**
+ * The flag on an item left behind for a Confront's fight, the fight's combat id (p387; M123): only Possessions are
+ * carried there, so the item is set aside while that combat lasts.
+ */
+export const CONFRONT_FLAG = "confrontAside";
+
+/** The item types a Confront leaves behind unless they're Possessions (p387): weapons and armor. */
+export const CONFRONT_TYPES = Object.freeze(["weapon", "armor"]);
+
+/**
+ * Whether a Confront leaves an agent's item behind (p387): a weapon or armor that isn't one of their Possessions, as a
+ * pick source the agent keeps says (module/rules/gear.js PERSONAL_SOURCES).
+ * @param {string} type The item's type.
+ * @param {string} source Its pick source.
+ * @param {string[]} personal The sources that are Possessions.
+ * @returns {boolean}
+ */
+export const leftForConfront = (type, source, personal) => CONFRONT_TYPES.includes(type) && !personal.includes(source);
+
+/**
  * Dice held apart that a check card may spend (p199): those that aren't tied to an item, and those tied to the item
  * the check was made with (the card's `madeWith`: a skill check's Made with pick, an attack's weapon). On an attack
  * check a favored item's dice only activate threats, since an attack isn't a skill check, so they're marked

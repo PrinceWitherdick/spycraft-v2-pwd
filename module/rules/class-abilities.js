@@ -169,3 +169,28 @@ export function absorbedHits(hits, amount) {
  * @returns {boolean}
  */
 export const crushedNow = (flag, scene) => Boolean(flag?.scene) && String(flag.scene) === String(scene);
+
+/** The checks a Grunt may make beside an adjacent teammate ("Put Your Backs Into It!", p74; M126). */
+export const BACKS_INTO_CHECKS = Object.freeze(["athletics.powerLifting", "athletics.forcedMarch"]);
+
+/**
+ * Whether a check card can take a Grunt's result beside it (p74): a Power Lifting or Forced March check not already
+ * given another's result, nor a save, an attack or a result kept from before.
+ * @param {object|null} state
+ * @returns {boolean}
+ */
+export const backsIntoDue = (state) => Boolean(state) && !state.kept && !state.attack && !state.save && !state.backedBy
+	&& BACKS_INTO_CHECKS.includes(`${state.skill}.${state.check}`);
+
+// "Put Your Backs Into It!": an adjacent Grunt makes the same check, and a higher result stands in the teammate's place
+// (p74; M126). The Grunt's button asks for it (module/actions/class-play.js), so no action is offered here.
+registerCardChange({
+	type: "backsInto",
+	player: true,
+	allowed: (state, _outcome, { seesCard }) => Boolean(seesCard) && backsIntoDue(state),
+	apply: (state, change, outcome) => {
+		const result = Math.trunc(Number(change.result));
+		if (!backsIntoDue(state) || !Number.isFinite(result) || result <= (Number(outcome.result) || 0)) return null;
+		return { ...state, kept: { result }, backedBy: String(change.by ?? "") };
+	}
+});

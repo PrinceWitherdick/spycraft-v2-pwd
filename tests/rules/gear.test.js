@@ -534,6 +534,20 @@ describe("deriveLoadout", () => {
 		expect(loadout.itemUpgrades.jeep).toEqual({ allowed: 2, used: 2, over: false });
 	});
 
+	it("gives a miniature gear pick its gadget's Upgraded upgrades, and no other item (p281; M122)", () => {
+		const loadout = deriveLoadout({
+			...base,
+			inventory: [
+				item({ name: "pistol", type: "weapon", category: "W", source: "mission", gadgetUpgrades: 3 }),
+				item({ name: "rifle", type: "weapon", category: "W", source: "mission" }),
+				item({ name: "laser", type: "upgrade", category: "W", cost: 2, installedIn: "pistol" })
+			]
+		});
+		expect(loadout.itemUpgrades.pistol).toEqual({ allowed: 3, used: 2, over: false });
+		expect(loadout.itemUpgrades.rifle).toBeUndefined();
+		expect(loadout.upgrades.W).toMatchObject({ allowed: 3, used: 2, over: false });
+	});
+
 	it("keeps upgrades to the item they came with (p214)", () => {
 		const inventory = [
 			item({ name: "ruger", type: "weapon", category: "W", source: "mission" }),

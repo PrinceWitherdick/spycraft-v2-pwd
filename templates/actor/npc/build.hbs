@@ -221,6 +221,7 @@
 				{{/each}}
 			</tbody>
 		</table>
+		{{#if equipmentShifted}}<p class="spycraft-hint">{{equipmentShifted}}</p>{{/if}}
 		{{#if editMode}}
 		<label data-tooltip="{{localize 'spycraft.npc.ammoHint'}}">{{localize "spycraft.npc.ammo"}} <input type="number" name="system.equipment.ammo" value="{{system.equipment.ammo}}" min="0" step="1"></label>
 		{{else}}

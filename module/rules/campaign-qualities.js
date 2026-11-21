@@ -261,7 +261,7 @@ export const PROGRESSIONS = Object.freeze({
  * @property {number} leadAdvantage      Added to each Lead Advantage in a Dramatic Conflict.
  * @property {number} complexChallenges  Added to the Challenges each Complex Task needs.
  * @property {number} fallingDamage      Falling damage multiplier for player and special characters.
- * @property {number} money              Historical money multiplier.
+ * @property {number} money              The multiplier on Net Worth amounts: Historical money's, over the GC's scale (p442).
  * @property {string[]} featTrees        Trees any feat choice may be spent on.
  * @property {number} natureBonus        Black and white's bonus against a character of the opposite nature.
  * @property {boolean} saveNegates       A player character's successful save for half resists the effect entirely (blockbuster).
@@ -281,6 +281,18 @@ export const PROGRESSIONS = Object.freeze({
  * @property {boolean} honorableBribes   The GC may spend dice to make a bribe's target honorable; not under corrupt.
  */
 
+/** The Net Worth scales the GC may play at (p442): standard, 1/100 or 1/1,000. */
+export const NET_WORTH_SCALES = Object.freeze([1, 100, 1000]);
+
+/**
+ * The multiplier on every Net Worth amount (p409, p442; M125): Historical money's, divided by the GC's scale, so all Net
+ * Worth rewards and modifiers fall by the same fraction. Stored Net Worth stays as it is.
+ * @param {number} multiplier Historical money's (Table 7.4), or 1.
+ * @param {number} [scale=1] One of NET_WORTH_SCALES; any other counts as 1.
+ * @returns {number}
+ */
+export const netWorthMoney = (multiplier, scale = 1) => (Number(multiplier) || 1) / (NET_WORTH_SCALES.includes(Number(scale)) ? Number(scale) : 1);
+
 /** The effects with no quality in play. */
 export const NO_CAMPAIGN = Object.freeze(campaignEffects([]));
 
@@ -289,9 +301,11 @@ export const NO_CAMPAIGN = Object.freeze(campaignEffects([]));
  * @param {Iterable<string>} keys
  * @param {object} [options]
  * @param {number|null} [options.year] The historical quality's year.
+ * @param {number} [options.netWorthScale=1] The GC's smaller Net Worth scale (p442; M125): 100 or 1000 divides every
+ *   Net Worth amount by it, as `money` carries it.
  * @returns {CampaignEffects}
  */
-export function campaignEffects(keys, { year = null } = {}) {
+export function campaignEffects(keys, { year = null, netWorthScale = 1 } = {}) {
 	const active = [...new Set(keys)].filter(isCampaignQuality);
 	const has = (key) => active.includes(key);
 	const pace = (key) => {
@@ -345,7 +359,7 @@ export function campaignEffects(keys, { year = null } = {}) {
 		leadAdvantage: pick([["speedFrame", 1], ["thriller", -1]], 0),
 		complexChallenges: pick([["speedFrame", -1], ["thriller", 1]], 0),
 		fallingDamage: has("wireFu") ? 0.5 : 1,
-		money: has("historical") ? historicalMultiplier(year) : 1,
+		money: netWorthMoney(has("historical") ? historicalMultiplier(year) : 1, netWorthScale),
 		featTrees: active.map((key) => CAMPAIGN_QUALITIES[key].feats).filter(Boolean),
 		natureBonus: has("blackAndWhite") ? 2 : 0,
 		saveNegates: has("blockbuster"),
@@ -474,14 +488,16 @@ export const rangedDefenseBonus = (effects, trees) => trees.filter((tree) => eff
 
 /**
  * An item's Caliber under historical (p409): one not yet introduced in the
- * season's year counts as a gadget 1 Caliber higher, at most V.
+ * season's year counts as a gadget 1 Caliber higher, at most V. A miniature gear pick reaches as many years past it as
+ * the Ahead of its Time Mechanisms in its Housing allow (p281).
  * @param {CampaignEffects} effects
  * @param {number} caliber
  * @param {number|null} introduced The year the item came to be; null if always known.
+ * @param {number} [ahead=0] The years past the season's year it may come from as it is.
  * @returns {number}
  */
-export function historicalCaliber(effects, caliber, introduced) {
-	if (effects.year == null || !Number.isFinite(introduced) || introduced <= effects.year) return caliber;
+export function historicalCaliber(effects, caliber, introduced, ahead = 0) {
+	if (effects.year == null || !Number.isFinite(introduced) || introduced <= effects.year + (Number(ahead) || 0)) return caliber;
 	return Math.min(5, caliber + 1);
 }
 

@@ -454,6 +454,9 @@ export function queueSubplotCard(uuid, task) {
 	return next;
 }
 
+/** @returns {Promise<void>} Once every card queued for its Subplot so far has been worked out. */
+export const subplotCardsSettled = () => Promise.all([...subplotQueue.values()]).then(() => undefined);
+
 /**
  * The Subplot update a Challenge or save card makes as it now counts `after` (p56–59): the count moves by the
  * difference from what the card last moved it by, which the 0 and need limits may have cut short. The Subplot

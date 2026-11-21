@@ -13,9 +13,11 @@ import {
 	moveDisposition,
 	newMissionDisposition,
 	snitchKnowledge,
+	silenceCost,
 	softenedShift,
 	strongestDisposition
 } from "../rules/disposition.js";
+import { spurnedCap } from "../rules/intel.js";
 import { playerAgents } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
 import { missionEpoch } from "./check-results.js";
@@ -94,10 +96,18 @@ export async function changeDisposition(npc, actorId, change, also = {}) {
 export async function changeDispositions(npc, actorIds, change, also = {}) {
 	const entries = foundry.utils.deepClone(npc.system._source.dispositions ?? []);
 	const written = {};
+	// A Prey who spurned a seduction never feels better toward its Predator this mission (p390; M123).
+	const { intelEffects } = await import("./intel.js");
+	const effects = intelEffects();
 	for (const actorId of actorIds) {
 		const index = entries.findIndex((entry) => entry.actor === actorId);
-		const next = change(index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" });
+		const before = index >= 0 ? entries[index] : { actor: actorId, grade: npc.system.dispositionToward(actorId), start: "" };
+		const next = change(before);
 		if (!next) continue;
+		if (dispositionSteps(before.grade, next.grade) > 0 && spurnedCap(effects, npc.uuid, game.actors.get(actorId)?.uuid ?? "")) {
+			warn("spycraft.disposition.spurned", { name: npc.name, agent: game.actors.get(actorId)?.name ?? "" });
+			continue;
+		}
 		if (index >= 0) entries[index] = next;
 		else entries.push(next);
 		written[actorId] = next;
@@ -435,9 +445,15 @@ export async function questionNpc(npc) {
 	}
 	const competence = npc.system.stats?.competence ?? 0;
 	const senseMotive = npc.system.skills?.senseMotive?.bonuses?.wis ?? competence;
+	// Or the GC decides it knows nothing, for 1 or 2 action dice (p461–462; M125); never a mastermind.
+	const cost = silenceCost({ villain: npc.system.villain ?? "standard", special: Boolean(npc.system.special) });
+	const nothing = cost == null ? "" : `<div class="form-group"><label>${t("spycraft.snitch.how")}</label><div class="form-fields"><select name="how">
+				<option value="question">${t("spycraft.snitch.question")}</option>
+				<option value="nothing">${t("spycraft.snitch.knowsNothing", { dice: cost })}</option>
+			</select></div></div>`;
 	const form = await spycraftDialog.input({
 		window: { title: t("spycraft.snitch.title", { name: npc.name }), icon: "fa-solid fa-comment-dots" },
-		content: `<p class="hint">${t("spycraft.snitch.hint")}</p>
+		content: `<p class="hint">${t("spycraft.snitch.hint")}</p>${nothing}
 			<div class="form-group"><label>${t("spycraft.snitch.result")}</label><div class="form-fields"><input type="number" name="result" step="1" autofocus></div></div>
 			<div class="form-group"><label>${t("spycraft.snitch.against")}</label><div class="form-fields"><select name="against">
 				<option value="competence">${t("spycraft.snitch.competence", { bonus: competence })}</option>
@@ -445,6 +461,12 @@ export async function questionNpc(npc) {
 			</select></div></div>`,
 		ok: { label: t("spycraft.snitch.roll"), icon: "fa-solid fa-dice-d20" }
 	});
+	if (form?.how === "nothing" && cost != null) {
+		const { spendGcDice } = await import("./action-dice.js");
+		if (!(await spendGcDice(cost))) return;
+		await postNote(npc, t("spycraft.snitch.nothing", { name: npc.name, dice: cost }), { mode: "gm" });
+		return;
+	}
 	if (!form || !Number.isFinite(Number(form.result)) || form.result === "") return;
 	const bonus = form.against === "senseMotive" ? senseMotive : competence;
 	const roll = await new Roll(`1d20 + ${bonus}`).evaluate();

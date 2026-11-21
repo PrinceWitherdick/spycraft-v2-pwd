@@ -1,4 +1,5 @@
 import { askDice, boostDefenseWithDice, healWithDice } from "../actions/action-dice.js";
+import { reloadWeapon, shotsLabel, tracksAmmo } from "../actions/ammo.js";
 import { attackLabel, rollAttack, weaponsOf } from "../actions/attack.js";
 import { cycleReady, dropWeapon, findImprovised, handHeld } from "../actions/readiness.js";
 import { escapeExposure } from "../actions/attribute-damage.js";
@@ -93,7 +94,9 @@ export function combatContext(actor) {
 		weapons: weaponsOf(actor).map((item) => ({
 			...weaponRow(actor, item),
 			details: [item.system.damageText ?? item.system.damage, item.system.errorThreat, item.system.range].filter(Boolean).join(" · "),
-			qualities: qualityTags(item)
+			qualities: qualityTags(item),
+			// An NPC's shots, when it counts them (p447; M125); an agent's show on its Gear tab.
+			shots: actor.type === "npc" && tracksAmmo(actor, item) ? shotsLabel(item) : ""
 		})),
 		unarmed: attackLabel(actor, null).label,
 		owner: actor.isOwner,
@@ -291,6 +294,12 @@ export const DICE_CONTROLS = Object.freeze([
  * Each is called with the sheet as `this`.
  */
 export const combatActions = {
+	/** Take the Reload action with a weapon (p361). */
+	async reloadWeapon(_event, target) {
+		const weapon = this.actor.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+		if (weapon) await reloadWeapon(this.actor, weapon);
+	},
+
 	/** Attack with a weapon, or unarmed. */
 	async rollAttack(_event, target) {
 		await rollAttack(this.actor, { weapon: target.closest("[data-item-id]")?.dataset.itemId ?? null });

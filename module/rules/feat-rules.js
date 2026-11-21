@@ -362,6 +362,18 @@ export const EFFECTS = Object.freeze({
 	// which lets physical damage pass through (module/actions/damage.js) and opens the Phase movement action.
 	burrow: { scope: "actor", merge: "set" },
 	incorporeal: { scope: "actor", merge: "any" },
+	// M122: Flight, flying on the gadget's own terms (module/rules/gadgets.js GADGET_FLIGHT: its Speed, halved dodge, no
+	// Aim or Brace, Ratings of 4), and X-ray vision, the most Damage save bonus it sees through (module/actions/map-reading.js).
+	gadgetFlight: { scope: "actor", merge: "any" },
+	// "Put Your Backs Into It!": rolls beside an adjacent teammate's Power Lifting or Forced March check (p74; M126).
+	backsInto: { scope: "actor", merge: "any" },
+	// Secret Weapon: the gear feats it grants are for one melee or hurled weapon type (p80; M126).
+	secretWeapon: { scope: "actor", merge: "any" },
+	// Explosive Basics: mines and explosives the character places are this much harder to locate (p176; M126).
+	placedLocateDc: { scope: "actor", merge: "sum" },
+	// Spider Supremacy: climbing as combat starts, opponents' surprise checks take this morale penalty (p198; M126).
+	climbSurprise: { scope: "actor", merge: "max" },
+	xRaySees: { scope: "actor", merge: "max" },
 	// What an upgrade does to the weapon it's installed in (upgradedWeapon): qualities gained and lost, keen, hook and
 	// inaccurate raised by so much (or gained at it), Recoil changed by points, a percentage (at least 1) or a
 	// multiple, the error range, fire modes added, rail and optics locations added, the range increment's feet added,

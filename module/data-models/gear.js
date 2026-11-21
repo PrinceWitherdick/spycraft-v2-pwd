@@ -1,5 +1,5 @@
 import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
-import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo } from "../rules/ammo.js";
+import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo, npcStockpiles } from "../rules/ammo.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
 import {
 	parseAmmo,
@@ -28,7 +28,7 @@ import { chargeTriggers, detonatorOf, directional, explosiveForm } from "../rule
 import { READINESS } from "../rules/readiness.js";
 import { COVER_LAYERS, GOGGLE_OPTICS, armorConcealment, weaponHandling } from "../rules/field-gear.js";
 import { weaponQuirks } from "../rules/weapon-quirks.js";
-import { ASIDE_FLAG, awayRecord, polishLapsed } from "../rules/own-gear.js";
+import { ASIDE_FLAG, CONFRONT_FLAG, awayRecord, polishLapsed } from "../rules/own-gear.js";
 import { markedIn } from "../rules/epochs.js";
 import { ASSEMBLED_ERROR, FIELD_TEST_FLAG, testCut } from "../rules/workbench.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
@@ -42,7 +42,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { REQUESTED_FLAG } from "../rules/requested-gear.js";
 import { sealedSuit } from "../rules/sealed.js";
 import { unbuckledDr } from "../rules/grapple.js";
-import { mechanismKind, miniatureChanges, miniatureRecoil, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
+import { PROTEUS, mechanismKind, miniatureChanges, miniatureRecoil, miniatureWeight, scaledBattery } from "../rules/gadgets.js";
 import {
 	TRAILER_KINDS, TRAILER_SLOTS, optionUpgrades, optionedColumns, trailerLimit, trailersTaken, upgradedVehicle, vehicleMounts
 } from "../rules/vehicle-upgrades.js";
@@ -228,8 +228,29 @@ function miniatureOf(model) {
 	const housingSize = source(mechanism).housingSize || (housing ? parseSizeHands(source(housing).sizeHands).size || parseSizeName(source(housing).size) : "");
 	const options = items.filter((entry) => entry.type === "mechanism" && housingId && source(entry).housing === housingId && !source(entry).lost
 		&& mechanismKind(entry.name)?.option)
-		.map((entry) => ({ key: mechanismKind(entry.name).key, battery: source(entry).battery, powerRating: source(entry).powerRating, cap: source(entry).cap }));
+		.map((entry) => ({
+			key: mechanismKind(entry.name).key, battery: source(entry).battery, powerRating: source(entry).powerRating, cap: source(entry).cap, caliber: source(entry).caliber
+		}));
 	return miniatureChanges({ key: "gearPickMiniature", caliber: model.caliber, housingSize, itemSize: model.sizeCategory ?? "", options });
+}
+
+/**
+ * A Proteus modification's second Housing (p282): an owned item a Proteus Mechanism that isn't lost names keeps its
+ * numbers, but its Complexity rises by 15/+2. Read from the siblings' source data, as miniatureOf does.
+ * @param {GearItemModel} model
+ */
+function applyProteus(model) {
+	const item = model.parent;
+	const items = item?.parent?.items;
+	model.proteusOf = "";
+	if (!items || !item.id) return;
+	const proteus = items.find((entry) => entry.type === "mechanism" && !entry._source?.system?.lost && entry._source?.system?.choice === item.id
+		&& mechanismKind(entry.name)?.key === "proteusModification");
+	if (!proteus) return;
+	// The gadget's Housing it stands in for (module/actions/gadgets.js gadgetOf).
+	model.proteusOf = proteus._source.system.housing ?? "";
+	const parts = model.complexityParts ?? { dc: null, error: null };
+	model.complexityParts = { dc: parts.dc === null ? null : parts.dc + PROTEUS.complexity.dc, error: (parts.error ?? 0) + PROTEUS.complexity.error };
 }
 
 /**
@@ -239,6 +260,7 @@ function miniatureOf(model) {
  * @param {GearItemModel} model
  */
 function applyMiniature(model) {
+	applyProteus(model);
 	const changes = miniatureOf(model);
 	model.miniature = changes;
 	if (!changes) return;
@@ -337,8 +359,11 @@ class GearItemModel extends foundry.abstract.TypeDataModel {
 	 * rules don't apply (`idle`), it can't attack or be picked for a check, and its gear-play buttons are gone.
 	 */
 	get setAside() {
-		const mark = this.parent?.flags?.[SYSTEM_ID]?.[ASIDE_FLAG];
-		return Boolean(mark) && markedIn(mark, missionNow());
+		const flags = this.parent?.flags?.[SYSTEM_ID];
+		const mark = flags?.[ASIDE_FLAG];
+		// Left behind for a Confront's fight while it lasts: only Possessions are carried there (p387; M123).
+		const confront = flags?.[CONFRONT_FLAG];
+		return (Boolean(mark) && markedIn(mark, missionNow())) || (Boolean(confront) && Boolean(game.combats?.has(confront)));
 	}
 
 	/**
@@ -713,7 +738,11 @@ export class WeaponModel extends GearItemModel {
 		this.hands = hands;
 		this.threatRange = scaled.threatRange;
 		this.ammoOptions = parseAmmo(this.ammo);
-		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials });
+		// An NPC's weapon holds the stockpiles it carries (p447; M125). Items are prepared before their actor, so read its source.
+		const owner = this.parent?.actor;
+		const stockpiles = owner?.type === "npc"
+			? npcStockpiles({ special: owner._source.system?.category === "special" || owner._source.system?.promoted === true, extra: owner._source.system?.equipment?.ammo }) : 1;
+		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials, stockpiles });
 		this.proficiency = category.proficiency;
 		this.attribute = category.attribute;
 		// What an explosive is, from the form entered or its name (p314).
