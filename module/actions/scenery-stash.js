@@ -5,7 +5,7 @@ import { cardOutcome } from "../rules/check-card.js";
 import { stashFinds } from "../rules/detection.js";
 import { STASH_FINDERS, stashesReached } from "../rules/scenery-stash.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createRegion, pickPoint } from "./area.js";
+import { createSquareRegion, pickPoint, squareMiddle, tokenCenter } from "./area.js";
 import { registerActionPart } from "./feat-rules.js";
 import { chooseItem, registerCheckSituation } from "./check.js";
 import { postResult } from "./check-results.js";
@@ -28,9 +28,6 @@ const ITEM_FLAG = "inStash";
 const STASHED_FLAG = "sceneryStashed";
 const CHECKED_FLAG = "stashesChecked";
 
-/** @param {TokenDocument} token @returns {{x: number, y: number}} */
-const middleOf = (token) => ({ x: token.x + (token.width * token.parent.grid.size) / 2, y: token.y + (token.height * token.parent.grid.size) / 2 });
-
 /**
  * The scenery stashes on a character's scene, with each one's distance in feet and whether it's in their line of sight.
  * @param {Actor} actor
@@ -40,11 +37,10 @@ function stashesAround(actor) {
 	const token = actorToken(actor);
 	const scene = token?.parent;
 	if (!scene) return [];
-	const from = middleOf(token);
+	const from = tokenCenter(token);
 	return scene.regions.filter((region) => Number.isFinite(region.getFlag(SYSTEM_ID, REGION_FLAG)?.result)).map((region) => {
 		const flag = region.getFlag(SYSTEM_ID, REGION_FLAG);
-		const shape = region.shapes[0];
-		const to = { x: shape.x + (shape.width ?? 0) / 2, y: shape.y + (shape.height ?? 0) / 2 };
+		const to = squareMiddle(region);
 		return {
 			uuid: region.uuid, name: flag.name, result: flag.result,
 			distance: scene.grid.measurePath([from, to]).distance, seen: !sightWalled(scene, from, to)
@@ -67,15 +63,10 @@ async function stashInScenery(message, state) {
 	if (!item) return null;
 	const point = await pickPoint(t("spycraft.sceneryStash.title"), 0.5, "blast", "spycraft.sceneryStash.placeHint");
 	if (!point) return null;
-	const size = scene.grid.size;
-	const corner = scene.grid.getTopLeftPoint(point);
 	const result = cardOutcome(state).result;
-	const uuid = await createRegion(scene, {
+	const uuid = await createSquareRegion(scene, point, {
 		name: t("spycraft.sceneryStash.regionName", { item: item.name }),
 		color: "#4b6b3a",
-		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
-		visibility: CONST.REGION_VISIBILITY.GAMEMASTER,
-		displayMeasurements: false,
 		flags: { [SYSTEM_ID]: { [REGION_FLAG]: { result, name: item.name, item: item.uuid, by: actor.uuid } } }
 	});
 	if (!uuid) return null;

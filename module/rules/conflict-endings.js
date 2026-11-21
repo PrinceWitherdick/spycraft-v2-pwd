@@ -12,6 +12,7 @@
  */
 import { jumpDistance } from "./athletics.js";
 import { COLLISION_STEP } from "./collisions.js";
+import { wholeNumber } from "./modifiers.js";
 
 /* -------------------------------------------- */
 /*  A chase's ending (p369)                      */
@@ -63,7 +64,7 @@ export const STRING_ALONG = Object.freeze({ lead: 8, error: 1, dice: 2 });
  * @returns {{lead: number, error: number, dice: number}}
  */
 export function stringAlongState(times) {
-	const count = Math.max(1, Math.trunc(Number(times)) || 1);
+	const count = wholeNumber(times, { min: 1 });
 	return { lead: STRING_ALONG.lead, error: STRING_ALONG.error * count, dice: STRING_ALONG.dice * count };
 }
 

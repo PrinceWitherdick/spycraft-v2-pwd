@@ -6,6 +6,7 @@
 
 import { pickFamiliar, familiarThisMission } from "./drivers.js";
 import { fittedToVehicle } from "./vehicles.js";
+import { wholeNumber } from "./modifiers.js";
 
 // ---------- Jumping a vehicle (p127) ----------
 
@@ -32,7 +33,7 @@ export const TRADE_IN_KEPT = Object.freeze(["possession", "lifestyle"]);
  * @returns {object[]}
  */
 export function tradeInChoices(entries, caliber) {
-	const most = Math.max(1, Math.trunc(Number(caliber)) || 1);
+	const most = wholeNumber(caliber, { min: 1 });
 	return (entries ?? []).filter((entry) => (Math.trunc(Number(entry.caliber)) || 1) <= most);
 }
 

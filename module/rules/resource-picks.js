@@ -304,8 +304,8 @@ export const DETENTION = Object.freeze({ lifestylePerPower: 2, minDays: 1 });
  * @returns {{allowed: boolean, limit: number, days: number}} `limit` is the highest Lifestyle the pick holds.
  */
 export function detention({ pr, lifestyle }) {
-	const power = Math.max(0, Math.trunc(Number(pr)) || 0);
-	const level = Math.max(0, Math.trunc(Number(lifestyle)) || 0);
+	const power = wholeNumber(pr);
+	const level = wholeNumber(lifestyle);
 	const limit = power * DETENTION.lifestylePerPower;
 	return { allowed: level <= limit, limit, days: Math.max(DETENTION.minDays, Math.abs(level - power)) };
 }

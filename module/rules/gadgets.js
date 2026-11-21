@@ -12,6 +12,7 @@ import { parseRange } from "./combat.js";
 import { NATURES_FURY } from "./events.js";
 import { GADGET_HOUSINGS } from "./gear.js";
 import { SIZE_ORDER } from "./gear-codes.js";
+import { wholeNumber } from "./modifiers.js";
 import { burrowing } from "./npc-qualities.js";
 import { miniatureOversize } from "./workbench.js";
 
@@ -406,7 +407,7 @@ export const maskedPower = (device, mask) => Math.max(0, (Number(device) || 0) -
  * @returns {{modifier: number, error: number}}
  */
 export function silenced(power) {
-	const rating = Math.max(0, Math.trunc(Number(power)) || 0);
+	const rating = wholeNumber(power);
 	return { modifier: -2 * rating, error: rating };
 }
 
@@ -446,7 +447,7 @@ export const XRAY_PER_POWER = 8;
  * @param {number|null} power
  * @returns {number}
  */
-export const xRayLimit = (power) => XRAY_PER_POWER * Math.max(0, Math.trunc(Number(power)) || 0);
+export const xRayLimit = (power) => XRAY_PER_POWER * wholeNumber(power);
 
 /**
  * Whether X-ray vision sees through what stands in the way (p283): the scenery and people between, their Damage save
@@ -492,7 +493,7 @@ export const weatherGrade = (name) => (/apocalyptic/i.test(String(name ?? "")) ?
  * @returns {{kind: string, key: string, dice: number|null}[]}
  */
 export function weatherOptions(grade, power) {
-	const rating = Math.max(0, Math.trunc(Number(power)) || 0);
+	const rating = wholeNumber(power);
 	const extra = WEATHER_CONTROL[grade]?.extra;
 	// The apocalyptic model (extra null) reaches every row, whatever its dice cost.
 	return Object.entries(NATURES_FURY).flatMap(([kind, rows]) => rows
@@ -585,10 +586,10 @@ export function miniatureChanges({ key, caliber = 1, housingSize = "", itemSize 
 		recoil: pick ? miniatureRecoil(housingSize, itemSize) : 0,
 		// The Sizes it was worked out from, which the owner's Micro-Miniaturized reads again (p199; M93).
 		housingSize, itemSize,
-		readyActions: pick ? Math.max(1, Math.trunc(caliber) || 1) : 1,
+		readyActions: pick ? wholeNumber(caliber, { min: 1 }) : 1,
 		upgrades: pick ? UPGRADED_UPGRADES * options.filter((entry) => entry.key === "upgraded").length : 0,
 		aheadYears: pick ? options.filter((entry) => entry.key === "aheadOfItsTime")
-			.reduce((total, entry) => total + AHEAD_YEARS * Math.max(1, Math.trunc(Number(entry.caliber)) || 1), 0) : 0
+			.reduce((total, entry) => total + aheadYears(entry.caliber), 0) : 0
 	};
 }
 
@@ -597,6 +598,13 @@ export const UPGRADED_UPGRADES = 3;
 
 /** The years past the campaign's that each Caliber of an Ahead of its Time Mechanism reaches (p281). */
 export const AHEAD_YEARS = 10;
+
+/**
+ * How far past the campaign's year an Ahead of its Time Mechanism reaches (p281): a decade a Caliber.
+ * @param {number} caliber
+ * @returns {number}
+ */
+export const aheadYears = (caliber) => AHEAD_YEARS * wholeNumber(caliber, { min: 1 });
 
 /**
  * Half a weight, rounded up to a whole pound (p281); a weight under a pound is halved as it is.

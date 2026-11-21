@@ -372,7 +372,7 @@ export const RIVAL_CONTACTS = Object.freeze(["acquaintance", "associate", "confe
  * @returns {{tier: number, contact: string, reputation: number, netWorth: number}}
  */
 export function rivalApproach(dice) {
-	const count = Math.min(4, Math.max(1, Math.trunc(dice) || 1));
+	const count = wholeNumber(dice, { min: 1, max: 4 });
 	return { tier: count, contact: RIVAL_CONTACTS[count - 1], reputation: count, netWorth: 50000 * count };
 }
 
@@ -460,7 +460,7 @@ export const CAST_SAMPLES = Object.freeze({
  * @returns {{role: string, npc: string|null, special?: boolean, tier: number, count: number|string, each?: boolean, cap?: number, note?: string}[]}
  */
 export function eventCast(event, input = {}, { armed = true, style = "master", driving = false, seats = 4 } = {}) {
-	const dice = Math.max(1, Math.trunc(Number(input.dice)) || 1);
+	const dice = wholeNumber(input.dice, { min: 1 });
 	switch (event) {
 		case "surpriseCombat": {
 			const party = surprise({ count: dice, raise: input.raise ?? 0 });
@@ -475,7 +475,7 @@ export function eventCast(event, input = {}, { armed = true, style = "master", d
 			const party = surprise({ count: dice, raise: input.raise ?? 0 });
 			return [
 				{ role: "hunter", npc: CAST_SAMPLES.hunter, tier: party.leaderTier, count: party.leaders, note: driving ? "sameVehicle" : "" },
-				...(driving ? [{ role: "passengers", npc: CAST_SAMPLES.hiredGun, tier: party.followerTier, count: party.followers, each: true, cap: Math.max(0, Math.trunc(seats) || 0), note: "caliberBelow" }] : [])
+				...(driving ? [{ role: "passengers", npc: CAST_SAMPLES.hiredGun, tier: party.followerTier, count: party.followers, each: true, cap: wholeNumber(seats), note: "caliberBelow" }] : [])
 			];
 		}
 		case "markedForDeath": return [{ role: "assassin", npc: CAST_SAMPLES.assassin, tier: assassinTier(dice), count: 1 }];
@@ -489,7 +489,7 @@ export function eventCast(event, input = {}, { armed = true, style = "master", d
 		}
 		case "endangeredBystanders": {
 			const party = bystanders({ dice: input.dice ?? 0, lower: input.lower ?? 0 });
-			return [{ role: "bystander", npc: CAST_SAMPLES.bystander, tier: party.tier, count: Math.max(1, Math.trunc(Number(input.count)) || party.perDie * Math.max(1, Math.trunc(input.dice) || 1)) }];
+			return [{ role: "bystander", npc: CAST_SAMPLES.bystander, tier: party.tier, count: Math.max(1, Math.trunc(Number(input.count)) || party.perDie * wholeNumber(input.dice, { min: 1 })) }];
 		}
 		case "rivalApproach": return [{ role: "rival", npc: null, special: true, tier: rivalApproach(input.tier ?? dice).tier, count: 1 }];
 		case "underReview": return [{ role: "observer", npc: CAST_SAMPLES.observer, tier: 3, count: 1 }];

@@ -2,7 +2,7 @@ import { t, warn } from "../i18n.js";
 import { fieldParts } from "../rules/expertise.js";
 import { SKILLS } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { ANY_CHECK, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { ANY_CHECK, defaultCheck, previewCheck, registerCheckSituation, rollSkillCheck, skillChecks } from "./check.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 
 /**
@@ -108,7 +108,7 @@ function spiderSurpriseSituation(actor, { form }) {
 
 /** Called during init. */
 export function registerClassExtras() {
-	for (const skill of ["blend", "sneak"]) registerCheckSituation(`${skill}.*`, spiderSurpriseSituation, { everyRoll: true });
+	for (const skill of ["blend", "sneak"]) registerCheckSituation(skillChecks(skill), spiderSurpriseSituation, { everyRoll: true });
 	registerActionPart({ field: "breakthrough", prepare: prepareBreakthrough, run: runBreakthrough });
 	registerCheckSituation(ANY_CHECK, breakthroughSituation);
 	registerActionPart({ field: "acrobaticsCheck", posts: true, run: runNimbleAcrobatics });

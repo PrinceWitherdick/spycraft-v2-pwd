@@ -6,6 +6,7 @@
  */
 
 import { hasQuality } from "./gear-codes.js";
+import { wholeNumber } from "./modifiers.js";
 
 // ---------- Vehicle Familiarity (p53) ----------
 
@@ -31,7 +32,7 @@ export const OPERATED_FLAG = "operated";
  * @returns {number}
  */
 export function familiarHoursNeeded({ caliber, stage = 1 }) {
-	const base = 2 * Math.max(1, Math.trunc(Number(caliber)) || 1);
+	const base = 2 * wholeNumber(caliber, { min: 1 });
 	if (stage >= 4) return 1;
 	return stage >= 2 ? Math.floor(base / 2) : base;
 }

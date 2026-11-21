@@ -5,6 +5,8 @@
  * Pure: the GC Toolkit's Intel files page reads it.
  */
 
+import { wholeNumber } from "./modifiers.js";
+
 /** How many sendings a file keeps, newest last. */
 export const MAX_SENDINGS = 20;
 
@@ -45,7 +47,6 @@ export const UNFILED = "";
  */
 
 const text = (value) => (typeof value === "string" ? value : "");
-const whole = (value) => Math.max(0, Math.trunc(Number(value) || 0));
 const ids = (value) => (Array.isArray(value) ? [...new Set(value.map(String).filter(Boolean))] : []);
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -62,11 +63,11 @@ function normalizeSending(stored) {
 	const audience = ids(stored.audience);
 	const receipts = Object.fromEntries(Object.entries(isObject(stored.receipts) ? stored.receipts : {})
 		.filter(([userId, receipt]) => audience.includes(userId) && isObject(receipt))
-		.map(([userId, receipt]) => [userId, { opened: whole(receipt.opened), finished: whole(receipt.finished) }]));
+		.map(([userId, receipt]) => [userId, { opened: wholeNumber(receipt.opened), finished: wholeNumber(receipt.finished) }]));
 	return {
 		id: String(stored.id),
-		at: whole(stored.at),
-		mission: whole(stored.mission),
+		at: wholeNumber(stored.at),
+		mission: wholeNumber(stored.mission),
 		to: ids(stored.to),
 		audience,
 		reader: text(stored.reader),
@@ -87,8 +88,8 @@ export function normalizeIntelFiles(stored) {
 		const shown = file.shown === true;
 		files[uuid] = {
 			shown,
-			shownAt: shown ? whole(file.shownAt) : 0,
-			shownMission: shown ? whole(file.shownMission) : 0,
+			shownAt: shown ? wholeNumber(file.shownAt) : 0,
+			shownMission: shown ? wholeNumber(file.shownMission) : 0,
 			shownBy: shown && ["sent", "hand"].includes(file.shownBy) ? file.shownBy : "",
 			sent: (Array.isArray(file.sent) ? file.sent : []).map(normalizeSending).filter(Boolean).slice(-MAX_SENDINGS)
 		};
@@ -132,7 +133,7 @@ export function markShown(state, uuid, on, { at = 0, mission = 0 } = {}) {
 	if (!uuid) return state;
 	const file = fileOf(state, uuid);
 	if (file.shown === Boolean(on)) return state;
-	const marked = on ? { shown: true, shownAt: whole(at), shownMission: whole(mission), shownBy: "hand" } : { shown: false, shownAt: 0, shownMission: 0, shownBy: "" };
+	const marked = on ? { shown: true, shownAt: wholeNumber(at), shownMission: wholeNumber(mission), shownBy: "hand" } : { shown: false, shownAt: 0, shownMission: 0, shownBy: "" };
 	return { files: { ...state.files, [uuid]: { ...file, ...marked } } };
 }
 
@@ -154,7 +155,7 @@ export function addReceipt(state, transmissionId, userId, stage, at) {
 		if (!sending) continue;
 		if (!sending.audience.includes(userId)) return none;
 		const before = sending.receipts[userId] ?? { opened: 0, finished: 0 };
-		const time = Math.max(1, whole(at));
+		const time = Math.max(1, wholeNumber(at));
 		const after = {
 			opened: before.opened || time,
 			finished: before.finished || (stage === "finished" ? time : 0)
@@ -208,7 +209,7 @@ export function pruneFiles(state, liveUuids) {
  * @param {string} filter One of FILE_FILTERS.
  * @returns {boolean} Whether the filter lets the file through.
  */
-export const passesFilter = (file, filter) => filter === "shown" ? file.shown : filter === "unshown" ? !file.shown : true;
+const passesFilter = (file, filter) => filter === "shown" ? file.shown : filter === "unshown" ? !file.shown : true;
 
 /**
  * The cabinet: a drawer for each journal folder that holds a briefing (and one for those in no folder), each briefing

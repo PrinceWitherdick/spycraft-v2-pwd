@@ -11,7 +11,7 @@ import { pickCatalog } from "./pack-entries.js";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The index fields the picker's rows read: those of every catalog list a tab draws its rows from. */
-export const GEAR_ROW_FIELDS = Object.freeze([...new Set(GEAR_PICKER_TABS.flatMap((tab) => SOURCE_ROWS[tab.list].fields))]);
+const GEAR_ROW_FIELDS = Object.freeze([...new Set(GEAR_PICKER_TABS.flatMap((tab) => SOURCE_ROWS[tab.list].fields))]);
 
 /** @type {import("./catalog-filters.js").CatalogControls} */
 const CONTROLS = Object.freeze({

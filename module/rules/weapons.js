@@ -4,6 +4,8 @@
  * Page numbers are PDF page indexes (printed page + 2).
  */
 
+import { wholeNumber } from "./modifiers.js";
+
 /** Fire modes by the letters the non-standard fire modes quality uses (p301, p304). */
 export const FIRE_MODES = Object.freeze({ S: "single", B: "burst", F: "fullAuto" });
 
@@ -274,7 +276,7 @@ export const SCARRED_AT = Object.freeze({ HOT: 1, ORN: 1, LUX: 2 });
  * @returns {{qualities: {code: string, param?: string}[], lost: string[]}} What's left, and the codes lost.
  */
 export function scarredQualities(list, crits) {
-	const count = Math.max(0, Math.trunc(Number(crits)) || 0);
+	const count = wholeNumber(crits);
 	const gone = (quality) => count >= (SCARRED_AT[quality.code] ?? Infinity);
 	const qualities = list ?? [];
 	return { qualities: qualities.filter((quality) => !gone(quality)), lost: [...new Set(qualities.filter(gone).map((quality) => quality.code))] };

@@ -11,6 +11,8 @@
  * stockpiles can be bought as ammunition items (p322).
  */
 
+import { wholeNumber } from "./modifiers.js";
+
 /** Loose shots one Reload action puts into a single-fed weapon (p361). */
 export const SINGLE_FEED_RELOAD = 3;
 
@@ -77,7 +79,7 @@ export const NPC_STOCKPILES = Object.freeze({ standard: 1, special: 3 });
  * @returns {number}
  */
 export function npcStockpiles({ special = false, extra = 0 } = {}) {
-	return (special ? NPC_STOCKPILES.special : NPC_STOCKPILES.standard) + Math.max(0, Math.trunc(Number(extra) || 0));
+	return (special ? NPC_STOCKPILES.special : NPC_STOCKPILES.standard) + wholeNumber(extra);
 }
 
 /**
@@ -97,7 +99,7 @@ export function ammoState(option, { shots = null, reloads = null, partials = [],
 		feed: option.type,
 		capacity: option.shots,
 		loaded: shots == null ? option.shots : clamp(shots, option.shots),
-		reloads: reloads == null ? option.reloads * Math.max(1, Math.trunc(stockpiles) || 1) : Math.max(0, Math.trunc(reloads)),
+		reloads: reloads == null ? option.reloads * wholeNumber(stockpiles, { min: 1 }) : Math.max(0, Math.trunc(reloads)),
 		partials: cleanPartials(partials).map((value) => Math.min(value, option.shots))
 	};
 }

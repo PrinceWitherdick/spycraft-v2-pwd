@@ -42,6 +42,7 @@ import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
 import { partnerVitalityGrade } from "./partners.js";
 import { scentRange, scentSenses } from "./senses.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** NPC types (p443). */
 export const NPC_CATEGORIES = Object.freeze(["standard", "special", "animal"]);
@@ -148,7 +149,7 @@ export const EQUIPMENT_KINDS = Object.freeze(["weapon", "gear", "vehicle"]);
  * @returns {number[]}
  */
 export function shiftedEquipment(counts, shift = 0) {
-	const held = Array.from({ length: 5 }, (_, index) => Math.max(0, Math.trunc(Number(counts?.[index]) || 0)));
+	const held = Array.from({ length: 5 }, (_, index) => wholeNumber(counts?.[index]));
 	const steps = Math.trunc(Number(shift) || 0);
 	if (steps > 0) {
 		const past = held.slice(5 - Math.min(steps, 5)).reduce((sum, count) => sum + count, 0);

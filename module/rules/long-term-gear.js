@@ -11,6 +11,8 @@
  * Pure: module/rules/gear.js deriveLoadout and the gear and cash actions read it. Off unless the world's setting is on.
  */
 
+import { wholeNumber } from "./modifiers.js";
+
 /** The pick source of gear an agent owns under the variant and has left behind this mission. */
 export const KEPT_SOURCE = "kept";
 
@@ -56,7 +58,7 @@ export const countsAsKept = (source) => source === KEPT_SOURCE || KEEPABLE_SOURC
  */
 export function keptGearValue(items) {
 	return (items ?? []).filter((item) => countsAsKept(item.source))
-		.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Math.trunc(Number(item.quantity) || 1)), 0);
+		.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * wholeNumber(item.quantity, { min: 1 }), 0);
 }
 
 /**
@@ -65,4 +67,4 @@ export function keptGearValue(items) {
  * @param {number} onHand Cash on hand as the last mission ended.
  * @returns {number}
  */
-export const carriedCash = (onHand) => Math.max(0, Math.trunc(Number(onHand) || 0));
+export const carriedCash = (onHand) => wholeNumber(onHand);

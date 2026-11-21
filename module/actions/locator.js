@@ -1,4 +1,4 @@
-import { t, warn } from "../i18n.js";
+import { warn } from "../i18n.js";
 import { countryAt, countryReach, decodeWorld } from "../rules/globe.js";
 import {
 	MAX_IMAGES,
@@ -184,12 +184,6 @@ export async function findImages(place) {
 
 /** How many more pictures a place can take. @param {{images?: unknown[]}|null} location */
 export const imageRoom = (location) => Math.max(0, MAX_IMAGES - (location?.images?.length ?? 0));
-
-/**
- * The line a location's panel shows for who made the map.
- * @returns {string}
- */
-export const mapCredit = () => t("spycraft.locator.mapCredit");
 
 /** The showing this client has met, so a change to the board opens only a new one. */
 let known = "";

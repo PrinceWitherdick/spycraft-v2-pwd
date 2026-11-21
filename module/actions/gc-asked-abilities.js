@@ -1,9 +1,10 @@
-import { appendControls, flagState, postCard, renderCard } from "../chat/cards.js";
+import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
+import { wholeNumber } from "../rules/modifiers.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { askActiveGm } from "../queries.js";
 import { playerAgents, spendGcDice, spendRollerDice } from "./action-dice.js";
-import { ANY_CHECK, askFields, registerCheckDialogPart, registerCheckSituation } from "./check.js";
+import { ANY_CHECK, askFields, registerCheckDialogPart, registerCheckSituation, skillChecks } from "./check.js";
 import { automaticShift } from "./disposition.js";
 import { DISPOSITION_ORDER } from "../rules/disposition.js";
 import { actorRules, epochs, registerActionPart } from "./feat-rules.js";
@@ -62,7 +63,7 @@ function prepareColdRead(actor) {
  * @param {Actor} target
  */
 async function runColdRead(actor, rule, target) {
-	const questions = Math.max(1, Math.trunc(Number(rule.value)) || 1);
+	const questions = wholeNumber(rule.value, { min: 1 });
 	const state = { kind: "coldRead", by: actor.uuid, target: target.uuid, questions, refused: 0 };
 	// The GCs, the asker and the target's owners: the target's player refuses questions from it (p36).
 	const whisper = [...new Set([game.user.id, ...game.users.filter((user) => user.isGM || target.testUserPermission(user, "OWNER")).map((user) => user.id)])];
@@ -77,8 +78,7 @@ async function runColdRead(actor, rule, target) {
 async function countRefusal(message) {
 	const current = flagState(message, FLAG);
 	if (current?.kind !== "coldRead" || current.refused >= current.questions) return false;
-	const next = { ...current, refused: current.refused + 1 };
-	return message.update({ content: await renderCard("tagged-card", askedCard(next)), [`flags.${SYSTEM_ID}.${FLAG}`]: next });
+	return rewriteAskedCard(message, { ...current, refused: current.refused + 1 });
 }
 
 /**
@@ -101,17 +101,17 @@ async function onRefuseQuery({ messageId }, { user }) {
 /* -------------------------------------------- */
 
 /**
- * Ask the place whose next message is intercepted.
- * @returns {Promise<string|false>}
+ * Ask the one line an ability names: the place whose next message is intercepted, the event being covered up.
+ * @param {string} kind The ability's key under spycraft.askedAbilities.
+ * @param {string} icon
+ * @param {string} field The line's name, and its label's key.
+ * @returns {() => Promise<string|false>} The prepare step, refused with nothing typed.
  */
-async function prepareIntercept() {
-	const form = await askFields({
-		title: t("spycraft.askedAbilities.intercept.title"), icon: "fa-solid fa-tower-broadcast", hint: t("spycraft.askedAbilities.intercept.hint"),
-		fields: [{ name: "place", label: t("spycraft.askedAbilities.intercept.place"), text: true }]
-	});
-	const place = String(form?.place ?? "").trim();
-	return place || false;
-}
+const askOneLine = (kind, icon, field) => async () => {
+	const words = (key) => t(`spycraft.askedAbilities.${kind}.${key}`);
+	const form = await askFields({ title: words("title"), icon, hint: words("hint"), fields: [{ name: field, label: words(field), text: true }] });
+	return String(form?.[field] ?? "").trim() || false;
+};
 
 /**
  * @param {Actor} actor
@@ -162,7 +162,7 @@ async function swayTargets(actor, { level = 1, already = [] } = {}) {
  * @param {object} rule Its `value` is the class level.
  */
 async function runTrueBeliever(actor, rule) {
-	const level = Math.max(1, Math.trunc(Number(rule.value)) || 1);
+	const level = wholeNumber(rule.value, { min: 1 });
 	const swayed = await swayTargets(actor, { level });
 	const minutes = Math.max(1, Number(actor.system.attributes?.cha?.value) || 10);
 	const rally = { until: game.time.worldTime + minutes * 60, swayed, skills: byAnyMeansSkills(actor), level };
@@ -208,25 +208,12 @@ function rallySituation(actor, { skill, check }) {
 /* -------------------------------------------- */
 
 /**
- * Ask the event being covered up.
- * @returns {Promise<string|false>}
- */
-async function prepareCoverUp() {
-	const form = await askFields({
-		title: t("spycraft.askedAbilities.coverUp.title"), icon: "fa-solid fa-user-secret", hint: t("spycraft.askedAbilities.coverUp.hint"),
-		fields: [{ name: "event", label: t("spycraft.askedAbilities.coverUp.event"), text: true }]
-	});
-	const event = String(form?.event ?? "").trim();
-	return event || false;
-}
-
-/**
  * @param {Actor} actor
  * @param {object} rule Its `value` is the class level, the DC it adds.
  * @param {string} event
  */
 async function runCoverUp(actor, rule, event) {
-	const dc = Math.max(1, Math.trunc(Number(rule.value)) || 1);
+	const dc = wholeNumber(rule.value, { min: 1 });
 	const session = epochs().session;
 	const kept = (actor.getFlag(SYSTEM_ID, COVER_UP_FLAG) ?? []).filter((entry) => entry.session === session);
 	await actor.setFlag(SYSTEM_ID, COVER_UP_FLAG, [...kept, { event, dc, session }]);
@@ -290,6 +277,16 @@ function askedCard(state, swayed = []) {
 }
 
 /**
+ * Draw a card again with its new state.
+ * @param {ChatMessage} message
+ * @param {object} next
+ * @returns {Promise<ChatMessage>}
+ */
+async function rewriteAskedCard(message, next) {
+	return message.update({ content: await renderCard("tagged-card", askedCard(next)), [`flags.${SYSTEM_ID}.${FLAG}`]: next });
+}
+
+/**
  * The cards' buttons: refusing a question, delivering an intercept, and keeping on speaking.
  * @param {ChatMessage} message
  * @param {HTMLElement} html
@@ -325,12 +322,10 @@ function activateAskedCard(message, html) {
 				});
 				if (!form) return null;
 				const owners = game.users.filter((user) => by && by.testUserPermission(user, "OWNER")).map((user) => user.id);
-				await ChatMessage.implementation.create({
-					content: `<p>${foundry.utils.escapeHTML(t("spycraft.askedAbilities.intercept.received", { place: current.place, text: form.text, from: form.from }))}</p>`,
+				await postNote(null, t("spycraft.askedAbilities.intercept.received", { place: current.place, text: form.text, from: form.from }), {
 					whisper: [...new Set([...owners, ...game.users.filter((user) => user.isGM).map((user) => user.id)])]
 				});
-				const next = { ...current, delivered: true };
-				return message.update({ content: await renderCard("tagged-card", askedCard(next)), [`flags.${SYSTEM_ID}.${FLAG}`]: next });
+				return rewriteAskedCard(message, { ...current, delivered: true });
 			}
 			case "speak": {
 				const rally = by.getFlag(SYSTEM_ID, RALLY_FLAG);
@@ -347,12 +342,12 @@ function activateAskedCard(message, html) {
 /** Called during init. */
 export function registerAskedAbilities() {
 	registerActionPart({ field: "questions", posts: true, prepare: prepareColdRead, run: runColdRead });
-	registerActionPart({ field: "intercept", posts: true, prepare: prepareIntercept, run: runIntercept });
+	registerActionPart({ field: "intercept", posts: true, prepare: askOneLine("intercept", "fa-solid fa-tower-broadcast", "place"), run: runIntercept });
 	registerActionPart({ field: "rally", posts: true, run: runTrueBeliever });
-	registerActionPart({ field: "coverUp", posts: true, prepare: prepareCoverUp, run: runCoverUp });
+	registerActionPart({ field: "coverUp", posts: true, prepare: askOneLine("coverUp", "fa-solid fa-user-secret", "event"), run: runCoverUp });
 	registerCheckSituation(ANY_CHECK, rallySituation);
 	registerCheckDialogPart(COVER_UP_BOX);
-	for (const skill of LEARNING_SKILLS) registerCheckSituation(`${skill}.*`, coverUpSituation);
+	for (const skill of LEARNING_SKILLS) registerCheckSituation(skillChecks(skill), coverUpSituation);
 	CONFIG.queries[REFUSE_QUERY] = onRefuseQuery;
 	Hooks.on("renderChatMessageHTML", activateAskedCard);
 }

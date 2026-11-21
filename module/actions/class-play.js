@@ -14,6 +14,7 @@ import { markValues } from "../rules/feat-uses.js";
 import { specialCharacter } from "../rules/sizing-up.js";
 import { TIME_UNITS } from "../rules/time.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { tokenCenter } from "./area.js";
 import { registerAttackBar } from "./attack-bars.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { heldProficiencies } from "./attack/weapons.js";
@@ -491,12 +492,11 @@ function backsBeside(roller) {
 	const token = actorToken(roller);
 	if (!token?.parent) return [];
 	const scene = token.parent;
-	const middle = (document) => ({ x: document.x + (document.width * scene.grid.size) / 2, y: document.y + (document.height * scene.grid.size) / 2 });
 	const reach = scene.grid.distance * 1.5;
 	return game.actors.filter((actor) => actor.type === "agent" && actor.isOwner && actor !== roller && actor.system.featEffects?.backsInto)
 		.filter((actor) => {
 			const other = actorToken(actor);
-			return other?.parent === scene && scene.grid.measurePath([middle(token), middle(other)]).distance <= reach;
+			return other?.parent === scene && scene.grid.measurePath([tokenCenter(token), tokenCenter(other)]).distance <= reach;
 		});
 }
 

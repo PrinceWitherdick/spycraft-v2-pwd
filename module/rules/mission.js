@@ -816,7 +816,7 @@ export const CRUCIAL_CHECKS = Object.freeze({
 export function crucialCheck(grade, threatLevel) {
 	const held = objectiveGrade(grade);
 	const row = CRUCIAL_CHECKS[held];
-	const tl = Math.max(0, Math.trunc(Number(threatLevel)) || 0);
+	const tl = wholeNumber(threatLevel);
 	return {
 		grade: held,
 		check: row.check === null ? null : row.check + tl,
@@ -851,7 +851,7 @@ export function missionScene({ fieldSince, sceneNow }) {
  */
 export function inLastScene({ scenes, fieldSince, sceneNow }) {
 	const scene = missionScene({ fieldSince, sceneNow });
-	return scene !== null && scene >= Math.max(1, Math.trunc(Number(scenes)) || 1);
+	return scene !== null && scene >= wholeNumber(scenes, { min: 1 });
 }
 
 /**
@@ -877,7 +877,7 @@ export function normalizeMission(stored) {
 		distribution: XP_DISTRIBUTIONS.includes(value.distribution) ? value.distribution : base.distribution,
 		agents: value.agents && typeof value.agents === "object" ? value.agents : {},
 		sumUp: value.sumUp && typeof value.sumUp === "object" && value.sumUp.by
-			? { by: String(value.sumUp.by), held: Math.max(0, Math.trunc(Number(value.sumUp.held) || 0)) } : null,
+			? { by: String(value.sumUp.by), held: wholeNumber(value.sumUp.held) } : null,
 		location: normalizeLocation(value.location),
 		// A ledger saved before the worksheet's fields (M125) has none of them.
 		plot: typeof value.plot === "string" ? value.plot : base.plot,

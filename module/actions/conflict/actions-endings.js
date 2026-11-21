@@ -91,8 +91,27 @@ export async function learnInside(actor) {
 /** The characters of a conflict's role, for an ambush's edge. */
 const roleCharacters = (conflict, role) => charactersOf(conflict.sides[sideOf(conflict, role)]);
 
+/** The name of a conflict's side in a role. */
+const roleName = (conflict, role) => sideName(conflict, sideOf(conflict, role));
+
 /** @param {Actor[]} actors @returns {string} */
 const namesOf = (actors) => actors.map((actor) => actor.name).join(", ");
+
+/**
+ * An ending that gives a role's characters an ambush's edge (p381, p388).
+ * @param {string} move
+ * @param {"predator"|"prey"} role Who ambushes.
+ * @param {"quick"|"slow"} speed
+ * @param {string} key The card line's localization key.
+ * @param {object} [data] More for the line.
+ * @param {string} [tone]
+ * @returns {(conflict: object) => Promise<object|null>}
+ */
+const ambushEnding = (move, role, speed, key, data = {}, tone = undefined) => (conflict) => takeEnding(conflict, move, async (next) => {
+	const team = roleCharacters(next, role);
+	await grantAmbush(team, speed);
+	return { lines: [{ text: t(key, { names: namesOf(team) || roleName(next, role), ...data }), ...(tone ? { tone } : {}) }] };
+});
 
 Object.assign(HANDLERS, {
 	/**
@@ -106,7 +125,7 @@ Object.assign(HANDLERS, {
 			const winner = next.winner;
 			reopen(next, { lead: STAY_INSIDE_LEAD, step: "held" });
 			next.inside = { winner, since: game.time.worldTime };
-			return { lines: [{ text: t("spycraft.conflictEndings.stayInside", { name: sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
+			return { lines: [{ text: t("spycraft.conflictEndings.stayInside", { name: roleName(next, "predator") }), tone: "good" }] };
 		})
 	},
 
@@ -132,7 +151,7 @@ Object.assign(HANDLERS, {
 			Object.assign(conflict, { status: "ended", winner: conflict.inside.winner, step: "outside", ending: { stayInside: "left" } });
 			delete conflict.inside;
 			await save(conflict);
-			await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines: [{ text: t("spycraft.conflictEndings.slippedAway", { name: sideName(conflict, sideOf(conflict, "predator")) }) }] });
+			await postConflictCard(conflict, { title: t("spycraft.conflict.ended"), lines: [{ text: t("spycraft.conflictEndings.slippedAway", { name: roleName(conflict, "predator") }) }] });
 			return null;
 		}
 	},
@@ -142,7 +161,7 @@ Object.assign(HANDLERS, {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "stealBenefit", (next) => ({
 			changes: stealChanges(next),
-			lines: [{ text: t("spycraft.conflictEndings.stealBenefit", { name: sideName(next, sideOf(next, "predator")) }), tone: "good" }]
+			lines: [{ text: t("spycraft.conflictEndings.stealBenefit", { name: roleName(next, "predator") }), tone: "good" }]
 		}))
 	},
 
@@ -159,11 +178,7 @@ Object.assign(HANDLERS, {
 				options: [{ value: "quick", label: t("spycraft.conflictEndings.ambushMastermind") }, { value: "slow", label: t("spycraft.conflictEndings.ambushSpecial") }]
 			});
 			if (!["quick", "slow"].includes(speed)) return null;
-			return takeEnding(conflict, "setAmbush", async (next) => {
-				const team = roleCharacters(next, "predator");
-				await grantAmbush(team, speed);
-				return { lines: [{ text: t(`spycraft.conflictEndings.setAmbush.${speed}`, { names: namesOf(team) || sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
-			});
+			return ambushEnding("setAmbush", "predator", speed, `spycraft.conflictEndings.setAmbush.${speed}`, {}, "good")(conflict);
 		}
 	},
 
@@ -211,21 +226,13 @@ Object.assign(HANDLERS, {
 	/** The organization sets up a slow ambush on the infiltrator, with 4 free action dice for it (p381). */
 	endSlowAmbush: {
 		gm: true,
-		run: (conflict) => takeEnding(conflict, "slowAmbush", async (next) => {
-			const team = roleCharacters(next, "prey");
-			await grantAmbush(team, "slow");
-			return { lines: [{ text: t("spycraft.conflictEndings.slowAmbush", { names: namesOf(team) || sideName(next, sideOf(next, "prey")), dice: SLOW_AMBUSH_DICE }) }] };
-		})
+		run: ambushEnding("slowAmbush", "prey", "slow", "spycraft.conflictEndings.slowAmbush", { dice: SLOW_AMBUSH_DICE })
 	},
 
 	/** The hunter moves in on the Prey they found, with a slow ambush's edge (p388). */
 	endMoveIn: {
 		gm: true,
-		run: (conflict) => takeEnding(conflict, "moveIn", async (next) => {
-			const team = roleCharacters(next, "predator");
-			await grantAmbush(team, "slow");
-			return { lines: [{ text: t("spycraft.conflictEndings.moveIn", { names: namesOf(team) || sideName(next, sideOf(next, "predator")) }), tone: "good" }] };
-		})
+		run: ambushEnding("moveIn", "predator", "slow", "spycraft.conflictEndings.moveIn", {}, "good")
 	},
 
 	/** The hunter keeps tabs on the Prey instead (p388): the Lead goes back to 1, and the hunt goes on the next day. */
@@ -234,7 +241,7 @@ Object.assign(HANDLERS, {
 		run: (conflict) => takeEnding(conflict, "keepTabs", (next) => {
 			reopen(next, { lead: KEEP_TABS_LEAD });
 			for (const key of DAILY_MODIFIERS) delete next.setup.modifiers?.[key];
-			return { lines: [{ text: t("spycraft.conflictEndings.keepTabs", { name: sideName(next, sideOf(next, "predator")), lead: KEEP_TABS_LEAD }) }] };
+			return { lines: [{ text: t("spycraft.conflictEndings.keepTabs", { name: roleName(next, "predator"), lead: KEEP_TABS_LEAD }) }] };
 		})
 	},
 
@@ -243,7 +250,7 @@ Object.assign(HANDLERS, {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "forget", (next) => ({
 			changes: sideNotes(next.sides[sideOf(next, "prey")], "forgotten", { hours: FORGOTTEN_HOURS }),
-			lines: [{ text: t("spycraft.conflictEndings.forget", { name: sideName(next, sideOf(next, "prey")), hours: FORGOTTEN_HOURS }) }]
+			lines: [{ text: t("spycraft.conflictEndings.forget", { name: roleName(next, "prey"), hours: FORGOTTEN_HOURS }) }]
 		}))
 	},
 
@@ -254,7 +261,7 @@ Object.assign(HANDLERS, {
 	endCompel: {
 		gm: true,
 		run: (conflict) => takeEnding(conflict, "compel", (next) => ({
-			lines: [{ text: t("spycraft.conflictEndings.compel", { name: sideName(next, sideOf(next, "prey")), penalty: COMPELLED_PENALTY }) }]
+			lines: [{ text: t("spycraft.conflictEndings.compel", { name: roleName(next, "prey"), penalty: COMPELLED_PENALTY }) }]
 		}))
 	},
 

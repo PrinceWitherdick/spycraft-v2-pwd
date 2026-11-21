@@ -23,6 +23,7 @@ import { runningComputers } from "./electronics.js";
 import { actingActor, actorsInPlay, targetedActor } from "./scene.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { boardVehicle } from "./vehicles.js";
+import { wholeNumber } from "../rules/modifiers.js";
 
 /**
  * The resource picks M28 left as text, in play (module/rules/resource-picks.js, p283–285), and a vehicle's skeleton
@@ -401,7 +402,7 @@ export async function detain(item, who = null) {
 	});
 	if (!form) return null;
 	const name = String(form.name ?? "").trim() || t("spycraft.support.detainSomeone");
-	const lifestyle = Math.max(0, Math.trunc(Number(form.lifestyle)) || 0);
+	const lifestyle = wholeNumber(form.lifestyle);
 	const power = item.system.powerValue ?? 0;
 	const { allowed, limit, days } = detention({ pr: power, lifestyle });
 	if (!allowed) return postResult(actor, item.name, [t("spycraft.support.cantDetain", { name, lifestyle, limit, power })]);

@@ -1,7 +1,7 @@
 import { gcDice } from "../actions/action-dice.js";
 import { extraDice, extraLabel } from "../actions/bonus-dice.js";
 import { heldGoalDice } from "../actions/membership.js";
-import { t } from "../i18n.js";
+import { compareText, t } from "../i18n.js";
 import { GC_DICE } from "../rules/action-dice.js";
 import { diceIn } from "../rules/bonus-dice.js";
 import { SETTINGS, getSetting } from "../settings.js";
@@ -20,10 +20,10 @@ import { SETTINGS, getSetting } from "../settings.js";
  */
 
 /**
- * @param {{goal: string, count: number}[]} entries
+ * @param {{goal: string, count: number}[]} entries Those with dice.
  * @returns {string} e.g. "2 Greed, 1 Secrecy".
  */
-const goalText = (entries) => entries.filter((entry) => entry.count > 0)
+const goalText = (entries) => entries
 	.map((entry) => t("spycraft.gmToolkit.dice.goalEntry", { count: entry.count, goal: t(`spycraft.organization.goals.${entry.goal}`) }))
 	.join(", ");
 
@@ -39,7 +39,7 @@ const heldText = (entry) => (entry.item ? t("spycraft.gmToolkit.dice.forItem", {
  * @param {Actor} actor An agent.
  * @param {Actor[]} partners The animal partners that spend this agent's dice (p203).
  */
-export function agentDiceRow(actor, partners = []) {
+function agentDiceRow(actor, partners = []) {
 	const dice = actor.system.actionDice;
 	const held = extraDice(actor);
 	const goal = heldGoalDice(actor).filter((entry) => entry.count > 0);
@@ -83,7 +83,7 @@ function conflictDice() {
  */
 export function toolkitDiceContext() {
 	const actors = game.actors?.contents ?? [];
-	const byName = (a, b) => a.name.localeCompare(b.name, game.i18n.lang);
+	const byName = (a, b) => compareText(a.name, b.name);
 	const npcs = actors.filter((actor) => actor.type === "npc");
 	const agents = actors.filter((actor) => actor.type === "agent").sort(byName);
 	const partners = new Map();

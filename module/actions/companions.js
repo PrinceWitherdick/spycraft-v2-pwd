@@ -133,7 +133,7 @@ export async function makeSampleNpc({ npc, name = "", tier, near = null, count =
  * @param {Actor} near
  * @param {number} count
  */
-export async function placeRow(actor, near, count) {
+async function placeRow(actor, near, count) {
 	const token = actorToken(near);
 	const scene = token?.parent ?? null;
 	if (!scene || scene !== canvas.scene) return;

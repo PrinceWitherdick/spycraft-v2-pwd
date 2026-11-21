@@ -16,6 +16,7 @@ import { HANDLERS } from "./handlers.js";
 import { needsGroup } from "./actions-check.js";
 import { chaseSideVehicles, smashHolder } from "./chases.js";
 import { crashBailedOut } from "../drivers.js";
+import { wholeNumber } from "../../rules/modifiers.js";
 
 // ---------- The actions: the next round, groups, commands, Favors and set-aside dice ----------
 
@@ -134,7 +135,7 @@ Object.assign(HANDLERS, {
 			const prey = actorOf(conflict.sides[sideOf(conflict, "prey")].roller);
 			if (!prey) return { warning: "spycraft.conflictEndings.needsRoller" };
 			const actKey = act === "torture" ? "actTorture" : "actViolence";
-			const amount = Math.max(0, Math.trunc(Number(damage) || 0));
+			const amount = wholeNumber(damage);
 			const wounds = prey.system.wounds?.max ?? 0;
 			const qualifies = actQualifies(act, { damage: amount, wounds, critical });
 			if (amount > 0) {

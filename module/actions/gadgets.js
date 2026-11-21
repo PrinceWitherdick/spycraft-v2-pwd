@@ -11,7 +11,6 @@ import { RESISTANCE_TARGETS } from "../rules/feat-rules.js";
 import { housingMax } from "../rules/gear-feats.js";
 import { MINIATURE_OVERSIZE, miniatureFits } from "../rules/workbench.js";
 import {
-	AHEAD_YEARS,
 	ATTACK_TYPES,
 	CHEMICAL_RELOAD,
 	GADGET_FLIGHT,
@@ -34,6 +33,7 @@ import {
 	incinerated,
 	incineratorGrade,
 	loseMechanisms,
+	aheadYears,
 	miniatureChanges,
 	murderCost,
 	proteusMisfits,
@@ -420,7 +420,7 @@ function mechanismLines(item, kind, gadget) {
 		}
 		case "proteusModification": return proteusLines(item, gadget);
 		case "voiceControl": return [t("spycraft.gadgets.voiceLine")];
-		case "aheadOfItsTime": return [t("spycraft.gadgets.aheadLine", { years: aheadYearsOf(item) })];
+		case "aheadOfItsTime": return [t("spycraft.gadgets.aheadLine", { years: aheadYears(item.system.caliber) })];
 		default: return [];
 	}
 }
@@ -666,9 +666,6 @@ async function gadgetCheck(item) {
 /*  M122: Flight, Hologram, Weather control,     */
 /*  Chemical transfer, Proteus (p280–283)        */
 /* -------------------------------------------- */
-
-/** @param {Item} item An Ahead of its Time Mechanism. @returns {number} The years past the campaign's it reaches (p281). */
-const aheadYearsOf = (item) => AHEAD_YEARS * Math.max(1, Math.trunc(Number(item.system.caliber)) || 1);
 
 /**
  * Turn more than 45° in flight (p281): an Acrobatics/Tumble check at DC 25. No turn may pass 90°.

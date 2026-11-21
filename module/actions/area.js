@@ -256,6 +256,36 @@ export async function createRegion(scene, data) {
 }
 
 /**
+ * Create a one-square Region only the GC sees, on the square holding a point: a scenery stash, a spoiled square.
+ * @param {Scene} scene
+ * @param {{x: number, y: number}} point In pixels.
+ * @param {{name: string, color: string, flags: object}} data
+ * @returns {Promise<string|null>} The Region's uuid.
+ */
+export function createSquareRegion(scene, point, { name, color, flags }) {
+	const size = scene.grid.size;
+	const corner = scene.grid.getTopLeftPoint(point);
+	return createRegion(scene, {
+		name,
+		color,
+		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
+		visibility: CONST.REGION_VISIBILITY.GAMEMASTER,
+		displayMeasurements: false,
+		flags
+	});
+}
+
+/**
+ * The middle of a Region's first shape, read as a rectangle (createSquareRegion's), in pixels.
+ * @param {RegionDocument} region
+ * @returns {{x: number, y: number}|null} Null for a Region with no shape.
+ */
+export function squareMiddle(region) {
+	const shape = region.shapes[0];
+	return shape ? { x: shape.x + (shape.width ?? 0) / 2, y: shape.y + (shape.height ?? 0) / 2 } : null;
+}
+
+/**
  * The GM's side of createRegion. Players may only place the system's own areas.
  * @param {{scene: string, data: object}} input
  * @returns {Promise<string|null>}

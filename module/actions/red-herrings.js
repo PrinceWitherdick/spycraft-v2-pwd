@@ -2,7 +2,7 @@ import { registerErrorActivators } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { EXAMINE_CHECKS, RED_HERRING_DC, SPOIL_REACH, nearestSpoil } from "../rules/red-herrings.js";
 import { SYSTEM_ID } from "../system-id.js";
-import { createRegion, pickPoint } from "./area.js";
+import { createSquareRegion, pickPoint, squareMiddle, tokenCenter } from "./area.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
 import { registerActionPart } from "./feat-rules.js";
 import { actorToken } from "./scene.js";
@@ -26,10 +26,9 @@ function spoilsNear(actor) {
 	const token = actorToken(actor);
 	const scene = token?.parent ?? canvas?.scene ?? null;
 	if (!scene) return [];
-	const from = token ? { x: token.x + (token.width * scene.grid.size) / 2, y: token.y + (token.height * scene.grid.size) / 2 } : null;
+	const from = token ? tokenCenter(token) : null;
 	return scene.regions.filter((region) => region.getFlag(SYSTEM_ID, FLAG)?.by).map((region) => {
-		const shape = region.shapes[0];
-		const middle = shape ? { x: shape.x + (shape.width ?? 0) / 2, y: shape.y + (shape.height ?? 0) / 2 } : null;
+		const middle = squareMiddle(region);
 		const distance = from && middle ? scene.grid.measurePath([from, middle]).distance : Infinity;
 		return { by: region.getFlag(SYSTEM_ID, FLAG).by, distance };
 	});
@@ -55,15 +54,9 @@ async function prepareSpoil() {
  * @param {{x: number, y: number}} point
  */
 async function runSpoil(actor, _rule, point) {
-	const scene = canvas.scene;
-	const size = scene.grid.size;
-	const corner = scene.grid.getTopLeftPoint(point);
-	await createRegion(scene, {
+	await createSquareRegion(canvas.scene, point, {
 		name: t("spycraft.redHerrings.regionName", { name: actor.name }),
 		color: "#8a6d3b",
-		shapes: [{ type: "rectangle", x: corner.x, y: corner.y, width: size, height: size }],
-		visibility: CONST.REGION_VISIBILITY.GAMEMASTER,
-		displayMeasurements: false,
 		flags: { [SYSTEM_ID]: { [FLAG]: { by: actor.uuid } } }
 	});
 }

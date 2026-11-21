@@ -1,6 +1,6 @@
 import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { CALIBERS, CATEGORY_LETTERS, MAX_CALIBER } from "../config.js";
-import { t, warn } from "../i18n.js";
+import { compareText, t, warn } from "../i18n.js";
 import { GC_GAINS } from "../rules/action-dice.js";
 import { DELIVERY_TIMES, caliberMoved, caliberRecord, pickPrice } from "../rules/gear.js";
 import { standingKey } from "../rules/mission.js";
@@ -255,7 +255,7 @@ export async function buyStandingItem(actor, { category = "", location = "", uui
 		.filter((entry) => !category || entry.category === category)
 		.map((entry) => ({ ...entry, cost: entry.standingCost?.[key] ?? 0 }))
 		.filter((entry) => entry.cost > 0)
-		.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, game.i18n.lang));
+		.sort((a, b) => a.cost - b.cost || compareText(a.name, b.name));
 	if (!listed.length) {
 		warn("spycraft.standingItem.none", { category: category ? categoryLabel(category) : t("spycraft.swap.anyCategory") });
 		return null;

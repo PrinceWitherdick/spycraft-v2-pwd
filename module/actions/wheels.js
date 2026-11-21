@@ -1,6 +1,6 @@
 import { postNote } from "../chat/cards.js";
 import { registerCardNotes } from "../chat/check-card.js";
-import { t } from "../i18n.js";
+import { compareText, t } from "../i18n.js";
 import { DC_TABLES, cardReading } from "../rules/dc-tables.js";
 import { arrivalTime } from "../rules/friends.js";
 import { JUMP_ROWS, TRADED_FLAG, TRADE_IN_FAMILIAR, TRADE_IN_HOURS, TRADE_IN_KEPT, jumpRow, tradeInChoices, vehicleJumpFeet } from "../rules/wheels.js";
@@ -167,7 +167,7 @@ async function prepareTradeIn(actor, rule) {
 	if (!item) return false;
 	const { packEntries } = await import("../apps/pack-entries.js");
 	const entries = (await packEntries("vehicles", ["system.caliber"], ["vehicle"])).map((entry) => ({ ...entry, caliber: entry.system?.caliber }));
-	const options = tradeInChoices(entries, item.system.caliber).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+	const options = tradeInChoices(entries, item.system.caliber).sort((a, b) => compareText(a.name, b.name));
 	if (!options.length) return refuse("spycraft.wheels.tradeIn.noReplacement");
 	const replacement = await chooseOption({
 		title: rule.label || rule.name, label: t("spycraft.wheels.tradeIn.replacement", { caliber: item.system.caliber }),

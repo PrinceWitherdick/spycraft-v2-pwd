@@ -277,7 +277,7 @@ export const TRANSFER_PENALTY = -4;
  * @param {number} [input.researchSeconds=0]
  * @returns {number} Seconds.
  */
-export const transferSeconds = ({ rounds, researchSeconds = 0 }) => Math.max(1, Math.trunc(Number(rounds) || 1)) * ROUND_SECONDS
+export const transferSeconds = ({ rounds, researchSeconds = 0 }) => wholeNumber(rounds, { min: 1 }) * ROUND_SECONDS
 	+ Math.max(0, Number(researchSeconds) || 0);
 
 /**

@@ -13,6 +13,7 @@
 import { damageSaveDc } from "./damage.js";
 import { plain } from "./gear-codes.js";
 import { rangeHours } from "./vehicles.js";
+import { wholeNumber } from "./modifiers.js";
 
 /** Table 4.72's results. */
 export const VEHICLE_DAMAGE_RESULTS = Object.freeze([
@@ -264,7 +265,7 @@ export const BLAST_OCCUPANT_FEET = 5;
  */
 export function blastOccupants(feet, aboard) {
 	const reach = Math.floor(Math.max(0, Number(feet) || 0) / BLAST_OCCUPANT_FEET);
-	return Math.max(0, Math.min(reach, Math.floor(Math.max(0, Math.trunc(Number(aboard)) || 0) / 2)));
+	return Math.max(0, Math.min(reach, Math.floor(wholeNumber(aboard) / 2)));
 }
 
 /**
