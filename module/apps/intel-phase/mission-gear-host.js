@@ -27,6 +27,9 @@ const PICKERS = new Map();
 /** The catalog, read once while any picker is open. */
 let catalog = null;
 
+/** @returns {boolean} Whether any agent's mission gear picker is open. */
+export const missionPickersOpen = () => PICKERS.size > 0;
+
 /** A value from a map, made the first time it's asked for. */
 const remember = (cache, key, make) => {
 	if (!cache.has(key)) cache.set(key, make());
@@ -72,19 +75,19 @@ export function missionPickState(actor) {
 		const fits = categoriesOf(entry).map((category) => fitIn(entry, source, category));
 		return fits.find((fit) => fit.fits) ?? fits[0] ?? { fits: false, reason: "noRoom" };
 	});
-	const words = new Map();
-	const sourceLabel = (source) => remember(words, `label|${source}`, () => t(`spycraft.pickSources.${source}`));
-	const putBack = () => remember(words, "putBack", () => t("spycraft.intelPhase.putBack"));
-	const another = () => anotherButton("mission", remember(words, "another", () => t("spycraft.gearPicker.another")),
-		remember(words, "anotherHint", () => t("spycraft.gearPicker.anotherHint")));
-	const fitTooltip = (source, fit) => remember(words, `fit|${source}|${fit.reason}`, () => (fit.fits ? t(`spycraft.intelPhase.take.${source}`)
+	const sourceLabels = Object.fromEntries(SOURCES.map((source) => [source, t(`spycraft.pickSources.${source}`)]));
+	const putBack = t("spycraft.intelPhase.putBack");
+	const anotherLabel = t("spycraft.gearPicker.another");
+	const anotherHint = t("spycraft.gearPicker.anotherHint");
+	const tooltips = new Map();
+	const fitTooltip = (source, fit) => remember(tooltips, `${source}|${fit.reason}`, () => (fit.fits ? t(`spycraft.intelPhase.take.${source}`)
 		: t(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(caliberLimit(source)) })));
 	return {
 		stateOf(entry) {
 			const item = held.get(heldKey(entry.type, entry.name));
 			const mission = fitFor(entry, "mission");
 			const team = fitFor(entry, "team");
-			const button = (source, fit) => pickButton(source, sourceLabel(source), item, (pressed) => (pressed ? putBack() : fitTooltip(source, fit)));
+			const button = (source, fit) => pickButton(source, sourceLabels[source], item, (pressed) => (pressed ? putBack : fitTooltip(source, fit)));
 			return {
 				fits: mission.fits || team.fits,
 				held: Boolean(item),
@@ -92,7 +95,7 @@ export function missionPickState(actor) {
 					button("mission", mission),
 					...(team.fits || item?.system.pick.source === "team" ? [button("team", team)] : []),
 					// Two picks may buy two of one item, and the pressed button only puts one back.
-					...(item?.system.pick.source === "mission" && mission.fits ? [another()] : [])
+					...(item?.system.pick.source === "mission" && mission.fits ? [anotherButton("mission", anotherLabel, anotherHint)] : [])
 				]
 			};
 		},
@@ -143,18 +146,17 @@ async function kitCategory(entry, actor, source, state) {
  * @param {Actor} actor
  * @param {object} entry
  * @param {{source: string, itemId: string, pressed: boolean}} button
+ * @returns {Promise<boolean>} Whether an item was made, moved or put back: the item hooks redraw the picker for it.
  */
 export async function chooseMissionGear(actor, entry, { source, itemId, pressed }) {
-	if (!SOURCES.includes(source) || !actor.isOwner) return;
+	if (!SOURCES.includes(source) || !actor.isOwner) return false;
 	if (pressed && itemId) {
 		const item = actor.items.get(itemId);
-		if (item) {
-			const { bringKeptGear, keepsGear, removeGear } = await import("../../actions/gear.js");
-			// Under Long-Term Gear the agent owns it: put back, it's left behind, not handed in (p224).
-			if (keepsGear(actor) && await bringKeptGear(item, false)) return;
-			await removeGear(actor, [item]);
-		}
-		return;
+		if (!item) return false;
+		const { bringKeptGear, keepsGear, removeGear } = await import("../../actions/gear.js");
+		// Under Long-Term Gear the agent owns it: put back, it's left behind, not handed in (p224).
+		if (keepsGear(actor) && await bringKeptGear(item, false)) return true;
+		return (await removeGear(actor, [item])) > 0;
 	}
 	// The GC may hand out what doesn't fit; a player is held to the rules.
 	const state = missionPickState(actor);
@@ -162,22 +164,19 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	if (!fit.fits && !game.user.isGM) {
 		const { teamCaliber, missionCaliber } = actor.system.loadout;
 		warn(`spycraft.intelPhase.fit.${fit.reason}`, { caliber: caliberNumeral(source === "team" ? teamCaliber : missionCaliber) });
-		return;
+		return false;
 	}
 	const document = await fromUuid(entry.uuid);
-	if (!document) return;
+	if (!document) return false;
 	let category = "";
 	if (document.type === "kit") {
 		category = await kitCategory(entry, actor, source, state);
-		if (!category) return;
+		if (!category) return false;
 	}
 	// An item the agent already holds from elsewhere moves to this pick instead of being made twice.
 	const existing = itemId ? actor.items.get(itemId) : null;
-	if (existing) {
-		await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) });
-		return;
-	}
-	await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source, category })]);
+	if (existing) return Boolean(await existing.update({ "system.pick.source": source, ...(category ? { "system.pick.category": category } : {}) }));
+	return (await actor.createEmbeddedDocuments("Item", [ownedCopy(document, { source, category })])).length > 0;
 }
 
 /**
@@ -193,13 +192,14 @@ export function missionGearHost(actor) {
 		},
 		catalog: () => (catalog ??= gearPickerCatalog()),
 		state: () => missionPickState(actor),
-		// Redrawn however it went: the picker disables the pressed button, and a cancelled or refused choice changes nothing
-		// for the item hooks to redraw it by.
+		// The picker disables the pressed button. A choice that changed an item is redrawn by the item hooks
+		// (module/apps/IntelPhaseApp.js); a cancelled, refused or failed one changes nothing for them, so it's redrawn here.
 		async choose(entry, button) {
+			let changed = false;
 			try {
-				await chooseMissionGear(actor, entry, button);
+				changed = await chooseMissionGear(actor, entry, button);
 			} finally {
-				await PICKERS.get(actor.id)?.refresh();
+				if (!changed) await PICKERS.get(actor.id)?.refresh();
 			}
 		}
 	};

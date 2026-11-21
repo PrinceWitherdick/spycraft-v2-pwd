@@ -808,6 +808,21 @@ describe("m127-intel-phase", () => {
 		await waitFor(() => teamItems().length === 1, { message: "one team pick left" });
 	});
 
+	it("an agent's change that shows on no card leaves the board as drawn, and one that does redraws it", async () => {
+		await setIntelPhase(true);
+		const agent = await makeActor("agent");
+		await givePlayer(agent);
+		const app = await intelWindow();
+		const board = () => app.element.querySelector("[data-application-part='board']");
+		await waitFor(() => board()?.querySelector(`[data-actor-id="${agent.id}"]`), { message: "the agent's card" });
+		const drawn = board();
+		await agent.setFlag("world", "smokeNote", 1);
+		await pause(400);
+		expect(board(), "the same board after a flag").toBe(drawn);
+		await agent.update({ name: `${agent.name} II` });
+		await waitFor(() => board() !== drawn && board().textContent.includes(agent.name), { message: "the board redrawn with the new name" });
+	});
+
 	it("an agent made or deleted joins or leaves the open window's cards", async () => {
 		await setIntelPhase(true);
 		const app = await intelWindow();

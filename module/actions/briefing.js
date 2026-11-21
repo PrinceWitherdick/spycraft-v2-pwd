@@ -2,7 +2,7 @@ import { bootOps } from "../apps/ops/motion.js";
 import { t, warn } from "../i18n.js";
 import { serialQueue } from "../queries.js";
 import { BRIEFING_STYLES, REDACT_PATTERN, briefingStyle, redactable, redactionFiller } from "../rules/briefing.js";
-import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles } from "../rules/intel-files.js";
+import { RECEIPT_STAGES, addReceipt, addSending, markShown, normalizeIntelFiles, pruneFiles, receiptTally } from "../rules/intel-files.js";
 import { missedTransmission, sentTo, transmissionsFor } from "../rules/intel-phase.js";
 import { INTEL_PHASE_HOOK, SETTINGS, getSetting, safeSetting, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
@@ -76,6 +76,30 @@ export function onJournalChange(listener) {
 		for (const [event, id] of hooks) Hooks.off(event, id);
 	};
 }
+
+/**
+ * A briefing's classification and memo lines in words, as its viewer and the GC's Intel files show them.
+ * @param {object} system A briefing page's system data.
+ * @returns {{classification: string, memo: {label: string, value: string}[]}}
+ */
+export function briefingHeading(system) {
+	return {
+		classification: system.classification && system.classification !== "none" ? t(`spycraft.briefing.classifications.${system.classification}`) : "",
+		memo: [["from", system.from], ["to", system.to], ["subject", system.subject]]
+			.filter(([, value]) => value).map(([key, value]) => ({ label: t(`spycraft.briefing.memo.${key}`), value }))
+	};
+}
+
+/**
+ * A window action on the briefing a control belongs to (the Intel Phase window's list, the GC Toolkit's Intel files).
+ * @param {(target: HTMLElement) => Promise<JournalEntryPage|null>} pageOf How the window finds the page.
+ * @param {(page: JournalEntryPage) => unknown} run
+ * @returns {(event: Event, target: HTMLElement) => Promise<unknown>}
+ */
+export const onBriefingPage = (pageOf, run) => async (_event, target) => {
+	const page = await pageOf(target);
+	if (page) return run(page);
+};
 
 /**
  * A briefing's text, enriched, as players see it: secret blocks not yet revealed gone, and redactions bars. The GC may
@@ -177,39 +201,35 @@ export function setBriefingShown(page, on) {
 }
 
 /**
- * A player's receipt, on the GC's browser: recorded against the transmission if it was sent to them. It needs no agent
- * and no Intel Phase, unlike the Intel Phase's own query: a briefing may be read at any time.
- * @param {{id: string, stage: string}} data
+ * A player's receipts, on the GC's browser, recorded in one change: each against its transmission if it was sent to
+ * them. They need no agent and no Intel Phase, unlike the Intel Phase's own query: a briefing may be read at any time.
+ * @param {{receipts: {id: string, stage: string}[]}} data
  * @param {{user: User}} context
- * @returns {Promise<{done: boolean, known?: boolean}>} Done once it's on record, or can never be: the browser then
- *   stops sending it.
+ * @returns {Promise<{done: boolean}>} Done once they're on record, or can never be: the browser then stops sending them.
  */
-async function answerReceipt(data, { user }) {
-	const id = String(data?.id ?? "");
-	if (!user || user.isGM || !id || !RECEIPT_STAGES.includes(data?.stage)) return { done: true };
-	let known = false;
-	await changeIntelFiles((state) => {
-		const result = addReceipt(state, id, user.id, data.stage, game.time.serverTime);
-		known = result.known;
-		return result.state;
-	});
+async function answerReceipts(data, { user }) {
+	if (!user || user.isGM || !Array.isArray(data?.receipts)) return { done: true };
+	const receipts = data.receipts.filter((entry) => entry?.id && RECEIPT_STAGES.includes(entry.stage));
 	// A transmission the files don't know (one from before they were kept, or sent to others) has nowhere to go.
-	return { done: true, known };
+	if (receipts.length) {
+		await changeIntelFiles((state) => receipts.reduce((files, { id, stage }) => addReceipt(files, String(id), user.id, stage, game.time.serverTime).state, state));
+	}
+	return { done: true };
 }
 
 /** @returns {{id: string, stage: string}[]} The receipts this browser still owes the GC. */
 const receiptsHeld = () => safeSetting(SETTINGS.briefingReceiptsPending, []).filter((entry) => entry?.id && RECEIPT_STAGES.includes(entry.stage));
 
 /**
- * Hand a receipt to the GC's browser.
- * @param {{id: string, stage: string}} receipt
- * @returns {Promise<boolean>} Whether a GC took it.
+ * Hand receipts to the GC's browser, in one query.
+ * @param {{id: string, stage: string}[]} receipts
+ * @returns {Promise<boolean>} Whether a GC took them.
  */
-async function deliverReceipt(receipt) {
+async function deliverReceipts(receipts) {
 	const gm = game.users.activeGM;
 	if (!gm) return false;
 	try {
-		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, receipt, { timeout: RECEIPT_TIMEOUT });
+		const answer = await gm.query(BRIEFING_RECEIPT_QUERY, { receipts }, { timeout: RECEIPT_TIMEOUT });
 		return Boolean(answer?.done);
 	} catch {
 		return false;
@@ -230,7 +250,7 @@ export function sendReceipt(id, stage) {
 	if (game.user.isGM || !id || !RECEIPT_STAGES.includes(stage)) return Promise.resolve();
 	return receiptSends(async () => {
 		const receipt = { id, stage };
-		if (await deliverReceipt(receipt)) return;
+		if (await deliverReceipts([receipt])) return;
 		const held = receiptsHeld();
 		if (held.some((entry) => entry.id === id && entry.stage === stage)) return;
 		await setSetting(SETTINGS.briefingReceiptsPending, [...held, receipt].slice(-RECEIPTS_HELD));
@@ -243,9 +263,7 @@ export function sendHeldReceipts() {
 	return receiptSends(async () => {
 		const held = receiptsHeld();
 		if (!held.length || !game.users.activeGM) return;
-		const kept = [];
-		for (const receipt of held) if (!await deliverReceipt(receipt)) kept.push(receipt);
-		if (kept.length !== held.length) await setSetting(SETTINGS.briefingReceiptsPending, kept);
+		if (await deliverReceipts(held)) await setSetting(SETTINGS.briefingReceiptsPending, []);
 	}).catch((error) => console.error(error));
 }
 
@@ -382,8 +400,7 @@ export async function openTransmitDialog(page) {
 /* -------------------------------------------- */
 
 /** @returns {string[]} The transmissions this browser has played. */
-const seenHere = () => safeSetting(SETTINGS.briefingsSeen, []);
-
+export const seenHere = () => safeSetting(SETTINGS.briefingsSeen, []);
 
 /**
  * Note that this browser has played a transmission, so it won't open again by itself.
@@ -404,6 +421,18 @@ export async function markSeen(id) {
 export async function playTransmission(record, { animate = true } = {}) {
 	const { BriefingViewer } = await import("../apps/BriefingViewer.js");
 	return BriefingViewer.show(record, { animate });
+}
+
+/**
+ * How many a sending reached have read it to the end, in words, and whether all have. Sent to the GC alone, to read
+ * aloud, it has no one to count.
+ * @param {import("../rules/intel-files.js").Sending} [sending]
+ * @returns {{tally: string, allRead: boolean}}
+ */
+export function readTally(sending) {
+	const tally = sending ? receiptTally(sending) : null;
+	if (!tally?.audience) return { tally: "", allRead: false };
+	return { tally: t("spycraft.intelFiles.read", tally), allRead: tally.finished === tally.audience };
 }
 
 /**
@@ -476,7 +505,7 @@ export async function openMissedBriefing() {
 export function registerBriefings() {
 	CONFIG.TextEditor.enrichers.push({ pattern: REDACT_PATTERN, enricher: redaction });
 	Hooks.on("getProseMirrorMenuItems", addRedactItem);
-	CONFIG.queries[BRIEFING_RECEIPT_QUERY] = answerReceipt;
+	CONFIG.queries[BRIEFING_RECEIPT_QUERY] = answerReceipts;
 	Hooks.on("preCreateJournalEntryPage", closeNewBriefing);
 	onJournalChange(() => {
 		allBriefings = null;

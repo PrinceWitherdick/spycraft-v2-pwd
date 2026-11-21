@@ -1,4 +1,4 @@
-import { createBriefing, onJournalChange, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
+import { createBriefing, onBriefingPage, onJournalChange, openTransmitDialog, previewBriefing, setBriefingShown } from "../actions/briefing.js";
 import { adjustThreatLevel } from "../actions/threat-adjust.js";
 import { CrossroadsApp } from "../apps/CrossroadsApp.js";
 import { GcDicePanel } from "../apps/GcDicePanel.js";
@@ -21,6 +21,21 @@ import { toolkitThreatContext } from "./toolkit-threat.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
+
+/**
+ * The briefing a control on the Intel files page belongs to.
+ * @param {HTMLElement} target
+ * @returns {Promise<JournalEntryPage|null>}
+ */
+const briefingOf = (target) => fromUuid(target.closest("[data-file]")?.dataset.file ?? "");
+
+/**
+ * The Intel files page as it's compared, to tell whether a change shows: without the drawers shut and the folder laid
+ * open, which the GC changes in place.
+ * @param {object} intel The page's context.
+ * @returns {string}
+ */
+const intelSignature = (intel) => JSON.stringify(intel, (key, value) => (key === "closed" || key === "open" ? undefined : value));
 
 /**
  * The GM Toolkit's sheet (module/actions/gm-toolkit.js), after Stonetop's GM
@@ -55,9 +70,12 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			openFile: GmToolkitSheet.#onOpenFile,
 			setIntelFilter: GmToolkitSheet.#onSetIntelFilter,
 			newBriefing: () => createBriefing(),
-			previewBriefing: GmToolkitSheet.#onPreviewBriefing,
-			transmitBriefing: GmToolkitSheet.#onTransmitBriefing,
-			openBriefingPage: GmToolkitSheet.#onOpenBriefingPage
+			// Show the GC a briefing as the players will see it; ask who it goes to, then send it; open its page.
+			previewBriefing: onBriefingPage(briefingOf, previewBriefing),
+			transmitBriefing: onBriefingPage(briefingOf, async (page) => {
+				if (await openTransmitDialog(page)) playCue("chirp");
+			}),
+			openBriefingPage: onBriefingPage(briefingOf, (page) => page.sheet?.render({ force: true }))
 		}
 	};
 
@@ -91,23 +109,20 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 	/** @type {Map<string, string>} Each agent's row as last drawn, to tell whether a change shows. */
 	#drawnRows = new Map();
 
-	/** @type {string} The Action dice page's context as last drawn, to tell whether a change shows. */
-	#drawnDice = "";
-
 	/** @type {string} The Threat Level panel's context as last drawn, to tell whether a change shows. */
 	#drawnThreat = "";
-
-	/** @type {boolean} Whether something changed while the Action dice page was out of sight. */
-	#diceStale = false;
 
 	/** What the GC has open on the Intel files page: the drawers shut, the folder laid open, and the filter. */
 	#intelView = { closed: new Set(), file: "", filter: FILE_FILTERS[0] };
 
-	/** @type {string} The Intel files page's context as last drawn, to tell whether a change shows. */
-	#drawnIntel = "";
-
-	/** @type {boolean} Whether something changed while the Intel files page was out of sight. */
-	#intelStale = false;
+	/**
+	 * The pages weighed only while in sight, by part: how each builds its context and compares it, the context as last
+	 * drawn, and whether something changed while it was out of sight, to catch up when the GC turns to it (changeTab).
+	 */
+	#pages = {
+		dice: { context: () => toolkitDiceContext(), signature: JSON.stringify, drawn: "", stale: false },
+		intel: { context: () => toolkitIntelContext(this.#intelView), signature: intelSignature, drawn: "", stale: false }
+	};
 
 	/** @type {string} The briefing just marked shown, whose stamp is struck when the page next draws. */
 	#struck = "";
@@ -144,17 +159,29 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			context.threat = toolkitThreatContext();
 			this.#drawnThreat = JSON.stringify(context.threat);
 		}
-		if (partId === "dice") {
-			context.dice = toolkitDiceContext();
-			this.#drawnDice = JSON.stringify(context.dice);
-			this.#diceStale = false;
-		}
-		if (partId === "intel") {
-			context.intel = toolkitIntelContext(this.#intelView);
-			this.#drawnIntel = JSON.stringify(context.intel);
-			this.#intelStale = false;
+		const page = this.#pages[partId];
+		if (page) {
+			context[partId] = page.context();
+			page.drawn = page.signature(context[partId]);
+			page.stale = false;
 		}
 		return context;
+	}
+
+	/**
+	 * Whether a page weighed only in sight needs redrawing for what changed. Out of sight it isn't weighed, only marked,
+	 * and catches up when the GC turns to it (changeTab).
+	 * @param {"dice"|"intel"} part
+	 * @returns {boolean}
+	 */
+	#pageChanged(part) {
+		const page = this.#pages[part];
+		if (this.tabGroups.primary !== part) {
+			page.stale = true;
+			return false;
+		}
+		page.stale = false;
+		return page.signature(page.context()) !== page.drawn;
 	}
 
 	/** @returns {HTMLElement|null} The Intel files page. */
@@ -162,19 +189,9 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		return this.element?.querySelector(".spycraft-intel-files") ?? null;
 	}
 
-	/** Note what the Intel files page shows now, after a drawer or a folder was opened in place. */
-	#intelDrawn() {
-		this.#drawnIntel = JSON.stringify(toolkitIntelContext(this.#intelView));
-	}
-
 	/** Redraw the Intel files page if what it shows has changed; out of sight, it's only marked to catch up. */
 	#redrawIntel = foundry.utils.debounce(() => {
-		if (!this.rendered) return;
-		if (this.tabGroups.primary !== "intel") {
-			this.#intelStale = true;
-			return;
-		}
-		if (JSON.stringify(toolkitIntelContext(this.#intelView)) !== this.#drawnIntel) this.render({ parts: ["intel"] });
+		if (this.rendered && this.#pageChanged("intel")) this.render({ parts: ["intel"] });
 	}, 50);
 
 	/** @override */
@@ -193,29 +210,17 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		}
 	}
 
-	/** @returns {boolean} Whether the Action dice page shows anything but what's true now. */
-	#diceChanged() {
-		return JSON.stringify(toolkitDiceContext()) !== this.#drawnDice;
-	}
-
 	/**
-	 * Turning to the Action dice page brings it up to date with what changed while it was out of sight.
+	 * Turning to the Action dice or Intel files page brings it up to date with what changed while it was out of sight.
 	 * @override
 	 */
 	changeTab(tab, group, options) {
 		const from = this.tabGroups[group];
 		super.changeTab(tab, group, options);
-		if (group === "primary" && tab === "intel") {
-			// The cabinet powers up each time the GC turns to it, and catches up with what changed out of sight.
-			if (from !== "intel") bootOps(this.#intelPage, ".spycraft-intel-files__head, .spycraft-drawer");
-			if (this.#intelStale) {
-				this.#intelStale = false;
-				if (JSON.stringify(toolkitIntelContext(this.#intelView)) !== this.#drawnIntel) this.render({ parts: ["intel"] });
-			}
-		}
-		if (group !== "primary" || tab !== "dice" || !this.#diceStale) return;
-		this.#diceStale = false;
-		if (this.#diceChanged()) this.render({ parts: ["dice"] });
+		if (group !== "primary") return;
+		// The cabinet powers up each time the GC turns to it.
+		if (tab === "intel" && from !== "intel") bootOps(this.#intelPage, ".spycraft-intel-files__head, .spycraft-drawer");
+		if (this.#pages[tab]?.stale && this.#pageChanged(tab)) this.render({ parts: [tab] });
 	}
 
 	/** @override */
@@ -241,9 +246,7 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 			all = false;
 			threatMoved = false;
 			changed.clear();
-			const diceShowing = this.tabGroups.primary === "dice";
-			if (!diceShowing) this.#diceStale = true;
-			const parts = [shows ? "main" : "", diceShowing && this.#diceChanged() ? "dice" : ""].filter(Boolean);
+			const parts = [shows ? "main" : "", this.#pageChanged("dice") ? "dice" : ""].filter(Boolean);
 			if (parts.length && this.rendered) this.render({ parts });
 		}, 50);
 		const redrawAll = (actor) => {
@@ -299,15 +302,6 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		await setBriefingShown(page, box.checked);
 	}
 
-	/**
-	 * The briefing a control on the Intel files page belongs to.
-	 * @param {HTMLElement} target
-	 * @returns {Promise<JournalEntryPage|null>}
-	 */
-	static #briefingOf(target) {
-		return fromUuid(target.closest("[data-file]")?.dataset.file ?? "");
-	}
-
 	/** Slide a drawer open or shut, in place. @this {GmToolkitSheet} */
 	static #onToggleDrawer(_event, target) {
 		const drawer = target.closest("[data-drawer]");
@@ -316,7 +310,6 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		target.setAttribute("aria-expanded", String(!closed));
 		if (closed) this.#intelView.closed.add(drawer.dataset.drawer);
 		else this.#intelView.closed.delete(drawer.dataset.drawer);
-		this.#intelDrawn();
 		playCue("swish");
 	}
 
@@ -332,7 +325,6 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		file.classList.toggle("spycraft-file--open", opening);
 		target.setAttribute("aria-expanded", String(opening));
 		this.#intelView.file = opening ? file.dataset.file : "";
-		this.#intelDrawn();
 		playCue("swish", { volume: 0.6 });
 	}
 
@@ -342,24 +334,6 @@ export class GmToolkitSheet extends RailSheetMixin(SettingsTabMixin(HandlebarsAp
 		this.#intelView.filter = target.dataset.filter;
 		playCue("key");
 		return this.render({ parts: ["intel"] });
-	}
-
-	/** Show the GC a briefing as the players will see it. */
-	static async #onPreviewBriefing(_event, target) {
-		const page = await GmToolkitSheet.#briefingOf(target);
-		if (page) return previewBriefing(page);
-	}
-
-	/** Ask who a briefing goes to, then send it. */
-	static async #onTransmitBriefing(_event, target) {
-		const page = await GmToolkitSheet.#briefingOf(target);
-		if (page && await openTransmitDialog(page)) playCue("chirp");
-	}
-
-	/** Open a briefing's page, to write in. */
-	static async #onOpenBriefingPage(_event, target) {
-		const page = await GmToolkitSheet.#briefingOf(target);
-		return page?.sheet?.render({ force: true });
 	}
 
 	/** Move the mission's Threat Level by one of Table 7.5's steps, after showing what it changes (p425). */

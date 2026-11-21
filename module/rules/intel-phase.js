@@ -340,17 +340,10 @@ export function timerLeft(timer, now) {
 /* -------------------------------------------- */
 
 /**
- * The Intel Phase's steps for each agent, in the book's order (p219–221): answer the mission bundle, choose gear
- * picks, choose Common Items, check carrying capacity, then record Reserve picks and Reserve Items. Ready is ours: the
- * agent's player saying they're done.
- */
-export const INTEL_STEPS = Object.freeze(["bundle", "picks", "commons", "load", "reserve", "ready"]);
-
-/** Where an agent may stand with a step: still to do, done, done but worth a look, or not theirs to do. */
-export const STEP_STATES = Object.freeze(["todo", "done", "warn", "skip"]);
-
-/**
- * Where an agent stands with each step, from what their sheet already derives.
+ * Where an agent stands with each step, from what their sheet already derives. The steps come in the book's order
+ * (p219–221): answer the mission bundle, choose gear picks, choose Common Items, check carrying capacity, then record
+ * Reserve picks and Reserve Items. Ready is ours: the agent's player saying they're done. A step's state is still to
+ * do, done, done but worth a look, or not theirs to do.
  * @param {object} input
  * @param {string} input.bundle The bundle's status, one of BUNDLE_STATUSES.
  * @param {boolean} [input.bundleEmpty=false] Whether the bundle holds nothing.

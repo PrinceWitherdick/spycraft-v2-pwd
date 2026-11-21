@@ -1,7 +1,7 @@
-import { briefingPages, currentIntelFiles } from "../actions/briefing.js";
-import { t } from "../i18n.js";
+import { briefingHeading, briefingPages, currentIntelFiles, readTally } from "../actions/briefing.js";
+import { compareText, t } from "../i18n.js";
 import { briefingStyle } from "../rules/briefing.js";
-import { FILE_FILTERS, UNFILED, fileCabinet, receiptStage, receiptTally } from "../rules/intel-files.js";
+import { FILE_FILTERS, UNFILED, fileCabinet, receiptStage } from "../rules/intel-files.js";
 
 /**
  * The GC Toolkit's Intel files page (templates/actor/gm-toolkit/intel.hbs): the briefings the GC has written, kept as
@@ -25,12 +25,15 @@ const STAGE_CHIPS = Object.freeze({
 	finished: "spycraft-ops__chip--good"
 });
 
+/** @type {Intl.DateTimeFormat|null} Made on first use: game.i18n isn't ready when modules load. */
+let dateTime = null;
+
 /**
  * When something happened, as the GC's browser writes a date and a time.
  * @param {number} at ms.
  * @returns {string}
  */
-const when = (at) => (at ? new Date(at).toLocaleString(game.i18n.lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
+const when = (at) => (at ? (dateTime ??= new Intl.DateTimeFormat(game.i18n.lang, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })).format(at) : "");
 
 /**
  * One sending as the page shows it: when and to whom, and each player's receipt.
@@ -38,7 +41,6 @@ const when = (at) => (at ? new Date(at).toLocaleString(game.i18n.lang, { day: "n
  */
 function sendingView(sending) {
 	const name = (userId) => game.users.get(userId)?.name ?? t("spycraft.intelFiles.gonePlayer");
-	const tally = receiptTally(sending);
 	const reader = sending.reader ? name(sending.reader) : "";
 	return {
 		id: sending.id,
@@ -48,9 +50,7 @@ function sendingView(sending) {
 			sending.to.length ? t("spycraft.intelFiles.sentTo", { names: sending.to.map(name).join(", ") }) : t("spycraft.intelFiles.sentToAll"),
 			reader ? t("spycraft.intelFiles.readAloudBy", { name: reader }) : ""
 		].filter(Boolean).join(" · "),
-		// Sent to the GC alone, to read aloud, it has no one to count.
-		tally: tally.audience ? t("spycraft.intelFiles.read", tally) : "",
-		allRead: tally.audience > 0 && tally.finished === tally.audience,
+		...readTally(sending),
 		receipts: sending.audience.map((userId) => {
 			const stage = receiptStage(sending, userId);
 			const user = game.users.get(userId);
@@ -80,7 +80,6 @@ export function toolkitIntelContext({ closed = new Set(), file: openFile = "", f
 		const entry = page.parent;
 		const folder = entry?.folder ?? null;
 		const system = page.system;
-		const classification = system.classification && system.classification !== "none" ? t(`spycraft.briefing.classifications.${system.classification}`) : "";
 		return {
 			uuid: page.uuid,
 			name: page.name,
@@ -89,15 +88,13 @@ export function toolkitIntelContext({ closed = new Set(), file: openFile = "", f
 			drawer: folder?.id ?? UNFILED,
 			drawerName: folder?.name ?? unfiled,
 			subject: system.subject ?? "",
-			classification,
-			memo: [["from", system.from], ["to", system.to], ["subject", system.subject]]
-				.filter(([, value]) => value).map(([key, value]) => ({ label: t(`spycraft.briefing.memo.${key}`), value })),
+			...briefingHeading(system),
 			styleLabel: t(`spycraft.briefing.styles.${briefingStyle(system.style)}`)
 		};
 	});
 	const drawers = fileCabinet(pages, state, { filter })
 		// The folders by name, with the unfiled briefings' drawer last.
-		.sort((a, b) => Number(a.id === UNFILED) - Number(b.id === UNFILED) || a.name.localeCompare(b.name, game.i18n.lang))
+		.sort((a, b) => Number(a.id === UNFILED) - Number(b.id === UNFILED) || compareText(a.name, b.name))
 		.map((drawer) => ({
 			id: drawer.id,
 			name: drawer.name,
