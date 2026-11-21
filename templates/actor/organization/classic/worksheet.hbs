@@ -5,7 +5,7 @@
 <section class="tab spycraft-tab spycraft-classic-page {{tabs.worksheet.cssClass}}" data-tab="worksheet" data-group="primary">
 	{{!-- The portrait in its own column at the top left, as on the Classic agent sheet, with the identity box beside it. --}}
 	<header class="spycraft-header spycraft-worksheet__top">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
 		<section class="spycraft-panel spycraft-worksheet__identity">
 			<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.organization.worksheet.title"}}</h2>
 			<table class="spycraft-table spycraft-worksheet__labels">
@@ -281,7 +281,7 @@
 		<table class="spycraft-table spycraft-worksheet__table spycraft-worksheet__lines">
 			<tbody>
 				{{#each subsidiaries}}
-				<tr><td><a data-action="openActor" data-actor-id="{{id}}">{{name}}</a></td></tr>
+				<tr><td><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor" data-actor-id="{{id}}">{{name}}</button></td></tr>
 				{{/each}}
 				{{#each subsidiaryBlanks}}<tr class="spycraft-worksheet__blank"><td></td></tr>{{/each}}
 			</tbody>
@@ -294,7 +294,7 @@
 						{{#if editMode}}
 						<select name="system.parent" aria-label="{{localize 'spycraft.organization.parent'}}">{{selectOptions parentOptions selected=system.parentId valueAttr="value" labelAttr="label"}}</select>
 						{{else if parent}}
-						<a data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</a>
+						<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</button>
 						{{else}}
 						{{localize "spycraft.organization.noParent"}}
 						{{/if}}

@@ -23,7 +23,7 @@
 			<tbody>
 				{{#each members}}
 				<tr data-actor-id="{{id}}">
-					<td class="spycraft-organization__member"><a data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</a></td>
+					<td class="spycraft-organization__member"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor"><img class="spycraft-organization__portrait" src="{{img}}" alt=""> {{name}}</button></td>
 					<td class="spycraft-muted">{{type}}</td>
 					<td><input type="checkbox" {{checked leader}} {{#unless editable}}disabled{{/unless}} data-action="toggleLeader" aria-label="{{localize 'spycraft.organization.leader'}}"></td>
 					<td>{{goalDice}}</td>
@@ -53,14 +53,14 @@
 			</label>
 			{{else}}
 			<div class="spycraft-line spycraft-line--wide" data-tooltip="{{localize 'spycraft.organization.parentHint'}}">
-				<span class="spycraft-line__value">{{#if parent}}<a data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</a>{{else}}{{localize "spycraft.organization.noParent"}}{{/if}}</span>
+				<span class="spycraft-line__value">{{#if parent}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor" data-actor-id="{{parent.id}}">{{parent.name}}</button>{{else}}{{localize "spycraft.organization.noParent"}}{{/if}}</span>
 				<span class="spycraft-line__caption">{{localize "spycraft.organization.parent"}}</span>
 			</div>
 			{{/if}}
 		</div>
 		{{#if subsidiaries.length}}
 		<p>{{localize "spycraft.organization.subsidiaries"}}
-			{{#each subsidiaries}}<a data-action="openActor" data-actor-id="{{id}}">{{name}}</a>{{#unless @last}}, {{/unless}}{{/each}}
+			{{#each subsidiaries}}<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openActor" data-actor-id="{{id}}">{{name}}</button>{{#unless @last}}, {{/unless}}{{/each}}
 		</p>
 		{{/if}}
 	</section>
