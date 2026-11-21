@@ -5,7 +5,7 @@
 	{{!-- The Vehicle box: the vehicle and its first columns, then a band of heads over the rest (p502). The portrait has
 	      its own column at the top left, as on the Classic agent sheet. --}}
 	<header class="spycraft-header spycraft-worksheet__top">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
 		<section class="spycraft-panel spycraft-worksheet__box-panel spycraft-vehicle-record__box">
 			<table class="spycraft-table spycraft-worksheet__table">
 				<colgroup><col class="spycraft-vehicle-record__col-name"><col><col><col><col></colgroup>
@@ -189,7 +189,7 @@
 			<tbody>
 				{{#each cargo.rows}}
 				<tr data-item-id="{{id}}">
-					<td><a data-action="openItem">{{name}}</a></td>
+					<td><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openItem">{{name}}</button></td>
 					<td>{{size}} · {{weight}}{{#if problem}} <span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}</td>
 					<td><button type="button" class="spycraft-icon-button" data-action="removeItem" data-tooltip="{{localize 'spycraft.vehicle.cargo.unload'}}" aria-label="{{localize 'spycraft.vehicle.cargo.unload'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
 				</tr>
@@ -257,7 +257,7 @@
 			<tbody>
 				{{#each upgrades}}
 				<tr data-item-id="{{id}}">
-					<td><a data-action="openItem">{{name}}</a></td>
+					<td><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="openItem">{{name}}</button></td>
 					<td>
 						{{#if asksChoice}}{{#if @root.editMode}}<input type="text" value="{{choice}}" data-item-choice="{{id}}" placeholder="{{localize 'spycraft.vehicleUpgrades.choice'}}" aria-label="{{localize 'spycraft.vehicleUpgrades.choice'}}" autocomplete="off">{{else}}{{choice}}{{/if}}{{/if}}
 						{{#if problem}}<span class="spycraft-hint spycraft-hint--bad">{{problem}}</span>{{/if}}
