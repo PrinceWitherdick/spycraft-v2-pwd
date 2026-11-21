@@ -6,6 +6,7 @@ import { registerAttacks, rollAttack } from "./module/actions/attack.js";
 import { activeCampaign, registerCampaign } from "./module/actions/campaign.js";
 import { registerCampaignPlay } from "./module/actions/campaign-play.js";
 import { awardMission, chargeExposure, registerMission } from "./module/actions/mission.js";
+import { registerMissionGear } from "./module/actions/gear.js";
 import { registerDisposition, setDisposition } from "./module/actions/disposition.js";
 import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerSubplotPlay } from "./module/actions/subplot-play.js";
@@ -446,6 +447,7 @@ Hooks.once("init", () => {
 	registerCampaignPlay();
 	// Mission tools for the GC (M32): events, security devices, exposure as it happens, and dispositions.
 	registerMission();
+	registerMissionGear();
 	registerEvents();
 	registerSubplotPlay();
 	registerSecurity();

@@ -1,4 +1,5 @@
 import { confirm } from "./check.js";
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { ownedCopy } from "./pick-items.js";
 import { postNote } from "../chat/cards.js";
 import { t, warn } from "../i18n.js";
@@ -143,8 +144,7 @@ export function updateBundleEntry(id, changes) {
 export function removeBundleEntry(id) {
 	return bundleGear(async () => {
 		const entry = currentBundle().items.find((row) => row.id === id);
-		if (entry?.issued) await reclaimEntries([entry]);
-		await changeBundle((bundle) => {
+		await takeBack(entry?.issued ? [entry] : [], (bundle) => {
 			bundle.items = bundle.items.filter((row) => row.id !== id);
 		});
 	});
@@ -194,15 +194,9 @@ export function offerBundle() {
  */
 export function withdrawBundle() {
 	if (!game.user.isGM) return Promise.resolve();
-	return bundleGear(async () => {
-		const { status, items } = currentBundle();
-		const accepted = status === "accepted";
-		if (accepted) await reclaimEntries(items.filter((row) => row.issued));
-		await changeBundle((bundle) => {
-			bundle.status = "draft";
-			bundle.votes = {};
-			if (accepted) for (const entry of bundle.items) entry.issued = null;
-		});
+	return bundleGear(() => {
+		const bundle = currentBundle();
+		return takeBack(bundle.status === "accepted" ? handedOut(bundle) : [], toDraft);
 	});
 }
 
@@ -213,12 +207,8 @@ export function withdrawBundle() {
 export function reclaimBundle() {
 	if (!game.user.isGM) return Promise.resolve();
 	return bundleGear(async () => {
-		const out = currentBundle().items.filter((row) => row.issued);
-		if (!out.length) return;
-		await reclaimEntries(out);
-		await changeBundle((bundle) => {
-			for (const entry of bundle.items) entry.issued = null;
-		});
+		const out = handedOut(currentBundle());
+		if (out.length) await takeBack(out);
 	});
 }
 
@@ -239,10 +229,8 @@ export async function decideBundle(status) {
  */
 async function decideNow(status) {
 	const before = currentBundle();
-	if (status === "refused") await reclaimEntries(before.items.filter((row) => row.issued));
-	await changeBundle((bundle) => {
+	await takeBack(status === "refused" ? handedOut(before) : [], (bundle) => {
 		bundle.status = status;
-		if (status === "refused") for (const entry of bundle.items) entry.issued = null;
 	});
 	const { xp } = bundleCost(before);
 	await postNote(null, t(`spycraft.bundle.decided.${status}`, { count: before.items.length, xp }));
@@ -386,6 +374,33 @@ async function reclaimEntries(entries) {
 }
 
 /**
+ * Take entries back from their holders and record them as back, then make any other change to the bundle in the same
+ * write. For a task already on the bundle's queue.
+ * @param {import("../rules/intel-phase.js").BundleEntry[]} entries Handed-out entries; none just makes the change.
+ * @param {(bundle: import("../rules/intel-phase.js").Bundle) => void} [change]
+ */
+async function takeBack(entries, change) {
+	if (entries.length) await reclaimEntries(entries);
+	const back = new Set(entries.map((entry) => entry.id));
+	await changeBundle((bundle) => {
+		for (const entry of bundle.items) if (back.has(entry.id)) entry.issued = null;
+		change?.(bundle);
+	});
+}
+
+/**
+ * @param {import("../rules/intel-phase.js").Bundle} bundle
+ * @returns {import("../rules/intel-phase.js").BundleEntry[]} The entries handed out.
+ */
+const handedOut = (bundle) => bundle.items.filter((row) => row.issued);
+
+/** Back to a draft, the votes started again. */
+function toDraft(bundle) {
+	bundle.status = "draft";
+	bundle.votes = {};
+}
+
+/**
  * Take a handed-out entry back, to give it to someone else. GM only.
  * @param {string} id
  */
@@ -393,12 +408,7 @@ export async function reclaimBundleEntry(id) {
 	if (!game.user.isGM) return;
 	await bundleGear(async () => {
 		const entry = currentBundle().items.find((row) => row.id === id);
-		if (!entry?.issued) return;
-		await reclaimEntries([entry]);
-		await changeBundle((bundle) => {
-			const row = bundle.items.find((other) => other.id === id);
-			if (row) row.issued = null;
-		});
+		if (entry?.issued) await takeBack([entry]);
 	});
 }
 
@@ -410,14 +420,7 @@ export async function reclaimBundleEntry(id) {
  */
 export function startMissionBundle() {
 	if (!game.user.isGM) return Promise.resolve();
-	return bundleGear(async () => {
-		await reclaimEntries(currentBundle().items.filter((row) => row.issued));
-		await changeBundle((bundle) => {
-			bundle.status = "draft";
-			bundle.votes = {};
-			for (const entry of bundle.items) entry.issued = null;
-		});
-	});
+	return bundleGear(() => takeBack(handedOut(currentBundle()), toDraft));
 }
 
 /**
@@ -568,6 +571,8 @@ async function settleTeamPick(item, userId, moved) {
 /** Called during init. */
 export function registerIntelPhase() {
 	CONFIG.queries[INTEL_PHASE_QUERY] = answerIntelPhase;
+	// New Mission offers the bundle afresh (p219), and the Intel Phase board starts empty.
+	registerMissionStart(() => startMissionBundle(), { order: MISSION_START_ORDER.bundle });
 	const settle = (item, userId, moved) => settleTeamPick(item, userId, moved).catch((error) => console.error(error));
 	Hooks.on("createItem", (item, _options, userId) => settle(item, userId, false));
 	Hooks.on("updateItem", (item, changes, _options, userId) => {

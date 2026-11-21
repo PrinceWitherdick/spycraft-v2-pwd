@@ -40,6 +40,7 @@ import { startMissionDispositions } from "./disposition.js";
 import { startMissionIntel } from "./intel.js";
 import { startMissionNpcs } from "./npc-play.js";
 import { organizationOf } from "./membership.js";
+import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart, runMissionSteps } from "./mission-steps.js";
 import { actorsInPlay } from "./scene.js";
 import { spycraftDialog } from "../dialogs.js";
 
@@ -865,29 +866,22 @@ export async function endMission() {
 		content: `<p>${t("spycraft.dice.endMissionConfirm", { count })}</p>`
 	});
 	if (!confirmed) return null;
-	// What the team brings home against the gear picks it spent, which the next Under Review event reads (p406; M125).
-	await logGearHome(gear.map(({ actor }) => actor));
-	// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
-	await Promise.all(gear.map(({ actor }) => returnMissionGear(actor)));
-	// So do NPCs' weapons, each NPC or token its own (p447; M125).
-	await refillNpcs();
-	// A vehicle traded in from an agent's own gear comes back to them (Trade-In, p54; M126).
-	const { tradedInReturns } = await import("./wheels.js");
-	// Every safe house is gone once the mission ends (Safe House, p211; M126).
-	const { clearSafeHouses } = await import("./scenery-stash.js");
-	for (const { actor } of gear) {
-		const back = tradedInReturns(actor);
-		if (back.length) await actor.updateEmbeddedDocuments("Item", back);
-		const cleared = clearSafeHouses(actor);
-		if (cleared) await actor.update(cleared);
-	}
-	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
-	await Promise.all(gear.map(({ actor }) => keepMissionGear(actor)));
-	// Temporary attribute damage heals at the end of the mission (p19), an NPC's as much as an agent's.
+	// Each feature's own step (module/actions/mission-steps.js MISSION_END_ORDER).
+	await runMissionSteps("end", { agents: gear.map(({ actor }) => actor) });
+	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
+	return count;
+}
+
+/**
+ * End Mission's reset (p19, p224): the Intel Phase leftovers go back to their defaults, mission gear sold costs
+ * Reputation or Net Worth, and temporary attribute damage heals, an NPC's as much as an agent's.
+ * @param {{agents: Actor[]}} context
+ */
+async function resetAtMissionEnd({ agents }) {
 	const healed = healedAttributes();
 	const cleared = { ...clearedGear(), ...healed };
 	// Sales show the GC's note on whoever they burn (module/actions/mission.js), as any fall in standing does.
-	const charges = gear.map(({ actor }) => ({ actor, items: actor.system.gear.sold?.length ?? 0, update: soldGearUpdate(actor) }));
+	const charges = agents.map((actor) => ({ actor, items: actor.system.gear.sold?.length ?? 0, update: soldGearUpdate(actor) }));
 	await Actor.implementation.updateDocuments(charges.map(({ actor, update }) => ({ _id: actor.id, ...cleared, ...update })));
 	await Promise.all(charges.filter(({ items }) => items).map(({ actor, items }) => {
 		const key = standingKey(actor.system.allegiance);
@@ -896,35 +890,15 @@ export async function endMission() {
 	await Promise.all(actorsInPlay({ allScenes: true, type: "npc" })
 		.filter((actor) => Object.entries(healed).some(([path, value]) => (foundry.utils.getProperty(actor._source, path) ?? value) !== value))
 		.map((actor) => actor.update(healed)));
-	// A drained character may roll to recover their latest level (p343).
-	const { offerDrainRecovery } = await import("./drain.js");
-	await offerDrainRecovery();
-	ui.notifications.info(t("spycraft.dice.endMissionDone", { count }));
-	return count;
 }
 
 /** End Mission refills every NPC's weapons, world actors and each scene's unlinked tokens alike (p447; M125). */
 async function refillNpcs() {
-	const { actorsInPlay } = await import("./scene.js");
 	const npcs = new Set([...game.actors.filter((actor) => actor.type === "npc"), ...actorsInPlay({ allScenes: true, type: "npc" })]);
 	for (const npc of npcs) {
 		const updates = refillUpdates(npc);
 		if (updates.length) await npc.updateEmbeddedDocuments("Item", updates);
 	}
-}
-
-/**
- * Log what a mission's team brings home (p406; M125): the gear picks its agents spent, and the mission items with a
- * pick of their own still intact. An item given away or lost off the sheet leaves both counts, so only destroyed gear
- * shows as left behind; the GC ticks the trigger for the rest.
- * @param {Actor[]} agents
- */
-async function logGearHome(agents) {
-	const picked = agents.reduce((sum, actor) => sum + (Number(actor.system.loadout?.picks?.total?.spent) || 0), 0);
-	const home = agents.reduce((sum, actor) => sum + actor.items.filter((item) => MISSION_SOURCES.includes(item.system?.pick?.source)
-		&& !item.system.includedWith && item.system.condition !== "destroyed").length, 0);
-	const { logGear } = await import("./events.js");
-	await logGear({ picked, home });
 }
 
 /**
@@ -945,33 +919,36 @@ export async function newMission() {
 	await setSetting(SETTINGS.missionCaliber, caliber);
 	// A new mission: what feats and abilities allow once a mission may happen again.
 	await setSetting(SETTINGS.missionCount, (getSetting(SETTINGS.missionCount) ?? 1) + 1);
-	await startMissionThreat();
+	// Each feature's own step (module/actions/mission-steps.js MISSION_START_ORDER).
+	await runMissionSteps("start", { caliber, carried });
+	return caliber;
+}
+
+/** Called during init: End Mission's and New Mission's steps that are the gear system's own, or have no home of their own. */
+export function registerMissionGear() {
+	// Weapons kept for the next mission, such as Possessions, start it loaded (module/actions/ammo.js).
+	registerMissionEnd(({ agents }) => Promise.all(agents.map(returnMissionGear)), { order: MISSION_END_ORDER.returnGear });
+	// So do NPCs' weapons, each NPC or token its own (p447; M125).
+	registerMissionEnd(refillNpcs, { order: MISSION_END_ORDER.refillNpcs });
+	// Under Long-Term Gear, a Freelance agent keeps the rest (p224).
+	registerMissionEnd(({ agents }) => Promise.all(agents.map(keepMissionGear)), { order: MISSION_END_ORDER.keepGear });
+	registerMissionEnd(resetAtMissionEnd, { order: MISSION_END_ORDER.reset });
+	registerMissionStart(startMissionThreat, { order: MISSION_START_ORDER.threat });
 	// The new mission's Spending Cash comes on top of what was carried (p224).
-	for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
+	registerMissionStart(async ({ carried }) => {
+		for (const { actor, amount } of carried) if (amount) await recordCash(actor, amount, t("spycraft.cash.reasons.carried"));
+	}, { order: MISSION_START_ORDER.carriedCash });
 	// Each NPC's disposition may move 2 grades again this mission (p459), and every contact may be called again (p461).
 	// Promotions, NPCs' Reputation and presence saves last a mission (p400, p448, p454), as do silhouettes, Conspiracies,
 	// Access Points and Free Time (p375, p379).
-	await Promise.all([startMissionDispositions(), rollLiquidations(), startMissionContacts(), startMissionNpcs(), startMissionIntel()]);
-	// A Wanted hunt ends with the mission, and a team left in custody is sprung for a price (p406; M125).
-	const { settleWanted } = await import("./events.js");
-	await settleWanted();
+	for (const step of [startMissionDispositions, rollLiquidations, startMissionContacts, startMissionNpcs, startMissionIntel]) {
+		registerMissionStart(() => step(), { order: MISSION_START_ORDER.resets });
+	}
 	// Revolving door brings the fallen back, and cakewalk's picks are made afresh each Intel Phase (p408, p410).
-	await reviveFallen();
-	await clearCakewalkPicks();
-	// The mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57).
-	const { changeMission, setIntelPhase } = await import("./mission.js");
-	await setIntelPhase(true);
-	// Its scenes in the field are counted from when this Intel Phase ends (module/rules/mission.js missionScene).
-	await changeMission((ledger) => {
-		ledger.fieldSince = null;
-		ledger.sumUp = null;
-	});
-	// The mission bundle is offered afresh (p219), and the Intel Phase board starts empty (module/actions/intel-phase.js).
-	const { startMissionBundle } = await import("./intel-phase.js");
-	await startMissionBundle();
-	const { startMissionSubplots } = await import("./subplot-play.js");
-	await startMissionSubplots();
-	return caliber;
+	registerMissionStart(async () => {
+		await reviveFallen();
+		await clearCakewalkPicks();
+	}, { order: MISSION_START_ORDER.revive });
 }
 
 /**

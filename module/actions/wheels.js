@@ -1,4 +1,5 @@
 import { postNote } from "../chat/cards.js";
+import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 import { registerCardNotes } from "../chat/check-card.js";
 import { compareText, t } from "../i18n.js";
 import { DC_TABLES, cardReading } from "../rules/dc-tables.js";
@@ -214,6 +215,13 @@ export const tradedInReturns = (actor) => actor.items.filter((item) => item.getF
 /** Called during init. */
 export function registerWheels() {
 	registerActionPart({ field: "tradeIn", posts: true, prepare: prepareTradeIn, run: runTradeIn });
+	// End Mission gives back each agent's traded-in vehicle (Trade-In, p54; M126).
+	registerMissionEnd(async ({ agents }) => {
+		for (const actor of agents) {
+			const back = tradedInReturns(actor);
+			if (back.length) await actor.updateEmbeddedDocuments("Item", back);
+		}
+	}, { order: MISSION_END_ORDER.tradeIns });
 	for (const key of VEHICLE_MANEUVERS) registerCheckSituation(key, jumpSituation, { everyRoll: true });
 	registerCardNotes(jumpNotes);
 	registerActionPart({ field: "spareKeys", posts: true, prepare: prepareSpareKeys, run: runSpareKeys });

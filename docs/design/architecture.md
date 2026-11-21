@@ -506,6 +506,11 @@ with it. It reopens after a reload like the other windows.
 - **End mission** deletes every agent's mission-sourced items, with whatever is installed in,
   loaded into or housed in them. Possessions attached to them stay, detached. It then clears the
   agents' Intel Phase record (p224), after the GC confirms.
+- **What End Mission and New Mission do** is a list of steps (`actions/mission-steps.js`). Each feature registers its
+  own step during init with `registerMissionEnd` or `registerMissionStart`, ordered by `MISSION_END_ORDER` and
+  `MISSION_START_ORDER`: lowest first, one after another, with steps that share an order run together. `endMission`
+  and `newMission` keep only the confirmation, the Caliber and the mission count; the gear system's own steps are
+  registered by `registerMissionGear`.
 - Changing the Caliber re-derives every agent, since mission gear is checked against it.
 
 **Readings of the book to know about:**

@@ -1,4 +1,5 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
+import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { CAMPAIGN_QUALITIES, qualityConflicts } from "../rules/campaign-qualities.js";
 import {
@@ -160,6 +161,15 @@ function activateBurned(message, html) {
 /** Called during init. */
 export function registerMission() {
 	Hooks.on("renderChatMessageHTML", activateBurned);
+	// A new mission opens with its Intel Phase (p219, p400), and a Compulsion's or Fear's immunity is over (p56–57). Its
+	// scenes in the field are counted from when this Intel Phase ends (module/rules/mission.js missionScene).
+	registerMissionStart(async () => {
+		await setIntelPhase(true);
+		await changeMission((ledger) => {
+			ledger.fieldSince = null;
+			ledger.sumUp = null;
+		});
+	}, { order: MISSION_START_ORDER.intelPhase });
 	Hooks.on("preUpdateActor", standingBeforeUpdate);
 	Hooks.on("updateActor", standingAfterUpdate);
 }

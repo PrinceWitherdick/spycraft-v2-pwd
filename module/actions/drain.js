@@ -1,4 +1,5 @@
 import { appendControls, flagState, postNote, postNotes } from "../chat/cards.js";
+import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -232,6 +233,8 @@ async function settleRecovery(message) {
 
 /** Called during init. */
 export function registerDrain() {
+	// End Mission offers each drained character a roll to recover their latest level (p343).
+	registerMissionEnd(() => offerDrainRecovery(), { order: MISSION_END_ORDER.drain });
 	Hooks.on("createActiveEffect", (effect) => onStatusAdded(effect).catch((error) => console.error(error)));
 	Hooks.on("deleteActiveEffect", (effect) => onStatusRemoved(effect).catch((error) => console.error(error)));
 	Hooks.on("renderChatMessageHTML", activateRecovery);

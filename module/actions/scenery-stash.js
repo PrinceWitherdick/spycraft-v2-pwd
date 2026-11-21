@@ -1,4 +1,5 @@
 import { registerCardControls } from "../chat/check-card.js";
+import { MISSION_END_ORDER, registerMissionEnd } from "./mission-steps.js";
 import { GEAR_TYPES } from "../config.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
@@ -162,6 +163,13 @@ export const clearSafeHouses = (actor) => (actor.getFlag(SYSTEM_ID, SAFE_HOUSE_F
 /** Called during init. */
 export function registerSceneryStash() {
 	registerActionPart({ field: "safeHouse", posts: true, run: runSafeHouse });
+	// Every safe house is gone once the mission ends (Safe House, p211; M126).
+	registerMissionEnd(async ({ agents }) => {
+		for (const actor of agents) {
+			const cleared = clearSafeHouses(actor);
+			if (cleared) await actor.update(cleared);
+		}
+	}, { order: MISSION_END_ORDER.safeHouses });
 	for (const key of Object.keys(STASH_FINDERS)) registerCheckSituation(key, finderSituation, { everyRoll: true, quick: true });
 	registerCardControls(stashControls);
 }

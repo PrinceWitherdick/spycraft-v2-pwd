@@ -65,6 +65,7 @@ import { BRIBE_FLAG } from "./contacts.js";
 import { applyDamage } from "./damage.js";
 import { changeStanding, standingAmount } from "./gear.js";
 import { contagionName, exposeTo } from "./hazards.js";
+import { MISSION_END_ORDER, MISSION_START_ORDER, registerMissionEnd, registerMissionStart } from "./mission-steps.js";
 import { rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
 
@@ -156,6 +157,9 @@ async function recordError(message) {
  */
 const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null;
 
+/** @returns {{scene: number, mission: number}} Now, as the event log counts it. */
+const nowEpochs = () => ({ scene: sceneEpoch(), mission: missionEpoch() });
+
 /**
  * Note something an event's trigger reads later (p405–406; M125): a big blast, an opponent escaping. Each entry keeps
  * the scene and mission it happened in, the last 20 of each kind. The active GC's client; others are ignored.
@@ -165,7 +169,7 @@ const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null
 export async function logEvent(kind, data) {
 	if (!game.user.isActiveGM) return;
 	const log = getSetting(SETTINGS.eventLog) ?? {};
-	await setSetting(SETTINGS.eventLog, { ...log, [kind]: [...(log[kind] ?? []).slice(-19), { ...data, scene: sceneEpoch(), mission: missionEpoch() }] });
+	await setSetting(SETTINGS.eventLog, { ...log, [kind]: [...(log[kind] ?? []).slice(-19), { ...data, ...nowEpochs() }] });
 }
 
 /**
@@ -177,8 +181,18 @@ export async function logGear(gear) {
 	await setSetting(SETTINGS.eventLog, { ...(getSetting(SETTINGS.eventLog) ?? {}), gear: { ...gear, mission: missionEpoch() } });
 }
 
-/** @returns {{scene: number, mission: number}} Now, as the event log counts it. */
-const nowEpochs = () => ({ scene: sceneEpoch(), mission: missionEpoch() });
+/**
+ * End Mission logs what the team brings home (p406; M125): the gear picks its agents spent, and the mission items with
+ * a pick of their own still intact. An item given away or lost off the sheet leaves both counts, so only destroyed gear
+ * shows as left behind; the GC ticks the trigger for the rest.
+ * @param {{agents: Actor[]}} context
+ */
+async function logGearHome({ agents }) {
+	const picked = agents.reduce((sum, actor) => sum + (Number(actor.system.loadout?.picks?.total?.spent) || 0), 0);
+	const home = agents.reduce((sum, actor) => sum + actor.items.filter((item) => MISSION_SOURCES.includes(item.system?.pick?.source)
+		&& !item.system.includedWith && item.system.condition !== "destroyed").length, 0);
+	await logGear({ picked, home });
+}
 
 /**
  * The mission gear the team holds that a Thief would want (p405; M125): the agents' items from this mission's sources.
@@ -1272,6 +1286,9 @@ export async function eventTaskFailed(task) {
 /** Called during init. */
 export function registerEvents() {
 	CONFIG.queries[RIVAL_QUERY] = answerRival;
+	// What the team brings home, for the next Under Review; and a Wanted hunt ends with the mission (p406; M125).
+	registerMissionEnd(logGearHome, { order: MISSION_END_ORDER.gearHome });
+	registerMissionStart(settleWanted, { order: MISSION_START_ORDER.wanted });
 	Hooks.on("renderChatMessageHTML", activateEventCard);
 	Hooks.on("renderChatMessageHTML", activatePrompt);
 	Hooks.on("renderChatMessageHTML", activateBudget);
