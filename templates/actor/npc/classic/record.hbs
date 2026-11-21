@@ -4,7 +4,7 @@
 <section class="tab spycraft-tab spycraft-classic-page {{tabs.record.cssClass}}" data-tab="record" data-group="primary">
 	{{!-- The portrait in its own column at the top left, as on the Classic agent sheet, with the identity box beside it. --}}
 	<header class="spycraft-header spycraft-worksheet__top">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img"{{/if}}>
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editMode}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
 		<section class="spycraft-panel spycraft-worksheet__identity">
 			<h2 class="spycraft-heading spycraft-heading--large">{{localize "spycraft.npc.record.title"}}</h2>
 			<table class="spycraft-table spycraft-worksheet__labels">
@@ -173,7 +173,7 @@
 				{{!-- One line's qualities, and while editing the On Build link on the last line that holds any. --}}
 				{{#*inline "qualityLine"}}
 						{{#each pieces}}<span{{#if hint}} data-tooltip="{{hint}}"{{/if}}>{{text}}</span>{{#unless @last}} {{/unless}}{{/each}}
-						{{#if onBuild}}{{#if @root.editMode}}<a class="spycraft-npc-record__onbuild" data-action="tab" data-group="primary" data-tab="build">{{localize "spycraft.npc.record.onBuild"}}</a>{{/if}}{{/if}}
+						{{#if onBuild}}{{#if @root.editMode}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-npc-record__onbuild" data-action="tab" data-group="primary" data-tab="build">{{localize "spycraft.npc.record.onBuild"}}</button>{{/if}}{{/if}}
 				{{/inline}}
 				{{!-- The label on the first line only; the second runs the box's width, as on the paper form. --}}
 				<tr>
@@ -199,7 +199,7 @@
 					{{#with weapon}}
 					<td class="spycraft-npc-record__roll"><div class="spycraft-worksheet__cell">{{> spycraft-attack-button}}</div></td>
 					<td>
-						<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
+						<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{name}}">{{name}}</button>
 						<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 						{{#if shots}}<span class="spycraft-attacks__ammo"><span data-tooltip="{{localize 'spycraft.ammo.npcShotsHint'}}">{{shots}}</span> <button type="button" class="spycraft-icon-button" data-action="reloadWeapon" data-tooltip="{{localize 'spycraft.ammo.reload'}}" aria-label="{{localize 'spycraft.ammo.reload'}}"><i class="fa-solid fa-rotate" inert></i></button></span>{{/if}}
 					</td>
@@ -209,7 +209,7 @@
 				{{else if item}}
 				<tr data-item-id="{{item.id}}">
 					<td></td>
-					<td colspan="2"><a data-action="editItem">{{item.name}}</a> <span class="spycraft-muted">{{item.typeLabel}}</span></td>
+					<td colspan="2"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{item.name}}</button> <span class="spycraft-muted">{{item.typeLabel}}</span></td>
 				</tr>
 				{{else}}
 				<tr><td></td><td colspan="2">{{equipment}}</td></tr>
@@ -219,7 +219,7 @@
 			</tbody>
 		</table>
 		{{#if editMode}}
-		<a class="spycraft-add-row" data-action="tab" data-group="primary" data-tab="build"><i class="fa-solid fa-sliders" inert></i> {{localize "spycraft.npc.record.gearOnBuild"}}</a>
+		<button type="button" class="spycraft-add-row" data-action="tab" data-group="primary" data-tab="build"><i class="fa-solid fa-sliders" inert></i> {{localize "spycraft.npc.record.gearOnBuild"}}</button>
 		{{/if}}
 	</section>
 </section>

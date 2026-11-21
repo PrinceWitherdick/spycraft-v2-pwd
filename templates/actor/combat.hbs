@@ -8,7 +8,7 @@
 					{{> spycraft-attack-button}}
 				</td>
 				<th scope="row">
-					<a data-action="editItem" data-tooltip="{{name}}">{{name}}</a>
+					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{name}}">{{name}}</button>
 					<span class="spycraft-muted">{{details}}{{#if qualities.length}}{{#if details}} · {{/if}}{{> spycraft-quality-tags}}{{/if}}</span>
 				</th>
 				{{> spycraft-attack-cell}}
