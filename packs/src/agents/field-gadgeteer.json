@@ -288,6 +288,7 @@
 		"personalShifts": [],
 		"contacts": [],
 		"allegiance": "faction",
+		"homeRegion": "",
 		"faction": "",
 		"organization": {
 			"id": "",

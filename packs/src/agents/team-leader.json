@@ -285,6 +285,7 @@
 		"personalShifts": [],
 		"contacts": [],
 		"allegiance": "faction",
+		"homeRegion": "",
 		"faction": "",
 		"organization": {
 			"id": "",
@@ -3247,7 +3248,9 @@
 										"uses": {
 											"per": "session",
 											"max": "@cell.uses"
-										}
+										},
+										"questions": true,
+										"value": "@startingDice"
 									}
 								],
 								"options": [],
@@ -4448,7 +4451,8 @@
 										"uses": {
 											"per": "session",
 											"max": "@cell.uses"
-										}
+										},
+										"intercept": true
 									}
 								],
 								"options": [],
@@ -4891,7 +4895,7 @@
 						"crossClass": []
 					}
 				],
-				"rulesVersion": 26,
+				"rulesVersion": 27,
 				"picks": [
 					{
 						"ability": "versatility",
@@ -5554,6 +5558,56 @@
 			}
 		},
 		{
+			"name": "Demolitions Kit I",
+			"type": "kit",
+			"img": "icons/containers/bags/pack-simple-leather.webp",
+			"system": {
+				"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
+				"source": "Spycraft 2.0 Rulebook p216",
+				"caliber": 1,
+				"weight": 5,
+				"quantity": 1,
+				"complexity": "",
+				"year": "",
+				"streetValue": "",
+				"includes": [],
+				"pick": {
+					"source": "mission",
+					"category": "G",
+					"mode": "",
+					"delayed": false
+				},
+				"carried": true,
+				"kit": "Demolitions Kit",
+				"grade": 1,
+				"size": "Small",
+				"portable": true,
+				"includedWith": "",
+				"awaySince": null,
+				"failedSaves": 0,
+				"shoddy": 0,
+				"sabotage": null,
+				"repairBarred": false,
+				"disabled": false,
+				"optimized": null,
+				"fault": null,
+				"rules": [],
+				"rulesVersion": 0
+			},
+			"effects": [],
+			"folder": null,
+			"flags": {},
+			"ownership": {
+				"default": 0
+			},
+			"_id": "f4bfc6615f123fc1",
+			"sort": 0,
+			"_key": "!actors.items!62634f6fc7745d8a.f4bfc6615f123fc1",
+			"_stats": {
+				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd6e54fd5f4cf144"
+			}
+		},
+		{
 			"name": "Medical gear, liquid skin patch (×3)",
 			"type": "gear",
 			"img": "icons/equipment/head/gas-mask.webp",
@@ -5629,56 +5683,6 @@
 			"_key": "!actors.items!62634f6fc7745d8a.ffb20de92c77a90e",
 			"_stats": {
 				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.ce5014cbd6bc1db7"
-			}
-		},
-		{
-			"name": "Demolitions Kit I",
-			"type": "kit",
-			"img": "icons/containers/bags/pack-simple-leather.webp",
-			"system": {
-				"description": "<p><strong>Small, 5 lbs.</strong> An inspection mirror, non-conductive probing tools, wire tools and pliers, a knife, a lighter or waterproof matches, assorted tape, grease pencils, chem lights, a flashlight and a lucky charm.</p>",
-				"source": "Spycraft 2.0 Rulebook p216",
-				"caliber": 1,
-				"weight": 5,
-				"quantity": 1,
-				"complexity": "",
-				"year": "",
-				"streetValue": "",
-				"includes": [],
-				"pick": {
-					"source": "mission",
-					"category": "G",
-					"mode": "",
-					"delayed": false
-				},
-				"carried": true,
-				"kit": "Demolitions Kit",
-				"grade": 1,
-				"size": "Small",
-				"portable": true,
-				"includedWith": "",
-				"awaySince": null,
-				"failedSaves": 0,
-				"shoddy": 0,
-				"sabotage": null,
-				"repairBarred": false,
-				"disabled": false,
-				"optimized": null,
-				"fault": null,
-				"rules": [],
-				"rulesVersion": 0
-			},
-			"effects": [],
-			"folder": null,
-			"flags": {},
-			"ownership": {
-				"default": 0
-			},
-			"_id": "f4bfc6615f123fc1",
-			"sort": 0,
-			"_key": "!actors.items!62634f6fc7745d8a.f4bfc6615f123fc1",
-			"_stats": {
-				"compendiumSource": "Compendium.spycraft-v2-pwd.gear.Item.fd6e54fd5f4cf144"
 			}
 		},
 		{
