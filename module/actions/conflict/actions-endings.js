@@ -6,7 +6,7 @@ import {
 import { FIGHTS, fightOutcome, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
 import { INFILTRATION_WIN } from "../../rules/intel.js";
-import { SETTINGS, setSetting } from "../../settings.js";
+import { SETTINGS, getSetting, setSetting } from "../../settings.js";
 import { grantAmbush } from "../ambush.js";
 import { chooseOption, confirm } from "../check.js";
 import { chooseFighters, fightStanding, startFightCombat } from "../conflict-scenes.js";
@@ -67,8 +67,11 @@ const LEARNING = new Set();
  */
 export async function learnInside(actor) {
 	if (!game.user.isActiveGM || !actor) return;
-	for (const conflict of Object.values(allConflicts())) {
-		if (conflict.type !== "infiltration" || conflict.status !== "active" || !conflict.inside || LEARNING.has(conflict.id)) continue;
+	// Every actor update lands here, so read the stored conflicts without copying them: nothing below changes them.
+	const inside = Object.values(getSetting(SETTINGS.conflicts) ?? {})
+		.filter((conflict) => conflict.type === "infiltration" && conflict.status === "active" && conflict.inside);
+	for (const conflict of inside) {
+		if (LEARNING.has(conflict.id)) continue;
 		const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
 		if (!organization || (actor !== organization && actor.system?.organization !== organization.id && actor.system?.organization !== organization.uuid)) continue;
 		const { hasHiddenIntel, revealIntel } = await import("../intel.js");

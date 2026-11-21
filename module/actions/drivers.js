@@ -12,7 +12,7 @@ import { chooseOption, confirm } from "./check.js";
 import { refuse } from "./check-results.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { favoredItems } from "./own-gear.js";
-import { actorsInPlay } from "./scene.js";
+import { actorsInPlay, onClockTick } from "./scene.js";
 
 /**
  * Drivers, mounts and familiar vehicles (M76, module/rules/drivers.js): the vehicles a Wheelman picks as familiar each
@@ -149,16 +149,19 @@ function operatedHours(vehicle, actor) {
 
 /**
  * Count the time each driver spends at the controls of the vehicles in play as the clock moves (p53; M126). The GC's
- * client.
- * @param {number} _worldTime
- * @param {number} delta Seconds.
+ * client, from the clock's shared tick (module/actions/scene.js onClockTick).
+ * @param {{inPlay: (options?: {type?: string}) => Actor[], elapsed: number}} tick
  */
-async function countOperated(_worldTime, delta) {
-	if (!game.user.isActiveGM || !(delta > 0)) return;
-	for (const vehicle of actorsInPlay({ type: "vehicle", allScenes: true }).filter((entry) => entry.system.driver)) {
+async function countOperated({ inPlay, elapsed }) {
+	if (!(elapsed > 0)) return;
+	// Unlinked tokens of one vehicle share their base actor's record, so add up each record's time before writing it.
+	const records = new Map();
+	for (const vehicle of inPlay({ type: "vehicle" }).filter((entry) => entry.system.driver)) {
 		const record = vehicle.isToken ? vehicle.token?.baseActor ?? vehicle : vehicle;
-		await record.setFlag(SYSTEM_ID, OPERATED_FLAG, addOperated(record.getFlag(SYSTEM_ID, OPERATED_FLAG), vehicle.system.driver, delta));
+		const kept = records.get(record) ?? record.getFlag(SYSTEM_ID, OPERATED_FLAG);
+		records.set(record, addOperated(kept, vehicle.system.driver, elapsed));
 	}
+	await Promise.all([...records].map(([record, operated]) => record.setFlag(SYSTEM_ID, OPERATED_FLAG, operated)));
 }
 
 /**
@@ -256,7 +259,5 @@ export async function crashBailedOut(conflict) {
 /** Called during init. */
 export function registerDrivers() {
 	registerActionPart({ field: "familiarPick", posts: true, prepare: preparePick, run: (actor, _rule, state) => pickVehicle(actor, state) });
-	Hooks.on("updateWorldTime", (worldTime, delta) => {
-		countOperated(worldTime, delta).catch((error) => console.error(error));
-	});
+	onClockTick(countOperated);
 }

@@ -39,6 +39,9 @@ const GRID_STEPS = [[2.5, 30], [7, 10], [30, 5], [120, 1], [Infinity, 0.5]];
 /** The rings drawn round a pinned place, by their radius in km: the largest that fits a quarter of the view is used. */
 const RANGE_KM = [1000, 500, 250, 100, 50, 25, 10, 5, 2];
 
+/** A grid line's 49 points, written afresh for each line: one list for every globe, since a drawing is never interrupted. */
+const SWEEP = new Float32Array(49 * 3);
+
 /**
  * @typedef {object} GlobeView What to draw.
  * @property {number} lat The place facing the viewer.
@@ -155,9 +158,17 @@ export class GlobeRenderer {
 			// Drawn small and enlarged with hard edges: each of its pixels becomes a block.
 			const small = this.small;
 			const across = blocks * this.ratio;
-			small.width = Math.max(1, Math.ceil(this.canvas.width / across));
-			small.height = Math.max(1, Math.ceil(this.canvas.height / across));
+			const width = Math.max(1, Math.ceil(this.canvas.width / across));
+			const height = Math.max(1, Math.ceil(this.canvas.height / across));
 			const context = small.getContext("2d");
+			// Setting a canvas's size, even to the same, throws its pixels away and makes new ones: only when it changes.
+			if (small.width !== width || small.height !== height) {
+				small.width = width;
+				small.height = height;
+			} else {
+				context.setTransform(1, 0, 0, 1, 0, 0);
+				context.clearRect(0, 0, width, height);
+			}
 			context.setTransform(1 / blocks, 0, 0, 1 / blocks, 0, 0);
 			this.#scene(context, view, blocks);
 			main.imageSmoothingEnabled = false;
@@ -218,7 +229,7 @@ export class GlobeRenderer {
 		const polar = south <= -90 || north >= 90;
 		const widest = Math.max(0.02, Math.cos(Math.max(Math.abs(south), Math.abs(north)) * Math.PI / 180));
 		const turnOf = polar ? 180 : Math.min(180, span / widest);
-		const sweep = new Float32Array(49 * 3);
+		const sweep = SWEEP;
 		context.globalAlpha = 0.55;
 		context.strokeStyle = colours.grid;
 		context.lineWidth = line(0.6);

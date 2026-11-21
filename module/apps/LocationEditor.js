@@ -63,6 +63,9 @@ export class LocationEditor extends SingletonApp {
 	/** @type {ResizeObserver|null} */
 	#observer = null;
 
+	/** @type {number|null} The animation frame a drag or a wheel asked to draw in. */
+	#frame = null;
+
 	/** The country lit, by its index on the map. */
 	#country = -1;
 
@@ -156,7 +159,7 @@ export class LocationEditor extends SingletonApp {
 			const perPx = 180 / Math.PI / this.#renderer.radius(this.camera.scale);
 			this.camera.lat = Math.min(89, Math.max(-89, this.camera.lat + dy * perPx));
 			this.camera.lon = wrapLon(this.camera.lon - dx * perPx / Math.max(0.2, Math.cos(this.camera.lat * Math.PI / 180)));
-			this.#draw();
+			this.#drawSoon();
 		});
 		const release = (event) => {
 			if (!from) return;
@@ -172,9 +175,17 @@ export class LocationEditor extends SingletonApp {
 		canvas.addEventListener("wheel", (event) => {
 			event.preventDefault();
 			this.camera.scale = Math.min(SITE_SCALE, Math.max(1, this.camera.scale * Math.exp(-event.deltaY * 0.0015)));
-			this.#draw();
+			this.#drawSoon();
 		}, { passive: false });
 		this.#draw();
+	}
+
+	/** Draw at the next frame: a pointer or a wheel can fire faster than the screen redraws. */
+	#drawSoon() {
+		this.#frame ??= requestAnimationFrame(() => {
+			this.#frame = null;
+			this.#draw();
+		});
 	}
 
 	/** Draw the form's globe. */
@@ -372,6 +383,8 @@ export class LocationEditor extends SingletonApp {
 
 	/** @override */
 	async _onClose(options) {
+		if (this.#frame !== null) cancelAnimationFrame(this.#frame);
+		this.#frame = null;
 		this.#observer?.disconnect();
 		this.#observer = null;
 		this.#renderer = null;

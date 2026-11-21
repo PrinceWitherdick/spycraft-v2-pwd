@@ -13,7 +13,22 @@ const RAD = Math.PI / 180;
 export const EARTH_KM = 6371;
 
 /** @param {number} value @param {number} min @param {number} max */
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+/**
+ * The dot product of a point in a list of vectors (three numbers a point) with another vector.
+ * @param {ArrayLike<number>} points
+ * @param {number} at The point's first number's index.
+ * @param {ArrayLike<number>} v
+ * @returns {number}
+ */
+const dotAt = (points, at, v) => points[at] * v[0] + points[at + 1] * v[1] + points[at + 2] * v[2];
+
+/**
+ * Whether a step from (x0, y0) to (x, y) crosses the half-line that runs east from the view's axis, and which way:
+ * +1 going north, −1 south, 0 for no crossing.
+ */
+const crossing = (x0, y0, x, y) => ((y0 < 0) !== (y < 0) && x0 + (0 - y0) / (y - y0) * (x - x0) > 0 ? (y > y0 ? 1 : -1) : 0);
 
 /**
  * A longitude brought into −180…180.
@@ -154,8 +169,7 @@ export function windingAbout(m, points) {
 	for (let index = 0; index < points.length; index += 3) {
 		const x = m[0] * points[index] + m[1] * points[index + 1] + m[2] * points[index + 2];
 		const y = m[3] * points[index] + m[4] * points[index + 1] + m[5] * points[index + 2];
-		// A crossing of the half-line that runs east from the axis.
-		if ((y0 < 0) !== (y < 0) && x0 + (0 - y0) / (y - y0) * (x - x0) > 0) turns += y > y0 ? 1 : -1;
+		turns += crossing(x0, y0, x, y);
 		x0 = x;
 		y0 = y;
 	}
@@ -180,9 +194,7 @@ export function boundingCap(points) {
 	const length = Math.hypot(x, y, z) || 1;
 	const centre = [x / length, y / length, z / length];
 	let cos = 1;
-	for (let index = 0; index < points.length; index += 3) {
-		cos = Math.min(cos, centre[0] * points[index] + centre[1] * points[index + 1] + centre[2] * points[index + 2]);
-	}
+	for (let index = 0; index < points.length; index += 3) cos = Math.min(cos, dotAt(points, index, centre));
 	return { centre, cos };
 }
 
@@ -284,9 +296,33 @@ export function decodeWorld(topology) {
  * @returns {boolean}
  */
 function polygonHolds(polygon, m, vector) {
-	const within = (ring) => ring.centre[0] * vector[0] + ring.centre[1] * vector[1] + ring.centre[2] * vector[2] >= ring.cos - 1e-9
-		&& windingAbout(m, ring.points) < 0;
+	const within = (ring) => dotAt(ring.centre, 0, vector) >= ring.cos - 1e-9 && windingAbout(m, ring.points) < 0;
 	return within(polygon[0]) && !polygon.slice(1).some(within);
+}
+
+/**
+ * The polygon whose outline has the corner nearest a place, if any comes nearer than `cos`.
+ * @param {Ring[][]} polygons
+ * @param {ArrayLike<number>} vector The place.
+ * @param {number} [cos=-Infinity] The cosine of the angle a corner must come within.
+ * @param {number} [reach=Infinity] That angle, in radians: an outline whose circle is further off is skipped.
+ * @returns {{polygon: number, cos: number}|null} The polygon's index, and its corner's cosine.
+ */
+function nearestCorner(polygons, vector, cos = -Infinity, reach = Infinity) {
+	let best = null;
+	for (let polygon = 0; polygon < polygons.length; polygon++) {
+		const { points, centre, cos: cap } = polygons[polygon][0];
+		// Too far from the outline's circle for any corner to be in reach.
+		if (reach < Infinity && Math.acos(clamp(dotAt(centre, 0, vector), -1, 1)) > Math.acos(clamp(cap, -1, 1)) + reach) continue;
+		for (let at = 0; at < points.length; at += 3) {
+			const near = dotAt(points, at, vector);
+			if (near > cos) {
+				cos = near;
+				best = { polygon, cos };
+			}
+		}
+	}
+	return best;
 }
 
 /**
@@ -313,20 +349,10 @@ export function countryAt(world, lat, lon, { reachKm = 60 } = {}) {
 	let best = null;
 	let bestCos = Math.cos(reach);
 	for (let index = 0; index < world.countries.length; index++) {
-		const polygons = world.countries[index].polygons;
-		for (let polygon = 0; polygon < polygons.length; polygon++) {
-			const { points, centre, cos } = polygons[polygon][0];
-			// Too far from the outline's circle for any corner to be in reach.
-			const toCentre = centre[0] * vector[0] + centre[1] * vector[1] + centre[2] * vector[2];
-			if (Math.acos(clamp(toCentre, -1, 1)) > Math.acos(clamp(cos, -1, 1)) + reach) continue;
-			for (let at = 0; at < points.length; at += 3) {
-				const near = points[at] * vector[0] + points[at + 1] * vector[1] + points[at + 2] * vector[2];
-				if (near > bestCos) {
-					bestCos = near;
-					best = { index, polygon, inside: false };
-				}
-			}
-		}
+		const near = nearestCorner(world.countries[index].polygons, vector, bestCos, reach);
+		if (!near) continue;
+		bestCos = near.cos;
+		best = { index, polygon: near.polygon, inside: false };
 	}
 	return best;
 }
@@ -342,9 +368,7 @@ export function reachFrom(polygon, lat, lon) {
 	const vector = toVector(lat, lon);
 	const { points } = polygon[0];
 	let cos = 1;
-	for (let at = 0; at < points.length; at += 3) {
-		cos = Math.min(cos, points[at] * vector[0] + points[at + 1] * vector[1] + points[at + 2] * vector[2]);
-	}
+	for (let at = 0; at < points.length; at += 3) cos = Math.min(cos, dotAt(points, at, vector));
 	return Math.acos(clamp(cos, -1, 1)) / RAD;
 }
 
@@ -363,20 +387,8 @@ export function countryReach(world, index, lat, lon) {
 	const here = countryAt({ ...world, countries: [world.countries[index]] }, lat, lon, { reachKm: 0 });
 	if (here) return reachFrom(polygons[here.polygon], lat, lon);
 	// Outside every piece: the one whose outline comes nearest.
-	const vector = toVector(lat, lon);
-	let best = polygons[0];
-	let bestCos = -Infinity;
-	for (const polygon of polygons) {
-		const { points } = polygon[0];
-		for (let at = 0; at < points.length; at += 3) {
-			const near = points[at] * vector[0] + points[at + 1] * vector[1] + points[at + 2] * vector[2];
-			if (near > bestCos) {
-				bestCos = near;
-				best = polygon;
-			}
-		}
-	}
-	return reachFrom(best, lat, lon);
+	const near = nearestCorner(polygons, toVector(lat, lon));
+	return reachFrom(polygons[near?.polygon ?? 0], lat, lon);
 }
 
 /* -------------------------------------------- */
@@ -434,7 +446,7 @@ export function discRing(m, points, out, step = 1) {
 		const x = m[0] * px + m[1] * py + m[2] * pz;
 		const y = m[3] * px + m[4] * py + m[5] * pz;
 		const z = m[6] * px + m[7] * py + m[8] * pz;
-		if ((y0 < 0) !== (y < 0) && x0 + (0 - y0) / (y - y0) * (x - x0) > 0) turns += y > y0 ? 1 : -1;
+		turns += crossing(x0, y0, x, y);
 		const length = Math.hypot(x, y) || 1;
 		const length0 = Math.hypot(x0, y0) || 1;
 		if ((z0 >= 0) !== (z >= 0)) {
@@ -518,6 +530,9 @@ export const foldName = (text) => String(text ?? "").normalize("NFD").replace(/[
  *   thousands, and its country's index in the world's countries (−1 for none).
  */
 
+/** @type {WeakMap<Place[], string[]>} Each list's names, folded. */
+const foldedNames = new WeakMap();
+
 /**
  * The cities a search finds: those whose name starts with what's typed, then those holding it as a later word, the
  * larger first.
@@ -529,10 +544,14 @@ export const foldName = (text) => String(text ?? "").normalize("NFD").replace(/[
 export function searchPlaces(places, query, limit = 8) {
 	const wanted = foldName(query);
 	if (wanted.length < 2) return [];
+	// The names are folded once a list, not on every keystroke.
+	let names = foldedNames.get(places);
+	if (!names) foldedNames.set(places, (names = places.map((place) => foldName(place[0]))));
 	const starts = [];
 	const holds = [];
-	for (const place of places) {
-		const name = foldName(place[0]);
+	for (let at = 0; at < places.length; at++) {
+		const place = places[at];
+		const name = names[at];
 		if (name.startsWith(wanted)) starts.push(place);
 		else if (name.includes(` ${wanted}`)) holds.push(place);
 	}

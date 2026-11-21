@@ -7,8 +7,12 @@
 /** How many pictures a location shows. */
 export const MAX_IMAGES = 6;
 
+import { clamp, wrapLon } from "./globe.js";
+
 const text = (value, max = 120) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+/** What no address a page shows may hold: spaces, and anything that could close an attribute or a tag. */
+const UNSAFE = /[\s<>"'`\\]/;
 
 /**
  * A picture's address, if it's one a page may show: a web address, or a file's path in Foundry's data. Anything
@@ -18,7 +22,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
  */
 export function safeSource(src) {
 	const value = text(src, 2000);
-	if (!value || /[\s<>"'`\\]/.test(value)) return "";
+	if (!value || UNSAFE.test(value)) return "";
 	if (/^https?:\/\//i.test(value)) return value;
 	// A path has no scheme: no colon before its first slash.
 	return /^[^:/?#]+:/.test(value) || value.startsWith("//") ? "" : value;
@@ -29,7 +33,10 @@ export function safeSource(src) {
  * @param {unknown} href
  * @returns {string}
  */
-export const safeLink = (href) => (/^https:\/\//i.test(text(href, 2000)) && !/[\s<>"'`\\]/.test(text(href, 2000)) ? text(href, 2000) : "");
+export function safeLink(href) {
+	const value = text(href, 2000);
+	return /^https:\/\//i.test(value) && !UNSAFE.test(value) ? value : "";
+}
 
 /**
  * @typedef {object} LocationImage
@@ -77,7 +84,7 @@ export function normalizeLocation(stored) {
 		country: text(stored.country),
 		lat: clamp(lat, -90, 90),
 		// Brought into −180…180 only when it's outside, so a longitude inside keeps its digits.
-		lon: lon >= -180 && lon <= 180 ? lon : ((lon + 180) % 360 + 360) % 360 - 180,
+		lon: lon >= -180 && lon <= 180 ? lon : wrapLon(lon),
 		images
 	};
 }
