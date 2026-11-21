@@ -543,3 +543,66 @@ describe("localization", () => {
 		}
 	});
 });
+
+/*
+ * The Classic sheets' controls reach the keyboard and a screen reader (C3 of docs/plans/ui-style-audit.md): the agent
+ * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The Modern agent sheet and the GC Toolkit
+ * are left out, and so is the Modern vehicle sheet, which no Classic sheet draws.
+ */
+const CLASSIC_TEMPLATES = [
+	...templates.filter((file) => {
+		const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
+		return path.startsWith("actor/") && !/^actor\/(agent\/modern|gm-toolkit)\//.test(path) && path !== "actor/vehicle-sheet.hbs";
+	}),
+	join(root, "templates/apps/gear-picks.hbs")
+];
+
+/** Every opening tag in a template, with its line, its name, its attributes and what it holds up to its closing tag. */
+function openingTags(source) {
+	return [...source.matchAll(/<([a-z][\w-]*)\b((?:[^>{]|\{\{[^}]*\}\})*)>/g)].map((match) => {
+		const [whole, tag, attrs] = match;
+		const end = source.indexOf(`</${tag}>`, match.index + whole.length);
+		return {
+			tag, attrs,
+			line: source.slice(0, match.index).split("\n").length,
+			inner: end < 0 ? "" : source.slice(match.index + whole.length, end)
+		};
+	});
+}
+
+/** Whether a control's contents are only icons: no words, no expression that prints any, nothing but `<i>` and blanks. */
+const iconOnly = (inner) => !inner.replace(/<i\b[^>]*><\/i>/g, "").replace(/\{\{[#/!^][^}]*\}\}|\{\{else\}\}/g, "").trim();
+
+describe("Classic controls", () => {
+	const controls = CLASSIC_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))
+		.filter(({ attrs }) => /\sdata-action=/.test(attrs))
+		.map((control) => ({ ...control, where: `${relative(root, file)}:${control.line}` })));
+
+	it("finds the controls", () => {
+		expect(CLASSIC_TEMPLATES.length).toBeGreaterThan(60);
+		expect(controls.length).toBeGreaterThan(150);
+	});
+
+	it("puts every action on a button, a link with an href, or a keyboard widget (a tab, or the portrait)", () => {
+		const bare = controls.filter(({ tag, attrs }) => {
+			if (/^(button|input|select|textarea)$/.test(tag)) return false;
+			if (tag === "a" && /\shref=/.test(attrs)) return false;
+			// A tab on the rail, or the portrait core's editImage needs as an img: a role, and a Tab stop.
+			return !(/\srole="(tab|button)"/.test(attrs) && /\stabindex=/.test(attrs));
+		});
+		expect(bare.map(({ where, tag }) => `${where} <${tag}>`)).toEqual([]);
+	});
+
+	it("gives a button type=\"button\", so it can't submit the sheet's form", () => {
+		const untyped = controls.filter(({ tag, attrs }) => tag === "button" && !/\stype="button"/.test(attrs));
+		expect(untyped.map(({ where }) => where)).toEqual([]);
+	});
+
+	it("names every control drawn as an icon alone", () => {
+		const unnamed = controls.filter(({ tag, attrs, inner }) => {
+			if (/\saria-label(ledby)?=/.test(attrs)) return false;
+			return tag === "img" || (/^(a|button)$/.test(tag) && iconOnly(inner));
+		});
+		expect(unnamed.map(({ where }) => where)).toEqual([]);
+	});
+});

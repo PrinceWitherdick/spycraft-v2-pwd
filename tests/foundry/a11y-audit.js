@@ -276,6 +276,8 @@ export function auditControls(root) {
 			tooltip: el.dataset.tooltip ?? null,
 			iconOnly: !shownWords(el).length && Boolean(el.querySelector("i, svg, img")),
 			focusable: focusable(el),
+			// A control switched off, or under an inert part, is meant to be out of reach for now.
+			disabled: Boolean(el.disabled || el.closest("[inert]")),
 			press: nativePress(el),
 			width: round(box.width),
 			height: round(box.height),
@@ -322,7 +324,8 @@ function ringIn(focused, rest) {
 
 /** Whether a ring around `el` (its outline's width and offset beyond its box) is cut off by a clipping box. */
 function ringClipped(el, focused) {
-	const reach = (parseFloat(focused["outline-width"]) || 0) + Math.max(0, parseFloat(focused["outline-offset"]) || 0);
+	// A negative offset draws the ring inside the box, by as much as the offset: a field's 2px ring at -2px reaches nowhere.
+	const reach = Math.max(0, (parseFloat(focused["outline-width"]) || 0) + (parseFloat(focused["outline-offset"]) || 0));
 	if (!reach) return null;
 	const box = el.getBoundingClientRect();
 	for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {

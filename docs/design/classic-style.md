@@ -59,6 +59,7 @@ All are set on the window in `classic.css`.
 | `--spycraft-on-ink` | `var(--background)` | Words on ink. |
 | `--spycraft-tint` | ink at 6% | A hover, a zebra stripe, a focused field. |
 | `--spycraft-tint-strong` | ink at 15% | A stronger wash, like the load carried now. |
+| `--spycraft-focus` | ink; paper on an ink banner or head | The keyboard's focus ring (Keyboard and focus, below). |
 | `--spycraft-box-fill` | the paper, a little lighter | A box's fill. |
 | `--spycraft-box-height` | 1.9rem | A chip's and a box's height. |
 | `--spycraft-row-height` | 1.7rem | A ruled worksheet row. |
@@ -104,7 +105,8 @@ The agent's record sets its own sizes from the book: chips at 1.1rem, captions a
 ```html
 <section class="spycraft-panel">
 	<h2 class="spycraft-heading">Feat Abilities <span class="spycraft-muted">2 of 4</span>
-		<a class="spycraft-icon spycraft-edit-only" data-action="createItem"><i class="fa-solid fa-plus" inert></i></a></h2>
+		<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem"
+			data-tooltip="Add a feat" aria-label="Add a feat"><i class="fa-solid fa-plus" inert></i></button></h2>
 	…
 </section>
 ```
@@ -203,9 +205,11 @@ These are for every window, so they live in `spycraft.css`, written with `:where
 
 Each use sets only its padding and font size. **`[aria-pressed="true"]` is the on state**, and the only one: don't add a class for it. The same look marks a pressed `.spycraft-button--toggle`, a `.spycraft-button` that opts in, as the gear picker's and the Intel Phase's vote buttons do.
 
-**`.spycraft-tag`** is a small outlined label that isn't a button. `--muted` dashes and fades it; `--good` and `--bad` colour it. With `.spycraft-pill` it takes the round ends and the trim, as the Intel Phase's chips do.
+**`.spycraft-tag`** is a small outlined label. It's a button only where it does something, as a Subplot's standing does for the GC: core's button is then undone, and the tag keeps its padding and rule. `--muted` dashes and fades it; `--good` and `--bad` colour it. With `.spycraft-pill` it takes the round ends and the trim, as the Intel Phase's chips do.
 
-**`.spycraft-plain-button`** is the same reset for a button drawn as nothing but its words, like a sortable column head.
+**`.spycraft-plain-button`** is the same reset for a button drawn as nothing but its words, like a sortable column head, or as nothing but its icon, with `.spycraft-icon`.
+
+**`.spycraft-link-button`**, with `.spycraft-plain-button`, is a name that opens its item's or actor's sheet. A button is always an inline block, so it cuts a long name short itself, with an ellipsis, and hangs from the line's top.
 
 ### Add bar
 
@@ -215,7 +219,7 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 
 `.spycraft-add-row` is a quiet dashed bar under a list. It adds a row to the list.
 - Its hover is the tint.
-- It may be an `<a>` when it switches tabs.
+- It's a `<button type="button">`, even when it switches tabs.
 - Under a worksheet box's rows it is inset from the border.
 
 ### Ink column heads and ruled tables
@@ -238,7 +242,8 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 
 ```html
 <header class="spycraft-header spycraft-worksheet__top">
-	<img class="spycraft-header__img" src="…" data-action="editImage" data-edit="img">
+	<img class="spycraft-header__img" src="…" alt="" data-action="editImage" data-edit="img"
+		role="button" tabindex="0" aria-label="Change the portrait">
 	<section class="spycraft-panel spycraft-worksheet__identity">…</section>
 </header>
 ```
@@ -251,6 +256,24 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
   - the organization's banner, name, concept and totals;
   - the vehicle's whole Vehicle box.
 - On the worksheets, `.spycraft-worksheet__top` holds the row, and the box takes the rest of the width.
+- It stays an `img` when it can be changed, since core's `editImage` action takes only an image. It's a button to the keyboard and a screen reader through its role, its Tab stop and its name, and Enter or Space presses it (`keyboardRail`, `actor-sheets.js`).
+
+## Keyboard and focus
+
+Every control on a Classic sheet can be reached with Tab and pressed with Enter or Space. `tests/templates.test.js` ("Classic controls") holds the line over the Classic templates.
+
+- **An action is a `<button type="button">`,** or an `<a href>` where it truly goes somewhere. Never an `<a>` without `href`, a `span` or a cell: none of them takes focus or a key.
+  - The type matters: a button in the sheet's form submits it otherwise.
+  - The look comes from a piece: `.spycraft-plain-button` with `.spycraft-icon` or `.spycraft-link-button`, a chip, a tag, an add bar.
+  - The two exceptions are keyboard widgets that say so with a role and a Tab stop: a tab on the rail, and the portrait.
+- **A control drawn as an icon alone has an `aria-label`,** the same words as its tooltip, from `languages/en.json`.
+- **One focus ring,** in `classic.css` under Focus: 2px of `--spycraft-focus`, 1px clear of the control, shown only for the keyboard (`:focus-visible`).
+  - It rings every piece: a chip, an icon, a name, a tick, an add bar, a pill, a tab on the rail, the portrait.
+  - A field draws it 2px inside its edge, since a field fills its box or stands on its rule. It keeps its hover tint, so focus and hover differ.
+  - On an ink banner or an ink head the ring is paper.
+  - Don't give a piece a focus look of its own. A hover look that also marks focus may stay beside the ring, as the rail's tabs and the add bar do.
+- **The tab rail is a tab list** (`tab-rail.hbs`). Only the open tab is a Tab stop. The arrow keys, Home and End open the next tab, the one before, the first or the last, and `aria-selected` marks the open one (`RailSheetMixin`, `actor-sheets.js`).
+- **Tab order is reading order.** It follows the markup, so a tab's markup runs in the printed sheet's order. Never set a positive `tabindex`.
 
 ## Layout
 

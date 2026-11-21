@@ -172,8 +172,9 @@ those, so a piece the audit skipped can't pass unnoticed. It measures at the har
 
 ### The accessibility batch
 
-`a11y.smoke.js` is C1 of `docs/plans/ui-style-audit.md`. It measures the Classic sheets and reports; it fails only
-on a view it couldn't measure. `smoke:all` leaves it out, because it runs for minutes and writes hundreds of
+`a11y.smoke.js` is C1 of `docs/plans/ui-style-audit.md`. It measures the Classic sheets and reports. It fails on
+a view it couldn't measure, and, since C3, on a keyboard finding: an action that takes no focus, or, pressed with real
+keys, a stop that shows no focus ring or has its ring cut off (`expectKeyboard`). `smoke:all` leaves it out, because it runs for minutes and writes hundreds of
 screenshots. Run it on its own, then count what it found:
 
 ```sh

@@ -1,6 +1,6 @@
 /**
  * The accessibility audit over the Classic sheets (C1 in docs/plans/ui-style-audit.md). It measures and
- * reports; it fails nothing yet, but for a view it couldn't measure. Each sheet is opened with real content
+ * reports; it fails on a view it couldn't measure, and on a keyboard finding (below). Each sheet is opened with real content
  * (a premade agent, a sample NPC and organization, a vehicle with a crew and cargo) on every tab, locked and
  * in edit mode, in Foundry's light and dark schemes, and tests/foundry/a11y-audit.js records:
  *  - every piece of text: its size, and its contrast against what's under it, opacity resolved;
@@ -9,6 +9,8 @@
  *  - every field: whether its focused look differs from its hovered one;
  *  - the narrowest width at which nothing new clips or spills, in steps of STEP pixels.
  * It takes screenshots at the window's opening width, at its narrowest and with the browser at 1366×768.
+ * It fails on what C3 put right (expectKeyboard): an action that takes no focus, and, pressed with a real
+ * keyboard, a stop that shows no ring or has its ring cut off.
  *
  * Run it with npm run smoke -- --batch a11y, which gives the page a real keyboard and mouse (smokeKey,
  * smokeMouse) and writes the records and screenshots to .smoke/ui-audit/; npm run a11y:report counts them.
@@ -200,6 +202,30 @@ function expectMeasured(views, count) {
 	}
 }
 
+/**
+ * C3's floor (docs/plans/ui-style-audit.md): every action on a Classic sheet takes focus, and with a real keyboard
+ * every stop Tab reaches draws a ring that no box cuts off. Core's window header is core's, and a control switched
+ * off is out of reach on purpose; both are left out. Focused by script, a control may not match :focus-visible, so
+ * its ring is only judged when the runner pressed real keys.
+ */
+function expectKeyboard(views) {
+	const misses = [];
+	for (const view of views) {
+		const where = `${view.window} ${view.tab} ${view.mode} ${view.scheme}`;
+		for (const control of view.controls) {
+			if (control.header || control.disabled || !control.action || control.focusable) continue;
+			misses.push(`${where}: ${control.path} (${control.action}) takes no focus`);
+		}
+		if (view.method !== "keyboard") continue;
+		for (const stop of view.order) {
+			if (stop.header) continue;
+			if (!stop.ring) misses.push(`${where}: ${stop.path} shows no focus ring`);
+			else if (stop.clipped) misses.push(`${where}: ${stop.path}'s ring is cut off by ${stop.clipped}`);
+		}
+	}
+	expect(misses, "keyboard findings").toEqual([]);
+}
+
 const classic = (actor, sheet) => actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${sheet}` });
 
 /** A vehicle with a driver, a passenger and cargo, as layout.smoke.js's M121 test builds it. */
@@ -234,6 +260,7 @@ describe("a11y", () => {
 			const views = await auditWindow(name, () => renderSheet(actor));
 			await actor.sheet.close({ animate: false });
 			expectMeasured(views, SCHEMES.length * 2 * tabs);
+			expectKeyboard(views);
 		}, LONG);
 	}
 
@@ -250,5 +277,6 @@ describe("a11y", () => {
 		};
 		const views = await auditWindow("gear-picks", open, { tabs: ["picks"] });
 		expectMeasured(views, SCHEMES.length);
+		expectKeyboard(views);
 	}, LONG);
 });

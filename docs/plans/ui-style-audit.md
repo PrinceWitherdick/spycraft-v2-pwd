@@ -141,6 +141,31 @@ Do after C1, so the type scale starts from measured sizes.
 
 Independent of C2; needs C1's list.
 
+**Status: built from the review's list, not yet run in Foundry.** C1 hasn't run, so the review's greps stood in for
+its list. Done:
+- The 54 bare `<a data-action>` on the Classic templates are `<button type="button">`: icons as
+  `.spycraft-plain-button.spycraft-icon`, names as the new `.spycraft-link-button`, a Subplot's tags as button tags
+  (the GC's toggle with `aria-pressed`), the NPC's gear bar as an add bar. The scope is the
+  review's 74 templates, less the Modern vehicle sheet's.
+- The portraits stay `img`, since core's `editImage` takes only an image, with `role="button"`, a Tab stop and a
+  name. `RailSheetMixin` presses them with Enter or Space.
+- Every icon-only control has an `aria-label`, its tooltip's words.
+- One ring in `classic.css` (Focus) with `--spycraft-focus`. A field draws it 2px inside its edge instead of 1px
+  outside, so a box or rule can't cut it off. The chip's and ticks' own focus looks are gone.
+- The tab rail is a tab list: `aria-selected`, the open tab the one Tab stop, the arrow keys, Home and End.
+- `tests/templates.test.js` ("Classic controls") fails on an action off a button, a button without a type, or an
+  icon-only control without a name. `a11y.smoke.js` fails on an action that takes no focus and a stop with no ring
+  or a cut-off ring (`expectKeyboard`); `ringClipped` no longer counts an inset ring as reaching outside.
+
+Still to do, in Foundry:
+- `npm run smoke -- --batch layout`, the sheets' own batches and the `a11y` batch. Nothing here has been drawn: the
+  buttons were written to look as the anchors did, but core's button styles weren't at hand to check against.
+- Check each action still fires, and that Enter and Space press the portrait and the rail's tabs.
+- Tab order against the printed sheet's reading order, on each tab. It follows the markup; the agent's record is a
+  named grid, so its order may not be its reading order.
+- Fill in and roll each sheet without a mouse, and say which were tried.
+- Before and after screenshots, both themes.
+
 - **Every action control is a `<button type="button">`,** or an `<a href>` where it navigates. Convert the 53 bare
   anchors, using `.spycraft-plain-button` or `.spycraft-icon` for the look so nothing moves. Check each action
   still fires: ApplicationV2 reads `data-action` from any element, but a button in a form submits unless it has
