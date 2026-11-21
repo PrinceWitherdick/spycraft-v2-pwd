@@ -488,7 +488,21 @@ How the system reads these:
   observers take twice the Power Rating off Notice and Search, and that much error range. **Sensor mask**: a sensor of
   its 2 types loses the mask's Power Rating against its wearer.
 - **Miniatures** (p281–282): Complexity +15/+2, weight and battery halved (rounded up), Recoil +5 in a smaller Housing.
-  The options in the same Housing boost its battery, Power Rating and result cap.
+  The options in the same Housing boost its battery, Power Rating and result cap. **Upgraded** adds up to 3 upgrades
+  to the gear pick, and **Ahead of its Time** lets it come from up to 1 decade a Caliber after the campaign's year.
+- **Flight** (p281): 60 ft., 30 ft. climbing, at least 30 ft. a round. A turn past 45° takes Acrobatics/Tumble at DC
+  25, and none passes 90°. Dodge bonus halved, no Aim or Brace, Acceleration and Turning 4. Battery 1 hour.
+- **Hologram** (p281): seeing through it is Notice/Awareness or Search/Perception at DC 5 × the Power Rating (static
+  7, moving 5), which each image beyond the first lowers by 1 Power Rating.
+- **X-ray vision** (p283): sees through scenery and people whose Damage saves total up to 8 × the Power Rating
+  (+16, +24, +32 at Calibers III–V).
+- **Weather control** (p283, p231): any Nature's Fury effect worth up to its Power Rating in action dice (constrained
+  3, within 25 miles; apocalyptic 4, within 50 miles). Constrained also makes a flash flood, blizzard or dust storm;
+  apocalyptic, anything in the section.
+- **Chemical transfer** (p280): puts 1 loaded sample on a character or surface; loading another takes 3 full actions.
+- **Proteus modification** (p282): turns the Housing into a second one of its Size and the Mechanism's Caliber
+  (Common Items count as I) in 2 full rounds. The second's Complexity +15/+2; damage to either is suffered by both.
+- **Voice control** (p283): spoken commands work the Housing and its Mechanisms from afar.
 
 How the system reads these:
 - **A gadget's attack** names no proficiency, so it needs none: Dex, and no untrained penalty.
@@ -500,6 +514,10 @@ How the system reads these:
   as the laser tripwire.
 - **Halving a weight** rounds up to a whole pound; under a pound, it's halved as it is.
 - **Healing and Regeneration** take their minute outside the action count; the card says so.
+- **X-ray vision** changes the system's sight on the map, not the canvas's drawn vision. A wall's Damage save is set
+  on its sheet; a blank one is drywall 4–7 in. thick, +10.
+- **Weather control** spends none of the GC's action dice. **Chemical transfer** loads its samples from Poison picks.
+- **A Proteus's second Housing** saves as the gadget: its failed saves lose the gadget's Mechanisms.
 
 ### Vehicle upgrades and qualities
 - **Upgrades (p298–299):** each changes its vehicle once installed in it, or dropped on a vehicle on the map:

@@ -3975,34 +3975,293 @@ weapons gained the weapons' new `criticalsTaken` count (19 weapons) and nothing 
   (Classic) and +0.8px (Modern) against its item's name. Each is the same at 1×, 1.25× and 1.5×, and the layout batch
   now draws and measures them.
 
-### M122: Gadget Mechanisms (planned)
-Flight, Hologram, X-ray vision, Weather control, Chemical transfer, Upgraded and Proteus (deferred in M42).
+### M122: Gadget Mechanisms (built; smoke-tested in Foundry)
+The nine Mechanisms of Table 4.10 that nothing read now play. Pure rules are in `module/rules/gadgets.js`
+(`GADGET_FLIGHT`, `hologramDc`, `xRayLimit`, `xRaySees`, `DEFAULT_WALL_SAVE`, `WEATHER_CONTROL`, `weatherOptions`,
+`CHEMICAL_RELOAD`, `PROTEUS`, `proteusMisfits`, and `miniatureChanges`' new `upgrades` and `aheadYears`),
+`movement.js` (`gadgetFlightTurns`), `conflicts.js` (`footRatings`' flying) and `campaign-qualities.js`
+(`historicalCaliber`'s years ahead); the Foundry side is in `module/actions/gadgets.js`, `map-reading.js`
+(`inSight`, `wallSave`, the wall sheet's field), `exertion.js`, `combat-actions.js`, `attack/defense.js`,
+`conflict/setup.js`, `events.js` (`bringWeather`), `covert-gear.js` (`takeDose`), the gear and agent data models,
+`module/rules/agent.js`, `npc.js` and `gear.js` (`ownUpgrades`). Two actor effects are new (`gadgetFlight`,
+`xRaySees`), and four pack entries gained one each (Flight, and X-ray vision at Calibers III–V, at +16, +24 and
++32), so the effect count rose by 4 and the note count is unchanged. No class or feat changed.
+- **Flight (p281):** switched on, the agent (or NPC) has a 60-ft. flying Speed, which token movement reads. A move
+  with a turn past 45° says it needs an Acrobatics/Tumble check at DC 25, which the Mechanism's Turn sharply button
+  rolls, and one past 90° is warned as not allowed. The flier's dodge bonus is halved, Aim and Brace are refused,
+  and their Acceleration and Turning are 4 in a chase and against a vehicle. A gadget flier isn't charged the flight
+  quality's subdual for a turning flight (p449), which the Mechanism doesn't have.
+- **Hologram (p281):** Project asks how many images it holds and tells the GC the Notice/Awareness or
+  Search/Perception DC, 5 × the Power Rating less 1 a Power Rating for each image beyond the first.
+- **X-ray vision (p283):** switched on, its holder sees through walls whose Damage saves add up to 8 × its Power
+  Rating or less. The system's own sight (`inSight`, which every sight rule reads) passes such walls; a wall's save
+  is the GC's to set on its sheet, and a blank one is drywall 4–7 in. thick, +10 (Table 4.8, p226).
+- **Weather control (p283):** Make weather picks any Nature's Fury effect whose dice its Power Rating pays for (3
+  constrained, 4 apocalyptic), and the constrained model's flash flood, blizzard and dust storm, or anything for the
+  apocalyptic one. The GC's client posts the effect's card with its usual buttons, spending none of the GC's dice.
+- **Chemical transfer (p280):** Load sample takes a dose from one of the owner's Poison picks (3 full actions);
+  Transfer spends a use and puts it on the targeted character by contact, or on a surface when no one is targeted.
+- **Upgraded (p281):** each one gives the miniature gear pick in its Housing up to 3 upgrades of its own.
+- **Proteus modification (p282):** its second Housing is chosen on its sheet. That item's Complexity rises by 15/+2,
+  it shows the gadget, and a failed Damage save on it loses the gadget's Mechanisms, as the first Housing's does.
+  Transform switches the form (2 full rounds). A second Housing of another Size, or not of the Mechanism's Caliber,
+  is flagged.
+- **Voice control (p283):** a Housing that isn't carried is worked by spoken commands, as Remote control works one.
+- **Ahead of its Time (p281):** under a historical season, a miniature gear pick from up to 10 years a Caliber after
+  the season's year keeps its Caliber instead of counting 1 higher (p409).
+- Where the book differs from the brief:
+  - The Hologram's DC is 5 × its Power Rating (p281). Table 4.10's 35 and 25 are the static and moving models'
+    Complexity, not a DC, and match 5 × their Power Ratings of 7 and 5.
+  - Weather control's Power Ratings are 3 (constrained, 25 miles) and 4 (apocalyptic, 50 miles), and its battery is
+    6 or 12 hours (p231).
+  - A Chemical transfer's sample is loaded with 3 full actions; its 3 uses are the battery's (p230, p280).
+- Left to the GC:
+  - The canvas's own vision: what a player's screen draws through a wall is core's, so X-ray vision changes the
+    system's sight rules, not the fog of war. People between the holder and what they look at don't block the
+    system's sight, so only walls are added up.
+  - Which wall to see through when the holder chooses not to (p283), the hologram's image itself, and a sample from
+    anywhere but a Poison pick.
+  - Whether a Housing hears a Voice control's commands.
+  - Which Housing a transformed gadget is used as: both keep their own numbers, and the sheet says which form it's in.
+  - A turn past 90° on the map is warned of, not refused, as the flight quality's turns are.
+- Phase 0: M136's `m136-locator` batch and its layout test ran for the first time and pass. Their only fault was the
+  harness's missing `toBeNull`, which m82-surveillance also called; the harness now has it.
+- Text centring: the new buttons (Turn sharply, Project, Make weather, Load sample, Transfer, Transform) measure
+  −0.5px as chips and as icon rows at 1×, 1.25× and 1.5×, the same as Switch Off and Recharge beside them. The layout
+  batch now draws and measures them, and the wall sheet's Damage save; that field is a label and a number box, with
+  no chip or icon row for the audit to measure.
 
-### M123: Conflict endings and the locks they leave (planned)
-- **Endings the winner picks** for infiltration, manhunt and brainwashing.
-- **Locks:** the spurned seduction, and the manhunt called off for publicity.
-- **Follow-ons:** Conspiracy's second stage, and a failed Trace starting a manhunt.
-- **Leftovers from M50 and M60.**
-- **Small items:** Profile's arrival roll, the manhunt modifiers, performance aircraft, and conflict rounds advancing
-  world time.
-- **Each participant makes the Crisis.**
+### M123: Conflict endings and the locks they leave (built; smoke-tested in Foundry)
+What a winner picks at a conflict's end, and what a loss locks for the rest of the mission (p367–390). Pure rules are in
+`module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`, `stringAlongState`, `legalAction`), `intel.js`
+(`spurnedEffect`, `spurnedCap`, `CALLED_OFF`, `wonOverBy`, `wonOverFor`), `conflicts.js` (`crisisRollers`,
+`resolveCrisis` by participant, `largePreyCount`, `closingIn`, `profilingDelay`'s rolls) and `own-gear.js`
+(`leftForConfront`); the Foundry side is in `module/actions/conflict/` (`actions-endings.js`, `actions-closing.js`,
+`actions-advantages.js`, `changes.js`, `endings.js`, `setup.js`, `chases.js`, `rolls.js`, `register.js`),
+`conflict-scenes.js`, `disposition.js`, the gear data model, `module/apps/ConflictTracker.js` and `conflict-view.js`,
+and a new world setting, `conflictAdvancesTime`. No pack entry, class or feat changed, so no note, effect or counter
+count moved.
+- **One table of endings (#1).** A chase's moves stay each-once; an infiltration's, manhunt's and brainwashing's
+  winner picks one, and the others close.
+- **An infiltration's endings (p381, #2).** The Predator stays inside (no rounds until Seek a benefit at Lead 2, or
+  Slip away; outside contact free; Requests with the organization's Tools; its new goals, henchmen and Site benefits
+  revealed as they come), steals a Site benefit (its cover blown), or sets up a quick ambush on the mastermind or a
+  slow one on another special NPC. The Prey ejects them (legal action, when the GC says the organization has legal
+  protection: 4 Reputation or $200,000), strings them along (Lead 8, +1 error range and 2 dice each time), or sets up
+  a slow ambush with 4 free dice.
+- **A manhunt's and a brainwash's (p388, p372, #3).** Move in (a slow ambush) or keep tabs (Lead 1, the next day);
+  forget 1 event of up to 24 hours, or perform 1 compelled act at up to −18, never exposure.
+- **A spurned seduction (p390, #4)** keeps the Prey's disposition toward the Predator from rising this mission,
+  through every shift path.
+- **A manhunt called off for publicity (p384, #5)** bars its Predator from starting any manhunt this mission.
+- **Conspiracy's second stage (p379, #6):** a member already turned may be won over instead: Friendly toward the
+  Predator, Unfriendly toward the organization, and on the Predator's side in chases.
+- **A failed Trace (p376, #7)** gives the GC Hunt them down, a manhunt by the trace's winner, once.
+- **Leftovers (#8):** an infiltration's Posted to (a Site or the HQ), and a Showdown with the mastermind only at the
+  HQ (p380–381); a Confront's agents carrying only their Possessions, the rest set aside while its combat lasts
+  (p387); a team chase's surprise ending rolling Table 5.1's distance for everyone but the leaders (p369).
+- **Small items (#9):** the profiler's arrival rolled (Table 6.15, p387); Table 6.14's large Prey group counted as a
+  manhunt starts (p386); a performance aircraft's Closes to 200 ft. tick (Table 6.2 *, p367); conflict rounds moving
+  the game clock unless a combat runs alongside, behind `conflictAdvancesTime`, on by default.
+- **Each participant makes the Crisis (p369, p372, #10):** a prompt for every character, or every vehicle in a chase;
+  only those who fail crash or snap, and a side fails only when all of them do.
+- Where the book differs from the brief:
+  - A spurned Prey's disposition "may not increase in any way" (p390): the lock refuses any rise, the GC's forced one
+    included, not only automatic shifts.
+  - Table 6.14's per-member row was already there as a number the GC typed; it's now filled in as the manhunt starts.
+  - The compelled act is a line on the card, as a called-in Favor's is: `demandFavor` moves the Lead, which an ended
+    brainwash has none of.
+- Left to the GC:
+  - Which organizations have legal protection, which the book doesn't define: Eject asks.
+  - Where the ambushes happen, and which special NPC a slow one is on.
+  - A won-over character's place in a combat (the GC adds them), and their disposition toward the organization when
+    it's not one the NPC records.
+  - The forgotten event and the compelled act themselves.
+  - Which Site a Steal takes, as a Raid's: the GC applies the change.
+  - What a Confront's NPCs carry: their gear is their Possessions.
+- Text centring: the layout batch now draws the Dramatic Conflicts window: an ended infiltration's endings, an
+  infiltrator inside, and an aircraft chase's drawer. The new buttons measure −0.5px as chips and icon rows at 1×,
+  1.25× and 1.5×, as Concede does, and the posting select and close-in tick have no findings. Drawing the window
+  found three older faults. The drawer's change-count badge (−1px, a grid box, now an inline block trimmed to its
+  figure) and the tab row's Intel button (+2.1px, now centred with the tabs) are fixed. The strategy cards' Advantage
+  pills (−2.4px) and the board's fact pills (−2.1px) still sit high. They're trimmed to their capitals, and the trim
+  applies (`text-box` holds in the smoke browser), but Foundry's Signika places its capitals 2.4px above where the
+  browser trims them. The fix is an `ascent-override` for Foundry's own core font, which is beyond M123, so the layout
+  test measures the window's M123 parts and leaves those pills for a fix of their own.
 
-### M124: Hacking and interrogation (planned)
-- A hack alongside a combat, file transfers, and the GC-played core commands.
-- Interrogation violence and torture thresholds, and incentives that stack.
+### M124: Hacking and interrogation (built; smoke-tested in Foundry)
+A hack alongside a combat, the file transfers and core commands a hacker plays, and an interrogation's acts and
+incentives (p373–383). Pure rules are in `module/rules/conflicts.js` (`ALONGSIDE_COMBAT`, `combatRoundsFor`,
+`TRANSFER_PENALTY`, `transferSeconds`, `transferPenalty`, `DAGGERED_DURESS`, `FREE_TO_LEAVE`, `violenceThreshold`,
+`tortureThreshold`, `actQualifies`, `incentivesOf`, `refusedByFreePrey`) and `core-commands.js` (`pagesPerRound`,
+`REMOTE_PENALTY`, `SEARCH_TIMES`, `lockedOutOf`); the Foundry side is in `module/actions/conflict/setup.js`
+(`combatFor`), `combat.js`, `actions-next.js` (`startTransfer`, `inflict`, the transfers' countdown), `constants.js`,
+`module/actions/core-commands.js`, the tracker (`module/apps/ConflictTracker.js`, `conflict-view.js`) and the shared
+field template's disabled tick. No pack entry, class or feat changed, so no note, effect or counter count moved.
+- **A hack alongside a combat (p373, #1):** the hacking drawer takes the combat, as a chase's does, and a new hack picks
+  up one its actors fight in. A hack round spans its length in 6-second combat rounds (`combatRoundsFor`): only the
+  last starts the next round, and the Predator's Initiative Count reveals the Strategies, as in a chase.
+- **File transfers (p375–376, #2):** Start a file transfer takes the file's Complexity DC and any Research minutes
+  for an unknown file, and times it by `transferRounds`. Each round takes its length off. While what's left outlasts
+  the round, its side takes −4 on that round's opposed check (a Transfer under way row).
+- **The core commands (p376, #3):** View File reads its user's pages a round, Use Peripheral notes −4 on a remote
+  check, Search System takes Table 2.33's time for the computer's scope (no check), Alter Records opens the user's
+  Falsify/Forgery check, and Authorize/Restrict User locks a character out of the computer's commands, or lets them
+  back. All are now `data: true`.
+- **Violence and torture (p382, #4):** an Inflict button posts the act's lethal damage card. An act of violence sets
+  the duress once it deals 5 or 1/4 the Prey's wounds, whichever is lower; torture once it deals 10 or 1/3, or a
+  critical injury. The card says most such acts expose (p435). A Prey free to leave is refused it.
+- **Incentives stack (p383, #5):** the drawer's incentives are ticks, summed, the money's doublings on top. An older
+  conflict's single `incentive` still reads, "none" as none.
+- Where the book differs from the brief:
+  - The dagger on Table 6.11's Incentive heading covers every incentive: a Prey free to leave takes none of them, and
+    their ticks are disabled, as the three acts are (p383).
+  - The Research before an unknown file's transfer is timed by the GC (Table 2.33 depends on the source), so the form
+    takes its minutes.
+- Left to the GC:
+  - Which file a transfer takes, and its Complexity when unknown (10–60, p376).
+  - The act of killing a second character, which stays a duress the GC picks; the exposure the acts bring (p435).
+  - What a Use Peripheral device does, and what Search System finds.
+  - Joining or leaving a combat mid-hack: the GC sets the combat in the drawer.
+- Text centring: Start a file transfer and Inflict measure −0.5px as chips and icon rows at 1×, 1.25× and 1.5×, as
+  Concede, Reveal and Quick version beside them do. The layout batch draws them, the hack's combat select and the
+  interrogation's incentive ticks, with no findings.
 
-### M125: GC events and the mission (planned)
-- **Events:** events bring their NPCs, Wanted is followed through, and the event triggers the system can spot.
-- **Snitching and offers:** snitching's GC spend, and Rival Approach's offer.
-- **The mission:** the worksheet's fields, and Table 7.6's crucial check. (The bundle's items were built in M127.)
-- **Settings:** the Net Worth scale, NPC gear Calibers, and NPC ammunition (on by default).
-- **A failed critical objective withholds the Caliber reward.**
+### M125: GC events and the mission (built; smoke-tested in Foundry)
+GC events that bring their NPCs, follow through and spot their own triggers; snitching's spend and Rival Approach's
+offer; the Mission Design worksheet's fields and Table 7.6's crucial check; the Net Worth scale, NPC gear Calibers and
+NPC ammunition; and a withheld reward (p401–447). Pure rules are in `module/rules/events.js` (`CAST_SAMPLES`,
+`eventCast`, `THIEF_PRIZE`, `thiefTrigger`, `gearHomeTrigger`, `ignoredObjectives`, `ATTENTION_BLAST`, `blastTrigger`,
+`loggedRecently`), `mission.js` (`RESERVE_TIMINGS`, `sceneEntry`, `reserveEntry`, `scriptedDramatic`, `CRUCIAL_CHECKS`,
+`crucialCheck`, `rewardWithheld`, `standingReward`'s `withheld`, `standing`'s `money`), `disposition.js`
+(`silenceCost`), `campaign-qualities.js` (`NET_WORTH_SCALES`, `netWorthMoney`), `wealth.js` (`startingNetWorth`),
+`npc.js` (`shiftedEquipment`) and `ammo.js` (`NPC_STOCKPILES`, `npcStockpiles`, `ammoState`'s `stockpiles`). The Foundry
+side is in `module/actions/events.js`, `companions.js` (`makeSampleNpc`, `placeRow`), `disposition.js`, `contacts.js`,
+`mission.js` (`postCrucialTask`, `startScriptedScene`), `dramatic.js`, `scene.js`, `gear.js`, `area.js`, `ammo.js`,
+`conflict/endings.js`, the Mission Ledger (`module/apps/MissionLedger.js`), the NPC sheet and the shared combat
+section. No pack entry, class or feat changed, so no note, effect or counter count moved.
+- **Events bring their NPCs (p401–406, #1):** an event card offers Bring them in, which makes each group from its
+  sample at the event's Tier into an Events folder, with tokens beside the target. A Surprise Combat asks whether the
+  team is armed (soldiers-for-hire with 1d4 hired guns each, or a martial arts master or street brawler and their
+  fighters), a Surprise Chase whether the team drives (passengers held to the seats). Where the book names no sample
+  (the soldier-for-hire, the thief, responsibility's NPCs and hunters, the rival), the GC picks one.
+- **Wanted, followed through (p406, #2):** the event keeps a hunt for the mission. Start the manhunt makes the wave's
+  detective and as many officers as the team has characters (SWAT from the second wave), and starts the manhunt.
+  They escaped counts an escape (the next wave a Tier higher) and asks whether the team attacked the police; Taken
+  into custody marks them held. New Mission ends the hunt, and charges a team left in custody its springing.
+- **Triggers the system spots (p404–406, #3):** Under Review reads the last mission's ignored objectives and whether
+  the team brought home more than half its gear picks; Undesired Attention a logged blast of 20 or more this scene;
+  Thief a Caliber III item or one worth over $50,000 held outside the Intel Phase; Surprise Chase and Combat an
+  opponent who got away this scene or the last (a chase or manhunt the NPC Prey won from the agents).
+- **Snitching's other half (p461–462, #4):** the question dialog can say the NPC knows nothing, for 1 GC die (2 for a
+  special NPC or henchman). A mastermind isn't offered it.
+- **Rival Approach's offer (p404–405, #5):** Team accepts asks each agent's player; one refusal, or Someone refuses,
+  withdraws it. Struck, the bribe to fail an objective gives each agent a contact of the dice's grade that needs no
+  Contact check and answers one summons; the bribe to join gives each 1 Reputation or $50,000 a die.
+- **The Mission Design worksheet (p428–432, #6):** the ledger holds the GC's plot and motivation, a scene list with a
+  Dramatic tick per scene, and events in reserve with when they come in and a Bring now button. A scene scripted
+  dramatic starts dramatic, free, when End Scene (or the Intel Phase's end) reaches it. Old ledgers load with them
+  empty, and no sample plot ships.
+- **Table 7.6's crucial check (p433, #7):** a crucial skill check objective's Post task posts the team's task: the
+  standard check (one Challenge) or the Complex Task of the grade's Challenges, at its DC plus the Threat Level, with
+  the opposed check's and Dramatic Conflict's numbers in the dialog.
+- **Scales and Calibers (p408, p410, p442, #8):** a Net Worth scale setting (standard, 1/100, 1/1,000) divides every
+  Net Worth reward, cost, penalty and threshold the system works out, through the campaign's money multiplier, and a
+  new agent's starting $100,000. Big budget and shoe string move an NPC's gear a Caliber up or down: the NPC sheet says
+  what it carries, and the XP stays as entered.
+- **NPC ammunition (p447, #9):** behind the `npcAmmo` setting, on by default, NPCs count their shots. A weapon holds 1
+  stockpile on a standard NPC and 3 on a special one, plus any bought with XP; an unlinked token counts its own. The
+  NPC sheet shows the shots with a Reload button, and End Mission refills every NPC.
+- **A withheld reward (p441, p437, #10):** a failed critical objective withholds the Caliber's base Reputation or Net
+  Worth from every agent, and the Award card says why. The Threat Level shift, Accomplishment checks, Career Agent and
+  exposure still count.
+- Where the book differs from the brief:
+  - The withheld reward is in the reward's own paragraph (p441), with critical objectives on p437. The page names
+    only the base reward, so that is all that's withheld.
+  - Table 7.6's grade 4 Dramatic Conflict holds the opponent "up to" the team's best, with no lower bound.
+- Judgement calls:
+  - Extra NPC stockpiles bought with XP go to every weapon, since the book doesn't share them out.
+  - The Net Worth scale moves the liquidation line and the exposure triggers with it ("modifiers"), but leaves the
+    Net Worth agents already hold as it is.
+  - Gear brought home counts intact mission items, so an item given away leaves both counts.
+  - Joining a rival's organization changes nothing else in the system; what the new masters want is the GC's.
+- Left to the GC: the rival's terms beyond the bribe; whether a blast was in public; which objective a bribe fails;
+  when a reserve event comes in.
+- Text centring: Bring now, the scene number chip and the rival card's buttons measure −1px to −0.5px at 1×, 1.25× and
+  1.5×, as the card's older buttons do. The layout batch draws the ledger's worksheet, a crucial objective's Post task,
+  an NPC's shots and Reload, the rival card and the Award card's withheld line, with no findings.
+- The smoke batch (`tests/foundry/m125-events.smoke.js`) passes 10/10. Running it in a group exposed a race in the
+  harness's cleanup: a deleted save card's Subplot update could reach the server after its agent was deleted. Cleanup
+  now waits for those updates (`subplotCardsSettled`).
 
-### M126: The long tail and optional rules (planned)
-- **Variants and new state:** agents' home region, and checks longer than 8 hours. (Long-Term Gear was built in M135.)
-- **Class abilities:** Red Herrings, Trade-In and "Put Your Backs Into It!". (Sum Up was built in M134.)
-- **Smaller items:** Secret Weapon, Vehicle Familiarity by hours, Subplot pacing, scenery stashes and other small
-  items.
+### M126: The long tail and optional rules (built; smoke-tested in Foundry)
+The class abilities, feats and smaller rules the audit left as counters or notes (p32–p211). Pure rules are in
+`module/rules/red-herrings.js` (`RED_HERRING_DC`, `EXAMINE_CHECKS`, `SPOIL_REACH`, `nearestSpoil`), `scenery-stash.js`
+(`STASH_SEARCH_REACH`, `STASH_FINDERS`, `stashesReached`), `wheels.js` (`TRADE_IN_HOURS`, `TRADE_IN_KEPT`,
+`tradeInChoices`), `class-abilities.js` (`BACKS_INTO_CHECKS`, `backsIntoDue`, the `backsInto` card change),
+`check-card.js` (Jinx's `discount`), `talk.js` (`homeRegionOf`, `homelandWarning`), `check-time.js`
+(`CHECK_DAY_HOURS`, `longCheckDays`), `gear-feats.js` (`SECRET_WEAPON_FEATS`, `secretWeaponWarnings`), `drivers.js`
+(`OPERATED_FLAG`, `familiarHoursNeeded`, `addOperated`, `operatorKey`) and `subplots.js` (`SUBPLOT_PACING`,
+`LIAISON_GOAL_BONUS`, `challengeRefusal`). The Foundry side is in `module/actions/red-herrings.js`, `jinx.js`,
+`scenery-stash.js`, `class-extras.js`, `gc-asked-abilities.js`, `wheels.js`, `class-play.js`, `drivers.js`,
+`dossier.js`, `explosives.js`, `module/chat/check-card.js` and the agent model, sheet and builder.
+- Counters cleared: `redHerrings`, `jinx`, `safeHouse`, `breakthrough`, `nimbleAcrobatics`, `coldRead`,
+  `interceptCommunication` and `trueBeliever` (8; 3 left, each the GC's: `doppelganger`, `crowdControl`,
+  `switcheroo`). Notes made rules: Trade-In, Cover-Up, Explosive Basics' locate DC and Spider Supremacy's surprise
+  penalty (4). New effect keys: `backsInto`, `secretWeapon`, `placedLocateDc`, `climbSurprise`.
+- **Red Herrings (Cleaner, p69, #1):** the action picks a 5-ft. square, a Region only the GC sees. Forensics, Detect
+  Search and Search/Perception checks offer a box for it, ticked within 30 ft., which adds 15 to the DC and names the
+  Cleaner on the card, who may then activate its error with their own dice from anywhere.
+- **Trade-In (Wheelman, p54, #2):** the action hands back a vehicle pick whose vehicle the Wheelman picked as familiar,
+  and brings one of no higher Caliber from the vehicles compendium as a mission pick, ready in 1 hour and familiar. A
+  Possessions or Lifestyle vehicle is set aside, back at End Mission.
+- **"Put Your Backs Into It!" (Grunt, p74, #3):** an adjacent teammate's Power Lifting or Forced March card offers
+  the Grunt "Roll beside them", and a higher result stands in the teammate's place.
+- **Scenery stashes and Safe House (p163, p211, #4):** a Sneak/Stash Item (Scenery) card offers Hide an item here,
+  which keeps the result in a GC-only Region and stops carrying the item. A Notice/Awareness check in line of sight or
+  a Search/Perception check within 30 ft. gives the GC a button that compares it with each stash, lowest first, and
+  shows the ones found. Safe House records a home at Lifestyle − 2 for the mission, gone at End Mission.
+- **Jinx (p192, #5):** activating an opponent's error asks whether to use Jinx, and costs 1 die less (minimum 0). The
+  GC's side keeps the discount only for an agent who holds the feat.
+- **Breakthrough and Nimble (Virtuoso p86, Raptor p79, #6):** Breakthrough readies the key skill's total bonus for the
+  scene's next Int- or Wis-based skill check; Nimble's action pays its die and opens a free Acrobatics check.
+- **Home region (p100, p125, #7):** agents choose a home region in the builder's Concept step and the Profile panel.
+  It's the region a Communication check made to them reads, and a warning blocks the build until a Cultures focus is
+  the homeland. With none chosen, the first Cultures focus's region stands.
+- **Checks over 8 hours (p104, #8):** the card says how many 8-hour days the check takes, that a second 8 hours in a
+  day counts as a day without sleep, and that a Concentration check needs its 8 hours unbroken.
+- **Secret Weapon (Raptor, p80, #9):** the sheet warns when Signature and Trademark Gear name different gear, or one of
+  the agent's weapons that isn't melee or hurled.
+- **Vehicle Familiarity by hours (p53, #10):** the clock counts each driver's time at a vehicle's controls. Picking a
+  vehicle short of twice its highest Caliber in hours (halved from stage II, 1 from stage IV) asks whether it's from
+  Lifestyle or Favored Gear, which waive the time, and refuses it otherwise.
+- **Subplot pacing (p56, p59, #11):** Amnesia's and Liaison's Challenges come once a mission; Mistaken Identity's not
+  again this scene after a failure, nor this mission after a success. Liaison asks whether a party's goal was met, for
+  its +4.
+- **Abilities with new state (#12):** Cold Read's card holds its questions, and the target (the GC for an NPC) refuses
+  one for an action die. Intercept Communication's card, the GC's alone, delivers the message and where it came from.
+  True Believer sways targeted standard characters at Neutral or better, 10 at a time up to 10 × the class level, 2
+  grades friendlier for the scene; they, the Advocate and the team are immune to Morale checks and take +4 synergy
+  with the Advocate's By Any Means skills for Cha minutes. Cover-Up (in a city) adds the class level to the DC of
+  checks learning about the event named, through a roll-dialog select. Explosive Basics' charges say they're 4 harder
+  to locate.
+- **Spider Supremacy (p198, #13):** confirmed on the page. While a holder climbs, opponents' Blend and Sneak checks with
+  the surprise box ticked take a morale penalty of the holder's Covert feats.
+- Judgement calls:
+  - A spoiled square's reach is a Search/Perception check's 30-ft. area; True Believer's Cha minutes hold the
+    dispositions for the scene, as the system's other ability shifts do; Trade-In's "no more picks" is read as no
+    higher a Caliber, since a vehicle pick is one pick of its Caliber.
+  - Vehicle Familiarity counts time with a driver at the controls; the system can't tell a Lifestyle or Favored Gear
+    vehicle, so the player says.
+  - Breakthrough covers skill checks only; Knowledge checks roll apart, so its bonus there is the GC's to add.
+- Left to the GC: what Cold Read's questions are and their answers; the intercepted message; the 40 people Connected
+  needs nearby and the contact's hourly pay; the DC to locate a charge, which the book doesn't print (Explosive Basics
+  only raises it); the other parties' goals in a Liaison flare-up, and Table 2.36's intensity.
+- Text centring: Refuse a question, Deliver the message and Hide an item here measure −1px as chips and icon rows at
+  1×, 1.25× and 1.5×, as the cards' other buttons do. The layout batch draws the asked-ability cards, the stash card
+  and the roll dialog's spoiled-square box and cover-up select, with no findings.
+- The smoke batch (`tests/foundry/m126-long-tail.smoke.js`) passes 11/11. The premade agents were rebuilt (`npm run
+  premades`), and the sample NPCs' feat copies refreshed (`npm run parse -- --only npcs`).
 
 ### M127: The Intel Phase window (built)
 The Intel Phase as the table plays it (p219–221, p430–431), in one window everyone can open
@@ -4138,7 +4397,7 @@ Four readings were settled on 2026-11-13 by following the rules as written (see 
 
 Long-Term Gear is an optional setting, off by default (M135).
 
-### M136: The mission globe (built)
+### M136: The mission globe (built; smoke-tested in Foundry)
 Where the mission is, found on a globe for the whole table, as a spy film would (`module/actions/locator.js`,
 `module/apps/LocatorViewer.js`). The book has no rule for it: it's dressing for the briefing (p425).
 - **A place in the ledger.** `ledger.location` holds its name, what it's in, the country to light, its coordinates
@@ -4163,9 +4422,8 @@ Where the mission is, found on a globe for the whole table, as a spy film would 
 - **The map** is Natural Earth's (public domain), from `npm run globe` (`assets/globe/CREDITS.md`).
 - Left to the GC: a place the map's cities don't have is pinned by hand. A picture found on the web is fetched from
   there by each browser that shows it. Like a kept-back objective, the place is hidden in the interface only.
-- Still to run in Foundry: the smoke batch `m136-locator` and the layout batch's new test, which were written without
-  one to hand. The Wikimedia lookup's requests were tried against the live API on 2026-11-20; its tests use answers
-  written by hand in the same shape.
+- The Wikimedia lookup's requests were tried against the live API on 2026-11-20; its tests use answers written by hand
+  in the same shape.
 
 
 ## Before going public

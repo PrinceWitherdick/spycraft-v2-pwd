@@ -231,3 +231,43 @@ What a computer's legitimate users do without a check, and a hacker who owns it 
   Rating. In a chase, it catches the Predators when the Prey's Lead is no greater than its Power Rating. Either way,
   each makes a Maneuver check against the Crisis DC or crashes.
 - **4 or more legs** carry 50% more at each load, rounded up (p349).
+
+## The endings a winner picks, and their locks (M123)
+
+- **An infiltration** (p381). The Predator's win, beyond the intel, gives one of: stay inside (no rounds until they seek
+  a new benefit, when it goes on at Lead 2; meanwhile they learn the new goals, henchmen and Site benefits, make outside
+  contact freely, Request with the organization's Tools, and may slip away at any time); steal or destroy 1 Site
+  benefit and escape for the scene, their cover blown; or a quick ambush on the mastermind or a slow one on another
+  special NPC. The Prey's win, beyond the blown covers and the bar, gives one of: eject (with legal protection, legal
+  action costs 4 Reputation or $200,000); string along (Lead 8, +1 error range on the Predator's checks and 2 defence
+  dice for the Prey, cumulative each time); or a slow ambush with 4 free action dice.
+- **A manhunt** (p388). The Predator's win: move in with a slow ambush's edge, or keep tabs (Lead 1, the next day).
+  Called off for publicity (p384), it bars that Predator from any manhunt this mission.
+- **A brainwashing** (p372). The Predator's win: the Prey forgets 1 event of up to 24 hours for good, or performs 1
+  compelled act as a Persuasion success at up to −18, never one that exposes them.
+- **A spurned seduction** (p390): the Prey's disposition toward the Predator can't rise in any way this mission.
+- **Conspiracy's second stage** (p379): an extra pick may win over a character already neutral to both sides, now
+  Friendly to the Predator, Unfriendly to the organization, and joining the Predator in combats and chases.
+- **A failed Trace** (p376) is enough to start a manhunt on the one it located.
+- **A Transfer's posting** (p380–381): a Showdown is with the mastermind only once the infiltrator is posted to the HQ.
+- **A Confront** (p387): both sides carry only their Possessions.
+- **A team chase's end** (p369): everyone but the leaders is at Table 5.1's distance.
+- **Profiling delay** (Table 6.15, p387): 1d4 hours before, about the same time, 4d4 minutes, 2d4 × 10 minutes, 1d6
+  hours or 4d6 hours after the Prey, by Lead 0–5.
+- **Manhunt modifiers** (Table 6.14, p386): −1 to the Prey's check for each member of its group above 3.
+- **A performance aircraft** (Table 6.2 *, p367) may close to 200 ft. a Lead point to engage other aircraft.
+- **Each participant makes the Crisis** (p369, p372): each who fails crashes or snaps; a side fails only when every
+  participant did. In a chase, each vehicle's driver makes it for the vehicle.
+- **Time** (p367–389): each round takes its length on the game clock unless a combat runs alongside (the
+  `conflictAdvancesTime` world setting, on by default).
+
+## Hacking and interrogation (M124)
+
+- **A hack alongside a combat** (p373): Step 1 before the first Initiative Count, Steps 2–3 at the Predator's, Step 4
+  across the round. A hack round lasts its Table 6.6 time in combat rounds, rounded up.
+- **File transfers** (p375–376): full rounds by the Complexity DC over the lower Power Rating, after any Research for
+  an unknown file; −4 on the hacker's check while it outlasts the round.
+- **Violence and torture** (p382): an act of violence needs at least 5 lethal damage or 1/4 the target's wounds,
+  whichever is lower; torture a critical injury, or 10 or 1/3. Most such acts expose (p435).
+- **Incentives stack** (Table 6.11, p383). Duress is one choice. A Prey free to leave refuses the daggered acts and,
+  as the dagger stands on the Incentive heading, every incentive.

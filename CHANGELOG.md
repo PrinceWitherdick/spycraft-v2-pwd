@@ -9,6 +9,28 @@ and drafts the release with that section as its notes.
 Nothing has been released yet. This is everything built so far, by roadmap milestone (docs/ROADMAP.md).
 
 ### Characters
+- The long tail of class abilities and feats (M126):
+  - Red Herrings spoils a square: searches and Forensics there are 15 harder, and the Cleaner may activate their
+    errors from anywhere.
+  - Trade-In hands back a familiar vehicle for one of no higher Caliber, ready in an hour and familiar.
+  - "Put Your Backs Into It!" gives a Grunt "Roll beside them" on an adjacent teammate's Power Lifting or Forced March
+    card; a higher result stands.
+  - Jinx activates an opponent's error for 1 die less, offered as the error is activated.
+  - Breakthrough readies the key skill's bonus for the scene's next Int- or Wis-based check; Nimble's Acrobatics check
+    opens as a free action.
+  - Cold Read, Intercept Communication, True Believer and Cover-Up play themselves: Cold Read's questions can be
+    refused for a die, the intercepted message comes on the GC's card, True Believer sways a crowd, and Cover-Up makes
+    learning about an event harder.
+  - Secret Weapon warns when its gear feats don't share one melee or hurled weapon type, and Spider Supremacy's climb
+    gives opponents' surprise checks their morale penalty.
+- Agents have a home region, chosen in the builder and on the Profile panel: the Level 1 Cultures focus must be it,
+  and Communication checks made to the agent read it (M126).
+- Hide an item here keeps a scenery stash for later searches to find, and Safe House records the mission's safe house
+  (M126).
+- Vehicle Familiarity needs hours at a mission vehicle's controls first, counted on the game clock (M126).
+- Amnesia and Liaison take one Challenge a mission, and Mistaken Identity waits for the next scene after a failure
+  (M126).
+- A check longer than 8 hours says how many 8-hour days it takes (M126).
 - Agent sheets (Classic and Modern) with attributes, skills, saves, Defense, vitality and wounds, action dice
   and Career Levels; level up from the sheet, with the GC's approval (M1, M10, Record sheet pass, M55).
 - Compendiums of classes, Talents, Specialties and feats, with their abilities and prerequisites as rules
@@ -77,6 +99,34 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
 - Dramatic Conflicts: chases, seductions, interrogations, manhunts and the rest, with their strategies and
   leftovers (M7, M45, M50).
 - Conditions, a second pass on them, Subplots in play and the Intel Phase (M46, M47).
+- Conflict endings and their locks (M123):
+  - An infiltration's winner picks one ending: Stay inside (no rounds until Seek a benefit at Lead 2, or Slip away;
+    Requests with the organization's Tools; its new goals, henchmen and Site benefits revealed as they come), steal a
+    Site benefit, or an ambush; the organization ejects them (legal action for 4 Reputation or $200,000), strings
+    them along (Lead 8, +1 error range and 2 defence dice each time), or sets up a slow ambush with 4 free dice.
+  - A manhunt's hunter moves in with a slow ambush or keeps tabs (Lead 1, the next day); a brainwasher has the Prey
+    forget an event or perform a compelled act.
+  - A spurned seduction keeps the Prey's disposition toward the Predator from rising for the mission. A manhunt
+    called off for its publicity bars its Predator from any manhunt this mission.
+  - Conspiracy may win over a character already turned: Friendly to the Predator, Unfriendly to the organization,
+    and on the Predator's side in chases. A failed Trace gives the GC a Hunt them down button for a manhunt.
+  - An infiltration's setup takes its Transfer posting; a Showdown with the mastermind needs the HQ. A Confront's
+    agents carry only their Possessions while its fight lasts. A team chase's surprise ending rolls Table 5.1's
+    distance for the rest.
+  - Profile rolls the profiler's arrival; a manhunt counts its Prey above 3 itself; a performance aircraft may close
+    to 200 ft. a Lead point against another aircraft.
+  - Each participant makes the Crisis, and only those who fail crash or snap; a side fails only when all of them do.
+  - Conflict rounds move the game clock by their length unless a combat runs alongside. Turn off "Dramatic Conflicts
+    move the clock" in the settings to keep the clock by hand.
+- Hacking and interrogation (M124):
+  - A hack may run alongside a combat, each hack round spanning its length in combat rounds.
+  - Start a file transfer times an Extract File by the file's Complexity, and the hacker takes −4 while it outlasts
+    the round.
+  - View File, Use Peripheral, Search System, Alter Records and Authorize/Restrict User now play: pages a round, the
+    remote −4, Table 2.33's search time, the Falsify/Forgery check, and a lock-out list on the computer.
+  - Inflict posts an act of violence or torture's damage and sets the duress once it's enough. A Prey free to leave
+    refuses the acts and every incentive.
+  - Interrogation incentives are ticks that stack. Older conflicts keep their one incentive.
 
 ### Combat
 - Initiative, attacks, damage, cover, conditions and grapples; rules read from the map: reach, areas, light,
@@ -643,8 +693,44 @@ Nothing has been released yet. This is everything built so far, by roadmap miles
   - In a chase, whoever drives or pilots fires a vehicle weapon that takes a full action by multi-tasking: −5 (less
     with Resolve), 3 more error range, and 1 more die to activate a threat, on the attack and on their Maneuver checks
     that round. An ability that makes the shot a half action, such as Gunnery, needs none.
+- Gadget Mechanisms (M122):
+  - Flight gives a 60-ft. flying Speed while it's on. The flier's dodge bonus is halved, Aim and Brace are refused,
+    and their Acceleration and Turning are 4. A move turning past 45° warns that it needs a Tumble check, which Turn
+    sharply rolls at DC 25, and one past 90° that it isn't allowed.
+  - A Hologram's Project tells the GC the DC to see through it: 5 × its Power Rating, less 1 Power Rating an image
+    after the first.
+  - X-ray vision sees through walls whose Damage saves add up to 8 × its Power Rating or less. A wall's sheet takes
+    its Damage save; a blank one counts as drywall, +10.
+  - Weather control makes any Nature's Fury effect its Power Rating's dice pay for, and the flash flood, blizzard or
+    dust storm (constrained) or anything (apocalyptic), without spending the GC's dice.
+  - A Chemical transfer loads a dose from a Poison pick (3 full actions) and puts it on the target, or a surface.
+  - Upgraded gives the miniature gear pick in its Housing 3 upgrades. Ahead of its Time lets that pick come from 10
+    years a Caliber after a historical season's year at its own Caliber.
+  - A Proteus modification's second Housing is chosen on its sheet: its Complexity rises 15/+2, its failed saves
+    are the gadget's, and Transform switches the form.
+  - Voice control works a Housing that isn't carried, as Remote control does.
 
 ### For the GC
+- GC events and the mission (M125):
+  - An event card's Bring them in makes the event's NPCs from their samples at its Tier, in an Events folder, with
+    tokens beside its target. The GC picks a sample where the book names none.
+  - A Wanted event keeps its hunt for the mission: Start the manhunt, They escaped (the next wave a Tier higher) and
+    Taken into custody, charged at New Mission.
+  - Under Review, Undesired Attention, Thief, Surprise Chase and Surprise Combat spot more of their triggers: ignored
+    objectives, gear left behind, a blast of 20 or more, a prize held, an opponent who got away.
+  - Questioning an NPC can end in "they know nothing", for the GC's 1 or 2 dice (never a mastermind).
+  - A Rival Approach card asks every agent's player; one refusal withdraws the offer. A bribe to fail an objective
+    gives each a contact who answers one summons without a check; one to join pays Reputation or Net Worth.
+  - The Mission Ledger holds the worksheet's plot, motivation, scene list and events in reserve, each with Bring now.
+    A scene ticked Dramatic starts dramatic, free, when play reaches it.
+  - A crucial skill check objective has Post task, at Table 7.6's DC and Challenges for its grade.
+  - A Net Worth scale setting (1/100 or 1/1,000) shrinks every Net Worth amount the system works out, and new agents'
+    starting Net Worth.
+  - Big budget and shoe string move NPCs' gear a Caliber too; the NPC sheet says what it carries.
+  - A failed critical objective withholds every agent's Caliber reward, and the Award card says why.
+- NPCs count their ammunition (M125): 1 stockpile per weapon for a standard NPC, 3 for a special one, plus any bought
+  with XP. Their sheets show the shots with a Reload button, and End Mission refills them. It's on by default; turn
+  off "NPCs count their ammunition" in the system's settings to let NPCs fire freely.
 - NPCs, organizations and sample agencies (M6, M9, M43). Organization, NPC and vehicle sheets read as
   text until the edit switch in their title bar, like the agent sheet's, shows their fields; what
   changes in play, such as damage and who's aboard, stays live.

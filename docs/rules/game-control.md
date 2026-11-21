@@ -66,7 +66,9 @@ Base XP is capped at 750 per scene.
    - Triumphs and Crossroads titles add percentages.
    - Each mission bundle pick subtracts 10 × Caliber.
 
-**Rewards:** Reputation or Net Worth by Caliber (Table 7.10), plus a Profession/Accomplishment check.
+**Rewards:** Reputation or Net Worth by Caliber (Table 7.10), plus a Profession/Accomplishment check. A failed
+critical objective withholds the Caliber's base reward (p441); the system still pays the Threat Level shift and the
+Accomplishment check (M125).
 
 ## NPCs (p443–458)
 
@@ -103,6 +105,9 @@ Qualities: …
   - special NPCs count ×4, and "full" special NPCs add 300 per scene;
   - each NPC type counts once per mission.
 - **Criticals:** standard NPCs can only activate criticals if they have *prodigy* or *treacherous*.
+- **Ammunition (p447):** a standard NPC carries 1 stockpile per weapon and a special NPC 3. The system counts NPCs'
+  shots by default (the `npcAmmo` setting); extra stockpiles bought with XP go to every weapon (M125).
+- **Big budget and shoe string** (p408, p410) move NPCs' gear a Caliber up or down, as they do agents' picks.
 
 **PI caution:** the sample NPCs on p455+ are setting material. Their statistics are OGC under AEG's
 designation, but give them generic names if they're ever shipped.
@@ -129,7 +134,8 @@ designation, but give them generic names if they're ever shipped.
   Combat DC once a combat for each side (p460).
 - Contacts and snitches build on this system: Table 7.15 caps what a snitch knows by the check's
   margin and their Competence: grade III for anyone but a villain, VII for a minion, X for a henchman or
-  mastermind. Cheating fate costs 4 GC dice, 3 for a henchman and 2 for a mastermind (p400, p449–450).
+  mastermind. The GC may spend 1 die (2 for a special NPC or henchman) so the NPC knows nothing; never a mastermind
+  (p461–462). Cheating fate costs 4 GC dice, 3 for a henchman and 2 for a mastermind (p400, p449–450).
 
 ## Campaign qualities (p407+)
 
@@ -155,6 +161,9 @@ designation, but give them generic names if they're ever shipped.
   7.9 security devices add PR × a multiplier. A time limit adds 50. An ignored complication counts
   half, rounded up.
 - **Bundle:** −10 × Caliber per pick, −1 per Common Item.
+- **Net Worth scale (p442):** the GC may play at 1/100 or 1/1,000 of every Net Worth value; rewards and modifiers fall
+  by the same fraction. The system's `netWorthScale` setting scales every Net Worth amount it works out, and new
+  agents' start, but leaves what agents hold.
 - **Exposure (Table 7.7):** each infraction costs Reputation or $50,000 of Net Worth per point,
   at once; half, rounded up, if committed to stop something at least as bad.
 - **Standing (p442):** below 0 is burned (no mission gear). Below −20 or −$1,000,000 is targeted

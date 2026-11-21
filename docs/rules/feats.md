@@ -174,7 +174,7 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   penalty is that status (p358, p363).
 - Lucky Break, Peculiar Dodge and Misfortune are buttons on the attack card (M110): the hit misses, an odd die makes it
   miss, or the threat is given up and the target (or the GC, for a special NPC) discards a die. Lucky Break on a skill
-  check is the table's. Jinx still only counts its uses; the cheaper error activation is the table's.
+  check is the table's. Jinx (M126) is offered as its holder activates an opponent's error, for 1 die less.
 - Black Cat (M68) curses the opponents the player targets, up to the Chance feats held, and the system applies the
   2 more error range to all their checks, attacks and Knowledge checks included, until the scene ends. Whether they're
   in sight is the GC's call. "No more than 1 Black Cat" spares a target someone else has cursed; the same character's
@@ -401,7 +401,8 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   who rolled, when the button is offered and pressed rather than when the roll was made. Ten Against Ten Thousand's
   "never outnumbered" still covers the whole side, since the numerical advantage is counted for a side, not a person.
 - Vehicle Familiarity's pick (M76) is any vehicle or mount in play, taken from a button and kept for the mission; a
-  new mission asks again. The hours a mission gear vehicle needs at the controls first are the GC's to check. The
+  new mission asks again. The hours a mission gear vehicle needs at the controls first are counted on the game clock
+  (M126); a Lifestyle or Favored Gear vehicle, which needs none, is the player's to say. The
   vehicle's +1 to +5 to Defense and Damage saves holds wherever the Wheelman is, and the best bonus counts when
   several are familiar with it. The bonus to repairing or healing it stays a box, since a repair check doesn't name a
   vehicle. Soup Her Up's "any vehicle with which you're familiar" is the vehicles picked this way, and its cap "to

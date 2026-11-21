@@ -1928,7 +1928,9 @@ book's text.
   strong to brainwash is flagged.
 - A cooperating side's helpers aren't capped by Table 2.9's helper limits: the chapter makes every
   group's check cooperative. Helpers take the round's modifiers too, as it's the same check.
-- A group's Crisis and other prompted checks are made by its leader.
+- A group's prompted checks are made by its leader, but its Crisis by each participant (M123): `crisisRollers` gives
+  a prompt to the roller and every helper, or to each vehicle's driver in a chase, and a side fails only when all of
+  them fail (`resolveCrisis`).
 - Revelation's dice have no spending limit in the book; the GC gains no die for them (p478).
 - Collision armor-piercing takes the Size change of whatever does the hitting, as the takedown on
   the same row does. When both sides drive, Impact's damage keeps the speed's armor-piercing.
@@ -2087,7 +2089,10 @@ Those grades are `temporary` on the NPC's entry and undone by the next New Missi
   Threat Level, for a Subplot that wasn't in play.
 - Table 7.7 prints −3/−$100,000 for a failed grade III critical objective; it's read as
   −$150,000, the $50,000-a-point pattern of every other row.
-- Critical objectives don't withhold the Caliber reward; failing one is charged as exposure.
+- A failed critical objective withholds the Caliber's base reward from every agent (p441; M125):
+  `rewardWithheld` reads the ledger's objectives and `standingReward` pays a base of 0. The page names only the base,
+  so the Threat Level shift, the Accomplishment check and Career Agent still pay, and the failure is charged as
+  exposure too.
 - Scene caps count only what's placed in a scene (NPCs, objectives, security, the time limit).
   Mission-wide complications count toward the total's check against 750 a scene.
 - Qualities that pull one number opposite ways (bleak and spirited, mellow and tense, and so on)
@@ -4439,8 +4444,8 @@ hour, and an explosion multiplies by whole hours (at least 1). `currentMph`, the
   targeting estimate's distance between opposite sides, with the target's Smash added and a hint. Spending Smash as the Prey gives the side's
   vehicle (or its roller on foot) the `smashDefense` status (+4; vehicle Defense now adds its statuses' Defense).
   `expireSmashDefense` removes it as the holder's or driver's next count starts, and a chase on its own removes it at
-  `nextRound`. A failed Crisis check crashes the side's vehicle at the chase's speed, or each participant on foot
-  (`crashSide`). Capital scale vehicles maneuver with Tactics in chases too.
+  `nextRound`. A failed Crisis check crashes the side's vehicle at the chase's speed, or only the participant on foot
+  who failed it (`crashSide`'s `only`, M123). Capital scale vehicles maneuver with Tactics in chases too.
 
 **Readings:** see `docs/rules/gear.md` ("Vehicles outside chases").
 
@@ -5772,7 +5777,7 @@ infiltration it came from (`parent`) or the Subplot it plays out (`subplot`, `gr
 - **Altitude.** The drawer has an altitude for each side. Changing one sets Smash from `altitudeSmash`. Smash set by
   hand on a side that doesn't fly an air vehicle is refused. Smash gained, spent or lost in play moves the holder's
   altitude.
-- **Snap.** `resolvePrompts` hurts the roller of each side that failed a brainwashing Crisis save (`snap`).
+- **Snap.** `resolvePrompts` hurts each participant who failed their own brainwashing Crisis save (`snap`, M123).
 - **Convert.** Each Convert gives a round to the organization's seduction of the infiltrator, made the first time
   (`convertRounds`). The organization side is flat, at `convertBonus` of the infiltrated side's Ratings. When the
   organization wins, the infiltrator gets a `converted` effect, and `endScene` posts each such character a Will save
@@ -6353,6 +6358,172 @@ The optional variant for Freelance agents (p224), behind the world setting `long
   mission (`carriedCash`), since an agent's cash is otherwise this mission's entries alone.
 - **Bringing** kept gear (`bringKeptGear`) turns it to a mission pick; the picker's "put it back" turns it to `kept`
   again instead of removing it. **Selling** it records no loss (`sellsFreely`). **Gear checks** are refused.
+
+## The Mechanisms nothing read (M122)
+
+The last of Table 4.10's Mechanisms play (p280–283). Pure rules are in `module/rules/gadgets.js`; the buttons are
+`gadgetPlay`'s (`module/actions/gadgets.js`), each shown only while its Mechanism works and, for a † one, is on.
+
+- **Two actor effects** (`module/rules/feat-rules.js`): `gadgetFlight` (Flight's entry) and `xRaySees` (X-ray vision's
+  entries, the limit as a literal +16, +24 or +32, as Defense boost writes its Power Rating). An idle Mechanism's
+  rules don't count, so both last while it's on.
+- **Flight.** `rules/agent.js` and `npc.js` derive `flightSpeed` from `GADGET_FLIGHT`, which `exertion.js`'s
+  `flightPath` reads. A gadget flier's move goes to `noteGadgetTurns` (`gadgetFlightTurns` in `movement.js`: turns
+  past 45° and past 90°, with no 15-ft. step) instead of the flight quality's subdual and turn rule.
+  `mayBegin` (`combat-actions.js`) refuses `GADGET_FLIGHT.barred`, `defenseFor` halves the flier's own dodge through
+  the `halveDodge` option an attack already had, and `footRatings` takes `{flying}` for a chase side
+  (`conflict/setup.js`) and an attacker on foot against a vehicle.
+- **X-ray vision.** `inSight` (`map-reading.js`), which every system sight rule reads, asks core first; when a wall
+  blocks, `sightWallsBetween` lists the scene's walls that block sight across the line (open doors pass) and
+  `xRaySees` holds their `wallSave`s to the holder's limit. The wall sheet gains a `damageSave` flag field
+  (`addWallSaveField`, `renderWallConfig`); blank is `DEFAULT_WALL_SAVE`, drywall 4–7 in. Core's canvas vision is
+  untouched.
+- **Weather control.** `weatherOptions(grade, power)` lists Table 7.3's rows its dice pay for plus the grade's extras
+  (null for "all"). The player's pick goes to the GC's client by `askOrRun`, which re-checks it and calls
+  `bringWeather` (`events.js`): `describeFury` and the event card, at no cost.
+- **Chemical transfer.** The sample is the Mechanism's `chemicalSample` flag. `takeDose` (`covert-gear.js`) takes it
+  from a Poison pick; Transfer spends a use and has the GC's client run `exposeTo` by contact.
+- **Upgraded and Ahead of its Time** are miniature options: `miniatureChanges` adds `upgrades` (3 each) and
+  `aheadYears` (10 a Caliber). `inventoryEntry` passes them as `gadgetUpgrades`, which `ownUpgrades` adds, and as
+  `historicalCaliber`'s `ahead`.
+- **Proteus modification** has the choice `secondHousing`. `applyProteus` (`module/data-models/gear.js`) marks the item
+  a Proteus names with `proteusOf` and its Complexity +15/+2; `housingKeyOf` makes that item the gadget's in
+  `gadgetOf` and the failed-save hook. The form is the `proteusForm` flag; `proteusMisfits` flags Size and Caliber.
+- **Voice control** is a third `housingReach`, "voice", beside "remote".
+
+## Conflict endings and the locks they leave (M123)
+
+Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`, `STAY_INSIDE_LEAD`, `STRING_ALONG`,
+`stringAlongState`, `LEGAL_ACTION`, `legalAction`, `SLOW_AMBUSH_DICE`, `KEEP_TABS_LEAD`, `COMPELLED_PENALTY`,
+`FORGOTTEN_HOURS`), `intel.js` (`spurnedEffect`, `spurnedCap`, `CALLED_OFF`, `wonOverBy`, `wonOverFor`), `conflicts.js`
+(`crisisRollers`, `largePreyCount`, `AIR_CLASSES`, `PERFORMANCE_CLOSE`, `closingIn`, `profilingDelay`'s `delay`) and
+`own-gear.js` (`CONFRONT_FLAG`, `leftForConfront`).
+
+- **One table of ending moves.** `ENDING_MOVES[type]` lists each role's moves and whether each is taken once
+  (`each`: a chase) or one closes the rest. `endingMoves` (`actions-closing.js`) reads it for any finished conflict,
+  `claimEnding` marks a move in `conflict.ending`, and the tracker draws `end<Move>` buttons for them
+  (`conflict-view.js` `ENDING_ICONS`).
+- **Reopening.** String along, Keep tabs and Stay inside reopen the conflict (`reopen`, `actions-endings.js`): status
+  "active", no winner, a fresh round at the Lead given, `ending` cleared so the next end offers the moves again.
+  String along counts `strungAlong`, which `situationModifiers` turns into the infiltrator's error range, and adds 2
+  dice to the Prey's `reserve`.
+- **Stay inside** reuses the "held" step a lasting seduction waits in, with `conflict.inside` (the old winner): it's
+  active for every reader, so its stress stays held, but no round runs. Seek a benefit goes to "choose" at Lead 2;
+  Slip away ends it as it had, with no second set of ending changes. `withinTools` (`gear.js`) takes the better of
+  the agent's organization's Tools and those of any it's inside (`insideTools`), and `learnInside` re-runs
+  `revealIntel` with `all` as the organization or a member changes.
+- **Eject, the ambushes and the brainwash's picks** are cards and existing helpers: `legalAction` through the
+  agent's standing, `grantAmbush` (`ambush.js`), `stealChanges` (Raid's `site` change and the highest cover blown),
+  `sideNotes` for the forgotten event.
+- **Spurned.** `endingEffects` adds a `spurned` mission effect when a seduction's Prey wins. `changeDispositions`
+  refuses any rise from the Prey toward the Predator while it holds, so every shift path is covered.
+- **Called off.** `endingEffects` passes the ending's reason to `conflictBar`, and a manhunt called off for publicity
+  bars its Predator from any manhunt (`any`), which `barredBy` reads before starting one.
+- **Conspiracy's second stage.** `applyConspiracy` offers already-turned members as "win over" picks: Friendly toward
+  the agents and Unfriendly toward the organization, recorded as `won`. `turnedBy` lets them go, and `buildSide` adds
+  them to a chase side whose agents won them.
+- **A failed Trace** sets `conflict.traced`, and the GC's Hunt them down (`huntTraced`) builds a manhunt from it once.
+- **Posting.** `setup.posting` ("site" or "hq") is the infiltration's Transfer posting; `showdownFoes` refuses the
+  mastermind unless it's the HQ.
+- **Confront.** `startFightCombat` marks an agent's weapons and armor that aren't Possessions with `CONFRONT_FLAG`
+  (the combat's id), which `setAside` reads while that combat exists.
+- **Each participant's Crisis.** `applyAdvantages` gives every `crisisRollers` entry a prompt with its `actor`, which
+  `rollForPrompt` rolls for. `resolveCrisis` takes each role's list; `crashSide`'s `only` crashes a lone runner.
+- **The clock.** `passRoundTime` (`endings.js`) advances `game.time` by the round's length at `nextRound` and as a
+  conflict ends, unless a combat runs alongside or the `conflictAdvancesTime` setting is off.
+- **Small rows.** `largePreyCount` fills Table 6.14's large Prey group as a manhunt is built; `chaseDistance` takes a
+  side's `closeIn` tick for a performance aircraft against another aircraft; a profile prompt carries its Table 6.15
+  `delay`, which `resolvePrompts` rolls.
+
+## Hacking and interrogation (M124)
+
+- **Alongside a combat.** `combatFor` (`conflict/setup.js`) links a chase or a hack (`ALONGSIDE_COMBAT`) to a started
+  combat. `combatStep` (`conflict/combat.js`) counts a hack's combat rounds in `combatRounds` and lets only the
+  `combatRoundsFor(duration)`th start its next round; the reveal at the Predator's count is a chase's.
+- **Transfers.** `startTransfer` (`actions-next.js`) stores `setup.transfers[side] = {seconds, rounds}` from
+  `transferRounds` and `transferSeconds`. `nextRound` takes each round's `duration` off, dropping one that's done, and
+  `situationModifiers` adds `transferPenalty` as a "transfer" row while it outlasts the round.
+- **Core commands.** `CORE_COMMANDS` marks View File, Use Peripheral, Search System, Alter Records and Authorize/
+  Restrict User `data: true`, so `commandsFor` offers them (the owner too, as a legitimate user). `askCommand` asks
+  Search System's scope and Restrict User's mode and target; `runCommand` posts the pages (`pagesPerRound`), the
+  remote −4, the rolled search time (`SEARCH_TIMES`), the lock change, or returns `falsify` so `openCoreCommands`
+  opens the user's Falsify/Forgery check on their own client. The lock-out list is the computer's `lockedOut` flag,
+  which `mayUse` reads (`lockedOutOf`) for anyone but the GC.
+- **Acts and incentives.** `inflict` posts a damage card and, when `actQualifies`, sets `setup.duress` to the act.
+  `incentivesOf` reads `setup.incentives` (ticks by key) or an older single `incentive`; `situationModifiers` sums
+  them into one row, money's doublings added. `refusedByFreePrey` drops the daggered acts and every incentive when the
+  situation is "leave", and the drawer disables those ticks with a hint.
+
+## GC events and the mission (M125)
+
+- **An event's NPCs.** `eventCast(event, input, context)` (`rules/events.js`) lists an event's groups: role, sample
+  (`CAST_SAMPLES`, or null for the GC's pick), Tier, count (a number or a formula, `each` per leader, `cap`) and a
+  note. `bringEvent` stores `castInput` and `cast` on the card and adds Bring them in; `bringCast` asks what the cast
+  depends on (`castContext`), makes each group with `makeSampleNpc` (`actions/companions.js`, which Subplots' NPCs use
+  too) into the Events folder, and puts its tokens in a row beside the target (`placeRow`).
+- **Wanted.** The hunt lives in the `wanted` world setting, `{active, escapes, attackedPolice, custody}`
+  (`wantedState`). Its card's controls start the manhunt (`startWantedHunt`, a `wantedWave` detective as Predator with
+  officers or SWAT), count an escape and mark custody; New Mission calls `settleWanted`, which charges `springPrice` to
+  each agent in custody and clears it.
+- **The event log.** The `eventLog` world setting keeps what later triggers read: `blasts` (logged by `placeBlast` at
+  `ATTENTION_BLAST` or more) and `escapes` (logged by `postEnding` when NPC Prey win a chase or manhunt from agents),
+  each the last 20 with their scene and mission epochs, and `gear` (`{picked, home}`, from End Mission). The mission
+  log's entries add `ignored` (`ignoredObjectives`). `detectTrigger` (`actions/events.js`) reads them with
+  `blastTrigger`, `loggedRecently`, `gearHomeTrigger` and `thiefTrigger`.
+- **Rival Approach.** The card stores `rival: {offer, dice}` and offers Team accepts and Someone refuses. Accepting
+  asks each player agent's answerer through `askAnswerer` (the `rivalOffer` query); the first no withdraws it. Struck,
+  a bribe makes each agent a contact item flagged `rivalBribe` at `rivalApproach(dice).contact`; `callContact`
+  (`actions/contacts.js`) brings its person with no check (`bringPerson`) and sets `bribeSpent`, after which it
+  refuses. Either way the card's flag drops the two controls.
+- **The worksheet.** The ledger gains `plot`, `motivation`, `sceneList` (`sceneEntry`) and `reserveEvents`
+  (`reserveEntry`, timed by `RESERVE_TIMINGS`); `normalizeMission` fills them for an older ledger. `startScriptedScene`
+  (`actions/mission.js`) runs after End Scene and the Intel Phase's end: when `scriptedDramatic(ledger,
+  missionScene(...))`, it calls `startDramaticScene({how: "scripted"})`, which skips the question and the 4 dice.
+- **The crucial check.** `crucialCheck(grade, threatLevel)` returns Table 7.6's row (`CRUCIAL_CHECKS`) with the TL
+  added. `postCrucialTask` asks the form, the check (every skill's `checkChoices`) and the Challenges, and posts a team
+  task card.
+- **Net Worth scale.** The `netWorthScale` world setting goes into `campaignEffects` as `netWorthScale`, and
+  `netWorthMoney` folds it into `money`, the multiplier every Net Worth amount already took for Historical money, so
+  rewards, costs and penalties scale in one place. `standing` and `exposureReaches` take `money` for their Net Worth
+  lines. A new agent's `_preCreate` sets `startingNetWorth(scale)`, and the builder's check expects it.
+- **NPC gear Calibers.** The NPC model derives `equipmentCarried` with `shiftedEquipment(counts, caliberShift)`; the
+  stat block and the build tab's line read it, and the XP reads the entered counts.
+- **NPC ammunition.** `tracksAmmo` takes an NPC while `npcAmmo` is on. The weapon model reads its NPC owner's source
+  category, promotion and extra stockpiles into `npcStockpiles`, which `ammoState` multiplies a full stockpile by.
+  An unlinked token's items are its own, so it counts its own shots. The shared combat section and the Classic
+  Record's Gear box show `shots` with Reload (`combatActions.reloadWeapon`), and End Mission's `refillNpcs` sends every
+  NPC's `refillUpdates`.
+
+## The long tail (M126)
+
+- **Action parts.** Each ability that was a counter now carries a field an action part handles (`registerActionPart`):
+  `spoil` (Red Herrings), `tradeIn`, `safeHouse`, `breakthrough`, `acrobaticsCheck` (Nimble), `questions` (Cold Read,
+  its count in `value: "@startingDice"`), `intercept`, `rally` (True Believer, `value: "@classLevel"`), `coverUp`
+  (`value: "@classLevel"`) and `errorDiscount` (Jinx, whose button only points to the card). Only a rule's `value`,
+  `rounds` and counts resolve "@" formulas, so a number a part needs goes in `value`.
+- **Spoiled squares and stashes** are GC-only Regions flagged `redHerring` ({by}) or `sceneryStash` ({result, name,
+  item, by}). Red Herrings adds a roll-dialog part (`registerCheckDialogPart`, `dialogs/red-herring.hbs`) and a
+  situation that sets `addedDc` and `state.redHerring`; `registerErrorActivators` lets the Cleaner activate the error.
+  A finder's situation lists the stashes it reaches (`stashesReached`, line of sight through `sightWalled`), and the
+  GC's button runs `stashFinds` and shows the Regions found.
+- **Jinx** goes through `activateErrorWith` (`module/chat/check-card.js`), which both the opponent's error button and
+  `activateErrorAs` use: `offerJinx` spends the use, and the change carries `discount: 1`, which `changeCard` honours
+  and the GC's `onChangeQuery` keeps only for an agent holding the feat.
+- **Results that stand in.** "Put Your Backs Into It!" records the Grunt's result as the card's `kept` result
+  (`backsInto`, registered in `module/rules/class-abilities.js`), so `cardOutcome` reads it like an earlier critical
+  success's.
+- **Home region.** `system.homeRegion` is stored; the model derives `system.region` (`homeRegionOf`), which
+  `module/actions/talk.js` already read for NPCs, and pushes `homelandWarning`, mapped to the Skills step.
+- **Familiar hours.** `countOperated` (an `updateWorldTime` hook, the active GC's) adds each driver's seconds to the
+  vehicle's `operated` flag, keyed by `operatorKey` (a UUID's dots would read as nesting in a flag). `preparePick`
+  compares them with `familiarHoursNeeded`.
+- **Subplot pacing.** A paced Subplot keeps its tries in `challengeAttempts` ({mission, scene, card}); `rollSubplot`
+  reads each card's outcome and `challengeRefusal` decides.
+- **Asked abilities** (`module/actions/gc-asked-abilities.js`) keep their state on their cards (`askedAbility`), and
+  True Believer's rally on the Advocate (`trueBeliever`: {until, swayed, skills, level}), which an `ANY_CHECK`
+  situation reads for Morale immunity and synergy.
+- **The harness.** `deleteCreated` waits on `subplotCardsSettled` after deleting a test's messages, so a Subplot card's
+  update can't reach the server after its agent is gone (found in M125's group runs).
 
 ## Complex Tasks (M12)
 
