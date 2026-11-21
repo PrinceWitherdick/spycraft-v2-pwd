@@ -175,7 +175,8 @@
 							"per": "round",
 							"max": 1,
 							"pool": "nimble"
-						}
+						},
+						"acrobaticsCheck": true
 					}
 				]
 			},
@@ -203,6 +204,12 @@
 						"id": "note",
 						"kind": "note",
 						"text": "For one type of melee or hurled weapon you choose."
+					},
+					{
+						"id": "secretWeapon",
+						"kind": "effect",
+						"key": "secretWeapon",
+						"value": true
 					}
 				]
 			},
@@ -349,7 +356,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 11
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

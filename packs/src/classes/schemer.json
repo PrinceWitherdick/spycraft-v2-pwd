@@ -1692,7 +1692,9 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"questions": true,
+								"value": "@startingDice"
 							}
 						],
 						"options": [],
@@ -2893,7 +2895,8 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"intercept": true
 							}
 						],
 						"options": [],
@@ -3350,7 +3353,7 @@
 				]
 			}
 		],
-		"rulesVersion": 24
+		"rulesVersion": 25
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

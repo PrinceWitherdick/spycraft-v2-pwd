@@ -263,11 +263,6 @@
 						"box": "kit"
 					},
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "If combat starts while you climb, opponents' checks to determine the surprise round take your Covert feats as a morale penalty."
-					},
-					{
 						"id": "kitDc",
 						"kind": "effect",
 						"key": "checkDc",
@@ -296,9 +291,15 @@
 						"kind": "effect",
 						"key": "climbSteady",
 						"value": true
+					},
+					{
+						"id": "surprise",
+						"kind": "effect",
+						"key": "climbSurprise",
+						"value": "@featCount.covert"
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 300,

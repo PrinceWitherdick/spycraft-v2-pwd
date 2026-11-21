@@ -308,6 +308,12 @@
 								"athletics.forcedMarch"
 							]
 						}
+					},
+					{
+						"id": "beside",
+						"kind": "effect",
+						"key": "backsInto",
+						"value": true
 					}
 				]
 			},
@@ -353,7 +359,7 @@
 				]
 			}
 		],
-		"rulesVersion": 14
+		"rulesVersion": 15
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

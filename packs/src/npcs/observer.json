@@ -142,6 +142,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Style feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add 1 Profession skill focus to your character.</li><li>Once per session, a Bribe check at the minimum Bribe value is free: you don't pay its cost.</li><li>+1 insight bonus on Bureaucracy and Profession checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "status",
 				"grants": [
 					{
 						"type": "feat",

@@ -2025,7 +2025,9 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"questions": true,
+								"value": "@startingDice"
 							}
 						],
 						"options": [],
@@ -3226,7 +3228,8 @@
 								"uses": {
 									"per": "session",
 									"max": "@cell.uses"
-								}
+								},
+								"intercept": true
 							}
 						],
 						"options": [],
@@ -3660,7 +3663,7 @@
 				]
 			}
 		],
-		"rulesVersion": 26
+		"rulesVersion": 27
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

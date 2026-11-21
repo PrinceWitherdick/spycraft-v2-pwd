@@ -592,8 +592,16 @@
 					},
 					{
 						"id": "tradeIn",
-						"kind": "note",
-						"text": "Trade-In: once a mission, trade a familiar vehicle for a replacement worth its picks, ready in 1 hour.",
+						"kind": "action",
+						"key": "tradeIn",
+						"text": "Hand back a vehicle you're familiar with for a replacement of no higher Caliber, ready in 1 hour, which you're familiar with too",
+						"label": "Trade-In",
+						"time": "free",
+						"uses": {
+							"per": "mission",
+							"max": 1
+						},
+						"tradeIn": true,
 						"option": "tradeIn"
 					},
 					{
@@ -693,7 +701,7 @@
 				]
 			}
 		],
-		"rulesVersion": 15
+		"rulesVersion": 16
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

@@ -30,12 +30,13 @@
 				"value": 2
 			},
 			{
-				"id": "note",
-				"kind": "note",
-				"text": "Mines and explosives you place are 4 harder to locate; the system doesn't search for them."
+				"id": "locate",
+				"kind": "effect",
+				"key": "placedLocateDc",
+				"value": 4
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

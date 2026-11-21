@@ -21,10 +21,11 @@
 				"uses": {
 					"per": "session",
 					"max": "@featCount.chance"
-				}
+				},
+				"errorDiscount": 1
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

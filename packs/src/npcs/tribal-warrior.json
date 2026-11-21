@@ -102,6 +102,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Melee Combat feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 1 extra Cultures skill focus.</li><li>At the start of every mission, you receive 1 Caliber I or II melee weapon for free.</li><li>When you take the Fight Defensively action, you get an extra +1 bonus to Defense, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p28",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",

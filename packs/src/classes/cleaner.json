@@ -257,7 +257,8 @@
 						"key": "redHerrings",
 						"label": "Spoil a square",
 						"text": "Spoil a 5-ft. square: checks to examine it or find clues there are 15 harder",
-						"time": "full"
+						"time": "full",
+						"spoil": true
 					},
 					{
 						"id": "note",
@@ -384,7 +385,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

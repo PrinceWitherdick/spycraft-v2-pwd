@@ -239,6 +239,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Tradecraft feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>You gain 2 extra Cultures skill focuses.</li><li>+1 bonus to Possessions, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p26",
+				"category": "underworld",
 				"grants": [
 					{
 						"type": "feat",
@@ -286,6 +287,7 @@
 			"system": {
 				"description": "<ul><li>Your base Defense goes up by 1.</li><li>You always treat Networking as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Blend checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "social",
 				"grants": [
 					{
 						"type": "defense",

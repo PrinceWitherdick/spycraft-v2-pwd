@@ -477,6 +477,7 @@
 			"system": {
 				"description": "<ul><li>+2 Constitution, –2 Wisdom.</li><li>Your Speed goes up by 5 ft.</li><li>You gain 1 extra Cultures skill focus.</li><li>Pick 1 skill to be a class skill for you permanently. At each of Career Levels 4, 8, 12, 16 and 20 you pick 1 more skill to gain the same benefit.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",

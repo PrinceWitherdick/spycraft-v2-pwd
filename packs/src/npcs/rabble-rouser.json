@@ -112,6 +112,7 @@
 			"system": {
 				"description": "<ul><li>+2 Charisma, –2 Intelligence.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>You always treat Bluff as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Impress checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p20",
+				"category": "social",
 				"grants": [
 					{
 						"type": "attribute",

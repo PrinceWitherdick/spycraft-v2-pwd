@@ -324,6 +324,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 Covert feat of your choice as a bonus feat (you must meet its prerequisites).</li><li>Add the Explosives weapon proficiency to those you know.</li><li>Once per session, you may cut the overland travel time of 1 trip to 3/4 of normal (round down).</li><li>+1 insight bonus on Sneak and Tactics checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p27",
+				"category": "combat",
 				"grants": [
 					{
 						"type": "feat",

@@ -96,6 +96,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.70f3e8dc0f38e830]{Home Turf} as a bonus feat, even if you don't meet its prerequisites.</li><li>Pick 1 skill: it is permanently a class skill for you, and your result cap with it goes up by 5 (to no more than 60).</li><li>+1 insight bonus on Intimidate and Streetwise checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "underworld",
 				"grants": [
 					{
 						"type": "feat",

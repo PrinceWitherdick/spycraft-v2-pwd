@@ -313,7 +313,9 @@
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
-						}
+						},
+						"questions": true,
+						"value": "@startingDice"
 					}
 				]
 			},
@@ -624,7 +626,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

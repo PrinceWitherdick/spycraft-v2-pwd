@@ -295,6 +295,7 @@
 			"system": {
 				"description": "<ul><li>+2 Dexterity, –2 Constitution.</li><li>You gain 1 extra Interest at Career Level 0 and 1 more at each of Career Levels 2, 6, 10, 14 and 18.</li><li>You always treat Impress as a class skill, and its result cap rises by 5 (60 at most).</li><li>+1 threat range on Sleight of Hand checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "physical",
 				"grants": [
 					{
 						"type": "attribute",

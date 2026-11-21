@@ -101,6 +101,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.150902dee5523c9d]{Private Eye} as a bonus feat, even if you don't meet its prerequisites.</li><li>Twice per session, you may ask the GC for a hint without the GC gaining any action dice for it. If the GC won't give one, you get 1 bonus action die instead.</li><li>+1 insight bonus on Analysis and Notice checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -164,6 +165,7 @@
 			"system": {
 				"description": "<ul><li>+2 Wisdom, –2 Charisma.</li><li>+1 bonus on skill checks that decide surprise, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li><li>+1 threat range on Notice checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",

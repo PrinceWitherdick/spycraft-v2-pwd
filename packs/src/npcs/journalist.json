@@ -154,6 +154,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.c131e83b24152a64]{Observer} as a bonus feat, even if you don't meet its prerequisites.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 insight bonus on Investigation and Sense Motive checks, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p26",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -209,6 +210,7 @@
 			"system": {
 				"description": "<ul><li>+2 Wisdom, –2 Constitution.</li><li>You gain 2 acquaintance-grade contacts, each going up 1 grade at each of Career Levels 6, 12 and 18. You may merge them with each other or with your other starting contacts.</li><li>+1 threat range on Sense Motive checks, widening by another 1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p23",
+				"category": "mental",
 				"grants": [
 					{
 						"type": "attribute",

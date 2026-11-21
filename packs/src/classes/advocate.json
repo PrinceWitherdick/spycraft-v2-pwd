@@ -1287,9 +1287,21 @@
 					},
 					{
 						"id": "coverUp",
-						"kind": "note",
-						"text": "Cover-Up (city, once a session): after 4 hours with your supporters, checks to learn about one event of the session have their DC raised by your class level.",
-						"option": "coverUp"
+						"kind": "action",
+						"key": "coverUp",
+						"text": "After 4 hours with your supporters in a city: checks to learn about one event of this session get a DC higher by your class level",
+						"label": "Cover-Up",
+						"time": "free",
+						"uses": {
+							"per": "session",
+							"max": 1
+						},
+						"coverUp": true,
+						"value": "@classLevel",
+						"option": "coverUp",
+						"when": {
+							"terrain": "urban"
+						}
 					},
 					{
 						"id": "favorForAFavor",
@@ -1429,7 +1441,9 @@
 						"uses": {
 							"per": "session",
 							"max": "@cell.uses"
-						}
+						},
+						"rally": true,
+						"value": "@classLevel"
 					},
 					{
 						"id": "note",
@@ -1439,7 +1453,7 @@
 				]
 			}
 		],
-		"rulesVersion": 9
+		"rulesVersion": 10
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

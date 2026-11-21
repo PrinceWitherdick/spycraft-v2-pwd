@@ -107,6 +107,7 @@
 			"system": {
 				"description": "<ul><li>You gain @UUID[Compendium.spycraft-v2-pwd.feats.Item.1a9920bf99fc7850]{Examiner} as a bonus feat, even if you don't meet its prerequisites.</li><li>Add the Edged weapon proficiency to those you know.</li><li>You gain 1 acquaintance-grade contact, who goes up 1 grade at each of Career Levels 6, 12 and 18. You may merge this contact with your other starting contacts.</li><li>+1 bonus to Spending Cash, growing by a further +1 at each of Career Levels 4, 8, 12, 16 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p25",
+				"category": "expertise",
 				"grants": [
 					{
 						"type": "feat",
@@ -163,6 +164,7 @@
 			"system": {
 				"description": "<ul><li>You gain 1 extra Cultures skill focus.</li><li>Once per mission you can obtain a Caliber II legal immunity Tradecraft pick for free: no action die, no Request check, and none of your own gear picks is used up.</li><li>+1 bonus to Wealth, growing by a further +1 at each of Career Levels 5, 10, 15 and 20.</li></ul>",
 				"source": "Spycraft 2.0 Rulebook p22",
+				"category": "social",
 				"grants": [
 					{
 						"type": "focus",
