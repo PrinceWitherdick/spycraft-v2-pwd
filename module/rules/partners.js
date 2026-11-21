@@ -17,7 +17,7 @@
 import { MAX_THREAT_LEVEL, MIN_THREAT_LEVEL } from "./action-dice.js";
 import { markedIn } from "./epochs.js";
 import { SIZE_ORDER } from "./gear-codes.js";
-import { standingKey } from "./mission.js";
+import { standingKey, standingValue } from "./mission.js";
 import { clamp, wholeNumber } from "./modifiers.js";
 import { MAX_GRADE, MIN_GRADE } from "./npc-tables.js";
 
@@ -150,7 +150,7 @@ export function lieutenantLevel(careerLevel, takenAt = careerLevel) {
 export function partnerLoss(careerLevel, allegiance, scale = 1) {
 	const level = wholeNumber(careerLevel);
 	const field = standingKey(allegiance);
-	return { field, amount: field === "netWorth" ? Math.round(level * PARTNERS.netWorthPerLevel * (Number(scale) || 1)) : level };
+	return { field, amount: standingValue(field, { reputation: level, netWorth: level * PARTNERS.netWorthPerLevel }, scale) };
 }
 
 /**

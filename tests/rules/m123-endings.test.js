@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, legalAction, stringAlongState } from "../../module/rules/conflict-endings.js";
+import { KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, stringAlongState } from "../../module/rules/conflict-endings.js";
+import { standingValue } from "../../module/rules/mission.js";
 import { PERFORMANCE_CLOSE, chaseDistance, crisisRollers, largePreyCount, resolveCrisis } from "../../module/rules/conflicts.js";
 import { CALLED_OFF, barredBy, conflictBar, spurnedCap, spurnedEffect, turnedBy, wonOverBy, wonOverFor } from "../../module/rules/intel.js";
 import { CONFRONT_TYPES, leftForConfront } from "../../module/rules/own-gear.js";
@@ -16,9 +17,9 @@ describe("an infiltration's endings (p381)", () => {
 
 	it("charges legal action as 4 Reputation or $200,000 Net Worth, on the campaign's money scale", () => {
 		expect(LEGAL_ACTION).toEqual({ reputation: 4, netWorth: 200000 });
-		expect(legalAction("reputation")).toBe(4);
-		expect(legalAction("netWorth")).toBe(200000);
-		expect(legalAction("netWorth", 0.01)).toBe(2000);
+		expect(standingValue("reputation", LEGAL_ACTION)).toBe(4);
+		expect(standingValue("netWorth", LEGAL_ACTION)).toBe(200000);
+		expect(standingValue("netWorth", LEGAL_ACTION, 0.01)).toBe(2000);
 	});
 
 	it("gives a slow ambush 4 free dice", () => {

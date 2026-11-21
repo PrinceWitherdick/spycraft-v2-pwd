@@ -68,16 +68,11 @@ export function stringAlongState(times) {
 	return { lead: STRING_ALONG.lead, error: STRING_ALONG.error * count, dice: STRING_ALONG.dice * count };
 }
 
-/** Legal action an ejecting organization with legal protection may take (p381): 4 Reputation or $200,000 Net Worth. */
-export const LEGAL_ACTION = Object.freeze({ reputation: 4, netWorth: 200000 });
-
 /**
- * What legal action costs the ejected Predator (p381), in whichever of Reputation or Net Worth they keep.
- * @param {"reputation"|"netWorth"} key
- * @param {number} [scale=1] The campaign's money scale, for Net Worth.
- * @returns {number}
+ * Legal action an ejecting organization with legal protection may take (p381): 4 Reputation or $200,000 Net Worth, in
+ * whichever the ejected Predator keeps (rules/mission.js standingValue).
  */
-export const legalAction = (key, scale = 1) => (key === "netWorth" ? Math.round(LEGAL_ACTION.netWorth * (Number(scale) || 1)) : LEGAL_ACTION.reputation);
+export const LEGAL_ACTION = Object.freeze({ reputation: 4, netWorth: 200000 });
 
 /** The free action dice a Prey's slow ambush gains for its encounter (p381). */
 export const SLOW_AMBUSH_DICE = 4;

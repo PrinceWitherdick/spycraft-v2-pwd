@@ -1,18 +1,16 @@
 import { postNote } from "../../chat/cards.js";
 import { t } from "../../i18n.js";
 import {
-	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, legalAction, stringAlongState
+	COMPELLED_PENALTY, FORGOTTEN_HOURS, KEEP_TABS_LEAD, LEGAL_ACTION, SLOW_AMBUSH_DICE, STAY_INSIDE_LEAD, STRING_ALONG, stringAlongState
 } from "../../rules/conflict-endings.js";
 import { FIGHTS, fightOutcome, romanceDue, startLasting } from "../../rules/conflict-scenes.js";
 import { ROLES, SIDES, holdLead, otherSide, sideOf } from "../../rules/conflicts.js";
 import { INFILTRATION_WIN } from "../../rules/intel.js";
-import { standingKey } from "../../rules/mission.js";
 import { SETTINGS, setSetting } from "../../settings.js";
 import { grantAmbush } from "../ambush.js";
-import { activeCampaign } from "../campaign.js";
 import { chooseOption, confirm } from "../check.js";
 import { chooseFighters, fightStanding, startFightCombat } from "../conflict-scenes.js";
-import { formatStanding } from "../gear.js";
+import { changeStanding, formatStanding } from "../gear.js";
 import { intelEffects, removeIntel } from "../intel.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
 import { CHASE_RESERVE, DAILY_MODIFIERS } from "./constants.js";
@@ -191,15 +189,13 @@ Object.assign(HANDLERS, {
 		async run(conflict) {
 			if (!endingMoves(conflict).includes("eject")) return { warning: "spycraft.conflict.notNow" };
 			const organization = actorOf(conflict.sides[sideOf(conflict, "prey")].organization);
-			const legal = await confirm(t("spycraft.conflict.endingMoves.eject"), t("spycraft.conflictEndings.legalAsk", { name: organization?.name ?? sideName(conflict, sideOf(conflict, "prey")) }));
+			const legal = await confirm(t("spycraft.conflict.endingMoves.eject"), t("spycraft.conflictEndings.legalAsk", { name: organization?.name ?? roleName(conflict, "prey") }));
 			return takeEnding(conflict, "eject", async (next) => {
-				const lines = [{ text: t("spycraft.conflictEndings.eject", { name: sideName(next, sideOf(next, "predator")) }) }];
+				const lines = [{ text: t("spycraft.conflictEndings.eject", { name: roleName(next, "predator") }) }];
 				if (!legal) return { lines };
 				for (const agent of roleCharacters(next, "predator").filter((actor) => actor.type === "agent")) {
-					const key = standingKey(agent.system.allegiance);
-					const cost = legalAction(key, activeCampaign().money);
-					await agent.update({ [`system.${key}`]: (agent.system[key] ?? 0) - cost });
-					lines.push({ text: t("spycraft.conflictEndings.legalAction", { name: agent.name, cost: formatStanding(key, cost) }), tone: "bad" });
+					const { key, amount } = await changeStanding(agent, LEGAL_ACTION, -1);
+					lines.push({ text: t("spycraft.conflictEndings.legalAction", { name: agent.name, cost: formatStanding(key, amount) }), tone: "bad" });
 				}
 				return { lines };
 			});

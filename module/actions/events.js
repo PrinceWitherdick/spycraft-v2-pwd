@@ -48,7 +48,7 @@ import {
 	thiefTrigger,
 	wantedWave
 } from "../rules/events.js";
-import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey } from "../rules/mission.js";
+import { accomplishmentDc, accomplishmentOf, accomplishmentWhen, pushLimit, standingKey, standingValue } from "../rules/mission.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import { gradeBonus } from "../rules/npc-tables.js";
 import { caliberNumeral } from "../rules/wealth.js";
@@ -63,6 +63,7 @@ import { missionEpoch, sceneEpoch, tierOf } from "./check-results.js";
 import { addStatus } from "./conditions.js";
 import { BRIBE_FLAG } from "./contacts.js";
 import { applyDamage } from "./damage.js";
+import { changeStanding, standingAmount } from "./gear.js";
 import { contagionName, exposeTo } from "./hazards.js";
 import { rollSave } from "./save.js";
 import { actorToken } from "./scene.js";
@@ -738,10 +739,8 @@ export async function settleWanted() {
 	const price = springPrice(wanted.attackedPolice);
 	const lines = [];
 	for (const actor of playerAgents()) {
-		const key = standingKey(actor.system.allegiance);
-		const cost = key === "netWorth" ? Math.round(price.netWorth * (Number(activeCampaign().money) || 1)) : price.reputation;
-		await actor.update({ [`system.${key}`]: (actor.system[key] ?? 0) - cost });
-		lines.push(t("spycraft.events.wanted.sprung", { name: actor.name, cost: key === "netWorth" ? money(cost) : cost }));
+		const { key, amount } = await changeStanding(actor, price, -1);
+		lines.push(t("spycraft.events.wanted.sprung", { name: actor.name, cost: standingAmount(key, amount) }));
 	}
 	if (lines.length) await postNote(null, lines.join(" "), { mode: "gm" });
 }
@@ -754,6 +753,14 @@ export async function settleWanted() {
 const RIVAL_QUERY = `${SYSTEM_ID}.rivalOffer`;
 
 /**
+ * What joining the rival pays, as text: Net Worth as money, Reputation counted.
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} amount Scaled.
+ * @returns {string}
+ */
+const rivalGain = (key, amount) => (key === "netWorth" ? money(amount) : t("spycraft.events.rival.reputation", { count: amount }));
+
+/**
  * An agent's player answers the rival's offer (p405). Runs on their client.
  * @param {{actor: string, offer: string, dice: number}} data
  * @returns {Promise<boolean>}
@@ -764,7 +771,7 @@ async function answerRival({ actor: uuid, offer, dice }) {
 	const terms = rivalApproach(dice);
 	const key = standingKey(actor.system.allegiance);
 	const gain = offer === "join"
-		? (key === "netWorth" ? money(terms.netWorth * activeCampaign().money) : t("spycraft.events.rival.reputation", { count: terms.reputation }))
+		? rivalGain(key, standingValue(key, terms, activeCampaign().money))
 		: t(`spycraft.agent.contactGrades.${terms.contact}`);
 	return confirm(t("spycraft.events.names.rivalApproach"), t(`spycraft.events.rival.ask.${offer}`, { name: actor.name, gain }));
 }
@@ -804,10 +811,8 @@ async function rivalAccept(message, state) {
 	const lines = [];
 	for (const actor of agents) {
 		if (state.rival.offer === "join") {
-			const key = standingKey(actor.system.allegiance);
-			const gain = key === "netWorth" ? Math.round(terms.netWorth * (Number(activeCampaign().money) || 1)) : terms.reputation;
-			await actor.update({ [`system.${key}`]: (actor.system[key] ?? 0) + gain });
-			lines.push(t("spycraft.events.rival.joined", { name: actor.name, gain: key === "netWorth" ? money(gain) : t("spycraft.events.rival.reputation", { count: gain }) }));
+			const { key, amount } = await changeStanding(actor, terms, 1);
+			lines.push(t("spycraft.events.rival.joined", { name: actor.name, gain: rivalGain(key, amount) }));
 		} else {
 			await actor.createEmbeddedDocuments("Item", [{
 				name: t("spycraft.events.rival.contactName"), type: "contact",
@@ -1259,8 +1264,7 @@ export async function eventTaskFailed(task) {
 	const scale = activeCampaign().money;
 	await Actor.implementation.updateDocuments(playerAgents().map((actor) => {
 		const key = standingKey(actor.system.allegiance);
-		const amount = key === "netWorth" ? Math.round(loss.netWorth * scale) : loss.reputation;
-		return { _id: actor.id, [`system.${key}`]: actor.system[key] - amount };
+		return { _id: actor.id, [`system.${key}`]: actor.system[key] - standingValue(key, loss, scale) };
 	}));
 	await postNote(null, t("spycraft.events.attentionFailed", { reputation: loss.reputation, netWorth: money(loss.netWorth * scale) }), { mode: "gm" });
 }

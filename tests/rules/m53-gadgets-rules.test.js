@@ -7,6 +7,7 @@ import { EFFECTS } from "../../module/rules/feat-rules.js";
 import {
 	HIDDEN_COMPARTMENT,
 	INCINERATORS,
+	INCINERATOR_MURDER,
 	PHYSICAL_DAMAGE,
 	SOLID_AGAIN_WOUNDS,
 	fitsCompartment,
@@ -15,10 +16,10 @@ import {
 	incineratorGrade,
 	incorporealHit,
 	mechanismKind,
-	murderCost,
 	remoteWalk,
 	userBurrow
 } from "../../module/rules/gadgets.js";
+import { standingValue } from "../../module/rules/mission.js";
 
 describe("Burrow (p280, p448)", () => {
 	it("is requested for the user or the Housing", () => {
@@ -73,9 +74,9 @@ describe("Incinerator (p281)", () => {
 	});
 
 	it("costs a murderer 10 Reputation or $500,000 Net Worth", () => {
-		expect(murderCost("reputation")).toBe(10);
-		expect(murderCost("netWorth")).toBe(500000);
-		expect(murderCost("netWorth", 2)).toBe(1000000);
+		expect(standingValue("reputation", INCINERATOR_MURDER)).toBe(10);
+		expect(standingValue("netWorth", INCINERATOR_MURDER)).toBe(500000);
+		expect(standingValue("netWorth", INCINERATOR_MURDER, 2)).toBe(1000000);
 	});
 });
 

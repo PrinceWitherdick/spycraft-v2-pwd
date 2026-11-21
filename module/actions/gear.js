@@ -19,8 +19,8 @@ import {
 	requestCalibers
 } from "../rules/gear.js";
 import { KEPT_SOURCE, atMissionEnd, carriedCash, longTermGearApplies } from "../rules/long-term-gear.js";
-import { liquidationTarget, standingKey } from "../rules/mission.js";
-import { inIntelPhase } from "./campaign.js";
+import { liquidationTarget, standingKey, standingValue } from "../rules/mission.js";
+import { activeCampaign, inIntelPhase } from "./campaign.js";
 import { SITES, SITE_REQUEST_BONUS, siteDeliveryTime, toolLimit } from "../rules/organizations.js";
 import { caliberNumeral, withBonus } from "../rules/wealth.js";
 import { freeRequestCalibers, freeRequestReaches, freeRequestSure } from "../rules/sure-success.js";
@@ -67,6 +67,21 @@ export function formatStanding(key, value) {
  */
 export function standingAmount(key, value) {
 	return key === "netWorth" ? money(value) : String(value);
+}
+
+/**
+ * Charge or pay an agent in whichever of Reputation or Net Worth they keep, Net Worth scaled by the campaign's money
+ * (p409).
+ * @param {Actor} actor
+ * @param {{reputation: number, netWorth: number}} amounts Before the money's scale.
+ * @param {1|-1} sign 1 to pay, −1 to charge.
+ * @returns {Promise<{key: "reputation"|"netWorth", amount: number}>} The amount moved, scaled.
+ */
+export async function changeStanding(actor, amounts, sign) {
+	const key = standingKey(actor.system.allegiance);
+	const amount = standingValue(key, amounts, activeCampaign().money);
+	await actor.update({ [`system.${key}`]: (actor.system[key] ?? 0) + sign * amount });
+	return { key, amount };
 }
 
 /** The gear dialogs' window icon. */

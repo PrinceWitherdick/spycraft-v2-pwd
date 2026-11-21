@@ -273,17 +273,11 @@ export function incinerated(grade, save) {
  */
 export const incineratorGrade = (name) => (/high/i.test(String(name ?? "")) ? "high" : "low");
 
-/** Incinerating a living character or animal is murder (p281): 10 Reputation, or $500,000 Net Worth. */
-export const INCINERATOR_MURDER = Object.freeze({ reputation: 10, netWorth: 500000 });
-
 /**
- * What murder by Incinerator costs the character who did it (p281), in whichever of Reputation or Net Worth they
- * keep.
- * @param {"reputation"|"netWorth"} key
- * @param {number} [scale=1] The campaign's money scale, for Net Worth.
- * @returns {number}
+ * Incinerating a living character or animal is murder (p281): 10 Reputation, or $500,000 Net Worth, in whichever the
+ * character who did it keeps (rules/mission.js standingValue).
  */
-export const murderCost = (key, scale = 1) => (key === "netWorth" ? Math.round(INCINERATOR_MURDER.netWorth * (Number(scale) || 1)) : INCINERATOR_MURDER.reputation);
+export const INCINERATOR_MURDER = Object.freeze({ reputation: 10, netWorth: 500000 });
 
 /* -------------------------------------------- */
 /*  Burrow, Hidden compartment (p280–281)        */

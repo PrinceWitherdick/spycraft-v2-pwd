@@ -33,9 +33,9 @@ import {
 	incinerated,
 	incineratorGrade,
 	loseMechanisms,
+	INCINERATOR_MURDER,
 	aheadYears,
 	miniatureChanges,
-	murderCost,
 	proteusMisfits,
 	remoteWalk,
 	silenced,
@@ -43,13 +43,11 @@ import {
 	weatherGrade,
 	weatherOptions
 } from "../rules/gadgets.js";
-import { standingKey } from "../rules/mission.js";
 import { askOrRun } from "../queries.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { feetBetween, tokenCenter } from "./area.js";
 import { useCharge } from "./battery.js";
-import { activeCampaign } from "./campaign.js";
 import { askNumber, chooseMany, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
 import { healTracks, postResult, rollAmount } from "./check-results.js";
 import { takeAction } from "./combat-actions.js";
@@ -57,7 +55,7 @@ import { addStatus, removeStatuses } from "./conditions.js";
 import { dosesLeft, takeDose } from "./covert-gear.js";
 import { contagionName, exposeTo } from "./hazards.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
-import { formatStanding } from "./gear.js";
+import { changeStanding, formatStanding } from "./gear.js";
 import { wallCover } from "./map-reading.js";
 import { deployObstacle } from "./defense-system.js";
 import { cureInjury } from "./medicine.js";
@@ -1098,10 +1096,8 @@ async function resolveIncinerated(actor, consequence, { message, lines, rolls })
 	lines.push(t("spycraft.gadgets.bodyDestroyed", { name: actor.name }));
 	const user = consequence.user ? fromUuidSync(consequence.user) : null;
 	if (!living || user?.type !== "agent") return;
-	const key = standingKey(user.system.allegiance);
-	const cost = murderCost(key, activeCampaign().money);
-	await user.update({ [`system.${key}`]: (user.system[key] ?? 0) - cost });
-	lines.push(t("spycraft.gadgets.murder", { name: user.name, cost: formatStanding(key, cost) }));
+	const { key, amount } = await changeStanding(user, INCINERATOR_MURDER, -1);
+	lines.push(t("spycraft.gadgets.murder", { name: user.name, cost: formatStanding(key, amount) }));
 }
 
 /* -------------------------------------------- */

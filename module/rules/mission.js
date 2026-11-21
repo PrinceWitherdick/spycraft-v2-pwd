@@ -593,6 +593,16 @@ export const THREAT_SHIFT_REWARD = Object.freeze({ reputation: 1, netWorth: 5000
 const scaledReward = (key, value, money) => (key === "netWorth" ? Math.round(value * money) : value);
 
 /**
+ * A cost or gain in whichever of Reputation or Net Worth an agent keeps, Net Worth scaled by the campaign's money
+ * (Table 7.4, p409).
+ * @param {"reputation"|"netWorth"} key
+ * @param {{reputation: number, netWorth: number}} amounts
+ * @param {number} [money=1] The campaign's money multiplier; anything that isn't a number counts as 1.
+ * @returns {number}
+ */
+export const standingValue = (key, amounts, money = 1) => scaledReward(key, amounts[key], Number(money) || 1);
+
+/**
  * Table 7.5's change to a mission's Reputation or Net Worth reward (p425).
  * @param {"reputation"|"netWorth"} key
  * @param {number} threatShift The mission's Threat Level less the team's default; held to −2…+2.
