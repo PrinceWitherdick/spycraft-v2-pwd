@@ -157,9 +157,21 @@ Independent of C2; needs C1's list.
 Do after C2.
 
 - **Type floor.** Apply the floor through C2's scale. On the agent's record, captions (0.575rem), heads (0.61rem)
-  and compact chips (0.6rem) grow, so re-measure every row they sit in. Where a caption no longer fits over its
-  box, shorten the caption's words first, widen the column second, and never shrink below the floor. The `8px`
-  rule and the `clamp` that reaches 0.55rem go too.
+  and compact chips (0.6rem) grow to 0.75rem, so re-measure every row they sit in. Where a caption no longer fits
+  over its box, shorten the caption's words first, widen the column second, and never shrink below the floor. The
+  `8px` rule and the `clamp` that reaches 0.55rem go too. A trial drawing of the record's rows from the real
+  stylesheets, outside Foundry, found this much; check each in Foundry:
+  - **The attribute table's head breaks.** Its boxes are 33.6px wide, and "MODIFIER" is 43px today and 57px at
+    0.75rem, so "Score", "Modifier", "Temp score" and "Temp modifier" run into each other. Reword to "Mod" and
+    "Temp mod" in `languages/en.json` (the saves table already says "Attr mod"), keeping the full words in the
+    tooltip and for screen readers.
+  - **The saves, base attacks and action dice only grow.** Their two-line captions still fit; each block is
+    about 6px taller, and the Front about 19px in all.
+  - **`--spycraft-attribute-head` is written out from 0.575rem** (`agent-sheet.css`, at `.spycraft-record__top`).
+    Derive it from the caption's token, or Vitality and the rows beside the attributes drift off their lines.
+  - **The weapon, armor, vehicle and skills heads are about 23–25% wider** ("Defense penalty" 87px to 108px,
+    "Attribute mod" 75px to 94px). Whether they fit wasn't drawn. Where one doesn't, give the head two lines
+    before abbreviating it.
 - **Contrast.** Every text against its background at 4.5:1, and 3:1 for 18px bold and for a box's or tick's edge,
   in both themes. Fix by C2's muted levels, not case by case. Check `--spycraft-temp-band` (`#939598`) under the
   temporary boxes' figures in both themes.
