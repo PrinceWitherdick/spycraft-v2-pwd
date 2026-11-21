@@ -12,11 +12,11 @@
 	{{#if bundle.empty}}
 	<p class="spycraft-placeholder">{{#if gm}}{{localize "spycraft.bundle.noneGc"}}{{else}}{{localize "spycraft.bundle.noneOffered"}}{{/if}}</p>
 	{{else}}
-	<ul class="spycraft-list spycraft-intel-phase__list">
+	<ul class="spycraft-list spycraft-ops__rows spycraft-intel-phase__list">
 		{{#each bundle.items}}
-		<li class="spycraft-intel-phase__line" data-bundle-entry="{{id}}">
+		<li class="spycraft-ops__row" data-bundle-entry="{{id}}">
 			{{#if img}}<img src="{{img}}" alt="" width="28" height="28">{{else}}<i class="fa-solid {{icon}}" inert></i>{{/if}}
-			<strong class="spycraft-intel-phase__grow"{{#if problems}} data-tooltip="{{problems}}"{{/if}}>{{label}}</strong>
+			<strong class="spycraft-ops__grow"{{#if problems}} data-tooltip="{{problems}}"{{/if}}>{{label}}</strong>
 			<span class="spycraft-muted">{{detail}} · {{cost}}</span>
 			{{#if @root.gm}}
 			{{#if issued}}
@@ -46,14 +46,14 @@
 	</div>
 	{{/if}}{{/if}}
 	{{#if bundle.offered}}
-	<ul class="spycraft-list spycraft-intel-phase__votes" aria-label="{{localize 'spycraft.bundle.votes'}}">
+	<ul class="spycraft-list spycraft-ops__rows spycraft-intel-phase__votes" aria-label="{{localize 'spycraft.bundle.votes'}}">
 		{{#each bundle.votes}}
-		<li class="spycraft-intel-phase__line">
+		<li class="spycraft-ops__row">
 			<img src="{{img}}" alt="" width="28" height="28">
-			<span class="spycraft-intel-phase__grow">{{name}}</span>
+			<span class="spycraft-ops__grow">{{name}}</span>
 			{{#if mine}}
-			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
-			<button type="button" class="spycraft-button" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
+			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="accept" aria-pressed="{{#if accepted}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "spycraft.bundle.accept"}}</button>
+			<button type="button" class="spycraft-button spycraft-button--toggle" data-action="vote" data-actor="{{id}}" data-vote="refuse" aria-pressed="{{#if refused}}true{{else}}false{{/if}}"{{#unless @root.canAsk}} disabled data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"{{/unless}}><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.bundle.refuse"}}</button>
 			{{else}}
 			<span class="spycraft-pill spycraft-tag{{#if vote}} spycraft-intel-vote--{{vote}}{{else}} spycraft-tag--muted{{/if}}">{{voteLabel}}</span>
 			{{/if}}

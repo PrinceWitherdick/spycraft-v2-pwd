@@ -1,11 +1,12 @@
-import { briefingHtml, isBriefing, markSeen, sendReceipt } from "../actions/briefing.js";
+import { briefingHeading, briefingHtml, isBriefing, markSeen, sendReceipt } from "../actions/briefing.js";
 import { t } from "../i18n.js";
-import { STYLE_TIMING, blockPause, briefingStyle, motionFor, nextSpeed, revealRate, seedOf, seededRandom } from "../rules/briefing.js";
+import { STYLE_TIMING, blockPause, briefingStyle, nextSpeed, revealRate, seedOf, seededRandom } from "../rules/briefing.js";
 import { soundOn } from "../audio/synth.js";
-import { SETTINGS, getSetting, setSetting } from "../settings.js";
+import { SETTINGS, setSetting } from "../settings.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { SingletonApp } from "./SingletonApp.js";
+import { PlayingApp } from "./SingletonApp.js";
 import { Reveal } from "./briefing/reveal.js";
+import { opsMotion } from "./ops/motion.js";
 import { STYLE_DRIVERS } from "./briefing/styles.js";
 
 /**
@@ -17,7 +18,10 @@ import { STYLE_DRIVERS } from "./briefing/styles.js";
  * When the GC names someone to read it aloud, everyone else sees a placard until they choose to look. Each browser
  * plays it as its Briefing animation setting says: in full, with fades only, or already finished.
  */
-export class BriefingViewer extends SingletonApp {
+export class BriefingViewer extends PlayingApp {
+	/** Space or Enter skips. */
+	static SKIP_KEYS = Object.freeze([" ", "Enter"]);
+
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-briefing`,
 		classes: ["spycraft", "spycraft-briefing-viewer"],
@@ -61,11 +65,6 @@ export class BriefingViewer extends SingletonApp {
 	/** @type {number|null} The opening's timer. */
 	#intro = null;
 
-	/** @type {Promise<void>} */
-	#finished = Promise.resolve();
-
-	#resolve = () => {};
-
 	/**
 	 * Play a briefing, in place of whatever's playing.
 	 * @param {import("../rules/intel-phase.js").Transmission|JournalEntryPage} source A transmission, or a page to preview.
@@ -90,16 +89,10 @@ export class BriefingViewer extends SingletonApp {
 		return app;
 	}
 
-	/** Resolves once what's playing is all shown, skipped, closed, or replaced by a replay or another briefing. */
-	get finished() {
-		return this.#finished;
-	}
-
 	/** @override */
 	get title() {
 		return this.record?.title || this.page?.name || t(this.options.window.title);
 	}
-
 
 	/** @override */
 	async _prepareContext(options) {
@@ -117,9 +110,7 @@ export class BriefingViewer extends SingletonApp {
 		const system = page.system;
 		const style = briefingStyle(this.record?.style || system.style);
 		this.style = style;
-		const classification = system.classification === "none" ? "" : t(`spycraft.briefing.classifications.${system.classification}`);
-		const memo = [["from", system.from], ["to", system.to], ["subject", system.subject]]
-			.filter(([, value]) => value).map(([key, value]) => ({ label: t(`spycraft.briefing.memo.${key}`), value }));
+		const { classification, memo } = briefingHeading(system);
 		const boot = {
 			terminal: [system.preamble || t("spycraft.briefing.boot.terminal"), t("spycraft.briefing.boot.terminalLink")],
 			cipher: [system.preamble || t("spycraft.briefing.boot.cipher"), t("spycraft.briefing.boot.cipherKey")],
@@ -151,16 +142,11 @@ export class BriefingViewer extends SingletonApp {
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		this.#stop();
-		// Whoever waited on what this replaces is told it's over, not left waiting.
-		this.#resolve();
-		this.#finished = new Promise((resolve) => {
-			this.#resolve = resolve;
-		});
+		this._startPlaying();
 		const stage = this.element.querySelector("[data-stage]");
 		const sheet = this.element.querySelector("[data-reveal]");
-		this.element.addEventListener("keydown", this.#onKey);
 		if (context.missing || !stage || !sheet) return this.#done();
-		const motion = motionFor(getSetting(SETTINGS.briefingMotion), matchMedia("(prefers-reduced-motion: reduce)").matches);
+		const motion = opsMotion();
 		stage.classList.toggle("spycraft-briefing--reduced", motion === "reduced");
 		if (this.waiting) return;
 		// The text is on screen from here: the GC's files note that this player opened it.
@@ -212,13 +198,6 @@ export class BriefingViewer extends SingletonApp {
 		else start();
 	}
 
-	/** Space or Enter skips, unless a control has the key. @param {KeyboardEvent} event */
-	#onKey = (event) => {
-		if (![" ", "Enter"].includes(event.key) || event.target.closest?.("button, a, input, select, textarea")) return;
-		event.preventDefault();
-		this.skip();
-	};
-
 	/** Whether what's showing is a transmission sent to this user, not the GC's preview, and past its placard. */
 	get #sent() {
 		return Boolean(this.record?.id) && !this.preview && !this.waiting;
@@ -230,7 +209,7 @@ export class BriefingViewer extends SingletonApp {
 	 * @param {boolean} [options.shown=true] Whether all of it was shown: false when the window closes part-way.
 	 */
 	#done({ shown = true } = {}) {
-		this.#resolve();
+		this._finishPlaying();
 		// Closed at the placard, it was never looked at: it isn't seen, and it opens again for a late joiner.
 		if (!this.#sent) return;
 		markSeen(this.record.id);
@@ -245,7 +224,7 @@ export class BriefingViewer extends SingletonApp {
 		this.reveal = null;
 	}
 
-	/** Show it all now. */
+	/** Show it all now. @override */
 	skip() {
 		const reveal = this.reveal;
 		if (!reveal) return;
@@ -279,8 +258,7 @@ export class BriefingViewer extends SingletonApp {
 		this.#stop();
 		// Closing part-way isn't reading it to the end; one that had all been shown said so when it was.
 		this.#done({ shown: false });
-		this.element?.removeEventListener("keydown", this.#onKey);
-		await super._onClose?.(options);
+		await super._onClose(options);
 	}
 
 	/** @this {BriefingViewer} */

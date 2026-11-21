@@ -493,7 +493,7 @@ What's laid over it is in place from the start and only made visible, so nothing
 
 /* The stamp as it's struck. */
 .spycraft-locator[data-ops-motion="full"] .spycraft-locator__lock--strike {
-	animation: spycraft-locator-strike 420ms var(--spycraft-ops-ease) both;
+	animation: spycraft-ops-strike 420ms var(--spycraft-ops-ease) both;
 }
 
 @keyframes spycraft-locator-blink {
@@ -529,17 +529,5 @@ What's laid over it is in place from the start and only made visible, so nothing
 		clip-path: inset(0);
 		filter: none;
 		translate: 0 0;
-	}
-}
-
-@keyframes spycraft-locator-strike {
-	0% {
-		opacity: 0;
-		scale: 2.2;
-	}
-
-	100% {
-		opacity: 1;
-		scale: 1;
 	}
 }

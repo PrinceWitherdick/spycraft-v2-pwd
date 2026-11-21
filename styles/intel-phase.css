@@ -10,8 +10,6 @@ the shared pill and tag, as readout chips. */
 	padding: 0.75rem;
 }
 
-.spycraft-intel-phase .spycraft-intel-phase__head,
-.spycraft-intel-phase .spycraft-intel-phase__line,
 .spycraft-intel-phase .spycraft-intel-phase__actions,
 .spycraft-intel-phase .spycraft-intel-phase__gc,
 .spycraft-intel-phase .spycraft-intel-card__head {
@@ -23,36 +21,8 @@ the shared pill and tag, as readout chips. */
 	margin: 0;
 }
 
-/* The head: the mission's name over the phase's status line, and the readout chips at its far end. */
-.spycraft-intel-phase .spycraft-intel-phase__head {
-	--spycraft-ops-panel-edge: var(--spycraft-ops-edge);
-	gap: 0.75rem;
-	padding: 0.75rem 1rem;
-}
-
-.spycraft-intel-phase .spycraft-intel-phase__ident {
-	display: flex;
-	flex: 1 1 14rem;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
-.spycraft-intel-phase .spycraft-intel-phase__mission {
-	margin: 0;
-	border: none;
-	overflow: hidden;
-	color: var(--spycraft-ops-chrome-hi);
-	font-family: var(--font-body);
-	font-size: 1.4rem;
-	font-weight: 800;
-	line-height: 1.1;
-	letter-spacing: var(--spycraft-ops-track);
-	text-overflow: ellipsis;
-	text-transform: uppercase;
-	white-space: nowrap;
-}
-
+/* The head (the shared ops head, styles/ops.css): the mission's name over the phase's status line, and the readout
+chips at its far end. */
 .spycraft-intel-phase .spycraft-intel-phase__status {
 	display: flex;
 	flex-direction: row;
@@ -76,43 +46,25 @@ the shared pill and tag, as readout chips. */
 	gap: 0;
 }
 
-/* A line of a list: every other one banded, a dotted rule under each. */
-.spycraft-intel-phase .spycraft-intel-phase__line {
-	flex-wrap: nowrap;
-	padding: 0.25rem 0.375rem;
-	border-bottom: 1px dotted var(--spycraft-ops-edge-dim);
-}
-
-.spycraft-intel-phase :is(.spycraft-intel-phase__list, .spycraft-intel-phase__votes, .spycraft-intel-card__items) > .spycraft-intel-phase__line:nth-child(even) {
-	background: var(--spycraft-ops-row-alt);
-}
-
-.spycraft-intel-phase .spycraft-intel-phase__line > i {
+/* A line of a list is the shared ops row (styles/ops.css), banded by its list's spycraft-ops__rows. */
+.spycraft-intel-phase .spycraft-ops__row > i {
 	flex: none;
 	color: var(--spycraft-ops-edge);
 }
 
-.spycraft-intel-phase .spycraft-intel-phase__line > img {
+.spycraft-intel-phase .spycraft-ops__row > img {
 	flex: none;
 	border: 1px solid var(--spycraft-ops-edge-dim);
 	border-radius: 2px;
 	object-fit: cover;
 }
 
-.spycraft-intel-phase .spycraft-intel-phase__line select {
+.spycraft-intel-phase .spycraft-ops__row select {
 	flex: 0 1 11rem;
 	width: auto;
 }
 
-.spycraft-intel-phase .spycraft-intel-phase__grow {
-	flex: 1 1 auto;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.spycraft-intel-phase .spycraft-intel-phase__line > .spycraft-muted {
+.spycraft-intel-phase .spycraft-ops__row > .spycraft-muted {
 	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
@@ -149,13 +101,6 @@ the shared pill and tag, as readout chips. */
 	border: 1px solid var(--spycraft-ops-edge-dim);
 	border-radius: 2px;
 	background: var(--spycraft-ops-panel);
-}
-
-/* The mission's name is trimmed like the chips, so the row centres it on its capitals beside them. */
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-intel-phase .spycraft-intel-phase__mission {
-		text-box: trim-both cap alphabetic;
-	}
 }
 
 .spycraft-intel-phase .spycraft-bundle-status--accepted,
@@ -222,7 +167,7 @@ the shared pill and tag, as readout chips. */
 	text-transform: uppercase;
 }
 
-.spycraft-intel-phase .spycraft-intel-card__item--bad > .spycraft-intel-phase__grow {
+.spycraft-intel-phase .spycraft-intel-card__item--bad > .spycraft-ops__grow {
 	color: var(--spycraft-bad);
 }
 

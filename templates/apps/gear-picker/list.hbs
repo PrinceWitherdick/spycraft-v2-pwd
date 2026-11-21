@@ -8,7 +8,7 @@
 			{{> "spycraft-catalog-row-body"}}
 			<div class="spycraft-gear-picker__buttons">
 				{{#each buttons}}
-				<button type="button" class="spycraft-button" data-action="choose" data-uuid="{{../uuid}}" data-source="{{source}}"
+				<button type="button" class="spycraft-button spycraft-button--toggle" data-action="choose" data-uuid="{{../uuid}}" data-source="{{source}}"
 				        {{#if itemId}}data-item-id="{{itemId}}"{{/if}} aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"
 				        data-tooltip="{{tooltip}}" aria-label="{{label}}: {{../title}}">{{label}}</button>
 				{{/each}}

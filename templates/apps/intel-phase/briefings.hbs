@@ -4,11 +4,11 @@
 <section class="spycraft-panel spycraft-intel-phase__briefings">
 	<h2 class="spycraft-heading">{{localize "spycraft.intelPhase.briefings"}} <span class="spycraft-muted">{{#if gm}}{{localize "spycraft.intelPhase.briefingsHintGc"}}{{else}}{{localize "spycraft.intelPhase.briefingsHint"}}{{/if}}</span></h2>
 	{{#if briefings.sent.length}}
-	<ul class="spycraft-list spycraft-intel-phase__list">
+	<ul class="spycraft-list spycraft-ops__rows spycraft-intel-phase__list">
 		{{#each briefings.sent}}
-		<li class="spycraft-intel-phase__line" data-transmission="{{id}}">
+		<li class="spycraft-ops__row" data-transmission="{{id}}">
 			<i class="fa-solid fa-envelope-open-text" inert></i>
-			<strong class="spycraft-intel-phase__grow">{{title}}</strong>
+			<strong class="spycraft-ops__grow">{{title}}</strong>
 			<span class="spycraft-muted">{{styleLabel}} · {{when}} · {{audience}}</span>
 			{{#if tally}}<span class="spycraft-pill spycraft-tag {{#if allRead}}spycraft-tag--good{{else}}spycraft-ops__chip--amber{{/if}}" data-receipts>{{tally}}</span>{{/if}}
 			{{#if unread}}<span class="spycraft-pill spycraft-tag spycraft-ops__chip--amber" data-unread>{{localize "spycraft.intelPhase.unread"}}</span>{{/if}}
@@ -23,11 +23,11 @@
 	<div class="spycraft-intel-phase__actions spycraft-intel-phase__next">
 		{{#if briefings.next}}
 		<span class="spycraft-intel-phase__subhead">{{localize "spycraft.intelFiles.nextUp"}}</span>
-		<a class="spycraft-intel-phase__grow" data-action="openPage" data-uuid="{{briefings.next.uuid}}">{{briefings.next.name}}</a>
+		<a class="spycraft-ops__grow" data-action="openPage" data-uuid="{{briefings.next.uuid}}">{{briefings.next.name}}</a>
 		<button type="button" class="spycraft-button" data-action="preview" data-uuid="{{briefings.next.uuid}}"><i class="fa-solid fa-eye" inert></i> {{localize "spycraft.intelPhase.preview"}}</button>
 		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="transmit" data-uuid="{{briefings.next.uuid}}"><i class="fa-solid fa-tower-broadcast" inert></i> {{localize "spycraft.intelPhase.transmit"}}</button>
 		{{else}}
-		<span class="spycraft-muted spycraft-intel-phase__grow">{{#if briefings.any}}{{localize "spycraft.intelFiles.allShown"}}{{else}}{{localize "spycraft.intelPhase.noPages"}}{{/if}}</span>
+		<span class="spycraft-muted spycraft-ops__grow">{{#if briefings.any}}{{localize "spycraft.intelFiles.allShown"}}{{else}}{{localize "spycraft.intelPhase.noPages"}}{{/if}}</span>
 		{{/if}}
 		<button type="button" class="spycraft-button" data-action="openIntelFiles"><i class="fa-solid fa-folder-open" inert></i> {{localize "spycraft.intelFiles.open"}}</button>
 		<button type="button" class="spycraft-button" data-action="newBriefing"><i class="fa-solid fa-plus" inert></i> {{localize "spycraft.intelPhase.newBriefing"}}</button>

@@ -13,7 +13,7 @@
 	{{/if}}
 	<div class="spycraft-gear-picker__buttons">
 		{{#each detail.buttons}}
-		<button type="button" class="spycraft-button" data-action="choose" data-uuid="{{../detail.uuid}}" data-source="{{source}}"
+		<button type="button" class="spycraft-button spycraft-button--toggle" data-action="choose" data-uuid="{{../detail.uuid}}" data-source="{{source}}"
 		        {{#if itemId}}data-item-id="{{itemId}}"{{/if}} aria-pressed="{{#if pressed}}true{{else}}false{{/if}}"
 		        data-tooltip="{{tooltip}}">{{label}}</button>
 		{{/each}}

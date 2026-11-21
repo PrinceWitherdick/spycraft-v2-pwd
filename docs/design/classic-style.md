@@ -201,7 +201,7 @@ These are for every window, so they live in `spycraft.css`, written with `:where
 - a 1px rule and fully round ends;
 - one line, trimmed to its capitals inside `@supports`.
 
-Each use sets only its padding and font size. **`[aria-pressed="true"]` is the on state**, and the only one: don't add a class for it. The same look marks a pressed `.spycraft-button` in the gear picker and the Intel Phase.
+Each use sets only its padding and font size. **`[aria-pressed="true"]` is the on state**, and the only one: don't add a class for it. The same look marks a pressed `.spycraft-button--toggle`, a `.spycraft-button` that opts in, as the gear picker's and the Intel Phase's vote buttons do.
 
 **`.spycraft-tag`** is a small outlined label that isn't a button. `--muted` dashes and fades it; `--good` and `--bad` colour it. With `.spycraft-pill` it takes the round ends and the trim, as the Intel Phase's chips do.
 

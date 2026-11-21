@@ -177,6 +177,48 @@ a window in the look and for a page in it inside another window. */
 	filter: drop-shadow(0 0 0.3rem var(--spycraft-ops-glow));
 }
 
+/* A surface's head: a lit panel laid out as a row, its title and status lines at one end and its tools or chips at the
+other, wrapping under them when the room runs out. */
+.spycraft-ops .spycraft-ops__head {
+	--spycraft-ops-panel-edge: var(--spycraft-ops-edge);
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0.75rem 1rem;
+}
+
+.spycraft-ops .spycraft-ops__ident {
+	display: flex;
+	flex: 1 1 14rem;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+/* Its title, in the frame's lightest metal. Trimmed like the chips, so a row centres it on its capitals beside them. */
+.spycraft-ops .spycraft-ops__title {
+	margin: 0;
+	border: none;
+	overflow: hidden;
+	color: var(--spycraft-ops-chrome-hi);
+	font-family: var(--font-body);
+	font-size: 1.4rem;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: var(--spycraft-ops-track);
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+	.spycraft-ops .spycraft-ops__title {
+		text-box: trim-both cap alphabetic;
+	}
+}
+
 /* ---------- Headings ---------- */
 
 /* A heading: wide capitals in phosphor, a bar the height of the capitals before it, a dotted rule under it. */
@@ -639,6 +681,24 @@ a window in the look and for a page in it inside another window. */
 
 	50% {
 		opacity: 0.35;
+	}
+}
+
+/* A stamp as it's struck: it drops onto the page from above and settles. Played on a passing class (flashOps). */
+@keyframes spycraft-ops-strike {
+	0% {
+		opacity: 0;
+		scale: 2.4;
+	}
+
+	70% {
+		opacity: 1;
+		scale: 0.94;
+	}
+
+	100% {
+		opacity: 1;
+		scale: 1;
 	}
 }
 

@@ -174,7 +174,7 @@
 }
 
 .spycraft-briefing__landed {
-	animation: spycraft-briefing-land 260ms ease-out;
+	animation: spycraft-briefing-fade 260ms ease-out;
 }
 
 /* A block cursor that takes no room, so the words don't move as it does. */
@@ -271,11 +271,12 @@
 
 .spycraft-briefing.spycraft-briefing--terminal {
 	--spycraft-briefing-paper: #030803;
+	--spycraft-briefing-ink: #3dff72;
 	--spycraft-briefing-glow: rgb(57 255 106 / 55%);
 	background:
 		repeating-linear-gradient(0deg, rgb(0 0 0 / 28%) 0 1px, transparent 1px 3px) local,
 		radial-gradient(ellipse at 50% 40%, #0c1f0f 0%, #030803 85%);
-	color: #3dff72;
+	color: var(--spycraft-briefing-ink);
 	font-family: "Spycraft VT323", "Courier New", monospace;
 	font-size: 1.45rem;
 	line-height: 1.35;
@@ -292,17 +293,11 @@
 
 .spycraft-briefing--terminal .spycraft-briefing__sheet img {
 	filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(0.85) contrast(1.2);
-	border: 1px solid #3dff72;
-}
-
-.spycraft-briefing--terminal .spycraft-redact {
-	background: #3dff72;
-	color: #3dff72;
-	text-shadow: none;
+	border: 1px solid var(--spycraft-briefing-ink);
 }
 
 .spycraft-briefing--terminal :is(table, td, th, hr) {
-	border-color: #3dff72;
+	border-color: var(--spycraft-briefing-ink);
 }
 
 /* ---------- Typewriter on paper ---------- */
@@ -415,11 +410,12 @@
 }
 
 .spycraft-briefing__stamp {
+	--spycraft-briefing-stamp-ink: #b3261e;
 	display: inline-block;
 	padding: 0.5rem 0.8rem;
-	border: 3px solid #b3261e;
+	border: 3px solid var(--spycraft-briefing-stamp-ink);
 	border-radius: 4px;
-	color: #b3261e;
+	color: var(--spycraft-briefing-stamp-ink);
 	font-family: var(--font-body, sans-serif);
 	font-size: 1.1rem;
 	font-weight: 900;
@@ -453,6 +449,7 @@
 .spycraft-briefing.spycraft-briefing--cipher {
 	--spycraft-briefing-paper: #03101b;
 	--spycraft-briefing-scramble: #2f86a8;
+	--spycraft-briefing-ink: #4fb3d9;
 	background:
 		linear-gradient(rgb(127 231 255 / 5%) 1px, transparent 1px) local 0 0 / 100% 1.6rem,
 		radial-gradient(ellipse at 50% 30%, #0a2236, #03101b 80%);
@@ -464,22 +461,24 @@
 }
 
 .spycraft-briefing--cipher .spycraft-briefing__boot {
-	color: #4fb3d9;
+	color: var(--spycraft-briefing-ink);
 	letter-spacing: 0.08em;
 }
 
 .spycraft-briefing--cipher .spycraft-briefing__sheet img {
 	filter: grayscale(1) sepia(1) hue-rotate(160deg) saturate(2.5) brightness(0.9);
-	border: 1px solid #4fb3d9;
+	border: 1px solid var(--spycraft-briefing-ink);
 }
 
 .spycraft-briefing--cipher .spycraft-briefing__landed {
 	animation: spycraft-briefing-glitch 300ms steps(3);
 }
 
+/* A bar in the two lit looks takes the look's ink, with no glow. */
+.spycraft-briefing--terminal .spycraft-redact,
 .spycraft-briefing--cipher .spycraft-redact {
-	background: #4fb3d9;
-	color: #4fb3d9;
+	background: var(--spycraft-briefing-ink);
+	color: var(--spycraft-briefing-ink);
 	text-shadow: none;
 }
 
@@ -514,10 +513,6 @@
 
 @keyframes spycraft-briefing-strike {
 	from { opacity: 0.15; text-shadow: 0 0 2px currentColor; }
-}
-
-@keyframes spycraft-briefing-land {
-	from { opacity: 0; }
 }
 
 @keyframes spycraft-briefing-fade {

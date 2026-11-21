@@ -100,6 +100,9 @@ New markup uses the look's own pieces:
 | `spycraft-ops__panel` | A panel with two cut corners. Its edge and fill are two layers behind its content, so it clips nothing. |
 | `spycraft-ops__panel--navy` | The navy panel: an agent's card, a file laid open. |
 | `spycraft-ops__panel--lit` | A panel with a phosphor edge and glow. |
+| `spycraft-ops__head` | A surface's head: a lit panel laid out as a wrapping row. |
+| `spycraft-ops__ident` | Its title and status lines, stacked at its start. |
+| `spycraft-ops__title` | The surface's name in the lightest metal, trimmed to its capitals. |
 | `spycraft-ops__chip` | A readout chip. Also a `button`, for a filter or a step. |
 | `spycraft-ops__chip--good`, `spycraft-ops__chip--bad`, `spycraft-ops__chip--amber`, `spycraft-ops__chip--muted` | Its states. A pressed chip button (`aria-pressed="true"`) turns amber. |
 | `spycraft-ops__button` | A button: an icon and its words. |
@@ -118,10 +121,10 @@ New markup uses the look's own pieces:
 
 ## The Intel Phase window
 
-`styles/intel-phase.css` adds the window's own pieces: `spycraft-intel-phase__line` (a banded row of a list),
-`spycraft-intel-card` (an agent's navy card), `spycraft-intel-steps` and `spycraft-intel-step` (the six step chips;
-`--now` rings the one the agent is on, `--skip` strikes one that isn't theirs), and the card's Reserve fields
-(`spycraft-intel-card__editor`).
+`styles/intel-phase.css` adds the window's own pieces. Its head is `spycraft-ops__head` and its lists are
+`spycraft-ops__rows` of `spycraft-ops__row`. Its own are `spycraft-intel-card` (an agent's navy card),
+`spycraft-intel-steps` and `spycraft-intel-step` (the six step chips; `--now` rings the one the agent is on, `--skip`
+strikes one that isn't theirs), and the card's Reserve fields (`spycraft-intel-card__editor`).
 
 ## The mission globe
 

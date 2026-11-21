@@ -2,9 +2,9 @@
       the Journal, with whether each has been shown and who has read it (module/sheets/toolkit-intel.js). Drawn in the
       ops look (styles/ops.css, styles/intel-files.css). --}}
 <section class="tab spycraft-tab spycraft-gm-toolkit__page spycraft-intel-files spycraft-ops spycraft-ops--surface themed theme-dark {{tabs.intel.cssClass}}" data-tab="intel" data-group="primary">
-	<header class="spycraft-ops__panel spycraft-intel-files__head">
-		<div class="spycraft-intel-files__ident">
-			<h2 class="spycraft-intel-files__title">{{localize "spycraft.intelFiles.title"}}</h2>
+	<header class="spycraft-ops__panel spycraft-ops__head spycraft-intel-files__head">
+		<div class="spycraft-ops__ident">
+			<h2 class="spycraft-ops__title">{{localize "spycraft.intelFiles.title"}}</h2>
 			<p class="spycraft-intel-files__status"><i class="spycraft-ops__led-icon spycraft-ops__led-icon--on spycraft-ops__led-icon--pulse" inert></i><span class="spycraft-ops__readout">{{intel.readout}}</span></p>
 		</div>
 		<div class="spycraft-intel-files__tools">
@@ -29,7 +29,7 @@
 			<button type="button" class="spycraft-drawer__face" data-action="toggleDrawer" aria-expanded="{{#if closed}}false{{else}}true{{/if}}">
 				<span class="spycraft-drawer__label">{{name}}</span>
 				<span class="spycraft-drawer__handle" inert></span>
-				<span class="spycraft-drawer__count">{{count}}</span>
+				<span class="spycraft-ops__chip spycraft-ops__chip--good spycraft-drawer__count">{{count}}</span>
 			</button>
 			<div class="spycraft-drawer__body">
 				<ul class="spycraft-list spycraft-drawer__files">

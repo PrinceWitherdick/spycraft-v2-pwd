@@ -4,7 +4,7 @@ import { t } from "../i18n.js";
 import { formatCoordinates } from "../rules/globe.js";
 import { cameraAt, cuesBetween, locatorTimeline, normalizeLocation, sampleTimeline, statusKey } from "../rules/locator.js";
 import { SYSTEM_ID, templatePath } from "../system-id.js";
-import { SingletonApp } from "./SingletonApp.js";
+import { PlayingApp } from "./SingletonApp.js";
 import { GlobeRenderer } from "./globe/renderer.js";
 import { applyOpsMotion, decodeText, flashOps } from "./ops/motion.js";
 
@@ -17,7 +17,7 @@ import { applyOpsMotion, decodeText, flashOps } from "./ops/motion.js";
  * Each browser plays it as its Briefing animation setting says: in full, as a cut from view to view, or found already.
  * The globe is a canvas (module/apps/globe/renderer.js); the words and pictures over it are the page's own.
  */
-export class LocatorViewer extends SingletonApp {
+export class LocatorViewer extends PlayingApp {
 	static DEFAULT_OPTIONS = {
 		id: `${SYSTEM_ID}-locator`,
 		// The ops look is dark in both of Foundry's themes (styles/ops.css).
@@ -75,10 +75,8 @@ export class LocatorViewer extends SingletonApp {
 	/** The place as it was drawn, to tell when the ledger's has changed. */
 	#drawn = "";
 
-	/** @type {Promise<void>} */
-	#finished = Promise.resolve();
-
-	#resolve = () => {};
+	/** @type {import("../rules/locator.js").MissionLocation|null} The place the show plays: read once a render, not each frame. */
+	#place = null;
 
 	/**
 	 * Open the globe, in place of whatever it was showing.
@@ -99,11 +97,6 @@ export class LocatorViewer extends SingletonApp {
 	/** @returns {import("../rules/locator.js").MissionLocation|null} The place on show. */
 	get location() {
 		return this.preview ?? currentLocation();
-	}
-
-	/** Resolves once the show has played out, been skipped, closed or replaced. */
-	get finished() {
-		return this.#finished;
 	}
 
 	/** Whether the show is still playing. */
@@ -134,18 +127,13 @@ export class LocatorViewer extends SingletonApp {
 	async _onRender(context, options) {
 		await super._onRender(context, options);
 		this.#stop();
-		// Whoever waited on what this replaces is told it's over.
-		this.#resolve();
-		this.#finished = new Promise((resolve) => {
-			this.#resolve = resolve;
-		});
+		this._startPlaying();
 		const motion = applyOpsMotion(this.element);
-		this.element.addEventListener("keydown", this.#onKey);
 		const stage = this.element.querySelector("[data-stage]");
 		const canvas = this.element.querySelector("[data-globe]");
 		const location = this.location;
 		this.#drawn = JSON.stringify(location);
-		if (context.missing || !stage || !canvas || !location) return this.#resolve();
+		if (context.missing || !stage || !canvas || !location) return this._finishPlaying();
 		const run = ++this.#run;
 		let atlas;
 		try {
@@ -154,7 +142,7 @@ export class LocatorViewer extends SingletonApp {
 			console.error(error);
 			const status = this.element.querySelector("[data-status]");
 			if (status) status.textContent = t("spycraft.locator.mapFailed");
-			return this.#resolve();
+			return this._finishPlaying();
 		}
 		// Another render, or the window's closing, overtook the map's loading.
 		if (run !== this.#run || !canvas.isConnected) return;
@@ -163,6 +151,7 @@ export class LocatorViewer extends SingletonApp {
 		// With pictures down the right-hand side, the globe sits left of the middle.
 		this.#renderer = new GlobeRenderer(canvas, { world: atlas.world, places: atlas.places, centre: [location.images.length ? 0.39 : 0.5, 0.5] });
 		this.#timeline = locatorTimeline({ stages: plan.stages, images: location.images.length, hasCountry: plan.country >= 0, reduced: motion === "reduced" });
+		this.#place = location;
 		this.#shown = {};
 		this.#observer = new ResizeObserver(() => this.#draw(true));
 		this.#observer.observe(stage);
@@ -170,13 +159,15 @@ export class LocatorViewer extends SingletonApp {
 		else this.#end();
 	}
 
-	/** Space skips, unless a control has the key. @param {KeyboardEvent} event */
-	#onKey = (event) => {
-		if (event.key === "Escape" && this.#shrink()) return event.stopPropagation();
-		if (event.key !== " " || event.target.closest?.("button, a, input, select, textarea")) return;
-		event.preventDefault();
-		this.skip();
-	};
+	/**
+	 * Escape takes a large picture down before it closes the window; Space skips (PlayingApp).
+	 * @override
+	 */
+	_onPlayingKey(event) {
+		if (event.key !== "Escape" || !this.#shrink()) return false;
+		event.stopPropagation();
+		return true;
+	}
 
 	/** Start the show from its beginning. */
 	#play() {
@@ -194,7 +185,7 @@ export class LocatorViewer extends SingletonApp {
 			this.#cued = this.#time;
 			this.#draw();
 			if (this.#time < timeline.duration) this.#frame = requestAnimationFrame(step);
-			else this.#resolve();
+			else this._finishPlaying();
 		};
 		this.#draw(true);
 		this.#frame = requestAnimationFrame(step);
@@ -206,7 +197,7 @@ export class LocatorViewer extends SingletonApp {
 		this.#frame = null;
 		this.#time = this.#timeline?.duration ?? 0;
 		this.#draw(true);
-		this.#resolve();
+		this._finishPlaying();
 	}
 
 	/** Stop what's playing and let go of the canvas. */
@@ -217,6 +208,7 @@ export class LocatorViewer extends SingletonApp {
 		this.#observer = null;
 		this.#renderer = null;
 		this.#timeline = null;
+		this.#place = null;
 	}
 
 	/**
@@ -224,7 +216,7 @@ export class LocatorViewer extends SingletonApp {
 	 * @param {boolean} [quiet=false] Without the flourish a piece makes as it comes up: for a redraw, not a moment of the show.
 	 */
 	#draw(quiet = false) {
-		const location = this.location;
+		const location = this.#place;
 		if (!this.#renderer || !this.#timeline || !location) return;
 		const frame = sampleTimeline(this.#timeline, this.#time);
 		const camera = cameraAt(frame, location);
@@ -297,7 +289,7 @@ export class LocatorViewer extends SingletonApp {
 		}
 	}
 
-	/** Show it found now. */
+	/** Show it found now. @override */
 	skip() {
 		if (this.#timeline) this.#end();
 	}
@@ -308,9 +300,7 @@ export class LocatorViewer extends SingletonApp {
 		this.#shrink();
 		if (applyOpsMotion(this.element) === "off") return this.#end();
 		if (this.#frame !== null) cancelAnimationFrame(this.#frame);
-		this.#finished = new Promise((resolve) => {
-			this.#resolve = resolve;
-		});
+		this._startPlaying();
 		this.#play();
 	}
 
@@ -357,9 +347,7 @@ export class LocatorViewer extends SingletonApp {
 	async _onClose(options) {
 		this.#run++;
 		this.#stop();
-		this.#resolve();
-		this.element?.removeEventListener("keydown", this.#onKey);
-		await super._onClose?.(options);
+		await super._onClose(options);
 	}
 
 	/** @this {LocatorViewer} */

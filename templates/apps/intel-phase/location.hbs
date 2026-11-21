@@ -6,7 +6,7 @@
 	<div class="spycraft-intel-phase__actions spycraft-intel-phase__location-line">
 		{{#if location}}
 		<i class="fa-solid fa-location-crosshairs" inert></i>
-		<strong class="spycraft-intel-phase__grow" data-location-name>{{location.line}}</strong>
+		<strong class="spycraft-ops__grow" data-location-name>{{location.line}}</strong>
 		<span class="spycraft-ops__readout">{{location.coordinates}}</span>
 		{{#if gm}}{{#if location.shown}}<span class="spycraft-pill spycraft-tag spycraft-tag--good" data-location-shown>{{localize "spycraft.locator.shown"}}</span>{{else}}<span class="spycraft-pill spycraft-tag spycraft-ops__chip--amber" data-location-shown>{{localize "spycraft.locator.unshown"}}</span>{{/if}}{{/if}}
 		<button type="button" class="spycraft-button" data-action="viewLocation"><i class="fa-solid fa-earth-americas" inert></i> {{localize "spycraft.locator.view"}}</button>
@@ -15,7 +15,7 @@
 		<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="showLocation" data-tooltip="{{localize 'spycraft.locator.showHint'}}"><i class="fa-solid fa-tower-broadcast" inert></i> {{localize "spycraft.locator.show"}}</button>
 		{{/if}}
 		{{else}}
-		<span class="spycraft-placeholder spycraft-intel-phase__grow">{{#if gm}}{{localize "spycraft.locator.noneSet"}}{{else}}{{localize "spycraft.locator.notShown"}}{{/if}}</span>
+		<span class="spycraft-placeholder spycraft-ops__grow">{{#if gm}}{{localize "spycraft.locator.noneSet"}}{{else}}{{localize "spycraft.locator.notShown"}}{{/if}}</span>
 		{{#if gm}}<button type="button" class="spycraft-button spycraft-ops__button--primary" data-action="editLocation"><i class="fa-solid fa-location-dot" inert></i> {{localize "spycraft.locator.set"}}</button>{{/if}}
 		{{/if}}
 	</div>

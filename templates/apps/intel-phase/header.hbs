@@ -1,9 +1,9 @@
 {{!-- The Intel Phase window's head: the mission, whether the phase is on, the planning countdown (p425), the mission's
       Caliber and how many agents are ready (module/apps/IntelPhaseApp.js). The countdown's digits are kept up to
       the second in place. --}}
-<header class="spycraft-intel-phase__head spycraft-ops__panel">
-	<div class="spycraft-intel-phase__ident">
-		<h2 class="spycraft-intel-phase__mission" data-ops-decode>{{missionName}}</h2>
+<header class="spycraft-ops__panel spycraft-ops__head">
+	<div class="spycraft-ops__ident">
+		<h2 class="spycraft-ops__title" data-ops-decode>{{missionName}}</h2>
 		<p class="spycraft-intel-phase__status"><i class="spycraft-ops__led-icon {{#if inPhase}}spycraft-ops__led-icon--on spycraft-ops__led-icon--pulse{{else}}spycraft-ops__led-icon--alert{{/if}}" inert></i><span class="spycraft-ops__readout">{{phaseLabel}}</span></p>
 		{{#if sumUpLine}}<p class="spycraft-intel-phase__status" data-sum-up data-tooltip="{{localize 'spycraft.sumUp.notYours'}}"><i class="spycraft-ops__led-icon spycraft-ops__led-icon--amber" inert></i><span class="spycraft-ops__readout">{{sumUpLine}}</span></p>{{/if}}
 		{{#if gcAway}}<p class="spycraft-intel-phase__status" data-gc-away data-tooltip="{{localize 'spycraft.intelPhase.gcAwayHint'}}"><i class="spycraft-ops__led-icon spycraft-ops__led-icon--amber" inert></i><span class="spycraft-ops__readout">{{localize "spycraft.intelPhase.gcAway"}}</span></p>{{/if}}

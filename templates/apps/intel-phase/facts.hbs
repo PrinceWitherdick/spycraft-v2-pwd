@@ -10,11 +10,11 @@
 	</div>
 	<h3 class="spycraft-intel-phase__subhead">{{localize "spycraft.mission.objectives"}}{{#if gm}} <span class="spycraft-muted">{{localize "spycraft.intelPhase.facts.briefHint"}}</span>{{/if}}</h3>
 	{{#if facts.objectives.length}}
-	<ul class="spycraft-list spycraft-intel-phase__list spycraft-intel-phase__objectives">
+	<ul class="spycraft-list spycraft-ops__rows spycraft-intel-phase__list spycraft-intel-phase__objectives">
 		{{#each facts.objectives}}
-		<li class="spycraft-intel-phase__line spycraft-intel-objective--{{state}}" data-objective="{{id}}">
+		<li class="spycraft-ops__row spycraft-intel-objective--{{state}}" data-objective="{{id}}">
 			<i class="fa-solid {{icon}}" inert></i>
-			<strong class="spycraft-intel-phase__grow">{{label}}</strong>
+			<strong class="spycraft-ops__grow">{{label}}</strong>
 			{{#if type}}<span class="spycraft-muted">{{type}}</span>{{/if}}
 			<span class="spycraft-muted">{{scene}}</span>
 			{{#if stateLabel}}<span class="spycraft-pill spycraft-tag {{chip}}">{{stateLabel}}</span>{{/if}}

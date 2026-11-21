@@ -12,39 +12,9 @@ every colour: this file names none. Drawers and folders open in place, without a
 
 /* ---------- The head ---------- */
 
-.spycraft-intel-files .spycraft-intel-files__head {
-	--spycraft-ops-panel-edge: var(--spycraft-ops-edge);
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.75rem;
-	padding: 0.75rem 1rem;
-}
-
-.spycraft-intel-files .spycraft-intel-files__ident {
-	display: flex;
-	flex: 1 1 12rem;
-	flex-direction: column;
-	gap: 0.5rem;
-	min-width: 0;
-}
-
-.spycraft-intel-files .spycraft-intel-files__title {
-	margin: 0;
-	border: none;
-	color: var(--spycraft-ops-chrome-hi);
-	font-family: var(--font-body);
-	font-size: 1.4rem;
-	font-weight: 800;
-	line-height: 1.1;
-	letter-spacing: var(--spycraft-ops-track);
-	text-transform: uppercase;
-}
-
-@supports (text-box: trim-both cap alphabetic) {
-	.spycraft-intel-files .spycraft-intel-files__title {
-		text-box: trim-both cap alphabetic;
-	}
+/* The shared ops head (styles/ops.css), its title column a little narrower to leave the tools their room. */
+.spycraft-intel-files .spycraft-ops__ident {
+	flex-basis: 12rem;
 }
 
 .spycraft-intel-files :is(.spycraft-intel-files__status, .spycraft-intel-files__tools, .spycraft-intel-files__filters) {
@@ -140,24 +110,14 @@ every colour: this file names none. Drawers and folders open in place, without a
 	background: linear-gradient(180deg, var(--spycraft-ops-chrome-lo), var(--spycraft-ops-chrome-hi));
 }
 
+/* The count: a good readout chip (styles/ops.css) on a dark plate, so it reads on the metal. */
 .spycraft-intel-files .spycraft-drawer__count {
-	display: inline-block;
-	flex: 0 0 auto;
-	padding: 0.3rem 0.5rem;
-	border: 1px solid var(--spycraft-ops-edge-dim);
-	border-radius: 2px;
+	border-color: var(--spycraft-ops-edge-dim);
 	background: var(--spycraft-ops-void);
-	color: var(--spycraft-ops-phosphor);
-	font-family: var(--spycraft-ops-font-readout);
-	font-size: 1rem;
-	line-height: 1;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	white-space: nowrap;
 }
 
 @supports (text-box: trim-both cap alphabetic) {
-	.spycraft-intel-files :is(.spycraft-drawer__label, .spycraft-drawer__count) {
+	.spycraft-intel-files .spycraft-drawer__label {
 		text-box: trim-both cap alphabetic;
 	}
 }
@@ -395,21 +355,5 @@ every colour: this file names none. Drawers and folders open in place, without a
 
 /* A stamp just struck: it drops onto the card. The class is set by the page's code when the GC ticks the box. */
 .spycraft-intel-files[data-ops-motion="full"] .spycraft-file__stamp--struck {
-	animation: spycraft-file-stamp 420ms var(--spycraft-ops-ease) both;
-}
-
-@keyframes spycraft-file-stamp {
-	0% {
-		opacity: 0;
-		scale: 2.4;
-	}
-
-	70% {
-		opacity: 1;
-		scale: 0.94;
-	}
-
-	100% {
-		scale: 1;
-	}
+	animation: spycraft-ops-strike 420ms var(--spycraft-ops-ease) both;
 }

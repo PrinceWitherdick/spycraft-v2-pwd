@@ -30,11 +30,11 @@
 				{{#if warnings}}<li class="spycraft-pill spycraft-tag spycraft-tag--bad" data-tooltip="{{warningText}}">{{localize "spycraft.intelPhase.warnings" count=warnings}}</li>{{/if}}
 			</ul>
 			{{#if items.length}}
-			<ul class="spycraft-list spycraft-intel-card__items">
+			<ul class="spycraft-list spycraft-ops__rows spycraft-intel-card__items">
 				{{#each items}}
-				<li class="spycraft-intel-phase__line{{#if flagged}} spycraft-intel-card__item--bad{{/if}}" data-item-id="{{id}}">
+				<li class="spycraft-ops__row{{#if flagged}} spycraft-intel-card__item--bad{{/if}}" data-item-id="{{id}}">
 					<img src="{{img}}" alt="" width="24" height="24">
-					<span class="spycraft-intel-phase__grow" data-tooltip="{{name}}">{{name}}</span>
+					<span class="spycraft-ops__grow" data-tooltip="{{name}}">{{name}}</span>
 					<span class="spycraft-muted">{{caliber}}{{#if category}} · {{category}}{{/if}}</span>
 					{{!-- Gear whose details were left for later (p222) says so in place of where it came from; its owner
 					      finalizes it from here, and while the phase lasts may leave a piece's details or take that back. --}}
@@ -55,11 +55,11 @@
 			{{#if longTerm}}
 			<p class="spycraft-intel-card__field-head" data-long-term><span class="spycraft-intel-phase__subhead">{{localize "spycraft.longTerm.kept"}}</span><span class="spycraft-muted{{#if longTerm.over}} spycraft-intel-card__over{{/if}}">{{longTerm.line}}</span></p>
 			{{#if longTerm.kept.length}}
-			<ul class="spycraft-list spycraft-intel-card__items spycraft-intel-card__kept">
+			<ul class="spycraft-list spycraft-ops__rows spycraft-intel-card__items spycraft-intel-card__kept">
 				{{#each longTerm.kept}}
-				<li class="spycraft-intel-phase__line" data-item-id="{{id}}">
+				<li class="spycraft-ops__row" data-item-id="{{id}}">
 					<img src="{{img}}" alt="" width="24" height="24">
-					<span class="spycraft-intel-phase__grow" data-tooltip="{{name}}">{{name}}</span>
+					<span class="spycraft-ops__grow" data-tooltip="{{name}}">{{name}}</span>
 					<span class="spycraft-muted">{{caliber}}</span>
 					{{#if ../longTerm.canBring}}<button type="button" class="spycraft-button" data-action="bringGear" data-tooltip="{{localize 'spycraft.longTerm.bringHint'}}"><i class="fa-solid fa-suitcase" inert></i> {{localize "spycraft.longTerm.bring"}}</button>{{/if}}
 				</li>

@@ -17,7 +17,8 @@ const GUIDE = "docs/design/ops-style.md";
 
 /** The shared pieces ops.css styles, each by its class. */
 const PIECES = [
-	"spycraft-ops__panel", "spycraft-ops__panel--navy", "spycraft-ops__panel--lit", "spycraft-ops__chip", "spycraft-ops__chip--good",
+	"spycraft-ops__panel", "spycraft-ops__panel--navy", "spycraft-ops__panel--lit", "spycraft-ops__head", "spycraft-ops__ident", "spycraft-ops__title",
+	"spycraft-ops__chip", "spycraft-ops__chip--good",
 	"spycraft-ops__chip--bad", "spycraft-ops__chip--amber", "spycraft-ops__chip--muted", "spycraft-ops__button", "spycraft-ops__button--primary",
 	"spycraft-ops__button--danger", "spycraft-ops__row", "spycraft-ops__rows", "spycraft-ops__grow", "spycraft-ops__fact", "spycraft-ops__fact-name",
 	"spycraft-ops__leader", "spycraft-ops__fact-value", "spycraft-ops__led-icon", "spycraft-ops__readout", "spycraft-ops__stamp",
