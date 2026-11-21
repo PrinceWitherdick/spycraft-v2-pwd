@@ -4,7 +4,7 @@
  * (scripts/smoke.js). Then every failing test runs again by itself: one that passes alone is
  * reported as flaky, and only one that fails alone too fails the run.
  *
- *   npm run smoke:all                  every batch but animations, 2 groups at a time
+ *   npm run smoke:all                  every batch but animations and a11y, 2 groups at a time
  *   npm run smoke:all -- --jobs 3      more at once
  *   npm run smoke:all -- --group 12    at most 12 batches a group (default 18)
  *   npm run smoke:all -- --no-retry    report the group runs' failures as they are
@@ -43,6 +43,8 @@ function batches() {
 	return readdirSync(SUITE)
 		.filter((file) => file.endsWith(".smoke.js"))
 		.filter((file) => args.modules || file !== "animations.smoke.js")
+		// The accessibility audit only reports, and takes screenshots for minutes: run it on its own (docs/testing.md).
+		.filter((file) => file !== "a11y.smoke.js")
 		.map((file) => ({ name: file.slice(0, -".smoke.js".length), size: statSync(join(SUITE, file)).size }))
 		.sort((a, b) => b.size - a.size);
 }

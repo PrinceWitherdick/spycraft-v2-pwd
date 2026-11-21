@@ -170,6 +170,37 @@ their capitals from the font's own metrics:
 those, so a piece the audit skipped can't pass unnoticed. It measures at the harness's 1×. The
 `text-centring` skill covers 1.25× and 1.5×.
 
+### The accessibility batch
+
+`a11y.smoke.js` is C1 of `docs/plans/ui-style-audit.md`. It measures the Classic sheets and reports; it fails only
+on a view it couldn't measure. `smoke:all` leaves it out, because it runs for minutes and writes hundreds of
+screenshots. Run it on its own, then count what it found:
+
+```sh
+npm run smoke -- --batch a11y        # records and screenshots into .smoke/ui-audit/
+npm run a11y:report                  # .smoke/ui-audit/*.json -> .smoke/ui-audit/summary.md
+```
+
+It opens each Classic window with real content: a premade agent, its Gear Picks, the Hitman, a sample agency
+and a crewed vehicle. It measures every tab, locked and in edit mode, in both of Foundry's schemes. For each view,
+`tests/foundry/a11y-audit.js` records:
+
+- every piece of text, with its computed size and its contrast against what's really under it. Opacity is resolved
+  as the browser paints it: each faded ancestor is an isolated group. A gradient or a see-through ground under the
+  text marks the ratio uncertain. Only ancestors are seen, so a banner placed over a box from beside it isn't;
+- every control (anything with `data-action`, a link, button, field, tab, `tabindex`, or the top of a pointer
+  cursor's area): its box, the box that takes the press (a tick's label), its accessible name, its tooltip, and
+  whether Enter or Space would press it natively;
+- the Tab order, pressed with a real key so `:focus-visible` matches. For each stop it records whether an outline
+  or box-shadow is drawn, and whether a clipping box cuts that ring off. It also notes a focus that won't move on;
+- every field's look hovered (the real mouse) against its look focused;
+- the narrowest width, in 40px steps, before anything clips or spills that didn't at the opening width.
+
+Screenshots are taken at the opening width, at the narrowest, and with the browser at 1366×768. The runner gives
+the page `smokeKey`, `smokeMouse`, `smokeViewport`, `smokeShot` and `smokeSave` for this (`scripts/smoke.js`).
+Without them, the batch focuses by script, skips hovers and screenshots, and leaves its records on
+`globalThis.spycraftA11y`.
+
 ### Briefings in tests
 
 A briefing's viewer plays for seconds. A test finishes it with `viewer.skip()` and then awaits `viewer.finished`, or

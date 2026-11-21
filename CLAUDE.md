@@ -39,6 +39,7 @@ Full details are in `docs/LEGAL.md`.
 npm test          # vitest: rules tables, templates/localization, leak guard
 npm run smoke     # the in-Foundry suite (tests/foundry) in a throwaway sandbox; see docs/testing.md
 npm run smoke:all # every batch, in groups side by side, failures re-run alone (flaky vs failing)
+npm run a11y:report  # count the a11y batch's records (npm run smoke -- --batch a11y) into .smoke/ui-audit/summary.md
 npm run lint      # eslint flat config
 npm run build     # esbuild bundle to dist/ (CI checks it builds)
 npm run release   # dist/release laid out for a zip, after build and pack (--version x.y.z)

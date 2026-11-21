@@ -87,6 +87,14 @@ Read first: `CLAUDE.md`, `docs/design/classic-style.md`, `docs/testing.md`.
 
 Nothing after this is trustworthy without it. No fixes in this brief.
 
+**Status: the batch is built and not yet run.** `tests/foundry/a11y-audit.js`, `tests/foundry/a11y.smoke.js` and
+`npm run a11y:report` are in place (docs/testing.md, "The accessibility batch"). The audit's measurements were
+checked in Chromium against a hand-made page: opacity, see-through grounds, placeholders, Tab order, rings,
+clipping and hover. It hasn't met Foundry yet. Still to do, on a machine with Foundry: run
+`npm run smoke -- --batch a11y`, fix whatever breaks there, then run `npm run a11y:report` and write
+`docs/design/classic-audit-2026-11.md` from its summary. `axe-core` wasn't used: it doesn't resolve opacity, and it
+would have to be served into the sandbox.
+
 - **Build** `tests/foundry/a11y-audit.js` beside `layout-audit.js`, and an `a11y` smoke batch. It opens each
   Classic sheet with real content, on every tab, locked and in edit mode, in both themes: the agent's Front and
   Back, Gear Picks, the NPC's tabs, the organization's and the vehicle's. Use a premade agent and the sample NPCs,

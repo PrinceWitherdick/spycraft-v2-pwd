@@ -17,6 +17,7 @@
  *   npm run smoke -- --modules a,b     run with these of your Foundry's modules, linked in and enabled
  *   npm run smoke -- --bundle --batch boot   boot the release bundle (npm run build first)
  *   npm run smoke -- --out .smoke/x   write results.json, foundry.log and final.png there (default .smoke)
+ *   npm run smoke -- --batch a11y      the accessibility audit, written to <out>/ui-audit (npm run a11y:report)
  *
  * npm run smoke:all runs every batch in groups at once (scripts/smoke-all.js).
  *
@@ -95,6 +96,28 @@ async function joinPlayer(browser, gmPage, port, pageErrors) {
 	await gmPage.exposeFunction("smokePlayerErrors", () => errors.splice(0));
 }
 
+/**
+ * Let the GM's page use the browser as a person would, for the accessibility batch (a11y.smoke.js):
+ * smokeKey(key) presses a real key, so :focus-visible matches as it does for a keyboard user;
+ * smokeMouse(x, y) moves the real mouse, so :hover matches; smokeViewport(w, h) resizes the page;
+ * smokeShot(name, clip) and smokeSave(name, text) write a screenshot or a file into <out>/ui-audit.
+ */
+async function exposeAuditTools(page, out) {
+	const dir = join(out, "ui-audit");
+	const file = (name) => {
+		if (!/^[\w.-]+$/.test(name)) throw new Error(`Not a plain file name: ${name}`);
+		mkdirSync(dir, { recursive: true });
+		return join(dir, name);
+	};
+	await page.exposeFunction("smokeKey", (key) => page.keyboard.press(key));
+	await page.exposeFunction("smokeMouse", (x, y) => page.mouse.move(x, y));
+	await page.exposeFunction("smokeViewport", (width, height) => page.setViewportSize({ width, height }));
+	await page.exposeFunction("smokeShot", async (name, clip) => {
+		await page.screenshot({ path: file(name), ...(clip ? { clip } : {}) });
+	});
+	await page.exposeFunction("smokeSave", (name, text) => writeFileSync(file(name), text));
+}
+
 async function main() {
 	const wanted = args.batch?.split(",");
 	const batches = readdirSync(join(ROOT, "tests/foundry"))
@@ -113,6 +136,7 @@ async function main() {
 		// catches its own while tests run.
 		const pageErrors = errors.splice(0);
 		await joinPlayer(browser, page, port, pageErrors);
+		await exposeAuditTools(page, join(ROOT, args.out));
 		pageErrors.push(...errors.splice(0));
 		const outcome = await page.evaluate(async ({ id, batches, grep, full }) => {
 			const { run } = await import(`/systems/${id}/tests/foundry/run.js`);
