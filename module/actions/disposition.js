@@ -322,13 +322,11 @@ export function registerDisposition() {
 	// An action that shifts the targeted NPC's disposition with no check, as Charm does (module/actions/feat-rules.js
 	// useFeatAction): refused before anything is spent when the target can't take one.
 	// With nothing targeted, the shift is on a character the GC has no actor for, such as one made up on the spot: the
-	// player names them if they like, and a note tells the GC what to apply, in place of the "used" note.
+	// player names them if they like, and a note tells the GC what to apply, in place of the "used" note (`untargeted`).
 	registerActionPart({
 		field: "shift",
-		posts: (state) => !state?.npc,
 		prepare: async (_actor, rule) => {
 			const shifted = targetedActor();
-			if (!shifted) return prepareUntargetedShift(rule);
 			const refusal = shifted.type === "npc" ? shiftRefusal(shifted) : { key: "spycraft.disposition.onlyNpcs" };
 			if (refusal) {
 				ui.notifications.warn(t(refusal.key, refusal.data));
@@ -341,9 +339,10 @@ export function registerDisposition() {
 			if (!way) return false;
 			return { npc: shifted, steps: shiftSteps(rule, way) };
 		},
-		run: async (actor, rule, { npc, name, steps }) => {
-			if (!npc) return postNote(actor, untargetedShiftText(actor, rule, { name, steps }));
-			return automaticShift(npc, actor, steps, { lasts: rule.shiftLasts ?? null, team: Boolean(rule.shiftTeam), cap: rule.shiftCap ?? null });
+		run: (actor, rule, { npc, steps }) => automaticShift(npc, actor, steps, { lasts: rule.shiftLasts ?? null, team: Boolean(rule.shiftTeam), cap: rule.shiftCap ?? null }),
+		untargeted: {
+			prepare: (_actor, rule) => prepareUntargetedShift(rule),
+			run: (actor, rule, state) => postNote(actor, untargetedShiftText(actor, rule, state))
 		}
 	});
 }
@@ -363,7 +362,7 @@ const shiftSteps = (rule, way) => (way ? (way === "worse" ? -1 : 1) * Math.abs(r
  * A shift with no NPC targeted: who it's on, which may be left blank, and the way it goes when the rule lets the player
  * pick. Spends nothing.
  * @param {object} rule
- * @returns {Promise<{npc: null, name: string, steps: number}|false>} False when the prompt was closed.
+ * @returns {Promise<{name: string, steps: number}|false>} False when the prompt was closed.
  */
 async function prepareUntargetedShift(rule) {
 	const { askWhom } = await import("./check.js");
@@ -372,7 +371,7 @@ async function prepareUntargetedShift(rule) {
 		fields: rule.shiftEither ? [{ name: "choice", label: t("spycraft.disposition.untargetedWay"), options: shiftWays() }] : []
 	});
 	if (!form) return false;
-	return { npc: null, name: form.whom, steps: shiftSteps(rule, form.choice ?? null) };
+	return { name: form.whom, steps: shiftSteps(rule, form.choice ?? null) };
 }
 
 /**

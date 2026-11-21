@@ -186,19 +186,13 @@ function personaOfCharacter(actor) {
 
 /**
  * 1,000 Faces' persona (p36; M109): the targeted special character, their name, Profession focus and Interests, asked
- * for when they lack some. It's an extra alternate identity, kept until the mission ends. With nothing targeted, the
- * character may have no actor: the player gives all of it, and the GC confirms they're a special character. Spends
- * nothing.
+ * for when they lack some. It's an extra alternate identity, kept until the mission ends. Spends nothing.
  * @param {Actor} actor
  * @param {object} rule
  * @returns {Promise<{replace: null, definition: object, extra: object}|false>}
  */
 async function prepareTargetPersona(actor, rule) {
 	const target = targetedActor();
-	if (!target) {
-		const definition = await askPersona(rule.label || rule.text, {}, true, t("spycraft.classAbilities.thousandFaces.untargetedHint"));
-		return definition ? { replace: null, definition, extra: { untilMission: missionNow(), from: null }, untargeted: true } : false;
-	}
 	if (target === actor) return refuse("spycraft.classAbilities.thousandFaces.targetSelf", { action: rule.label || rule.text });
 	const special = specialCharacter({ type: target.type, category: target.system?.category, promoted: target.system?.promoted, partner: target.system?.isPartner });
 	if (!special) return refuse("spycraft.classAbilities.thousandFaces.notSpecial", { name: shownName(target) });
@@ -210,12 +204,25 @@ async function prepareTargetPersona(actor, rule) {
 }
 
 /**
+ * 1,000 Faces with nothing targeted: the character may have no actor, so the player gives all of it (p36). Spends
+ * nothing.
+ * @param {Actor} _actor
+ * @param {object} rule
+ * @returns {Promise<{replace: null, definition: object, extra: object}|false>}
+ */
+async function prepareUntargetedPersona(_actor, rule) {
+	const definition = await askPersona(rule.label || rule.text, {}, true, t("spycraft.classAbilities.thousandFaces.untargetedHint"));
+	return definition ? { replace: null, definition, extra: { untilMission: missionNow(), from: null } } : false;
+}
+
+/**
  * Make or replace the alternate identity, and say so.
  * @param {Actor} actor
  * @param {object} rule
  * @param {{replace: Item|null, definition: object}} state
+ * @param {boolean} [untargeted] Made from a character with no actor (prepareUntargetedPersona).
  */
-async function runNewPersona(actor, rule, { replace, definition, extra = null, untargeted = false }) {
+async function runNewPersona(actor, rule, { replace, definition, extra = null }, untargeted = false) {
 	if (replace) {
 		if (inCharacterWith(replace)) await actor.unsetFlag(SYSTEM_ID, IN_CHARACTER_FLAG);
 		await replace.delete();
@@ -687,7 +694,15 @@ function threatOf(state) {
 /** Hook up the actions, the queries, the sheet's lines and what ends Terminally Harmless. Called during init. */
 export function registerIdentities() {
 	CONFIG.queries[QUERY] = answer;
-	registerActionPart({ field: "newPersona", prepare: prepareNewPersona, run: runNewPersona, posts: true });
+	registerActionPart({
+		field: "newPersona", prepare: prepareNewPersona, run: runNewPersona, posts: true,
+		// 1,000 Faces' persona is the targeted character's (p36).
+		untargeted: {
+			applies: (rule) => rule.newPersona?.from === "target",
+			prepare: prepareUntargetedPersona,
+			run: (actor, rule, state) => runNewPersona(actor, rule, state, true)
+		}
+	});
 	registerActionPart({ field: "persona", prepare: prepareAssume, run: runAssume, posts: true });
 	registerActionPart({ field: "dropPersona", prepare: prepareDrop, run: runDrop, posts: true });
 	registerGearPlay("identities", {

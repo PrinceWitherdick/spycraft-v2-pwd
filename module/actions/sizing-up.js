@@ -460,7 +460,7 @@ async function runSearch(actor, _rule, { target, hours }) {
  * tells them, with the limits the system can't check. Spends nothing.
  * @param {Actor} _actor
  * @param {object} rule
- * @returns {Promise<{untargeted: true, whom: string, skills?: string[]}|false>}
+ * @returns {Promise<{whom: string, skills?: string[]}|false>}
  */
 async function prepareUntargeted(_actor, rule) {
 	const skills = rule.sizeUp === "skills";
@@ -469,9 +469,9 @@ async function prepareUntargeted(_actor, rule) {
 		fields: skills ? markFields() : [], ok: t(skills ? "spycraft.sizingUp.mark.ok" : "spycraft.featRules.take")
 	});
 	if (!form) return false;
-	if (!skills) return { untargeted: true, whom: form.whom };
+	if (!skills) return { whom: form.whom };
 	const named = namedSkills(form);
-	return named ? { untargeted: true, whom: form.whom, skills: named } : false;
+	return named ? { whom: form.whom, skills: named } : false;
 }
 
 /**
@@ -511,7 +511,8 @@ export function registerSizingUp() {
 		field: "sizeUp",
 		applies: (rule) => Boolean(READINGS[rule.sizeUp]),
 		posts: true,
-		prepare: (actor, rule) => (targetedActor() ? READINGS[rule.sizeUp].prepare(actor, rule) : prepareUntargeted(actor, rule)),
-		run: (actor, rule, state) => (state.untargeted ? runUntargeted(actor, rule, state) : READINGS[rule.sizeUp].run(actor, rule, state))
+		prepare: (actor, rule) => READINGS[rule.sizeUp].prepare(actor, rule),
+		run: (actor, rule, state) => READINGS[rule.sizeUp].run(actor, rule, state),
+		untargeted: { prepare: prepareUntargeted, run: runUntargeted }
 	});
 }

@@ -736,7 +736,9 @@ export async function useFeatAction(actor, ref) {
 	}
 	// What the rule's own fields do (ACTION_PARTS), asked first, so a refusal spends nothing.
 	const parts = [];
-	for (const part of ACTION_PARTS.filter((entry) => (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule))) {
+	for (const applied of ACTION_PARTS.filter((entry) => (entry.applies ?? ((r) => Boolean(r[entry.field])))(rule))) {
+		// With nothing targeted, a part that acts on the target may act on a character the GC has no actor for instead.
+		const part = !aimed && applied.untargeted && (applied.untargeted.applies?.(rule) ?? true) ? untargetedPart(applied) : applied;
 		const state = part.prepare ? await part.prepare(actor, rule) : true;
 		if (state === false) return false;
 		parts.push({ part, state });
@@ -827,7 +829,7 @@ export async function useFeatAction(actor, ref) {
 		await addStatusFor(actor, rule.status, rule.rounds, rule.after ? { after: rule.after } : null);
 	}
 	// Parts that post cards of their own (a hint, a free pick) stand in for the "used" note, and go first.
-	const posts = ({ part, state }) => (typeof part.posts === "function" ? part.posts(state) : Boolean(part.posts));
+	const posts = ({ part }) => Boolean(part.posts);
 	const posting = parts.filter(posts);
 	if (!posting.length && !asFinal) await postNote(actor, t("spycraft.featRules.usedAction", { name: actor.name, action: rule.text }));
 	for (const { part, state } of [...posting, ...parts.filter((entry) => !posts(entry))]) await part.run(actor, rule, state);
@@ -897,9 +899,26 @@ export async function finalWeapon(actor, rule) {
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} [refund] Gives back what `pay` spent,
  *   when a later payment fails or a final attack is closed.
  * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run Once the action is taken.
- * @property {boolean|((state: unknown) => boolean)} [posts] It posts a card of its own, in place of the "used" note:
- *   always, or as its prepared state says.
+ * @property {boolean} [posts] It posts a card of its own, in place of the "used" note.
+ * @property {UntargetedPart} [untargeted] What it does with nothing targeted, when it acts on the targeted character.
  */
+
+/**
+ * What an action part does with nothing targeted: the character may be one the GC has no actor for, such as one made up
+ * on the spot, so the player names them (askWhom) and a note tells the GC what to apply. Its `prepare` and `run` stand in
+ * for the part's, and its note for the "used" one.
+ * @typedef {object} UntargetedPart
+ * @property {(rule: object) => boolean} [applies] Whether the rule acts on the target; by default, it does.
+ * @property {(actor: Actor, rule: object) => unknown} prepare As ActionPart's, spending nothing.
+ * @property {(actor: Actor, rule: object, state: unknown) => Promise<unknown>} run As ActionPart's; it posts the note.
+ */
+
+/**
+ * A part as it acts with nothing targeted: what it pays and refunds stays its own.
+ * @param {ActionPart} part
+ * @returns {ActionPart}
+ */
+const untargetedPart = (part) => ({ ...part, prepare: part.untargeted.prepare, run: part.untargeted.run, posts: true });
 
 /** @type {ActionPart[]} */
 const ACTION_PARTS = [];
