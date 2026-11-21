@@ -89,7 +89,7 @@ import { reachGap } from "../../rules/strikes.js";
 import { defenseFor, defenseRulesFor } from "./defense.js";
 import { adjustmentsOn, findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./guidance.js";
 import { carrierMph, combatOf, fireBasics, installedModifiers, weaponRange } from "./weapons.js";
-import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime } from "./options.js";
+import { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, withMultitask } from "./options.js";
 import { layDownFire, suppress } from "./lay-down-fire.js";
 import { convertedToSubdual, damageFor, damageTypes, standardDamage } from "./damage.js";
 import { carriedDefense, carriedItems } from "../item-defense.js";
@@ -757,7 +757,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		category,
 		time: preset?.time ?? featTrick?.time ?? sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action, rules, context: finalContext })
 	}) : null;
-	if (multitask) ui.notifications.info(t("spycraft.attack.chaseMultitaskNote", { name: actor.name, ...multitask }));
+	// Counted as the attack's rules are; the card's note says what it cost.
+	withMultitask(attackRules, multitask);
 	// Sneak attack dice given up for threat range (No Quarter, p197): only those the attack would deal (p341).
 	let sneakGiven = 0;
 	// As the damage reads them (module/actions/attack/damage.js): Bludgeon's converted lethal damage and Ranged Sneak
@@ -877,7 +878,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 			// What the targeting readout's estimate adds up too (module/actions/attack-estimate.js).
 			...attackOptions(actor, {
 				system, category, kind, attribute: basics.attribute, ranged, adjacent, nextTo, target: target?.actor, distancePenalty: scoped(reachRange).penalty,
-				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge, multitask,
+				guide, unlocked: Boolean(guidance && !lockCheck && !lock), guided, delay, rules: attackRules, chaseEdge: chase?.edge,
 				choices: {
 					action, aim, brace: Boolean(form.brace), braceArc: braceCovers(actor, target?.token),
 					intoMelee: Boolean(form.intoMelee), outOfMelee: Boolean(form.outOfMelee),
@@ -905,8 +906,6 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 				+ (weapon?.system.addedError ?? 0)
 				// A chase target's Defense Advantage chosen more than once widens the error range against it (p369).
 				+ (chase?.edge?.error ?? 0)
-				// A pilot's multi-tasked shot in a chase (p299, p100; M121).
-				+ (multitask?.error ?? 0)
 				// A Black Cat's curse (p191).
 				+ conditionCosts(actor.system.conditionEffects).error,
 			// Both Guns Blazing takes a handgun's final attack penalty away (p86).
@@ -1055,7 +1054,7 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 		mode: "active",
 		boostable: true,
 		// Tough Luck makes a Black Cat's target pay 1 more die a threat (p193), and a pilot multi-tasking in a chase 1 more (p100).
-		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost + (multitask?.threatCost ?? 0)),
+		threatCost: Math.max(0, critical.threatCost + (effects.critCost ?? 0) + conditionCosts(actor.system.conditionEffects).threatCost),
 		// A miss leaves the attacker flat-footed (All-Out Attack, Bullseye, a Driving Punch…).
 		...(effects.missFlatFooted ? { missFlatFooted: true } : {}),
 		// A hit's Initiative Count gain (Gunplay, p85; module/rules/check-card.js cardFluid).

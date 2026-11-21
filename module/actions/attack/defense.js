@@ -68,8 +68,8 @@ export function defenseFor(target, attacker, { ignoreDodge, effects, ranged, rul
 	const closeSight = seesClose(attacker, target);
 	return defenseAgainst(target, {
 		attacker, ignoreDodge: ignoreDodge || exposed, halveDodgeSize: Boolean(effects.halveDodgeSize),
-		// Flying on a Flight Mechanism halves the flier's own dodge bonus, rounded down (p281).
-		halveDodge: Boolean(effects.halveDodge) || Boolean(target.system.featEffects?.gadgetFlight),
+		// The target's own effects may halve their dodge bonus, rounded down, as flying on a Flight Mechanism does (p281).
+		halveDodge: Boolean(effects.halveDodge) || Boolean(theirs?.halveDodge),
 		halveSize: Boolean(effects.halveSizeDefense), extraDodge, antiAircraft: Boolean(effects.antiAircraft),
 		// Turning Punch counts the target's dodge bonus twice (p187).
 		doubleDodge: Boolean(effects.doubleDodge)
@@ -115,8 +115,8 @@ export function defenseAgainst(target, {
 			moving: system.moving,
 			driverDex: driver?.system.attributes?.dex?.mod ?? 0,
 			vehicle: { acceleration: system.acceleration, turning: system.turning },
-			// An attacker on foot rates their Str and Dex modifiers (p366), or 4 each flying on a Flight Mechanism (p281).
-			attacker: footRatings(attributes.str?.mod ?? 0, attributes.dex?.mod ?? 0, { flying: Boolean(attacker.system.featEffects?.gadgetFlight) }),
+			// An attacker on foot rates their Str and Dex modifiers (p366), unless their effects set both (Flight, p281).
+			attacker: footRatings(attributes.str?.mod ?? 0, attributes.dex?.mod ?? 0, { rating: attacker.system.conditionEffects?.footRatings }),
 			antiAircraft: antiAircraft && movementOf(system.vehicleType) === "air"
 		});
 		// A mount takes its rider's Defense when higher (Mount Up, p194), and a vehicle or mount someone picked as

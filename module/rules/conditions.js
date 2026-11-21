@@ -345,6 +345,10 @@ export function expandConditions(statuses, { awake = false } = {}) {
  * @property {number} diceSurcharge
  * @property {string[]} noChecks   Checks that can't be made, by key (enraged's and entangled's Tumble).
  * @property {string[]} barredActions Combat actions that can't be taken, by ACTIONS key.
+ * @property {Record<string, string>} [barredWhy] The warning's localization key for a barred action, when its source
+ *   names one (Flight, rules/gadgets.js withGadgetFlight); otherwise the condition's.
+ * @property {boolean} [halveDodge] The character's own dodge bonus is halved, rounded down (Flight, p281).
+ * @property {number} [footRatings] Acceleration and Turning on foot, set outright (Flight's 4, p281).
  * @property {number} finalAttacks The most final attacks a round; Infinity for no limit.
  * @property {boolean} noHold      Nothing may be held in the hands (stunned, terrified).
  * @property {boolean} noDice      No action dice may be spent (undermined, p207).

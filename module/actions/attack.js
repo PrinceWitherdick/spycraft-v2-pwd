@@ -21,7 +21,7 @@ export { edgeDistance, engagedInMelee, flanking, inReach, neverFlanked, targetSi
 export { defenseAgainst, defenseFor, defenseRulesFor } from "./attack/defense.js";
 export { findLock, guidedBlind, guidedSignature, tooSmallToGuide } from "./attack/guidance.js";
 export { attackBonus, attackLabel, combatOf, fireBasics, installedModifiers, isVehicleWeapon, weaponRange, weaponSlots, weaponsOf } from "./attack/weapons.js";
-export { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime } from "./attack/options.js";
+export { attackOptions, attackerStanding, barredUnderwater, pilotMultitask, sightedRange, sureAttackTime, withMultitask } from "./attack/options.js";
 export { rollAttack } from "./attack/roll.js";
 export { standardDamage } from "./attack/damage.js";
 

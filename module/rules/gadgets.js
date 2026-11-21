@@ -421,6 +421,24 @@ export const GADGET_FLIGHT = Object.freeze({
 });
 
 /**
+ * A Flight Mechanism flier's condition effects (p281): the actions it rules out, with the warning that names the
+ * gadget, the halved dodge bonus and the fixed foot ratings. Combat reads these generic fields, as it does a
+ * condition's, rather than asking about the gadget.
+ * @param {object} mods The character's conditionModifiers().
+ * @param {{gadgetFlight?: boolean}} [effects] The character's feat effects.
+ * @returns {object} The same mods when not flying on one.
+ */
+export function withGadgetFlight(mods, effects = {}) {
+	if (!effects?.gadgetFlight || !mods) return mods;
+	const barredWhy = { ...mods.barredWhy };
+	for (const action of GADGET_FLIGHT.barred) barredWhy[action] ??= "spycraft.gadgets.flight.barred";
+	return {
+		...mods, barredActions: [...new Set([...(mods.barredActions ?? []), ...GADGET_FLIGHT.barred])], barredWhy,
+		halveDodge: true, footRatings: GADGET_FLIGHT.ratings
+	};
+}
+
+/**
  * The DC of the Notice/Awareness or Search/Perception check that sees through a Hologram (p281): 5 × its Power Rating,
  * which each image recorded beyond the first lowers by 1.
  * @param {object} input

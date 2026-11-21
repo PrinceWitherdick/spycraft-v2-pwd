@@ -78,7 +78,7 @@ function buildSide(type, { actors = [], roller = "", label = "", bonus = 0 }) {
 		});
 	} else if (rollerActor?.system.attributes) {
 		Object.assign(stats, footRatings(rollerActor.system.attributes.str.mod, rollerActor.system.attributes.dex.mod,
-			{ flying: Boolean(rollerActor.system.featEffects?.gadgetFlight) }));
+			{ rating: rollerActor.system.conditionEffects?.footRatings }));
 	}
 	// The computer the roller hacks with or defends: their best working one, which a core command acts on (p278, p376).
 	const computer = bestComputer(rollerActor);

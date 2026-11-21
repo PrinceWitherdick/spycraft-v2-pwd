@@ -4139,8 +4139,9 @@ pack entry changed: a sensor's Power Ratings were already in each vehicle's qual
 - Multi-tasking (p299, p367, p100): `chasePilotOf` (conflict/chases.js) finds the vehicle an actor drives in an
   active chase. `sureAttackTime` (attack/options.js) is the attack's time after the `actionTime` rules that
   certainly apply, and `pilotMultitask` the penalties when a vehicle weapon still costs a full action.
-  `attackOptions` adds the synergy penalty for both `rollAttack` and the targeting estimate; `rollAttack` adds the
-  error range and the threat's price, charges the pilot's one half action, and marks the combatant's round
+  `withMultitask` folds them into the attack's `rollRules` for both `rollAttack` and the targeting estimate, as a
+  feat's would be: the synergy penalty among the modifiers, the error range, and the threat's price as a `critCost`.
+  `rollAttack` notes it on the card, charges the pilot's one half action, and marks the combatant's round
   (`recordAttack`'s `multitasked`). `pilotMultitasks`, a situation on the four vehicle Maneuver checks, ticks the
   roll's Multi-tasking for that round. The mark is the combatant's, so a chase run without a combat has none: the
   shot still takes its penalties, and the later checks are the player's to tick.
@@ -6375,9 +6376,11 @@ The last of Table 4.10's Mechanisms play (p280–283). Pure rules are in `module
 - **Flight.** `rules/agent.js` and `npc.js` derive `flightSpeed` from `GADGET_FLIGHT`, which `exertion.js`'s
   `flightPath` reads. A gadget flier's move goes to `noteGadgetTurns` (`gadgetFlightTurns` in `movement.js`: turns
   past 45° and past 90°, with no 15-ft. step) instead of the flight quality's subdual and turn rule.
-  `mayBegin` (`combat-actions.js`) refuses `GADGET_FLIGHT.barred`, `defenseFor` halves the flier's own dodge through
-  the `halveDodge` option an attack already had, and `footRatings` takes `{flying}` for a chase side
-  (`conflict/setup.js`) and an attacker on foot against a vehicle.
+  The rest reaches combat as generic condition effects, so shared code never names the gadget: `withGadgetFlight`
+  (`rules/gadgets.js`, folded into `conditionEffects` beside `withClimbingFeats`) adds `GADGET_FLIGHT.barred` to
+  `barredActions` with its own warning in `barredWhy`, which `mayBegin` (`combat-actions.js`) reads as it does a
+  condition's; `halveDodge`, which `defenseFor` adds to the attack's own halving; and `footRatings: 4`, which
+  `footRatings`' `{rating}` takes for a chase side (`conflict/setup.js`) and an attacker on foot against a vehicle.
 - **X-ray vision.** `inSight` (`map-reading.js`), which every system sight rule reads, asks core first; when a wall
   blocks, `sightWallsBetween` lists the scene's walls that block sight across the line (open doors pass) and
   `xRaySees` holds their `wallSave`s to the holder's limit. The wall sheet gains a `damageSave` flag field
@@ -6512,8 +6515,10 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   A finder's situation lists the stashes it reaches (`stashesReached`, line of sight through `sightWalled`), and the
   GC's button runs `stashFinds` and shows the Regions found.
 - **Jinx** goes through `activateErrorWith` (`module/chat/check-card.js`), which both the opponent's error button and
-  `activateErrorAs` use: `offerJinx` spends the use, and the change carries `discount: 1`, which `changeCard` honours
-  and the GC's `onChangeQuery` keeps only for an agent holding the feat.
+  `activateErrorAs` use. Nothing there names the feat: `offerErrorDiscount` offers any action rule with an
+  `errorDiscount` (Jinx's is 1) and a use left, spends the use, and the change carries that discount. The GC's
+  `onChangeQuery` caps it with `errorDiscount` (`module/rules/check-card.js`) at the most the agent's rules allow, and
+  `changeCard` takes it off the cost.
 - **Results that stand in.** "Put Your Backs Into It!" records the Grunt's result as the card's `kept` result
   (`backsInto`, registered in `module/rules/class-abilities.js`), so `cardOutcome` reads it like an earlier critical
   success's.

@@ -105,8 +105,7 @@ export const attackerStanding = (actor) => ({
  * @returns {object}
  */
 export function attackOptions(actor, {
-	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null,
-	multitask = null
+	system, category, kind, attribute, ranged, adjacent, nextTo = adjacent, target, distancePenalty, guide, unlocked, guided, delay, choices, rules, chaseEdge = null
 }, standing = attackerStanding(actor)) {
 	const { action = "standardAttack", aim, brace, braceArc = true, intoMelee, outOfMelee, flanking: flanks, mode = "S", twoHands = false, calculated = false } = choices;
 	const effects = rules.effects;
@@ -152,9 +151,7 @@ export function attackOptions(actor, {
 		feats: [
 			...rules.modifiers,
 			// A chase round's Attack Advantage, against the other chase participants for 1 full round (p369).
-			...(chaseEdge?.attack ? [{ label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : []),
-			// A pilot firing a full-action vehicle weapon in a chase multi-tasks: a synergy penalty (p299, p100; M121).
-			...(multitask?.penalty ? [{ label: "feat", name: t("spycraft.attack.chaseMultitask"), type: "synergy", value: multitask.penalty }] : [])
+			...(chaseEdge?.attack ? [{ label: "feat", name: t("spycraft.conflictScenes.chaseAttack"), value: chaseEdge.attack }] : [])
 		],
 		effects
 	};
@@ -191,4 +188,19 @@ export function sureAttackTime(actor, { category, subCategory = "", action, rule
 export function pilotMultitask(actor, { category, time }) {
 	if (category !== "vehicle" || !chaseMultitask({ piloting: Boolean(chasePilotOf(actor)), category, time })) return null;
 	return { penalty: multitaskingPenalty(actor.system.skills?.resolve?.ranks ?? 0), error: MULTITASKING_ERROR, threatCost: MULTITASKING_THREAT_COST };
+}
+
+/**
+ * Fold a pilot's multi-tasking (pilotMultitask) into the attack's rollRules(), as a feat's rules are: its synergy
+ * penalty among the feats' modifiers, its error range with theirs, and its threat cost as a critCost (p299, p100; M121).
+ * @param {{modifiers: object[], error: number, effects: object}} rules The attack's rollRules(), changed in place.
+ * @param {{penalty: number, error: number, threatCost: number}|null} multitask
+ * @returns {typeof rules}
+ */
+export function withMultitask(rules, multitask) {
+	if (!multitask) return rules;
+	if (multitask.penalty) rules.modifiers.push({ label: "feat", name: t("spycraft.attack.chaseMultitask"), type: "synergy", value: multitask.penalty });
+	rules.error = (rules.error ?? 0) + multitask.error;
+	rules.effects.critCost = (rules.effects.critCost ?? 0) + multitask.threatCost;
+	return rules;
 }

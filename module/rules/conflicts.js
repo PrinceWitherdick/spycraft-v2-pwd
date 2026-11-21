@@ -13,7 +13,6 @@
 
 import { DAY, HOUR, MINUTE, findStrategy, strategiesFor } from "./conflict-strategies.js";
 import { stringAlongState } from "./conflict-endings.js";
-import { GADGET_FLIGHT } from "./gadgets.js";
 import { wholeNumber } from "./modifiers.js";
 import { easedRoom } from "./vehicle-feats.js";
 
@@ -351,15 +350,15 @@ export function chaseModeFor(vehicleType, crew = false) {
 }
 
 /**
- * Acceleration and Turning on foot (p366): the Str and Dex modifiers, at least 0. Flying on a Flight Mechanism, each is
- * 4 (p281).
+ * Acceleration and Turning on foot (p366): the Str and Dex modifiers, at least 0, unless something sets both, as
+ * flying on a Flight Mechanism does (4 each, p281; conditionEffects.footRatings from rules/gadgets.js withGadgetFlight).
  * @param {number} strMod
  * @param {number} dexMod
- * @param {{flying?: boolean}} [options]
+ * @param {{rating?: number|null}} [options]
  * @returns {{acceleration: number, turning: number}}
  */
-export const footRatings = (strMod, dexMod, { flying = false } = {}) => (flying
-	? { acceleration: GADGET_FLIGHT.ratings, turning: GADGET_FLIGHT.ratings }
+export const footRatings = (strMod, dexMod, { rating = null } = {}) => (rating != null
+	? { acceleration: rating, turning: rating }
 	: { acceleration: Math.max(0, strMod), turning: Math.max(0, dexMod) });
 
 /**

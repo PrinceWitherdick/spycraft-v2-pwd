@@ -20,7 +20,7 @@ import { parseQualities } from "../rules/gear-codes.js";
 import { ammoProfile, tracksAmmo } from "./ammo.js";
 import {
 	attackOptions, attackerStanding, barredUnderwater, defenseFor, defenseRulesFor, findLock, fireBasics, guidedBlind, guidedSignature, inReach,
-	installedModifiers, pilotMultitask, sightedRange, sureAttackTime,
+	installedModifiers, pilotMultitask, sightedRange, sureAttackTime, withMultitask,
 	targetSituation, tooSmallToGuide, weaponRange, weaponSituation, weaponsOf
 } from "./attack.js";
 import { cqbRangeOf } from "./campaign.js";
@@ -123,6 +123,12 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 	const attackRules = rollRules(actor, "attack", context, { scope: "attack", base: profile.effects, rules });
 	if (has("IMP")) Object.assign(attackRules.effects, IMPRECISE_EFFECTS);
 	attackRules.modifiers.push(...installedModifiers(actor, weapon));
+	// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
+	if (category === "vehicle") {
+		withMultitask(attackRules, pilotMultitask(actor, {
+			category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action: "standardAttack", rules, context })
+		}));
+	}
 	const effects = attackRules.effects;
 	// Qualities a feat gives the weapon, such as Axe Basics' armor-piercing (p178).
 	if (effects.addQualities?.length) qualityList.push(...parseQualities(effects.addQualities.join(", ")).filter((quality) => !has(quality.code)));
@@ -146,10 +152,6 @@ function estimateAttack(actor, weapon, target, { situation, roller, standing, si
 		options: attackOptions(actor, {
 			system, category, kind, attribute: sighted.attribute, ranged, adjacent, nextTo, target: target.actor, distancePenalty: range.penalty,
 			guide: guidance ? SELF_GUIDANCE[guidance] : null, unlocked: Boolean(guidance && !lock), guided, delay, rules: attackRules, chaseEdge: situation.chase?.edge,
-			// A pilot's full-action vehicle weapon in a chase is fired by multi-tasking (p299, p100; M121), as rollAttack counts it.
-			multitask: category === "vehicle" ? pilotMultitask(actor, {
-				category, time: sureAttackTime(actor, { category, subCategory: system?.subCategory ?? "", action: "standardAttack", rules, context })
-			}) : null,
 			choices: {
 				aim: situation.aimed, brace: braced, braceArc: braceCovers(actor, target.token), intoMelee: situation.intoMelee, outOfMelee: situation.outOfMelee,
 				flanking: flanks

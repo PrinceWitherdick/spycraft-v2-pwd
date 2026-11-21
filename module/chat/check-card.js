@@ -17,8 +17,10 @@ import { perceivesActor } from "../actions/senses.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
-	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, isPlayerChange, threatCutsLeft, typedDc
+	allowedActions, boostedCap, cardFluid, cardModifiers, cardOutcome, changeCard, errorDiceLeft, errorDiscount, isPlayerChange, threatCutsLeft,
+	typedDc
 } from "../rules/check-card.js";
+import { wholeNumber } from "../rules/modifiers.js";
 import { GC_DICE, dcBoostLimit } from "../rules/action-dice.js";
 import { formatRanges } from "../rules/checks.js";
 import { longCheckDays, wholeTime } from "../rules/check-time.js";
@@ -689,12 +691,13 @@ async function onChangeQuery({ messageId, change }, { user }) {
 	if (!actions.includes(change.type) && !helping && !activator) return false;
 	// Name whoever activated an error from the GM's side, not from what the player sent.
 	const by = activator?.actor ?? opponent;
-	// Jinx's die off is kept only for an agent who holds the feat (p192; M126); its use was spent on their client.
+	// Dice off the activation are kept only up to what an agent's rules give (Jinx, p192; M126); the use was spent on
+	// their client.
 	const { actorRules } = await import("../actions/feat-rules.js");
-	const jinx = change.discount === 1 && by?.type === "agent" && actorRules(by).some((rule) => rule.key === "jinx" && rule.kind === "action");
+	const discount = by?.type === "agent" ? errorDiscount(change.discount, discountRules(actorRules(by)).map((rule) => rule.errorDiscount)) : 0;
 	const { discount: _discount, ...plain } = change;
 	return commitCheckChange(message, change.type === "error"
-		? { ...plain, ...(jinx ? { discount: 1 } : {}), by: by?.name ?? t("spycraft.dice.gc"), from: by?.uuid ?? "" } : change);
+		? { ...plain, ...(discount ? { discount } : {}), by: by?.name ?? t("spycraft.dice.gc"), from: by?.uuid ?? "" } : change);
 }
 
 /**
@@ -823,25 +826,34 @@ async function spendThreatCut(message, actor, cut, dice) {
 }
 
 /**
- * Jinx (p192; M126): an agent activating an opponent's error as a critical failure may pay 1 die less (to no less than
- * 0), a use a session for each Chance feat. Asked only when they hold a use, and spent before the dice.
+ * The action rules that take dice off activating an opponent's error (their `errorDiscount`: Jinx's 1, p192).
+ * @param {object[]} rules An actor's rules (actorRules).
+ * @returns {object[]}
+ */
+const discountRules = (rules) => rules.filter((rule) => rule.kind === "action" && wholeNumber(rule.errorDiscount) > 0);
+
+/**
+ * A rule that takes dice off activating an opponent's error when it isn't a critical failure, to no less than 0 (Jinx,
+ * p192; M126: 1 die, a use a session for each Chance feat). Asked only when an agent holds a use, and spent before the
+ * dice.
  * @param {Actor|null} payer The agent activating it.
  * @param {object} outcome The card's.
  * @returns {Promise<{discount: number, refund: () => Promise<void>}|null>}
  */
-async function offerJinx(payer, outcome) {
+async function offerErrorDiscount(payer, outcome) {
 	if (payer?.type !== "agent" || outcome.criticalFailure) return null;
-	const { refundRuleUses, ruleWithUse, spendRuleUses } = await import("../actions/feat-rules.js");
-	const rule = ruleWithUse(payer, "jinx", "action");
+	const { actorRules, refundRuleUses, spendRuleUses, usesLeftFor } = await import("../actions/feat-rules.js");
+	const left = usesLeftFor(payer);
+	const rule = discountRules(actorRules(payer)).find((entry) => !entry.uses || left(entry) > 0);
 	if (!rule || !(await confirmCut(rule.name, t("spycraft.check.jinxAsk", { name: payer.name })))) return null;
 	const spent = await spendRuleUses(payer, [rule]);
 	if (rule.uses && !spent.length) return null;
-	return { discount: 1, refund: () => refundRuleUses(payer, spent) };
+	return { discount: wholeNumber(rule.errorDiscount), refund: () => refundRuleUses(payer, spent) };
 }
 
 /**
- * Activate a card's error with an agent's own dice, Jinx's 1 die less offered (p192): the dice asked from the cost
- * the discount leaves, and the use given back if the card refuses.
+ * Activate a card's error with an agent's own dice, a rule's dice off offered (Jinx, p192): the dice asked from the
+ * cost the discount leaves, and the use given back if the card refuses.
  * @param {ChatMessage} message
  * @param {object} state
  * @param {Actor|null} payer
@@ -849,17 +861,17 @@ async function offerJinx(payer, outcome) {
  */
 async function activateErrorWith(message, state, payer, { min: least = 0, max: most = Infinity, by, from, activator = false }) {
 	const outcome = cardOutcome(state);
-	const jinx = await offerJinx(payer, outcome);
-	const cost = outcome.criticalFailure ? 1 : Math.max(0, (state.errorCost ?? 1) - (jinx?.discount ?? 0));
+	const cut = await offerErrorDiscount(payer, outcome);
+	const cost = outcome.criticalFailure ? 1 : Math.max(0, (state.errorCost ?? 1) - (cut?.discount ?? 0));
 	const min = Math.max(least, cost);
 	const max = Math.min(most, errorDiceLeft(state));
 	const dice = min >= max ? max : await askDice({ title: t("spycraft.check.activateError"), min, max });
 	if (dice === null) {
-		await jinx?.refund();
+		await cut?.refund();
 		return;
 	}
-	const change = { type: "error", dice, by, from, ...(activator ? { activator: true } : {}), ...(jinx ? { discount: jinx.discount } : {}) };
-	if (!(await spendOn(message, { payer, count: dice, change }))) await jinx?.refund();
+	const change = { type: "error", dice, by, from, ...(activator ? { activator: true } : {}), ...(cut ? { discount: cut.discount } : {}) };
+	if (!(await spendOn(message, { payer, count: dice, change }))) await cut?.refund();
 }
 
 /**

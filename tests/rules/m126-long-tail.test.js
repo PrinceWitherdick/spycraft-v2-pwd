@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardOutcome, changeCard } from "../../module/rules/check-card.js";
+import { cardOutcome, changeCard, errorDiscount } from "../../module/rules/check-card.js";
 import { backsIntoDue } from "../../module/rules/class-abilities.js";
 import { EXAMINE_CHECKS, RED_HERRING_DC, nearestSpoil } from "../../module/rules/red-herrings.js";
 import { STASH_FINDERS, stashesReached } from "../../module/rules/scenery-stash.js";
@@ -37,7 +37,12 @@ describe("Jinx (p192)", () => {
 	});
 
 	it("takes off no more than 1 die, whatever the change claims", () => {
-		expect(changeCard({ ...errored, errorCost: 3 }, { type: "error", dice: 1, discount: 2 })).toBeNull();
+		// The GC's side keeps no more than the activator's rules give (Jinx's errorDiscount of 1).
+		expect(errorDiscount(2, [1])).toBe(1);
+		expect(errorDiscount(1, [])).toBe(0);
+		expect(errorDiscount("x", [1])).toBe(0);
+		expect(changeCard({ ...errored, errorCost: 3 }, { type: "error", dice: 1, discount: errorDiscount(2, [1]) })).toBeNull();
+		expect(changeCard({ ...errored, errorCost: 3 }, { type: "error", dice: 2, discount: errorDiscount(2, [1]) })).toMatchObject({ errorActivated: true });
 	});
 });
 describe("Trade-In (p54)", () => {

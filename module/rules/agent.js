@@ -69,7 +69,7 @@ import { deriveLoadout, withFavoredGear } from "./gear.js";
 import { ownGearWarnings } from "./own-gear.js";
 import { pickFeatures } from "./gear-feats.js";
 import { longTermGearApplies } from "./long-term-gear.js";
-import { GADGET_FLIGHT, userBurrow } from "./gadgets.js";
+import { GADGET_FLIGHT, userBurrow, withGadgetFlight } from "./gadgets.js";
 import { grantedProficiencies, totalGrants, unmetFocusLimits } from "./grants.js";
 import { originPickProblems } from "./origin-options.js";
 import { crossroadsBenefits } from "./mission.js";
@@ -935,7 +935,7 @@ function deriveOnce(input, lapsed) {
 		speed: armorSpeed === null ? 0 : halveIf(conditions.speedHalf, Math.max(0, BASE_SPEED + grants.speed + armorSpeed + fromRules("speed") + (input.exertion?.speed ?? 0) - (input.hampered ?? 0)
 			- injurySpeed(input.injuries) + conditions.speed)),
 		// Spider Basics takes climbing's +2 off what attackers gain (p198).
-		conditionEffects: withClimbingFeats(conditions, featEffects),
+		conditionEffects: withGadgetFlight(withClimbingFeats(conditions, featEffects), featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: fromRules("sneakAttack"),
 		actionDice: {

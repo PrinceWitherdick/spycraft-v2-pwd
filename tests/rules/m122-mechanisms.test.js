@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { historicalCaliber } from "../../module/rules/campaign-qualities.js";
+import { actionBarred, conditionModifiers } from "../../module/rules/conditions.js";
 import { footRatings } from "../../module/rules/conflicts.js";
 import { NATURES_FURY } from "../../module/rules/events.js";
 import {
@@ -13,6 +14,7 @@ import {
 	proteusMisfits,
 	weatherGrade,
 	weatherOptions,
+	withGadgetFlight,
 	xRayLimit,
 	xRaySees
 } from "../../module/rules/gadgets.js";
@@ -22,12 +24,22 @@ import { scenerySaveBonus } from "../../module/rules/damage.js";
 describe("Flight (p281)", () => {
 	it("flies at 60 ft., 30 ft. climbing, and rates Acceleration and Turning at 4", () => {
 		expect(GADGET_FLIGHT).toMatchObject({ speed: 60, climbing: 30, minimum: 30, dc: 25, ratings: 4 });
-		expect(footRatings(1, 3, { flying: true })).toEqual({ acceleration: 4, turning: 4 });
+		const flying = withGadgetFlight(conditionModifiers([]), { gadgetFlight: true });
+		expect(footRatings(1, 3, { rating: flying.footRatings })).toEqual({ acceleration: 4, turning: 4 });
 		expect(footRatings(1, 3)).toEqual({ acceleration: 1, turning: 3 });
 	});
 
-	it("bars Aim and Brace", () => {
+	it("bars Aim and Brace, naming the gadget, and halves the flier's dodge", () => {
 		expect(GADGET_FLIGHT.barred).toEqual(["aim", "brace"]);
+		const flying = withGadgetFlight(conditionModifiers(["entangled"]), { gadgetFlight: true });
+		expect(["aim", "brace", "refresh", "run"].map((action) => actionBarred(flying, action))).toEqual([true, true, true, false]);
+		expect(flying.barredWhy).toEqual({ aim: "spycraft.gadgets.flight.barred", brace: "spycraft.gadgets.flight.barred" });
+		expect(flying.halveDodge).toBe(true);
+	});
+
+	it("leaves a character not flying on one as they were", () => {
+		const mods = conditionModifiers(["entangled"]);
+		expect(withGadgetFlight(mods, {})).toBe(mods);
 	});
 
 	it("counts each turn past 45° for a Tumble check, and flags one past 90°", () => {

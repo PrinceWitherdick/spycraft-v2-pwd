@@ -37,7 +37,7 @@ import {
 } from "./npc-qualities.js";
 import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGradeBonus } from "./npc-tables.js";
 import { drainedGrade, drainedLevels } from "./drain.js";
-import { GADGET_FLIGHT } from "./gadgets.js";
+import { GADGET_FLIGHT, withGadgetFlight } from "./gadgets.js";
 import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
 import { crowdRow } from "./social.js";
 import { partnerVitalityGrade } from "./partners.js";
@@ -690,7 +690,7 @@ export function deriveNpc(input) {
 			wis: attributes.wis.value + fromRules("stressThreshold"), con: attributes.con.value + fromRules("subdualThreshold")
 		}),
 		// Spider Basics takes climbing's +2 off what attackers gain (p198).
-		conditionEffects: withClimbingFeats(conditions, featEffects),
+		conditionEffects: withGadgetFlight(withClimbingFeats(conditions, featEffects), featEffects),
 		// Sneak attack dice from feats, which the attack dialog starts from (p341).
 		sneakAttack: derivedBy.sneakAttack ?? 0,
 		origin: { feats: originGrants.feats, notes: originGrants.notes },

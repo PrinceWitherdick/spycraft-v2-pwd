@@ -9,7 +9,7 @@ import { moveDc } from "./campaign-qualities.js";
 import { resolveCheck } from "./checks.js";
 import { coverTakesHit } from "./combat.js";
 import { FLUID_EVENTS } from "./initiative.js";
-import { stackModifiers, synergyRanges } from "./modifiers.js";
+import { stackModifiers, synergyRanges, wholeNumber } from "./modifiers.js";
 import { honorablePenalized } from "./standing.js";
 import { declaredResult, rescuedOutcome, skippedResult, succeedsAnyway } from "./sure-success.js";
 import { whackedOutcome } from "./workshop.js";
@@ -556,6 +556,15 @@ export function rerollsLeft(state, outcome = state ? cardOutcome(state) : null) 
 }
 
 /**
+ * The dice an error's activation may take off (Jinx's 1, p192; M126): what the player's side claimed, no more than the
+ * most the activator's rules give (their action rules' `errorDiscount`), as the GC's side reads them.
+ * @param {unknown} claimed
+ * @param {number[]} allowed Each held rule's errorDiscount.
+ * @returns {number}
+ */
+export const errorDiscount = (claimed, allowed) => Math.min(wholeNumber(claimed), Math.max(0, ...allowed.map((value) => wholeNumber(value))));
+
+/**
  * Apply a change to a card, if the card still allows it: one of the card's own, or one a feature registered
  * (module/rules/card-changes.js).
  * @param {CardState} state
@@ -584,9 +593,8 @@ export function changeCard(state, change) {
 		case "error": {
 			if (!outcome.canActivateError || !Number.isInteger(change.dice) || change.dice > errorDiceLeft(state)) return null;
 			if (outcome.criticalFailure) return change.dice > 0 ? { ...state, errorDice: state.errorDice + change.dice } : null;
-			// Jinx takes 1 die off the first activation, to no less than 0 (p192; M126).
-			const discount = change.discount === 1 ? 1 : 0;
-			if (change.dice < Math.max(0, (state.errorCost ?? 1) - discount) || change.dice < 0) return null;
+			// A rule's dice off the first activation, to no less than 0, as the GC's side kept it (errorDiscount; Jinx, p192).
+			if (change.dice < Math.max(0, (state.errorCost ?? 1) - wholeNumber(change.discount)) || change.dice < 0) return null;
 			return { ...state, errorDice: change.dice, errorActivated: true, errorBy: change.by ?? "", errorFrom: change.from ?? "" };
 		}
 		case "dc":
