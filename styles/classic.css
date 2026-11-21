@@ -19,6 +19,8 @@
 	--spycraft-tint: color-mix(in srgb, var(--spycraft-ink) 6%, transparent);
 	/* A stronger wash, like the load carried now. */
 	--spycraft-tint-strong: color-mix(in srgb, var(--spycraft-ink) 15%, transparent);
+	/* The keyboard's focus ring (below, at Focus). Paper where the ring sits on ink. */
+	--spycraft-focus: var(--spycraft-ink);
 }
 
 .spycraft-classic {
@@ -284,9 +286,12 @@ line's baseline. */
 	cursor: pointer;
 }
 
-.spycraft-classic button.spycraft-chip:hover,
-.spycraft-classic button.spycraft-chip:focus-visible {
+.spycraft-classic button.spycraft-chip:hover {
 	opacity: 0.85;
+}
+
+/* Core gives a focused button a glow; a chip shows the focus ring alone (below, at Focus). */
+.spycraft-classic button.spycraft-chip:is(:hover, :focus-visible) {
 	box-shadow: none;
 }
 
@@ -465,12 +470,6 @@ off its column's centre. */
 	content: none;
 }
 
-.spycraft-classic :is(.spycraft-focus-row__box, .spycraft-tick-table, .spycraft-worksheet__table) input[type="checkbox"]:focus-visible,
-.spycraft-classic .spycraft-tick-label > input:focus-visible {
-	outline: 2px solid var(--input-focus-outline-color);
-	outline-offset: 1px;
-}
-
 /* A tick and its label, like the NPC record's Standard NPC and Special NPC: the box in the label's middle, the
 label's capitals trimmed so that middle is theirs. */
 .spycraft-classic .spycraft-tick-label {
@@ -535,6 +534,29 @@ label's capitals trimmed so that middle is theirs. */
 .spycraft-classic .spycraft-add-row:focus-visible {
 	background: var(--spycraft-tint);
 	box-shadow: none;
+}
+
+/* ---------- Focus ---------- */
+
+/*
+ * One focus ring for everything a key can reach on a Classic sheet: a chip, an icon, a name, a tick, an add bar, a
+ * tab on the rail, the portrait and every field. It's drawn only for the keyboard (:focus-visible), 2px of ink 1px
+ * clear of the control. A field draws it inside its own edge instead, since a field fills its box or stands on its
+ * rule, and a ring outside would be cut off by the box or lost on the rule; it keeps its hover tint as well, so
+ * focus and hover differ. On an ink banner or head the ring is paper.
+ */
+.spycraft-classic :is(button, a, [role="button"], [role="tab"], [tabindex], input, select, textarea, summary):focus-visible {
+	outline: 2px solid var(--spycraft-focus);
+	outline-offset: 1px;
+}
+
+.spycraft-classic :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+	outline-offset: -2px;
+}
+
+.spycraft-classic :is(.spycraft-panel > .spycraft-heading, .spycraft-contact thead th, .spycraft-grid-table thead th,
+.spycraft-worksheet__table th, .spycraft-worksheet__labels th, .spycraft-organization__list thead th) :focus-visible {
+	--spycraft-focus: var(--spycraft-on-ink);
 }
 
 /* ---------- Tables ---------- */

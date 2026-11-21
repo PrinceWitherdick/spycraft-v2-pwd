@@ -59,7 +59,7 @@ one line. */
 	flex: none;
 }
 
-.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > a:not(.spycraft-icon) {
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > :is(a:not(.spycraft-icon), .spycraft-link-button) {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

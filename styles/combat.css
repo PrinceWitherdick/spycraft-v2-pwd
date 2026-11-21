@@ -344,7 +344,7 @@ the agent sheet does, so the window mustn't clip it. */
 	border: none;
 }
 
-.spycraft-npc .spycraft-item-list .spycraft-item a {
+.spycraft-npc .spycraft-item-list .spycraft-item :is(a, .spycraft-link-button) {
 	flex: 1;
 }
 

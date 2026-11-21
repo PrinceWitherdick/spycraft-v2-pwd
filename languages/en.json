@@ -356,7 +356,8 @@
       "attributes": "Attributes",
       "notes": "Notes",
       "effects": "Effects",
-      "editMode": "Edit mode: show the point buy and skill-point spending"
+      "editMode": "Edit mode: show the point buy and skill-point spending",
+      "editPortrait": "Change the portrait"
     },
     "agent": {
       "tabs": {

@@ -1,9 +1,13 @@
 {{!-- The icon-only tab rail that hangs off the sheet's right edge. The name
       reaches a screen reader as the aria-label and everyone else as the tooltip,
-      which opens LEFT so it doesn't land on the neighbouring tab. --}}
-<nav class="sheet-tabs tabs spycraft-tab-rail" aria-roledescription="{{localize 'SHEETS.FormNavLabel'}}">
+      which opens LEFT so it doesn't land on the neighbouring tab. It's a tab list:
+      Tab reaches the open tab alone, and the arrow keys, Home and End move along
+      the rail (RailSheetMixin in module/sheets/actor-sheets.js keeps aria-selected
+      and the tab stop on the open tab). --}}
+<nav class="sheet-tabs tabs spycraft-tab-rail" role="tablist" aria-orientation="vertical" aria-label="{{localize 'SHEETS.FormNavLabel'}}">
 	{{#each tabs as |tab|}}
-	<a class="item {{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}"
+	<a class="item {{tab.cssClass}}" data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}" role="tab"
+	   aria-selected="{{#if tab.active}}true{{else}}false{{/if}}" tabindex="{{#if tab.active}}0{{else}}-1{{/if}}"
 	   aria-label="{{localize tab.label}}" data-tooltip="{{localize tab.label}}" data-tooltip-direction="LEFT">
 		<i class="{{tab.icon}}" inert></i>
 	</a>

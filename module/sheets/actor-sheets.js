@@ -290,6 +290,57 @@ function fadeTabScrollbars(element) {
 	}, { capture: true, passive: true });
 }
 
+/** The keys that move along a tab rail, each to the index it picks among `count` tabs from `index`. */
+const RAIL_KEYS = {
+	ArrowDown: (index, count) => (index + 1) % count,
+	ArrowRight: (index, count) => (index + 1) % count,
+	ArrowUp: (index, count) => (index - 1 + count) % count,
+	ArrowLeft: (index, count) => (index - 1 + count) % count,
+	Home: () => 0,
+	End: (_index, count) => count - 1
+};
+
+/**
+ * Mark the open tab on a sheet's tab rail for a screen reader (aria-selected), and make it the rail's one Tab stop,
+ * so Tab passes over the rail's other tabs and the arrow keys move between them (keyboardRail).
+ * @param {HTMLElement} element The sheet's element.
+ */
+function syncRail(element) {
+	for (const tab of element.querySelectorAll("nav.spycraft-tab-rail [role=tab]")) {
+		const open = tab.classList.contains("active");
+		tab.setAttribute("aria-selected", String(open));
+		tab.tabIndex = open ? 0 : -1;
+	}
+}
+
+/**
+ * The keyboard on a sheet: the tab rail's arrow keys, Home and End open the next tab, the one before, the first or the
+ * last, as a tab list's do; Enter and Space press a tab, and anything else drawn as a button that isn't one (the
+ * portrait, which core's editImage needs to be an img). One listener on the sheet's element, which outlasts its
+ * renders. For a sheet's `_onFirstRender`.
+ * @param {HTMLElement} element The sheet's element.
+ */
+function keyboardRail(element) {
+	element.addEventListener("keydown", (event) => {
+		const target = event.target;
+		if (!(target instanceof HTMLElement) || event.altKey || event.ctrlKey || event.metaKey) return;
+		const press = (event.key === "Enter" || event.key === " ") && target.matches("[role=tab], [role=button]:not(button)");
+		if (press) {
+			event.preventDefault();
+			target.click();
+			return;
+		}
+		const move = RAIL_KEYS[event.key];
+		if (!move || !target.matches("nav.spycraft-tab-rail [role=tab]")) return;
+		const tabs = [...target.closest("nav").querySelectorAll("[role=tab]")];
+		const next = tabs[move(tabs.indexOf(target), tabs.length)];
+		if (!next) return;
+		event.preventDefault();
+		next.click();
+		next.focus();
+	});
+}
+
 /**
  * A tab rail hangs outside the window's right edge, so keep the window far
  * enough from the screen's right side, when dragged or resized, that the rail
@@ -322,7 +373,8 @@ function clampBesideRail(app, pos) {
 /**
  * A sheet whose tab rail hangs off its right edge, and whose open tab scrolls (the agent, NPC, organization and
  * Classic vehicle sheets, and the GC Toolkit): the window keeps the rail in reach (clampBesideRail), and the tabs' scrollbars fade while
- * they're still (fadeTabScrollbars).
+ * they're still (fadeTabScrollbars). The rail is a tab list to the keyboard and to a screen reader (syncRail,
+ * keyboardRail).
  * @template {typeof foundry.applications.api.ApplicationV2} T
  * @param {T} Base
  * @returns {T}
@@ -341,6 +393,19 @@ export function RailSheetMixin(Base) {
 		async _onFirstRender(context, options) {
 			await super._onFirstRender(context, options);
 			fadeTabScrollbars(this.element);
+			keyboardRail(this.element);
+		}
+
+		/** @override */
+		async _onRender(context, options) {
+			await super._onRender(context, options);
+			syncRail(this.element);
+		}
+
+		/** @override */
+		changeTab(tab, group, options) {
+			super.changeTab(tab, group, options);
+			if (this.element) syncRail(this.element);
 		}
 	};
 }

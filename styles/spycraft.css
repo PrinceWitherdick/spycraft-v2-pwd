@@ -180,6 +180,41 @@ body.theme-light .spycraft.application:not(.theme-dark),
 	text-transform: inherit;
 }
 
+/*
+ * A plain button drawn as a link's words: a name that opens its item's or actor's sheet. A button is always an inline
+ * block, so where its cell cuts a long name short it does that itself, with an ellipsis, and it hangs from the line's
+ * top, since a block that clips sits its baseline at its bottom edge.
+ */
+:where(.spycraft) :where(.spycraft-link-button) {
+	max-width: 100%;
+	overflow: hidden;
+	text-align: inherit;
+	text-overflow: ellipsis;
+	white-space: inherit;
+	vertical-align: top;
+	cursor: pointer;
+}
+
+:where(.spycraft) :where(.spycraft-link-button:hover) {
+	text-shadow: 0 0 6px var(--color-shadow-primary);
+}
+
+/* A tag that's a button (a Subplot's standing): core's button undone, the tag's own padding and border kept. */
+:where(.spycraft) :where(button.spycraft-tag) {
+	display: inline-block;
+	width: auto;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-family: inherit;
+	font-weight: inherit;
+	line-height: inherit;
+	cursor: pointer;
+}
+
 /* The state of a pill or a toggle button is aria-pressed, which also tells a screen reader. A button opts in to the
    look with --toggle, so a window whose buttons only report their state with it keeps its own. */
 :where(.spycraft) :where(.spycraft-pill[aria-pressed="true"], .spycraft-button--toggle[aria-pressed="true"]) {

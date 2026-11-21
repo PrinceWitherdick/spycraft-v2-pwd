@@ -300,7 +300,7 @@
 	text-align: left;
 }
 
-.spycraft .spycraft-organization__member > a {
+.spycraft .spycraft-organization__member > :is(a, .spycraft-link-button) {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.4rem;

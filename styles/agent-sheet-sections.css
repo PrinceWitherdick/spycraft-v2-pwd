@@ -424,10 +424,6 @@ grid. */
 	color: var(--spycraft-on-ink);
 }
 
-.spycraft-agent .spycraft-subplots a.spycraft-tag {
-	cursor: pointer;
-}
-
 .spycraft-agent .spycraft-subplots__summary {
 	font-size: 0.75rem;
 }
