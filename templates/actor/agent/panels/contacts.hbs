@@ -2,7 +2,7 @@
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.contacts"}}
 		<span class="spycraft-muted{{#if dossier.contactsOver}} spycraft-hint--bad{{/if}}" data-tooltip="{{localize 'spycraft.agent.contactsHint'}}">{{dossier.contactLine}}</span>
-		{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="contact" data-tooltip="{{localize 'spycraft.agent.addContact'}}" aria-label="{{localize 'spycraft.agent.addContact'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 	</h2>
 	{{!-- Contact #1–#3 as on the record sheet (p502): a Name row, then a row per grade for the person introduced at it. --}}
 	{{#each dossier.contactSlots}}
@@ -11,7 +11,7 @@
 			<tr>
 				<th scope="colgroup" colspan="2">
 					{{localize "spycraft.agent.contactSlot" number=number}}
-					{{#if id}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}{{/if}}
+					{{#if id}}{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}{{/if}}
 				</th>
 			</tr>
 		</thead>
@@ -20,7 +20,7 @@
 				<th scope="row">{{localize "spycraft.sheet.name"}}</th>
 				<td>
 					{{#if id}}
-					<a data-action="editItem">{{name}}</a>
+					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button>
 					<span class="spycraft-muted">{{grade}}{{#if circle}} · {{circle}}{{/if}}</span>
 					{{#if status}}<span class="spycraft-hint--bad">{{status}}</span>{{/if}}
 					{{/if}}

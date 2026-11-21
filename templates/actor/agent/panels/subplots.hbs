@@ -2,7 +2,7 @@
 	<h2 class="spycraft-heading">
 		{{localize "spycraft.agent.subplotsTitle"}}
 		<span class="spycraft-muted{{#if dossier.subplotsOver}} spycraft-hint--bad{{/if}}">{{dossier.subplotLine}}</span>
-		{{#if editable}}<a class="spycraft-icon spycraft-edit-only" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}
+		{{#if editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="createItem" data-type="subplot" data-tooltip="{{localize 'spycraft.agent.addSubplot'}}" aria-label="{{localize 'spycraft.agent.addSubplot'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
 	</h2>
 	{{!-- Three rows of two Subplots, each with its Completed box in a cell of its own at its right, as on the record
 	sheet (p502). --}}
@@ -23,10 +23,10 @@
 				{{#if this}}
 				<td class="spycraft-subplots__item" data-item-id="{{id}}">
 					<span class="spycraft-subplots__actions">
-						{{#if rollable}}<a class="spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></a>{{/if}}
-						{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></a>{{/if}}
+						{{#if rollable}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="rollSubplot" data-tooltip="{{rollLabel}}" aria-label="{{rollLabel}}"><i class="{{rollIcon}}" inert></i></button>{{/if}}
+						{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
 					</span>
-					<a data-action="editItem">{{name}}</a> <span class="spycraft-muted">({{kind}})</span>
+					<button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button> <span class="spycraft-muted">({{kind}})</span>
 					{{> spycraft-subplot-tags}}
 					<div class="spycraft-muted spycraft-subplots__summary">{{summary}}</div>
 				</td>

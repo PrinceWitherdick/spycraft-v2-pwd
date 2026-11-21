@@ -5,7 +5,7 @@
 	{{#if abilities.length}}
 	<h3 class="spycraft-caption spycraft-abilities-caption">
 		{{name}}
-		<a class="spycraft-abilities-toggle" data-action="toggleClassAbilities" data-tooltip="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-label="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-expanded="false" role="button"><i class="fa-solid fa-chevron-right" inert></i></a>
+		<button type="button" class="spycraft-plain-button spycraft-abilities-toggle" data-action="toggleClassAbilities" data-tooltip="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-label="{{localize "spycraft.agent.toggleClassAbilities"}}" aria-expanded="false"><i class="fa-solid fa-chevron-right" inert></i></button>
 	</h3>
 	<ul class="spycraft-abilities">
 		{{#each abilities}}

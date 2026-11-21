@@ -29,7 +29,7 @@
 					{{else}}
 					<span class="spycraft-roll">
 						<input type="number" class="spycraft-inline-edit" name="system.advancement.{{index}}.vitality" value="{{roll}}" min="0" step="1" aria-label="{{localize 'spycraft.agent.vitalityRollColumn'}}">
-						{{#if canRoll}}{{#if @root.editable}}<a class="spycraft-icon" data-action="rollVitality" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.rollVitality' die=die}}"><i class="fa-solid fa-dice" inert></i></a>{{/if}}{{/if}}
+						{{#if canRoll}}{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="rollVitality" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.rollVitality' die=die}}" aria-label="{{localize 'spycraft.agent.rollVitality' die=die}}"><i class="fa-solid fa-dice" inert></i></button>{{/if}}{{/if}}
 					</span>
 					{{/if}}
 				</td>
@@ -46,7 +46,7 @@
 				</td>
 				<td>
 					{{#if last}}{{#if @root.editable}}
-					<a class="spycraft-icon" data-action="loseLevel" data-tooltip="{{localize 'spycraft.agent.loseLevel'}}"><i class="fa-solid fa-rotate-left" inert></i></a>
+					<button type="button" class="spycraft-plain-button spycraft-icon" data-action="loseLevel" data-tooltip="{{localize 'spycraft.agent.loseLevel'}}" aria-label="{{localize 'spycraft.agent.loseLevel'}}"><i class="fa-solid fa-rotate-left" inert></i></button>
 					{{/if}}{{/if}}
 				</td>
 			</tr>

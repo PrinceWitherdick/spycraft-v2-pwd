@@ -16,7 +16,7 @@ drawn empty, as the Classic sheet's Back always has it. --}}
 		{{else}}
 		<tbody data-item-id="{{id}}">
 			<tr>
-				<th scope="row"><span class="spycraft-weapon__name"><a data-action="editItem" data-tooltip="{{name}}">{{name}}</a></span></th>
+				<th scope="row"><span class="spycraft-weapon__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem" data-tooltip="{{name}}">{{name}}</button></span></th>
 				{{#each columns}}<td>{{this}}</td>{{/each}}
 			</tr>
 			<tr class="spycraft-slot__band">

@@ -100,11 +100,11 @@
 							{{#each fortes}}
 							<span class="spycraft-forte">
 								<input type="text" class="spycraft-inline-edit" data-forte-detail="{{../../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" aria-label="{{../name}}: {{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
-								{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+								{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
 							</span>
 							{{/each}}
-							{{#if forte}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></a>{{/if}}{{/if}}
-							{{#if ../typed}}{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteFocus" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}{{/if}}
+							{{#if forte}}{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="addForte" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.addForte'}}" aria-label="{{localize 'spycraft.agent.addForte'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}{{/if}}
+							{{#if ../typed}}{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteFocus" data-skill="{{../key}}" data-focus="{{name}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}: {{name}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}{{/if}}
 						</li>
 						{{/each}}
 						{{#each loose}}
@@ -114,7 +114,7 @@
 							</select>
 							<span class="spycraft-forte">
 								<input type="text" class="spycraft-inline-edit" data-forte-detail="{{../key}}" data-index="{{index}}" value="{{detail}}" placeholder="{{localize 'spycraft.agent.forteDetail'}}" autocomplete="off">
-								{{#if @root.editable}}<a class="spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></a>{{/if}}
+								{{#if @root.editable}}<button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteForte" data-skill="{{../key}}" data-index="{{index}}" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
 							</span>
 						</li>
 						{{/each}}

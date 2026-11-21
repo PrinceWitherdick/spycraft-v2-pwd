@@ -3,7 +3,7 @@
 	and origin. A fourth holds its logo, once the importer has drawn it from the GC's own book. XP is typed
 	on the profile, the Career Level shows on the levels table, and Size is set in the builder. --}}
 	<header class="spycraft-header">
-		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img"{{/if}}>
+		<img class="spycraft-header__img" src="{{actor.img}}" alt="" {{#if editable}}data-action="editImage" data-edit="img" role="button" tabindex="0" aria-label="{{localize 'spycraft.sheet.editPortrait'}}"{{/if}}>
 		<div class="spycraft-lines spycraft-lines--record{{#if header.logo}} spycraft-lines--logo{{/if}}">
 			{{#if header.logo}}<img class="spycraft-header__logo" src="{{header.logo}}" alt="">{{/if}}
 			<label class="spycraft-line spycraft-line--name">

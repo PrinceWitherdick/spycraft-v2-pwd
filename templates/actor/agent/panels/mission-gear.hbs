@@ -3,7 +3,7 @@
 		{{localize "spycraft.loadout.mission"}}
 		<span class="spycraft-muted {{#if gear.picks.over}}spycraft-hint--bad{{/if}}">{{gear.totalLine}}</span>
 		{{!-- The Classic sheet has no Gear Picks panel, so the picks by category open in a window of their own. --}}
-		{{#if record}}<a class="spycraft-icon" data-action="openGearPicks" data-tooltip="{{localize 'spycraft.loadout.openPicks'}}" aria-label="{{localize 'spycraft.loadout.openPicks'}}"><i class="fa-solid fa-list-check" inert></i></a>{{/if}}
+		{{#if record}}<button type="button" class="spycraft-plain-button spycraft-icon" data-action="openGearPicks" data-tooltip="{{localize 'spycraft.loadout.openPicks'}}" aria-label="{{localize 'spycraft.loadout.openPicks'}}"><i class="fa-solid fa-list-check" inert></i></button>{{/if}}
 	</h2>
 	{{!-- The record sheet's row under the banner (p502). Only the Classic sheet draws it: it has no Reserve panel, so its
 	      Reserve Common Items are entered here; the Gear tab's Reserve panel comes after the Gear Picks. --}}
@@ -32,7 +32,7 @@
 		<li class="spycraft-item {{#if overCaliber}}spycraft-item--unmet{{/if}} {{#if unassigned}}spycraft-item--unassigned{{/if}}" data-item-id="{{id}}">
 			<img src="{{img}}" alt="">
 			<span class="spycraft-item__text">
-				<span class="spycraft-item__name"><a data-action="editItem">{{name}}</a>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}{{#if delayed}} <span class="spycraft-muted" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}</span>
+				<span class="spycraft-item__name"><button type="button" class="spycraft-plain-button spycraft-link-button" data-action="editItem">{{name}}</button>{{#if quantity}} <span class="spycraft-muted">×{{quantity}}</span>{{/if}}{{#if delayed}} <span class="spycraft-muted" data-tooltip="{{localize 'spycraft.delayedDetails.hint'}}">{{localize "spycraft.delayedDetails.note"}}</span>{{/if}}</span>
 				{{#if category}}<span class="spycraft-muted">{{category}}</span>{{/if}}
 			</span>
 			{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}

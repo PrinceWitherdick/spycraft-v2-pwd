@@ -4,7 +4,7 @@
 	{{#each possessionItems}}
 	<li class="spycraft-item" data-item-id="{{id}}">
 		<img src="{{img}}" alt="">
-		<a class="spycraft-item__name" data-action="editItem">{{name}}</a>
+		<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="editItem">{{name}}</button>
 		{{#if ready}}<span class="spycraft-ready-group">{{> spycraft-ready-buttons}}</span>{{/if}}
 		<span class="spycraft-muted" data-tooltip="{{localize 'spycraft.gearColumns.caliber'}}">{{caliber}}</span>
 	</li>
