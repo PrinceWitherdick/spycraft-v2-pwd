@@ -5,6 +5,7 @@ import { DC_TABLES, costCutOf, readTable, tableDc, tablesFor } from "../rules/dc
 import { chanceOfSuccess } from "../rules/core-tables.js";
 import { swimLoad } from "../rules/field-gear.js";
 import { registerCheckDialogPart, registerCheckSituation } from "./check.js";
+import { hasCash } from "./cash.js";
 import { pickTableRows, pickerGroups } from "./table-picker.js";
 
 /**
@@ -149,6 +150,9 @@ function refuse(key, data) {
 	return false;
 }
 
+/** The tables whose money the check spends, so the roller must have it on hand (p138; M140). */
+const PAID_TABLES = Object.freeze(["canvassArea"]);
+
 /**
  * The situation a table's picks make for a check (registerCheckSituation): an impossible check isn't made, nor one
  * another check replaces, nor one with a required group unpicked or a row that needs the kit not used (Tables 2.19,
@@ -173,6 +177,8 @@ function tableSituation(name) {
 		}
 		if (reading.missing.length) return refuse("spycraft.tables.missingWarn");
 		if (reading.kit && gear?.name && !(gear.gear > 0)) return refuse("spycraft.tables.needsKit", { gear: gear.name });
+		// A table whose money must be on hand to make the check: a Canvass Area's, which the GC's Apply pays (p138; M140).
+		if (PAID_TABLES.includes(name) && reading.cost && !hasCash(actor, readPicks(name, saved.picks, ruleEffects?.tableRows, costCut).cost)) return false;
 		return {
 			adjustDc: (typed) => checkDcFrom(reading, typed),
 			modifier: reading.modifier,

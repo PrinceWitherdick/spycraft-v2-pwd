@@ -1,7 +1,7 @@
 import { appendControls, flagState, postCard, postNote, renderCard } from "../chat/cards.js";
 import { cardState, linkedCheckCards } from "../chat/check-card.js";
 import { postDamageCard } from "../chat/damage-card.js";
-import { t, warn } from "../i18n.js";
+import { money, t, warn } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { MANEUVER_CHECKS } from "../rules/athletics.js";
 import { hasQuality, qualityValue } from "../rules/gear-codes.js";
@@ -32,7 +32,9 @@ import {
 import { GEAR_TYPES } from "../config.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { PILOT_MULTITASK_FLAG } from "../rules/weapon-handling.js";
-import { askNumber, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { askNumber, chooseOption, confirm, registerCheckSituation, rollSkillCheck } from "./check.js";
+import { cashOf, recordCash } from "./cash.js";
+import { fuelLoadsIn, refuelCost } from "../rules/vehicle-upgrades.js";
 import { registerAttackStep } from "./attack-steps.js";
 import { actionUpdate } from "./combat-actions.js";
 import { addStatuses } from "./conditions.js";
@@ -356,11 +358,72 @@ export async function stopVehicle(vehicle) {
 }
 
 /**
- * Fill a vehicle's tank: what rounds burned and what fuel hits spilled (p227, p292).
+ * A vehicle's fuel upgrades with a full load left (Table 4.28, p247; M140), aboard and fitted.
  * @param {Actor} vehicle
+ * @returns {Item[]}
+ */
+export const fuelLoadsOf = (vehicle) => fittingsOf(vehicle)
+	.filter((item) => item.type === "upgrade" && (item.system.loadsUsed ?? 0) < fuelLoadsIn(item.system));
+
+/**
+ * Who pays to refuel a vehicle (p247; M140): its driver, or the user's own character, when that's an agent, whose cash
+ * is tracked.
+ * @param {Actor} vehicle
+ * @returns {Actor|null}
+ */
+function refuelPayer(vehicle) {
+	const driver = driverOf(vehicle);
+	if (driver?.type === "agent" && driver.isOwner) return driver;
+	const own = game.user.character;
+	return own?.type === "agent" && own.isOwner ? own : null;
+}
+
+/**
+ * Fill a vehicle's tank: what rounds burned and what fuel hits spilled (p227, p292). A full load comes first from a fuel
+ * upgrade aboard, each good for 2; otherwise it costs Table 4.28's street value, $10, $250 or $25 an hour of range for a
+ * ground, air or water vehicle (p247; M140), paid from the driver's or the user's agent's cash on hand, or waived by the
+ * GC. With no agent to pay, the GC's refuel is the GC's waiver.
+ * @param {Actor} vehicle
+ * @returns {Promise<boolean>} Whether it was refuelled.
  */
 export async function refuelVehicle(vehicle) {
-	if (vehicle.isOwner) await vehicle.update({ "system.fuelUsed": 0, "system.harm.fuel": 0 });
+	if (!vehicle.isOwner) return false;
+	const system = vehicle.system;
+	const [load] = fuelLoadsOf(vehicle);
+	let line;
+	if (load) {
+		const used = (load.system.loadsUsed ?? 0) + 1;
+		await load.update({ "system.loadsUsed": used });
+		const loads = fuelLoadsIn(load.system);
+		line = t("spycraft.vehicle.refuelLoad", { upgrade: load.name, left: loads - used, of: loads });
+	} else {
+		const cost = refuelCost(system.range ?? "", movementOf(system.vehicleType));
+		const payer = cost ? refuelPayer(vehicle) : null;
+		if (!cost) line = "";
+		else if (!payer && game.user.isGM) line = t("spycraft.vehicle.refuelWaived", { cost: money(cost) });
+		else {
+			const options = [
+				...(payer ? [{ value: "cash", label: t("spycraft.vehicle.refuelCash", { name: payer.name, cost: money(cost), onHand: money(cashOf(payer).onHand) }) }] : []),
+				...(game.user.isGM ? [{ value: "waive", label: t("spycraft.vehicle.refuelWaive") }] : [])
+			];
+			if (!options.length) {
+				warn("spycraft.vehicle.refuelNoPayer", { name: vehicle.name, cost: money(cost) });
+				return false;
+			}
+			const choice = await chooseOption({
+				title: t("spycraft.vehicle.refuelTitle", { name: vehicle.name }), label: t("spycraft.battery.pay.label"),
+				hint: t("spycraft.vehicle.refuelCost", { cost: money(cost) }), options
+			});
+			if (!choice) return false;
+			if (choice === "cash") {
+				if (!(await recordCash(payer, -cost, t("spycraft.vehicle.refuelLedger", { name: vehicle.name })))) return false;
+				line = t("spycraft.vehicle.refuelPaid", { name: payer.name, cost: money(cost) });
+			} else line = t("spycraft.vehicle.refuelWaived", { cost: money(cost) });
+		}
+	}
+	await vehicle.update({ "system.fuelUsed": 0, "system.harm.fuel": 0 });
+	if (line) await postNote(vehicle, t("spycraft.vehicle.refuelled", { name: vehicle.name, line }));
+	return true;
 }
 
 /**
@@ -698,7 +761,7 @@ export async function collideVehicle(vehicle) {
 	const mph = Math.max(0, Math.trunc(typed));
 	const mover = { size: vehicle.system.sizeCategory || "M" };
 	for (const actor of struck) {
-		const other = actor.type === "vehicle" ? { size: actor.system.sizeCategory || "M" } : { size: actor.system.size || "M", character: true };
+		const other = actor.type === "vehicle" ? { size: actor.system.sizeCategory || "M" } : { size: actor.system.sizeCategory || actor.system.size || "M", character: true };
 		const hits = collision(mover, other, mph);
 		const label = t("spycraft.collision.label", { a: vehicle.name, b: actor.name, mph });
 		const struckDamage = await postCollisionDamage(actor, hits.struck, label);

@@ -168,8 +168,8 @@
 				"key": "naturalAttack",
 				"label": "Natural attack (Caliber II)",
 				"picks": {
-					"count": 0,
-					"kind": ""
+					"count": 1,
+					"kind": "naturalAttack"
 				}
 			},
 			{
@@ -202,9 +202,23 @@
 		"rules": [
 			{
 				"id": "alternateIdentity",
-				"kind": "note",
+				"kind": "action",
+				"key": "alternateIdentity",
 				"option": "alternateIdentity",
-				"text": "You have a harmless-seeming second identity or look (not a second form). While you're in it, checks to see through to your true one take +10 to their DC, and changing over takes 2 full rounds."
+				"label": "Other identity",
+				"text": "Change into your harmless-seeming second identity (2 full rounds). While you're in it, checks to see through to your true one take +10 to their DC.",
+				"time": "round",
+				"status": "alternateIdentity"
+			},
+			{
+				"id": "alternateIdentityDrop",
+				"kind": "action",
+				"key": "dropIdentity",
+				"option": "alternateIdentity",
+				"label": "True identity",
+				"text": "Change back to your true identity (2 full rounds).",
+				"time": "round",
+				"ends": "alternateIdentity"
 			},
 			{
 				"id": "aquatic",
@@ -218,9 +232,11 @@
 			},
 			{
 				"id": "augmented",
-				"kind": "note",
+				"kind": "effect",
+				"key": "augmentedItem",
+				"value": true,
 				"option": "augmented",
-				"text": "You have 1 Caliber I item or weapon built in or attached, with the GC's approval. You're always proficient with it, ready it as a free action, and it can't be disarmed."
+				"text": "Build in 1 Caliber I item from its gear sheet, with the GC's approval: always proficient, readied as a free action, and it can't be disarmed"
 			},
 			{
 				"id": "burrow",
@@ -302,9 +318,11 @@
 			},
 			{
 				"id": "hulking",
-				"kind": "note",
+				"kind": "effect",
+				"key": "sizeSteps",
+				"value": 1,
 				"option": "hulking",
-				"text": "Your Size is 1 category larger, Large (1×1): set it on your sheet. The GC rules on what else your bulk changes."
+				"text": "Your Size is 1 category larger than the one on your sheet"
 			},
 			{
 				"id": "improvedHearingRange",
@@ -374,9 +392,15 @@
 			},
 			{
 				"id": "naturalAttack",
-				"kind": "note",
+				"kind": "action",
+				"key": "naturalWeapon",
 				"option": "naturalAttack",
-				"text": "You have 1 Caliber II natural attack from Table 7.12, with the GC's approval: an unarmed Standard Attack or Kick as the table says. You're always proficient with it, ready it as a free action, and it can't be disarmed."
+				"label": "Natural attack",
+				"text": "Add your Caliber II natural attack from Table 7.12, with the GC's approval, as a built-in unarmed weapon: always proficient, readied as a free action, and it can't be disarmed.",
+				"naturalWeapon": {
+					"attack": "@pick",
+					"caliber": 2
+				}
 			},
 			{
 				"id": "seductiveDisposition",
@@ -421,7 +445,7 @@
 				"option": "unnerving"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": null,

@@ -4425,6 +4425,283 @@ Where the mission is, found on a globe for the whole table, as a spy film would 
 - The Wikimedia lookup's requests were tried against the live API on 2026-11-20; its tests use answers written by hand
   in the same shape.
 
+## Planned: the late November 2026 gap audit
+A sixth audit, on 2026-11-20/21, read p13–470 and the Strategy cards (p478–493) against the code and packs.
+
+What it found:
+
+- **Tables and numbers are sound.** Every class table, Tables 2.x, 5.x, 6.1–6.21 and 7.1–7.15, all 137 Strategy rows,
+  all 60 campaign qualities, 26 sample NPCs and about 330 gear rows were compared. M137 fixes the few that disagree.
+- **About 115 small gaps:** rules nothing plays, numbers or reaches that disagree with the page, rules a card or a
+  `kind: "note"` prints and nothing applies, and items earlier milestones left to the GC that the system can now play.
+
+Each milestone's full brief is in `docs/plans/m137-m147.md`, with the open questions and their defaults. Build M137
+first; the rest are independent.
+
+- **M137: Fixes against the book.** Numbers and conditions that disagree with the page.
+- **M138: Feats and class abilities.** Repeatable feats, free and half-action checks, Lead, Assembly's time, Test
+  Subject's qualities.
+- **M139: Subplots and Interests.** Impending Doom's forms, debt collectors, Amnesia's hidden Subplot, giving up an
+  Interest.
+- **M140: What things cost.** Project Investment, Modify's losses, Canvass Area, Restricted sales, recharging,
+  refuelling and vehicle upgrade terms.
+- **M141: Skill-check side rules.** Authenticate, optimized items' saves, sabotage tells, jumps, swimming, retries,
+  stashes, Profession stand-ins.
+- **M142: Combat, injuries and conditions.** Injuries healing, rest recovery, Taunt, split actions, compulsions,
+  footing, fire and cover.
+- **M143: Conflicts and organizations.** Raids, favors' time, Profiles, public Image, Sites, involvement, Agency growth.
+- **M144: GC events and NPCs.** Nature's Fury's weather, Runaway Vehicle, joining a fight, mounts and trained animals.
+- **M145: Gear in the packs.** Team radios, kits that double, dart poison, field glasses, electronic gear.
+- **M146: Weapons, armor and vehicles in the packs.** Hot loads, capital scale, shield bash, ejection, flamethrower
+  fuel and the rest of p266–323.
+- **M147: Class abilities left as counters.** The Switcheroo, Crowd Control and Doppelganger, only if Alex says yes.
+
+### M137: Fixes against the book (built; smoke-tested in Foundry)
+The first milestone from the late November audit: numbers and conditions that disagreed with the page. Pure rules are
+in `module/rules/combat.js` (`combineMultipliers`, `marginDamage`'s parts, `attackKindOf`), `character.js`
+(`defenseParts`' `dodge`, `combatProfile`'s `calledShotDr`), `wealth.js` (`raisedStat`), `checks-table.js`
+(`retryPeriod`, `RETRY_PERIODS`), `events.js` (`loggedThisMission`, `thiefPrize`, `thiefTrigger` over logged prizes,
+`furyWorsenChoices`), `npc.js`, `weapons.js` (`attackAsOf`, `attackBasics`' `as`), `battery.js` (`noOverrun`),
+`gadgets.js`, `conflicts.js` (Extraction's ending, `promptModifiers`), `gear.js` (`wornProtection`'s `calledShotDr`) and
+`hits.js`. The Foundry side is in `module/actions/attack/`, `check-fields.js`, `hit-triggers.js`, `events.js`,
+`gear-arrivals.js`, `battery.js`, `weapon-quirks.js`, `conflict/rolls.js`, `conflict/actions-advantages.js`,
+`conflict-scenes.js` and the gear and agent models.
+- **The Sniper (p82, #1):** Surprise Shot, Ranged Sneak Attack's dice, One Shot and Magic Touch now need a ranged
+  2-handed firearm or any hurled weapon, as the page and Eagle Eye say. Before, 19 of the 30 hurled weapons missed out.
+- **Dodge bonuses (p174, p180, p196, #2):** a new derived target, `dodge`, joins the stances' dodge in `defenseParts`.
+  Combat Expertise, Dueling Supremacy and Equilibrium Basics and Supremacy use it, so being vulnerable loses it, lasers
+  and gatling Autofire ignore it, flechette and the shifting stances halve it, and Turning Punch doubles it.
+- **Multipliers (p331, #3):** two multipliers above 1 add, less 1 each past the first (`damageScale`'s new
+  `multiplier` merge, and Pummel's ×2 joined to it). One-Two's ×2 and Impale's bonus join the base and flat damage,
+  leaving sneak and bonus dice single: 1d6 + 2 with a sneak die is `(1d6 + 2) * 2 + 1d6`. The combinations that can
+  stack today: Pummel with a feat's or ammunition's scale, Trick Shot or Boxing Supremacy's Turning Punch with a
+  double-barrel's ×2, and any of them with One-Two.
+- **Wealth to 10 (p199, #4):** Silver Spoon, Pack Rat and Home Sweet Home raise a statistic to 10 at most, for the
+  cash, Possessions, Lifestyle and the Lifestyle prerequisite.
+- **Retries over the mission (p134–147, #5):** nine checks' error ranges reset only at the start of each mission, not
+  the two the audit named: Influence, Performance, Persuasion, Coercion, Domination, Detect Search, Slander,
+  Endorsement and Mediation. Their rows carry `retryPeriod: "mission"`, and the retry box and its count read the whole
+  mission's cards for them. Therapy and Hotwire still reset each scene, as their pages say.
+- **Strut (p68, #6):** its die is held apart for the combat and goes when the combat ends.
+- **Notes (#7):** Red Herrings', Secret Weapon's and Containment Basics' notes were untrue or only repeated what's
+  played, and are gone. Cutting Edge's stays: no code plays a Gadget pick's Caliber V upgrades, so it's still the GC's.
+  Spirit Basics' note stays too: it's true (a push never ends a stance here).
+- **Undesired Attention (p406, #8):** a blast of 20 or more counts at any time in the mission.
+- **The Thief (p405, #9):** items didn't record when they arrived, so the active GC's client now logs `prizes` (Caliber
+  III or more, or over $50,000) as they reach a player's agent outside the Intel Phase. The trigger reads this mission's
+  and the last's.
+- **A tornado (p404, #10):** the halfway d10's 1 in a severe wind asks the GC for a dust storm or a tornado. A storm's
+  worsening asks rain or snow too: `state.snow` was never set, so it always went to a hurricane or flash flood.
+- **NPC Appearance (p445, #11):** an NPC's Wealth grade stands for its Lifestyle, so Cultures, Impress, Networking and
+  Profession take that row's Appearance modifier. Wealth None gives none; an alternate form takes grade I's.
+- **Pepper spray and the ranged stun gun (p252, #12):** a weapon's `attackAs` effect sets its proficiency, key
+  attribute and untrained penalty. Pepper spray: Handgun, Dex, −2. The stun gun switches between melee (Blunt, Dex, −4)
+  and fired (Handgun, Dex, −4, 4 increments at most) for no action, the book giving none. Fired, it attacks as a
+  firearm at its 5-ft. increment. Before, a blunt weapon could only be thrown.
+- **The EMP (p230–231, #13):** Table 4.10's †† marks only the EMP. Its battery can't be used past its one use until
+  it's recharged, with no d20 roll.
+- **The Thompson M1928 (p260, #14):** a cell fix in the parser stores its four magazines, and a pack test holds every
+  firearm to at least one capacity unless the table prints none.
+- **Extraction (p379, #15):** it ends the infiltration with no winner and a line of its own: no covers blown, no bar,
+  no dice for the Prey.
+- **Conflict-wide modifiers (p366, p381, p387, #16):** `promptModifiers` carries the fastest pilot's Room bonus onto a
+  chase's Crisis Maneuver checks, a manhunt's clue bonus onto the Profile and other prompted checks, and a strung-along
+  infiltrator's error range onto the prompted checks and the Free Time late-return Bluff.
+- **Tactical glasses (p235, p287, #17):** their DR stays out of the total, and a Called Shot meets it in place of 0. Every
+  Called Shot counts as one at the head, since the dialog names no body part. The fire resistance always counts.
+- **Both barrels (p311, #18):** the Savage Model 24 fires one barrel an attack, so its 10 entries lose the box. The other
+  22 double-barrel entries ask once for the −4, the double damage and the second shot, and fewer than 2 shots loaded
+  refuses the attack.
+- Notes and counters: class notes 11 → 9 (Red Herrings and Secret Weapon gone), feat notes 14 → 13 (Containment
+  Basics), upgrade notes 56 → 55 (tactical glasses); no counters changed. New effect keys: `attackAs`, `drOnly`,
+  `extraShots`; a new derived target, `dodge`.
+- Judgement calls:
+  - The page's multiplier rule applies to any value; only damage was changed, since nothing else here stacks two.
+  - Fired, the stun gun is a firearm for everything an attack's kind decides (DR, critical misses, the range).
+  - A chase's parting Crisis after the chase ends (`module/actions/chase-checks.js`) carries no conflict, so it takes no
+    Room bonus.
+- Left to the GC: the space suit's faceplate, which works as tactical glasses (a note); whether a dust storm or
+  tornado suits the place; the Thief's other conditions (who gained the prize, and how).
+- The smoke batch (`tests/foundry/m137-fixes.smoke.js`) passes 12/12. The touched batches (m65-hit-triggers,
+  m69-styles, m125-events, m123-endings, conflict, m63-conflicts, check-fields, packs, weapon-qualities, gadgets,
+  m122-mechanisms, npc, feats, m119-weapons, m81-weapon-quirks, combat, mission-tools, wealth, m57-combat, field-gear)
+  pass but for m69's Turning Punch test, which fails on main with core's `Canvas.ping` error, and npc's feral NPC test,
+  which passed alone. The sample NPCs' feat copies were refreshed (`npm run parse -- --only npcs`) and the gear
+  re-parsed (`npm run parse -- --only gear`). `npm run premades` changed no premade but the order of its items, which
+  differs from run to run. No markup or CSS changed, so the layout batch wasn't run.
+
+### M138: Feats and class abilities (built; smoke-tested in Foundry)
+The second milestone from the late November audit: feats and class abilities that were notes, counters or missing a
+limit. Pure rules are in `module/rules/agent.js` (`repeatedFeats`, `steppedSize`), `check-time.js` (`halfCheckTime`,
+`assistanceRules`' holder), `chance.js` (`forceFailDue`, the `forceFail` change), `feat-rules.js` (the `drop` trigger and
+the `checkTimeHalf`, `sizeSteps` and `augmentedItem` effects), `group-checks.js` (`mayRoll`'s `roller`), `team-marks.js`
+(`bonusDiceRefusal`'s `lateInRound`), `contacts.js` (`consultantFee`, the `consultantPaid` change), `npc.js` (lent
+training) and `origin-options.js` (the `naturalAttack` pick). The Foundry side is in `module/actions/chance.js`,
+`class-dice.js`, `check-assist.js`, `contacts.js`, `workbench.js`, `stance-moves.js`, `hit-triggers.js`,
+`readiness.js`, the new `test-subject.js`, `module/chat/check-card.js` and `group-card.js`, and the builder's feat step.
+- **Repeated feats (p173, p178, p193, p199–203, #1):** the page lists the same 15 repeatable feats the pack marks.
+  Toughness may be held 3 times and Trouble Magnet 2 (`maxTimes`). Extra Gear, Favored Gear, Signature Gear, Weapon
+  Focus, False Start, Mark of a Professional and the three Skill Mastery feats need a different option or pick on each
+  copy (`repeatsDiffer`). A copy past that is idle, marked on the sheet and warned; a non-repeatable feat held twice is
+  the same. The builder's row offers Take again until the cap. Tool Shed's uses already counted per copy.
+- **Fire-Team Mastery (p176, #2):** a Medicine/Stabilize check as a free action once a round, a box asked at 2 to 1.
+  Carrying the injured out stays a note.
+- **Tac-Squad Basics (p177, #3):** an Intimidate/Coercion check as a half action, sharing the round's one use with the
+  free Threaten.
+- **Lucky Break (p192, #4):** a button on a skill card aimed at its holder that succeeded by 1 or less, as on an attack
+  card. It shares the scene's use.
+- **Glint of Madness (p205, #5):** the free Threaten is a reaction on the attack card once its damage drops the
+  opponent, at another opponent the player targets. It was a box on every Threaten.
+- **Lead (p42, #6):** the roller mode picks among the newest open team check's participants, who alone may roll it.
+  Sharing reaches NPC allies on the holder's side, and their skills count the focus.
+- **Errors in sight (p64, #7):** with walls read for sight, a player's agent can't activate an opponent's error through a
+  wall; the button doesn't show and the GC's query refuses. The attack card's critical miss goes through the same check.
+  Red Herrings and a saboteur still work from anywhere.
+- **Assembly (p77–78, #8):** building moves the clock by its minutes (Edison's half), and stripping by the Request DC's.
+  In a fight the minutes are only posted.
+- **Seize the Moment (p84, #9, checked):** it was usable at any point; now it's refused once anyone has acted this round.
+- **Assistance (p42, #10, checked):** the stage III minimum of 1 round and the Dramatic Conflict bar were already right.
+  In a started fight, a check that takes the Assistance box spends the Pointman's round and keeps them from assisting
+  anyone else that round.
+- **Connected (p34, #11):** the page is p34, not p33. The consultant's card shows what's owed ($100 an hour, rounded up to
+  whole hours) and pays it from the ledger once, cut by a Streetwise/Haggle if both results are given.
+- **Test Subject (p27, p448–451, #12):** hulking makes the agent a Size larger than typed, for attacks, Defense,
+  carrying, Hide, grapples and the rest; augmented builds in 1 Caliber I item from its gear sheet (always proficient,
+  readied free, never disarmed); natural attack picks a Table 7.12 row, and its action adds the Caliber II weapon, built
+  in; alternate identity is a status two actions set and end (2 full rounds each), raising see-through checks' DC by 10.
+- Notes and counters: feat notes 13 → 12 (Tac-Squad Basics' Coercion note became a rule; Fire-Team Mastery's note now
+  holds only the carry-out half), specialty notes 4 → 0 (Test Subject's four), class notes stay 9; no counters
+  changed. New effect
+  keys `checkTimeHalf`, `sizeSteps`, `augmentedItem`; a new reaction trigger `drop`; a new action part `naturalWeapon`.
+- Judgement calls:
+  - Lucky Break needs a DC on the skill card; an opposed check's contest card isn't reached.
+  - An alternate identity's 2 full rounds are charged as one round's action each way; the second is the table's.
+  - Assistance in a fight charges the Pointman's whole round, as "no other non-free action" does.
+  - A natural attack may be any Table 7.12 row; the GC's approval, as for every Test Subject quality, is the table's.
+  - Lead's roller is the newest open team check's.
+- Left to the GC: the GC's approval of Test Subject's qualities; carrying the injured out with Fire-Team Mastery; a
+  natural attack's grapple-only rows' use.
+- The smoke batch (`tests/foundry/m138-feats.smoke.js`) passes 12/12, and the layout batch's new Take again test passes;
+  the `text-centring` audit puts Take again at −0.5px at 1×, 1.25× and 1.5×, as the Selected button beside it. The touched
+  batches (feats, m68-luck, m110-grapple-chance, m112-origins, origins, m107-dice-gear, m93-workbench, builder, layout,
+  m94-teamwork, m106-actions, m44-combatA, m65-hit-triggers, npc) pass but for m68's Photographic Memory and npc's feral
+  NPC, which fail on main. `npm run premades` added the new fields to the premades' feats; `npm run parse -- --only npcs`
+  refreshed the SWAT member's Tac-Squad Basics; `npm run cross-class -- --check` is current. Not smoke-tested: Glint's
+  reaction on a real drop and the consultant's Pay button (their pure parts are unit-tested).
+
+### M139: Subplots and Interests (built; smoke-tested in Foundry)
+The third milestone from the late November audit: Subplot forms and limits the book prints and nothing played. Pure
+rules are in `module/rules/subplots.js` (`DOOM_FORMS`, `DOOM_STAKES`, `doomComplexityMax`, `complexityDc`,
+`doomContagionFits`, `bringsSurprise`, `doomContagionHolds`, `doomTimeUp`, `doomTimeLeft`, `failurePays`,
+`completionRefusal`, `amnesiaOutcome`, `collectorsWithdraw`, `draftDiscredited`), `agent.js` (`interestsGivenUp`) and
+`creation.js` (the `discredited` issue). The Foundry side is in the new `module/actions/impending-doom.js`,
+`subplot-play.js`, `dossier.js`, `hazards.js`, `medicine.js`, `gear.js`, `contacts.js`, `companions.js`,
+`interests.js`, the builder's Subplot step and Finish, the Subplot and contact models, the Subplot sheet and the
+Dossier.
+- **Impending Doom's forms (p57–58, #1):** the Subplot sheet picks an enemy force, a contagion or a time limit.
+  - Only an enemy force gives surprise dice.
+  - A contagion is offered only up to Complexity DC 50 + 3 × the Threat Level. It sits on the agent as its own record,
+    in its secondary phase. Its Fortitude save comes at End Mission when the Subplot was active that mission, once,
+    and never on the clock.
+  - While the Subplot is open, nothing cures or treats it (Medicine, antidotes, vaccines; Q3: both). The attribute
+    damage it deals stays through End Mission's heal and Surgery.
+  - Completing the Subplot ends the contagion, and the damage heals as usual.
+  - A time limit is set from now on the game clock, for a contagion too. When the clock passes it, the GC gets a card
+    that takes the stake: 1 Lifestyle or Possessions point, 1 of the Faction organization's Ratings, the contact (who
+    dies), the agent's life, or something the GC plays out.
+  - A contact at stake is out of play (a new `subplot` availability) until the Subplot ends, unless it was lost.
+  - Marking the finale failed completes the Subplot instead, so its XP is paid, and posts the same stake card.
+- **Debt's collectors (p57, #2):** the GC picks the weapon each carries, from the weapons pack up to the mission's
+  Caliber, or none. When the agent takes a wound or a critical injury or falls unconscious, the GC gets a "collectors
+  withdraw" card whose button removes their tokens.
+- **Amnesia's hidden Subplot (p56, #3):** the GC picks the second Subplot on the Amnesia's sheet.
+  - Until the Amnesia is won, the second is left off the player's Dossier and takes no slot (Q4). It can't be
+    activated or completed, and has no Dossier button.
+  - The GC sees it tagged Hidden. Winning the Amnesia reveals it. Losing it posts the GC a card: Drop deletes the
+    second Subplot; Keep leaves it hidden until the GC reveals it from its tag.
+- **Giving up an Interest (p55, #4):** the Back's new "Interests given up" line has a Give up button. It removes the
+  Interest and counts the slot as lost, which comes off the allowance for good. The builder only removes one.
+- **Discredited in the builder (p57, #5):** the Subplot step's Discredited row asks the Reputation or Net Worth lost,
+  at least the book's least. Finish charges it from the starting standing, which winning back completes.
+- Notes and counters: none changed. New Subplot fields `doom`, `hides` and `hidden`; agent field `interestsGivenUp`;
+  contact availability `subplot`; End Mission step `doom` (55, before the heal).
+- Judgement calls:
+  - The doom's contagion save comes at End Mission, the payout marking the mission it was active in, since either may
+    come first.
+  - The Wealth stake is a Lifestyle or Possessions point, the GC's choice.
+  - A finale lost frees nothing until its stake is taken; a contact at stake stays out of play until then.
+  - A Discredited fall entered under the least is taken as the least (the field clamps); a Net Worth fall off the
+    $50,000 steps blocks the build.
+  - A Subplot kept for later after a lost Amnesia stays hidden for the GC to introduce.
+- Left to the GC: the doom's scenes and when it ends; whether a lost contagion finale kills (the "life" stake); when the
+  collectors arrive.
+- The smoke batch (`tests/foundry/m139-subplots.smoke.js`) passes 7/7, and the layout batch's new M139 test (the Interests
+  given up line, the Hidden tags, the builder's Discredited row) passes. The `text-centring` audit puts Give up at
+  −0.5px and the Hidden tags at −1.0px at 1×, 1.25× and 1.5×. The touched batches (m47-subplots, layout, classic-sheet,
+  builder, builder-review, agent, medicine, m95-sick-bay, environment, m115-environment, covert-gear, m118-inventions,
+  m74-strikes, items-vehicles, gear, gc, m87-friends, gm-toolkit, documents) pass, 237 of 237. No pack, class or feat
+  changed, so `premades`, `cross-class` and `overlap` weren't run.
+
+### M140: What things cost (built; smoke-tested in Foundry)
+The fourth milestone from the late November audit: money the cards printed and the ledger never paid. Pure rules are in
+`module/rules/check-fields.js` (`investmentCharge`), `repair.js` (`modifyCharge`), `cash.js` (`restrictedPenalty`,
+`restrictedLotPenalty`), `battery.js` (`pluggedRecharging`, `plugIn`, `unplug`, the plugged branch of `restedPower`) and
+`vehicle-upgrades.js` (`vehicleUpgradeTerms`, `workedTime`, `sizesOverLarge`, `printedDollars`, `refuelCost`,
+`fuelLoadsIn`, `upgradeMisfit`'s "factory"). The Foundry side is in `module/actions/check.js`, `check-fields.js`,
+`repair.js`, `dc-tables.js`, `check-dcs.js`, `cash.js`, `social.js`, `battery.js` and `vehicles.js`. An NPC roller,
+whose money isn't tracked, sees the cost line only.
+- **Project Investment (p103–104, p124, p129, p142–143, p159, #1):** Optimize (Low), Repair and Installation (Medium)
+  pay Table 2.8's money at the item's Complexity from an agent's cash on hand once the roll is sure, and are refused
+  before anything is spent without it. Optimize read its money at its own DC (15 + Power Rating × 5) before; the page
+  says the item's Complexity sets it. The card says what was paid.
+- **Modify (p129, p142, #2):** an error pays half the upgrade's cost, rounded up, from cash on hand (paid or owed, as
+  Installation says it). A critical failure the GC spent dice on now asks the GC: the materials destroyed, or the item
+  faulty. Before, any dice made it faulty, so the materials branch never ran. Lost materials bar the upgrade from Modify
+  until its In Play section's Pay (or, with no price, Materials replaced) or the GC's Waive. An upgrade that came as a
+  gear pick has no price: nothing is charged and the card says the GC may (Q5).
+- **Canvass Area (p138, #3):** the table's money must be on hand to roll, and the GC's Apply pays it, as Black Market's
+  does. The brief's check figure ($300) was off: the page's example counts each extra spend as the base after the risk
+  (its $1,000 base becomes $2,000), which the reading already did, so narrow, extreme risk and 1 extra spend is $400 at
+  DC 35. The example's $1,000 base itself disagrees with the table ($100 × 2 = $200); the table is followed.
+- **Restricted sales (p167, #4):** a seller of Restricted items first wins the targeted buyer's trust: the Haggle dialog's
+  "Restricted items sold (highest Caliber)" select, or a sold item that's restricted, offers a team Impress (Cha) check
+  at −5 a Caliber (−5 at least), which the GC opposes with the buyer's Resolve/Resist Impress from the card. A success
+  lets the team haggle with that buyer this mission; a failure bars the roller (the social record's `restrictedSale`).
+- **Recharging (p226, p229, #5):** Recharge asks how an agent pays: Common Items (this mission's first), 1/100 of the
+  street value from cash on hand, or the GC's waiver (with no street value, the GC's lower gear pick or waiver). A dose
+  supply refills as before. The 12 †-marked gear rows (laptops, tactical radios and headsets, receivers, transceivers)
+  have a `rechargePlugged` effect and a Plug In button: plugged in, the item is off and full after 1/4 of its battery
+  life, rounded up to the hour (a radio's 2 of 8 hours), free.
+- **Refuelling (p247, #6):** a full load costs $10, $250 or $25 an hour of range for a ground, air or water vehicle,
+  a range in days or years counted in hours. The fuel upgrade holds 2 loads (`fuelLoads`), which Refuel spends first;
+  then the driver's or the user's agent's cash, or the GC's waiver. The GC refuelling with no agent to pay is free.
+- **Vehicle upgrade terms (p247, #7):** percentages are of the vehicle's base street value, rounded up; "/×N" multiplies
+  the value and the time once a Size over Large; per 5-ft. square counts the footprint; per tire stays a price each. The
+  Modify card and an installed upgrade's In Play section show the worked figures. A factory upgrade in an agent's vehicle
+  that came as a Possession, Lifestyle or kept vehicle is warned on the sheet and the Modify card.
+- Notes and counters: upgrade notes 55 → 54 (the fuel upgrade's, now its `fuelLoads` effect); no counters changed. New
+  effect keys `rechargePlugged` and `fuelLoads`; new fields `power.plugged`, and an upgrade's `materialsLost` and
+  `loadsUsed`; the social record's `trusted`.
+- Judgement calls:
+  - Sizes over Large count in Table 5.13's order (Huge, Gargantuan, Colossal), as p296's Rugged and p299's weapon spots
+    do, so $5,000/×2 in a Gargantuan vehicle is $20,000 by the rule (Q6). The vehicle chapter's hazard table puts
+    Colossal before Gargantuan, which would make the example's $40,000 right; the rest of the chapter doesn't.
+  - "Rounded up" for a plugged-in recharge is to the hour, the unit the Battery column prints.
+  - A team check is one success: a success trusts the buyer for every player agent, a failure bars only its roller.
+  - The trust check needs a targeted buyer, whose Resolve/Resist Impress opposes it; without one the Haggle is refused.
+  - A vehicle with no pick source, and a vehicle actor, aren't judged for factory upgrades.
+  - Repair and Installation of a Large or bigger item take the Size field's multiplier, as building does.
+- Left to the GC: what a gear pick upgrade's lost materials cost; whether a power source is ready; a recharge paid with a
+  gear pick; the trust check's other team members, who roll their own.
+- Also fixed: M138's Assistance check (`helpingNow`, `module/actions/check-assist.js`) threw outside a combat, since
+  `undefined === undefined` let it read `helping` off a null flag; m63-time's Pointman test failed on it.
+- Existing tests now fund their agents (`FUNDED`, Spending Cash 10, in `tests/foundry/helpers.js`) where they roll
+  Repair, Optimize or a priced Canvass Area, and the repair batch's Modify critical failure answers the GC's choice.
+- The smoke batch (`tests/foundry/m140-costs.smoke.js`) passes 10/10. The touched batches (repair, environment,
+  m84-workshop, m103-check-costs, check-tags, m116-lingering, tables, m63-time, wealth, vehicles, vehicle-upgrades,
+  m121-vehicles, m120-gear-picks, social, m137-fixes, m118-inventions, packs, gadgets, check-dcs and m138-feats)
+  pass, 202 of 202, m63-time on a rerun after the fix above. No markup or CSS changed, so the layout
+  batch wasn't run. `npm run overlap` finds none of the new text. `npm run pack` wasn't run: Foundry was open.
 
 ## Before going public
 See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.

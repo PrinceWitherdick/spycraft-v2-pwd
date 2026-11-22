@@ -352,6 +352,16 @@ describe("worn armor (p220, p227, p286)", () => {
 		expect(wornProtection([vest, sealed]).resistances).toEqual({ EX: 8, CN: "all" });
 	});
 
+	it("keeps DR made only for the eyes or head out of the total, for a Called Shot (M137, p235, p287)", () => {
+		const glasses = { type: "", dr: { melee: 2, ranged: 2 }, resistances: [{ type: "FL", value: 4 }], drOnly: "calledShot" };
+		const worn = wornProtection([vest, glasses]);
+		expect(worn.dr).toEqual({ melee: 4, ranged: 2 });
+		expect(worn.calledShotDr).toEqual({ melee: 2, ranged: 2 });
+		// The fire resistance stays always on.
+		expect(worn.resistances.FL).toBe(4);
+		expect(wornProtection([vest]).calledShotDr).toEqual({ melee: 0, ranged: 0 });
+	});
+
 	it("keeps only the worst Defense and armor check penalties, with encumbrance", () => {
 		expect(wornProtection([vest], "light")).toMatchObject({ defense: -2, acp: -1 });
 		expect(wornProtection([vest], "heavy")).toMatchObject({ defense: -3, acp: -4 });

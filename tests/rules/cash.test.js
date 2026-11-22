@@ -13,6 +13,8 @@ import {
 	hagglePrice,
 	houseGambler,
 	lotPenalty,
+	restrictedLotPenalty,
+	restrictedPenalty,
 	missionEntries,
 	missionLedger,
 	playLimit
@@ -173,5 +175,19 @@ describe("Table 5.1: Base Encounter Distance (p325)", () => {
 		expect(encounterDistance(600, 400)).toBe(400);
 		expect(encounterDistance(300, 400)).toBe(300);
 		expect(encounterDistance(300)).toBe(300);
+	});
+});
+
+describe("restrictedPenalty (p167; M140)", () => {
+	it("is −5 a Caliber of the highest-Caliber restricted item", () => {
+		expect(restrictedPenalty(1)).toBe(-5);
+		expect(restrictedPenalty(3)).toBe(-15);
+		expect(restrictedPenalty(5)).toBe(-25);
+	});
+
+	it("is nothing when nothing restricted is sold, and −5 at least for a restricted lot", () => {
+		expect(restrictedPenalty(0)).toBe(0);
+		expect(restrictedLotPenalty(0)).toBe(-5);
+		expect(restrictedLotPenalty(2)).toBe(-10);
 	});
 });

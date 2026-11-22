@@ -26,7 +26,8 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 3
+		"maxTimes": 2,
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

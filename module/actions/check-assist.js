@@ -1,4 +1,7 @@
+import { postNote } from "../chat/cards.js";
+import { registerCardFields } from "../chat/check-card.js";
 import { t } from "../i18n.js";
+import { combatantOf } from "./initiative.js";
 import { assistanceRules } from "../rules/check-time.js";
 import { playerAgents } from "./action-dice.js";
 import { ANY_CHECK, registerCheckSituation } from "./check.js";
@@ -65,11 +68,13 @@ export function assistRules(actor, context) {
 	if (assistBarred(context?.skill, context?.check)) return [];
 	const orders = orderRules(actor);
 	if (context?.conflict) return orders;
-	const holders = holdersOf(teammatesOf(actor), "assistance").filter((entry) => Number(entry.value) > 0);
+	// A Pointman assisting another teammate this round helps no one else (p42; M138).
+	const holders = holdersOf(teammatesOf(actor), "assistance").filter((entry) => Number(entry.value) > 0 && !assistingOther(entry.actor, actor));
 	if (!holders.length) return orders;
 	const best = holders.reduce((top, entry) => (Number(entry.value) > Number(top.value) ? entry : top));
 	return [...assistanceRules(Number(best.value), {
 		id: best.actor.id,
+		uuid: best.actor.uuid,
 		name: t("spycraft.check.assistance.name", { name: best.actor.name }),
 		text: (entry) => t("spycraft.check.assistance.box", { error: entry.error, fraction: t(`spycraft.check.assistance.fractions.${entry.stage}`) })
 	}), ...orders];
@@ -131,8 +136,75 @@ export function teamCheckBonuses(actor, skill, check) {
 	return teamCheckModifiers(offers, { skill, check });
 }
 
+/* -------------------------------------------- */
+/*  Assisting in a fight (p42; M138)             */
+/* -------------------------------------------- */
+
+/** The combat flag naming who assists whom this round: {round, helping: {combatantId: helped actor uuid}}. */
+const ASSISTING_FLAG = "assisting";
+
+/**
+ * Whom a holder assists this round in their fight, by actor uuid, or null.
+ * @param {Actor} holder
+ * @returns {string|null}
+ */
+function helpingNow(holder) {
+	const combatant = combatantOf(holder);
+	const combat = combatant?.combat;
+	const kept = combat?.started ? combat.getFlag(SYSTEM_ID, ASSISTING_FLAG) : null;
+	return kept && kept.round === combat.round ? kept.helping?.[combatant.id] ?? null : null;
+}
+
+/**
+ * Whether a Pointman assists someone other than this roller this round (p42: one teammate at a time).
+ * @param {Actor} holder
+ * @param {Actor} roller
+ * @returns {boolean}
+ */
+const assistingOther = (holder, roller) => {
+	const helped = helpingNow(holder);
+	return Boolean(helped) && helped !== roller.uuid;
+};
+
+/**
+ * The Pointman whose Assistance a new skill card took, for the active GM to mark them assisting (registerCardFields).
+ * @param {Actor} _actor
+ * @param {object} _state
+ * @param {import("../chat/check-card.js").CardFieldContext} context
+ * @returns {object}
+ */
+function assistedFields(_actor, _state, context) {
+	const rule = (context?.featRules?.applied ?? []).find((entry) => entry.source === "assistance" && entry.holder);
+	return rule ? { assistedBy: rule.holder } : {};
+}
+
+/**
+ * On the active GM's client: a check that took a Pointman's Assistance in a started fight marks them assisting that
+ * teammate for the round, and their round goes on it, since they take no other non-free action (p42; M138).
+ * @param {ChatMessage} message
+ */
+async function markAssisting(message) {
+	if (!game.users.activeGM?.isSelf) return;
+	const state = message.flags?.[SYSTEM_ID]?.check;
+	if (!state?.assistedBy) return;
+	const holder = fromUuidSync(state.assistedBy);
+	const combatant = holder ? combatantOf(holder) : null;
+	const combat = combatant?.combat;
+	if (!combat?.started || helpingNow(holder) === state.actor) return;
+	const kept = combat.getFlag(SYSTEM_ID, ASSISTING_FLAG);
+	const helping = kept?.round === combat.round ? { ...(kept.helping ?? {}) } : {};
+	helping[combatant.id] = state.actor;
+	await combat.setFlag(SYSTEM_ID, ASSISTING_FLAG, { round: combat.round, helping });
+	const { takeAction } = await import("./combat-actions.js");
+	await takeAction(holder, "round", { combatant });
+	const roller = fromUuidSync(state.actor ?? "");
+	await postNote(holder, t("spycraft.check.assistance.busy", { name: holder.name, teammate: roller?.name ?? "—" }));
+}
+
 /** Called during init. */
 export function registerCheckAssist() {
+	registerCardFields(assistedFields);
+	Hooks.on("createChatMessage", (message) => void markAssisting(message));
 	// What teammates bring any check, typed or not, rolled from its dialog or not, and in its odds (p36, p69).
 	registerCheckSituation(ANY_CHECK, (actor, { skill, check }) => {
 		const modifiers = teamCheckBonuses(actor, skill, check ? `${skill}.${check}` : null);

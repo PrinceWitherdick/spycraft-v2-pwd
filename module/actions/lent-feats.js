@@ -286,7 +286,8 @@ async function addRuleContact(actor, rule) {
 		name: t("spycraft.lentFeats.contactName", { source: rule.name }),
 		type: "contact",
 		system: ruleContactData(rule),
-		flags: { [SYSTEM_ID]: { grantedBy: rule.ref } }
+		// Connected's contact is paid by the hour of help (p34; M138; module/actions/contacts.js).
+		flags: { [SYSTEM_ID]: { grantedBy: rule.ref, ...(rule.contact.fee ? { hourlyFee: Number(rule.contact.fee) } : {}) } }
 	}]);
 	if (rule.contact.hours) {
 		const roll = await new Roll(String(rule.contact.hours)).evaluate();

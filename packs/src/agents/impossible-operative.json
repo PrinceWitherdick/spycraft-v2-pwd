@@ -1469,6 +1469,8 @@
 				"options": [],
 				"pickKind": "",
 				"repeatable": false,
+				"maxTimes": null,
+				"repeatsDiffer": false,
 				"choice": "",
 				"pick": ""
 			},
@@ -1575,6 +1577,8 @@
 				"options": [],
 				"pickKind": "",
 				"repeatable": false,
+				"maxTimes": null,
+				"repeatsDiffer": false,
 				"choice": "",
 				"pick": ""
 			},

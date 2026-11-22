@@ -465,9 +465,11 @@ function summarizeSteps(order, issues) {
  * @param {number} [input.startingLevel=1] The Career Level the build is for.
  * @param {boolean|null} [input.debt=null] Under shoe string, whether the build has its Debt Subplot (p410); null otherwise.
  * @param {number} [input.netWorthStart] The starting Net Worth at the GC's Net Worth scale (p442), the book's by default.
+ * @param {{name: string, valid: boolean, min: string}[]} [input.discredited] Each Discredited Subplot's fall, as entered
+ *   (p57; M139): whether it's one the book allows (discreditedDrop), and the least it may be, in words.
  * @returns {{steps: Record<string, CreationStep>, blocking: number, confirm: CreationIssue[]}}
  */
-export function creationSteps({ agent, name, talent, specialty, startingLevel = 1, debt = null, netWorthStart = STARTING_NET_WORTH }) {
+export function creationSteps({ agent, name, talent, specialty, startingLevel = 1, debt = null, netWorthStart = STARTING_NET_WORTH, discredited = [] }) {
 	const { issues, block, confirm } = stepIssues(CREATION_STEPS);
 
 	for (const warning of agent.warnings ?? []) {
@@ -493,6 +495,8 @@ export function creationSteps({ agent, name, talent, specialty, startingLevel = 
 	}
 	// Shoe string: every player character begins with a Debt Subplot (p410).
 	if (debt === false) block("subplots", "spycraft.builder.issues.debtMissing");
+	// Discredited costs at least 10 Reputation or $500,000 of Net Worth on taking it (p57; M139).
+	for (const fall of discredited) if (!fall.valid) block("subplots", "spycraft.builder.issues.discreditedDrop", { name: fall.name, min: fall.min });
 	for (const { step, ...issue } of wealthLeft(agent)) issues[step].push(issue);
 	const loadout = agent.loadout;
 	const itemsOpen = open({ allowed: loadout?.commonItems?.allowed.creation, taken: loadout?.commonItems?.taken.creation });

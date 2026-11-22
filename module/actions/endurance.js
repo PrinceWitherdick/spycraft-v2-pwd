@@ -181,7 +181,7 @@ async function deathRideEnds(vehicle, changed) {
 	if (!(driver instanceof Actor) || !actorRules(driver).some((rule) => rule.kind === "effect" && rule.key === "rideOn")) return;
 	const system = driver.system;
 	if (!system.wounds) return;
-	const toll = deathRideToll({ vitality: system.vitality?.value ?? 0, wounds: system.wounds.value, woundsMax: system.wounds.max, size: system.size ?? "M" }, [...driver.statuses], {
+	const toll = deathRideToll({ vitality: system.vitality?.value ?? 0, wounds: system.wounds.value, woundsMax: system.wounds.max, size: system.sizeCategory || system.size || "M" }, [...driver.statuses], {
 		consciousAtZero: Boolean(system.featEffects?.consciousAtZero)
 	});
 	if (!toll.length) return;

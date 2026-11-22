@@ -20,12 +20,15 @@ const BONUS_DICE_LASTS = Object.freeze(["combat", "scene", "session"]);
  * @param {object} state
  * @param {number|null} [state.crew] The crew the vehicle the character is aboard needs; null when they're aboard none.
  * @param {boolean} [state.combat] A started fight the character is in (Seize the Moment's, p84).
+ * @param {boolean} [state.acted] Whether anyone has acted this round yet: a round's flip is declared at its beginning
+ *   (Seize the Moment, p84; M138).
  * @returns {string}
  */
-export function bonusDiceRefusal(spec, { crew = null, combat = false } = {}) {
+export function bonusDiceRefusal(spec, { crew = null, combat = false, acted = false } = {}) {
 	if (!(Math.trunc(Number(spec?.count)) > 0)) return "noDice";
 	if (spec.crew && !(crew >= spec.crew)) return crew === null ? "notAboard" : "smallCrew";
 	if (spec.team && !combat) return "noCombat";
+	if (spec.flip && combat && acted) return "lateInRound";
 	return "";
 }
 

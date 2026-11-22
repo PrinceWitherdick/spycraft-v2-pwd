@@ -16,6 +16,7 @@ import {
 	STRAFE,
 	assembleAttack,
 	attackKind,
+	attackKindOf,
 	firesOnlyIndirect,
 	forwardObserver,
 	hangTime,
@@ -266,7 +267,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	const weapon = way === "club" ? clubStandIn(actor, owned) : owned;
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
-	const kind = attackKind(category);
+	// A weapon its own rules fire, though its category is a melee one (the ranged stun gun, p252; M137).
+	const kind = way === "club" ? attackKind(category) : attackKindOf(system);
 	// An explosive is set rather than attacked with (p314).
 	if (category === "explosive" && !charge) {
 		const { setCharge } = await import("../explosives.js");
@@ -919,6 +921,8 @@ export async function rollAttack(actor, { weapon: weaponId = null, command = nul
 	if (effects.shotScale && effects.shotScale !== 1) assembled.shots = Math.ceil(assembled.shots * effects.shotScale - 1e-9);
 	// Trick Shot's Strafe with a hurled weapon uses 1 shot however many squares it crosses (p185).
 	if (action === "strafe" && effects.strafeShots) assembled.shots = effects.strafeShots;
+	// Both barrels of a break-action shotgun fire at once, a shot each (p311; M137): with fewer loaded it can't be done.
+	if (effects.extraShots > 0 && assembled.shots > 0) assembled.shots += effects.extraShots;
 	// A lock-on check uses no shots (p302), nor does resisting a Disarm.
 	if (lockCheck || opposed?.action === "disarmResist") assembled.shots = 0;
 	// Darts and shuriken make 2 or 3 Standard Attacks in one half action, a shot each (p306–307).

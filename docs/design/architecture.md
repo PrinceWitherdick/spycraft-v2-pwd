@@ -4718,7 +4718,7 @@ vision and hearing changes, the observer, the assassin, pursuers and thief thems
 
 **Readings:** see `docs/rules/gear.md` ("Electronics and the environment").
 
-**Still left to the GC:** paying for recharges, refills and Bag weapons' other calibers; the half action of a
+**Still left to the GC:** paying for refills and Bag weapons' other calibers (recharges are paid since M140); the half action of a
 program on a computer that changes hands; whether a Virus could be delivered (core commands), and hacking's software
 (the Dramatic Conflict's); radio encryption's Decipher check; the Concentration, Gear and Hands-On tags of
 networking, re-sealing and the item checks; a suit's air used while breathing normally; heat's doubled fluids;
@@ -5173,7 +5173,8 @@ the "used" note.
   come at (`grantArrives`). They count, and wait to be chosen, only from that level, and price only that level's
   ranks and later. Level mode lists the picks a level brings (`grantsToChoose`) in its skills step, and blocks on
   them.
-- Left as notes, for the GC: Clergyman's religion, and Test Subject's approval and NPC qualities. Financier's 20%
+- Left as notes, for the GC: Clergyman's religion, and Test Subject's approval of its NPC qualities (M138 plays the
+  four that were notes: alternate identity, augmented, hulking and natural attack). Financier's 20%
   became the `cashInBonus` effect in M41.
 
 **Sheets.** The Feat Abilities panel lists the Talent and Specialty above the feats when they have buttons or
@@ -6535,6 +6536,155 @@ Pure rules: `module/rules/conflict-endings.js` (`ENDING_MOVES`, `endingMovesFor`
   situation reads for Morale immunity and synergy.
 - **The harness.** `deleteCreated` waits on `subplotCardsSettled` after deleting a test's messages, so a Subplot card's
   update can't reach the server after its agent is gone (found in M125's group runs).
+
+## Fixes against the book (M137)
+
+- **Dodge as a derived target.** A `roll: "derived", target: "dodge"` modifier goes to `defenseParts`' `dodge` input,
+  summed with the stances' `conditions.dodge` and zeroed when vulnerable, so `attackDefense` halves, ignores and doubles
+  it with the rest. A plain `defense` modifier stays an untyped bonus in `origin`.
+- **Multipliers.** `damageScale` merges with `"multiplier"` (`mergeEffect`): two above 1 add, less 1, and a fraction
+  multiplies. `damageFor` hands the damage card `parts: {core, scale, after}` (the base with its flat bonuses, its
+  multiplier, and the rolled bonuses after) when Impale or One-Two may use them; `marginDamage` rebuilds the formula
+  from them, and falls back to wrapping the whole formula when they're missing (Cheap Shot's maximized dice).
+- **Mission-long retries.** `retryPeriod: "mission"` on a check row makes `skillCards` (`module/actions/check-fields.js`)
+  read the mission's cards for it and the scene's for the rest, through `missionCards`.
+- **Prizes.** A `createItem` hook in `registerGearArrivals` runs on the active GC's client for every agent item
+  and logs a Thief's prize to `eventLog.prizes` when the Intel Phase is off. Included parts are skipped.
+- **A weapon's own training.** The `attackAs` item effect becomes `system.attackAs` (`attackAsOf`) on the weapon model,
+  which overrides `proficiency` and `attribute` and reaches `attackBasics` through `basicsFor`'s `as`. One marked
+  `ranged` attacks as a firearm (`attackKindOf`, used where the attack, its damage and its estimate take their kind),
+  out to its `maxIncrements` (`weaponRange`). A clubbing shotgun keeps its category's kind. `operationSwitch.free`
+  makes a switch take no action (`quirks.switchFree`).
+- **Batteries that don't overrun.** `noOverrun` on a Mechanism kind (`MECHANISMS`) marks its `batteryLife`, and
+  `spendUse` returns `empty` once the charge is spent, so `useCharge` refuses with no d20.
+- **Head-only DR.** The `drOnly: {against: "calledShot"}` item effect sets `system.drOnly` on armor and armor upgrades.
+  `wornProtection` keeps such a piece's DR in `calledShotDr`, which the combat profile carries and `drAgainstHit` meets
+  on a Called Shot in place of 0.
+- **Conflict-wide modifiers.** `promptModifiers` picks the `situationModifiers` rows that cover every check (`topSpeed`
+  on Maneuver checks, `clues`, `strungAlong`); `rollForPrompt` passes them in the conflict link's `modifier` and
+  `error`, and the late-return Bluff as a roll request.
+- **Extraction** ends with `ended: "none"` and `reason: "extraction"`, which `actions-advantages.js` turns into
+  `spycraft.conflict.endReasons.extraction`; "none" brings no ending changes, effects or bar.
+
+## Feats and class abilities (M138)
+
+- **Repeated feats.** A feat's `maxTimes` (null for no limit) and `repeatsDiffer` sit beside `repeatable`, and travel with
+  `FEAT_RULE_FIELDS`. `repeatedFeats` (`module/rules/agent.js`) groups a character's non-temporary feats by name, in the
+  order they were taken, and names each copy past what may be held: `repeated` (not repeatable), `tooMany` (past
+  `maxTimes`) or `sameChoice` (a `repeatsDiffer` copy whose choice and pick match a kept one; an unchosen copy waits).
+  Those copies join `idle` as lapsed feats do, carry `featChecks[id].repeat`, and raise `featRepeated`. A copy dropped on
+  the sheet is warned and idle, never refused. The builder's feat row offers Take again while a repeatable feat is under
+  its cap (the catalog index reads `system.repeatable` and `system.maxTimes`). Tool Shed's uses count by feat item, so
+  each copy turns up its own kit.
+- **Half-action checks.** The `checkTimeHalf` check effect, read by `halfCheckTime` (`module/rules/check-time.js`)
+  before `freeCheckTime`, makes a full action or more 1 half action. Tac-Squad Basics' half-action Coercion shares
+  `uses.pool: "tacSquad"` with its free Threaten's `actionTime`. Fire-Team Mastery's free Stabilize is a
+  `checkTimeFree` box once a round.
+- **Lucky Break on a skill card.** `forceFailDue` and the `forceFail` card change (`module/rules/chance.js`) set
+  `state.forcedFail`, which `cardOutcome` reads as `attack.forcedMiss`. `chance.js`'s `skillLuckControls` offers the
+  target's `forceMiss` reaction on a skill card with `state.target` and a DC that succeeded by its `by` or less; the
+  query takes the change alone, since a skill card has no `reactionsUsed`.
+- **Drop reactions.** The `drop` reaction trigger reads `card.dropped`: `onDropQuery` (`hit-triggers.js`) flags the
+  source attack card `dropped` (`isDropCard`). A reaction's `against: "chosen"` sends its free maneuver at an opponent
+  the user targets, not the attack's target (Glint of Madness' Threaten; `REACTION_MANEUVERS` gains `threaten`).
+- **Lead.** A team group card's `roller` (and `rollerBy`) makes `mayRoll` offer that participant alone. `openTeamChecks`
+  lists team cards nobody has rolled, and `chooseTeamRoller` writes the roller through a GM query. Lent training reaches
+  NPC allies (those on the holder's side of the scene): `deriveNpc` takes `lentTraining`, whose focuses join the skill's
+  and whose proficiencies a non-combatant gains.
+- **Errors only in sight.** `opposingAgent` (`check-card.js`) returns no agent when `seesToActivate` finds a wall
+  between the user's character and the roller on the viewed scene, with walls read for sight. Tokens elsewhere, or none,
+  leave it open. `errorActivatorsOf` (Red Herrings, a saboteur) isn't gated.
+- **Clock time for abilities.** `advanceClockFor(actor, seconds)` (`class-dice.js`) moves the game clock through the GC
+  outside a started fight; Assembly's build and strip use it.
+- **Seize the Moment's start.** `bonusDiceRefusal` refuses a `flip` once a combatant has spent actions this round.
+- **Assistance in a fight.** `assistanceRules` puts the Pointman's uuid on each rule as `holder`; a card field
+  `assistedBy` records it, and the active GC's `createChatMessage` hook marks the combat flag `assisting`
+  (`{round, helping: {combatantId: helped uuid}}`) and charges the Pointman's round. `assistRules` leaves out a holder
+  assisting someone else this round.
+- **Paid consultants.** A `contact` action's `fee` becomes the contact item's `hourlyFee` flag. `rollConsultant` puts
+  `consultantFee` (`consultantFee` in `module/rules/contacts.js`: whole hours, rounded up, of the check's time; null
+  amount when it varies) on the card. The `consultantPaid` card change and its button pay from the ledger once, through
+  `hagglePrice` when the player gives both Haggle results.
+- **Test Subject's four qualities** (`module/actions/test-subject.js`): `sizeSteps` (hulking) moves the agent's Size,
+  which deriveAgent returns as `sizeCategory` (read by `actorSize` and the damage, detection, endurance and vehicle
+  code); `augmentedItem` lets the gear sheet build in one Caliber I item (the `fitted` flag), which `fittedWeapon` then
+  reads for an agent as for an NPC, and `basicsFor` counts as trained; the `naturalWeapon` action makes the picked
+  Table 7.12 row's Caliber II weapon (the `naturalAttack` origin pick kind); the `alternateIdentity` status, set and
+  ended by its two actions, raises the see-through checks' DC by 10 as an NPC's alternate form does.
+
+## Subplots and Interests (M139)
+
+- **Impending Doom's forms** (`module/actions/impending-doom.js`). The Subplot model's `doom` holds the `form` (force,
+  contagion, deadline), the `contagion` id, the `deadline` world time, the `stake` and its `contact`, and the state:
+  `lost` (a failed finale), `stakePaid`, `timeUp`, and two mission counts, `lastActive` (written by the payout, which
+  ends the activation) and `savedIn`. `bringsSurprise` gates the surprise dice to the force form.
+- **The doom's contagion** is a record in the agent's hazards flag like any other, but with `doom` (the Subplot's uuid),
+  `due: null` and `held`. `exposeTo(..., {doom})` makes it in the secondary phase. `tickContagions` skips it, so it never
+  comes due; `stepContagion` neither cures nor moves it, and adds the attribute damage its failures deal to `held`
+  (`contagionEffect`'s `tally`). While its Subplot's `doomHolds` (open, contagion form, one chosen), `runningContagions`
+  leaves it out and `treatContagion` refuses it, so Medicine, antidotes and vaccines can't reach it; `doomHeldDamage`
+  gives End Mission's heal (`healedAttributes(held)`) and Surgery a floor. A `MISSION_END_ORDER.doom` step (55, before
+  the heal at 60) rolls its save once a mission (`rollDoomSave`) when the Subplot was active. The active GC's item hooks
+  make or release the record as the form, contagion or completion change, and a deleted Subplot releases it.
+- **Time limit and stake.** `updateWorldTime` on the active GC marks `timeUp` once the clock passes the deadline and
+  posts a GC card (`doomStake` flag) whose button runs `takeStake`. A `preUpdateItem` hook turns `failed: true` on an
+  Impending Doom into `completed` with `doom.lost` (its XP is paid, `failurePays`), and the update posts the same card.
+  A contact at stake has the new `unavailable: "subplot"`, which New Mission keeps, until the Subplot ends unlost.
+- **Debt's collectors.** `makeSampleNpc` takes extra `items`; `sendCollectors` adds a weapon the GC picks from the
+  weapons pack up to the mission's Caliber (`freePickFits` with `upToMission`). `preUpdateActor` notes an agent's
+  wounds, injuries and consciousness in the change's options (`harmOf`) while a Debt is active, and the active GC's
+  `updateActor` (or a new unconscious status) compares them (`collectorsWithdraw`) and posts a card that deletes the
+  collectors' tokens, once until they're gone.
+- **Amnesia.** An Amnesia's `hides` names a sibling Subplot's id, which gets `hidden`. `preUpdateItem` notes the old
+  `hides` in the options and refuses `completed` on a hidden Subplot; the active GC's `updateItem` hides and unhides,
+  reveals on a won Amnesia and posts a Drop/Keep card on a lost one (`amnesiaLost` flag). Hidden Subplots take no slot
+  (`subplotsOpen`), have no Dossier button, can't be activated or complete at the Award, and are left out of a player's
+  Dossier (`dossierLists`); the GC sees a Hidden tag that reveals one kept for later (`revealSubplot`).
+- **Interests given up.** `interestsGivenUp` on the agent comes off the allowance in `deriveAgent`; `giveUpInterest`
+  (`module/actions/interests.js`) removes the Interest and counts it, from the Back's line.
+- **Discredited in the builder.** The Subplot step's Discredited row has a `system.drop` field (clamped to the least);
+  `draftDiscredited` lists the falls for `creationSteps`' `discredited` issue and for `chargeBuiltDiscredited`, which
+  Finish runs after the build is written.
+
+## What things cost (M140)
+
+- **Project Investment.** `investmentCharge` (`module/rules/check-fields.js`) is Table 2.8's money for a card's
+  `investment` that isn't `free` (time only) or `complex` (a task's Challenges pay their own). `rollSkillCheck` refuses
+  an agent without it on hand (`hasCash`) before anything is spent and adds a commit that `recordCash`es it once the roll
+  is sure, beside the situation's own; the card's `investment.paid` says what was paid (`spycraft.investment.paid`).
+  Optimize's situation sets `investmentDc` from the item's Complexity, as Weapon Focus's does, so the money isn't read
+  at the Power Rating's DC. A kept result pays nothing.
+- **Modify's money.** `modifyCharge(cost, share)` (`module/rules/repair.js`). `upgradePrice` is the upgrade's street
+  value, a vehicle upgrade's worked for the vehicle, or null for a gear pick (Q5) or a price per tire. The error's half
+  is paid at the Apply. A critical failure with dice on it asks the GC (`askModify`, the result's `ask`): lost materials
+  set the upgrade's new `materialsLost` (the price, 0 with none), which `modifySituation` leaves out until the In Play
+  section's Pay (owner), Materials replaced (no price) or Waive (GC) clears it. Before M140 any dice meant a fault, so
+  the materials branch never ran.
+- **Canvass Area.** `PAID_TABLES` in `module/actions/dc-tables.js` makes `tableSituation` refuse a roller without the
+  table's money (with the roller's cut); `applyFindings` pays `cardReading(state, "canvassArea").cost`, as Black
+  Market's Apply does.
+- **Restricted sales.** `restrictedPenalty` and `restrictedLotPenalty` (`module/rules/cash.js`). The Haggle dialog's
+  "Restricted items sold" select, or a sale's restricted item and Caliber, runs `restrictedGate`: refused with no
+  targeted buyer or a bar, through when trusted, and otherwise a confirm that posts an untyped Impress quick check with
+  `oppose: resolve.resistImpress` (so the social code's GC Oppose button rolls the buyer) and `apply.kind:
+  "restrictedTrust"`. Its Apply writes the social record (`recordRestrictedTrust`): `trusted` on every player agent
+  on a success, the `restrictedSale` bar (mission) on the roller on a failure. `recordToward` keeps `trusted` for the
+  mission, so the other social writes carry it.
+- **Recharging.** `payRecharge` (`module/actions/battery.js`) offers an agent's Common Items (this mission's first,
+  never the bundle's), cash, or the GC's waiver or lower pick; doses refill as before. The `rechargePlugged` item effect
+  (the 12 †-marked gear rows) gives `batteryLife.rechargePlug` (`pluggedRecharging`: 1/4 of the life, rounded up to the
+  hour). `power.plugged` is new: `plugIn` switches the item off and stamps `offSince`; `restedPower` makes a plugged
+  item fresh once `rechargePlug` has passed; `unplug` keeps what it gave back; `switchOn` unplugs.
+- **Refuelling.** `refuelCost(range, movement)` and `fuelLoadsIn` (`module/rules/vehicle-upgrades.js`). The fuel
+  upgrade's note became a `fuelLoads: 2` item effect (a `VEHICLE_UPGRADE_EFFECTS` key), and upgrades have a new
+  `loadsUsed`. `refuelVehicle` spends a load from a fitted fuel upgrade first, then asks the driver's or the user's
+  agent's cash or the GC's waiver; with no agent to pay, the GC's refuel is the waiver.
+- **Vehicle upgrade terms.** `vehicleUpgradeTerms(upgrade, vehicle)` reads "$n", "$n/×m", "n%", "per tire", "per 5-ft.
+  sq." and "$n × range"; `workedTime` the "/×m" times; `sizesOverLarge` counts in SIZE_ORDER, not vehicles.js's hazard
+  order; `printedDollars` reads "$4.5 million". `upgradeTerms` and `termsValueText` (`module/actions/repair.js`) feed the
+  Modify card's reason and the installed upgrade's In Play line. `upgradeMisfit`'s new "factory" reason needs the
+  target's `requested`, which the agent's inventory sets from the vehicle's pick source (`LIMITED_SOURCES`) when it has
+  one.
 
 ## Complex Tasks (M12)
 

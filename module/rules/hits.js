@@ -263,8 +263,8 @@ export function resistanceTo(resistances, type) {
 }
 
 /**
- * The DR a hit meets: armor and gear DR by what the attack is (none on a
- * Called Shot, p357), plus the character's own (p449). Harm that ignores DR
+ * The DR a hit meets: armor and gear DR by what the attack is (on a Called Shot, p357, only gear made for the eyes or
+ * head), plus the character's own (p449). Harm that ignores DR
  * meets none.
  * @param {import("./character.js").CombatProfile} combat
  * @param {Hit} hit
@@ -274,7 +274,9 @@ export function drAgainstHit(combat, hit) {
 	if (hit.ignoreDr) return 0;
 	const against = hit.against ?? "ranged";
 	const worn = hit.ignoreArmorDr && combat.armorDr ? armorDrAgainst(combat.armorDr, against) : 0;
-	const armor = hit.calledShot ? 0 : Math.max(0, armorDrAgainst(combat.dr, against) - worn);
+	// A Called Shot gets past armor and gear, but not gear made only for the eyes or head (tactical glasses, p235; M137):
+	// every Called Shot counts as one at the head, since the dialog names no body part.
+	const armor = hit.calledShot ? armorDrAgainst(combat.calledShotDr ?? { melee: 0, ranged: 0 }, against) : Math.max(0, armorDrAgainst(combat.dr, against) - worn);
 	// DR a feat gives against an attacker close by (Closed Stance, Sticky Fingers, p186, p189), added as the character's
 	// own is. Hollow-point and frangible rounds double the DR of whatever they hit (p322–323).
 	return (armor + Math.max(0, combat.naturalDr ?? 0) + Math.max(0, hit.closeDr ?? 0)) * Math.max(1, hit.drMultiplier ?? 1);

@@ -32,7 +32,8 @@
  * - `retry`: false, true, "gc" (GC approval) or "special" (a condition the
  *   flags below can't express). `retryRules`: "noRetryAfterCriticalFailure",
  *   "errorGrows" (+2 error range per retry), "payAgain" (costs paid again),
- *   "newEachTime" (each check is made for something new, never a retry of the last).
+ *   "newEachTime" (each check is made for something new, never a retry of the last). `retryPeriod`: "mission" when the
+ *   error range a retry grows resets only at the start of each mission (Influence p134 … Mediation p147), not each scene.
  * - `synergy`: SKILLS keys that may grant the synergy bonus. `synergyWhen`
  *   holds a short condition for a conditional one; `synergyFocus` limits a
  *   focus skill's synergy to the named focuses.
@@ -53,6 +54,7 @@ export const CHECK_MODES = Object.freeze(["active", "passive", "secret"]);
 export const TIME_UNITS = Object.freeze(["free", "half", "full", "minute", "hour", "day", "month", "varies"]);
 export const PJI_LEVELS = Object.freeze(["low", "medium", "high", "special"]);
 export const RETRY_RULES = Object.freeze(["noRetryAfterCriticalFailure", "errorGrows", "payAgain", "newEachTime"]);
+export const RETRY_PERIODS = Object.freeze(["scene", "mission"]);
 
 const VARIES = { count: null, unit: "varies" };
 const VARIES_PER_CHALLENGE = { count: null, unit: "varies", perChallenge: true };
@@ -370,7 +372,7 @@ const ROWS = [
 		key: "influence", skill: "impress", attributes: ["cha"], modes: ["secret"],
 		time: VARIES, take10: true, take20: true, error: 1,
 		tags: ["BRB", "DSP", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "cultures", "senseMotive", "streetwise"],
 		synergyWhen: {
 			bureaucracy: "corporate or government target", cultures: "target from a focus region",
@@ -382,7 +384,7 @@ const ROWS = [
 		key: "performance", skill: "impress", attributes: ["cha"], modes: ["secret"],
 		time: VARIES, take10: false, take20: false, error: 1,
 		tags: ["BRB", "CNC", "CWD", "DSP", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "cultures", "streetwise"],
 		synergyWhen: {
 			bureaucracy: "corporate or government crowd", cultures: "crowd from a focus region",
@@ -394,7 +396,7 @@ const ROWS = [
 		key: "persuasion", skill: "impress", attributes: ["cha"], modes: ["active"],
 		time: VARIES, take10: true, take20: true, error: 1,
 		tags: ["BRB", "CWD", "DSP", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "cultures", "resolve", "streetwise"],
 		synergyWhen: {
 			bureaucracy: "corporate or government target", cultures: "target from a focus region",
@@ -408,7 +410,7 @@ const ROWS = [
 		key: "coercion", skill: "intimidate", attributes: ["str", "wis"], modes: ["active"],
 		time: { count: 1, unit: "full" }, take10: false, take20: false, error: 2,
 		tags: ["DSP", "GER", "LNG"], gear: "Weapon",
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "cultures", "manipulate", "resolve", "streetwise"],
 		synergyWhen: {
 			bureaucracy: "corporate or government target", cultures: "target from a focus region",
@@ -420,7 +422,7 @@ const ROWS = [
 		key: "domination", skill: "intimidate", attributes: ["str", "wis"], modes: ["secret"],
 		time: VARIES, take10: true, take20: true, error: 1,
 		tags: ["DSP"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "cultures", "manipulate", "resolve", "streetwise"],
 		synergyWhen: {
 			bureaucracy: "corporate or government target", cultures: "target from a focus region",
@@ -445,7 +447,7 @@ const ROWS = [
 		key: "detectSearch", skill: "investigation", attributes: ["wis"], modes: ["secret"],
 		time: VARIES, take10: true, take20: true, error: 1,
 		tags: ["VIS"],
-		cooperative: 5, retry: true, retryRules: ["errorGrows"], synergy: ["analysis", "notice", "search"], page: 139
+		cooperative: 5, retry: true, retryRules: ["errorGrows"], retryPeriod: "mission", synergy: ["analysis", "notice", "search"], page: 139
 	},
 	{
 		key: "research", skill: "investigation", attributes: ["wis"], modes: ["secret"],
@@ -472,7 +474,7 @@ const ROWS = [
 		key: "slander", skill: "manipulate", attributes: ["wis", "cha"], modes: ["secret"],
 		time: { count: 1, unit: "hour" }, take10: true, take20: true, error: 1,
 		tags: ["BRB", "CWD", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["impress", "networking", "senseMotive"], page: 140
 	},
 
@@ -586,7 +588,7 @@ const ROWS = [
 		key: "endorsement", skill: "networking", attributes: ["wis", "cha"], modes: ["secret"],
 		time: { count: 1, unit: "hour" }, take10: true, take20: true, error: 1,
 		tags: ["BRB", "CWD", "DSP", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["impress", "manipulate", "senseMotive"], page: 146
 	},
 	{
@@ -594,7 +596,7 @@ const ROWS = [
 		key: "mediation", skill: "networking", attributes: ["wis", "cha"], modes: ["active"],
 		time: VARIES, take10: false, take20: false, error: 2,
 		tags: ["BRB", "CWD", "DSP", "LNG", "RMT"],
-		cooperative: "cha", retry: true, retryRules: ["errorGrows"],
+		cooperative: "cha", retry: true, retryRules: ["errorGrows"], retryPeriod: "mission",
 		synergy: ["bureaucracy", "resolve", "senseMotive", "streetwise", "tactics"],
 		synergyWhen: { bureaucracy: "corporate or government parties", streetwise: "urban parties" },
 		page: 147

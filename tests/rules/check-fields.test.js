@@ -6,6 +6,7 @@ import {
 	crossCheckFor,
 	crossCheckable,
 	failedAttempts,
+	investmentCharge,
 	projectInvestment,
 	retryCheck,
 	tagsCrossCheck,
@@ -96,6 +97,34 @@ describe("projectInvestment (Table 2.8, p103–104)", () => {
 		const levels = CHECKS.filter((row) => row.tags.includes("PJI")).map((row) => row.pji);
 		expect(levels.every((level) => ["low", "medium", "high", "special"].includes(level))).toBe(true);
 		expect(PROJECT_INVESTMENTS.map((row) => row.dc)).toEqual([15, 20, 25, 30, 40, 45, 50, 60]);
+	});
+});
+
+describe("investmentCharge (p103–104, p124, p129, p142–143, p159; M140)", () => {
+	it("charges Table 2.8's money at the item's Complexity: Repair and Installation Medium, Optimize Low", () => {
+		expect(investmentCharge({ level: "medium", base: 25 })).toBe(1000);
+		expect(investmentCharge({ level: "low", base: 20 })).toBe(10);
+		expect(investmentCharge({ level: "medium", base: 42 })).toBe(5000);
+	});
+
+	it("multiplies it for a Large or bigger item (p103)", () => {
+		expect(investmentCharge({ level: "medium", base: 20, size: "H" })).toBe(1000);
+	});
+
+	it("charges nothing for time alone, a Complex Task's check, an unpriced level or no DC yet", () => {
+		expect(investmentCharge({ level: "low", base: 25, free: true })).toBe(0);
+		expect(investmentCharge({ level: "medium", base: 25, complex: true })).toBe(0);
+		expect(investmentCharge({ level: "special", base: 25 })).toBe(0);
+		expect(investmentCharge({ level: "medium", base: null })).toBe(0);
+		expect(investmentCharge(null)).toBe(0);
+	});
+
+	it("is the single checks that pay: Optimize, Repair and Installation", () => {
+		const paying = CHECKS.filter((row) => ["low", "medium", "high"].includes(row.pji) && !row.pjiFree && !row.complex)
+			.map((row) => `${row.skill}.${row.key}`).sort();
+		expect(paying).toEqual([
+			"computers.optimize", "electronics.optimize", "electronics.repair", "mechanics.optimize", "mechanics.repair", "security.installation"
+		]);
 	});
 });
 

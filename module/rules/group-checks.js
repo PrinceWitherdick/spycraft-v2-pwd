@@ -177,20 +177,23 @@ export function participantDc(group, participant, participants) {
 }
 
 /**
- * Who may roll right now: in a team check only the chosen roller(s); helpers
- * once the leader has rolled; watchers never (they only watch).
+ * Who may roll right now: in a team check only the chosen roller(s), or the one a Pointman's Lead named (p42; M138);
+ * helpers once the leader has rolled; watchers never (they only watch).
  * @param {object} group
  * @param {string} group.mode
  * @param {string} [group.need]
+ * @param {string|null} [group.roller] The participant a Lead chose to roll a team check.
  * @param {Participant[]} group.participants
  * @returns {Set<string>} Participant ids.
  */
-export function mayRoll({ mode, need = "best", participants }) {
+export function mayRoll({ mode, need = "best", roller = null, participants }) {
 	const unrolled = (list) => new Set(list.filter((p) => !p.outcome).map((p) => p.id));
 	switch (mode) {
 		case "team": {
 			// The team picks among tied rollers, so once one of them rolls the check is made.
 			if (participants.some((p) => p.outcome)) return new Set();
+			const chosen = roller ? participants.filter((p) => p.id === roller) : [];
+			if (chosen.length) return unrolled(chosen);
 			return unrolled(teamRollers(participants, need));
 		}
 		case "cooperative": {

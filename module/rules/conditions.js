@@ -187,6 +187,9 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: a catch phrase's morale bonus to Defense and Resist checks, twice the
 	// Charisma modifier, which attacks and checks read from the character (p408).
 	catchPhrase: { img: "icons/svg/sound.svg", notCondition: true },
+	// Not a condition the book names: an agent in Test Subject's alternate identity, which raises the DC to see through it
+	// by 10 (p27, p448; M138; module/actions/test-subject.js).
+	alternateIdentity: { img: "icons/svg/mystery-man.svg", notCondition: true },
 	// Not a condition the book names: an action die spent boosting Defense, +2 for as many rounds as it rolls (p64, p399).
 	defenseBoost: { img: "icons/svg/upgrade.svg", notCondition: true, effects: { defense: DEFENSE_BOOST } },
 	// Not a condition the book names: a chase's Prey spent a Smash point, +4 Defense until the start of their next

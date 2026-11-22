@@ -335,7 +335,15 @@ async function shiftAfter(state, actor, rule, commit) {
  * @returns {Promise<boolean>}
  */
 async function freeManeuver(state, actor, rule, commit) {
-	const otherUuid = (rule.side ?? "attacker") === "target" ? state.actor : state.attack.target?.uuid;
+	// Glint of Madness' free Threaten goes at an opponent the player targets, not the one just dropped (p205; M138).
+	const chosen = rule.against === "chosen"
+		? [...game.user.targets].map((entry) => entry.actor).find((entry) => entry && entry !== actor && entry.uuid !== state.attack.target?.uuid)
+		: null;
+	if (rule.against === "chosen" && !chosen) {
+		warn("spycraft.stanceMoves.targetFirst", { rule: rule.name });
+		return false;
+	}
+	const otherUuid = chosen?.uuid ?? ((rule.side ?? "attacker") === "target" ? state.actor : state.attack.target?.uuid);
 	const other = fromUuidSync(otherUuid ?? "");
 	const token = actorToken(other);
 	if (!other || !token) {

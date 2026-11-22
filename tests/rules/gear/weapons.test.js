@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readPack } from "../../../scripts/files.js";
+import { attackKind } from "../../../module/rules/combat.js";
+import { parseAmmo } from "../../../module/rules/gear-codes.js";
 import { gearEntryOf, heldGear, upgradeEffects, upgradedWeapon } from "../../../module/rules/gear-rules.js";
-import { rollModifiers, ruleEffects, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
+import { boxRef, rollModifiers, ruleEffects, ruleNotes, sourceRules } from "../../../module/rules/feat-rules.js";
 
 const WEAPONS = readPack("weapons");
 
@@ -79,13 +81,26 @@ describe("weapons as data (p305–317)", () => {
 		expect(rollModifiers(rules, "skill", intimidate, { usesLeft: () => 0 }).offered).toEqual([]);
 	});
 
-	it("both barrels of a break-action shotgun: −4 to hit, double damage (p311)", () => {
+	it("both barrels of a break-action shotgun: one box for −4 to hit, double damage and 2 shots (p311; M137)", () => {
 		const id = "winchester-model-21-12-gauge-shot-cal3";
 		const rules = rulesOf([id]);
-		expect(roll(rules, "attack", withWeapon(id)).asked).toEqual(["Fire both barrels at once (−4 to hit)"]);
-		expect(roll(rules, "attack", withWeapon(id), { ticked: all(rules) }).total).toBe(-4);
-		expect(effects(rules, withWeapon(id), all(rules)).damageScale).toBe(2);
+		const boxes = new Set(rules.map(boxRef));
+		expect(new Set(rules.filter((rule) => rule.box).map(boxRef)).size).toBe(1);
+		expect(roll(rules, "attack", withWeapon(id), { ticked: boxes }).total).toBe(-4);
+		expect(effects(rules, withWeapon(id), boxes)).toMatchObject({ damageScale: 2, extraShots: 1 });
 		expect(effects(rules, withWeapon(id), new Set()).damageScale).toBeUndefined();
+		expect(effects(rules, withWeapon(id), new Set()).extraShots).toBeUndefined();
+	});
+
+	it("the Savage Model 24 fires one barrel an attack, and every other both-barrels shotgun spends 2 shots (p311; M137)", () => {
+		const docs = [...WEAPONS.values()].filter((doc) => doc.system);
+		const savage = docs.filter((doc) => doc.name.startsWith("Savage Arms Model 24"));
+		expect(savage).toHaveLength(10);
+		for (const doc of savage) expect((doc.system.rules ?? []).map((rule) => rule.id), doc.name).not.toContain("bothBarrels");
+		for (const doc of docs.filter((entry) => (entry.system.rules ?? []).some((rule) => rule.id === "bothBarrels"))) {
+			expect(doc.system.category, doc.name).toBe("breakActionShotgun");
+			expect(doc.system.rules.find((rule) => rule.id === "bothBarrelsShot")?.key, doc.name).toBe("extraShots");
+		}
 	});
 
 	it("the Carl Gustav's airburst makes the Reflex save harder, with an HE rocket (p317)", () => {
@@ -164,5 +179,19 @@ describe("weapons as data (p305–317)", () => {
 		}
 		for (const file of ["glock-17-9mm-p-cal2", "rsa-ak-47-7-62x39mm-russian-cal3", "sword-bastard-cal1"]) expect(has(file), file).toBe(false);
 		for (const [file, doc] of WEAPONS) if (doc.system?.rules?.length) expect(doc.system.rulesVersion, file).toBeGreaterThanOrEqual(1);
+	});
+});
+
+describe("every firearm's ammunition (M137, p260)", () => {
+	it("parses to at least one capacity unless the table prints none", () => {
+		const empty = [...WEAPONS.values()].filter((doc) => doc.system && attackKind(doc.system.category) === "firearm")
+			.filter((doc) => !["", "—"].includes(String(doc.system.ammo ?? "").trim()) && !parseAmmo(doc.system.ammo).length)
+			.map((doc) => `${doc.name}: ${doc.system.ammo}`);
+		expect(empty).toEqual([]);
+	});
+
+	it("gives the Thompson M1928 the four capacities its note lists", () => {
+		const thompson = [...WEAPONS.values()].find((doc) => doc.name === "Thompson M1928, .45 ACP");
+		expect(parseAmmo(thompson.system.ammo)).toHaveLength(4);
 	});
 });

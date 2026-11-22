@@ -14,7 +14,8 @@ import { TIME_UNITS } from "./time.js";
  * - `uses`: checks or actions, each one use ("3 uses", "1 use each", p226);
  * - `doses`: a supply that's used up, not a charge ("3 doses", "4 shots"), so it
  *   doesn't run dry by chance and isn't recharged.
- * @typedef {{kind: "time", seconds: number}|{kind: "uses"|"doses", uses: number}} Battery
+ * A `noOverrun` battery can't be used past its charge until it's recharged (M137).
+ * @typedef {{kind: "time", seconds: number}|{kind: "uses"|"doses", uses: number, noOverrun?: boolean}} Battery
  */
 
 /** The units a timed Battery entry is printed in, as the tables spell them. */
@@ -50,13 +51,15 @@ export function parseBattery(text) {
  * - `depleted`: its charge ran out and it hasn't been recharged since;
  * - `rolls`: uses since it was depleted, each of which rolled the d20;
  * - `dry`: the power ran completely dry, so it won't work until recharged;
- * - `offSince`: when a timed item was last switched off (world time, seconds), for one that recharges by itself.
+ * - `offSince`: when a timed item was last switched off (world time, seconds), for one that recharges by itself, or was
+ *   plugged in;
+ * - `plugged`: plugged into a ready power source, for one that recharges free that way (Table 4.9 †, p229; M140).
  * @typedef {{on: boolean, since: number|null, used: number, depleted: boolean, rolls: number, dry: boolean,
  *   offSince?: number|null}} Power
  */
 
 /** A full charge, as a recharge leaves it (p226). */
-export const FRESH_POWER = Object.freeze({ on: false, since: null, used: 0, depleted: false, rolls: 0, dry: false, offSince: null });
+export const FRESH_POWER = Object.freeze({ on: false, since: null, used: 0, depleted: false, rolls: 0, dry: false, offSince: null, plugged: false });
 
 /**
  * A battery that recharges by itself while its item is switched off: the security drone's, fully in 8 hours (Table
@@ -71,9 +74,23 @@ export function selfRecharging(battery, hours) {
 }
 
 /**
+ * A battery that recharges free from a ready power source (Table 4.9 †, p229; M140): laptops, tactical radios and
+ * headsets, receivers and transceivers. Plugged in, a full recharge takes 1/4 of its battery life, rounded up to the
+ * hour. The item's own `rechargePlugged` rule says so.
+ * @param {Battery|null} battery
+ * @param {unknown} plugged The rule's value; truthy for such an item.
+ * @returns {Battery|null} The battery with `rechargePlug` in seconds; unchanged for any other, or for uses and doses.
+ */
+export function pluggedRecharging(battery, plugged) {
+	if (!plugged || battery?.kind !== "time") return battery;
+	return { ...battery, rechargePlug: Math.ceil(battery.seconds / 4 / TIME_UNITS.hour) * TIME_UNITS.hour };
+}
+
+/**
  * An item's stored power once its time switched off is counted (p233): a battery that recharges by itself is full
- * again, and no longer dry, when it has been off for its whole recharge time. The book gives only the full recharge,
- * so a shorter rest gives nothing back.
+ * again, and no longer dry, when it has been off for its whole recharge time. So is one plugged into a ready power
+ * source for 1/4 of its battery life (Table 4.9 †, p229; M140), which stays plugged in. The book gives only the full
+ * recharge, so a shorter rest gives nothing back.
  * @param {Battery|null} battery
  * @param {Partial<Power>|null|undefined} stored
  * @param {number} now World time, seconds.
@@ -81,9 +98,34 @@ export function selfRecharging(battery, hours) {
  */
 export function restedPower(battery, stored, now) {
 	const power = powerOf(stored);
-	if (!battery?.rechargeOff || power.on || power.offSince == null) return power;
-	if (now - power.offSince < battery.rechargeOff) return power;
+	if (power.on || power.offSince == null) return power;
+	if (battery?.rechargePlug && power.plugged && now - power.offSince >= battery.rechargePlug) {
+		return { ...FRESH_POWER, plugged: true, offSince: power.offSince };
+	}
+	if (!battery?.rechargeOff || now - power.offSince < battery.rechargeOff) return power;
 	return { ...FRESH_POWER };
+}
+
+/**
+ * Plug an item into a ready power source (Table 4.9 †, p229; M140): it's switched off, banking the time it ran, and
+ * charges from now.
+ * @param {Partial<Power>} stored
+ * @param {number} now
+ * @returns {Power}
+ */
+export function plugIn(stored, now) {
+	return { ...switchOff(stored, now), plugged: true, offSince: now };
+}
+
+/**
+ * Unplug an item, keeping what the charging gave back.
+ * @param {Battery|null} battery
+ * @param {Partial<Power>} stored
+ * @param {number} now
+ * @returns {Power}
+ */
+export function unplug(battery, stored, now) {
+	return { ...restedPower(battery, stored, now), plugged: false };
 }
 
 /**
@@ -141,7 +183,8 @@ export function settleRoll(battery, stored, roll, now) {
 /**
  * What a use of an item costs its battery (p226: each use is 1 check or action).
  * A charge that's left is spent; once depleted, the use rolls the d20 first.
- * Doses run out for good.
+ * Doses run out for good, and so does the charge of a battery marked `noOverrun` (the EMP, p231; M137) until it's
+ * recharged: it never rolls on.
  * @param {Battery} battery A `uses` or `doses` battery.
  * @param {Partial<Power>} stored
  * @returns {{power: Power|null, roll: boolean, empty: boolean}}
@@ -155,6 +198,7 @@ export function spendUse(battery, stored) {
 		if (power.used >= battery.uses) return { power: null, roll: false, empty: true };
 		return { power: { ...power, used: power.used + 1 }, roll: false, empty: false };
 	}
+	if (battery.noOverrun && (power.depleted || power.used >= battery.uses)) return { power: null, roll: false, empty: true };
 	if (power.depleted || power.used >= battery.uses) return { power: null, roll: true, empty: false };
 	const used = power.used + 1;
 	return { power: { ...power, used, depleted: used >= battery.uses }, roll: false, empty: false };
@@ -172,7 +216,8 @@ export function switchOn(stored, now, battery = null) {
 	const power = restedPower(battery, stored, now);
 	if (power.dry) return { power: null, roll: false, dry: true };
 	if (power.on) return { power, roll: false, dry: false };
-	return { power: { ...power, on: true, since: now, offSince: null }, roll: power.depleted, dry: false };
+	// Switched on, it's unplugged (Table 4.9 †; M140).
+	return { power: { ...power, on: true, since: now, offSince: null, plugged: false }, roll: power.depleted, dry: false };
 }
 
 /**

@@ -383,6 +383,7 @@
 						"attack": false,
 						"time": "half",
 						"gainDice": 1,
+						"lasts": "combat",
 						"text": "Strut: show off (half action) for 1 bonus action die",
 						"option": "strut"
 					}
@@ -507,7 +508,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

@@ -33,7 +33,8 @@
 		],
 		"pickKind": "proficiency",
 		"repeatable": true,
-		"rulesVersion": 3
+		"repeatsDiffer": true,
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

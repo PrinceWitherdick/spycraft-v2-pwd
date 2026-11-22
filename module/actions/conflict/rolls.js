@@ -3,7 +3,7 @@ import { synergyBoost } from "../../chat/group-card.js";
 import { t, warn } from "../../i18n.js";
 import { cardOutcome } from "../../rules/check-card.js";
 import { sideHelp } from "../../rules/conflict-play.js";
-import { PROMPT_TAGS, crisisCheck, roleOf } from "../../rules/conflicts.js";
+import { PROMPT_TAGS, crisisCheck, promptModifiers, roleOf } from "../../rules/conflicts.js";
 import { rollSkillCheck } from "../check.js";
 import { rollSave } from "../save.js";
 import { documentOf as actorOf } from "../vehicle-feats.js";
@@ -182,13 +182,20 @@ export async function rollForPrompt(conflict, prompt, save) {
 	// A Crisis is each participant's own (p369, p372; M123); the rest, the side's roller's.
 	const actor = actorOf((prompt.kind === "crisis" && prompt.actor) || conflict.sides[prompt.side].roller);
 	if (!actor) return conflictAction("promptFlat", { id: conflict.id, prompt: prompt.id });
+	const role = roleOf(conflict, prompt.side);
+	// What covers every check of the conflict, not just the opposed one: the fastest pilot's Room bonus on a chase's
+	// Maneuver checks, a manhunt's clues, a strung-along infiltrator's error range (p366, p381, p387; M137).
+	const every = (maneuver) => {
+		const { value, error } = promptModifiers(conflict, role, { maneuver });
+		return value || error ? { modifier: value, error } : {};
+	};
 	const link = { id: conflict.id, round: conflict.round, side: prompt.side, prompt: prompt.id };
 	const reason = t(`spycraft.conflict.prompts.${prompt.kind}`);
 	if (prompt.kind === "crisis") {
-		const rolled = crisisCheck(conflict, roleOf(conflict, prompt.side));
+		const rolled = crisisCheck(conflict, role);
 		if (rolled.saves) return rollSave(actor, save ?? "will", { dc: prompt.dc, reason, conflict: link });
 		const { skill, check, attribute } = rolled.maneuver ? sideCheck({ ...conflict, strategies: {} }, prompt.side) : rolled;
-		return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: link });
+		return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, ...every(Boolean(rolled.maneuver)) } });
 	}
 	// A streamlined interrogation's one Intimidate check (p382), with Table 6.11's modifiers fixed as the GC set them.
 	if (prompt.kind === "quick") {
@@ -203,5 +210,5 @@ export async function rollForPrompt(conflict, prompt, save) {
 		profile: { skill: "investigation", check: "canvassArea", attribute: null }
 	};
 	const { skill, check = null, attribute } = checks[prompt.kind];
-	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null } });
+	return rollSkillCheck(actor, skill, { check: check ?? "", attribute, dc: prompt.dc, conflict: { ...link, tags: PROMPT_TAGS[prompt.kind] ?? null, ...every(false) } });
 }

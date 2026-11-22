@@ -73,7 +73,7 @@ export const CATALOG_PACKS = Object.freeze({
 		"system.description", "system.classSkills", "system.coreAbility", "system.abilities"] },
 	talent: { pack: "talents", fields: ["system.description", "system.category"] },
 	specialty: { pack: "specialties", fields: ["system.description", "system.category"] },
-	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites"] }
+	feat: { pack: "feats", fields: ["system.tree", "system.prerequisites", "system.repeatable", "system.maxTimes"] }
 });
 
 /**

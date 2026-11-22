@@ -65,12 +65,13 @@ export async function damageAttribute(actor, { attribute, amount = 1, permanent 
 
 /**
  * The update that heals temporary attribute damage and ends exposure, as the
- * end of a mission does (p19).
+ * end of a mission does (p19). What an open Impending Doom's contagion did stays (p57; M139).
+ * @param {Record<string, {temporary?: number}>} [held] By attribute (module/actions/hazards.js doomHeldDamage).
  * @returns {object}
  */
-export function healedAttributes() {
+export function healedAttributes(held = {}) {
 	return {
-		...Object.fromEntries(ATTRIBUTES.map((key) => [`system.attributeDamage.${key}.temporary`, 0])),
+		...Object.fromEntries(ATTRIBUTES.map((key) => [`system.attributeDamage.${key}.temporary`, held[key]?.temporary ?? 0])),
 		...Object.fromEntries(EXPOSURE_TYPES.map((type) => [`system.exposure.${type}`, 0]))
 	};
 }

@@ -119,6 +119,24 @@ export function hagglePrice({ streetValue, side, result, opposed, tier = null })
 /** Haggling over a lot costs 1 for each item beyond the first (p165). */
 export const lotPenalty = (items) => -Math.max(0, Math.trunc(items) - 1);
 
+/**
+ * The team Impress check's penalty before selling Restricted items (p167; M140): −5 for each Caliber of the
+ * highest-Caliber restricted item in the lot, and −5 at least. 0 when nothing restricted is sold.
+ * @param {number} caliber The highest Caliber among the restricted items; 0 for none.
+ * @returns {number}
+ */
+export function restrictedPenalty(caliber) {
+	const value = Math.trunc(Number(caliber)) || 0;
+	return value > 0 ? -5 * value : 0;
+}
+
+/**
+ * The trust check's penalty for a lot that does hold restricted items, of no Caliber on record: −5 at least (p167).
+ * @param {number} caliber
+ * @returns {number}
+ */
+export const restrictedLotPenalty = (caliber) => Math.min(-5, restrictedPenalty(caliber));
+
 /* -------------------------------------------- */
 /*  Gambling (Table 2.45)                        */
 /* -------------------------------------------- */

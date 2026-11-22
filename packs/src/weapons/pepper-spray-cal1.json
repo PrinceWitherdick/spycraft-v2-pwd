@@ -31,7 +31,20 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "attackAs",
+				"kind": "effect",
+				"key": "attackAs",
+				"value": {
+					"proficiency": "handgun",
+					"attribute": "dex",
+					"untrained": -2
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "e8b7cdbba138f451",

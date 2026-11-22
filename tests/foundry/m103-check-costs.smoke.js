@@ -6,7 +6,7 @@ import { rollSkillCheck } from "../../module/actions/check.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { money } from "../../module/i18n.js";
 import { answerDialog, describe, expect, it, makeActor, waitFor } from "./harness.js";
-import { fill, fillNext, freshAgent, loc, rendered, withDice } from "./helpers.js";
+import { FUNDED, fill, fillNext, freshAgent, loc, rendered, withDice } from "./helpers.js";
 
 /** An agent holding a homebrew feat with these rules, once they're worked out. */
 async function agentWithRules(rules) {
@@ -67,8 +67,8 @@ describe("m103 check costs", () => {
 		expect(cardState(card).dcTable.costCut).toEqual({ scale: 0.25, min: 10 });
 		const line = loc("spycraft.checkTimes.costCut", { cost: money(31), full: money(125) });
 		await rendered(card, (element) => element.textContent.includes(line));
-		// Without the rules, the table's own cost.
-		const plain = await freshAgent();
+		// Without the rules, the table's own cost, which must be on hand (p138; M140).
+		const plain = await freshAgent(FUNDED);
 		fillNext({ dcTable: JSON.stringify({ name: "canvassArea", picks }) });
 		fillNext({ place: "Docks" });
 		const own = await withDice([[12, 20]], () => rollSkillCheck(plain, "investigation", { check: "canvassArea" }));

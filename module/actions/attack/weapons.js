@@ -10,6 +10,7 @@ import { hostModifiers } from "../../rules/vehicle-qualities.js";
 import { rangeStep } from "../../rules/weapon-handling.js";
 import { SQUARE } from "./situation.js";
 import { vehicleAboard } from "../vehicle-qualities.js";
+import { fittedWeapon } from "../readiness.js";
 
 /** An attacker's weapons and how they use them (Table 4.77, p301, p303, p349), and the bonus a sheet shows. */
 
@@ -69,9 +70,11 @@ export function basicsFor(actor, weapon, indirect = false) {
 	const proficiencies = heldProficiencies(actor);
 	// A shotgun clubbing as a heavy club is trained with Shotgun proficiency (This… is my Boom Stick!, p185; M90).
 	if (weapon?.clubbing && proficiencies.includes("shotgun")) proficiencies.push("blunt");
+	// An augmented character is always proficient with what they have built in (p448; M138).
+	if (weapon?.system?.proficiency && fittedWeapon(actor, weapon)) proficiencies.push(weapon.system.proficiency);
 	return attackBasics(weapon?.system.category ?? "unarmed", {
 		proficiencies, qualities: weapon?.system.qualityList ?? [],
-		subCategory: weapon?.system.subCategory ?? "", indirect
+		subCategory: weapon?.system.subCategory ?? "", indirect, as: weapon?.system.attackAs ?? null
 	});
 }
 
@@ -136,7 +139,9 @@ export function weaponRange(system, category, { thrown, strMod, effects, load = 
 	const scaled = base ? base * activeCampaign().rangeIncrements : base;
 	// An overloaded thrower can't throw at all, which the attack refuses before it gets here (throwBlocked).
 	const increment = thrown || attackKind(category) === "hurled" ? thrownIncrement(scaled, load) ?? scaled : scaled;
-	const limit = maxIncrements(category, thrown ? null : range.thrown, strMod) + (thrown ? 0 : effects.rangeIncrements ?? 0);
+	// A weapon whose own rules cap its reach (the ranged stun gun's 4 increments, p252; M137).
+	const most = thrown ? null : system?.attackAs?.maxIncrements ?? null;
+	const limit = (most ?? maxIncrements(category, thrown ? null : range.thrown, strMod)) + (thrown ? 0 : effects.rangeIncrements ?? 0);
 	return { increment, limit, step: rangeStep({ category, subCategory: system?.subCategory ?? "" }), perMph: range.perMph };
 }
 

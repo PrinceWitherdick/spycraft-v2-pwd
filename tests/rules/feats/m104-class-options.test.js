@@ -46,12 +46,14 @@ describe("M104 the packs: these options are rules, not notes", () => {
 
 	it("keeps the notes the system can't read", () => {
 		const left = (file, name) => notes(writtenRules(file, name).rules).length;
-		expect(left("raptor", "Secret Weapon")).toBe(1);
+		// M137 dropped Secret Weapon's note: its kind check is a warning (secretWeaponWarnings).
+		expect(left("raptor", "Secret Weapon")).toBe(0);
 		expect(left("raptor", "Cutting Edge")).toBe(1);
 		// M111 made Long Con's cut against the seduced a rule.
 		expect(left("con-artist", "Long Con")).toBe(0);
 		expect(left("con-artist", "100 Moves Ahead")).toBe(1);
-		expect(left("cleaner", "Red Herrings")).toBe(1);
+		// M126 built Red Herrings' +15 and its activations, so M137 dropped the note.
+		expect(left("cleaner", "Red Herrings")).toBe(0);
 		expect(left("advocate", "True Believer")).toBe(1);
 		expect(left("pointman", "Assistance")).toBe(1);
 		expect(left("politico", "Security Detail")).toBe(1);

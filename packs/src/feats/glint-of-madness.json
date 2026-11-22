@@ -19,18 +19,12 @@
 			},
 			{
 				"id": "free",
-				"kind": "effect",
-				"key": "actionTime",
-				"value": {
-					"actions": [
-						"threaten"
-					],
-					"time": "free"
-				},
-				"when": {
-					"ask": true
-				},
-				"text": "Your attack just dropped an opponent to 0 wounds or less"
+				"kind": "reaction",
+				"trigger": "drop",
+				"attack": false,
+				"maneuver": "threaten",
+				"against": "chosen",
+				"text": "Glint of Madness: this attack dropped an opponent, so Threaten another as a free action"
 			},
 			{
 				"id": "unhurt",
@@ -39,7 +33,7 @@
 				"value": true
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "dab19dd38366de21",

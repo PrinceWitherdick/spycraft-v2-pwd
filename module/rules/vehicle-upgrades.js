@@ -10,7 +10,8 @@
 import { SIZE_ORDER, hasQuality, parseNumber, parseQualities, plain, qualityValue } from "./gear-codes.js";
 import { gainQuality, qualitiesText } from "./gear-rules.js";
 import { OPPOSED_VEHICLE_QUALITIES } from "./weapons.js";
-import { PERSONAL_VEHICLES, movementOf } from "./vehicles.js";
+import { PERSONAL_VEHICLES, movementOf, rangeHours } from "./vehicles.js";
+import { footprintSquares } from "./gear-fit.js";
 
 // ---------- Weapon mounts (p299, p295–296, p283) ----------
 
@@ -301,6 +302,8 @@ const EMERGENCY_TYPES = Object.freeze(["personalGround", "standardGround", "heav
  * @property {string} size   A Size letter.
  * @property {string} [fuel] A FUEL_TYPES letter.
  * @property {{code: string}[]} qualityList Its printed qualities.
+ * @property {boolean} [requested] Whether it was requested from the Faction or Freelance network this mission, as a
+ *   mission pick or Request; left out when that isn't known (a vehicle actor).
  */
 
 /**
@@ -314,7 +317,8 @@ const EMERGENCY_TYPES = Object.freeze(["personalGround", "standardGround", "heav
  * - "technical": a technical conversion in a personal or air vehicle (a helicopter with the weapons quality too),
  *   or more of them than 1 per Size above Small (only Large or bigger take more than one);
  * - "twice": a second weatherproofing;
- * - "mount": any upgrade on a mount or animal-drawn vehicle, which take none (Table 4.17 **, p238).
+ * - "mount": any upgrade on a mount or animal-drawn vehicle, which take none (Table 4.17 **, p238);
+ * - "factory": a factory upgrade in a vehicle that wasn't requested (Table 4.28 ††, p247; M140).
  * @param {UpgradeTarget} vehicle
  * @param {{name: string, group?: string, ground?: object, air?: object, water?: object}} upgrade
  * @param {{name: string}[]} [others] The other upgrades already in it.
@@ -325,6 +329,7 @@ export function upgradeMisfit(vehicle, upgrade, others = []) {
 	const movement = movementOf(vehicle.vehicleType);
 	const column = upgrade[movement] ?? {};
 	if (plain(column.streetValue ?? "").toUpperCase() === "N/A") return "notForKind";
+	if (vehicle.requested === false && /factory/i.test(upgrade.name ?? "")) return "factory";
 	const qualities = vehicle.qualityList ?? [];
 	const personal = PERSONAL_VEHICLES.includes(vehicle.vehicleType);
 	const key = upgradeKey(upgrade.name);
@@ -484,7 +489,7 @@ export function optionedColumns(columns, options = [], { sleeperCab = false, tra
  */
 export const VEHICLE_UPGRADE_EFFECTS = Object.freeze([
 	"vehicleAcceleration", "vehicleTurning", "groundTurning", "vehicleTopPercent", "vehicleFuelHours", "vehicleSave", "vehicleSavePercent",
-	"firmpoints", "hiddenHardpoints", "tireTurning", "raceTires", "accelerationBoost"
+	"firmpoints", "hiddenHardpoints", "tireTurning", "raceTires", "accelerationBoost", "fuelLoads"
 ]);
 
 /**
@@ -517,7 +522,10 @@ export function vehicleGearProblems(inventory = []) {
 		problems.placed[vehicle.id] = placed;
 		// A vehicle with no Size on record can't be judged.
 		if (vehicle.size) for (const entry of placed.over) problems.mounts.push({ vehicle: vehicle.name, weapon: entry.name, reason: entry.reason });
-		const target = { vehicleType: vehicle.vehicleType ?? "", size: vehicle.size ?? "", fuel: vehicle.fuel ?? "", qualityList: vehicle.printedQualities ?? [] };
+		const target = {
+			vehicleType: vehicle.vehicleType ?? "", size: vehicle.size ?? "", fuel: vehicle.fuel ?? "", qualityList: vehicle.printedQualities ?? [],
+			...(typeof vehicle.requested === "boolean" ? { requested: vehicle.requested } : {})
+		};
 		const upgrades = inventory.filter((item) => item.type === "upgrade" && item.target === "vehicle" && item.installedIn === vehicle.id);
 		upgradeMisfits(target, upgrades.map((upgrade) => ({ name: upgrade.name, group: upgrade.group, ...(upgrade.variants ?? {}) }))).forEach((reason, index) => {
 			if (reason) problems.misfits.push({ vehicle: vehicle.name, upgrade: upgrades[index].name, reason });
@@ -529,3 +537,123 @@ export function vehicleGearProblems(inventory = []) {
 	return problems;
 }
 
+
+// ---------- What an upgrade costs and takes (Table 4.28's notes, p247; M140) ----------
+
+/**
+ * A vehicle's Sizes over Large, which a "/×N" multiplier counts (Table 4.28 †, p247). The Sizes run in their usual
+ * order (Table 5.13), as p296's Rugged and p299's weapon spots count them, so a Gargantuan vehicle is 2 over Large.
+ * @param {string} size A Size letter.
+ * @returns {number}
+ */
+export const sizesOverLarge = (size) => Math.max(0, SIZE_ORDER.indexOf(size) - SIZE_ORDER.indexOf("L"));
+
+/**
+ * Dollars as a vehicle table prints them: "$600", "R$1,500", "$4.5 million", "R$6 billion".
+ * @param {string} text
+ * @returns {number|null}
+ */
+export function printedDollars(text) {
+	const value = plain(text ?? "").toLowerCase().replace(/^r\s*/, "").replace(/,/g, "");
+	const match = value.match(/^\$\s*(\d+(?:\.\d+)?)\s*(million|billion)?$/);
+	if (!match) return null;
+	const scale = { million: 1e6, billion: 1e9 }[match[2]] ?? 1;
+	return Math.round(Number(match[1]) * scale);
+}
+
+/** What each hour of a full load costs, by the vehicle's kind (Table 4.28's fuel row, p247). */
+export const FUEL_LOAD_RATES = Object.freeze({ ground: 10, air: 250, water: 25 });
+
+/**
+ * The full loads of fuel an upgrade holds (Table 4.28, p247; M140): its `fuelLoads` rule's, 2 for the fuel upgrade.
+ * @param {{rules?: object[]}} upgrade An upgrade's system data.
+ * @returns {number}
+ */
+export const fuelLoadsIn = (upgrade) => Math.max(0, Number(upgrade?.rules?.find((rule) => rule.kind === "effect" && rule.key === "fuelLoads")?.value) || 0);
+
+/**
+ * What refuelling a vehicle costs (Table 4.28's fuel row and its ∆ note, p247): $10 an hour of its range for a ground
+ * vehicle, $250 for an air vehicle and $25 for a watercraft, a range in days or years counted in hours (a passenger
+ * dirigible's 5 days is $30,000). Null when its range isn't a time: pedalled, N/A or unknown.
+ * @param {string} range Its range, as derived (system.range): "7", "5 days".
+ * @param {string} movement "ground", "air" or "water".
+ * @returns {number|null}
+ */
+export function refuelCost(range, movement) {
+	const hours = rangeHours(range);
+	const rate = FUEL_LOAD_RATES[movement];
+	return hours == null || !rate ? null : Math.ceil(hours * rate);
+}
+
+/**
+ * @typedef {object} UpgradeTerms  What a vehicle upgrade costs and takes in one vehicle (Table 4.28's notes, p247).
+ * @property {number|null} value   The street value, worked out; null when it can't be (a percentage of a vehicle with
+ *   no street value on record, or a count of tires).
+ * @property {""|"tire"|"square"} per What the value is for, when it isn't for the whole vehicle: each tire, or each
+ *   5-ft. square when the footprint isn't known.
+ * @property {number|null} percent A percentage of the vehicle's street value, as printed.
+ * @property {string} time    The install time, worked out: "12 hrs", "15 min per tire"; "" with none (N/A, a factory's).
+ * @property {number} multiplier What the "/×N" multipliers came to: N once per Size over Large.
+ * @property {boolean} factory Only when the vehicle is requested (††).
+ * @property {boolean} fuel    The fuel row, whose value is a load's (refuelCost).
+ * @property {boolean} notForKind Its column reads N/A.
+ */
+
+/**
+ * What a vehicle upgrade costs and how long it takes in a vehicle (Table 4.28's notes, p247): a percentage is that
+ * share of the vehicle's base street value, rounded up; "/×N" multiplies the value or the time by N once per Size the
+ * vehicle is over Large; "per tire" stays a price each; "per 5-ft. sq." is a price for each square of its footprint.
+ * Factory upgrades (††) fit only a vehicle requested from the Faction or Freelance network. The rule's arithmetic, not
+ * its example: $5,000/×2 in a Gargantuan vehicle is $20,000 (2 Sizes over Large).
+ * @param {{name: string, ground?: object, air?: object, water?: object}} upgrade
+ * @param {{vehicleType: string, size: string, footprint?: string, value?: number|null, range?: string}} vehicle
+ *   `value` is its base street value.
+ * @returns {UpgradeTerms}
+ */
+export function vehicleUpgradeTerms(upgrade, vehicle) {
+	const movement = movementOf(vehicle.vehicleType);
+	const column = upgrade[movement] ?? {};
+	const over = sizesOverLarge(vehicle.size);
+	const terms = {
+		value: null, per: "", percent: null, time: "", multiplier: 1, factory: /factory/i.test(upgrade.name ?? ""), fuel: false,
+		notForKind: plain(column.streetValue ?? "").toUpperCase() === "N/A"
+	};
+	const price = plain(column.streetValue ?? "").replace(/,/g, "");
+	const times = (match) => (match ? Number(match) ** over : 1);
+	let match;
+	if ((match = price.match(/^(\d+(?:\.\d+)?)\s*%$/))) {
+		terms.percent = Number(match[1]);
+		terms.value = Number.isFinite(vehicle.value) && vehicle.value > 0 ? Math.ceil(vehicle.value * terms.percent / 100) : null;
+	} else if ((match = price.match(/^\$(\d+)\s*(?:\/\s*[×x]\s*(\d+))?$/i))) {
+		terms.multiplier = times(match[2]);
+		terms.value = Number(match[1]) * terms.multiplier;
+	} else if ((match = price.match(/^\$(\d+)\s*per\s+tire$/i))) {
+		terms.value = Number(match[1]);
+		terms.per = "tire";
+	} else if ((match = price.match(/^\$(\d+)\s*per\s+5-ft\.?\s*sq\.?$/i))) {
+		const squares = footprintSquares(vehicle.footprint);
+		terms.value = Number(match[1]) * (squares ? squares.width * squares.height : 1);
+		if (!squares) terms.per = "square";
+	} else if (/^\$\d+\s*[×x]\s*range$/i.test(price)) {
+		terms.fuel = true;
+		terms.value = refuelCost(vehicle.range ?? "", movement);
+	}
+	terms.time = workedTime(column.time, over);
+	return terms;
+}
+
+/**
+ * An install time as Table 4.28 prints it, with its "/×N" worked out for a vehicle some Sizes over Large: "3 days/×2"
+ * in a Huge vehicle is "6 days". A time with no unit ("72/×2") is in hours, as its neighbours are. "" for N/A or none.
+ * @param {string} text
+ * @param {number} over Sizes over Large.
+ * @returns {string}
+ */
+export function workedTime(text, over) {
+	const value = plain(text ?? "");
+	if (!value || value.toUpperCase() === "N/A") return "";
+	const match = value.match(/^(\d+(?:\.\d+)?)\s*([a-z.]*)\s*\/\s*[×x]\s*(\d+)$/i);
+	if (!match) return value;
+	const amount = Number(match[1]) * Number(match[3]) ** over;
+	return `${amount} ${match[2] || "hrs"}`;
+}

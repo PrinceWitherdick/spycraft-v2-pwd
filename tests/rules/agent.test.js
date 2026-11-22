@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveAgent } from "../../module/rules/agent.js";
+import { deriveAgent, repeatedFeats } from "../../module/rules/agent.js";
 import { parsePrerequisites } from "../../module/rules/prerequisites.js";
 
 /**
@@ -156,6 +156,16 @@ describe("deriveAgent: a Level 3 Operator", () => {
 		expect(result.allowances.interests.allowed).toBe(3);
 		expect(result.allowances.feats.allowed).toBe(2);
 		expect(result.actionDice).toMatchObject({ count: 3, die: 4 });
+	});
+
+	it("loses an Interest's slot for good when it's given up (p55; M139)", () => {
+		const gaveUp = agent({ interestsTaken: 2, interestsGivenUp: 1 });
+		expect(gaveUp.allowances.interests).toEqual({ allowed: 2, taken: 2 });
+		expect(gaveUp.warnings.map((warning) => warning.key)).not.toContain("spycraft.warnings.interestsOver");
+		// Taking a new one in the lost slot is over the allowance.
+		expect(agent({ interestsTaken: 3, interestsGivenUp: 1 }).warnings.map((warning) => warning.key)).toContain("spycraft.warnings.interestsOver");
+		// Never below none.
+		expect(agent({ interestsTaken: 0, interestsGivenUp: 9 }).allowances.interests.allowed).toBe(0);
 	});
 
 	it("marks the first base class's core ability", () => {
@@ -463,6 +473,38 @@ describe("deriveAgent: feats and classes that lapse (p67, p173)", () => {
 		expect(result.featChecks.own.duplicate).toBe(false);
 	});
 
+	// p173: a feat is taken once unless it says otherwise; p178 Toughness up to 3 times; p199 Extra Gear, each time a
+	// new category (M138).
+	it("leaves a copy idle past what a feat may be held", () => {
+		const once = agent({ feats: [feat("a", "Tough", "", { grants: wounds }), feat("b", "Tough", "", { grants: wounds })] });
+		expect(once.wounds.max).toBe(plain.wounds.max + 3);
+		expect(once.featChecks.b.repeat).toBe("repeated");
+		expect(once.featChecks.a.repeat).toBeUndefined();
+		expect(once.warnings.map((entry) => entry.key)).toContain("spycraft.warnings.featRepeated");
+		const toughness = (id) => feat(id, "Toughness", "", { grants: wounds, repeatable: true, maxTimes: 3 });
+		const four = agent({ feats: ["a", "b", "c", "d"].map(toughness) });
+		expect(four.wounds.max).toBe(plain.wounds.max + 9);
+		expect(four.featChecks.d.repeat).toBe("tooMany");
+		expect(["a", "b", "c"].map((id) => four.featChecks[id].repeat)).toEqual([undefined, undefined, undefined]);
+	});
+
+	it("needs another option on each copy of a feat whose copies differ", () => {
+		const extra = (id, choice) => feat(id, "Extra Gear", "", { repeatable: true, repeatsDiffer: true, choice });
+		const result = agent({ feats: [extra("a", "weapons"), extra("b", "vehicles"), extra("c", "weapons"), extra("d", "")] });
+		expect(result.featChecks.b.repeat).toBeUndefined();
+		expect(result.featChecks.c.repeat).toBe("sameChoice");
+		// An unchosen copy waits for its choice rather than counting as a repeat.
+		expect(result.featChecks.d.repeat).toBeUndefined();
+	});
+
+	it("counts copies in the order they were taken", () => {
+		expect(repeatedFeats([
+			{ id: "late", name: "Guts", created: 20 },
+			{ id: "early", name: "Guts", created: 10 }
+		])).toEqual(new Map([["late", "repeated"]]));
+		expect(repeatedFeats([{ id: "a", name: "Guts" }, { id: "b", name: "Guts", held: "temporary" }]).size).toBe(0);
+	});
+
 	it("counts neither temporary nor virtual feats against the feat choices", () => {
 		const taken = (held) => agent({ feats: [feat("a", "Tough", "", { held })] }).allowances.feats.taken;
 		expect(taken("permanent")).toBe(1);
@@ -527,6 +569,17 @@ describe("deriveAgent: origin bonuses (p20–28)", () => {
 		const result = agent({ grants: [...TALENT, { type: "possessions", value: 2 }, { type: "lifestyle", value: 1 }] });
 		expect(result.wealth.possessionPicks).toBe(agent({ wealth: { lifestyle: 3, possessions: 5, spendingCash: 2 } }).wealth.possessionPicks);
 		expect(result.wealth.housing).toBe(6);
+	});
+
+	it("raises a Wealth statistic to 10 at most (Silver Spoon, Pack Rat, Home Sweet Home, M137, p199)", () => {
+		const raised = agent({
+			wealth: { lifestyle: 9, possessions: 9, spendingCash: 9 },
+			grants: [...TALENT, { type: "spendingCash", value: 2 }, { type: "possessions", value: 2 }, { type: "lifestyle", value: 2 }]
+		});
+		const ten = agent({ wealth: { lifestyle: 10, possessions: 10, spendingCash: 10 }, grants: TALENT });
+		expect(raised.wealth.cash).toBe(10000);
+		expect(raised.wealth.possessionPicks).toBe(ten.wealth.possessionPicks);
+		expect(raised.wealth.housing).toBe(ten.wealth.housing);
 	});
 });
 

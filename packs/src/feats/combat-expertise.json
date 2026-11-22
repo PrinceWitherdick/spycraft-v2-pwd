@@ -47,14 +47,14 @@
 				"id": "dodge",
 				"kind": "modifier",
 				"roll": "derived",
-				"target": "defense",
+				"target": "dodge",
 				"value": "min(6, @markValue.expertise)",
 				"when": {
 					"mark": "expertise"
 				}
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

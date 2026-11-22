@@ -82,3 +82,32 @@ export function interestsTaken(plan, boostable = true) {
 	if (!plan.count || (plan.boost && !boostable)) return { update: {}, boost: 0 };
 	return { update: { "system.interestUses": plan.used }, boost: plan.boost };
 }
+
+/**
+ * Give up one of an agent's Interests in play (p55; M139): it's gone, and so is its slot, for good. The same Interest
+ * may be chosen again in a new slot later. The builder's Interests step only removes one; a slot is lost only here.
+ * @param {Actor} actor
+ * @returns {Promise<string|null>} The Interest given up, or null if called off.
+ */
+export async function giveUpInterest(actor) {
+	if (actor?.type !== "agent" || !actor.isOwner) return null;
+	const interests = [...actor.system.interests];
+	if (!interests.length) {
+		warn("spycraft.interests.noneToGiveUp", { name: actor.name });
+		return null;
+	}
+	const { chooseOption, confirm } = await import("./check.js");
+	const title = t("spycraft.interests.giveUpTitle");
+	const choice = interests.length === 1 ? interests[0] : await chooseOption({
+		title, label: t("spycraft.interests.giveUpWhich"), options: interests.map((value) => ({ value, label: value })), ok: t("spycraft.interests.giveUp")
+	});
+	if (!interests.includes(choice)) return null;
+	if (!(await confirm(title, t("spycraft.interests.giveUpConfirm", { interest: choice })))) return null;
+	await actor.update({
+		"system.interests": interests.filter((value) => value !== choice),
+		"system.interestsGivenUp": actor.system.interestsGivenUp + 1
+	});
+	const { postNote } = await import("../chat/cards.js");
+	await postNote(actor, t("spycraft.interests.givenUp", { name: actor.name, interest: choice }));
+	return choice;
+}

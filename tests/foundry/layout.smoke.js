@@ -56,6 +56,60 @@ describe("layout", () => {
 		expect(measured.get("line") ?? 0, "rows measured").toBeGreaterThan(10);
 	}, BUILDING);
 
+	// The feats step with a repeatable feat taken, whose row offers Take again beside its pressed button (M138).
+	it("the builder's feat rows with a repeatable feat taken", async () => {
+		const { builder, goTo } = await filledBuilder();
+		await goTo("feats");
+		const row = () => builder.element.querySelector("[data-feat-row][data-name='Toughness']");
+		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
+		const again = await waitFor(() => row()?.querySelector("[data-action=addFeat]"), { message: "Take again on the Toughness row" });
+		expect(again.textContent.trim()).toBe(game.i18n.localize("spycraft.builder.takeAgain"));
+		const findings = auditLayout(row()).map((finding) => ({ ...finding, path: `feats: ${finding.path}` }));
+		expect(findings, listed(findings)).toEqual([]);
+		expect(auditLayout(row(), { all: true }).length, "the row measured").toBeGreaterThan(0);
+		// Two more copies reach Toughness's 3, and Take again goes.
+		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
+		await redraw(builder, () => row().querySelector("[data-action=addFeat]").click());
+		await waitFor(() => !row()?.querySelector("[data-action=addFeat]"), { message: "no Take again at 3 copies" });
+	}, BUILDING);
+
+	// The Back's Interests given up with its button, the GC's Hidden tags on the Dossier, and the builder's Discredited
+	// fall (M139).
+	it("the Interests given up, a hidden Subplot's tags and the builder's Discredited row (M139)", async () => {
+		const actor = await premadeAgent();
+		await actor.update({ "system.interestsGivenUp": 1 });
+		const [amnesia, hidden, kept] = await actor.createEmbeddedDocuments("Item", [
+			{ type: "subplot", name: "Lost Week", system: { kind: "amnesia" } },
+			{ type: "subplot", name: "Old Enemy", system: { kind: "nemesis" } },
+			{ type: "subplot", name: "Later", system: { kind: "wanted", hidden: true } }
+		]);
+		await amnesia.update({ "system.hides": hidden.id });
+		await waitFor(() => hidden.system.hidden, { message: "the Subplot hidden" });
+		await actor.update({ "flags.core.sheetClass": Object.keys(CONFIG.Actor.sheetClasses.agent).find((key) => key.endsWith("ClassicAgentSheet")) });
+		const sheet = await renderSheet(actor);
+		await openTab(sheet, "back");
+		const line = sheet.element.querySelector("[data-action=giveUpInterest]")?.closest(".spycraft-line");
+		expect(line, "the Interests given up line").toBeTruthy();
+		const tags = [...sheet.element.querySelectorAll(".spycraft-tag")].filter((tag) => tag.textContent.trim() === game.i18n.localize("spycraft.subplot.amnesia.hiddenTag"));
+		expect(tags.length, "a Hidden tag for each").toBe(2);
+		expect(tags.some((tag) => tag.dataset.action === "revealSubplot"), "the one kept for later reveals").toBe(true);
+		const findings = auditLayout(sheet.element).map((finding) => ({ ...finding, path: `back: ${finding.path}` }));
+		const measured = [line, ...tags.map((tag) => tag.parentElement)].reduce((sum, element) => sum + auditLayout(element, { all: true }).length, 0);
+		await sheet.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "the new pieces measured").toBeGreaterThan(1);
+		expect(kept.system.hidden).toBe(true);
+
+		const { builder, goTo } = await filledBuilder();
+		await goTo("subplots");
+		await redraw(builder, () => click(builder, "[data-action=addSubplot]"));
+		await redraw(builder, () => change(builder.element.querySelector("select[name$='.system.kind']"), "discredited"));
+		const row = builder.element.querySelector("input[name$='.system.drop']")?.closest("fieldset");
+		expect(row, "the Discredited row").toBeTruthy();
+		const rowFindings = auditLayout(row).map((finding) => ({ ...finding, path: `subplots: ${finding.path}` }));
+		expect(rowFindings, listed(rowFindings)).toEqual([]);
+	}, BUILDING);
+
 	// The gear step's picker, with every entry showing, a held weapon's pressed button and a row's details, on each tab.
 	it("the gear picker's tabs", async () => {
 		const { builder, goTo } = await filledBuilder();

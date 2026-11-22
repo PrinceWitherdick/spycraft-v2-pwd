@@ -1,17 +1,19 @@
 import { postNote } from "../chat/cards.js";
 import { cardState, registerErrorActivators } from "../chat/check-card.js";
-import { checkTitle, t } from "../i18n.js";
+import { checkTitle, money, t } from "../i18n.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { breakingPoint, damageSaveDc } from "../rules/damage.js";
 import { ARMOR_SAVES } from "../rules/gear.js";
 import { unbreakableItem } from "../rules/gear-feats.js";
 import {
 	SPOT_CHECKS,
+	MODIFY_MAX_ERROR,
 	SPOT_REACH,
 	chemistryItem,
 	complexityOf,
 	disableOutcome,
 	itemSkills,
+	modifyCharge,
 	modifyComplexity,
 	modifyOutcome,
 	optimizeDc,
@@ -23,6 +25,8 @@ import {
 	sabotageOutcome
 } from "../rules/repair.js";
 import { movementOf } from "../rules/vehicles.js";
+import { printedDollars, vehicleUpgradeTerms } from "../rules/vehicle-upgrades.js";
+import { LIMITED_SOURCES } from "../rules/gear.js";
 import { installTime, locationsOverfilled, upgradeBarred, weaponFit } from "../rules/gear-fit.js";
 import { PERIOD_HOOK } from "../settings.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
@@ -33,6 +37,7 @@ import { currentThreatLevel } from "./threat-level.js";
 import { weaponFocusDc } from "./workshop.js";
 import { graspTouch } from "./item-defense.js";
 import { spycraftDialog } from "../dialogs.js";
+import { recordCash } from "./cash.js";
 
 /**
  * Repair and Sabotage checks aimed at items (module/rules/repair.js, p129–130,
@@ -141,6 +146,17 @@ function focusedParts(actor, item, parts, reason) {
 function timeParts(item) {
 	const { dc } = complexityParts(item.system.complexity);
 	return dc != null ? { timeDc: dc } : {};
+}
+
+/**
+ * The Complexity DC Table 2.8 reads a check's time and money at when the check's DC is set some other way: Optimize's,
+ * by the item's Power Rating (p124, p129, p142; M140).
+ * @param {Item} item
+ * @returns {{investmentDc?: number}}
+ */
+function investmentParts(item) {
+	const { dc } = complexityParts(item.system.complexity);
+	return dc != null ? { investmentDc: dc } : {};
 }
 
 /**
@@ -430,14 +446,65 @@ function fitsOn(upgrade, item) {
 }
 
 /**
- * How long an upgrade takes to install on an item (Tables 4.14, 4.28, 4.60): a vehicle upgrade's for the vehicle's kind.
+ * What a vehicle upgrade costs and takes in a vehicle, an agent's vehicle item or a vehicle actor (Table 4.28's notes,
+ * p247; M140): its value and time worked out for the vehicle's Size, footprint and street value.
+ * @param {Item} upgrade
+ * @param {Item|Actor} vehicle
+ * @returns {import("../rules/vehicle-upgrades.js").UpgradeTerms}
+ */
+export function upgradeTerms(upgrade, vehicle) {
+	const system = vehicle.system;
+	return vehicleUpgradeTerms(
+		{ name: upgrade.name, ground: upgrade.system.ground, air: upgrade.system.air, water: upgrade.system.water },
+		{
+			vehicleType: system.vehicleType, size: system.sizeCategory ?? "", footprint: system.footprint ?? "",
+			value: printedDollars(system.streetValue ?? ""), range: system.range ?? ""
+		}
+	);
+}
+
+/**
+ * A vehicle upgrade's worked value as a card or sheet says it: "$1,500", "$500 a tire", "15% of the vehicle's street
+ * value" when the vehicle has none on record.
+ * @param {import("../rules/vehicle-upgrades.js").UpgradeTerms} terms
+ * @returns {string}
+ */
+export function termsValueText(terms) {
+	if (terms.value == null) {
+		return terms.percent != null ? t("spycraft.vehicleUpgrades.valuePercent", { percent: terms.percent }) : t("spycraft.vehicleUpgrades.valueUnknown");
+	}
+	if (terms.per === "tire") return t("spycraft.vehicleUpgrades.valueEach", { value: money(terms.value) });
+	if (terms.per === "square") return t("spycraft.vehicleUpgrades.valueSquare", { value: money(terms.value) });
+	return money(terms.value);
+}
+
+/**
+ * How long an upgrade takes to install on an item (Tables 4.14, 4.28, 4.60): a vehicle upgrade's for the vehicle's kind,
+ * with its "/×N" worked out for the vehicle's Size (p247; M140).
  * @param {Item} upgrade
  * @param {Item} item
  * @returns {string}
  */
-const upgradeTime = (upgrade, item) => installTime({
-	target: upgrade.system.target, time: upgrade.system.time, variants: { ground: upgrade.system.ground, air: upgrade.system.air, water: upgrade.system.water }
-}, item.type === "vehicle" ? movementOf(item.system.vehicleType) : "");
+const upgradeTime = (upgrade, item) => (item.type === "vehicle" && upgrade.system.target === "vehicle"
+	? upgradeTerms(upgrade, item).time || String(upgrade.system.time ?? "").trim()
+	: installTime({ target: upgrade.system.target, time: upgrade.system.time }, ""));
+
+/**
+ * What an upgrade cost, for a Modify error's or critical failure's money (p129, p142; M140): its street value, a vehicle
+ * upgrade's worked out for the vehicle (Table 4.28). Null for one that came as a gear pick (Q5), a price per tire, or
+ * none on record.
+ * @param {Item} upgrade
+ * @param {Item} item
+ * @returns {number|null}
+ */
+function upgradePrice(upgrade, item) {
+	if (upgrade.system.pick?.source) return null;
+	if (upgrade.system.target === "vehicle" && item.type === "vehicle") {
+		const terms = upgradeTerms(upgrade, item);
+		return terms.per === "tire" ? null : terms.value;
+	}
+	return Number.isFinite(upgrade.system.price) ? upgrade.system.price : null;
+}
 
 /**
  * An upgrade's Complexity; for a vehicle upgrade, the one for the vehicle's kind (Table 4.28).
@@ -458,10 +525,14 @@ function upgradeComplexity(upgrade, item) {
  */
 function modifySituation(skill) {
 	return async (actor) => {
-		const upgrades = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
+		const waiting = actor.items.filter((item) => item.type === "upgrade" && !item.system.installedIn && !item.system.slot && item.system.condition === "intact");
+		// One whose materials a critical failure destroyed waits until they're paid for again (p129, p142; M140).
+		const upgrades = waiting.filter((item) => item.system.materialsLost == null);
 		const chemistry = skill === "chemistry";
 		const pairs = upgrades.flatMap((upgrade) => actor.items.filter((item) => chemistryItem(item) === chemistry && fitsOn(upgrade, item))
 			.map((item) => ({ upgrade, item })));
+		const lost = waiting.find((item) => item.system.materialsLost != null);
+		if (!pairs.length && lost) return refuse("spycraft.repair.materialsBarred", { upgrade: lost.name });
 		if (!pairs.length) return refuse("spycraft.repair.nothingToModify", { name: actor.name });
 		const value = pairs.length === 1 ? "0" : await chooseOption({
 			title: t("spycraft.repair.modifyTitle", { skill: skillName(skill) }), label: t("spycraft.repair.upgrade"),
@@ -471,11 +542,19 @@ function modifySituation(skill) {
 		const { upgrade, item } = pairs[Number(value)];
 		const level = currentThreatLevel();
 		const complexity = modifyComplexity(complexityOf(item.system.complexity, level), complexityOf(upgradeComplexity(upgrade, item), level));
+		// A vehicle upgrade's worked value, and a factory upgrade in a vehicle that wasn't requested (Table 4.28, p247; M140).
+		const vehicle = upgrade.system.target === "vehicle" && item.type === "vehicle";
+		const extras = vehicle ? [
+			t("spycraft.repair.modifyPrice", { value: termsValueText(upgradeTerms(upgrade, item)) }),
+			...(/factory/i.test(upgrade.name) && item.system.pick?.source && !LIMITED_SOURCES.includes(item.system.pick.source)
+				? [t("spycraft.vehicleUpgrades.misfit.factory")] : [])
+		] : [];
+		const time = upgradeTime(upgrade, item);
+		const named = time ? t("spycraft.repair.modifyReasonTime", { upgrade: upgrade.name, item: item.name, time })
+			: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name });
 		// Weapon Focus makes a weapon's Modify check 10 easier, never under DC 5 (p178; M84).
 		return {
-			...focusedParts(actor, item, complexity.dc != null ? { dc: complexity.dc } : {}, upgradeTime(upgrade, item)
-				? t("spycraft.repair.modifyReasonTime", { upgrade: upgrade.name, item: item.name, time: upgradeTime(upgrade, item) })
-				: t("spycraft.repair.modifyReason", { upgrade: upgrade.name, item: item.name })),
+			...focusedParts(actor, item, complexity.dc != null ? { dc: complexity.dc } : {}, [named, ...extras].join(" ")),
 			error: complexity.error,
 			state: { apply: { kind: "modify", by: "owner", item: item.uuid, upgrade: upgrade.uuid } }
 		};
@@ -483,16 +562,42 @@ function modifySituation(skill) {
 }
 
 /**
- * A Modify card's Apply (p129, p142): success installs the upgrade; an error or critical failure costs materials; the
- * GC's dice on the critical failure leave the item faulty instead, its error range worse until repaired.
+ * Before a Modify critical failure is applied, the GC says which it is (p129, p142; M140): the materials destroyed, to be
+ * paid for again in full, or, for the action dice spent on it, the item faulty, its error range worse until repaired.
  * @param {ChatMessage} _message
  * @param {object} state
  * @param {string} tier
+ * @returns {Promise<{choice?: string}|null>}
  */
-async function applyModify(_message, state, tier) {
+async function askModify(_message, state, tier) {
+	const dice = state.errorDice ?? 0;
+	if (tier !== "criticalFailure" || !dice) return {};
+	if (!game.user.isGM) {
+		refuse("spycraft.repair.modifyCriticalGc");
+		return null;
+	}
+	const choice = await chooseOption({
+		title: t("spycraft.repair.modifyCriticalTitle"), label: t("spycraft.repair.modifyCriticalLabel"),
+		options: [
+			{ value: "lost", label: t("spycraft.repair.modifyCriticalLost") },
+			{ value: "fault", label: t("spycraft.repair.modifyCriticalFault", { error: Math.min(MODIFY_MAX_ERROR, dice) }) }
+		]
+	});
+	return choice ? { choice } : null;
+}
+
+/**
+ * A Modify card's Apply (p129, p142): success installs the upgrade; an error or critical failure costs materials; the
+ * GC's dice on the critical failure may leave the item faulty instead, its error range worse until repaired.
+ * @param {ChatMessage} _message
+ * @param {object} state
+ * @param {string} tier
+ * @param {{choice?: string}} [answers] The GC's pick for a critical failure (askModify).
+ */
+async function applyModify(_message, state, tier, { choice } = {}) {
 	const [item, upgrade] = await Promise.all([fromUuid(state.apply.item), fromUuid(state.apply.upgrade)]);
 	if (!item || !upgrade) return;
-	const outcome = modifyOutcome(tier, { errorDice: state.errorDice ?? 0 });
+	const outcome = modifyOutcome(tier, { errorDice: choice === "lost" ? 0 : state.errorDice ?? 0 });
 	const lines = [];
 	if (outcome.installed) {
 		await upgrade.update({ "system.installedIn": item.id });
@@ -506,6 +611,16 @@ async function applyModify(_message, state, tier) {
 		lines.push(t("spycraft.repair.modifyFault", { item: item.name, error: outcome.fault }));
 	} else if (outcome.cost) {
 		lines.push(t(outcome.cost === 1 ? "spycraft.repair.modifyLost" : "spycraft.repair.modifyHalf", { upgrade: upgrade.name }));
+		// The money (p129, p142; M140): half the cost paid at once to go on; all of it owed before a retry.
+		const charge = modifyCharge(upgradePrice(upgrade, item), outcome.cost);
+		if (outcome.cost === 1) {
+			await upgrade.update({ "system.materialsLost": charge ?? 0 });
+			if (charge) lines.push(t("spycraft.repair.materialsOwed", { cost: money(charge), upgrade: upgrade.name }));
+		} else if (charge) {
+			const paid = await recordCash(item.parent, -charge, t("spycraft.repair.modifyLedger", { upgrade: upgrade.name }));
+			lines.push(t(paid ? "spycraft.repair.modifyPaid" : "spycraft.repair.modifyOwed", { cost: money(charge) }));
+		}
+		if (!charge) lines.push(t("spycraft.repair.modifyNoPrice", { upgrade: upgrade.name }));
 	} else {
 		lines.push(t("spycraft.repair.notInstalled", { upgrade: upgrade.name }));
 	}
@@ -524,8 +639,10 @@ function optimizeSituation(skill) {
 		skill, nothing: computer ? "spycraft.repair.noComputer" : "spycraft.repair.nothingToOptimize", title: "spycraft.repair.optimizeTitle",
 		items: (actor) => actor.items.filter((item) => item.system.basePower != null && item.system.condition === "intact"
 			&& (computer ? item.system.computer : !item.system.computer && itemSkills(item).includes(skill))),
+		// Its DC is the Power Rating's, but its time and money go by the item's Complexity (Table 2.8; p124, p129, p142).
 		situation: (item) => ({
 			dc: optimizeDc(item.system.basePower, { computer }),
+			...investmentParts(item),
 			reason: t("spycraft.repair.optimizeReason", { item: item.name, power: item.system.basePower }),
 			state: { apply: { kind: "optimize", by: "owner", item: item.uuid } }
 		})
@@ -631,6 +748,24 @@ function repairPlay(item, { editable, button }) {
 		lines.push(t("spycraft.repair.scarredLine", { qualities: system.lostQualities.map((code) => t(`spycraft.weaponQualities.${code}.name`)).join(", ") }));
 	}
 	if (system.repairBarred) lines.push(t("spycraft.repair.barredLine"));
+	// A Modify critical failure's lost materials, owed before the upgrade is tried again (p129, p142; M140): its owner pays
+	// them, or replaces them when it has no price on record; the GC may waive them.
+	if (item.type === "upgrade" && system.materialsLost != null) {
+		const cost = system.materialsLost;
+		lines.push(cost ? t("spycraft.repair.materialsLostLine", { cost: money(cost) }) : t("spycraft.repair.materialsLostNoPrice"));
+		if (editable) {
+			buttons.push(cost ? button("payMaterials", "spycraft.repair.materialsPay", "fa-solid fa-wallet", { data: { cost: money(cost) } })
+				: button("replaceMaterials", "spycraft.repair.materialsReplaced", "fa-solid fa-box-open"));
+		}
+		if (game.user.isGM && cost) buttons.push(button("waiveMaterials", "spycraft.repair.materialsWaive", "fa-solid fa-hand"));
+	}
+	// A vehicle upgrade's worked value and time in the vehicle it's installed in (Table 4.28's notes, p247; M140).
+	const host = item.type === "upgrade" && system.target === "vehicle" && system.installedIn ? item.parent?.items?.get(system.installedIn) : null;
+	if (host?.type === "vehicle") {
+		const terms = upgradeTerms(item, host);
+		const time = upgradeTime(item, host);
+		lines.push(t(time ? "spycraft.vehicleUpgrades.terms" : "spycraft.vehicleUpgrades.termsNoTime", { vehicle: host.name, value: termsValueText(terms), time }));
+	}
 	if (system.sabotage && game.user.isGM) {
 		const sabotage = system.sabotage;
 		lines.push(t(sabotage.spotted ? "spycraft.repair.sabotagedSpotted" : "spycraft.repair.sabotagedLine", {
@@ -640,6 +775,29 @@ function repairPlay(item, { editable, button }) {
 		buttons.push(button("clearSabotage", "spycraft.repair.clear", "fa-solid fa-eraser"));
 	}
 	return { lines, buttons };
+}
+
+/**
+ * Pay for an upgrade's lost materials from its owner's cash on hand, so it may be tried again (p129, p142; M140).
+ * @param {Item} upgrade
+ */
+async function payMaterials(upgrade) {
+	const cost = upgrade.system.materialsLost ?? 0;
+	const owner = upgrade.parent;
+	if (!owner || !cost) return;
+	if (!(await recordCash(owner, -cost, t("spycraft.repair.modifyLedger", { upgrade: upgrade.name })))) return;
+	await upgrade.update({ "system.materialsLost": null });
+	await postNote(owner, t("spycraft.repair.materialsPaid", { name: owner.name, cost: money(cost), upgrade: upgrade.name }));
+}
+
+/**
+ * The GC waives an upgrade's lost materials (p129, p142; M140).
+ * @param {Item} upgrade
+ */
+async function waiveMaterials(upgrade) {
+	if (!game.user.isGM) return;
+	await upgrade.update({ "system.materialsLost": null });
+	await postNote(upgrade.parent, t("spycraft.repair.materialsWaived", { upgrade: upgrade.name }));
 }
 
 /**
@@ -681,7 +839,10 @@ export function registerRepair() {
 			optimizedSave,
 			restore: (item) => item.update({ "system.optimized": null }),
 			shutDown: shutDownSabotaged,
-			clearSabotage: (item) => (game.user.isGM ? item.update({ "system.sabotage": null }) : null)
+			clearSabotage: (item) => (game.user.isGM ? item.update({ "system.sabotage": null }) : null),
+			payMaterials,
+			replaceMaterials: (item) => item.update({ "system.materialsLost": null }),
+			waiveMaterials
 		}
 	});
 	for (const skill of ["electronics", "mechanics"]) {
@@ -695,7 +856,7 @@ export function registerRepair() {
 	registerResult("repair", { label: "spycraft.repair.apply", run: applyRepair });
 	registerResult("sabotage", { label: "spycraft.repair.applySabotage", run: applySabotage });
 	registerResult("disable", { label: "spycraft.repair.applyDisable", run: applyDisable });
-	registerResult("modify", { label: "spycraft.repair.applyModify", run: applyModify });
+	registerResult("modify", { label: "spycraft.repair.applyModify", ask: askModify, run: applyModify });
 	registerResult("optimize", { label: "spycraft.repair.applyOptimize", ask: askOptimize, run: applyOptimize });
 	Hooks.on("createChatMessage", (message) => spotSabotage(message).catch((error) => console.error(error)));
 	// An Optimize boost lasts the scene (p129): when a new one starts, work out the items holding one again.

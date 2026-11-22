@@ -1,14 +1,14 @@
 import { postNote, showDice } from "../chat/cards.js";
-import { cardState, commitCheckChange, registerCardNotes } from "../chat/check-card.js";
+import { cardState, commitCheckChange, registerCardControls, registerCardNotes } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
-import { dodgeMisses, forceMissDue, forgoCriticalDue, misfortuneDiscard } from "../rules/chance.js";
+import { dodgeMisses, forceFailDue, forceMissDue, forgoCriticalDue, misfortuneDiscard } from "../rules/chance.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { reactionTriggered } from "../rules/feat-rules.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustAgentDice, adjustGcDice, refundRollerDice, rollActionDice, rollerDice, spendRollerDice } from "./action-dice.js";
 import { targetKind } from "./damage.js";
-import { actorRules, registerReaction, spendRuleUses } from "./feat-rules.js";
+import { actorRules, registerReaction, spendRuleUses, usesLeftFor } from "./feat-rules.js";
 import { shownName } from "./scene.js";
 
 /**
@@ -45,6 +45,13 @@ export async function chanceReaction(message, actor, rule) {
 	const state = cardState(message);
 	const outcome = state ? cardOutcome(state) : null;
 	const name = shownName(actor);
+	if (rule.forceMiss && !state?.attack) {
+		// A skill check aimed at the holder that succeeded by 1 or less fails instead (p192; M138).
+		if (!forceFailDue(state, outcome, rule.by ?? 1)) return warn("spycraft.chance.tooLate", { rule: rule.name });
+		if (!(await record(message, actor, rule, [{ type: "forceFail", by: rule.name, within: rule.by ?? 1 }]))) return warn("spycraft.check.changeRefused");
+		await spendRuleUses(actor, [rule]);
+		return postNote(actor, t("spycraft.chance.luckyFail", { name, rule: rule.name }));
+	}
 	if (rule.forceMiss) {
 		// Still a hit by 1 or less: a boost since the button was drawn can take it past Lucky Break's reach (p192).
 		if (!forceMissDue(state, outcome) || !reactionTriggered(rule, outcome, state.dc)) return warn("spycraft.chance.tooLate", { rule: rule.name });
@@ -109,9 +116,15 @@ async function onChanceQuery({ messageId, actor: uuid, ref, changes }, { user })
 	const message = game.messages.get(messageId);
 	const state = cardState(message);
 	const actor = fromUuidSync(uuid ?? "");
-	if (!state?.attack || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return false;
+	if (!state || !actor || !(user.isGM || actor.testUserPermission(user, "OWNER"))) return false;
 	const rule = actorRules(actor).find((entry) => entry.ref === ref && entry.kind === "reaction");
 	if (!rule) return false;
+	// A skill card takes Lucky Break alone, from the check's target (p192; M138); it marks itself with its forced failure.
+	if (!state.attack) {
+		if (!rule.forceMiss || state.target?.uuid !== actor.uuid) return false;
+		const fail = (changes ?? []).filter((entry) => entry?.type === "forceFail");
+		return fail.length ? Boolean(await commitCheckChange(message, fail)) : false;
+	}
 	const side = rule.side ?? "attacker";
 	if ((side === "target" ? state.attack.target?.uuid : state.actor) !== actor.uuid) return false;
 	// The card as it stands now must still set the reaction off (Lucky Break's hit by 1 or less, p192).
@@ -136,15 +149,43 @@ async function onChanceQuery({ messageId, actor: uuid, ref, changes }, { user })
  */
 function chanceNotes(state) {
 	const lines = [];
+	if (state?.forcedFail) lines.push(t("spycraft.chance.failedNote", { rule: typeof state.forcedFail === "string" ? state.forcedFail : "" }));
 	if (state?.attack?.forcedMiss) lines.push(t("spycraft.chance.missedNote", { rule: typeof state.attack.forcedMiss === "string" ? state.attack.forcedMiss : "" }));
 	if (state?.attack?.criticalForgone) lines.push(t("spycraft.chance.forgoneNote"));
 	return lines;
+}
+
+/**
+ * Lucky Break's button on a skill card aimed at its holder (p192; M138): offered to the target's owner while the check
+ * succeeded by 1 or less and the scene's use is left. Attack cards offer it with the other reactions
+ * (module/actions/feat-rules.js reactionControls).
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @returns {{action: string, icon: string, label: string, run: () => Promise<unknown>}[]}
+ */
+function skillLuckControls(message, state) {
+	if (!state || state.attack || !state.target?.uuid || !message.isContentVisible) return [];
+	const outcome = cardOutcome(state);
+	if (!forceFailDue(state, outcome)) return [];
+	const target = fromUuidSync(state.target.uuid);
+	if (!target?.isOwner) return [];
+	const left = usesLeftFor(target);
+	return actorRules(target)
+		.filter((rule) => rule.kind === "reaction" && rule.forceMiss && rule.side === "target" && forceFailDue(state, outcome, rule.by ?? 1)
+			&& !(rule.uses && left(rule) <= 0))
+		.map((rule, index) => ({
+			action: `luckyFail-${index}`,
+			icon: "fa-solid fa-clover",
+			label: t("spycraft.chance.luckyFailButton", { name: rule.name }),
+			run: () => chanceReaction(message, target, rule)
+		}));
 }
 
 /** Called during init. */
 export function registerChance() {
 	CONFIG.queries[CHANCE_QUERY] = onChanceQuery;
 	registerCardNotes(chanceNotes);
+	registerCardControls(skillLuckControls);
 	// The hit misses, a die's odd roll makes it miss, or the target discards a die (Lucky Break, Peculiar Dodge,
 	// Misfortune, p192). Each records itself on the card and spends its use once it goes ahead.
 	registerReaction({ fields: ["forceMiss", "dodgeRoll", "discard"], run: (message, actor, rule) => chanceReaction(message, actor, rule) });

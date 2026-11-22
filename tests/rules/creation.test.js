@@ -356,6 +356,14 @@ describe("creationSteps (p14–15)", () => {
 		expect(creationSteps(input).steps.subplots.status).toBe("done");
 	});
 
+	it("holds a Discredited Subplot's fall to the book's least (p57; M139)", () => {
+		const input = { agent: held(complete()), name: "Rook", talent: true, specialty: true };
+		const short = creationSteps({ ...input, discredited: [{ name: "Burned", valid: false, min: "10" }] });
+		expect(short.steps.subplots.status).toBe("blocked");
+		expect(short.steps.subplots.issues[0]).toMatchObject({ key: "spycraft.builder.issues.discreditedDrop", data: { name: "Burned", min: "10" } });
+		expect(creationSteps({ ...input, discredited: [{ name: "Burned", valid: true, min: "10" }] }).steps.subplots.status).toBe("done");
+	});
+
 	it("confirms gear left unchosen, which is only lost for the first mission (p218)", () => {
 		const agent = held(complete());
 		const gear = creationSteps({ agent, name: "Rook", talent: true, specialty: true }).steps.gear;

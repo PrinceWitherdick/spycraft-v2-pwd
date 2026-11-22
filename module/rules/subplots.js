@@ -7,6 +7,7 @@
  */
 
 import { CROSSROADS_ORDER, CROSSROADS_TITLES } from "./mission.js";
+import { TIME_UNITS } from "./time.js";
 
 /** A Complex Task Subplot takes 3–7 Challenges, set by the GC (p56, p59). */
 export const CHALLENGES = Object.freeze({ min: 3, max: 7 });
@@ -370,4 +371,162 @@ export function challengeRefusal(kind, attempts, now) {
 	if (thisMission.some((attempt) => attempt.success === true)) return "convinced";
 	if (thisMission.some((attempt) => attempt.success === false && attempt.scene === now.scene)) return "nextScene";
 	return null;
+}
+
+/* -------------------------------------------- */
+/*  Impending Doom's forms (p57–58; M139)        */
+/* -------------------------------------------- */
+
+/**
+ * The forms an Impending Doom's threat takes (p57): an enemy force hunting the character, a contagion threatening
+ * their health, or a time limit before they lose something. A time limit may also sit on a contagion.
+ */
+export const DOOM_FORMS = Object.freeze(["force", "contagion", "deadline"]);
+
+/**
+ * What a time limit or a failed finale costs (p57–58): 1 Wealth point, 1 of the Faction's Ratings, a contact (out of
+ * play until saved, dead if not), death (a timed contagion's), or something the GC plays out.
+ */
+export const DOOM_STAKES = Object.freeze(["wealth", "faction", "contact", "death", "other"]);
+
+/** A contagion an Impending Doom brings has a Complexity DC of at most 50 + 3 × the Threat Level (p57). */
+export const DOOM_COMPLEXITY = Object.freeze({ base: 50, perThreat: 3 });
+
+/**
+ * @param {number} threatLevel The current one.
+ * @returns {number} The highest Complexity DC an Impending Doom's contagion may have (p57).
+ */
+export const doomComplexityMax = (threatLevel) => DOOM_COMPLEXITY.base + DOOM_COMPLEXITY.perThreat * Math.max(0, Number(threatLevel) || 0);
+
+/**
+ * A contagion's Complexity DC, from its printed complexity ("50/+3", Table 4.70).
+ * @param {{complexity?: string|number}} entry
+ * @returns {number|null} Null when it prints none.
+ */
+export function complexityDc(entry) {
+	const dc = Number.parseInt(String(entry?.complexity ?? ""), 10);
+	return Number.isFinite(dc) ? dc : null;
+}
+
+/**
+ * Whether a contagion may be an Impending Doom's (p57): its Complexity DC is within 50 + 3 × the Threat Level. One
+ * with no Complexity DC (a feat's poison) is the GC's to allow.
+ * @param {{complexity?: string|number}} entry
+ * @param {number} threatLevel
+ * @returns {boolean}
+ */
+export function doomContagionFits(entry, threatLevel) {
+	const dc = complexityDc(entry);
+	return dc !== null && dc <= doomComplexityMax(threatLevel);
+}
+
+/**
+ * Whether a Subplot gives the GC surprise dice as it activates (p57, p60): a nemesis always, an Impending Doom only
+ * as an enemy force.
+ * @param {{kind: string, doom?: {form?: string}}} subplot
+ * @returns {boolean}
+ */
+export function bringsSurprise(subplot) {
+	if (!SUBPLOT_KINDS[subplot?.kind]?.surprise) return false;
+	return subplot.kind !== "impendingDoom" || (subplot.doom?.form ?? "force") === "force";
+}
+
+/**
+ * Whether an Impending Doom's contagion holds the character (p57): a contagion form with one chosen, while the
+ * Subplot is open. Its save comes at each active mission's end, not on the clock, and nothing recovers its effects.
+ * @param {{kind: string, doom?: {form?: string, contagion?: string}, completed?: boolean, failed?: boolean}} subplot
+ * @returns {boolean}
+ */
+export const doomContagionHolds = (subplot) => subplot?.kind === "impendingDoom" && subplot.doom?.form === "contagion"
+	&& Boolean(subplot.doom?.contagion) && !subplot.completed && !subplot.failed;
+
+/**
+ * Whether an Impending Doom's time limit has run out (p57).
+ * @param {{kind: string, doom?: {deadline?: number|null}, completed?: boolean, failed?: boolean}} subplot
+ * @param {number} now The world time.
+ * @returns {boolean}
+ */
+export function doomTimeUp(subplot, now) {
+	const deadline = subplot?.doom?.deadline;
+	return subplot?.kind === "impendingDoom" && Number.isFinite(deadline) && now >= deadline;
+}
+
+/**
+ * What marking an Impending Doom's finale failed does (p58): it still pays its completion XP, so it completes, and its
+ * stake is lost. Any other Subplot that fails ends without XP.
+ * @param {string} kind
+ * @returns {boolean} Whether failing completes it.
+ */
+export const failurePays = (kind) => kind === "impendingDoom";
+
+/* -------------------------------------------- */
+/*  Amnesia's hidden Subplot (p56; M139)         */
+/* -------------------------------------------- */
+
+/**
+ * Why a Subplot can't complete now, or null when it can (p56): one an open Amnesia hides waits for its memory.
+ * @param {{hidden?: boolean}} subplot
+ * @returns {"hidden"|null}
+ */
+export const completionRefusal = (subplot) => (subplot?.hidden ? "hidden" : null);
+
+/**
+ * What an Amnesia's end does to the Subplot it hides (p56): won, the memory comes back and the second Subplot is
+ * revealed; lost, it's dropped or kept for later, as the GC chooses.
+ * @param {{completed?: boolean, failed?: boolean}} amnesia
+ * @returns {"reveal"|"ask"|null} Null while it's open.
+ */
+export function amnesiaOutcome(amnesia) {
+	if (amnesia?.failed) return "ask";
+	if (amnesia?.completed) return "reveal";
+	return null;
+}
+
+/* -------------------------------------------- */
+/*  Debt's collectors (p57; M139)                */
+/* -------------------------------------------- */
+
+/**
+ * Whether a Debt's collectors withdraw (p57): unpaid, they attack until the character falls unconscious or takes 1 or
+ * more wounds or critical injuries.
+ * @param {{wounds?: number, unconscious?: boolean, injuries?: number}} before
+ * @param {{wounds?: number, unconscious?: boolean, injuries?: number}} after Wounds as the points left.
+ * @returns {boolean}
+ */
+export function collectorsWithdraw(before, after) {
+	const lost = (Number(before?.wounds) || 0) - (Number(after?.wounds) || 0);
+	return lost >= 1 || (Boolean(after?.unconscious) && !before?.unconscious) || (Number(after?.injuries) || 0) > (Number(before?.injuries) || 0);
+}
+
+/**
+ * How long an Impending Doom's time limit has left, in its largest whole unit of days, hours or minutes (p57).
+ * @param {number|null} deadline The world time it runs out.
+ * @param {number} now
+ * @returns {{count: number, unit: "day"|"hour"|"minute"}|null} Null without one, or once it's run out.
+ */
+export function doomTimeLeft(deadline, now) {
+	if (!Number.isFinite(deadline) || now >= deadline) return null;
+	const left = deadline - now;
+	for (const unit of ["day", "hour", "minute"]) {
+		if (left >= TIME_UNITS[unit]) return { count: Math.floor(left / TIME_UNITS[unit]), unit };
+	}
+	return { count: 1, unit: "minute" };
+}
+
+/**
+ * The Discredited Subplots a new build takes, and the fall each costs (p57; M139): what the builder entered, or the
+ * least the book allows when nothing was, checked by discreditedDrop. Finish charges them.
+ * @param {{_id: string, name: string, type: string, system?: object}[]} items The draft's.
+ * @param {"reputation"|"netWorth"} key
+ * @param {number} [money=1]
+ * @returns {{id: string, name: string, amount: number, min: number, valid: boolean}[]}
+ */
+export function draftDiscredited(items, key, money = 1) {
+	return (items ?? []).filter((item) => item.type === "subplot" && item.system?.kind === "discredited" && !discreditedCharged({
+		drop: 0, target: item.system?.target ?? 0
+	})).map((item) => {
+		const least = discreditedDrop(key, 0, money).min;
+		const drop = discreditedDrop(key, Number(item.system?.drop) || least, money);
+		return { id: item._id, name: item.name, amount: drop.amount, min: drop.min, valid: drop.valid };
+	});
 }

@@ -86,7 +86,8 @@ export const SETTINGS = Object.freeze({
 	npcAmmo: "npcAmmo",
 	// The team's Wanted manhunt this mission (p406; M125): {active, escapes, attackedPolice, custody}, kept by the GC.
 	wanted: "wanted",
-	// What GC events' triggers read later (p405–406; M125): {blasts: [{scene, mission, damage}], escapes: [{scene, mission, name}]}.
+	// What GC events' triggers read later (p405–406; M125): {blasts: [{scene, mission, damage}], escapes: [{scene, mission, name}],
+	// prizes: [{scene, mission, name, caliber, price}]} (M137).
 	eventLog: "eventLog",
 	// The Intel Phase's shared board (module/actions/intel-phase.js): {mission, transmissions, ready}, kept by the GC.
 	intelPhaseBoard: "intelPhaseBoard",

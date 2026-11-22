@@ -69,11 +69,21 @@ export function sceneTiers(actor, checks) {
 	return sceneCards(actor, (state) => checks.includes(`${state.skill}.${state.check}`)).map(tierOf).filter(Boolean);
 }
 
-/** A character's settled cards for one skill this scene. */
-const skillCards = (actor, skill) => sceneCards(actor, (state) => state.skill === skill);
+/** Whether a card's check grows its error range for the whole mission, not the scene (M137: p134–147). */
+const missionLong = (state) => findCheck(state.skill, state.check)?.retryPeriod === "mission";
 
 /**
- * The failed tries at a check against the same target since the last success, this scene.
+ * A character's settled cards for one skill this scene, and earlier this mission for a check whose retries reset only
+ * at the start of each mission (Influence, Detect Search, Mediation and the rest, p134–147).
+ */
+const skillCards = (actor, skill) => {
+	const scene = sceneEpoch();
+	return missionCards(actor, (state) => state.skill === skill && (state.sceneCount === scene || missionLong(state)));
+};
+
+/**
+ * The failed tries at a check against the same target since the last success, this scene (this mission for a check
+ * whose error range resets each mission).
  * @param {Actor} actor
  * @param {string} skill
  * @param {string} check
@@ -88,9 +98,9 @@ export function attemptsAt(actor, skill, check, target) {
 }
 
 /**
- * The character's last failed check with a skill this scene, for the roll dialog's retry box. A check made for
- * something new each time (Table 2.9's `newEachTime`, such as a round of Gambling, or a bluff made in place of one)
- * is never retried.
+ * The character's last failed check with a skill this scene (or mission, as attemptsAt), for the roll dialog's retry
+ * box. A check made for something new each time (Table 2.9's `newEachTime`, such as a round of Gambling, or a bluff
+ * made in place of one) is never retried.
  * @param {Actor} actor
  * @param {string} skill
  * @returns {{check: string, target: string, tier: string}|null}
@@ -145,6 +155,8 @@ function fieldNotes(state) {
 			lines.push(t(`spycraft.investment.${free ? "free" : "line"}${project.complex ? "PerChallenge" : ""}`, { time, cost: money(cost.cost) }));
 		} else if (project.level === "special") lines.push(t("spycraft.investment.special"));
 		else lines.push(t("spycraft.investment.noDc"));
+		// What the roller paid from cash on hand as the check was made (p103–104; M140).
+		if (project.paid) lines.push(t("spycraft.investment.paid", { cost: money(project.paid) }));
 	}
 	return lines;
 }

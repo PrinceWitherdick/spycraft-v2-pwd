@@ -56,11 +56,15 @@
 		"rules": [
 			{
 				"id": "head",
-				"kind": "note",
-				"text": "Its DR counts only against attacks aimed at your eyes or head."
+				"kind": "effect",
+				"key": "drOnly",
+				"value": {
+					"against": "calledShot"
+				},
+				"text": "Its DR counts only against attacks aimed at your eyes or head: every Called Shot"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d8899945ded024b4",

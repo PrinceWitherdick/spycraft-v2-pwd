@@ -19,6 +19,8 @@ import { gearCheck, requestCheck } from "../actions/gear.js";
 import { postItemCard } from "../actions/item-card.js";
 import { callContact, directPerson } from "../actions/contacts.js";
 import { rollSubplot, setSubplotRaise, toggleSubplot } from "../actions/dossier.js";
+import { giveUpInterest } from "../actions/interests.js";
+import { revealSubplot } from "../actions/subplot-play.js";
 import { AGENT_LOOKS, ATTRIBUTES, FOCUS_NOTES, FOCUS_OPTIONS, GEAR_TYPES, PROFICIENCIES, SAVES, SKILLS } from "../config.js";
 import { money, qualityName, signed, t, warn } from "../i18n.js";
 import { postNote } from "../chat/cards.js";
@@ -186,6 +188,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			callContact: AgentSheet.#onCallContact,
 			directContact: AgentSheet.#onDirectContact,
 			toggleSubplot: AgentSheet.#onToggleSubplot,
+			revealSubplot: AgentSheet.#onRevealSubplot,
+			giveUpInterest: AgentSheet.#onGiveUpInterest,
 			toggleClassAbilities: AgentSheet.#onToggleClassAbilities,
 			raiseSubplot: AgentSheet.#onRaiseSubplot,
 			rollSubplot: AgentSheet.#onRollSubplot,
@@ -306,6 +310,9 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			feats: await Promise.all(itemsOf("feat").map((feat) => this.#featContext(feat))),
 			...this.#proficiencyContext(),
 			interests: [...system.interests].join(", "),
+			// Interests given up in play, each slot lost for good (p55; M139).
+			interestGiveUp: system.interests.size || system.interestsGivenUp
+				? { count: system.interestsGivenUp, can: system.interests.size > 0 && this.isEditable } : null,
 			languages: languagesContext(this.actor),
 			gear: this.#gearContext(),
 			wealthStats: WEALTH_STATS.map((key) => ({
@@ -1542,6 +1549,17 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 	static async #onToggleSubplot(_event, target) {
 		const item = this.#dossierItem(target);
 		if (item) await toggleSubplot(item);
+	}
+
+	/** The GC introduces a Subplot an Amnesia hid and kept for later (p56; M139). */
+	static async #onRevealSubplot(_event, target) {
+		const item = this.#dossierItem(target);
+		if (item) await revealSubplot(item);
+	}
+
+	/** Give up an Interest, and its slot with it (p55; M139). */
+	static async #onGiveUpInterest() {
+		await giveUpInterest(this.actor);
 	}
 
 	/** The GC raises an active Subplot's Threat Level by 1 more, up to 2, then back to 0 (p55). */

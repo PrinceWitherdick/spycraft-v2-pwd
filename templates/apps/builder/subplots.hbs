@@ -14,6 +14,13 @@
 			<span>{{localize "spycraft.builder.subplotDetails"}}</span>
 			<input type="text" name="items.{{id}}.system.details" value="{{details}}" autocomplete="off">
 		</label>
+		{{!-- Discredited costs its fall on taking it, charged at Finish (p57; M139). --}}
+		{{#with discredited}}
+		<label class="spycraft-builder__wide" data-tooltip="{{hint}}">
+			<span>{{label}}</span>
+			<input type="number" name="items.{{../id}}.system.drop" value="{{value}}" min="{{min}}" step="{{step}}">
+		</label>
+		{{/with}}
 		<a class="spycraft-icon" data-action="removeItem" data-tooltip="{{localize 'spycraft.builder.remove'}}" aria-label="{{localize 'spycraft.builder.remove'}}: {{name}}"><i class="fa-solid fa-trash" inert></i></a>
 	</fieldset>
 	{{else}}

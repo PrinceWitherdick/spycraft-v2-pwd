@@ -27,7 +27,16 @@
 		"battery": "8 hrs.",
 		"damageSave": "+5",
 		"reputation": "",
-		"reputationOnly": false
+		"reputationOnly": false,
+		"rules": [
+			{
+				"id": "plugged",
+				"kind": "effect",
+				"key": "rechargePlugged",
+				"value": true
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "96312be02fd0df26",

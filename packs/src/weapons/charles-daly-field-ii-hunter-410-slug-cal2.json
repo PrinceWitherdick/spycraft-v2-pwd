@@ -42,7 +42,8 @@
 					"item": true,
 					"ask": true
 				},
-				"text": "Fire both barrels at once (−4 to hit)"
+				"text": "Fire both barrels at once (−4 to hit)",
+				"box": "bothBarrels"
 			},
 			{
 				"id": "bothBarrelsDamage",
@@ -53,10 +54,23 @@
 					"item": true,
 					"ask": true
 				},
-				"text": "Fire both barrels at once (double damage on a hit)"
+				"text": "Fire both barrels at once (double damage on a hit)",
+				"box": "bothBarrels"
+			},
+			{
+				"id": "bothBarrelsShot",
+				"kind": "effect",
+				"key": "extraShots",
+				"value": 1,
+				"when": {
+					"item": true,
+					"ask": true
+				},
+				"box": "bothBarrels",
+				"text": "Fire both barrels at once (uses 2 shots)"
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "bbeb95cf6d15beff",

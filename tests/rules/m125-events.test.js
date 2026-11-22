@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CAST_SAMPLES, eventCast, rivalApproach } from "../../module/rules/events.js";
 import { crucialCheck, emptyMission, normalizeMission, reserveEntry, rewardWithheld, scriptedDramatic, standing, standingReward } from "../../module/rules/mission.js";
 import { campaignEffects, netWorthMoney } from "../../module/rules/campaign-qualities.js";
-import { exposureReaches, loggedRecently } from "../../module/rules/events.js";
+import { blastTrigger, exposureReaches, loggedRecently, thiefPrize, thiefTrigger } from "../../module/rules/events.js";
 import { startingNetWorth } from "../../module/rules/wealth.js";
 import { shiftedEquipment } from "../../module/rules/npc.js";
 import { ammoState, npcStockpiles } from "../../module/rules/ammo.js";
@@ -152,5 +152,40 @@ describe("events logged recently (p405–406)", () => {
 		expect(loggedRecently([{ scene: "11", mission: "3" }], { scene: "10", mission: "3" })).toBe(false);
 		expect(loggedRecently([{ scene: "10", mission: "2" }], { scene: "10", mission: "3" })).toBe(false);
 		expect(loggedRecently([{ scene: "9", mission: "3" }], { scene: "10", mission: "3" }, 0)).toBe(false);
+	});
+});
+
+describe("Undesired Attention's blast (M137, p406)", () => {
+	const now = { scene: "10", mission: "3" };
+
+	it("counts a blast of 20 or more from any earlier scene of this mission", () => {
+		expect(blastTrigger([{ scene: "8", mission: "3", damage: 22 }], now)).toBe(true);
+		expect(blastTrigger([{ scene: "10", mission: "3", damage: 20 }], now)).toBe(true);
+	});
+
+	it("doesn't count last mission's blast, or a smaller one", () => {
+		expect(blastTrigger([{ scene: "10", mission: "2", damage: 40 }], now)).toBe(false);
+		expect(blastTrigger([{ scene: "10", mission: "3", damage: 19 }], now)).toBe(false);
+		expect(blastTrigger(undefined, now)).toBe(false);
+	});
+});
+
+describe("the Thief's trigger (M137, p405)", () => {
+	const now = { scene: "10", mission: "3" };
+
+	it("reads a prize as Caliber III or higher, or over $50,000", () => {
+		expect(thiefPrize({ caliber: 3, price: 0 })).toBe(true);
+		expect(thiefPrize({ caliber: 1, price: 50001 })).toBe(true);
+		expect(thiefPrize({ caliber: 2, price: 50000 })).toBe(false);
+	});
+
+	it("counts a prize gained this mission or last", () => {
+		expect(thiefTrigger([{ name: "Rifle", caliber: 3, price: 0, mission: "2" }], now)?.name).toBe("Rifle");
+		expect(thiefTrigger([{ name: "Car", caliber: 1, price: 60000, mission: "3" }], now)?.name).toBe("Car");
+	});
+
+	it("doesn't count one from two missions back, or nothing logged", () => {
+		expect(thiefTrigger([{ name: "Rifle", caliber: 4, price: 0, mission: "1" }], now)).toBeNull();
+		expect(thiefTrigger(undefined, now)).toBeNull();
 	});
 });

@@ -187,7 +187,7 @@
 						"id": "defense",
 						"kind": "modifier",
 						"roll": "derived",
-						"target": "defense",
+						"target": "dodge",
 						"value": "@featCount.covert",
 						"when": {
 							"status": "totalDefense"
@@ -206,7 +206,7 @@
 						"value": 20
 					}
 				],
-				"rulesVersion": 4
+				"rulesVersion": 5
 			},
 			"effects": [],
 			"sort": 200,

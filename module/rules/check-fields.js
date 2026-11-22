@@ -152,3 +152,17 @@ export function projectInvestment({ dc, level, size = "M" }) {
 		cost: cost * multiplier
 	};
 }
+
+/**
+ * The money a single check's Project Investment spends as it's made (p103–104, p124, p129, p142–143, p159; M140):
+ * Table 2.8's at the item's Complexity DC, lost whatever the result. Repair and Installation read the Medium column,
+ * Optimize the Low. None for a check that spends only time (Disable, Sabotage), a Complex Task's (a task's Challenges
+ * pay their own), a level the table doesn't price, or a check with no DC yet.
+ * @param {{level: string, base?: number|null, size?: string, free?: boolean, complex?: boolean}|null} investment
+ *   The check card's `investment`.
+ * @returns {number}
+ */
+export function investmentCharge(investment) {
+	if (!investment || investment.free || investment.complex) return 0;
+	return projectInvestment({ dc: investment.base ?? null, level: investment.level, size: investment.size })?.cost ?? 0;
+}

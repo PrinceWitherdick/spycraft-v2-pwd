@@ -1,10 +1,12 @@
 import { money, t, warn } from "../i18n.js";
-import { batteryStatus, rechargeCost, settleRoll, spendUse, switchOff, switchOn, timedDue, FRESH_POWER } from "../rules/battery.js";
+import { batteryStatus, plugIn, rechargeCost, settleRoll, spendUse, switchOff, switchOn, timedDue, unplug, FRESH_POWER } from "../rules/battery.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { postResult } from "./check-results.js";
 import { onClockTick } from "./scene.js";
 import { takeAction } from "./combat-actions.js";
+import { cashOf, recordCash } from "./cash.js";
+import { chooseOption } from "./check.js";
 
 /**
  * Batteries (module/rules/battery.js, p225–226): a timed item is switched on
@@ -96,7 +98,9 @@ export async function useCharge(item) {
 	if (!battery || battery.kind === "time" || !item.isOwner) return false;
 	const spent = spendUse(battery, item.system.power);
 	if (spent.empty) {
-		warn(item.system.power.dry ? "spycraft.battery.dry" : "spycraft.battery.empty", { item: item.name });
+		// An EMP's charge, once spent, waits on a recharge (p231; M137).
+		const key = item.system.power.dry ? "spycraft.battery.dry" : battery.noOverrun ? "spycraft.battery.noOverrun" : "spycraft.battery.empty";
+		warn(key, { item: item.name });
 		return false;
 	}
 	if (spent.roll) return rollDrain(item, item.system.power, game.time.worldTime);
@@ -105,18 +109,97 @@ export async function useCharge(item) {
 }
 
 /**
- * Recharge an item, or refill its doses: a full charge, and a card with what it
- * costs (p226), for the owner to pay.
+ * What a recharge costs, in words (p226).
+ * @param {ReturnType<typeof rechargeCost>} cost
+ * @returns {string}
+ */
+const costLine = (cost) => (cost.dollars != null
+	? t("spycraft.battery.costPrice", { items: cost.commonItems, dollars: money(cost.dollars) })
+	: t("spycraft.battery.costPick", { items: cost.commonItems, caliber: caliberNumeral(cost.pickCaliber) }));
+
+/**
+ * The Common Items an agent may give up for a recharge, this mission's first: their names, and which list each is on.
+ * Those the mission bundle handed them to carry are the team's, not theirs to spend.
+ * @param {Actor} actor
+ * @returns {{field: string, name: string}[]}
+ */
+function spendableItems(actor) {
+	const gear = actor.system._source.gear ?? {};
+	return [...(gear.missionItems ?? []).map((name) => ({ field: "missionItems", name })), ...(gear.commonItems ?? []).map((name) => ({ field: "commonItems", name }))];
+}
+
+/**
+ * Pay for an agent's recharge (p226; M140): with Common Items, with cash on hand at 1/100 of the street value, or, the
+ * GC's call, waived or for a lower gear pick. Only agents' money and Common Items are tracked, so anyone else's recharge
+ * just says what it costs.
+ * @param {Item} item
+ * @param {ReturnType<typeof rechargeCost>} cost
+ * @returns {Promise<string|null>} The card's line, or null when nothing was paid and the recharge is called off.
+ */
+async function payRecharge(item, cost) {
+	const owner = item.parent;
+	if (owner?.type !== "agent") return costLine(cost);
+	const items = spendableItems(owner).slice(0, cost.commonItems);
+	const options = [
+		...(items.length === cost.commonItems ? [{ value: "items", label: t("spycraft.battery.pay.items", { names: items.map((entry) => entry.name).join(", ") }) }] : []),
+		...(cost.dollars != null ? [{ value: "cash", label: t("spycraft.battery.pay.cash", { dollars: money(cost.dollars), onHand: money(cashOf(owner).onHand) }) }] : []),
+		...(game.user.isGM ? [{
+			value: "waive",
+			label: cost.pickCaliber ? t("spycraft.battery.pay.pick", { caliber: caliberNumeral(cost.pickCaliber) }) : t("spycraft.battery.pay.waive")
+		}] : [])
+	];
+	if (!options.length) {
+		warn("spycraft.battery.pay.nothing", { name: owner.name, item: item.name });
+		return null;
+	}
+	const choice = await chooseOption({
+		title: t("spycraft.battery.pay.title", { item: item.name }), label: t("spycraft.battery.pay.label"), hint: costLine(cost), options
+	});
+	if (!choice) return null;
+	if (choice === "cash") {
+		if (!(await recordCash(owner, -cost.dollars, t("spycraft.battery.pay.ledger", { item: item.name })))) return null;
+		return t("spycraft.battery.paid.cash", { dollars: money(cost.dollars) });
+	}
+	if (choice === "items") {
+		const gear = owner.system._source.gear;
+		const update = {};
+		for (const field of ["missionItems", "commonItems"]) {
+			const spent = [...gear[field]];
+			for (const entry of items.filter((one) => one.field === field)) spent.splice(spent.indexOf(entry.name), 1);
+			if (spent.length !== gear[field].length) update[`system.gear.${field}`] = spent;
+		}
+		await owner.update(update);
+		return t("spycraft.battery.paid.items", { names: items.map((entry) => entry.name).join(", ") });
+	}
+	return t(cost.pickCaliber ? "spycraft.battery.paid.pick" : "spycraft.battery.paid.waived", { caliber: caliberNumeral(cost.pickCaliber ?? 1) });
+}
+
+/**
+ * Recharge an item, or refill its doses: a full charge, once its owner pays what it costs (p226; M140). A dose supply
+ * is refilled as before, its card saying what it costs.
  * @param {Item} item
  */
 export async function rechargeItem(item) {
-	if (!batteryOf(item) || !item.isOwner) return;
+	const battery = batteryOf(item);
+	if (!battery || !item.isOwner) return;
 	const cost = rechargeCost({ price: item.system.price, caliber: item.system.caliber });
+	const line = battery.kind === "doses" ? costLine(cost) : await payRecharge(item, cost);
+	if (!line) return;
 	await item.update({ "system.power": { ...FRESH_POWER } });
-	const line = cost.dollars != null
-		? t("spycraft.battery.costPrice", { items: cost.commonItems, dollars: money(cost.dollars) })
-		: t("spycraft.battery.costPick", { items: cost.commonItems, caliber: caliberNumeral(cost.pickCaliber) });
 	await postResult(item.parent, t("spycraft.battery.recharged", { item: item.name }), [line]);
+}
+
+/**
+ * Plug an item into a ready power source, or unplug it (Table 4.9 †, p229; M140): plugged in, it's off and recharges free
+ * in 1/4 of its battery life.
+ * @param {Item} item
+ */
+export async function togglePlug(item) {
+	const battery = batteryOf(item);
+	if (!battery?.rechargePlug || !item.isOwner) return;
+	const now = game.time.worldTime;
+	const power = item.system.power.plugged ? unplug(battery, item.system.power, now) : plugIn(item.system.power, now);
+	await item.update({ "system.power": power, ...(item.system.optimized && !item.system.power.plugged ? { "system.optimized": null } : {}) });
 }
 
 /**
@@ -173,11 +256,16 @@ function batteryPlay(item, { editable, button }) {
 	const lines = [batteryLine(item)];
 	// A battery that recharges by itself while it's off (the security drone's 8 hours, p233; M120).
 	if (battery.rechargeOff) lines.push(t("spycraft.battery.rechargesOff", { time: spanLabel(battery.rechargeOff) }));
+	// One that recharges free from a ready power source (Table 4.9 †, p229; M140).
+	if (battery.rechargePlug) {
+		lines.push(t(item.system.power.plugged ? "spycraft.battery.plugged" : "spycraft.battery.pluggable", { time: spanLabel(battery.rechargePlug) }));
+		if (editable) buttons.push(button("plug", item.system.power.plugged ? "spycraft.battery.unplug" : "spycraft.battery.plugIn", "fa-solid fa-plug"));
+	}
 	return { lines, buttons };
 }
 
 /** Called during init. */
 export function registerBatteries() {
 	onClockTick(tickBatteries);
-	registerGearPlay("battery", { order: 10, context: batteryPlay, actions: { power: togglePower, use: useCharge, recharge: rechargeItem } });
+	registerGearPlay("battery", { order: 10, context: batteryPlay, actions: { power: togglePower, use: useCharge, recharge: rechargeItem, plug: togglePlug } });
 }

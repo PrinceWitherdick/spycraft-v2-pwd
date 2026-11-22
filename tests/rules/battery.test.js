@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { mechanismKind } from "../../module/rules/gadgets.js";
 import {
-	FRESH_POWER, batteryStatus, parseBattery, rechargeCost, runsDry, settleRoll, spendUse, switchOff, switchOn, timedDue
+	FRESH_POWER, batteryStatus, parseBattery, plugIn, pluggedRecharging, rechargeCost, restedPower, runsDry, settleRoll, spendUse, switchOff, switchOn,
+	timedDue, unplug
 } from "../../module/rules/battery.js";
+import { readPack } from "../../scripts/files.js";
 
 describe("the Battery column (p225)", () => {
 	it("reads times in the ways the tables print them", () => {
@@ -94,5 +97,66 @@ describe("recharging (p226)", () => {
 	it("costs 3 Common Items or a pick a Caliber lower without a street value", () => {
 		expect(rechargeCost({ price: null, caliber: 3 })).toEqual({ commonItems: 3, dollars: null, pickCaliber: 2 });
 		expect(rechargeCost({ price: 0, caliber: 1 })).toEqual({ commonItems: 3, dollars: null, pickCaliber: 1 });
+	});
+});
+
+describe("a battery that can't run past its charge (M137, Table 4.10 ††, p230–231)", () => {
+	const emp = { ...parseBattery("1 use"), noOverrun: true };
+
+	it("spends its one use, then refuses with no roll until recharged", () => {
+		const first = spendUse(emp, FRESH_POWER);
+		expect(first).toMatchObject({ roll: false, empty: false });
+		expect(first.power.depleted).toBe(true);
+		expect(spendUse(emp, first.power)).toEqual({ power: null, roll: false, empty: true });
+		expect(spendUse(emp, FRESH_POWER).empty).toBe(false);
+	});
+
+	it("is the EMP Mechanism's alone", () => {
+		expect(mechanismKind("EMP").noOverrun).toBe(true);
+		expect(mechanismKind("EMP hardening (device)").noOverrun).toBe(false);
+		expect(mechanismKind("Healing").noOverrun).toBe(false);
+	});
+});
+describe("recharging from a ready power source (Table 4.9 †, p229; M140)", () => {
+	const hour = 3600;
+	const radio = pluggedRecharging(parseBattery("8 hrs."), true);
+
+	it("takes 1/4 of the battery life, rounded up to the hour", () => {
+		expect(radio).toEqual({ kind: "time", seconds: 8 * hour, rechargePlug: 2 * hour });
+		expect(pluggedRecharging(parseBattery("10 hrs."), true).rechargePlug).toBe(3 * hour);
+		expect(pluggedRecharging(parseBattery("2 hrs."), true).rechargePlug).toBe(hour);
+	});
+
+	it("leaves other batteries alone", () => {
+		expect(pluggedRecharging(parseBattery("8 hrs."), undefined)).toEqual({ kind: "time", seconds: 8 * hour });
+		expect(pluggedRecharging(parseBattery("3 uses"), true)).toEqual({ kind: "uses", uses: 3 });
+	});
+
+	it("is full after 2 of a radio's 8 hours plugged in, not before, and plugging in switches it off", () => {
+		const dry = { ...FRESH_POWER, on: true, since: 0, used: 8 * hour, depleted: true, rolls: 3 };
+		const plugged = plugIn(dry, 100);
+		expect(plugged).toMatchObject({ on: false, plugged: true, offSince: 100 });
+		expect(restedPower(radio, plugged, 100 + 2 * hour - 1)).toMatchObject({ depleted: true });
+		expect(restedPower(radio, plugged, 100 + 2 * hour)).toEqual({ ...FRESH_POWER, plugged: true, offSince: 100 });
+		expect(batteryStatus(radio, plugged, 100 + 2 * hour)).toMatchObject({ left: 8 * hour, depleted: false });
+	});
+
+	it("keeps what the charging gave back when unplugged, and nothing when it wasn't plugged in", () => {
+		const plugged = plugIn({ ...FRESH_POWER, used: 5 * hour }, 0);
+		expect(unplug(radio, plugged, 3 * hour)).toEqual({ ...FRESH_POWER, offSince: 0 });
+		expect(unplug(radio, plugged, hour)).toMatchObject({ used: 5 * hour, plugged: false });
+		expect(restedPower(radio, { ...FRESH_POWER, used: 5 * hour, offSince: 0 }, 9 * hour).used).toBe(5 * hour);
+	});
+
+	it("unplugs it when it's switched on", () => {
+		expect(switchOn(plugIn(FRESH_POWER, 0), 10).power).toMatchObject({ on: true, plugged: false });
+	});
+
+	it("is on every †-marked row: the laptops, tactical radios and headsets, receivers and transceivers", () => {
+		const names = [...readPack("gear").values()].filter((doc) => doc.system?.rules?.some((rule) => rule.key === "rechargePlugged")).map((doc) => doc.name);
+		expect(names).toHaveLength(12);
+		expect([...new Set(names)].sort()).toEqual([
+			"Computer, laptop", "Radio, tactical or headset", "Radio, tactical or headset (encrypted)", "Receiver, audio/video", "Transceiver, audio/video"
+		]);
 	});
 });

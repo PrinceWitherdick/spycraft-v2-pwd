@@ -26,7 +26,7 @@ import { drivingOf } from "./vehicle-feats.js";
 import { ambushRules } from "./ambush.js";
 import { teamworkRules } from "./teamwork.js";
 import { dramaticScene } from "./dramatic.js";
-import { isSecondHit } from "./hit-triggers.js";
+import { isDropCard, isSecondHit } from "./hit-triggers.js";
 import { relativeFacts, targetTypeOf } from "./opponent-facts.js";
 import { BLOWN_FLAG, IN_CHARACTER_FLAG } from "../rules/identities.js";
 import { LAST_FIRED_FLAG, firedThisRound } from "../rules/weapon-quirks.js";
@@ -1052,7 +1052,8 @@ function reactionControls(message, state) {
 		for (const rule of actorRules(actor).filter((entry) => entry.kind === "reaction" && (entry.side ?? "attacker") === side)) {
 			if (used.has(rule.ref)) continue;
 			// Brawling Supremacy's second unarmed hit on the target this round is read from the attacker's combatant (p187).
-			const card = rule.trigger === "secondHit" ? { secondHit: isSecondHit(message) } : {};
+			// A drop the attack's damage made (Glint of Madness, p205; M138).
+			const card = rule.trigger === "secondHit" ? { secondHit: isSecondHit(message) } : rule.trigger === "drop" ? { dropped: isDropCard(message) } : {};
 			if (!reactionTriggered(rule, outcome, state.dc, card)) continue;
 			if (rule.uses && left(rule) <= 0) continue;
 			// Its own circumstances, such as not being flat-footed (Combat Instincts, p174).

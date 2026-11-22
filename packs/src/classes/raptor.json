@@ -201,11 +201,6 @@
 				],
 				"rules": [
 					{
-						"id": "note",
-						"kind": "note",
-						"text": "For one type of melee or hurled weapon you choose."
-					},
-					{
 						"id": "secretWeapon",
 						"kind": "effect",
 						"key": "secretWeapon",
@@ -356,7 +351,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

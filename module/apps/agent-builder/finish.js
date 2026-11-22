@@ -5,6 +5,7 @@ import { t, warn } from "../../i18n.js";
 import { ARCHETYPE_LEVELS } from "../../rules/archetypes.js";
 import { applyDraftChanges, startingXp } from "../../rules/creation.js";
 import { SYSTEM_ID } from "../../system-id.js";
+import { chargeBuiltDiscredited } from "../../actions/subplot-play.js";
 import { serialize } from "./draft.js";
 import { internals } from "./internals.js";
 import { DRAFT_FLAG, LEVELS_APPLIED_HOOK, startingLevelSetting, windowId } from "./shared.js";
@@ -122,6 +123,8 @@ async function finish(app) {
 	if (!levelMode && !game.user.isGM) return submit(app);
 	const review = app.review;
 	const actor = await commit(app);
+	// A Discredited Subplot taken in the builder costs its fall now, from the starting standing (p57; M139).
+	if (!levelMode) await chargeBuiltDiscredited(actor);
 	await app.close();
 	actor.sheet.render(true);
 	const below = app.constructor.belowStartingLevel(actor);

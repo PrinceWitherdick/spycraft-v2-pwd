@@ -3,8 +3,8 @@ import { readPack } from "../../scripts/files.js";
 import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { parseQualities } from "../../module/rules/gear-codes.js";
 import {
-	FIRMPOINT_CATEGORIES, boostRolled, boostedVehicle, fuelRangeAfter, gainVehicleQuality, mountWeapons, speedAfter, upgradeKey,
-	upgradeMisfit, upgradedVehicle, vehicleGearProblems, vehicleMounts, vehicleWeaponSpots
+	FIRMPOINT_CATEGORIES, boostRolled, boostedVehicle, fuelRangeAfter, gainVehicleQuality, mountWeapons, printedDollars, refuelCost, sizesOverLarge,
+	speedAfter, upgradeKey, upgradeMisfit, upgradedVehicle, vehicleGearProblems, vehicleMounts, vehicleUpgradeTerms, vehicleWeaponSpots, workedTime
 } from "../../module/rules/vehicle-upgrades.js";
 
 const UPGRADES = readPack("upgrades");
@@ -234,5 +234,83 @@ describe("the vehicle upgrade packs", () => {
 			expect(installed(file).effects.hiddenHardpoints).toBe(power);
 			expect(Number(GADGETS.get(`${file}.json`).system.powerRating)).toBe(power);
 		}
+	});
+});
+
+describe("what a vehicle upgrade costs and takes (Table 4.28's notes, p247; M140)", () => {
+	const doc = (file) => ({ name: UPGRADES.get(`${file}.json`).name, ...UPGRADES.get(`${file}.json`).system });
+	const car = { vehicleType: "standardGround", size: "M", footprint: "2×4", value: 21000, range: "7" };
+
+	it("counts Sizes over Large in their usual order: Gargantuan is 2 (p296, p299)", () => {
+		expect(["M", "L", "H", "G", "C"].map(sizesOverLarge)).toEqual([0, 0, 1, 2, 3]);
+	});
+
+	it("multiplies a /×N value and time once a Size over Large, by the rule, not the example: $5,000/×2 Gargantuan is $20,000", () => {
+		const appearance = doc("custom-appearance-kit");
+		expect(vehicleUpgradeTerms(appearance, car)).toMatchObject({ value: 5000, multiplier: 1, time: "48 hrs" });
+		expect(vehicleUpgradeTerms(appearance, { ...car, size: "H" })).toMatchObject({ value: 10000, multiplier: 2, time: "96 hrs" });
+		expect(vehicleUpgradeTerms(appearance, { ...car, size: "G" })).toMatchObject({ value: 20000, multiplier: 4, time: "192 hrs" });
+	});
+
+	it("takes a percentage of the vehicle's base street value, rounded up", () => {
+		expect(vehicleUpgradeTerms(doc("acceleration-increase-stage-i-kit"), car)).toMatchObject({ value: 3150, percent: 15, time: "4 hrs" });
+		expect(vehicleUpgradeTerms(doc("acceleration-increase-stage-i-kit"), { ...car, value: 21001 }).value).toBe(3151);
+		expect(vehicleUpgradeTerms(doc("acceleration-increase-stage-i-kit"), { ...car, value: null })).toMatchObject({ value: null, percent: 15 });
+	});
+
+	it("prices tires each and a security package by the footprint's squares", () => {
+		expect(vehicleUpgradeTerms(doc("race-tires"), car)).toMatchObject({ value: 500, per: "tire", time: "15 min per tire" });
+		expect(vehicleUpgradeTerms(doc("security-package-stage-i-kit"), car)).toMatchObject({ value: 20000, per: "", time: "72 hrs" });
+		expect(vehicleUpgradeTerms(doc("security-package-stage-i-kit"), { ...car, footprint: "" })).toMatchObject({ value: 2500, per: "square" });
+	});
+
+	it("marks factory upgrades and a kind's N/A, which have no install time", () => {
+		expect(vehicleUpgradeTerms(doc("acceleration-increase-stage-i-factory"), car)).toMatchObject({ factory: true, value: 2100, time: "" });
+		expect(vehicleUpgradeTerms(doc("convertible-roof-kit"), { ...car, vehicleType: "standardWater" }).notForKind).toBe(true);
+	});
+
+	it("works out a time with no unit in hours, and leaves other times as printed", () => {
+		expect(workedTime("72/×2", 1)).toBe("144 hrs");
+		expect(workedTime("2 wks/×2", 2)).toBe("8 wks");
+		expect(workedTime("1 wk", 3)).toBe("1 wk");
+		expect(workedTime("N/A", 0)).toBe("");
+	});
+
+	it("reads a vehicle table's dollars, millions and billions too", () => {
+		expect(printedDollars("$21,000")).toBe(21000);
+		expect(printedDollars("R$4.5 million")).toBe(4500000);
+		expect(printedDollars("R$400million")).toBe(400000000);
+		expect(printedDollars("per plot")).toBeNull();
+	});
+
+	it("warns of a factory upgrade in a vehicle that wasn't requested (Table 4.28 ††)", () => {
+		const target = { vehicleType: "standardGround", size: "M", fuel: "G", qualityList: [] };
+		const factory = doc("acceleration-increase-stage-i-factory");
+		expect(upgradeMisfit({ ...target, requested: false }, factory)).toBe("factory");
+		expect(upgradeMisfit({ ...target, requested: true }, factory)).toBe("");
+		expect(upgradeMisfit(target, factory), "not known").toBe("");
+		expect(upgradeMisfit({ ...target, requested: false }, doc("acceleration-increase-stage-i-kit"))).toBe("");
+	});
+});
+
+describe("refuelCost (Table 4.28's fuel row and ∆, p247; M140)", () => {
+	it("is $10, $250 or $25 an hour of range by the vehicle's kind", () => {
+		expect(refuelCost("7", "ground")).toBe(70);
+		expect(refuelCost("3", "air")).toBe(750);
+		expect(refuelCost("12", "water")).toBe(300);
+	});
+
+	it("counts a range in days in hours: a passenger dirigible's 5 days is $30,000", () => {
+		expect(refuelCost("5 days", "air")).toBe(30000);
+	});
+
+	it("has no price for a vehicle whose range isn't a time", () => {
+		expect(refuelCost("PD", "ground")).toBeNull();
+		expect(refuelCost("", "ground")).toBeNull();
+	});
+
+	it("reads the fuel upgrade's column the same way", () => {
+		const fuel = { name: "Fuel, 2 full loads", ground: { streetValue: "$10 × range" }, air: { streetValue: "$250 × range" } };
+		expect(vehicleUpgradeTerms(fuel, { vehicleType: "standardGround", size: "M", range: "7" })).toMatchObject({ fuel: true, value: 70 });
 	});
 });

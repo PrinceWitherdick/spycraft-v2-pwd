@@ -2,7 +2,7 @@ import { cardState } from "../chat/check-card.js";
 import { t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import { EARMARKED_EVENTS, FIGHTS, SNAP_DAMAGE, outOfFight } from "../rules/conflict-scenes.js";
-import { sideOf } from "../rules/conflicts.js";
+import { promptModifiers, sideOf } from "../rules/conflicts.js";
 import { PERSONAL_SOURCES } from "../rules/gear.js";
 import { CONFRONT_FLAG, leftForConfront } from "../rules/own-gear.js";
 import { SUBPLOT_KINDS } from "../rules/subplots.js";
@@ -258,9 +258,15 @@ async function returnConfrontGear(fighters, combatId) {
 export async function rollLateReturn(effect) {
 	const actor = (effect.by ?? []).map((uuid) => fromUuidSync(uuid)).find((entry) => entry?.system?.isCharacter && entry.isOwner);
 	if (!actor) return warn("spycraft.conflictScenes.noLateRoller");
+	// An infiltrator strung along takes the error range on every skill check of the infiltration (p381; M137).
+	const { getConflict } = await import("./conflict/reading.js");
+	const conflict = effect.conflictId ? getConflict(effect.conflictId) : null;
+	const every = conflict?.status === "active" ? promptModifiers(conflict, "predator", { maneuver: false }) : null;
+	const request = every && (every.value || every.error)
+		? { message: "", dc: effect.dc, hideDc: false, threat: 0, error: every.error, modifier: every.value, mode: "", reason: "" } : undefined;
 	return rollSkillCheck(actor, "bluff", {
 		// Bluff's deception check carries the Bribe, Disposition and Language tags the book gives it (p122, p379).
-		check: "deception", dc: effect.dc,
+		check: "deception", dc: effect.dc, ...(request ? { request } : {}),
 		cardExtra: { apply: { kind: FREE_TIME_RESULT, by: "gm", effect: effect.id, patient: actorRef(actor) } }
 	});
 }

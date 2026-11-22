@@ -1,8 +1,14 @@
 {{!-- A Subplot's tags: the GC's toggle and raise, or whether it's active, and whether it failed (p55–61). The toggle's
 words say its state, but a screen reader hears that from aria-pressed, so its name stays "Active". --}}
 {{#if @root.dossier.isGM}}
+{{!-- One an Amnesia hides is the GC's secret (p56; M139): kept for later, the tag reveals it. --}}
+{{#if hidden}}
+{{#if revealable}}<button type="button" class="spycraft-tag" data-action="revealSubplot" data-tooltip="{{localize 'spycraft.subplot.amnesia.revealHint'}}">{{localize "spycraft.subplot.amnesia.hiddenTag"}}</button>
+{{else}}<span class="spycraft-tag" data-tooltip="{{localize 'spycraft.subplot.amnesia.hiddenHint'}}">{{localize "spycraft.subplot.amnesia.hiddenTag"}}</span>{{/if}}
+{{else}}
 <button type="button" class="spycraft-tag{{#if active}} spycraft-tag--on{{/if}}" data-action="toggleSubplot" aria-pressed="{{#if active}}true{{else}}false{{/if}}" aria-label="{{localize 'spycraft.subplot.active'}}" data-tooltip="{{localize 'spycraft.subplot.toggleHint'}}">{{#if active}}{{localize "spycraft.subplot.active"}}{{else}}{{localize "spycraft.subplot.inactive"}}{{/if}}</button>
 {{#if active}}<button type="button" class="spycraft-tag" data-action="raiseSubplot" data-tooltip="{{localize 'spycraft.subplot.raiseHint'}}">{{raiseLabel}}</button>{{/if}}
+{{/if}}
 {{else if showActive}}
 <span class="spycraft-tag spycraft-tag--on">{{localize "spycraft.subplot.active"}}</span>
 {{/if}}

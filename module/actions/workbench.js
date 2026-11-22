@@ -14,6 +14,8 @@ import { refuse } from "./check-results.js";
 import { epochs, registerActionPart } from "./feat-rules.js";
 import { controls, refundReserveItems, reserveItemCount, spendReserveItems } from "./gear.js";
 import { ownedCopy } from "./pick-items.js";
+import { advanceClockFor } from "./class-dice.js";
+import { TIME_UNITS } from "../rules/time.js";
 
 /**
  * M93: the workbench, the Foundry side (module/rules/workbench.js).
@@ -185,6 +187,8 @@ async function runAssembly(actor, _rule, state) {
 	if (claim) await actor.setFlag(SYSTEM_ID, TABLES_FLAG, [...claimedTables(actor), table]);
 	const lines = [t("spycraft.workbench.built", { name: actor.name, item: item?.name ?? entry.name, table, count: assemblyCost(entry.caliber), minutes })];
 	if (half) lines.push(t("spycraft.workbench.edison"));
+	// The minutes pass on the game clock, but in a fight (p77; M138).
+	lines.push(t(await advanceClockFor(actor, minutes * TIME_UNITS.minute) ? "spycraft.workbench.clockMoved" : "spycraft.workbench.clockKept", { minutes }));
 	lines.push(t("spycraft.workbench.builtError", { error: ASSEMBLED_ERROR }));
 	return postNote(actor, lines.join(" "));
 }
@@ -222,7 +226,10 @@ export async function stripForParts(item) {
 	if (!(await confirm(t("spycraft.workbench.stripTitle", { item: item.name }), t("spycraft.workbench.stripAsk", { item: item.name, ...parts })))) return;
 	await actor.deleteEmbeddedDocuments("Item", [item.id]);
 	await actor.update(refundReserveItems(actor, { items: parts.items, bonusItems: 0 }));
-	await postNote(actor, t("spycraft.workbench.stripped", { name: actor.name, item: item.name, ...parts }));
+	// Taking it apart takes as many minutes as its Request DC, which Edison doesn't halve (p78; M138).
+	const { minutes } = parts;
+	const clock = t(await advanceClockFor(actor, minutes * TIME_UNITS.minute) ? "spycraft.workbench.clockMoved" : "spycraft.workbench.clockKept", { minutes });
+	await postNote(actor, `${t("spycraft.workbench.stripped", { name: actor.name, item: item.name, ...parts })} ${clock}`);
 }
 
 /* -------------------------------------------- */

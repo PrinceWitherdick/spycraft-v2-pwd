@@ -7,6 +7,7 @@ import {
 	checksFor,
 	findCheck,
 	PJI_LEVELS,
+	RETRY_PERIODS,
 	RETRY_RULES,
 	TIME_UNITS
 } from "../../module/rules/checks-table.js";
@@ -14,7 +15,7 @@ import {
 const SKILL_KEYS = Object.keys(SKILLS);
 const FIELDS = new Set([
 	"key", "skill", "attributes", "modes", "time", "take10", "take20", "error", "errorFrom", "tags", "gear",
-	"gearRequired", "gearBonus", "pji", "pjiFree", "cooperative", "cooperativeSize", "retry", "retryRules", "synergy",
+	"gearRequired", "gearBonus", "pji", "pjiFree", "cooperative", "cooperativeSize", "retry", "retryRules", "retryPeriod", "synergy",
 	"synergyWhen", "synergyFocus", "complex", "focus", "optional", "criticalMinDice", "page"
 ]);
 const label = check => `${check.skill}/${check.key}`;
@@ -147,6 +148,10 @@ describe("CHECKS values", () => {
 				expect(check.retryRules.length, label(check)).toBeGreaterThan(0);
 				for (const rule of check.retryRules) expect(RETRY_RULES, label(check)).toContain(rule);
 			}
+			if ("retryPeriod" in check) {
+				expect(RETRY_PERIODS, label(check)).toContain(check.retryPeriod);
+				expect(check.retryRules, label(check)).toContain("errorGrows");
+			}
 		}
 	});
 
@@ -253,6 +258,17 @@ describe("spot checks against the book", () => {
 		const check = findCheck("security", "hotwire");
 		expect(check.time).toEqual({ count: 4, unit: "full" });
 		expect(check.retryRules).toEqual(["errorGrows"]);
+		expect(check.retryPeriod).toBeUndefined();
+	});
+
+	it("the error ranges that grow on retry and reset only each mission (M137: p134–137, p139, p141, p147)", () => {
+		const mission = CHECKS.filter((check) => check.retryPeriod === "mission").map(label).sort();
+		expect(mission).toEqual([
+			"impress/influence", "impress/performance", "impress/persuasion", "intimidate/coercion", "intimidate/domination",
+			"investigation/detectSearch", "manipulate/slander", "networking/endorsement", "networking/mediation"
+		]);
+		// Therapy's and Hotwire's reset each scene (p145, p159).
+		expect(findCheck("medicine", "therapy").retryPeriod).toBeUndefined();
 	});
 
 	it("Science/Chemistry: active or secret (p151)", () => {

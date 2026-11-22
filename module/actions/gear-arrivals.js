@@ -7,6 +7,7 @@ import { MISSION_SOURCES } from "../rules/gear.js";
 import { chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { POISON_FLAG, poisonStock } from "../rules/covert-gear.js";
 import { EFFECTS, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
+import { thiefPrize } from "../rules/events.js";
 import { REQUESTED_FLAG, REQUESTED_SOURCES, requestedChanges, requestedContext } from "../rules/requested-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
@@ -250,11 +251,30 @@ function queueArrival(item) {
 	}));
 }
 
+/**
+ * Log an item a player's agent just gained, if it's a Thief's prize and the Intel Phase isn't on (p405; M137).
+ * @param {Item} item
+ */
+async function logPrize(item) {
+	if (!thiefPrize({ caliber: item.system.caliber, price: item.system.price })) return;
+	if (!playerAgents().includes(item.parent)) return;
+	const { inIntelPhase } = await import("./campaign.js");
+	if (inIntelPhase()) return;
+	const { logEvent } = await import("./events.js");
+	await logEvent("prizes", { name: item.name, caliber: Number(item.system.caliber) || 0, price: Number(item.system.price) || 0 });
+}
+
 /** Called during init: the user who adds the gear gives what comes with it. */
 export function registerGearArrivals() {
 	Hooks.on("createItem", (item, _options, userId) => {
 		if (userId !== game.user.id || item.parent?.type !== "agent" || !GEAR_TYPES.includes(item.type)) return;
 		queueArrival(item);
+	});
+	// A prize a player's agent gains outside the Intel Phase, for the Thief's trigger (p405; M137): a field Request, a
+	// Reserve pick, a Caliber-rise swap or a hand-off. Logged on the active GC's client, which keeps the event log.
+	Hooks.on("createItem", (item) => {
+		if (!game.user.isActiveGM || item.parent?.type !== "agent" || !GEAR_TYPES.includes(item.type) || item.system.includedWith) return;
+		track(logPrize(item));
 	});
 	// An agent made with its gear, as the builder makes one, brings it in one go.
 	Hooks.on("createActor", (actor, _options, userId) => {

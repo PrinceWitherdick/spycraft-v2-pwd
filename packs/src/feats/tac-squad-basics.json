@@ -26,17 +26,31 @@
 				},
 				"uses": {
 					"per": "round",
-					"max": 1
+					"max": 1,
+					"pool": "tacSquad"
 				},
 				"text": "A Threaten as a free action, while your side outnumbers the opposition 2 to 1"
 			},
 			{
 				"id": "note",
-				"kind": "note",
-				"text": "In place of the free Threaten, a round's use may make an Intimidate/Coercion check a half action; the GC counts it."
+				"kind": "effect",
+				"key": "checkTimeHalf",
+				"value": true,
+				"box": "tacSquad",
+				"when": {
+					"check": "intimidate.coercion",
+					"odds": 2,
+					"ask": true
+				},
+				"uses": {
+					"per": "round",
+					"max": 1,
+					"pool": "tacSquad"
+				},
+				"text": "Tac-Squad Basics: an Intimidate/Coercion check as a half action, in place of the round's free Threaten"
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

@@ -5,7 +5,7 @@
 	"type": "upgrade",
 	"img": "icons/tools/smithing/anvil.webp",
 	"system": {
-		"description": "<p>A vehicle upgrade from the pick tables.</p>",
+		"description": "<p>Two full loads of the vehicle's fuel. Refuel on the vehicle's sheet spends them, one a refuel, before any money; once both are used, a full load costs the street value again.</p>",
 		"source": "Spycraft 2.0 Rulebook p247",
 		"caliber": 0,
 		"weight": 0,
@@ -56,11 +56,12 @@
 		"rules": [
 			{
 				"id": "fuel",
-				"kind": "note",
-				"text": "Two full refills of the vehicle's fuel: use Refuel on the vehicle's sheet for each."
+				"kind": "effect",
+				"key": "fuelLoads",
+				"value": 2
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "a7185af429c404bd",

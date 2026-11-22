@@ -219,7 +219,15 @@
 						"when": {
 							"weapon": {
 								"ranged": true,
-								"hands": 2
+								"any": [
+									{
+										"kind": "firearm",
+										"hands": 2
+									},
+									{
+										"kind": "hurled"
+									}
+								]
 							},
 							"targetStatus": "flatFooted"
 						}
@@ -254,7 +262,15 @@
 						"when": {
 							"weapon": {
 								"ranged": true,
-								"hands": 2
+								"any": [
+									{
+										"kind": "firearm",
+										"hands": 2
+									},
+									{
+										"kind": "hurled"
+									}
+								]
 							},
 							"braced": true
 						}
@@ -267,7 +283,15 @@
 						"when": {
 							"weapon": {
 								"ranged": true,
-								"hands": 2
+								"any": [
+									{
+										"kind": "firearm",
+										"hands": 2
+									},
+									{
+										"kind": "hurled"
+									}
+								]
 							},
 							"braced": true
 						},
@@ -333,7 +357,15 @@
 						"when": {
 							"weapon": {
 								"ranged": true,
-								"hands": 2
+								"any": [
+									{
+										"kind": "firearm",
+										"hands": 2
+									},
+									{
+										"kind": "hurled"
+									}
+								]
 							}
 						},
 						"option": "oneShot"
@@ -408,7 +440,15 @@
 						"when": {
 							"weapon": {
 								"ranged": true,
-								"hands": 2
+								"any": [
+									{
+										"kind": "firearm",
+										"hands": 2
+									},
+									{
+										"kind": "hurled"
+									}
+								]
 							}
 						}
 					},
@@ -468,7 +508,7 @@
 				]
 			}
 		],
-		"rulesVersion": 12
+		"rulesVersion": 13
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

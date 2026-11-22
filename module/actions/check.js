@@ -3,7 +3,8 @@ import { SKILLS } from "../config.js";
 import { checkTitle, parseDc, signed, t, warn } from "../i18n.js";
 import { assembleCheck, assembleKnowledgeCheck, automaticSynergy, canTake, capTooLow, checkModeFor, checkTime } from "../rules/checks.js";
 import {
-	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckFor, investmentMultiplier, retryCheck, tagsCrossCheck, withoutTags
+	BRIBE_SKILLS, CROSS_CHECK_TIME, INVESTMENT_SIZE_MULTIPLIERS, crossCheckFor, investmentCharge, investmentMultiplier, retryCheck, tagsCrossCheck,
+	withoutTags
 } from "../rules/check-fields.js";
 import { checksFor, findCheck } from "../rules/checks-table.js";
 import { doublesDice } from "../rules/classes.js";
@@ -37,7 +38,7 @@ import { recordingCap } from "../rules/surveillance.js";
 import { assistRules, withoutBarredAssist } from "./check-assist.js";
 import { checkItemChoices, checkItemContext, checkItemOptions } from "./check-item.js";
 import { favorWaives, honorablePenalized } from "../rules/standing.js";
-import { freeCheckTime, oneTimeCut, ruleTimes } from "../rules/check-time.js";
+import { freeCheckTime, halfCheckTime, oneTimeCut, ruleTimes } from "../rules/check-time.js";
 import { appliedNames, boxRef, ruleEffects } from "../rules/feat-rules.js";
 import { attributeChoices } from "../rules/team-marks.js";
 import { SUCCEED_OVER, skipCheckReaches } from "../rules/sure-success.js";
@@ -52,6 +53,7 @@ import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
 import { spycraftDialog } from "../dialogs.js";
+import { hasCash, recordCash } from "./cash.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -1965,7 +1967,15 @@ export async function rollSkillCheck(actor, skill, {
 	}
 	// A Hail Mary's dice pay any shaken surcharge too (p65, p344). The roller's own go with the roll's other changes to
 	// them, unless a situation may yet call the roll off; then they're spent now, and handed back if it does.
-	const commits = situation?.commits ?? [];
+	// A single check's Project Investment is spent as it's made, whatever the result (p103–104; M140): an agent pays it
+	// from cash on hand once the roll is sure, and without it is refused before anything is spent. Only agents' money is
+	// tracked, so an NPC's card shows the cost alone. A kept result is no new try, and spends nothing.
+	const charge = keptRoll || actor.type !== "agent" ? 0 : investmentCharge(investment);
+	if (charge && !hasCash(actor, charge)) return null;
+	const commits = [
+		...(situation?.commits ?? []),
+		...(charge ? [() => recordCash(actor, -charge, t("spycraft.investment.ledger", { check: checkTitle(skill, row.key) }))] : [])
+	];
 	const hailMary = assembled.hailMaryCost && !keptRoll ? await spendRollerDiceWith(actor, assembled.hailMaryCost) : { total: 0, update: {} };
 	if (hailMary === false) return null;
 	if (commits.length) await updateIfAny(actor, hailMary.update);
@@ -2006,7 +2016,8 @@ export async function rollSkillCheck(actor, skill, {
 		...(dcMultiplier > 1 ? { dcMultiplier } : {}),
 		// How long it takes: taking 10 or 20 (4× under comedy of errors, 1× for a cakewalk pick) and Priority (p99, p408, p460).
 		// Quick Change makes it a free action (p36; M106).
-		time: freeCheckTime(checkTime(row?.time, {
+		// Tac-Squad Basics makes it a half action (p177; M138).
+		time: freeCheckTime(halfCheckTime(checkTime(row?.time, {
 			take, forte: Boolean(form.forte),
 			// Only a check that keeps its Disposition tag takes the NPC's Priority (Mingling Mastery's Stealth, p197).
 			priority: disposition?.time ?? (kept?.tags.includes("DSP") && disposed ? DISPOSITIONS[grade].priority : 1),
@@ -2015,7 +2026,7 @@ export async function rollSkillCheck(actor, skill, {
 			// Persistent's take 10 on a Challenge doesn't double the time either (p32).
 			...ruleTimes(persistentTake ? { ...featRules.effects, take10NoDouble: true } : featRules.effects,
 				{ take10Time: fromCampaign.take10Time, factor: crossCheck ? CROSS_CHECK_TIME : 1 })
-		}), Boolean(featRules.effects.checkTimeFree)),
+		}), Boolean(featRules.effects.checkTimeHalf)), Boolean(featRules.effects.checkTimeFree)),
 		...(attempts.failures ? {
 			retry: {
 				count: attempts.failures, error: retry.errorIncrease, approval: retry.needsApproval, payAgain: retry.payAgain,
@@ -2027,7 +2038,7 @@ export async function rollSkillCheck(actor, skill, {
 		...(kitItem ? { kitItem } : {}),
 		// The item it's made with, whose dice held apart may boost it (Favored Gear, p199; M92).
 		...(madeWith ? { madeWith: madeWith.name, madeWithId: madeWith.id } : {}),
-		...(investment ? { investment } : {}),
+		...(investment ? { investment: charge ? { ...investment, paid: charge } : investment } : {}),
 		...(insteadOf ? { insteadOf: { skill: insteadOf.skill, check: insteadOf.check } } : {}),
 		// A check made in place of another counts as that one for retries (p104, p166).
 		...(standIn ? { standIn: standIn.key } : {}),

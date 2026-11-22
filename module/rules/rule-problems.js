@@ -31,7 +31,7 @@ const RULE_KINDS = Object.freeze(["modifier", "effect", "note", "stance", "trick
 const TRICK_GROUPS = Object.freeze(["unarmed", "melee", "ranged", "grapple"]);
 
 /** The maneuvers a reaction may make for free (Thrust Kick's Bull Rush, Weather the Storm's Tire; p187). */
-const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple"]);
+const REACTION_MANEUVERS = Object.freeze(["bullRush", "tire", "trip", "grapple", "threaten"]);
 
 /** How long an action's status or mark lasts. A mark for 1 full round lasts until the character's count comes round again (M74). */
 const DURATIONS = Object.freeze(["round", "rounds", "scene", "combat", "session", "fullRound"]);
@@ -47,7 +47,8 @@ const SAVE_KEYS = Object.freeze(Object.keys(SAVES));
 const DERIVED_TARGETS = Object.freeze([
 	// Attribute scores while the rule holds, such as a berserker's rage: temporary, so they don't change skill points.
 	...ATTRIBUTES,
-	"vitality", "wounds", "speed", "defense", "initiative", "knowledge", "actionDice",
+	// A dodge bonus to Defense, kept apart from the rest so vulnerability, lasers and flechette reach it (p344).
+	"vitality", "wounds", "speed", "defense", "dodge", "initiative", "knowledge", "actionDice",
 	...SAVE_KEYS,
 	"drMelee", "drRanged", "armorDefense", "armorAcp", "armorSpeed",
 	"stressThreshold", "subdualThreshold",
@@ -403,6 +404,8 @@ export function ruleProblems(rule, { options = [] } = {}) {
 			if (rule.shift && !SHIFT_KINDS.includes(rule.shift)) problems.push(`unknown shift ${rule.shift}`);
 			if (rule.maneuver && !REACTION_MANEUVERS.includes(rule.maneuver)) problems.push(`unknown maneuver ${rule.maneuver}`);
 			if ((rule.shift || rule.maneuver || rule.turnDamage) && rule.attack !== false) problems.push("a shift, maneuver or turned damage makes no attack");
+			// A free maneuver at an opponent the player targets, not the attack's (Glint of Madness' Threaten, p205; M138).
+			if (rule.against !== undefined && !(rule.against === "chosen" && rule.maneuver)) problems.push("against: chosen is a free maneuver's");
 			// The Chance feats' reactions (p192; M110; module/actions/chance.js): the hit misses (Lucky Break), a die's odd
 			// roll makes it miss (Peculiar Dodge), or the attacker's die makes the target discard (Misfortune).
 			for (const key of ["forceMiss", "dodgeRoll"]) {

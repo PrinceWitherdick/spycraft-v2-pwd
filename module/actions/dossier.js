@@ -15,6 +15,7 @@ import { adjustGcDice, playerAgents } from "./action-dice.js";
 import { inIntelPhase } from "./campaign.js";
 import { confirm, rollSkillCheck } from "./check.js";
 import { epochs } from "./feat-rules.js";
+import { missionEpoch } from "./check-results.js";
 import { cardState } from "../chat/check-card.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { LIAISON_GOAL_BONUS, SUBPLOT_PACING, challengeRefusal } from "../rules/subplots.js";
@@ -65,6 +66,8 @@ export async function toggleSubplot(item) {
 	if (!game.user.isGM || item.type !== "subplot") return false;
 	const system = item.system;
 	if (!system.open && !system.active) { warn("spycraft.subplot.closed"); return false; }
+	// One an Amnesia hides can't come into play until it's revealed (p56; M139).
+	if (system.hidden && !system.active) { warn("spycraft.subplot.amnesia.cantActivate", { name: item.name }); return false; }
 	const dice = activationDice(system.raise);
 	if (system.active) {
 		await item.update({ "system.active": false, "system.missionsActive": Math.max(0, system.missionsActive - 1) });
@@ -112,7 +115,7 @@ export async function setSubplotRaise(item, raise) {
  */
 export function subplotButton(item, isGM = game.user.isGM) {
 	const system = item.system;
-	if (!system.open) return "";
+	if (!system.open || system.hidden) return "";
 	const progress = SUBPLOT_KINDS[system.kind]?.progress;
 	if (progress === "challenges" || progress === "saves") return "roll";
 	if (progress === "standing" && !discreditedCharged(system)) return "discredited";
@@ -208,6 +211,8 @@ export function subplotPayoutUpdates(actor) {
 		const update = {};
 		if ((system.completed || system.failed) && !system.awarded) update["system.awarded"] = true;
 		if (system.active || system.raise || system.finale) Object.assign(update, { "system.active": false, "system.raise": 0, "system.finale": false });
+		// An Impending Doom's contagion saves at the mission's end, which may come after the payout (p57; M139).
+		if (system.active && system.kind === "impendingDoom") update["system.doom.lastActive"] = missionEpoch();
 		// A Compulsion's or Fear's immunity lasts the mission (p56–57).
 		if (system.immune) update["system.immune"] = false;
 		return foundry.utils.isEmpty(update) ? [] : [{ _id: item.id, ...update }];

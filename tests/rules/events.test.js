@@ -14,6 +14,7 @@ import {
 	exposureTotal,
 	furyIntensity,
 	furyOutcome,
+	furyWorsenChoices,
 	furyWorsens,
 	hazardContagions,
 	hazardMax,
@@ -99,6 +100,23 @@ describe("Table 7.3: Nature's Fury (p403–404)", () => {
 		expect(furyWorsens(storm, 3)).toBeNull();
 		expect(furyWorsens(furyIntensity("rainSnow", "hurricane"), 4)).toBe("flashFlood");
 		expect(furyWorsens(furyIntensity("fog", "dense"), 1)).toBeNull();
+	});
+
+	it("offers a severe wind's dust storm or tornado, and a storm's rain or snow (M137, p404)", () => {
+		const severe = furyIntensity("wind", "severe");
+		expect(furyWorsenChoices(severe, 1)).toEqual(["dustStorm", "tornado"]);
+		expect(furyWorsenChoices(severe, 2)).toEqual([]);
+		expect(furyIntensity("wind", "tornado")).toBeTruthy();
+		const storm = furyIntensity("rainSnow", "storm");
+		expect(furyWorsenChoices(storm, 1)).toEqual(["hurricane", "blizzard"]);
+		expect(furyWorsenChoices(storm, 1, { snow: false })).toEqual(["hurricane"]);
+		expect(furyWorsenChoices(storm, 2, { snow: true })).toEqual(["flashFreeze"]);
+		// Every key a worsening may bring is an intensity of its own.
+		for (const [kind, rows] of Object.entries(NATURES_FURY)) {
+			for (const entry of rows.flatMap((row) => row.worsen ?? [])) {
+				for (const key of [entry.to, ...(entry.or ?? [])]) expect(furyIntensity(kind, key), `${kind}.${key}`).toBeTruthy();
+			}
+		}
 	});
 
 	it("says what a save does against each intensity", () => {

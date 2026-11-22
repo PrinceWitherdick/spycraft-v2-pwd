@@ -21,6 +21,63 @@
 		{{#if subplot.crossroadsHint}}<p class="hint{{#if subplot.crossroadsBad}} spycraft-hint--bad{{/if}}">{{subplot.crossroadsHint}}</p>{{/if}}
 	</div>
 
+	{{#with subplot.doom}}
+	{{!-- An Impending Doom's form, contagion, time limit and stake (p57–58; M139). --}}
+	<div class="form-group">
+		<label for="{{@root.rootId}}-doom-form">{{localize "spycraft.subplot.doom.form"}}</label>
+		<div class="form-fields">
+			<select id="{{@root.rootId}}-doom-form" name="system.doom.form">{{selectOptions formOptions selected=@root.system.doom.form valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.doom.formHint"}}</p>
+	</div>
+	{{#if contagion}}
+	<div class="form-group">
+		<label for="{{@root.rootId}}-doom-contagion">{{localize "spycraft.subplot.doom.contagion"}}</label>
+		<div class="form-fields">
+			<select id="{{@root.rootId}}-doom-contagion" name="system.doom.contagion">{{selectOptions contagionOptions selected=@root.system.doom.contagion valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{contagionHint}}{{#if heldLine}} {{heldLine}}{{/if}}</p>
+	</div>
+	{{/if}}
+	{{#if timed}}
+	<div class="form-group">
+		<label>{{localize "spycraft.subplot.doom.deadline"}}</label>
+		<div class="form-fields">
+			<span>{{deadlineLine}}</span>
+			<button type="button" data-action="subplotPlay" data-play="setDeadline"><i class="fa-solid fa-hourglass-half" inert></i> {{localize "spycraft.subplot.doom.setDeadline"}}</button>
+			{{#if hasDeadline}}<button type="button" data-action="subplotPlay" data-play="clearDeadline"><i class="fa-solid fa-xmark" inert></i> {{localize "spycraft.subplot.doom.clearDeadline"}}</button>{{/if}}
+		</div>
+	</div>
+	{{/if}}
+	<div class="form-group">
+		<label for="{{@root.rootId}}-doom-stake">{{localize "spycraft.subplot.doom.stake"}}</label>
+		<div class="form-fields">
+			<select id="{{@root.rootId}}-doom-stake" name="system.doom.stake">{{selectOptions stakeOptions selected=@root.system.doom.stake valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.doom.stakeHint"}}{{#if lostLine}} {{lostLine}}{{/if}}</p>
+	</div>
+	{{#if contactStake}}
+	<div class="form-group">
+		<label for="{{@root.rootId}}-doom-contact">{{localize "spycraft.subplot.doom.contact"}}</label>
+		<div class="form-fields">
+			<select id="{{@root.rootId}}-doom-contact" name="system.doom.contact">{{selectOptions contactOptions selected=@root.system.doom.contact valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.doom.contactHint"}}</p>
+	</div>
+	{{/if}}
+	{{/with}}
+	{{#with subplot.amnesia}}
+	{{!-- The GC's second Subplot, hidden until the memory comes back (p56; M139). --}}
+	<div class="form-group">
+		<label for="{{@root.rootId}}-hides">{{localize "spycraft.subplot.amnesia.hides"}}</label>
+		<div class="form-fields">
+			<select id="{{@root.rootId}}-hides" name="system.hides">{{selectOptions hidesOptions selected=@root.system.hides valueAttr="value" labelAttr="label"}}</select>
+		</div>
+		<p class="hint">{{localize "spycraft.subplot.amnesia.hidesHint"}}</p>
+	</div>
+	{{/with}}
+	{{#if subplot.hiddenLine}}<p class="hint">{{subplot.hiddenLine}}</p>{{/if}}
+
 	{{#if subplot.challenges}}
 	<div class="form-group">
 		<label for="{{rootId}}-challenges">{{localize "spycraft.subplot.challenges"}}</label>

@@ -88,6 +88,19 @@ export function freeCheckTime(time, free) {
 }
 
 /**
+ * A check made as a half action (Tac-Squad Basics' Intimidate/Coercion, p177; M138): a time of a full action or more
+ * becomes 1 half action. A free or half action, or a time that varies, is kept as it was.
+ * @param {{count: number|null, unit: string, multiplier: number}|null} time checkTime's.
+ * @param {boolean} half Whether a `checkTimeHalf` effect applies.
+ * @returns {{count: number|null, unit: string, multiplier: number, half?: boolean}|null}
+ */
+export function halfCheckTime(time, half) {
+	if (!half || time?.count == null || !(time.unit in CHECK_UNIT_SECONDS)) return time;
+	if (time.count * CHECK_UNIT_SECONDS[time.unit] <= CHECK_UNIT_SECONDS.half) return time;
+	return { count: 1, unit: "half", multiplier: 1, half: true };
+}
+
+/**
  * What a check's rules do to its time, as module/rules/checks.js checkTime takes it: taking 10 without doubling it
  * (Tracking Basics, p209), taking 20 in fewer times it (False Start's 15, p202), and a fraction of it (Bookworm, Short
  * Con, p35, p70), down to a minimum and rounded up or down (cutTime; Bookworm's 5 minutes, Assistance's rounding up,
@@ -141,14 +154,15 @@ export const ASSISTANCE_STAGES = Object.freeze([
  * The rules a teammate's Assistance brings a check, as boxes of the holder's (p42): each stage up to theirs is one
  * box of a wider error range, a cut time, rounding up and its minimum.
  * @param {number} stage The holder's best stage (the `assistance` effect).
- * @param {{id: string, name: string, text: (entry: object) => string}} holder Who assists: an id for the refs, a
- *   name for the box, and the box's words for a stage.
+ * @param {{id: string, uuid?: string, name: string, text: (entry: object) => string}} holder Who assists: an id for the
+ *   refs, their uuid (`holder` on each rule, so a fight can mark them assisting; M138), a name for the box, and the box's
+ *   words for a stage.
  * @returns {object[]} Resolved rules, as module/rules/feat-rules.js sourceRules gives them.
  */
-export function assistanceRules(stage, { id, name, text }) {
+export function assistanceRules(stage, { id, uuid = "", name, text }) {
 	return ASSISTANCE_STAGES.filter((entry) => entry.stage <= stage).flatMap((entry) => {
 		const box = `s${entry.stage}`;
-		const base = { box, name, source: "assistance", when: { ask: true }, text: text(entry) };
+		const base = { box, name, source: "assistance", when: { ask: true }, text: text(entry), ...(uuid ? { holder: uuid } : {}) };
 		const rule = (part, extra) => ({ ...base, id: `${box}${part}`, ref: `assist:${id}/${box}${part}`, ...extra });
 		return [
 			rule("Error", { kind: "modifier", roll: "skill", field: "error", value: entry.error }),

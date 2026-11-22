@@ -74,7 +74,7 @@ describe("Covert feats (p195–198)", () => {
 
 	it("Equilibrium Supremacy's dodge is half the Covert feats, rounded up (p196)", () => {
 		const rules = rulesOf(["equilibrium-supremacy"], { context: { featCount: { covert: 5 } } });
-		expect(derivedModifiers(rules, { statuses: ["fightDefensively"] }).defense).toBe(3);
+		expect(derivedModifiers(rules, { statuses: ["fightDefensively"] }).dodge).toBe(3);
 	});
 
 	it("Deadly Precision adds a point per sneak attack die (p196)", () => {

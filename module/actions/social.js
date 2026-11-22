@@ -71,7 +71,8 @@ const RECRUIT_FLAG = "recruits";
  * @param {Actor} roller
  * @param {Actor} target
  * @returns {{mission: string, fails: Record<string, number>, ranges: Record<string, object|null>,
- *   bars: Record<string, object|null>, bribe: number}}
+ *   bars: Record<string, object|null>, bribe: number, trusted: boolean}} `trusted`: the buyer trusts the roller's team to
+ *   sell them Restricted items this mission (p167; M140).
  */
 export function recordToward(roller, target) {
 	const entry = roller.getFlag(SYSTEM_ID, FLAG)?.[keyOf(target.uuid)] ?? {};
@@ -82,8 +83,45 @@ export function recordToward(roller, target) {
 		fails: fresh ? {} : { ...(entry.fails ?? {}) },
 		ranges: { ...(entry.ranges ?? {}) },
 		bars: { ...(entry.bars ?? {}) },
-		bribe: fresh ? 1 : entry.bribe ?? 1
+		bribe: fresh ? 1 : entry.bribe ?? 1,
+		trusted: fresh ? false : Boolean(entry.trusted)
 	};
+}
+
+/** The bar a failed trust check leaves on selling Restricted items to a buyer (p167; M140). */
+const RESTRICTED_BAR = "restrictedSale";
+
+/**
+ * Where a roller stands with a buyer of Restricted items this mission (p167; M140): trusted after the team's Impress
+ * check won, barred after the roller's failed, or neither yet.
+ * @param {Actor} roller
+ * @param {Actor} buyer
+ * @returns {"trusted"|"barred"|null}
+ */
+export function restrictedStanding(roller, buyer) {
+	const record = recordToward(roller, buyer);
+	if (record.trusted) return "trusted";
+	return barred(record, RESTRICTED_BAR) ? "barred" : null;
+}
+
+/**
+ * Keep a trust check's outcome (p167; M140). It's a team check, which one success wins, so a success lets the whole team
+ * haggle with the buyer; a failure bars only its roller, whose teammates may still make theirs.
+ * @param {Actor} roller
+ * @param {Actor} buyer
+ * @param {boolean} won
+ * @param {Actor[]} team The roller's team, the roller among them.
+ */
+export async function recordRestrictedTrust(roller, buyer, won, team) {
+	const key = `flags.${SYSTEM_ID}.${FLAG}.${keyOf(buyer.uuid)}`;
+	for (const member of won ? [...new Set([roller, ...team])] : [roller]) {
+		const record = recordToward(member, buyer);
+		if (won) {
+			record.trusted = true;
+			record.bars[RESTRICTED_BAR] = null;
+		} else record.bars[RESTRICTED_BAR] = { until: "mission", epoch: missionEpoch() };
+		await member.update({ [key]: record });
+	}
 }
 
 /**

@@ -2,7 +2,8 @@ import { cardState, commitCheckChange, registerCardControls } from "../chat/chec
 import { checkTitle, money, signed, t, warn } from "../i18n.js";
 import { cardOutcome, succeeded } from "../rules/check-card.js";
 import {
-	GAMES, NO_LIMIT, PLAYS, TABLE_STREAK, canPay, canPlay, gamblingLoss, gamblingPayout, hagglePrice, houseGambler, lotPenalty, playLimit
+	GAMES, NO_LIMIT, PLAYS, TABLE_STREAK, canPay, canPlay, gamblingLoss, gamblingPayout, hagglePrice, houseGambler, lotPenalty, playLimit,
+	restrictedLotPenalty
 } from "../rules/cash.js";
 import { lingeringEffects } from "../rules/check-tags.js";
 import { cardReading } from "../rules/dc-tables.js";
@@ -14,6 +15,7 @@ import { actorRef, missionEpoch, postResult, refuse, registerResult, tierOf } fr
 import { missionThreatLevel, playerAgents } from "./action-dice.js";
 import { rederiveActors } from "./scene.js";
 import { PERIOD_HOOK } from "../settings.js";
+import { recordRestrictedTrust, restrictedStanding } from "./social.js";
 
 /**
  * Money in the field (p219–222, p164–167): each agent's cash on hand this
@@ -111,6 +113,9 @@ async function haggleSituation(actor, { aimedAt, cardExtra }) {
 	const other = aimedAt && aimedAt !== actor && ["agent", "npc"].includes(aimedAt.type) ? aimedAt : null;
 	const sale = cardExtra?.sale ?? null;
 	if (sale) {
+		// An agent's own restricted thing needs the buyer's trust first (p167; M140).
+		const caliber = sale.restricted ? Math.max(1, actor.items.get(sale.item ?? "")?.system.caliber ?? 1) : 0;
+		if (caliber && !(await restrictedGate(actor, other, caliber))) return false;
 		return {
 			reason: t("spycraft.sell.reason", { name: sale.name, price: money(sale.price), value: money(sale.value) }),
 			state: { apply: { kind: "haggle", by: "owner", side: "seller", value: sale.price, items: 1, sale, ...(other ? { patient: actorRef(other) } : {}) } }
@@ -123,7 +128,12 @@ async function haggleSituation(actor, { aimedAt, cardExtra }) {
 		fields: [
 			{ name: "side", label: t("spycraft.haggle.side"), options: [{ value: "buyer", label: t("spycraft.haggle.buyer") }, { value: "seller", label: t("spycraft.haggle.seller") }] },
 			{ name: "value", label: t("spycraft.haggle.value"), value: 100, min: 0 },
-			{ name: "items", label: t("spycraft.haggle.items"), value: 1, min: 1 }
+			{ name: "items", label: t("spycraft.haggle.items"), value: 1, min: 1 },
+			// Selling Restricted items: the highest Caliber among them, for the buyer's trust check (p167; M140).
+			{
+				name: "restricted", label: t("spycraft.haggle.restricted.field"), value: "0",
+				options: [{ value: "0", label: t("spycraft.haggle.restricted.none") }, ...[1, 2, 3, 4, 5].map((caliber) => ({ value: String(caliber), label: caliberNumeral(caliber) }))]
+			}
 		],
 		ok: t("spycraft.check.roll")
 	});
@@ -133,11 +143,61 @@ async function haggleSituation(actor, { aimedAt, cardExtra }) {
 	if (!value) return refuse("spycraft.haggle.noValue");
 	const items = wholeNumber(form.items, { min: 1 });
 	const side = form.side === "seller" ? "seller" : "buyer";
+	const caliber = side === "seller" ? wholeNumber(form.restricted) : 0;
+	if (caliber && !(await restrictedGate(actor, other, caliber))) return false;
 	return {
 		modifier: lotPenalty(items),
 		reason: t(`spycraft.haggle.reason.${side}`, { value: money(value), items }),
 		state: { apply: { kind: "haggle", by: "owner", side, value, items, ...(other ? { patient: actorRef(other) } : {}) } }
 	};
+}
+
+/**
+ * Whether a seller may haggle over Restricted items with a buyer (p167; M140): only once the team has won the buyer's
+ * trust with an Impress check this mission. Without it, the seller may make that check now instead, and a failure bars
+ * Haggling with the buyer. The buyer must be targeted, since their Resolve/Resist Impress opposes the check.
+ * @param {Actor} actor
+ * @param {Actor|null} buyer
+ * @param {number} caliber The highest Caliber among the restricted items.
+ * @returns {Promise<boolean>} Whether the Haggle goes on.
+ */
+async function restrictedGate(actor, buyer, caliber) {
+	if (!buyer) return refuse("spycraft.haggle.restricted.noBuyer");
+	const standing = restrictedStanding(actor, buyer);
+	if (standing === "trusted") return true;
+	if (standing === "barred") return refuse("spycraft.haggle.restricted.barred", { name: buyer.name });
+	const penalty = restrictedLotPenalty(caliber);
+	if (await confirm(t("spycraft.haggle.restricted.askTitle"), t("spycraft.haggle.restricted.ask", { name: buyer.name, penalty: signed(penalty) }))) {
+		await rollQuickCheck(actor, {
+			skill: "impress", attribute: "cha",
+			modifiers: [{ label: "restricted", name: t("spycraft.haggle.restricted.penalty", { caliber: caliberNumeral(caliber) }), value: penalty }],
+			reason: t("spycraft.haggle.restricted.reason", { name: buyer.name, caliber: caliberNumeral(caliber) }),
+			aimedAt: buyer,
+			extra: {
+				apply: { kind: "restrictedTrust", by: "gm", patient: actorRef(buyer), caliber },
+				oppose: { check: "resolve.resistImpress", modifier: 0, error: 0 }
+			}
+		});
+	}
+	return false;
+}
+
+/**
+ * A trust check's Apply (p167; M140): won, the team may haggle with the buyer this mission; lost, the roller may not.
+ * @param {ChatMessage} message
+ * @param {object} state
+ * @param {string} tier
+ */
+async function applyRestrictedTrust(message, state, tier) {
+	const roller = fromUuidSync(state.actor);
+	const buyer = fromUuidSync(state.apply.patient?.uuid ?? "");
+	if (!roller || !buyer) return warn("spycraft.check.gone");
+	const won = succeeded(tier);
+	const team = roller.type === "agent" && playerAgents().includes(roller) ? playerAgents() : [roller];
+	await recordRestrictedTrust(roller, buyer, won, team);
+	await postResult(roller, t("spycraft.haggle.restricted.title", { name: buyer.name }), [
+		t(won ? "spycraft.haggle.restricted.won" : "spycraft.haggle.restricted.lost", { name: roller.name, buyer: buyer.name })
+	]);
 }
 
 /**
@@ -392,6 +452,7 @@ export function registerCash() {
 	// Before the area's prompt (module/actions/check-tags.js).
 	registerCheckSituation("streetwise.blackMarket", blackMarketSituation, { order: -3 });
 	registerResult("haggle", { label: "spycraft.haggle.apply", run: applyHaggle });
+	registerResult("restrictedTrust", { label: "spycraft.haggle.restricted.apply", run: applyRestrictedTrust });
 	registerResult("gambling", { label: "spycraft.gambling.apply", run: applyGambling });
 	registerResult("blackMarket", { label: "spycraft.blackMarket.apply", run: applyBlackMarket });
 	registerCardControls((message, state) => {

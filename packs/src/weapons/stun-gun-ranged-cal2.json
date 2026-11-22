@@ -31,7 +31,47 @@
 		"upgrades": 0,
 		"upgradeCost": 0,
 		"time": "",
-		"installedIn": ""
+		"installedIn": "",
+		"rules": [
+			{
+				"id": "fired",
+				"kind": "effect",
+				"key": "operationSwitch",
+				"value": {
+					"to": "fired",
+					"free": true
+				}
+			},
+			{
+				"id": "melee",
+				"kind": "effect",
+				"key": "attackAs",
+				"value": {
+					"proficiency": "blunt",
+					"attribute": "dex",
+					"untrained": -4
+				},
+				"when": {
+					"switched": false
+				}
+			},
+			{
+				"id": "firedAs",
+				"kind": "effect",
+				"key": "attackAs",
+				"value": {
+					"proficiency": "handgun",
+					"attribute": "dex",
+					"untrained": -4,
+					"ranged": true,
+					"maxIncrements": 4
+				},
+				"when": {
+					"switched": true
+				}
+			}
+		],
+		"rulesVersion": 1
 	},
 	"effects": [],
 	"folder": "90dde5705de3677b",

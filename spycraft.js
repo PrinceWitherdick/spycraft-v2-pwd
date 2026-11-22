@@ -10,6 +10,7 @@ import { registerMissionGear } from "./module/actions/gear.js";
 import { registerDisposition, setDisposition } from "./module/actions/disposition.js";
 import { promptEvent, registerEvents } from "./module/actions/events.js";
 import { registerSubplotPlay } from "./module/actions/subplot-play.js";
+import { registerImpendingDoom } from "./module/actions/impending-doom.js";
 import { registerExposureFlags } from "./module/actions/exposure-flags.js";
 import { placeDevice, registerSecurity } from "./module/actions/security.js";
 import { registerBatteries } from "./module/actions/battery.js";
@@ -37,6 +38,7 @@ import { registerBackChannels } from "./module/actions/back-channels.js";
 import { registerSumUp } from "./module/actions/sum-up.js";
 import { registerOwnGear } from "./module/actions/own-gear.js";
 import { registerWorkbench } from "./module/actions/workbench.js";
+import { registerTestSubject } from "./module/actions/test-subject.js";
 import { registerTeamwork } from "./module/actions/teamwork.js";
 import { registerClassDice } from "./module/actions/class-dice.js";
 import { registerChance } from "./module/actions/chance.js";
@@ -450,6 +452,7 @@ Hooks.once("init", () => {
 	registerMissionGear();
 	registerEvents();
 	registerSubplotPlay();
+	registerImpendingDoom();
 	registerSecurity();
 	registerExposureFlags();
 	registerDisposition();
@@ -487,6 +490,8 @@ Hooks.once("init", () => {
 	registerSumUp();
 	registerOwnGear();
 	registerWorkbench();
+	// M138: Test Subject's augmented, natural attack and alternate identity, played for an agent.
+	registerTestSubject();
 	registerTeamwork();
 	// M107: bonus dice, team marks and free gear from class abilities and feats.
 	registerClassDice();

@@ -41,7 +41,7 @@ import {
 } from "./check-results.js";
 import { addStatus, addStatuses, removeStatuses, stabilize } from "./conditions.js";
 import { applyDamage, isCharacter, targetKind } from "./damage.js";
-import { keyOf, runningContagions, treatContagion } from "./hazards.js";
+import { doomHeldDamage, keyOf, runningContagions, treatContagion } from "./hazards.js";
 import { inCombat } from "./initiative.js";
 import { heldStress } from "./social.js";
 
@@ -200,12 +200,14 @@ async function surgerySituation(actor, { patient, standIn }) {
 	const record = medicineOf(patient).surgery;
 	const done = record?.mission === missionEpoch() ? record.done : [];
 	const options = [];
+	// What an open Impending Doom's contagion did can't be treated (p57; M139, Q3).
+	const held = doomHeldDamage(patient);
 	for (const attribute of ATTRIBUTES) {
 		const damage = patient.system.attributeDamage?.[attribute];
 		if (!damage || done.includes(`attribute.${attribute}`)) continue;
 		const dc = surgeryAttributeDc(damage);
 		for (const part of ["temporary", "permanent"]) {
-			if (!damage[part]) continue;
+			if (!(damage[part] > (held[attribute]?.[part] ?? 0))) continue;
 			options.push({
 				value: `attribute.${attribute}.${part}`,
 				label: t(`spycraft.medicine.subjects.${part}`, { attribute: t(`spycraft.attributesAbbr.${attribute}`), amount: damage[part], dc })
@@ -482,10 +484,12 @@ async function applySurgery(message, state, tier) {
 		const label = t(`spycraft.attributesAbbr.${subject.attribute}`);
 		const damage = patient.system.attributeDamage?.[subject.attribute] ?? { temporary: 0, permanent: 0 };
 		const cured = {};
+		const held = doomHeldDamage(patient)[subject.attribute] ?? {};
 		for (const part of ["temporary", "permanent"]) {
 			if (effect[part] === undefined) continue;
 			const amount = effect[part] === "all" ? damage[part] : await rollAmount(effect[part], rolls);
-			const value = Math.max(0, damage[part] - amount);
+			// An open Impending Doom's contagion keeps what it did (p57; M139).
+			const value = Math.min(damage[part], Math.max(held[part] ?? 0, damage[part] - amount));
 			cured[`system.attributeDamage.${subject.attribute}.${part}`] = value;
 			lines.push(t(`spycraft.medicine.attributeHealed.${part}`, { attribute: label, amount: damage[part] - value }));
 		}

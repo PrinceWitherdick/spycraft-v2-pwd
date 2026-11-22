@@ -1,6 +1,9 @@
-import { cardState, postCheckCard, recordCheckChange, registerCardAction } from "../chat/check-card.js";
+import { cardState, postCheckCard, recordCheckChange, registerCardAction, registerCardNotes } from "../chat/check-card.js";
 import { appendControls, flagState, postCard, renderCard, showDice } from "../chat/cards.js";
-import { parseDc, signed, t, warn } from "../i18n.js";
+import { money, parseDc, signed, t, warn } from "../i18n.js";
+import { hagglePrice } from "../rules/cash.js";
+import { CHECK_UNIT_SECONDS } from "../rules/check-time.js";
+import { hasCash, recordCash } from "./cash.js";
 import { cardOutcome } from "../rules/check-card.js";
 import { checkMode, checkRanges } from "../rules/checks.js";
 import { findCheck } from "../rules/checks-table.js";
@@ -9,12 +12,13 @@ import {
 	PERSON_NPC_GRADE,
 	SPECIALIST_LEVELS,
 	consultantBonus,
+	consultantFee,
 	contactCheck,
 	contactOutcome,
 	responseMinutes
 } from "../rules/contacts.js";
 import { caliberNumeral } from "../rules/wealth.js";
-import { checkChoices, formDialog, parseCheckChoice, rollSkillCheck } from "./check.js";
+import { askFields, checkChoices, formDialog, parseCheckChoice, rollSkillCheck } from "./check.js";
 import { actorsInPlay } from "./scene.js";
 import { currentThreatLevel } from "./threat-level.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -209,7 +213,7 @@ export async function directPerson(contact, index) {
 	let message;
 	if (person.kind === "consultant") {
 		if (!person.skill) return warn("spycraft.contacts.chooseSkill");
-		message = await rollConsultant(actor, person, reason);
+		message = await rollConsultant(actor, person, reason, Number(contact.getFlag(SYSTEM_ID, "hourlyFee")) || 0);
 		if (!message) return null;
 	} else {
 		message = await postCard(actor, await renderCard("contact-card", { title: contact.name, lines: [reason, ...personLines(person)] }));
@@ -225,9 +229,10 @@ export async function directPerson(contact, index) {
  * @param {Actor} actor The agent he helps.
  * @param {object} person
  * @param {string} reason
+ * @param {number} [hourlyFee=0] What each hour of his help costs (Connected's $100, p34; M138).
  * @returns {Promise<ChatMessage|null>}
  */
-async function rollConsultant(actor, person, reason) {
+async function rollConsultant(actor, person, reason, hourlyFee = 0) {
 	const skill = person.skill;
 	const bonus = consultantBonus(person.grade, currentThreatLevel());
 	const form = await formDialog("consultant", {
@@ -239,6 +244,8 @@ async function rollConsultant(actor, person, reason) {
 	const { check: checkKey, attribute } = parseCheckChoice(form.check);
 	const row = checkKey ? findCheck(skill, checkKey) : null;
 	const { threat, error } = checkRanges({ baseError: row?.error ?? 1 });
+	// A paid consultant's fee for the hours the check takes; one whose time varies is the GC's to price (p34; M138).
+	const fee = hourlyFee ? consultantFee(row?.time, hourlyFee, CHECK_UNIT_SECONDS) ?? { hours: null, amount: null } : null;
 	const roll = await new Roll("1d20").evaluate();
 	return postCheckCard(actor, {
 		actor: actor.uuid,
@@ -259,7 +266,8 @@ async function rollConsultant(actor, person, reason) {
 		boostable: false,
 		threatCost: 1,
 		noCritical: true,
-		reason
+		reason,
+		...(fee ? { consultantFee: { ...fee, perHour: hourlyFee, paid: false } } : {})
 	}, roll);
 }
 
@@ -271,7 +279,8 @@ export async function startMissionContacts() {
 	await eachContact((system) => ({
 		"system.people": system._source.people.map((person) => ({ ...person, summoned: false, withdrawn: false })),
 		"system.dodging": 0,
-		"system.unavailable": ""
+		// A contact an Impending Doom holds stays out of play until the Subplot ends (p57; M139).
+		"system.unavailable": system.unavailable === "subplot" ? "subplot" : ""
 	}));
 }
 
@@ -322,8 +331,60 @@ function activateContactCard(message, html) {
 	appendControls(html, [{ action: "direct", label: t(label), icon: "fa-solid fa-handshake" }], "contactAction", () => directPerson(contact, call.person));
 }
 
+/**
+ * Pay a consultant for his help (Connected's $100 an hour, p34; M138): the fee for the hours the check took, or what
+ * the GC names when its time varies, cut by a Streetwise/Haggle check if the player made one (Table 2.46, p164–167).
+ * Paid from the agent's ledger, once.
+ * @param {ChatMessage} message
+ * @param {object} state
+ */
+async function payConsultant(message, state) {
+	const actor = fromUuidSync(state.actor ?? "");
+	const fee = state.consultantFee;
+	if (!actor || !fee || fee.paid) return warn("spycraft.check.gone");
+	const form = await askFields({
+		title: t("spycraft.contacts.fee.title"),
+		icon: "fa-solid fa-money-bill",
+		hint: fee.amount == null ? t("spycraft.contacts.fee.hintVaries", { fee: money(fee.perHour) })
+			: t("spycraft.contacts.fee.hint", { fee: money(fee.perHour), hours: fee.hours, amount: money(fee.amount) }),
+		fields: [
+			{ name: "amount", label: t("spycraft.contacts.fee.amount"), value: fee.amount ?? fee.perHour, min: 0 },
+			{ name: "mine", label: t("spycraft.contacts.fee.mine"), value: "" },
+			{ name: "theirs", label: t("spycraft.contacts.fee.theirs"), value: "" }
+		],
+		ok: t("spycraft.contacts.fee.pay")
+	});
+	if (!form) return null;
+	const amount = Math.max(0, Math.trunc(Number(form.amount)) || 0);
+	const haggled = form.mine !== "" && form.theirs !== "";
+	const price = haggled ? hagglePrice({ streetValue: amount, side: "buyer", result: Number(form.mine), opposed: Number(form.theirs) }).price : amount;
+	if (!hasCash(actor, price)) return null;
+	if (!(await recordCheckChange(message, { type: "consultantPaid", price }))) return warn("spycraft.check.changeRefused");
+	await recordCash(actor, -price, t("spycraft.contacts.fee.reason"));
+	return null;
+}
+
+/**
+ * The fee line on a paid consultant's card.
+ * @param {object} state
+ * @returns {string[]}
+ */
+function feeNotes(state) {
+	const fee = state?.consultantFee;
+	if (!fee) return [];
+	if (fee.paid) return [t("spycraft.contacts.fee.paidLine", { price: money(fee.price ?? 0) })];
+	return [fee.amount == null ? t("spycraft.contacts.fee.owedVaries", { fee: money(fee.perHour) })
+		: t("spycraft.contacts.fee.owed", { amount: money(fee.amount), hours: fee.hours })];
+}
+
 /** Called during init. */
 export function registerContacts() {
+	registerCardAction("consultantPaid", {
+		icon: "fa-solid fa-money-bill",
+		label: (state) => (state.consultantFee?.amount == null ? t("spycraft.contacts.fee.payAny") : t("spycraft.contacts.fee.payButton", { amount: money(state.consultantFee.amount) })),
+		run: (message, state) => payConsultant(message, state)
+	});
+	registerCardNotes(feeNotes);
 	registerCardAction("contact", {
 		icon: "fa-solid fa-address-book",
 		label: () => t("spycraft.contacts.settle"),

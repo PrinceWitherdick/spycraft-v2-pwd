@@ -77,7 +77,7 @@ Object.assign(HANDLERS, {
 			// An Impact between vehicles lets the winner's people leap aboard, with the GC's permission (p369).
 			if (counts.impact && conflict.type === "chase") next.leap = impactLeap(conflict, winnerSide, impactTarget);
 			next.step = next.prompts.length ? "prompts" : "outside";
-			const ending = result.ended ? { winner: result.ended, reason: "spycraft.conflict.advantageEnds" } : leadEnding(next);
+			const ending = result.ended ? { winner: result.ended, reason: result.reason ? `spycraft.conflict.endReasons.${result.reason}` : "spycraft.conflict.advantageEnds" } : leadEnding(next);
 			if (ending) markEnded(next, ending.winner);
 			await save(next);
 

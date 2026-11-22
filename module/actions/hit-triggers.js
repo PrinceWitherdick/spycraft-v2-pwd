@@ -154,13 +154,17 @@ export async function onDropQuery({ messageId, target: targetUuid }) {
 		await combatant.update({ "system.drops": drops }, { turnEvents: false });
 		if (max > 0) lines.push(t("spycraft.hitTriggers.stoneColdNow", { name: names.attacker, value: dropBonus(drops, max) }));
 	}
-	// Glint of Madness and Stare Down: a free Threaten, ticked in its dialog (p68, p205).
+	const card = state.source && game.messages.get(state.source);
+	// The attack card that dropped them, whose `drop` reactions now show (Glint of Madness' free Threaten, p205; M138).
+	if (card?.flags?.[SYSTEM_ID]?.check?.attack && !isDropCard(card)) await card.setFlag(SYSTEM_ID, DROPPED_FLAG, true);
+	const dropReaction = actorRules(attacker).find((rule) => rule.kind === "reaction" && rule.trigger === "drop");
+	if (dropReaction) lines.push(t("spycraft.hitTriggers.dropReaction", { name: names.attacker, rule: dropReaction.name }));
+	// Stare Down: a free Threaten, ticked in its dialog (p68).
 	const [freeThreaten] = timeOverrides(actorRules(attacker), "threaten", ACTIONS.threaten?.time ?? "half");
 	if (freeThreaten) lines.push(t("spycraft.hitTriggers.freeThreaten", { name: names.attacker, rule: freeThreaten.name }));
 	// Overrun: a final attack on another opponent with the same weapon, while a Scout on the attacker's side is
 	// overrunning (p46). Seeing or hearing the Scout is the GC's call.
 	const [scout] = overrunners(attacker);
-	const card = state.source && game.messages.get(state.source);
 	const weapon = card?.flags?.[SYSTEM_ID]?.check?.attack?.weapon?.id ?? null;
 	if (scout) lines.push(t("spycraft.hitTriggers.overrunOffered", { name: names.attacker, scout: shownName(scout.actor), left: scout.left }));
 	await postNote(attacker, lines.join(" "), {
@@ -296,6 +300,17 @@ async function syncHit(message, state) {
  */
 export const isSecondHit = (message) => Boolean(message?.getFlag(SYSTEM_ID, SECOND_HIT_FLAG));
 
+/** The flag on an attack card whose damage dropped an opponent (M138). */
+const DROPPED_FLAG = "dropped";
+
+/**
+ * Whether an attack card's damage dropped an opponent to 0 wound points or less, which a `drop` reaction answers
+ * (Glint of Madness' free Threaten, p205; M138). The GC's client marks it as the drop is settled (onDropQuery).
+ * @param {ChatMessage} message
+ * @returns {boolean}
+ */
+export const isDropCard = (message) => Boolean(message?.getFlag(SYSTEM_ID, DROPPED_FLAG));
+
 /**
  * The bonus a ranged attack on an opponent gains from a teammate's Autofire Mastery hit this round (p182): the best of
  * the marks other combatants on the attacker's side hold on them.
@@ -327,7 +342,8 @@ export async function gainReactionDice(actor, rule) {
 		await takeAction(actor, rule.time);
 	}
 	const { giveRollerDice } = await import("./action-dice.js");
-	await giveRollerDice(actor, rule.gainDice);
+	// Strut's die goes if it's unspent when the combat ends (p68).
+	await giveRollerDice(actor, rule.gainDice, { lasts: rule.lasts ?? "combat", source: rule.name ?? "" });
 	await postNote(actor, t("spycraft.hitTriggers.gainedDice", { name: shownName(actor), count: rule.gainDice, rule: rule.name }));
 }
 

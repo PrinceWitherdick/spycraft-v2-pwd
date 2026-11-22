@@ -12,6 +12,18 @@ import {
 	debtCollectors,
 	debtOwed,
 	discreditedDrop,
+	amnesiaOutcome,
+	bringsSurprise,
+	collectorsWithdraw,
+	complexityDc,
+	completionRefusal,
+	doomComplexityMax,
+	doomContagionFits,
+	doomContagionHolds,
+	doomTimeLeft,
+	doomTimeUp,
+	draftDiscredited,
+	failurePays,
 	ledgerEntry,
 	legacySubplot,
 	nemesisTier,
@@ -178,5 +190,97 @@ describe("Subplots in play (M47, p55–61)", () => {
 		expect(normalizeMission({ intelPhase: "yes" }).intelPhase).toBe(false);
 		expect(normalizeMission({}).intelPhase).toBe(true);
 		expect(normalizeMission(null).intelPhase).toBe(true);
+	});
+});
+
+describe("Impending Doom's forms (p57–58; M139)", () => {
+	it("allows a contagion of Complexity DC 50 + 3 × the Threat Level at most (p57)", () => {
+		expect(doomComplexityMax(3)).toBe(59);
+		expect(complexityDc({ complexity: "50/+3" })).toBe(50);
+		expect(complexityDc({ complexity: "" })).toBeNull();
+		expect(doomContagionFits({ complexity: "59/+4" }, 3)).toBe(true);
+		expect(doomContagionFits({ complexity: "60/+7" }, 3)).toBe(false);
+		// A feat's poison prints no complexity, so it isn't offered.
+		expect(doomContagionFits({ complexity: "" }, 10)).toBe(false);
+	});
+
+	it("gives surprise dice only as an enemy force; a nemesis always (p57, p60)", () => {
+		expect(bringsSurprise({ kind: "impendingDoom", doom: { form: "force" } })).toBe(true);
+		expect(bringsSurprise({ kind: "impendingDoom" })).toBe(true);
+		expect(bringsSurprise({ kind: "impendingDoom", doom: { form: "contagion" } })).toBe(false);
+		expect(bringsSurprise({ kind: "impendingDoom", doom: { form: "deadline" } })).toBe(false);
+		expect(bringsSurprise({ kind: "nemesis", doom: { form: "deadline" } })).toBe(true);
+		expect(bringsSurprise({ kind: "debt" })).toBe(false);
+	});
+
+	it("holds its contagion while open, with one chosen (p57)", () => {
+		const doom = { kind: "impendingDoom", doom: { form: "contagion", contagion: "disease.malaria" } };
+		expect(doomContagionHolds(doom)).toBe(true);
+		expect(doomContagionHolds({ ...doom, completed: true })).toBe(false);
+		expect(doomContagionHolds({ ...doom, doom: { form: "contagion", contagion: "" } })).toBe(false);
+		expect(doomContagionHolds({ ...doom, doom: { form: "force", contagion: "disease.malaria" } })).toBe(false);
+	});
+
+	it("runs its time limit out on the clock, and says what's left (p57)", () => {
+		const doom = { kind: "impendingDoom", doom: { deadline: 1000 } };
+		expect(doomTimeUp(doom, 999)).toBe(false);
+		expect(doomTimeUp(doom, 1000)).toBe(true);
+		expect(doomTimeUp({ kind: "impendingDoom", doom: { deadline: null } }, 1e9)).toBe(false);
+		expect(doomTimeUp({ kind: "debt", doom: { deadline: 1 } }, 5)).toBe(false);
+		expect(doomTimeLeft(3 * 86400 + 5, 0)).toEqual({ count: 3, unit: "day" });
+		expect(doomTimeLeft(7200, 0)).toEqual({ count: 2, unit: "hour" });
+		expect(doomTimeLeft(30, 0)).toEqual({ count: 1, unit: "minute" });
+		expect(doomTimeLeft(10, 10)).toBeNull();
+		expect(doomTimeLeft(null, 0)).toBeNull();
+	});
+
+	it("pays its completion XP even when the finale fails (p58)", () => {
+		expect(failurePays("impendingDoom")).toBe(true);
+		expect(failurePays("amnesia")).toBe(false);
+	});
+});
+
+describe("Amnesia's hidden Subplot (p56; M139)", () => {
+	it("keeps a hidden Subplot from completing", () => {
+		expect(completionRefusal({ hidden: true })).toBe("hidden");
+		expect(completionRefusal({ hidden: false })).toBeNull();
+	});
+
+	it("reveals it when the memory comes back, and asks the GC when it never does", () => {
+		expect(amnesiaOutcome({ completed: true })).toBe("reveal");
+		expect(amnesiaOutcome({ failed: true })).toBe("ask");
+		expect(amnesiaOutcome({})).toBeNull();
+	});
+});
+
+describe("Debt's collectors (p57; M139)", () => {
+	it("withdraw once the agent takes a wound or a critical injury, or falls unconscious", () => {
+		const before = { wounds: 12, unconscious: false, injuries: 0 };
+		expect(collectorsWithdraw(before, { ...before })).toBe(false);
+		expect(collectorsWithdraw(before, { ...before, wounds: 11 })).toBe(true);
+		expect(collectorsWithdraw(before, { ...before, injuries: 1 })).toBe(true);
+		expect(collectorsWithdraw(before, { ...before, unconscious: true })).toBe(true);
+		// Healing is no harm.
+		expect(collectorsWithdraw({ ...before, wounds: 10 }, before)).toBe(false);
+	});
+});
+
+describe("Discredited in the builder (p57; M139)", () => {
+	const draft = [
+		{ _id: "a", name: "Burned", type: "subplot", system: { kind: "discredited", drop: 12 } },
+		{ _id: "b", name: "Shamed", type: "subplot", system: { kind: "discredited" } },
+		{ _id: "c", name: "Short", type: "subplot", system: { kind: "discredited", drop: 4 } },
+		{ _id: "d", name: "Charged", type: "subplot", system: { kind: "discredited", drop: 10, target: 2 } },
+		{ _id: "e", name: "Owed", type: "subplot", system: { kind: "debt" } }
+	];
+
+	it("costs what was entered, or the least the book allows, and not again once charged", () => {
+		expect(draftDiscredited(draft, "reputation")).toEqual([
+			{ id: "a", name: "Burned", amount: 12, min: 10, valid: true },
+			{ id: "b", name: "Shamed", amount: 10, min: 10, valid: true },
+			{ id: "c", name: "Short", amount: 4, min: 10, valid: false }
+		]);
+		const broke = [{ _id: "f", name: "Broke", type: "subplot", system: { kind: "discredited", drop: 525000 } }];
+		expect(draftDiscredited(broke, "netWorth")[0].valid).toBe(false);
 	});
 });

@@ -109,7 +109,8 @@
         "noDice": "{source} gives {name} no dice now.",
         "notAboard": "{source} needs {name} aboard a vehicle.",
         "smallCrew": "{source} needs a vehicle with a crew of {crew} or more.",
-        "noCombat": "{source} is declared at the start of a round in a fight."
+        "noCombat": "{source} is declared at the start of a round in a fight.",
+        "lateInRound": "{source} is declared at the beginning of a round, before anyone has acted."
       },
       "vehicleOnly": "{source}, the vehicle's rolls only",
       "gained": "{names}: {count} bonus d{die} action dice each, lost if not spent {lasts}.",
@@ -144,8 +145,11 @@
         "roller": "Choose who rolls a team check",
         "proficiency": "{name} proficiency",
         "focus": "{skill} focus: {focus}",
-        "who": "Teammate",
-        "rollerNote": "{name} chooses who makes the team's check ({source}).",
+        "who": "Teammate or ally",
+        "rollerNote": "{name} chooses {roller} to make the team's check ({source}).",
+        "whoRolls": "Who rolls the team check",
+        "noTeamCheck": "No team check is waiting for its roll. The GC posts one first.",
+        "tooLate": "That team check has been rolled already.",
         "shared": "{name} shares their {what} with {teammate} until the session ends ({source})."
       }
     },
@@ -330,6 +334,11 @@
       },
       "lapsed": "Does nothing until its prerequisites are met again: {list}",
       "duplicate": "The agent already holds this feat, so as a temporary feat it adds nothing.",
+      "repeat": {
+        "repeated": "This feat may be taken only once, so this copy adds nothing.",
+        "tooMany": "The agent holds this feat as many times as it may be taken, so this copy adds nothing.",
+        "sameChoice": "Each copy of this feat needs a different option or pick; this one repeats another's and adds nothing."
+      },
       "restrictedBy": "Qualified through the virtual feat {feats}, whose restriction applies to this feat too.",
       "status": {
         "met": "Met",
@@ -680,6 +689,14 @@
       "tempLine": "Now {score} ({mod})"
     },
     "interests": {
+      "giveUp": "Give up",
+      "giveUpTitle": "Give up an Interest",
+      "giveUpWhich": "Interest",
+      "giveUpConfirm": "Give up {interest}? Its slot is lost for good, though it may be taken again in a new slot.",
+      "giveUpHint": "An Interest may be given up at any time, and its slot is lost for good.",
+      "givenUp": "{name} gives up {interest}, and its slot with it.",
+      "givenUpCaption": "Interests given up",
+      "noneToGiveUp": "{name} has no Interest to give up.",
       "related": "Related Interests",
       "use": "What they help",
       "uses": {
@@ -696,6 +713,89 @@
       "npcHint": "What this NPC cares about, separated by commas. An agent who shares one gains +1 with Disposition checks to win it over (p55)."
     },
     "subplot": {
+      "collectorsUnarmed": "Unarmed",
+      "collectorsArmed": "Each carries a {weapon}.",
+      "collectorsWeapon": "Weapon",
+      "collectorsWeaponHint": "Each thug carries 1 weapon, of any Caliber up to the mission's.",
+      "collectorsWithdraw": "{name} is down: the collectors of {subplot} withdraw, warning that they'll be back unless they're paid.",
+      "collectorsRemove": "Remove the collectors",
+      "doom": {
+        "form": "Threat",
+        "formHint": "An enemy force gives the GC surprise dice. A contagion's save comes at the end of each mission it's active. A time limit runs on the game clock, and may sit on a contagion too.",
+        "forms": {
+          "force": "Enemy force",
+          "contagion": "Contagion",
+          "deadline": "Time limit"
+        },
+        "contagion": "Contagion",
+        "chooseContagion": "Choose a contagion",
+        "contagionHint": "Complexity DC {most} at most, at Threat Level {level}.",
+        "heldLine": "{contagion} holds: nothing recovers its effects until the Subplot ends.",
+        "reason": "The threat of {subplot}",
+        "exposed": "{name} carries {contagion}, an Impending Doom's: its save comes at the end of each mission the Subplot is active in.",
+        "heldOff": "{name} holds {contagion} off for another mission.",
+        "noTreatment": "{contagion} can't be treated while {name}'s Impending Doom is open.",
+        "saveReason": "{contagion}, an Impending Doom's",
+        "released": "{name}'s Impending Doom ends, and {contagion} with it.",
+        "deadline": "Time limit",
+        "noDeadline": "None set",
+        "deadlineLeft": "{time} left",
+        "deadlinePassed": "Time has run out.",
+        "deadlineTitle": "Time limit",
+        "deadlineHint": "How long until time runs out, from now on the game clock.",
+        "deadlineCount": "How long",
+        "deadlineUnit": "In",
+        "setDeadline": "Set",
+        "clearDeadline": "Clear",
+        "deadlineSet": "The time limit on {subplot} runs out in {time}.",
+        "timeUp": "Time has run out on {name}'s {subplot}. At stake: {stake}.",
+        "finaleLost": "{name}'s {subplot} ends in failure, though its completion XP is still paid. At stake: {stake}.",
+        "stake": "At stake",
+        "stakeHint": "What time running out or a failed finale costs.",
+        "stakes": {
+          "wealth": "1 Wealth point",
+          "faction": "1 of the Faction's Ratings",
+          "contact": "A contact",
+          "death": "The agent's life",
+          "other": "Something the GC plays out"
+        },
+        "noStake": "Nothing chosen",
+        "contact": "Contact at stake",
+        "chooseContact": "Choose a contact",
+        "contactHint": "Out of play until the Subplot ends, and lost if time runs out or the finale fails.",
+        "lostLine": "The finale failed: the stake is the GC's to take.",
+        "lostPaid": "The finale failed, and its stake is taken.",
+        "takeStake": "Take the stake",
+        "stakeTaken": "The stake of {subplot} is already taken.",
+        "wealthStat": "Wealth statistic",
+        "factionRating": "Rating",
+        "noFaction": "{name} has no Faction organization to lose a Rating.",
+        "noContact": "{subplot} names no contact at stake.",
+        "lostWealth": "{name} loses 1 point of {stat}, now {value}.",
+        "lostRating": "{organization} loses 1 point of {rating}, now {value}.",
+        "lostContact": "{name}'s contact {contact} is lost.",
+        "lostLife": "{name} is dead.",
+        "lostOther": "{name} pays the stake of {subplot}, as the GC plays it out."
+      },
+      "amnesia": {
+        "hides": "Hidden Subplot",
+        "hidesHint": "The GC's second Subplot: hidden from the player, taking no slot, and unable to complete until the memory comes back.",
+        "none": "None",
+        "hiddenBy": "Hidden by {amnesia} until the memory comes back.",
+        "keptHidden": "Hidden and kept for later: reveal it from the Dossier.",
+        "hiddenLine": "Hidden from the player.",
+        "hiddenTag": "Hidden",
+        "hiddenHint": "Hidden until the Amnesia's memory comes back.",
+        "revealHint": "Kept for later. Reveal it to the player.",
+        "cantComplete": "{name} is hidden by an Amnesia, and can't complete until the memory comes back.",
+        "cantActivate": "{name} is hidden until it's revealed.",
+        "revealed": "{name} remembers: {subplot} comes to light.",
+        "lost": "{name} never recovers the memory, and {amnesia} ends without XP. Drop {subplot}, or keep it to introduce later?",
+        "drop": "Drop it",
+        "keep": "Keep for later",
+        "stillHidden": "{subplot} waits on the memory {amnesia} hides.",
+        "introduced": "{subplot} comes into {name}'s life."
+      },
       "pacing": {
         "oncePerMission": "{name} has had its Challenge this mission; the next comes at the end of the next mission it's active (p56, p59).",
         "convinced": "{name}'s misunderstanding was cleared up this mission; it can't surface again until the next (p59).",
@@ -878,6 +978,7 @@
       "dodgingLabel": "Errors (dodging you)",
       "unavailableLabel": "Availability",
       "availability": {
+        "subplot": "Out of play until a Subplot ends",
         "available": "Available",
         "scene": "Out of reach this scene",
         "mission": "Out of reach this mission"
@@ -889,11 +990,27 @@
       "useAbility": "Use ability",
       "withdrawn": "Withdrawn",
       "settle": "Settle with the contact",
+      "fee": {
+        "title": "Pay the consultant",
+        "hint": "{fee} an hour of help: {hours} hour(s), {amount}. A Streetwise/Haggle check against the consultant may cut it (Table 2.46); fill in both results to use it.",
+        "hintVaries": "{fee} an hour of help. This check's time varies, so the GC names the fee. A Streetwise/Haggle check against the consultant may cut it (Table 2.46); fill in both results to use it.",
+        "amount": "Fee before haggling ($)",
+        "mine": "Your Haggle result (optional)",
+        "theirs": "The consultant's Haggle result (optional)",
+        "pay": "Pay",
+        "payButton": "Pay the consultant {amount}",
+        "payAny": "Pay the consultant",
+        "reason": "Consultant's fee (Connected)",
+        "owed": "The consultant is owed {amount} for {hours} hour(s) of help.",
+        "owedVaries": "The consultant is owed {fee} an hour of help; the GC counts the hours.",
+        "paidLine": "The consultant was paid {price}."
+      },
       "chooseKind": "Choose whether this is a consultant or a specialist first.",
       "chooseSkill": "Choose the consultant's skill first.",
       "alreadySummoned": "{person} has already been called on this mission.",
       "bribeSpent": "{name} has answered their one summons and won't answer again.",
       "unavailable": {
+        "subplot": "{name} is out of play until a Subplot ends.",
         "scene": "{name} can't be reached until the scene ends.",
         "mission": "{name} can't be reached this mission."
       },
@@ -943,6 +1060,7 @@
       }
     },
     "builder": {
+      "discreditedHint": "Discredited costs this much on taking it. Finish charges it.",
       "title": "Build {name}",
       "build": "Build",
       "continueBuild": "Continue building",
@@ -1108,6 +1226,9 @@
       "select": "Select",
       "selected": "Selected",
       "unchoose": "Click again to put it back",
+      "takeAgain": "Take again",
+      "takeAgainHint": "This feat may be taken more than once: take another copy ({held} held{max})",
+      "takeAgainMax": " of {max}",
       "remove": "Remove",
       "view": "Open to read",
       "classLine": "d{die} vitality · {points} skill points · {proficiencies} proficiencies",
@@ -1187,6 +1308,7 @@
       "commonItemsHint": "At creation the agent gets as many personal Common Items as their Wisdom score.",
       "gearAfter": "Mission gear is chosen on the Gear tab at the start of each mission.",
       "issues": {
+        "discreditedDrop": "{name}: Discredited costs at least {min}.",
         "nameMissing": "The agent needs a name.",
         "talentMissing": "Choose a Talent.",
         "specialtyMissing": "Choose a Specialty.",
@@ -1298,7 +1420,8 @@
         "emergency": "{upgrade} can't go in {vehicle}: the package fits standard, personal or commercial ground vehicles, helicopters and standard watercraft (p298).",
         "technical": "{upgrade} can't go in {vehicle}: a technical needs a non-personal ground or water vehicle, or a helicopter without the weapons quality, and takes 1 conversion per Size above Small (p299).",
         "twice": "{upgrade} is in {vehicle} twice: weatherproofing protects against one hazard only (p299).",
-        "mount": "{upgrade} can't go on {vehicle}: mounts and animal-drawn vehicles take no upgrades (Table 4.17, p238)."
+        "mount": "{upgrade} can't go on {vehicle}: mounts and animal-drawn vehicles take no upgrades (Table 4.17, p238).",
+        "factory": "{upgrade} can't go in {vehicle}: factory upgrades go only in a vehicle requested from the Faction or Freelance network (p247)."
       },
       "turretHousing": "{name} needs a vehicle as its Housing (p283).",
       "startingScoreOver": "Small screen: no starting score may be above {max}, the Talent included.",
@@ -1328,6 +1451,7 @@
       "featContactMissing": "A Contacts feat's contact isn't on the Dossier yet: {names}. The feat's button adds it.",
       "originContactsOver": "Contacts from the origin come to {held}, but the Talent and Specialty give {granted}.",
       "featChoice": "{count} feat(s) still need their option or pick chosen, on the feat's sheet.",
+      "featRepeated": "Feats held more often than they may be taken, or with a copy that repeats another's option, whose extra copies do nothing: {names}.",
       "burned": "Burned or targeted: no mission gear or resources ({count} mission items held, p442).",
       "picksRestricted": "The mission's gear restrictions take {count} picks (Table 7.8).",
       "restrictedOptions": "{count} mission items aren't on the GC's restricted list (Table 7.8).",
@@ -1713,7 +1837,8 @@
           "1": "1/2",
           "2": "1/4",
           "3": "1/10"
-        }
+        },
+        "busy": "{name} assists {teammate} this round, which takes their round: no other non-free action, and no other teammate's check."
       },
       "rolledTwice": "Rolled twice: kept {kept} over {other}",
       "conditionBlocked": "{name}'s condition rules that check out.",
@@ -2212,6 +2337,7 @@
         "strafeStep": "Strafe's step is +{value} a square",
         "burstMode": "may fire a Burst",
         "shotScale": "uses ×{value} the shots",
+        "extraShots": "uses {value} more shots",
         "oneHandPenalty": "{value} less penalty firing a 2-handed weapon in 1 hand",
         "cqbRange": "CQB Range reaches {value} ft.",
         "bounceMode": "may Bounce",
@@ -2391,6 +2517,9 @@
         "jointCommand": "a Joint Action with any number of teammates and no Tactics check",
         "freeStandOff": "a Stand Off with no action die",
         "checkTimeFree": "the check takes a free action",
+        "checkTimeHalf": "the check takes a half action",
+        "sizeSteps": "{value} Size category(ies) larger",
+        "augmentedItem": "1 Caliber I item built in",
         "cheatDeath": "a failed check or save beats its DC by 1 instead",
         "keyAttribute": "may use {value} as a skill check's key attribute",
         "notebookCut": "a Complex Task's remaining Challenges drop by {value}",
@@ -2430,6 +2559,8 @@
         "assemblyActions": "{value} half actions to assemble or take apart",
         "springWind": "the spring wound after each reload before it fires",
         "operationSwitch": "switched to its other way of working with a half action",
+        "attackAs": "attacked with by a proficiency and key attribute of its own",
+        "drOnly": "its DR counts only against Called Shots",
         "slowSingleShot": "Single-Shot once every other round",
         "subsonicSuppressor": "a round that isn't subsonic destroys its suppressor",
         "lastingFire": "a fire that lasts in its own way",
@@ -2441,6 +2572,8 @@
         "visualIncrement": "a visual range increment of {value} ft.",
         "ignoredVisualIncrements": "no penalty from visual range increments {value}",
         "rechargeOff": "recharges fully in {value} hours switched off",
+        "rechargePlugged": "recharges free from a ready power source in 1/4 of its battery life",
+        "fuelLoads": "{value} full loads of fuel, which Refuel spends first",
         "bruiseSpared": "no subdual when DR stops {value}",
         "swimLighter": "load {value} lbs. lighter for Athletics/Swim",
         "afloat": "no Athletics checks to stay afloat",
@@ -2787,7 +2920,8 @@
       },
       "teamRoller": {
         "best": "One success is enough: {names} rolls for the team.",
-        "worst": "Everyone must succeed: {names} rolls for the team."
+        "worst": "Everyone must succeed: {names} rolls for the team.",
+        "lead": "{by} chose {names} to roll for the team (Lead)."
       },
       "helperDc": "Helpers roll against DC {dc}.",
       "helpTotal": "Helpers add {synergy} synergy and {criticals} from criticals.",
@@ -4747,6 +4881,7 @@
       "totalDefense": "Total Defense",
       "suppressed": "Suppressed",
       "catchPhrase": "Catch phrase",
+      "alternateIdentity": "In alternate identity",
       "broken": "Broken",
       "smokeLight": "In light smoke",
       "smokeModerate": "In moderate smoke",
@@ -6028,7 +6163,17 @@
       "accelerated": "{name} speeds up by {gain} MPH, to {speed} MPH (top {top}).",
       "stop": "Stop",
       "refuel": "Refuel",
-      "refuelHint": "Fill the tank: the fuel rounds and travel burned, and the hours fuel hits spilled.",
+      "refuelHint": "Fill the tank: the fuel rounds and travel burned, and the hours fuel hits spilled. A fuel upgrade's loads go first; otherwise a full load costs $10 an hour of range on the ground, $250 in the air and $25 on the water (Table 4.28).",
+      "refuelTitle": "Refuel {name}",
+      "refuelCost": "A full load costs {cost} (Table 4.28, p247).",
+      "refuelCash": "{cost} from {name}'s cash on hand ({onHand} on hand)",
+      "refuelWaive": "The GC waives it",
+      "refuelLedger": "Refuelling {name}",
+      "refuelNoPayer": "Refuelling {name} costs {cost}: be its driver, or have the GC waive it.",
+      "refuelLoad": "a full load from {upgrade} ({left} of {of} left)",
+      "refuelPaid": "{cost} from {name}'s cash on hand",
+      "refuelWaived": "the {cost} waived by the GC",
+      "refuelled": "{name} is refuelled: {line}.",
       "outOfFuel": "{name} has run out of fuel.",
       "wind": {
         "speed": "Wind (MPH)",
@@ -6511,6 +6656,9 @@
       "calledOff": "The manhunt drew too much publicity and is called off.",
       "leadDecides": "The Lead decides it.",
       "advantageEnds": "An Advantage decides it.",
+      "endReasons": {
+        "extraction": "Extraction: the infiltrator gets out of the organization. Nobody wins: no covers are blown, nothing bars another try, and the Prey may trigger no events because of it."
+      },
       "checkDecides": "A failed check decides it.",
       "greatEscape": "The Great Escape: the Prey won the round by 4 or more and gets away.",
       "conceded": "One side concedes.",
@@ -6521,8 +6669,7 @@
       "notes": {
         "smashDefense": "The Prey spends 1 Smash for +4 Defense until the start of their next Initiative Count.",
         "coverBlown": "A cover identity is blown.",
-        "profileTooLate": "The profile comes more than a day behind the Prey: there's nothing to find.",
-        "extraction": "The Predator slips out of the organization, and the Prey can trigger nothing because of it."
+        "profileTooLate": "The profile comes more than a day behind the Prey: there's nothing to find."
       },
       "crisisFailed": {
         "chase": "{name} crashes and is out of the chase.",
@@ -9878,6 +10025,8 @@
       "freePerChallenge": "Project investment (Table 2.8): {time} for each Challenge, and no money.",
       "special": "Project investment: this check's own entry sets the time and money.",
       "noDc": "Project investment: set the DC to see the time and money (Table 2.8).",
+      "paid": "Paid {cost} from cash on hand.",
+      "ledger": "{check}: project investment",
       "units": {
         "round": "rounds",
         "minute": "minutes",
@@ -10660,8 +10809,15 @@
         "emergency": "Not made for this vehicle (p298).",
         "technical": "Not for this vehicle, or too many conversions (p299).",
         "twice": "Only one weatherproofing counts (p299).",
-        "mount": "Mounts and animal-drawn vehicles take no upgrades (p238)."
+        "mount": "Mounts and animal-drawn vehicles take no upgrades (p238).",
+        "factory": "Factory upgrades go only in a vehicle requested from the Faction or Freelance network (p247)."
       },
+      "terms": "In {vehicle}: {value}, {time} to install (Table 4.28).",
+      "termsNoTime": "In {vehicle}: {value} (Table 4.28).",
+      "valueEach": "{value} a tire",
+      "valueSquare": "{value} a 5-ft. square",
+      "valuePercent": "{percent}% of the vehicle's street value",
+      "valueUnknown": "no street value on record",
       "qualities": "With its upgrades: {qualities}",
       "mounts": "Weapon spots {spots}, hardpoints {hardpoints} (+{hidden} hidden), firmpoints {firmpoints}.",
       "mountsHint": "Medium vehicles carry 1 vehicle weapon, Large 3 and 3 more a Size after (p299). Hardpoints take hardpoint-mounted weapons only; firmpoints take personal machine guns and launchers, used at 1/2 cover (p295–296). A hidden turret's hardpoints stay hidden behind the gadget's Knowledge DC until used (p283).",
@@ -11016,6 +11172,7 @@
       "placeExplosionHint": "Click where Ground Zero lands.",
       "worsens": "Halfway through (d10: {roll}), it becomes {name}.",
       "holds": "Halfway through (d10: {roll}), it holds steady.",
+      "worsenChoice": "Halfway through (d10: {roll}): what does it become?",
       "worthlessWeapon": "The {item} is worthless and can't be used (p405).",
       "reviewCheck": "Under review ({dice} dice): −2 and 1 more error range a die (p406).",
       "reviewEnded": "The team has met enough objectives in a row: the review is over (p406).",
@@ -11375,12 +11532,33 @@
       "recharge": "Recharge",
       "refill": "Refill",
       "dry": "{item}'s power has run dry. Recharge it first.",
+      "noOverrun": "{item} can't be used past its battery life. Recharge it first.",
       "empty": "{item} has nothing left to use.",
       "ranDry": "{item}'s power runs dry: the GC rolled {roll}, at or below {most} ({uses} uses since its charge ran out). The use fails, and it won't work until it's recharged.",
       "stillGoing": "{item} keeps going on a spent charge: the GC rolled {roll}, above {most} ({uses} uses since its charge ran out).",
       "recharged": "{item} recharged",
       "costPrice": "Costs 1 Common Item or {dollars}.",
       "costPick": "Costs {items} Common Items, or a Caliber {caliber} gear pick.",
+      "pay": {
+        "title": "Recharge {item}",
+        "label": "Pay with",
+        "items": "Common Items: {names}",
+        "cash": "{dollars} from cash on hand ({onHand} on hand)",
+        "waive": "The GC waives it",
+        "pick": "The GC takes a Caliber {caliber} gear pick, or waives it",
+        "ledger": "Recharging {item}",
+        "nothing": "{name} has neither the Common Items nor the cash to recharge {item} (p226). The GC may waive it."
+      },
+      "paid": {
+        "cash": "Paid {dollars} from cash on hand.",
+        "items": "Paid with Common Items: {names}.",
+        "waived": "The GC waived the cost.",
+        "pick": "Paid with a Caliber {caliber} gear pick, or waived: the GC's call."
+      },
+      "plugIn": "Plug In",
+      "unplug": "Unplug",
+      "pluggable": "Plugged into a ready power source, it recharges fully in {time}, free (Table 4.9 †).",
+      "plugged": "Plugged in and off: it recharges fully in {time} from when it went in, free.",
       "status": {
         "on": "On: {left} of charge left.",
         "off": "Off: {left} of charge left.",
@@ -11579,6 +11757,25 @@
       "notInstalled": "{upgrade} isn't installed; the time is wasted.",
       "modifyHalf": "Materials are lost: going on costs half of {upgrade}'s cost again.",
       "modifyLost": "The materials for {upgrade} are destroyed: they must be paid for again in full before trying again.",
+      "modifyPaid": "{cost}, half of its cost, paid from cash on hand to go on.",
+      "modifyCriticalGc": "The GC settles a Modify critical failure: the materials lost, or the item made faulty with the dice spent (p129, p142).",
+      "modifyCriticalTitle": "Modify: critical failure",
+      "modifyCriticalLabel": "What happens",
+      "modifyCriticalLost": "The materials are destroyed, to be paid for again in full",
+      "modifyCriticalFault": "The item is faulty: +{error} error range until it's repaired",
+      "modifyOwed": "{cost}, half of its cost, is owed to go on, which cash on hand can't cover.",
+      "modifyNoPrice": "{upgrade} has no price on record (it came as a gear pick), so nothing is charged; the GC may charge for it.",
+      "modifyLedger": "Modify: materials for {upgrade}",
+      "modifyPrice": "Its street value here is {value}.",
+      "materialsOwed": "{cost} is owed before {upgrade} can be tried again.",
+      "materialsLostLine": "Its materials were lost to a Modify critical failure: {cost} is owed before it can be installed.",
+      "materialsLostNoPrice": "Its materials were lost to a Modify critical failure. It has no price on record: the GC says what replacing them costs.",
+      "materialsPay": "Pay {cost}",
+      "materialsReplaced": "Materials replaced",
+      "materialsWaive": "Waive",
+      "materialsPaid": "{name} pays {cost} for new materials for {upgrade}.",
+      "materialsWaived": "The GC waives the lost materials for {upgrade}.",
+      "materialsBarred": "{upgrade}'s lost materials must be paid for before it's tried again (its In Play section).",
       "modifyFault": "{item} is worse for it: +{error} error range. It still works, but counts as broken until repaired.",
       "noComputer": "{name} has no working computer to optimize.",
       "nothingToOptimize": "{name} has nothing of this kind with a Power Rating to optimize.",
@@ -11915,6 +12112,20 @@
       "value": "Street value ($)",
       "items": "Items in the lot",
       "noValue": "Something without a street value can't be haggled over; it has to be bartered.",
+      "restricted": {
+        "field": "Restricted items sold (highest Caliber)",
+        "none": "None",
+        "noBuyer": "Target the buyer first: selling Restricted items needs their trust, won with a team Impress check against their Resolve/Resist Impress (p167).",
+        "barred": "{name} won't deal in Restricted items with this seller: the trust check failed (p167).",
+        "askTitle": "Win the buyer's trust",
+        "ask": "Before haggling over Restricted items, the team makes an Impress check against {name}'s Resolve/Resist Impress, at {penalty} (p167). Make it now? A failure means no Haggle with {name}.",
+        "penalty": "Restricted Caliber {caliber}",
+        "reason": "Winning {name}'s trust to sell Restricted items (Caliber {caliber})",
+        "apply": "Settle the trust",
+        "title": "Restricted sale: {name}",
+        "won": "{buyer} trusts {name}'s team: they may haggle over Restricted items this mission.",
+        "lost": "{buyer} won't deal in Restricted items with {name}: no Haggle with them."
+      },
       "reason": {
         "buyer": "Buying {items} item(s) worth {value}",
         "seller": "Selling {items} item(s) worth {value}"
@@ -13551,37 +13762,43 @@
         "pump": "{name} switches the {weapon} to pump action: manual action (−2), and 1 less error range.",
         "telescopic": "{name} takes the {weapon}'s 6× telescopic sight in place of its advanced combat sight.",
         "folded": "{name} folds the {weapon}: it's 1 Size smaller.",
-        "collapsed": "{name} collapses the {weapon}: it's Medium, and readying it takes a half action."
+        "collapsed": "{name} collapses the {weapon}: it's Medium, and readying it takes a half action.",
+        "fired": "{name} will fire the {weapon}: Handgun proficiency, Dex, untrained −4, 4 range increments at most."
       },
       "switchedBack": {
         "pump": "{name} switches the {weapon} back to semi-automatic.",
         "telescopic": "{name} takes the {weapon}'s advanced combat sight again.",
         "folded": "{name} unfolds the {weapon}.",
-        "collapsed": "{name} extends the {weapon}."
+        "collapsed": "{name} extends the {weapon}.",
+        "fired": "{name} will use the {weapon} in melee: Blunt proficiency, Dex, untrained −4."
       },
       "switchedLine": {
         "pump": "Switched to pump action: manual action (−2), error range 1 less.",
         "telescopic": "Factory sight: the 6× telescopic sight.",
         "folded": "Folded: 1 Size smaller. Unfolding takes a half action with it held ready.",
-        "collapsed": "Collapsed: Medium, and readying it takes a half action."
+        "collapsed": "Collapsed: Medium, and readying it takes a half action.",
+        "fired": "Fired: Handgun proficiency, Dex, untrained −4, 4 range increments at most."
       },
       "unswitchedLine": {
         "pump": "Semi-automatic. Switching to pump action takes a half action with it held ready.",
         "telescopic": "Factory sight: the advanced combat sight. Its buyer may take a 6× telescopic sight instead, at no cost.",
         "folded": "Unfolded. Folding it, 1 Size smaller, takes a half action with it held ready.",
-        "collapsed": "Extended. Collapsing it takes a half action with it held ready."
+        "collapsed": "Extended. Collapsing it takes a half action with it held ready.",
+        "fired": "In melee: Blunt proficiency, Dex, untrained −4. It may be fired instead."
       },
       "switchTo": {
         "pump": "Switch to pump action",
         "telescopic": "Take the 6× telescopic sight",
         "folded": "Fold it",
-        "collapsed": "Collapse it"
+        "collapsed": "Collapse it",
+        "fired": "Fire it"
       },
       "switchBack": {
         "pump": "Switch back to semi-automatic",
         "telescopic": "Take the advanced combat sight",
         "folded": "Unfold it",
-        "collapsed": "Extend it"
+        "collapsed": "Extend it",
+        "fired": "Use it in melee"
       },
       "unwoundLine": "The spring needs winding before it fires: {needed} full action(s) (2 below Strength {strength}).",
       "woundLine": "The spring is wound. Each reload unwinds it.",
@@ -14549,6 +14766,7 @@
       "noSquare": "{name} has no empty square to move into.",
       "noGrid": "Shifts are worked out on a square grid; move {name} by hand.",
       "noTarget": "{name}'s opponent isn't on this scene.",
+      "targetFirst": "Target the opponent to threaten first ({rule}).",
       "viewScene": "View the scene the tokens are on to pick a square.",
       "noDamage": "This attack has no damage to turn back.",
       "turned": "{name} turns {attacker}'s attack back on them ({rule}).",
@@ -14580,6 +14798,7 @@
       "dropped": "{attacker} drops {target}.",
       "stoneColdNow": "Stone Cold: {name} now has +{value} with Intimidate checks until the combat ends.",
       "freeThreaten": "{rule}: {name} may Threaten as a free action (tick it in the dialog).",
+      "dropReaction": "{rule}: {name} may Threaten another opponent as a free action, from the attack card's button (target them first).",
       "overrunOffered": "{scout} is overrunning: {name} may make a final attack with the same weapon on another opponent ({left} left).",
       "overrunButton": "Overrun: final attack",
       "overrunAnother": "Target another opponent for the Overrun final attack.",
@@ -14929,6 +15148,8 @@
       "tooFewItems": "{name} hasn't enough Reserve Common Items (needs {count}).",
       "built": "{name} assembles {item} from {table} in {minutes} minutes. Reserve Common Items spent: {count}.",
       "edison": "Edison halves the time.",
+      "clockMoved": "The game clock moves on {minutes} minutes.",
+      "clockKept": "It takes {minutes} minutes; in a fight, the GC counts them.",
       "builtError": "Attacks and skill checks made with it have +{error} error range, and it's lost at the end of the mission.",
       "underTestLine": "Under test: −{cut} error range with it this mission.",
       "assembledLine": "Assembled: +{error} error range with it.",
@@ -15075,9 +15296,24 @@
         "none": "{name}'s dossier lists no mission gear for {target}."
       }
     },
+    "testSubject": {
+      "builtInLine": "Built in (augmented): always proficient, readied as a free action, and it can't be disarmed.",
+      "buildIn": "Build it in",
+      "takeOut": "Take it out",
+      "builtIn": "{name} has {item} built in (augmented).",
+      "takenOut": "{name}'s {item} is no longer built in.",
+      "oneBuiltIn": "Only 1 item may be built in, and {item} is already.",
+      "tooHigh": "Only a Caliber I item may be built in, and {item} is higher.",
+      "pickAttack": "{source}: pick the natural attack on the Specialty first.",
+      "hasAttack": "{source}: the natural attack's weapon is already on the sheet.",
+      "attackMade": "{name} has a natural attack, {item} ({source}), built in."
+    },
     "chance": {
-      "tooLate": "{rule} can't change this attack any more.",
+      "tooLate": "{rule} can't change this card any more.",
       "luckyBreak": "{rule}: the attack on {name} misses instead.",
+      "luckyFail": "{rule}: the check aimed at {name} fails instead.",
+      "luckyFailButton": "{name}: make this check fail",
+      "failedNote": "Failed instead ({rule}).",
       "dodged": "{rule}: {name} rolls {result}, odd, and the hit misses.",
       "notDodged": "{rule}: {name} rolls {result}, even, and the hit stands.",
       "standardTarget": "{rule} needs a player or special character as its target, and {target} is neither.",
@@ -15457,7 +15693,10 @@
       "canvass": "{name} gains {count} statement(s) from the people in the area.",
       "canvassAll": "{name} finds all the information available.",
       "research": "{name} gleans {count} clue(s) from the source.",
-      "researchWrong": "{name} gleans {count} inaccurate clue(s) from the source."
+      "researchWrong": "{name} gleans {count} inaccurate clue(s) from the source.",
+      "ledger": "Canvass Area",
+      "paid": "{name} spends {cost} on the canvass.",
+      "unpaid": "{name} can't cover the {cost} the canvass costs."
     },
     "itemDefense": {
       "touchHit": "{name}'s touch attack reaches {holder}'s {item} ({result} against Defense {defense}).",

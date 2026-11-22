@@ -356,3 +356,20 @@ describe("checkNoCritical (p450, p454)", () => {
 		expect(checkNoCritical(null)).toBe(false);
 	});
 });
+
+describe("deriveNpc: Appearance from the Wealth grade (M137, p445, p218)", () => {
+	const at = (wealth, extra = {}) => deriveNpc({ ...GUARD, grades: { ...GUARD.grades, wealth }, ...extra }).skills;
+
+	it("takes the Lifestyle row's modifier for its grade on the skills Appearance touches", () => {
+		expect(at(10).impress.appearance).toBe(4);
+		expect(at(10).impress.bonuses[0].total - at(3).impress.bonuses[0].total).toBe(4);
+		expect(at(1).networking.appearance).toBe(-2);
+		expect(at(10).notice.appearance).toBe(0);
+	});
+
+	it("gives none for Wealth None, and grade I's in an alternate form", () => {
+		expect(at(0).impress.appearance).toBe(0);
+		const disguised = at(10, { alternateForm: true, qualities: [{ key: "alternateIdentity", name: "Alternate identity" }] });
+		expect(disguised.impress.appearance).toBe(-2);
+	});
+});

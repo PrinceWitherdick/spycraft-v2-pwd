@@ -9,4 +9,9 @@
 		<div class="form-fields"><input id="spycraft-collectors-tier" type="number" name="higherTier" value="0" min="0" max="{{tierMax}}" step="1"></div>
 	</div>
 	<p class="hint">{{localize "spycraft.subplot.collectorsDiceHint"}}</p>
+	<div class="form-group">
+		<label for="spycraft-collectors-weapon">{{localize "spycraft.subplot.collectorsWeapon"}}</label>
+		<div class="form-fields"><select id="spycraft-collectors-weapon" name="weapon">{{selectOptions weaponOptions valueAttr="value" labelAttr="label"}}</select></div>
+	</div>
+	<p class="hint">{{localize "spycraft.subplot.collectorsWeaponHint"}}</p>
 </div>

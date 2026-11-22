@@ -160,7 +160,8 @@ export function hazardContagions(dice) {
  * @property {{formula: string, types: string[]}} [damage]
  * @property {string} [condition] What a failed save (or the effect itself, without one) leaves.
  * @property {boolean} [always]   The condition comes whatever the save does (a bury zone's buried).
- * @property {{max: number, to: string}[]} [worsen] Halfway through, the GC's d10 at or under `max` brings `to`.
+ * @property {{max: number, to: string, or?: string[]}[]} [worsen] Halfway through, the GC's d10 at or under `max` brings `to`,
+ *   or one of `or` as suits the place (a severe wind's dust storm or tornado).
  * @property {number} [penalty]   Attack and Dex-based skill checks, for an earthquake.
  */
 
@@ -217,7 +218,7 @@ export const NATURES_FURY = Object.freeze({
 		{ key: "light", dice: 1, duration: { formula: "3d20", unit: "minute" }, worsen: [{ max: 1, to: "moderate" }] },
 		{ key: "moderate", dice: 2, duration: { formula: "1d4", unit: "hour" }, worsen: [{ max: 1, to: "strong" }] },
 		{ key: "strong", dice: 3, duration: { formula: "2d4", unit: "hour" }, save: { key: "fortitude", dc: 15 }, condition: "sprawled", worsen: [{ max: 1, to: "severe" }] },
-		{ key: "severe", dice: 4, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", worsen: [{ max: 1, to: "dustStorm" }] },
+		{ key: "severe", dice: 4, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled", worsen: [{ max: 1, to: "dustStorm", or: ["tornado"] }] },
 		{ key: "dustStorm", dice: null, duration: { formula: "3d4", unit: "hour" }, save: { key: "fortitude", dc: 20 }, condition: "sprawled" },
 		{ key: "tornado", dice: null, duration: { formula: "1d12", unit: "minute" }, save: { key: "fortitude", dc: 30 } }
 	]
@@ -245,10 +246,28 @@ export const furyIntensity = (kind, key) => NATURES_FURY[kind]?.find((entry) => 
  * @returns {string|null} The intensity's key.
  */
 export function furyWorsens(intensity, roll, { snow = false } = {}) {
+	return furyWorsenChoices(intensity, roll, { snow })[0] ?? null;
+}
+
+/** What a rain or a storm worsens to when it falls as snow (Table 7.3). */
+const AS_SNOW = Object.freeze({ hurricane: "blizzard", flashFlood: "flashFreeze" });
+
+/**
+ * Every intensity the GC's halfway d10 may bring (Table 7.3; M137), for the GC to choose among when there's more than
+ * one: a severe wind's 1 is a dust storm or a tornado as suits the terrain (p404), and a storm's worsening is a hurricane
+ * or a blizzard, a flash flood or a flash freeze, as it falls as rain or snow.
+ * @param {FuryIntensity} intensity
+ * @param {number} roll
+ * @param {object} [options]
+ * @param {boolean} [options.snow] Whether it falls as snow; unknown offers both.
+ * @returns {string[]} Intensity keys; empty when it holds.
+ */
+export function furyWorsenChoices(intensity, roll, { snow } = {}) {
 	const found = (intensity?.worsen ?? []).find((entry) => roll <= entry.max);
-	if (!found) return null;
-	if (!snow) return found.to;
-	return { hurricane: "blizzard", flashFlood: "flashFreeze" }[found.to] ?? found.to;
+	if (!found) return [];
+	const snowy = AS_SNOW[found.to];
+	if (snowy) return snow === true ? [snowy] : snow === false ? [found.to] : [found.to, snowy];
+	return [found.to, ...(found.or ?? [])];
 }
 
 /**
@@ -501,12 +520,23 @@ export function eventCast(event, input = {}, { armed = true, style = "master", d
 export const THIEF_PRIZE = Object.freeze({ caliber: 3, value: 50000 });
 
 /**
- * A Thief's trigger (p405; M125): an item the team holds that's a prize, after the Intel Phase.
- * @param {{name: string, caliber: number, price: number}[]} items The team's gear.
- * @returns {{name: string, caliber: number, price: number}|null} The first prize, or null.
+ * Whether an item is a Thief's prize (p405): Caliber III or higher, or an actual cost over $50,000.
+ * @param {{caliber: number, price: number}} item
+ * @returns {boolean}
  */
-export const thiefTrigger = (items) => (items ?? []).find((item) => (Number(item.caliber) || 0) >= THIEF_PRIZE.caliber
-	|| (Number(item.price) || 0) > THIEF_PRIZE.value) ?? null;
+export const thiefPrize = (item) => (Number(item?.caliber) || 0) >= THIEF_PRIZE.caliber || (Number(item?.price) || 0) > THIEF_PRIZE.value;
+
+/**
+ * A Thief's trigger (p405; M125, M137): a prize the team gained outside the Intel Phase, in the previous or the current
+ * mission. The gains are logged as they arrive (module/actions/gear-arrivals.js), so an Intel Phase pick never counts.
+ * @param {{name: string, caliber: number, price: number, mission: number|string}[]} prizes The logged gains.
+ * @param {{mission: number|string}} now
+ * @returns {{name: string, caliber: number, price: number}|null} The latest prize, or null.
+ */
+export const thiefTrigger = (prizes, now) => (prizes ?? []).filter((entry) => {
+	const back = Number(now?.mission) - Number(entry.mission);
+	return back >= 0 && back <= 1 && thiefPrize(entry);
+}).at(-1) ?? null;
 
 /**
  * Under Review's gear trigger (p406; M125): the team brought home no more than half its gear picks last mission.
@@ -526,16 +556,25 @@ export const ignoredObjectives = (objectives) => (objectives ?? []).filter((obje
 export const ATTENTION_BLAST = 20;
 
 /**
- * Whether a blast logged this scene sets off Undesired Attention (p406; M125): 20 damage or more.
+ * Whether a blast logged this mission sets off Undesired Attention (p406; M125, M137): 20 damage or more, at any time in
+ * the current mission.
  * @param {{scene: number, mission: number, damage: number}[]} blasts
  * @param {{scene: number, mission: number}} now
  * @returns {boolean}
  */
-export const blastTrigger = (blasts, now) => loggedRecently((blasts ?? []).filter((entry) => (Number(entry.damage) || 0) >= ATTENTION_BLAST), now, 0);
+export const blastTrigger = (blasts, now) => loggedThisMission((blasts ?? []).filter((entry) => (Number(entry.damage) || 0) >= ATTENTION_BLAST), now);
+
+/**
+ * Whether something logged happened in the current mission, in any scene of it.
+ * @param {{mission: number|string}[]} log
+ * @param {{mission: number|string}} now
+ * @returns {boolean}
+ */
+export const loggedThisMission = (log, now) => (log ?? []).some((entry) => String(entry.mission) === String(now.mission));
 
 /**
  * Whether something logged happened this scene or the last (p405–406; M125): an opponent escaping, for a Surprise
- * Chase or Combat; a blast big enough, for Undesired Attention, this scene alone.
+ * Chase or Combat.
  * The epochs may be stored as numeric strings, so they're compared as numbers.
  * @param {{scene: number|string, mission: number|string}[]} log
  * @param {{scene: number|string, mission: number|string}} now

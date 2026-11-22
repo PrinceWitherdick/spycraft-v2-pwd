@@ -20,7 +20,8 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 6,
+		"repeatsDiffer": true,
+		"rulesVersion": 7,
 		"pickKind": "possession"
 	},
 	"effects": [],

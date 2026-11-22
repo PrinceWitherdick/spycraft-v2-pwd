@@ -48,6 +48,19 @@ export function forceMissDue(state, outcome, { beforeThreat = false } = {}) {
 }
 
 /**
+ * Whether Lucky Break may still make a skill check aimed at the holder fail (p192; M138): a skill card (not an attack)
+ * with a target and a DC, that succeeded by `by` or less, and isn't forced to fail already.
+ * @param {object|null} state
+ * @param {{success: boolean|null, result?: number}} outcome
+ * @param {number} [by=1]
+ * @returns {boolean}
+ */
+export function forceFailDue(state, outcome, by = 1) {
+	if (!state || state.attack || state.forcedFail || !state.target?.uuid || state.dc == null) return false;
+	return outcome?.success === true && Number(outcome.result) - Number(state.dc) <= by;
+}
+
+/**
  * Whether an attack card's threat may still be given up for Misfortune (p192; M110): a threat on a hit, not yet a
  * critical, nor given up already.
  * @param {object|null} state
@@ -63,6 +76,12 @@ registerCardChange({
 	apply: (state, change, outcome) => (forceMissDue(state, outcome, { beforeThreat: Boolean(change.beforeThreat) })
 		? { ...state, attack: { ...state.attack, forcedMiss: String(change.by ?? "") || true } }
 		: null)
+});
+
+// Lucky Break on a skill check aimed at the holder: it fails instead, once (p192; M138).
+registerCardChange({
+	type: "forceFail",
+	apply: (state, change, outcome) => (forceFailDue(state, outcome, Number(change.within) || 1) ? { ...state, forcedFail: String(change.by ?? "") || true } : null)
 });
 
 // Misfortune: the attacker leaves the threat unactivated, for good (p192; M110).

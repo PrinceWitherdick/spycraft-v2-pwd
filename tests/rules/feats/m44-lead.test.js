@@ -39,8 +39,8 @@ describe("M44 follow-ups", () => {
 		expect(feats.sort()).toEqual([
 			// Companions the player and GC build, or barred dice.
 			// Crippling Strike and Undermine became rules in M65, Tough Luck in M68, I Can Swim in M72, and Containment
-			// Supremacy in M75, Fortune's Fool in M85, and Animal Partner and Personal Lieutenant in M96.
-			"Fire-Team Mastery"
+			// Supremacy in M75, Fortune's Fool in M85, Animal Partner and Personal Lieutenant in M96, and Fire-Team
+			// Mastery in M138.
 		]);
 		expect(abilities.sort()).toEqual([
 			// Hostile Negotiator became a rule in M77, Persistent and Long Con in M79, Take the Hit in M80, Bait and

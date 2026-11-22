@@ -88,6 +88,9 @@ export const REACTION_TRIGGERS = Object.freeze({
 	attack: (_reaction, outcome) => outcome.success === true || outcome.success === false,
 	// The second non-final unarmed hit on one opponent this round (Brawling Supremacy, p187).
 	secondHit: (_reaction, outcome, _dc, card) => outcome.success === true && Boolean(card.secondHit),
+	// A hit whose damage dropped the opponent to 0 wound points or less, once the damage card is applied (Glint of
+	// Madness, p205; M138; module/actions/hit-triggers.js marks the attack card).
+	drop: (_reaction, outcome, _dc, card) => outcome.success === true && Boolean(card.dropped),
 	// An opponent coming near, read from the map, never from an attack card (Striking Stance, p181).
 	approach: () => false
 });
@@ -113,7 +116,7 @@ export const RESISTANCE_TARGETS = Object.freeze({
 export const ABILITY_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "slots", "crossClass"]);
 
 /** The hand-written rule data of a feat. */
-export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "rulesVersion"]);
+export const FEAT_RULE_FIELDS = Object.freeze(["grants", "rules", "options", "pickKind", "repeatable", "maxTimes", "repeatsDiffer", "rulesVersion"]);
 
 /**
  * The hand-written rule data of a Talent or Specialty, beside its grants: an owned copy's grants hold the player's
@@ -129,7 +132,7 @@ export const USE_PERIODS = Object.freeze(["round", "scene", "combat", "session",
 
 /**
  * The keyed changes an `effect` may make, and how several add up: "sum",
- * "max" (the best), "min", "product" (multipliers), "any" (a switch), "set"
+ * "max" (the best), "min", "product" (scales), "multiplier" (multipliers above 1 add, less 1 each, p331), "any" (a switch), "set"
  * (every value, once), "last" (one value; the last source's wins) or "bestSource"
  * (multipliers within one source, the lowest source's product across them).
  * `scope` says what reads it.
@@ -182,6 +185,8 @@ export const EFFECTS = Object.freeze({
 	bounceMode: { scope: "attack", merge: "any" },
 	// The shots an attack uses, scaled and rounded up (Flamethrower Basics' ½, Rock and Roll!'s 2 a volley, p183–184).
 	shotScale: { scope: "attack", merge: "product" },
+	// Shots the attack uses beyond its own, such as a break-action shotgun's second barrel fired with the first (p311; M137).
+	extraShots: { scope: "attack", merge: "sum" },
 	// Taken off the −4 for firing a 2-handed weapon with 1 hand (Rock and Roll!, p184).
 	oneHandPenalty: { scope: "attack", merge: "sum" },
 	strafeStep: { scope: "attack", merge: "min" },
@@ -190,7 +195,8 @@ export const EFFECTS = Object.freeze({
 	// p190), and a multiplier on the damage (Turning Punch's triple, p187); one below 1 scales the whole damage, rounded up.
 	unarmedDamage: { scope: "attack", merge: "last" },
 	damageTypes: { scope: "attack", merge: "set" },
-	damageScale: { scope: "attack", merge: "product" },
+	// Two multipliers above 1 add, less 1 (p331): Trick Shot's ×2 with a double-barrel's ×2 is ×3.
+	damageScale: { scope: "attack", merge: "multiplier" },
 	// Initiative (module/actions/initiative.js): roll twice and keep the better.
 	initiativeTwice: { scope: "actor", merge: "any" },
 	// Movement (module/actions/exertion.js): a Run that reaches further, or doesn't leave the runner
@@ -297,6 +303,11 @@ export const EFFECTS = Object.freeze({
 	// its own way (thermite and white phosphorus, p307, p315).
 	springWind: { scope: "item", merge: "any" },
 	operationSwitch: { scope: "item", merge: "last" },
+	// A weapon attacked with by another proficiency, key attribute and untrained penalty than its category's, and for a
+	// `ranged` one at its range increment, `maxIncrements` at most (pepper spray, the ranged stun gun, p252; M137).
+	attackAs: { scope: "item", merge: "last" },
+	// A piece of worn gear whose DR counts only against attacks at the eyes or head, {against: "calledShot"} (tactical glasses, p235; M137).
+	drOnly: { scope: "item", merge: "last" },
 	slowSingleShot: { scope: "item", merge: "any" },
 	subsonicSuppressor: { scope: "item", merge: "any" },
 	lastingFire: { scope: "item", merge: "last" },
@@ -328,6 +339,9 @@ export const EFFECTS = Object.freeze({
 	// by itself (the security drone's 8, p233; module/rules/battery.js selfRecharging).
 	ignoredVisualIncrements: { scope: "check", merge: "set" },
 	rechargeOff: { scope: "item", merge: "min" },
+	// M140: an item that recharges free from a ready power source in 1/4 of its battery life (Table 4.9 †, p229;
+	// module/rules/battery.js pluggedRecharging).
+	rechargePlugged: { scope: "item", merge: "any" },
 	// Armor (p286–287): the 1 subdual DR leaves spared against "melee" attacks or damage types (a red man suit, a crash
 	// rescue suit), pounds the load counts lighter for Athletics/Swim and no checks to stay afloat (a flotation vest),
 	// and the Constitution modifier added to a tied opposed Maneuver check piloting an aircraft (a military flight suit).
@@ -415,6 +429,8 @@ export const EFFECTS = Object.freeze({
 	groundTurning: { scope: "item", merge: "sum" },
 	vehicleTopPercent: { scope: "item", merge: "sum" },
 	vehicleFuelHours: { scope: "item", merge: "sum" },
+	// M140: the full loads of fuel a fuel upgrade holds, which Refuel spends first (Table 4.28, p247).
+	fuelLoads: { scope: "item", merge: "sum" },
 	vehicleSave: { scope: "item", merge: "sum" },
 	vehicleSavePercent: { scope: "item", merge: "sum" },
 	firmpoints: { scope: "item", merge: "sum" },
@@ -866,6 +882,14 @@ export const EFFECTS = Object.freeze({
 	freeStandOff: { scope: "standOff", merge: "any" },
 	// A check made as a free action, whatever its time (Quick Change, p36; module/rules/check-time.js freeCheckTime; M106).
 	checkTimeFree: { scope: "check", merge: "any" },
+	// A check of a full action or longer made as a half action (Tac-Squad Basics' Coercion, p177; module/rules/check-time.js
+	// halfCheckTime; M138).
+	checkTimeHalf: { scope: "check", merge: "any" },
+	// Size categories above the one typed in (Test Subject's hulking, p27, p450; module/rules/agent.js; M138).
+	sizeSteps: { scope: "actor", merge: "sum" },
+	// One Caliber I item built in: always proficient, readied free, never disarmed (Test Subject's augmented, p27, p448;
+	// module/actions/readiness.js fittedWeapon; M138).
+	augmentedItem: { scope: "actor", merge: "any" },
 	// A failed check or save beats its DC by 1 instead, from the card (Cheat Death, p83; module/actions/sure-success.js;
 	// M106).
 	cheatDeath: { scope: "card", merge: "any" },
@@ -1967,6 +1991,13 @@ function mergeEffect(effects, key, value) {
 	const current = effects[key];
 	switch (merge) {
 		case "product": effects[key] = (current ?? 1) * Number(value || 1); break;
+		// Multipliers above 1 add, less 1 for each past the first (p331); a fraction still scales.
+		case "multiplier": {
+			const before = current ?? 1;
+			const next = Number(value || 1);
+			effects[key] = before > 1 && next > 1 ? before + next - 1 : before * next;
+			break;
+		}
 		case "max": effects[key] = Math.max(current ?? -Infinity, Number(value) || 0); break;
 		case "min": effects[key] = Math.min(current ?? Infinity, Number(value) || 0); break;
 		case "any": effects[key] = Boolean(current) || Boolean(value ?? true); break;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, repairErrorDc, repairOutcome, repairable,
+	SPOT_CHECKS, SPOT_REACH, itemSkills, complexityOf, disableOutcome, modifyCharge, modifyComplexity, modifyOutcome, optimizeDc, optimizeOutcome, optimizeSaveDc, optimizedBoost, repairErrorDc, repairOutcome, repairable,
 	sabotageError, sabotageOutcome, workingPower
 } from "../../module/rules/repair.js";
 
@@ -152,5 +152,19 @@ describe("which skill works on an item (p129, p143)", () => {
 	it("spots sabotage with Notice/Awareness or Search/Perception, within reach", () => {
 		expect(SPOT_CHECKS.map(({ skill, check }) => `${skill}.${check}`)).toEqual(["notice.awareness", "search.perception"]);
 		expect(SPOT_REACH).toBe(30);
+	});
+});
+
+describe("modifyCharge (p129, p142; M140)", () => {
+	it("charges half the upgrade's cost again on an error, rounded up, and all of it on a critical failure", () => {
+		expect(modifyCharge(1505, modifyOutcome("error").cost)).toBe(753);
+		expect(modifyCharge(1500, modifyOutcome("criticalFailure").cost)).toBe(1500);
+	});
+
+	it("charges nothing on a success, or the GC's faulty item, and leaves an upgrade with no price to the GC", () => {
+		expect(modifyCharge(1500, modifyOutcome("success").cost)).toBeNull();
+		expect(modifyCharge(1500, modifyOutcome("criticalFailure", { errorDice: 2 }).cost)).toBeNull();
+		expect(modifyCharge(null, 0.5)).toBeNull();
+		expect(modifyCharge(0, 1)).toBeNull();
 	});
 });

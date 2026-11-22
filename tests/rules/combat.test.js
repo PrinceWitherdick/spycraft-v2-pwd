@@ -27,6 +27,7 @@ import {
 	injuryPrice,
 	laserDamage,
 	marginDamage,
+	combineMultipliers,
 	squaresApart,
 	standsOpposite,
 	hitsFor,
@@ -714,5 +715,36 @@ describe("damage for beating Defense (marginDamage, p182, p187)", () => {
 	it("leaves a hit alone when the margin isn't known", () => {
 		expect(marginDamage("1d8", null, { perMargin: 2, doubleAt: 4 })).toBe("1d8");
 		expect(marginDamage("1d8", 9, {})).toBe("1d8");
+	});
+});
+
+describe("combining multipliers (M137, p331)", () => {
+	it("adds multipliers above 1, less 1 for each past the first", () => {
+		expect(combineMultipliers([2, 5])).toBe(6);
+		expect(combineMultipliers([2, 2])).toBe(3);
+		expect(combineMultipliers([2])).toBe(2);
+		expect(combineMultipliers([])).toBe(1);
+	});
+
+	it("leaves 1s out and keeps a fraction as a scale", () => {
+		expect(combineMultipliers([1, 2, 1])).toBe(2);
+		expect(combineMultipliers([0.5])).toBe(0.5);
+		expect(combineMultipliers([2, 2, 0.5])).toBe(1.5);
+	});
+
+	it("gives One-Two's ×2 to the base and flat damage only, leaving sneak dice single", () => {
+		const parts = { core: "1d6 + 2", scale: 1, after: " + 1d6[sneak]" };
+		expect(marginDamage("1d6 + 2 + 1d6[sneak]", 4, { doubleAt: 4, ...parts })).toBe("(1d6 + 2) * 2 + 1d6[sneak]");
+		expect(marginDamage("1d6 + 2 + 1d6[sneak]", 3, { doubleAt: 4, ...parts })).toBe("1d6 + 2 + 1d6[sneak]");
+	});
+
+	it("joins One-Two's ×2 to a Pummel's, for ×3", () => {
+		const parts = { core: "1d4 + 1", scale: 2, after: "" };
+		expect(marginDamage("(1d4 + 1) * 2", 5, { doubleAt: 4, ...parts })).toBe("(1d4 + 1) * 3");
+	});
+
+	it("puts Impale's bonus before the multiplier", () => {
+		const parts = { core: "1d8", scale: 2, after: " + 1d6" };
+		expect(marginDamage("(1d8) * 2 + 1d6", 4, { perMargin: 2, ...parts })).toBe("(1d8 + 2) * 2 + 1d6");
 	});
 });

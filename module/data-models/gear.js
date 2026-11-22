@@ -1,4 +1,4 @@
-import { ARMOR_SLOTS, CATEGORY_LETTERS, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
+import { ARMOR_SLOTS, ATTRIBUTES, CATEGORY_LETTERS, PROFICIENCIES, UPGRADE_TARGETS, VEHICLE_TYPES } from "../config.js";
 import { AMMO_KINDS, AMMO_LOADS, ammoKind, ammoState, chosenAmmo, npcStockpiles } from "../rules/ammo.js";
 import { AMMO_PAYMENTS, ARMOR_TYPES, PICK_MODES, PICK_SOURCES, defaultPickCategory } from "../rules/gear.js";
 import {
@@ -18,7 +18,7 @@ import {
 	parseVehicleSize,
 	SIZE_ORDER
 } from "../rules/gear-codes.js";
-import { WEAPON_CATEGORIES, scarredQualities } from "../rules/weapons.js";
+import { WEAPON_CATEGORIES, attackAsOf, scarredQualities } from "../rules/weapons.js";
 import { WEAPON_MOUNTS, fullReloads, hardpointsNeeded, mountedPrice, mountedStreetValue, mountsFor } from "../rules/weapon-handling.js";
 import { countField, htmlField, rulesField, textField } from "./fields.js";
 import { FLAMETHROWER_FUELS, fittedRules, qualitiesText, upgradeEffects, upgradedWeapon } from "../rules/gear-rules.js";
@@ -32,7 +32,7 @@ import { ASIDE_FLAG, CONFRONT_FLAG, awayRecord, polishLapsed } from "../rules/ow
 import { markedIn } from "../rules/epochs.js";
 import { ASSEMBLED_ERROR, FIELD_TEST_FLAG, testCut } from "../rules/workbench.js";
 import { shoddyError, shoddyItem } from "../rules/events.js";
-import { parseBattery, restedPower, selfRecharging } from "../rules/battery.js";
+import { parseBattery, pluggedRecharging, restedPower, selfRecharging } from "../rules/battery.js";
 import { computerPower, powerNumber, rangeFeet } from "../rules/electronics.js";
 import { GEAR_KIND_CHOICES, gearKindOf } from "../rules/gear-kinds.js";
 import { optimizedBoost, sabotageError, workingPower } from "../rules/repair.js";
@@ -80,8 +80,11 @@ function powerField() {
 		depleted: new fields.BooleanField({ required: true, initial: false }),
 		rolls: countField(),
 		dry: new fields.BooleanField({ required: true, initial: false }),
-		// When a timed item was last switched off, for one that recharges by itself (the security drone, p233; M120).
-		offSince: new fields.NumberField({ required: true, nullable: true, initial: null })
+		// When a timed item was last switched off, for one that recharges by itself (the security drone, p233; M120), or
+		// plugged in.
+		offSince: new fields.NumberField({ required: true, nullable: true, initial: null }),
+		// Plugged into a ready power source, for one that recharges free that way (Table 4.9 †, p229; M140).
+		plugged: new fields.BooleanField({ required: true, initial: false })
 	});
 }
 
@@ -95,6 +98,8 @@ function deriveArmorColumns(system) {
 	system.defense = parseNumber(system.defensePenalty) ?? 0;
 	system.acp = parseNumber(system.armorCheckPenalty) ?? 0;
 	system.speedModifier = parseNumber(system.speed) ?? 0;
+	// DR that counts only against attacks at the eyes or head (tactical glasses, p235, p287; M137).
+	system.drOnly = upgradeEffects([], { own: system.rules ?? [] }).drOnly?.against === "calledShot" ? "calledShot" : "";
 }
 
 /**
@@ -526,8 +531,10 @@ export class GearModel extends GearItemModel {
 		const { size, hands } = parseSizeHands(this.sizeHands);
 		Object.assign(this, { sizeCategory: size, hands });
 		this.save = parseNumber(this.damageSave);
-		// A battery that recharges while the item is off, as its own rule says (the security drone, p233; M120).
-		this.batteryLife = selfRecharging(parseBattery(this.battery), upgradeEffects([], { own: this.rules }).rechargeOff);
+		// A battery that recharges while the item is off, as its own rule says (the security drone, p233; M120), or free
+		// while plugged in (Table 4.9 †, p229; M140).
+		const own = upgradeEffects([], { own: this.rules });
+		this.batteryLife = pluggedRecharging(selfRecharging(parseBattery(this.battery), own.rechargeOff), own.rechargePlugged);
 		// Computer, software (and which program), jammer or resource pick: as entered, or by name (p278–279, p283–290).
 		Object.assign(this, gearKindOf(this.gearKind, this.parent?.name));
 		// The printed Power Rating, which Optimize checks and their saves read (p122, p129).
@@ -612,7 +619,9 @@ export class MechanismModel extends GearItemModel {
 	prepareDerivedData() {
 		super.prepareDerivedData();
 		this.mechanism = mechanismKind(this.parent?.name);
-		this.batteryLife = parseBattery(this.battery);
+		const battery = parseBattery(this.battery);
+		// An EMP can't run on past its battery life without a recharge (Table 4.10 ††, p230–231; M137).
+		this.batteryLife = battery && this.mechanism?.noOverrun ? { ...battery, noOverrun: true } : battery;
 		this.basePower = powerNumber(this.powerRating);
 		this.powerValue = this.workedPower(this.basePower);
 		// A Damage save boost's column is what it adds to the gadget's save (p281), not a save of its own.
@@ -744,6 +753,8 @@ export class WeaponModel extends GearItemModel {
 		const stockpiles = owner?.type === "npc"
 			? npcStockpiles({ special: owner._source.system?.category === "special" || owner._source.system?.promoted === true, extra: owner._source.system?.equipment?.ammo }) : 1;
 		this.ammoState = ammoState(chosenAmmo(this.ammoOptions, this.ammoChoice), { shots: this.shots, reloads: this.reloads, partials: this.partials, stockpiles });
+		// The weapon's own rules may set its proficiency and key attribute apart from its category's, and switch them with
+		// how it's used (pepper spray, the ranged stun gun, p252; M137). Read after its effects below.
 		this.proficiency = category.proficiency;
 		this.attribute = category.attribute;
 		// What an explosive is, from the form entered or its name (p314).
@@ -756,6 +767,11 @@ export class WeaponModel extends GearItemModel {
 		// (Table 4.60, p317–321). The printed qualities stay in `qualities`; `qualityList` is what the rules read.
 		const printed = parseQualities(this.qualities);
 		const effects = upgradeEffects(this.installedUpgrades, { caliber: this.caliber, own: this.rules, context: { switched: this.switched } });
+		this.attackAs = attackAsOf(effects.attackAs, { proficiencies: PROFICIENCIES, attributes: ATTRIBUTES });
+		if (this.attackAs) {
+			this.proficiency = this.attackAs.proficiency;
+			this.attribute = this.attackAs.attribute;
+		}
 		const upgraded = upgradedWeapon({
 			category: this.category, subCategory: this.subCategory, qualityList: printed, recoil: parseNumber(this.recoil), errorRange: ranges.error,
 			increment: parseRange(this.range).increment, sizeCategory: size, fuel: this.category === "flamethrower" ? this.fuel : ""
@@ -916,7 +932,12 @@ export class UpgradeModel extends GearItemModel {
 			// On an agent: the owned item it's installed on, and the character it was fitted to as it went in, whose
 			// grips and stocks help only them (p318).
 			installedIn: textField(),
-			fittedTo: textField()
+			fittedTo: textField(),
+			// What a Modify critical failure left owing (p129, p142; M140): its materials are lost and must be paid for
+			// again before it's tried again; 0 when it had no price on record. Null when nothing is owed.
+			materialsLost: new fields.NumberField({ required: true, nullable: true, initial: null, integer: true, min: 0 }),
+			// Vehicles: the full loads of fuel used from a fuel upgrade's 2 (Table 4.28, p247; M140).
+			loadsUsed: countField()
 		};
 	}
 

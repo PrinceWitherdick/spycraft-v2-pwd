@@ -14,6 +14,7 @@ import {
 import { cardOutcome } from "../rules/check-card.js";
 import { missionCards } from "./check-fields.js";
 import { projectInvestment } from "../rules/check-fields.js";
+import { cardReading } from "../rules/dc-tables.js";
 import { ENTRY_QUALITIES, NPC_QUALITIES, qualityRestriction } from "../rules/npc-qualities.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { recordCash } from "./cash.js";
@@ -93,14 +94,22 @@ async function applyFindings(message, state, tier) {
 	const name = roller?.name ?? "";
 	const outcome = cardOutcome(state);
 	let line;
+	const lines = [];
 	if (state.apply.check === "canvassArea") {
+		// The money dedicated to the canvass is spent whatever it turns up (Table 2.32, p138; M140), as a Black Market
+		// search's is (p165). Only agents' money is tracked.
+		const cost = cardReading(state, "canvassArea")?.cost ?? 0;
+		if (cost && roller?.type === "agent") {
+			const paid = await recordCash(roller, -cost, t("spycraft.findings.ledger"));
+			lines.push(t(paid ? "spycraft.findings.paid" : "spycraft.findings.unpaid", { name, cost: money(cost) }));
+		}
 		const found = canvassStatements(tier, { result: outcome.result, dc: state.dc });
 		line = found.all ? t("spycraft.findings.canvassAll", { name }) : t("spycraft.findings.canvass", { name, count: found.count });
 	} else {
 		const found = researchClues(tier, { dice: state.threatDice ?? 0 });
 		line = found.inaccurate ? t("spycraft.findings.researchWrong", { name, count: found.inaccurate }) : t("spycraft.findings.research", { name, count: found.count });
 	}
-	await postResult(roller, t(`spycraft.findings.title.${state.apply.check}`, { name }), [line], [], { mode: "gm" });
+	await postResult(roller, t(`spycraft.findings.title.${state.apply.check}`, { name }), [...lines, line], [], { mode: "gm" });
 }
 
 /** Forecast Weather (p168): DC 20. Its critical failure is applied from the card. */

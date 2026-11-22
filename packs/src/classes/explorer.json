@@ -285,6 +285,7 @@
 							"consultant": true,
 							"repeat": true,
 							"hours": "1d6",
+							"fee": 100,
 							"theme": "Someone you've dealt with before (Connected). Friendly to you; paid $100 an hour of help, plus gear or materials used up."
 						}
 					},
@@ -454,7 +455,7 @@
 				]
 			}
 		],
-		"rulesVersion": 11
+		"rulesVersion": 12
 	},
 	"effects": [],
 	"folder": "b369929351176e88",

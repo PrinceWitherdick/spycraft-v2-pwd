@@ -2,8 +2,9 @@ import { ammoAp, blankFraction, rockSalt, shotDamage } from "../../rules/ammo.js
 import {
 	laserDamage,
 	sizeReach,
-	attackKind,
+	attackKindOf,
 	attributeDamage,
+	combineMultipliers,
 	drAgainst,
 	strengthToDamage,
 	unarmedDamage
@@ -80,8 +81,8 @@ export function damageFor(actor, {
 	const featDice = featDamage.filter((modifier) => typeof modifier.value === "string" && modifier.value).map((modifier) => modifier.value);
 	// Underwater, a melee weapon's Strength damage is halved, rounded up (p351).
 	if (kind === "melee" && flat > 0 && underwaterOf(actor)) flat = Math.ceil(flat / 2);
-	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323).
-	const multiplier = (action === "pummel" ? 2 : 1) * (effects.damageScale ?? 1);
+	// Pummel doubles; an illumination round's hit deals twice its burn (p360, p323). Two multipliers add, less 1 (p331).
+	const multiplier = combineMultipliers([action === "pummel" ? 2 : 1, effects.damageScale ?? 1]);
 	// Sneak attack dice join a Standard Attack's damage against a flanked or vulnerable target (p341), but not one
 	// converted between lethal and subdual, unless Bludgeon turns lethal to subdual (p195). A ranged or thrown attack adds
 	// them only within CQB Range, which gladiators and gunmen move (p341, p409), or as many range increments as Ranged
@@ -104,7 +105,9 @@ export function damageFor(actor, {
 	// Flat bonuses go on before multipliers, rolled ones after (p331): hollow points' die and sneak attack dice.
 	let text = formula;
 	if (text && flat) text = `${text} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
+	const core = text;
 	if (text && multiplier > 1) text = `(${text}) * ${multiplier}`;
+	const head = text;
 	if (text && effects.extraDice) text = `${text} + ${effects.extraDice}`;
 	for (const dice of featDice) if (text) text = `${text} + ${dice}`;
 	// Deadly Precision adds to each sneak attack die (p196).
@@ -128,6 +131,9 @@ export function damageFor(actor, {
 		}
 		return part;
 	};
+	// What One-Two's ×2 and Impale's bonus join (combat.js marginDamage): the core before its multiplier, and the rolled
+	// bonuses after it. Only while nothing scales the whole damage.
+	const parts = text && core && multiplier >= 1 && !effects.blank ? { core, scale: Math.max(1, multiplier), after: text.slice(head.length) } : null;
 	text = scaled(text);
 	plain = scaled(plain);
 	const ap = spec.ap ?? (apQuality ? Number(apQuality.param) || null : null);
@@ -157,6 +163,7 @@ export function damageFor(actor, {
 		// What beating the target's Defense adds (Impale, One-Two; p182, p187): module/rules/combat.js marginDamage.
 		...(effects.damagePerMargin > 0 ? { perMargin: effects.damagePerMargin } : {}),
 		...(effects.doubleDamageAt > 0 ? { doubleAt: effects.doubleDamageAt } : {}),
+		...((effects.damagePerMargin > 0 || effects.doubleDamageAt > 0) && parts ? { parts } : {}),
 		reduceDcBonus: effects.reduceDcBonus ?? 0,
 		deviationTwice: Boolean(effects.deviationTwice),
 		// Each die boosting it rolls twice (Trademark Gear's item, p199; M92).
@@ -242,7 +249,7 @@ export function standardDamage(actor, weapon) {
 	const profile = ammoProfile(actor, weapon);
 	const qualities = [...(weapon?.system.qualityList ?? []), ...parseQualities(profile.qualities ?? "")];
 	return damageFor(actor, {
-		weapon, kind: attackKind(category), basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
+		weapon, kind: attackKindOf(weapon?.system ?? { category }), basics: basicsFor(actor, weapon), action: "standardAttack", trick: "none", form: {},
 		twoHands: false, strength: actor.system.attributes.str.value, profile, qualities, feet: 0, increments: 1
 	});
 }

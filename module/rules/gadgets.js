@@ -24,6 +24,7 @@ import { miniatureOversize } from "./workbench.js";
  * - `choice`: what's chosen when the gadget is requested (an attribute, a skill, a damage type, a check, the item
  *   it shields or miniaturizes), kept on the owned Mechanism;
  * - `option`: one of the options a miniature gear pick opens (p282), which works on the pick in the same Housing.
+ * - `noOverrun`: it can't be used past its battery life until it's recharged (Table 4.10's ††: the EMP, p230–231; M137).
  * Longer names come first, so "EMP hardening" isn't read as "EMP".
  */
 const MECHANISMS = [
@@ -42,7 +43,7 @@ const MECHANISMS = [
 	["disguised gadget", { key: "disguisedGadget" }],
 	["durable gadget", { key: "durableGadget" }],
 	["emp hardening", { key: "empHardening", choice: "shielded" }],
-	["emp", { key: "emp", activation: true, use: true }],
+	["emp", { key: "emp", activation: true, use: true, noOverrun: true }],
 	["flight", { key: "flight", activation: true }],
 	["gear pick, miniature", { key: "gearPickMiniature", choice: "gearPick" }],
 	["healing", { key: "healing", activation: true, use: true }],
@@ -92,7 +93,10 @@ export function mechanismKind(name) {
 	if (!found) return null;
 	const activation = Boolean(found.activation);
 	const use = Boolean(found.use);
-	return { key: found.key, activation, use, standing: activation && !use, choice: found.choice ?? "", option: Boolean(found.option) };
+	return {
+		key: found.key, activation, use, standing: activation && !use, choice: found.choice ?? "", option: Boolean(found.option),
+		noOverrun: Boolean(found.noOverrun)
+	};
 }
 
 /** The Mechanisms that build a miniaturized item into the Housing (p281). */

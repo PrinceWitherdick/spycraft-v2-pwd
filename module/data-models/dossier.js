@@ -1,7 +1,7 @@
 import { CONTACT_GRADES, SKILLS } from "../config.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, contactGrade, peopleWarnings } from "../rules/contacts.js";
 import { CROSSROADS_ORDER } from "../rules/mission.js";
-import { MAX_RAISE, SUBPLOT_KINDS, ledgerEntry } from "../rules/subplots.js";
+import { DOOM_FORMS, DOOM_STAKES, MAX_RAISE, SUBPLOT_KINDS, completionRefusal, doomContagionHolds, ledgerEntry } from "../rules/subplots.js";
 import { countField, htmlField, signedField, textField } from "./fields.js";
 
 const fields = foundry.data.fields;
@@ -65,6 +65,28 @@ export class SubplotModel extends foundry.abstract.TypeDataModel {
 			immune: new fields.BooleanField({ initial: false }),
 			// The nemesis the GC made from the sample special NPCs, whose Tier climbs with the missions (p60).
 			npc: textField(),
+			// An Impending Doom's form (p57–58; M139): an enemy force (surprise dice), a contagion of the GC's choice
+			// (`contagion`, a contagion id, its save at each active mission's end) or a time limit (`deadline`, a world
+			// time, which may sit on a contagion too). `stake` is what time running out or a failed finale costs, `contact`
+			// the contact item it holds out of play; `lost` marks a finale failed (it still pays its XP), `stakePaid` the
+			// stake taken, `timeUp` the GC told the time ran out. `lastActive` and `savedIn` are mission counts (missionNow): the last
+			// mission it was active in, as a payout ends that, and the last whose end rolled its contagion's save.
+			doom: new fields.SchemaField({
+				form: choiceField(DOOM_FORMS, "force"),
+				contagion: textField(),
+				deadline: new fields.NumberField({ required: false, nullable: true, initial: null }),
+				stake: choiceField(DOOM_STAKES, "", true),
+				contact: textField(),
+				lost: new fields.BooleanField({ initial: false }),
+				stakePaid: new fields.BooleanField({ initial: false }),
+				timeUp: new fields.BooleanField({ initial: false }),
+				lastActive: textField(),
+				savedIn: textField()
+			}),
+			// An Amnesia's second Subplot, of the GC's choice (p56; M139): `hides` is its item id on the same agent, and the
+			// second is `hidden` from the player's Dossier, takes no slot and can't complete until the memory comes back.
+			hides: textField(),
+			hidden: new fields.BooleanField({ initial: false }),
 			completed: new fields.BooleanField({ initial: false }),
 			// A Complex Task or Conflict lost: the Subplot ends without XP (p56–61).
 			failed: new fields.BooleanField({ initial: false }),
@@ -77,6 +99,9 @@ export class SubplotModel extends foundry.abstract.TypeDataModel {
 	prepareDerivedData() {
 		this.kindRules = SUBPLOT_KINDS[this.kind] ?? {};
 		this.open = !this.completed && !this.failed;
+		// Why it can't complete now (an Amnesia hides it), and whether an Impending Doom's contagion holds its agent (p56–57).
+		this.completionRefusal = completionRefusal(this);
+		this.doomHolds = doomContagionHolds({ kind: this.kind, doom: this.doom, completed: this.completed, failed: this.failed });
 		// What the mission ledger counts (subplotCounts in module/rules/mission.js).
 		this.ledger = ledgerEntry({
 			name: this.parent?.name ?? "",
@@ -124,7 +149,8 @@ export class ContactModel extends foundry.abstract.TypeDataModel {
 				withdrawn: new fields.BooleanField({ initial: false })
 			})),
 			dodging: countField(),
-			unavailable: choiceField(["scene", "mission"], "", true)
+			// "subplot": held out of play by an Impending Doom's stake until it ends (p57; M139, module/actions/impending-doom.js).
+			unavailable: choiceField(["scene", "mission", "subplot"], "", true)
 		};
 	}
 

@@ -130,8 +130,8 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   resolved. Fake Out's +2 is a plain Defense bonus, so it adds to a dodge bonus.
 - An opponent "dropped to 0 or fewer wound points" (Stone Cold, Glint of Madness) is a special character whose wounds
   a hit takes from above 0 to 0 or less, or a standard character the hit knocks out or kills, since standard
-  characters have no wound points (M65). Glint of Madness's free Threaten stays a box; the drop's note reminds the
-  player.
+  characters have no wound points (M65). Glint of Madness's free Threaten is a reaction on the attack card once its
+  damage card drops the opponent (M138); it goes at another opponent the player targets.
 - "Counts as armed with a deadly weapon for Intimidate checks" (Martial Arts, a Berserker Mastery rage) counts as
   armed, as Stone Cold's wording does: no table tells a deadly weapon from another.
 - Cheap Shot add-ons: Submission Basics doubles the trick's penalty (−4, or −20 ft.), and Crippling Strike's −1 or
@@ -174,7 +174,7 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
   penalty is that status (p358, p363).
 - Lucky Break, Peculiar Dodge and Misfortune are buttons on the attack card (M110): the hit misses, an odd die makes it
   miss, or the threat is given up and the target (or the GC, for a special NPC) discards a die. Lucky Break on a skill
-  check is the table's. Jinx (M126) is offered as its holder activates an opponent's error, for 1 die less.
+  check aimed at its holder is a button on that card too (M138), while the check has a DC and succeeded by 1 or less. Jinx (M126) is offered as its holder activates an opponent's error, for 1 die less.
 - Black Cat (M68) curses the opponents the player targets, up to the Chance feats held, and the system applies the
   2 more error range to all their checks, attacks and Knowledge checks included, until the scene ends. Whether they're
   in sight is the GC's call. "No more than 1 Black Cat" spares a target someone else has cursed; the same character's
@@ -638,7 +638,8 @@ What the system reads into a feat when it writes it as data (module/rules/feat-r
 - Assembly's "choose 1 gear table" (Inventor, M93) is a gear compendium's top folder, which holds one table (the
   armor compendium is one table by itself). A table is chosen as it's first built from, and stays the Inventor's. The
   pick comes as mission gear of its own source, lost at the mission's end, outside the Caliber and Tools limits, which
-  Assembly sets itself. The time is posted, not taken off the clock. Edison's half is rounded down to 1 minute at least.
+  Assembly sets itself. The time moves the game clock on (M138), but in a started fight, where it's only posted;
+  stripping for parts takes its Request DC in minutes too, which Edison doesn't halve. Edison's half is rounded down to 1 minute at least.
 - Smartgun's "built or modified using your assembly ability" (Inventor, M93) is an assembled pick; a weapon the
   Inventor modified otherwise isn't marked, so it doesn't count. "Non-tactical" is any weapon outside Tactical
   proficiency.

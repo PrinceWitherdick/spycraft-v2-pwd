@@ -66,6 +66,8 @@
 				<td>
 					{{!-- A second click on a feat taken puts it back (onRemoveItem). --}}
 					{{#if heldId}}<button type="button" class="spycraft-button" data-action="removeItem" data-item-id="{{heldId}}" aria-pressed="true" data-tooltip="{{localize 'spycraft.builder.unchoose'}}">{{localize "spycraft.builder.selected"}}</button>
+					{{!-- A feat that may be taken more than once, under its cap, takes another copy (p173; M138). --}}
+					{{#if againHint}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" data-tooltip="{{againHint}}">{{localize "spycraft.builder.takeAgain"}}</button>{{/if}}
 					{{else}}<button type="button" class="spycraft-button" data-action="addFeat" data-uuid="{{uuid}}" aria-pressed="false">{{localize "spycraft.builder.select"}}</button>{{/if}}
 				</td>
 			</tr>

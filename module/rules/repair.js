@@ -205,6 +205,19 @@ export function modifyOutcome(tier, { errorDice = 0 } = {}) {
 	}
 }
 
+/**
+ * What a Modify error or critical failure costs in money (p129, p142; M140): an error, half the upgrade's cost again,
+ * rounded up, to go on; a critical failure, the whole cost again before a retry. Null when the upgrade has no price on
+ * record (one that came as a gear pick, Q5), which leaves it to the GC.
+ * @param {number|null} cost The upgrade's street value.
+ * @param {number} share modifyOutcome's `cost`: 1/2 or 1.
+ * @returns {number|null}
+ */
+export function modifyCharge(cost, share) {
+	if (!Number.isFinite(cost) || cost <= 0 || !(share > 0)) return null;
+	return Math.ceil(cost * share);
+}
+
 /** Optimizing never takes a Power Rating past 10 (p122, p129, p142). */
 export const OPTIMIZE_MAX = 10;
 

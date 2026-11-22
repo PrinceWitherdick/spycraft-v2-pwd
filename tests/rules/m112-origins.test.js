@@ -213,11 +213,22 @@ describe("Test Subject's NPC qualities (p27, p448–453)", () => {
 		expect(seductive.map((rule) => rule.when)).toEqual([{ tags: "DSP", conflict: false }, { conflict: "seduction" }]);
 	});
 
-	it("keep as notes the alternate identity, the built-in item, the Size and the natural attack", () => {
-		const result = agent({ origins: [testSubject([{ option: "hulking" }, { option: "naturalAttack" }])], levels: ["Soldier"] });
-		expect(result.rules.filter((rule) => rule.kind === "note" && rule.source === "origin").map((rule) => rule.ref)).toEqual(["o0:hulking", "o0:naturalAttack"].map((ref) => `origin:${ref}/${ref.split(":")[1]}`));
+	// M138: the four that were notes are played (p27, p448–451).
+	it("make a hulking agent a Size larger, and a natural attack an action with its pick", () => {
+		const result = agent({ origins: [testSubject([{ option: "hulking" }, { option: "naturalAttack", pick: "claw" }])], levels: ["Soldier"] });
+		expect(result.rules.filter((rule) => rule.kind === "note" && rule.source === "origin")).toEqual([]);
+		expect(result.sizeCategory).toBe("L");
+		// Large takes −1 to attacks (Table 5.13, p351).
+		const plain = agent({ origins: [testSubject([{ option: "fleet" }, { option: "seductive" }])], levels: ["Soldier"] });
+		expect(result.attack.melee).toBe(plain.attack.melee - 1);
+		const action = result.rules.find((rule) => rule.kind === "action" && rule.key === "naturalWeapon");
+		expect(action.naturalWeapon).toEqual({ attack: "claw", caliber: 2 });
 		const { effects } = ruleEffects(result.rules, "actor", {});
 		expect(effects.npcQualities).toBeUndefined();
+		const augmented = agent({ origins: [testSubject([{ option: "augmented" }, { option: "alternateIdentity" }])], levels: ["Soldier"] });
+		expect(ruleEffects(augmented.rules, "actor", {}).effects.augmentedItem).toBe(true);
+		expect(augmented.sizeCategory).toBe("M");
+		expect(augmented.rules.filter((rule) => rule.kind === "action").map((rule) => rule.status ?? rule.ends)).toEqual(["alternateIdentity", "alternateIdentity"]);
 	});
 });
 

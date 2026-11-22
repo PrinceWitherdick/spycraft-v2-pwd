@@ -12,11 +12,11 @@ import { actorRules, usesLeftFor } from "../../module/actions/feat-rules.js";
 import { cardState } from "../../module/chat/check-card.js";
 import { cardOutcome } from "../../module/rules/check-card.js";
 import { describe, expect, giveItems, it, makeActor, waitFor } from "./harness.js";
-import { SLOW, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, rendered, rollGcCheck, withDice } from "./helpers.js";
+import { FUNDED, SLOW, clickCard, everyDie, fillNext, giveFeats, loc, newMessage, rendered, rollGcCheck, withDice } from "./helpers.js";
 
 /** An agent with levels in one compendium class. */
 async function classAgent(name, levels, data = {}) {
-	const agent = await makeActor("agent", data);
+	const agent = await makeActor("agent", { ...FUNDED, ...data });
 	const [cls] = await giveItems(agent, "classes", name);
 	if (cls.system.prerequisites) await cls.update({ "system.prerequisites": "" });
 	await agent.update({ "system.advancement": Array.from({ length: levels }, (_, index) => ({ class: cls.id, vitality: index ? 6 : 0, attribute: "" })) });
@@ -87,7 +87,7 @@ describe("m84 fixing, building and taking things apart", () => {
 	}, SLOW);
 
 	it("Weapon Focus makes a weapon's Repair 10 easier, only for its proficiency (p178)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const [feat] = await giveFeats(agent, ["Weapon Focus"]);
 		await feat.update({ "system.pick": "handgun" });
 		await waitFor(() => (agent.system.featEffects?.weaponWorkFocus ?? []).includes("handgun"), { message: "the focus" });
@@ -98,7 +98,7 @@ describe("m84 fixing, building and taking things apart", () => {
 		// Table 2.8's time and money still go by the Complexity, 25, not the lower DC (p103–104).
 		expect(current(pistol).investment?.base, "priced at the Complexity").toBe(25);
 		expect(textOf(pistol), "Table 2.8 Medium at DC 25").toContain(investmentTimeText({ formula: "2d4", unit: "hour" }));
-		const plain = await makeActor("agent");
+		const plain = await makeActor("agent", FUNDED);
 		await brokenWeapon(plain, "Smoke plain pistol", "servicePistol", "25/+1");
 		const unfocused = await rollGcCheck(plain, "mechanics", "repair", { ...KIT, natural: 15 });
 		expect(current(unfocused).dc, "no Weapon Focus").toBe(25);
@@ -106,7 +106,7 @@ describe("m84 fixing, building and taking things apart", () => {
 
 	it("a Disable card shows its time from the Complexity, and Breakdown reads it 10 lower (p78, p141)", async () => {
 		const timeLine = (formula) => loc("spycraft.investment.free", { time: investmentTimeText({ formula, unit: "round" }) });
-		const plain = await makeActor("agent");
+		const plain = await makeActor("agent", FUNDED);
 		await brokenWeapon(plain, "Smoke plain target", "servicePistol", "30/+1");
 		const card = await rollGcCheck(plain, "mechanics", "disable", { ...KIT, natural: 15 });
 		expect(textOf(card), "Table 2.8 Low at DC 30").toContain(timeLine("3d4"));
@@ -118,7 +118,7 @@ describe("m84 fixing, building and taking things apart", () => {
 	}, SLOW);
 
 	it("False Start: a failed check longer than 1 round says where it may begin again (p202)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const [feat] = await giveFeats(agent, ["False Start"]);
 		await feat.update({ "system.choice": "survivalist" });
 		await waitFor(() => actorRules(agent).some((rule) => rule.key === "falseStart"), { message: "the rule" });

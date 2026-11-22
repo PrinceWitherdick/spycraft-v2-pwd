@@ -525,7 +525,8 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 3
+		"repeatsDiffer": true,
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

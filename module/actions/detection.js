@@ -172,7 +172,7 @@ function detectionSituation(key) {
 			});
 		// The covert character's own Size, or the stashed item's (Table 5.13), smaller on a character with Concealed Carry (p195).
 		const itemSize = key === "sleightOfHand.stashItemPerson" ? stashedSize(String(result.form.itemSize || "S"), ruleEffects.stashSizeSteps ?? 0) : String(result.form.itemSize || "S");
-		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actor.system.size ?? "M") : 0;
+		const size = covert.item ? sizeHideModifier(itemSize) : covert.character ? sizeHideModifier(actor.system.sizeCategory || actor.system.size || "M") : 0;
 		const tableModifier = reading.modifier + size;
 		const lines = [t("spycraft.detection.reason", {
 			table: detectionTable(key).table,

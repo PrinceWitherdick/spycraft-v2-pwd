@@ -61,6 +61,13 @@
 			<input type="text" name="system.interests" value="{{interests}}" autocomplete="off">
 			<span class="spycraft-line__caption">{{localize "spycraft.agent.interests"}} ({{localize "spycraft.agent.taken" taken=system.allowances.interests.taken allowed=system.allowances.interests.allowed}})</span>
 		</label>
+		{{!-- An Interest given up in play loses its slot for good (p55; M139). --}}
+		{{#if interestGiveUp}}
+		<div class="spycraft-line" data-tooltip="{{localize 'spycraft.interests.giveUpHint'}}">
+			<span class="spycraft-line__value">{{interestGiveUp.count}}{{#if interestGiveUp.can}} <button type="button" data-action="giveUpInterest"><i class="fa-solid fa-heart-crack" inert></i> {{localize "spycraft.interests.giveUp"}}</button>{{/if}}</span>
+			<span class="spycraft-line__caption">{{localize "spycraft.interests.givenUpCaption"}}</span>
+		</div>
+		{{/if}}
 		{{!-- Under the optional Linguistics rule, the languages known for good, and those got by in or garbled for now (p126). --}}
 		{{#if languages}}
 		<label class="spycraft-line spycraft-line--full" data-tooltip="{{localize 'spycraft.talk.languages.hint'}}">

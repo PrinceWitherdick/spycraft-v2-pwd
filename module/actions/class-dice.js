@@ -1,5 +1,5 @@
 import { postNote } from "../chat/cards.js";
-import { money, t } from "../i18n.js";
+import { money, t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import {
 	LENT_TRAINING_FLAG, bonusDiceGains, bonusDiceRefusal, homeCash, shorterTrip, withLentTraining
@@ -14,8 +14,8 @@ import { epochs, registerActionPart } from "./feat-rules.js";
 import { FLIPPED_FLAG } from "./dramatic.js";
 import { combatantOf } from "./initiative.js";
 import { chooseFreePick, takeFreePick } from "./origin-rules.js";
-import { actorsInPlay, rederiveActors } from "./scene.js";
-import { teammatesInSight } from "./team-rules.js";
+import { actorToken, actorsInPlay, rederiveActors } from "./scene.js";
+import { sideOf, teammatesInSight } from "./team-rules.js";
 import { vehicleAboard } from "./vehicle-qualities.js";
 import { teammatesOf } from "./lent-feats.js";
 import { TIME_UNITS } from "../rules/time.js";
@@ -65,7 +65,9 @@ function prepareBonusDice(actor, rule) {
 	const aboard = spec.crew ? vehicleAboard(actor) : null;
 	const combatant = spec.team || spec.flip ? combatantOf(actor) : null;
 	const combat = combatant?.combat?.started ? combatant.combat : null;
-	const refusal = bonusDiceRefusal(spec, { crew: aboard ? Number(aboard.vehicle.system.crew) || 0 : null, combat: Boolean(combat) });
+	// A round's flip comes at its beginning, before anyone has acted (Seize the Moment, p84; M138).
+	const acted = Boolean(spec.flip && combat?.combatants.some((member) => member.system.spent > 0 || member.system.actions > 0));
+	const refusal = bonusDiceRefusal(spec, { crew: aboard ? Number(aboard.vehicle.system.crew) || 0 : null, combat: Boolean(combat), acted });
 	if (refusal) return refuse(`spycraft.classDice.refused.${refusal}`, { name: actor.name, crew: spec.crew ?? 0, source: rule.name });
 	// Teammates in the fight on the holder's side who can see or hear them (p84; module/actions/senses.js).
 	const teammates = spec.team && combat ? teammatesInSight(combatant).filter((member) => member.actor.type === "agent").map((member) => member.actor.uuid) : [];
@@ -183,6 +185,18 @@ async function answerClock({ actor, seconds }, { user }) {
 	if (!holder?.testUserPermission(user, "OWNER") || !time || !game.user.isGM) return false;
 	await game.time.advance(time);
 	return true;
+}
+
+/**
+ * Move the game clock on for an ability's time (Assembly's minutes, p77–78; M138), through the GC's client. In a
+ * started fight the clock is the combat's, so it's left alone and the caller only says how long it took.
+ * @param {Actor} actor
+ * @param {number} seconds
+ * @returns {Promise<boolean>} Whether the clock moved.
+ */
+export async function advanceClockFor(actor, seconds) {
+	if (combatantOf(actor)?.combat?.started || game.combat?.started) return false;
+	return Boolean(await askOrRun(CLOCK_QUERY, answerClock, { actor: actor.uuid, seconds }));
 }
 
 /**
@@ -313,10 +327,22 @@ async function prepareLead(actor, rule) {
 		options: [{ value: ROLLER, label: t("spycraft.classDice.lead.roller") }, ...training.map((entry, index) => ({ value: String(index), label: trainingLabel(entry) }))]
 	});
 	if (!picked) return false;
-	if (picked === ROLLER) return { mode: ROLLER };
+	if (picked === ROLLER) {
+		// The newest team check still waiting for its roll, among whose participants the Pointman picks (p42; M138).
+		const { openTeamChecks } = await import("../chat/group-card.js");
+		const [open] = openTeamChecks();
+		if (!open) return refuse("spycraft.classDice.lead.noTeamCheck");
+		const roller = open.participants.length === 1 ? open.participants[0].id : await chooseOption({
+			title: rule.name, label: t("spycraft.classDice.lead.whoRolls"), options: open.participants.map((entry) => ({ value: entry.id, label: entry.name }))
+		});
+		if (!roller) return false;
+		return { mode: ROLLER, messageId: open.message.id, roller };
+	}
 	const entry = training[Number(picked)];
 	if (!entry) return false;
-	const team = teammatesOf(actor);
+	// Teammates, and the allies on the holder's side of the scene (p42; M138).
+	const allies = sideOf(actorToken(actor), { able: false }).map((token) => token.actor).filter((other) => other?.type === "npc" && other !== actor);
+	const team = [...new Set([...teammatesOf(actor), ...allies])];
 	if (!team.length) return refuse("spycraft.lentFeats.noTeam");
 	const who = team.length === 1 ? team[0].uuid : await chooseOption({
 		title: rule.name, label: t("spycraft.classDice.lead.who"), options: team.map((other) => ({ value: other.uuid, label: other.name }))
@@ -332,7 +358,12 @@ async function prepareLead(actor, rule) {
  * @param {object} state prepareLead's.
  */
 async function runLead(actor, rule, state) {
-	if (state.mode === ROLLER) return postNote(actor, t("spycraft.classDice.lead.rollerNote", { name: actor.name, source: rule.name }));
+	if (state.mode === ROLLER) {
+		const { chooseTeamRoller } = await import("../chat/group-card.js");
+		if (!(await chooseTeamRoller(state.messageId, state.roller, actor.name))) return void warn("spycraft.classDice.lead.tooLate");
+		const roller = fromUuidSync(state.roller);
+		return postNote(actor, t("spycraft.classDice.lead.rollerNote", { name: actor.name, roller: roller?.name ?? "—", source: rule.name }));
+	}
 	const { takeAction } = await import("./combat-actions.js");
 	await takeAction(actor, "half");
 	const teammate = fromUuidSync(state.teammate);
@@ -351,7 +382,8 @@ async function runLead(actor, rule, state) {
 async function answerLead({ holder, teammate, entry }, { user }) {
 	const lender = await fromUuid(holder ?? "");
 	const borrower = await fromUuid(teammate ?? "");
-	if (!lender?.testUserPermission(user, "OWNER") || borrower?.type !== "agent" || !entry?.key) return false;
+	// A teammate's agent, or an NPC ally (p42; M138).
+	if (!lender?.testUserPermission(user, "OWNER") || !["agent", "npc"].includes(borrower?.type) || !entry?.key) return false;
 	const flag = borrower.getFlag(SYSTEM_ID, LENT_TRAINING_FLAG) ?? [];
 	await borrower.setFlag(SYSTEM_ID, LENT_TRAINING_FLAG, withLentTraining(flag, {
 		kind: entry.kind === "focus" ? "focus" : "proficiency", key: String(entry.key), ...(entry.focus ? { focus: String(entry.focus) } : {}),
@@ -377,5 +409,5 @@ export function registerClassDice() {
 	registerActionPart({ field: "tripCut", posts: true, prepare: prepareTripCut, run: runTripCut });
 	registerActionPart({ field: "lendTraining", posts: true, prepare: prepareLead, run: runLead });
 	// A new session ends what a Lead shared (p42): those holding some are worked out again.
-	Hooks.on(PERIOD_HOOK, () => rederiveActors(actorsInPlay({ allScenes: true, type: "agent" }).filter((actor) => actor.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG]?.length)));
+	Hooks.on(PERIOD_HOOK, () => rederiveActors([...actorsInPlay({ allScenes: true, type: "agent" }), ...actorsInPlay({ allScenes: true, type: "npc" })].filter((actor) => actor.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG]?.length)));
 }

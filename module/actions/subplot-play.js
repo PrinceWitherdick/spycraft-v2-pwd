@@ -1,6 +1,6 @@
 import { packEntries } from "../apps/pack-entries.js";
 import { MISSION_START_ORDER, registerMissionStart } from "./mission-steps.js";
-import { postNote } from "../chat/cards.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { cardState } from "../chat/check-card.js";
 import { queueSubplotCard, subplotCardUpdate } from "../chat/task-card.js";
 import { money, signed, t, unitText, warn } from "../i18n.js";
@@ -12,11 +12,15 @@ import {
 	SAVE_RANGES,
 	SUBPLOT_KINDS,
 	activationDice,
+	amnesiaOutcome,
+	bringsSurprise,
+	collectorsWithdraw,
 	completesAtAward,
 	debtCollectors,
 	debtOwed,
 	discreditedCharged,
 	discreditedDrop,
+	draftDiscredited,
 	nemesisTier,
 	subplotDc,
 	subplotProgress,
@@ -25,7 +29,9 @@ import {
 	surpriseDice,
 	subplotThreatLevel
 } from "../rules/subplots.js";
+import { freePickFits } from "../rules/requested-gear.js";
 import { caliberNumeral } from "../rules/wealth.js";
+import { SETTINGS, getSetting } from "../settings.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { adjustGcDice, playerAgents, spendGcDice } from "./action-dice.js";
 import { activeCampaign } from "./campaign.js";
@@ -33,7 +39,7 @@ import { cashOf } from "./cash.js";
 import { missionEpoch } from "./check-results.js";
 import { askNumber, formDialog } from "./check.js";
 import { makeSampleNpc } from "./companions.js";
-import { durationOf, gainConditionOn } from "./conditions.js";
+import { durationOf, gainConditionOn, hasCondition } from "./conditions.js";
 import { applyDamage, registerSaveConsequence } from "./damage.js";
 import { standingAmount } from "./gear.js";
 import { rollSave } from "./save.js";
@@ -231,10 +237,13 @@ export async function endSceneSubplots() {
 export async function sendCollectors(item) {
 	if (!game.user.isGM) return null;
 	const title = t("spycraft.subplot.collectors");
+	const weapons = await collectorWeapons();
 	const form = await formDialog("debt-collectors", {
 		hint: t("spycraft.subplot.collectorsHint", { name: item.parent.name, owed: money(debtFor(item.parent)) }),
 		moreMax: DEBT.maxThugs - DEBT.thugs,
-		tierMax: DEBT.maxTier - DEBT.tier
+		tierMax: DEBT.maxTier - DEBT.tier,
+		weaponOptions: [{ value: "", label: t("spycraft.subplot.collectorsUnarmed") },
+			...weapons.map((entry) => ({ value: entry.uuid, label: `${entry.name} (${caliberNumeral(entry.system.caliber)})` }))]
 	}, title, { label: title, icon: "fa-solid fa-hand-fist", okIcon: "fa-solid fa-hand-fist", width: 420 });
 	if (!form) return null;
 	const party = debtCollectors({ moreThugs: form.moreThugs, higherTier: form.higherTier });
@@ -243,12 +252,99 @@ export async function sendCollectors(item) {
 		return null;
 	}
 	if (party.dice && !(await spendGcDice(party.dice))) return null;
-	const actor = await makeNpc({ npc: THUG, name: t("spycraft.subplot.collectorName", { name: item.parent.name }), tier: party.tier, item, count: party.count });
+	// Each carries 1 weapon of any Caliber up to the mission's (p57; M139).
+	const weapon = weapons.some((entry) => entry.uuid === form.weapon) ? await fromUuid(form.weapon) : null;
+	const actor = await makeNpc({
+		npc: THUG, name: t("spycraft.subplot.collectorName", { name: item.parent.name }), tier: party.tier, item, count: party.count,
+		items: weapon ? [weapon.toObject()] : []
+	});
 	if (!actor) return null;
 	await postNote(item.parent, t("spycraft.subplot.collectorsSent", {
 		count: party.count, tier: caliberNumeral(party.tier), name: item.parent.name, dice: party.dice
-	}), { mode: "gm" });
+	}) + (weapon ? ` ${t("spycraft.subplot.collectorsArmed", { weapon: weapon.name })}` : ""), { mode: "gm" });
 	return actor;
+}
+
+/** The index fields a collector's weapon is read with (module/rules/requested-gear.js freePickFits). */
+const WEAPON_FIELDS = Object.freeze(["system.caliber", "system.category", "system.reputationOnly"]);
+
+/**
+ * The weapons a Debt's collectors may carry (p57): any of the weapons compendium's up to the mission's Caliber.
+ * @returns {Promise<object[]>} Pack entries, by name.
+ */
+async function collectorWeapons() {
+	const entries = await packEntries("weapons", WEAPON_FIELDS, ["weapon"]);
+	const now = { missionCaliber: getSetting(SETTINGS.missionCaliber) };
+	return entries.filter((entry) => freePickFits(entry, { upToMission: true }, now)).sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+}
+
+/**
+ * A Debt's collectors on the scenes, by the Subplot: their tokens.
+ * @param {Item} item
+ * @returns {TokenDocument[]}
+ */
+const collectorTokens = (item) => game.scenes.contents.flatMap((scene) => scene.tokens.filter((token) => {
+	const actor = token.actor ?? game.actors.get(token.actorId);
+	return actor?.getFlag(SYSTEM_ID, SUBPLOT_FLAG)?.subplot === item.uuid;
+}));
+
+/** The flag on a "collectors withdraw" card: {subplot, removed}. */
+const WITHDRAW_FLAG = "collectorsWithdraw";
+
+/** The Debts whose collectors' withdrawal the GC has been told of, until their tokens go. */
+const WITHDRAW_TOLD = new Set();
+
+/** The option a change to an agent carries their wounds, injuries and consciousness in, from before it. */
+const HARM_BEFORE = "spycraftCollectorsBefore";
+
+/**
+ * @param {Actor} actor
+ * @returns {{wounds: number, unconscious: boolean, injuries: number}} What a Debt's collectors watch for (p57).
+ */
+const harmOf = (actor) => ({
+	wounds: actor.system.wounds?.value ?? 0, unconscious: hasCondition(actor, "unconscious"), injuries: actor.system.injuries?.length ?? 0
+});
+
+/**
+ * Unpaid, a Debt's collectors attack until the agent falls unconscious or takes a wound or a critical injury, then
+ * withdraw (p57; M139): the GC is told, with a button that removes their tokens. Active GM only.
+ * @param {Actor} actor
+ * @param {object|null} before harmOf, before the change; null when the agent has just fallen unconscious.
+ */
+async function checkCollectors(actor, before) {
+	if (!game.user.isActiveGM || actor?.type !== "agent") return;
+	if (before && !collectorsWithdraw(before, harmOf(actor))) return;
+	for (const item of activeOf(actor, "debt")) {
+		const tokens = collectorTokens(item);
+		if (!tokens.length) {
+			WITHDRAW_TOLD.delete(item.uuid);
+			continue;
+		}
+		if (WITHDRAW_TOLD.has(item.uuid)) continue;
+		WITHDRAW_TOLD.add(item.uuid);
+		await postNote(actor, t("spycraft.subplot.collectorsWithdraw", { name: actor.name, subplot: item.name }), {
+			mode: "gm", flags: { [WITHDRAW_FLAG]: { subplot: item.uuid, removed: false } }
+		});
+	}
+}
+
+/**
+ * The "collectors withdraw" card's button, for the GC: removes the collectors' tokens.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateWithdrawCard(message, html) {
+	const state = flagState(message, WITHDRAW_FLAG);
+	if (!state?.subplot || state.removed || !game.user.isGM) return;
+	appendControls(html, [{ action: "remove", icon: "fa-solid fa-person-walking-arrow-right", label: t("spycraft.subplot.collectorsRemove") }],
+		"collectorsWithdraw", async () => {
+			const item = fromUuidSync(state.subplot);
+			const tokens = item ? collectorTokens(item) : [];
+			const byScene = Map.groupBy(tokens, (token) => token.parent);
+			for (const [scene, list] of byScene) await scene.deleteEmbeddedDocuments("Token", list.map((token) => token.id));
+			WITHDRAW_TOLD.delete(state.subplot);
+			await message.update({ [`flags.${SYSTEM_ID}.${WITHDRAW_FLAG}.removed`]: true });
+		});
 }
 
 /** @param {Actor} actor @returns {number} What a Debt Subplot's agent owes (p57). */
@@ -268,10 +364,11 @@ const debtFor = (actor) => debtOwed(actor.system.careerLevel, activeCampaign().m
  * @param {number} input.tier
  * @param {Item} input.item    The Subplot.
  * @param {number} [input.count=0] Tokens to place; 0 places none.
+ * @param {object[]} [input.items] Item data it carries besides the sample's, such as a collector's weapon.
  * @returns {Promise<Actor|null>}
  */
-const makeNpc = ({ npc, name, tier, item, count = 0 }) => makeSampleNpc({
-	npc, name, tier, near: item.parent, count, folder: FOLDER, flag: "subplots", flags: { [SUBPLOT_FLAG]: { subplot: item.uuid } }
+const makeNpc = ({ npc, name, tier, item, count = 0, items = [] }) => makeSampleNpc({
+	npc, name, tier, near: item.parent, count, folder: FOLDER, flag: "subplots", flags: { [SUBPLOT_FLAG]: { subplot: item.uuid } }, items
 });
 
 /**
@@ -352,6 +449,30 @@ export async function chargeDiscredited(item) {
 }
 
 /**
+ * Charge the Discredited Subplots a finished build took (p57; M139): each costs the fall entered in the builder, or the
+ * least the book allows, from the agent's starting standing, which winning back completes.
+ * @param {Actor} actor
+ * @returns {Promise<number>} The Subplots charged.
+ */
+export async function chargeBuiltDiscredited(actor) {
+	if (actor?.type !== "agent") return 0;
+	const key = standingKey(actor.system.allegiance);
+	const falls = draftDiscredited(actor.items.map((item) => item.toObject()), key, activeCampaign().money).filter((fall) => fall.valid);
+	if (!falls.length) return 0;
+	const before = actor.system[key];
+	const total = falls.reduce((sum, fall) => sum + fall.amount, 0);
+	await actor.update({
+		[`system.${key}`]: before - total,
+		items: falls.map((fall) => ({ _id: fall.id, "system.drop": fall.amount, "system.target": before }))
+	});
+	await postNote(actor, t("spycraft.subplot.drop.charged", {
+		name: actor.name, loss: key === "netWorth" ? signed(-total, money) : signed(-total),
+		now: standingAmount(key, before - total), target: standingAmount(key, before)
+	}));
+	return falls.length;
+}
+
+/**
  * Offer the Discredited charge when a Subplot's owner makes it Discredited on its sheet (p57). Not at creation: the
  * builder and archetypes make their Subplots before the agent's starting standing is set.
  * @param {Item} item
@@ -381,7 +502,8 @@ export async function postActivationPrompts(item) {
 		const { postEventPrompt } = await import("./events.js");
 		await postEventPrompt(actor, t("spycraft.subplot.wantedPrompt", { name: actor.name, subplot: item.name }), "wanted");
 	}
-	if (SUBPLOT_KINDS[item.system.kind]?.surprise) {
+	// An Impending Doom brings them only as an enemy force (p57; M139).
+	if (bringsSurprise(item.system)) {
 		const dice = surpriseDice(item.system.missionsActive);
 		const { postEventBudget } = await import("./events.js");
 		await postEventBudget({
@@ -411,7 +533,7 @@ export function projectedCompletions(actor, reward) {
 		cash: cashOf(actor).onHand, money: activeCampaign().money
 	};
 	for (const item of actor.items) {
-		if (item.type !== "subplot" || !item.system.active || !item.system.open || !completesAtAward(item.system.kind)) continue;
+		if (item.type !== "subplot" || !item.system.active || !item.system.open || item.system.hidden || !completesAtAward(item.system.kind)) continue;
 		if (subplotProgress(item.system, context).met) ids.add(item.id);
 	}
 	return ids;
@@ -440,6 +562,118 @@ export async function startMissionSubplots() {
 	}));
 }
 
+/* -------------------------------------------- */
+/*  Amnesia's hidden Subplot (p56; M139)         */
+/* -------------------------------------------- */
+
+/** The option a change to an Amnesia carries the Subplot it hid before, so every client knows what it let go. */
+const HIDES_BEFORE = "spycraftHidesBefore";
+
+/** The flag on the GC's card when an Amnesia fails: {amnesia, hidden, done}. */
+const AMNESIA_FLAG = "amnesiaLost";
+
+/**
+ * The open Amnesia that hides a Subplot, if any (p56).
+ * @param {Item} item
+ * @returns {Item|null}
+ */
+export function hidingAmnesia(item) {
+	if (item?.type !== "subplot" || !item.parent) return null;
+	return item.parent.items.find((entry) => entry.type === "subplot" && entry.system.kind === "amnesia" && entry.system.open
+		&& entry.system.hides === item.id) ?? null;
+}
+
+/**
+ * Before a Subplot changes (p56): an Amnesia notes what it hid, and a hidden Subplot can't be completed while it waits
+ * for the memory (the Dossier's button and the mission's end don't offer it, and a tick on its sheet is refused).
+ * @param {Item} item
+ * @param {object} changes
+ * @param {object} options
+ * @returns {boolean|void}
+ */
+function beforeSubplotChange(item, changes, options) {
+	if (item.type !== "subplot") return;
+	if (item.system.kind === "amnesia" && foundry.utils.hasProperty(changes, "system.hides")) options[HIDES_BEFORE] = item.system.hides;
+	const hidden = foundry.utils.getProperty(changes, "system.hidden") ?? item.system.hidden;
+	if (hidden && foundry.utils.getProperty(changes, "system.completed") === true) {
+		foundry.utils.setProperty(changes, "system.completed", false);
+		warn("spycraft.subplot.amnesia.cantComplete", { name: item.name });
+	}
+}
+
+/**
+ * After an Amnesia changes (p56): the Subplot it now hides is hidden, the one it let go is shown unless another hides
+ * it; a won Amnesia reveals its Subplot, and a lost one asks the GC to drop it or keep it for later. Active GM only.
+ * @param {Item} item
+ * @param {object} changes
+ * @param {object} options
+ */
+async function afterAmnesiaChange(item, changes, options) {
+	if (!game.user.isActiveGM || item.type !== "subplot" || item.system.kind !== "amnesia" || !item.parent) return;
+	const actor = item.parent;
+	const updates = [];
+	if (foundry.utils.hasProperty(changes, "system.hides")) {
+		const before = actor.items.get(options[HIDES_BEFORE] ?? "");
+		// Re-pointed while open, it lets the old one go; a lost one kept for later stays hidden for the GC.
+		if (before && item.system.open && before.system.hidden && !hidingAmnesia(before)) updates.push({ _id: before.id, "system.hidden": false });
+		const now = actor.items.get(item.system.hides);
+		if (now && item.system.open && !now.system.hidden) updates.push({ _id: now.id, "system.hidden": true });
+	}
+	const hidden = actor.items.get(item.system.hides);
+	const outcome = foundry.utils.hasProperty(changes, "system.completed") || foundry.utils.hasProperty(changes, "system.failed")
+		? amnesiaOutcome(item.system) : null;
+	if (hidden && outcome === "reveal" && hidden.system.hidden) {
+		updates.push({ _id: hidden.id, "system.hidden": false });
+		await postNote(actor, t("spycraft.subplot.amnesia.revealed", { name: actor.name, subplot: hidden.name }));
+	}
+	if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+	if (hidden && outcome === "ask") {
+		await postNote(actor, t("spycraft.subplot.amnesia.lost", { name: actor.name, amnesia: item.name, subplot: hidden.name }), {
+			mode: "gm", flags: { [AMNESIA_FLAG]: { amnesia: item.uuid, hidden: hidden.uuid, done: false } }
+		});
+	}
+}
+
+/**
+ * The lost Amnesia card's buttons, for the GC (p56): drop the hidden Subplot, or keep it hidden for later, when the GC
+ * reveals it from the Dossier.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateAmnesiaCard(message, html) {
+	const state = flagState(message, AMNESIA_FLAG);
+	if (!state?.hidden || state.done || !game.user.isGM) return;
+	appendControls(html, [
+		{ action: "drop", icon: "fa-solid fa-trash", label: t("spycraft.subplot.amnesia.drop") },
+		{ action: "keep", icon: "fa-solid fa-box-archive", label: t("spycraft.subplot.amnesia.keep") }
+	], "amnesiaLost", async (button) => {
+		const hidden = fromUuidSync(state.hidden);
+		const amnesia = fromUuidSync(state.amnesia);
+		if (button.dataset.amnesiaLost === "drop") await hidden?.delete();
+		// Kept, it's no longer this Amnesia's: the GC introduces it later (revealSubplot).
+		else if (amnesia?.system.hides === hidden?.id) await amnesia.update({ "system.hides": "" });
+		await message.update({ [`flags.${SYSTEM_ID}.${AMNESIA_FLAG}.done`]: true });
+	});
+}
+
+/**
+ * The GC introduces a hidden Subplot kept for later (p56): it shows on the Dossier and takes a slot. One an open Amnesia
+ * hides waits for the memory. GM only.
+ * @param {Item} item
+ * @returns {Promise<boolean>}
+ */
+export async function revealSubplot(item) {
+	if (!game.user.isGM || item?.type !== "subplot" || !item.system.hidden) return false;
+	const amnesia = hidingAmnesia(item);
+	if (amnesia) {
+		warn("spycraft.subplot.amnesia.stillHidden", { subplot: item.name, amnesia: amnesia.name });
+		return false;
+	}
+	await item.update({ "system.hidden": false });
+	await postNote(item.parent, t("spycraft.subplot.amnesia.introduced", { name: item.parent.name, subplot: item.name }));
+	return true;
+}
+
 /** Called during init. */
 export function registerSubplotPlay() {
 	registerMissionStart(() => startMissionSubplots(), { order: MISSION_START_ORDER.subplots });
@@ -449,4 +683,19 @@ export function registerSubplotPlay() {
 	Hooks.on("deleteChatMessage", (message) => queueSubplotSave(message, true));
 
 	Hooks.on("updateItem", offerDiscredited);
+	// Amnesia's hidden Subplot (p56; M139).
+	Hooks.on("preUpdateItem", beforeSubplotChange);
+	Hooks.on("updateItem", (item, changes, options) => afterAmnesiaChange(item, changes, options).catch((error) => console.error(error)));
+	Hooks.on("renderChatMessageHTML", activateAmnesiaCard);
+	// A Debt's collectors withdraw once the agent is hurt badly enough (p57; M139).
+	Hooks.on("preUpdateActor", (actor, _changes, options) => {
+		if (actor.type === "agent" && activeOf(actor, "debt").length) options[HARM_BEFORE] = harmOf(actor);
+	});
+	Hooks.on("updateActor", (actor, _changes, options) => {
+		if (options[HARM_BEFORE]) checkCollectors(actor, options[HARM_BEFORE]).catch((error) => console.error(error));
+	});
+	Hooks.on("createActiveEffect", (effect) => {
+		if (effect.statuses?.has("unconscious") && effect.parent instanceof Actor) checkCollectors(effect.parent, null).catch((error) => console.error(error));
+	});
+	Hooks.on("renderChatMessageHTML", activateWithdrawCard);
 }

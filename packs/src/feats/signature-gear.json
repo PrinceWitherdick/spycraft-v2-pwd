@@ -46,7 +46,8 @@
 		],
 		"pickKind": "possession",
 		"repeatable": true,
-		"rulesVersion": 5
+		"repeatsDiffer": true,
+		"rulesVersion": 6
 	},
 	"effects": [],
 	"folder": "351438c732036254",

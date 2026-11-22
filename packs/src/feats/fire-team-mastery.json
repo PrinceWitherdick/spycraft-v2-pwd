@@ -12,12 +12,29 @@
 		"waived": false,
 		"rules": [
 			{
+				"id": "free",
+				"kind": "effect",
+				"key": "checkTimeFree",
+				"value": true,
+				"box": "fireTeam",
+				"when": {
+					"check": "medicine.stabilize",
+					"odds": 2,
+					"ask": true
+				},
+				"uses": {
+					"per": "round",
+					"max": 1
+				},
+				"text": "Fire-Team Mastery: a Medicine/Stabilize check as a free action, while your side outnumbers the opposition 2 to 1"
+			},
+			{
 				"id": "note",
 				"kind": "note",
-				"text": "While your side outnumbers the opposition 2 to 1 or more: once a round, a Medicine/Stabilize check costs you only a free action (the system doesn't charge skill checks a time), and when you leave a combat, your injured and dead teammates come with you."
+				"text": "While your side outnumbers the opposition 2 to 1 or more, when you leave a combat, your injured and dead teammates come with you."
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "d1a0ff89f9a04fd4",

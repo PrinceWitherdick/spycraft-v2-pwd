@@ -7,7 +7,9 @@
  * model reads (weaponQuirks):
  * - `springWind`: the spring must be wound after each reload before it fires (the Reutech Striker, p312);
  * - `operationSwitch` ({to}): a second way of working it, switched to with a half action while it's held ready,
- *   whose own rules say `when: {switched: true}` (the SPAS-12's and SPAS-15's pump action, p312);
+ *   whose own rules say `when: {switched: true}` (the SPAS-12's and SPAS-15's pump action, p312); `free` for one that
+ *   takes no action (the ranged stun gun, used in melee or fired, p252; M137); `free` for one that
+ *   takes no action (the ranged stun gun used in melee or fired, p252; M137);
  * - `slowSingleShot`: it fires in Single-Shot mode once every other round (the Browning M2hB, p313);
  * - `subsonicSuppressor`: firing a round that isn't subsonic destroys the suppressor fitted to it (the Hecate II, p310);
  * - `lastingFire` ({fire}): its fire lasts in its own way ("thermite", p307 and p315; "phosphorus", p307).
@@ -41,6 +43,7 @@ const LAY_DOWN = Object.freeze(["coverFire", "suppressiveFire"]);
  * @property {string} lastingFire One of LASTING_FIRES, or "".
  * @property {boolean} switchChoice The switch is a choice made as it's bought, made outside a fight for no action (the
  *   G36's sight, p310; M119).
+ * @property {boolean} switchFree The switch takes no action and needs nothing ready (the ranged stun gun, p252; M137).
  * @property {boolean} errorGuard An error rolls 1d6, and on an even result can't become a critical failure (p318; M119).
  * @property {boolean} suppressed A suppressor upgrade is fitted or built in (p321; M119).
  * @property {string[]} ammoOnly The only ammunition kinds it may fire (a duckbill's, p318; M119); [] for any.
@@ -59,6 +62,7 @@ export function weaponQuirks(effects = {}) {
 		spring: Boolean(effects.springWind),
 		switchTo: typeof effects.operationSwitch?.to === "string" ? effects.operationSwitch.to : "",
 		switchChoice: Boolean(effects.operationSwitch?.choice),
+		switchFree: Boolean(effects.operationSwitch?.free),
 		slowSingle: Boolean(effects.slowSingleShot),
 		subsonicSuppressor: Boolean(effects.subsonicSuppressor),
 		lastingFire: LASTING_FIRES.includes(effects.lastingFire?.fire) ? effects.lastingFire.fire : "",

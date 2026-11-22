@@ -23,6 +23,8 @@ export const featHoldLabel = (held) => (held && held !== "permanent" ? t(`spycra
 export function featStatus(check) {
 	if (!check) return { status: "", unmet: false, icon: "" };
 	if (check.duplicate) return { status: t("spycraft.feat.duplicate"), unmet: true, icon: "fa-clone" };
+	// A copy past what the feat may be held, or one that repeats another's option (p173; M138).
+	if (check.repeat) return { status: t(`spycraft.feat.repeat.${check.repeat}`), unmet: true, icon: "fa-clone" };
 	if (check.waived) return { status: t("spycraft.feat.waivedShort"), unmet: false, icon: "fa-unlock" };
 	if (check.lapsed) {
 		return { status: t("spycraft.feat.lapsed", { list: check.unmet.join(", ") }), unmet: true, icon: "fa-triangle-exclamation" };

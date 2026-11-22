@@ -495,13 +495,25 @@ async function injurySave(actor, type, injury) {
  * @param {string} [reason=""]
  * @returns {Promise<string>} A line for the report, or "".
  */
-export async function exposeTo(actor, id, reason = "", delivery = "") {
+export async function exposeTo(actor, id, reason = "", delivery = "", { doom = "" } = {}) {
 	const entry = contagion(id);
 	if (!entry || !actor.system.saves || actor.system.construct) return "";
+	// An Impending Doom's contagion (p57; M139) is a record of its own, already in its secondary phase: its save comes
+	// at the end of each mission the Subplot is active in, never on the clock, and nothing cures it while it's open.
+	if (doom) {
+		const hazards = hazardsOf(actor);
+		if (hazards.contagions.some((other) => other.doom === doom)) return "";
+		hazards.contagions.push({
+			id: foundry.utils.randomID(), contagion: id, doses: 1, stage: "secondary", saves: 0, pending: null, reason, delivery,
+			due: null, doom, held: {}
+		});
+		await saveHazards(actor, hazards);
+		return t("spycraft.subplot.doom.exposed", { name: actor.name, contagion: contagionName(id) });
+	}
 	// A sealed suit that holds, marked against contagion, keeps it out unless it's swallowed or in a wound (p286).
 	if (contagionKeptOut(actor, delivery)) return t("spycraft.sealed.keptOut", { name: actor.name, contagion: contagionName(id) });
 	const hazards = hazardsOf(actor);
-	const running = hazards.contagions.find((other) => other.contagion === id);
+	const running = hazards.contagions.find((other) => other.contagion === id && !other.doom);
 	if (running) {
 		running.doses += 1;
 	} else {
@@ -608,7 +620,8 @@ async function tickContagions({ inPlay }) {
 		const lines = [];
 		for (const entry of [...hazards.contagions]) {
 			const table = contagion(entry.contagion);
-			if (!table) continue;
+			// An Impending Doom's contagion never comes due on the clock (p57; M139).
+			if (!table || entry.doom) continue;
 			// A save a boost turned into a success never gets an "Apply"; it's shrugged off here.
 			if (entry.pending) {
 				const state = cardState(game.messages.get(entry.pending));
@@ -658,8 +671,20 @@ export async function settleContagions(actors) {
  */
 async function stepContagion(actor, hazards, entry, saved) {
 	const table = contagion(entry.contagion);
-	const step = contagionStep(entry.stage, saved);
 	const name = contagionName(entry.contagion);
+	// An Impending Doom's contagion (p57; M139): a save holds it off for the mission, a failure brings its secondary
+	// effect, and either way it stays, with what it did held against recovery until the Subplot ends.
+	if (entry.doom) {
+		entry.saves += 1;
+		entry.pending = null;
+		if (saved) return [t("spycraft.subplot.doom.heldOff", { name: actor.name, contagion: name })];
+		entry.held ??= {};
+		return [
+			t("spycraft.area.contagionStrikes", { name: actor.name, contagion: name, effect: table.secondary.text }),
+			...(await contagionEffect(actor, table.secondary.effect, name, entry.held))
+		];
+	}
+	const step = contagionStep(entry.stage, saved);
 	if (step.cured) {
 		hazards.contagions = hazards.contagions.filter((other) => other.id !== entry.id);
 		return [t("spycraft.area.cured", { name: actor.name, contagion: name })];
@@ -680,9 +705,11 @@ async function stepContagion(actor, hazards, entry, saved) {
  * @param {Actor} actor
  * @param {import("../rules/contagions.js").ContagionEffect} effect
  * @param {string} reason
+ * @param {Record<string, {temporary?: number, permanent?: number}>|null} [tally] Attribute damage dealt is added here, by
+ *   attribute and part: what an Impending Doom's contagion holds against recovery (M139).
  * @returns {Promise<string[]>}
  */
-export async function contagionEffect(actor, effect, reason) {
+export async function contagionEffect(actor, effect, reason, tally = null) {
 	const lines = [];
 	let lost = 0;
 	for (const loss of effect.attributes) {
@@ -690,6 +717,11 @@ export async function contagionEffect(actor, effect, reason) {
 		const split = splitLoss(amount, loss.permanent);
 		if (split.temporary) lines.push(...(await damageAttribute(actor, { attribute: loss.attribute, amount: split.temporary })));
 		if (split.permanent) lines.push(...(await damageAttribute(actor, { attribute: loss.attribute, amount: split.permanent, permanent: true })));
+		if (tally) {
+			const held = (tally[loss.attribute] ??= { temporary: 0, permanent: 0 });
+			held.temporary = (held.temporary ?? 0) + split.temporary;
+			held.permanent = (held.permanent ?? 0) + split.permanent;
+		}
 		lost += amount;
 	}
 	if (lost) await applyDamage(actor, { amounts: [lost], types: ["stress"], ignoreDr: true, reason });
@@ -725,6 +757,82 @@ async function resolveContagion(actor, consequence, { success, lines, hazards: h
 	if (!held) await saveHazards(actor, hazards);
 }
 
+/* -------------------------------------------- */
+/*  An Impending Doom's contagion (p57; M139)    */
+/* -------------------------------------------- */
+
+/**
+ * Whether a contagion record is an Impending Doom's whose Subplot is still open, so nothing cures or treats it.
+ * @param {{doom?: string}} entry
+ * @returns {boolean}
+ */
+const doomLocked = (entry) => Boolean(entry?.doom) && Boolean(fromUuidSync(entry.doom)?.system?.doomHolds);
+
+/**
+ * The contagion record an Impending Doom holds on its agent.
+ * @param {Actor} actor
+ * @param {string} uuid The Subplot's.
+ * @returns {object|null}
+ */
+export const doomRecord = (actor, uuid) => hazardsOf(actor).contagions.find((entry) => entry.doom === uuid) ?? null;
+
+/**
+ * The attribute damage open Impending Dooms' contagions hold against recovery on a character (p57; M139), by attribute
+ * and part: the end of a mission and Surgery heal no lower.
+ * @param {Actor} actor
+ * @returns {Record<string, {temporary: number, permanent: number}>}
+ */
+export function doomHeldDamage(actor) {
+	const held = {};
+	for (const entry of hazardsOf(actor).contagions) {
+		if (!doomLocked(entry)) continue;
+		for (const [attribute, parts] of Object.entries(entry.held ?? {})) {
+			const sum = (held[attribute] ??= { temporary: 0, permanent: 0 });
+			sum.temporary += parts.temporary ?? 0;
+			sum.permanent += parts.permanent ?? 0;
+		}
+	}
+	return held;
+}
+
+/**
+ * Roll an Impending Doom's contagion save (p57): Fortitude against its secondary phase's DC. Its card's Apply, or the
+ * roll on the spot, moves the record on (stepContagion).
+ * @param {Actor} actor
+ * @param {string} uuid The Subplot's.
+ * @returns {Promise<string[]>} Lines for a card, when rolled on the spot.
+ */
+export async function rollDoomSave(actor, uuid) {
+	const hazards = hazardsOf(actor);
+	const entry = hazards.contagions.find((other) => other.doom === uuid);
+	const table = entry ? contagion(entry.contagion) : null;
+	if (!table) return [];
+	const save = contagionSave(table, "secondary", entry.doses, entry.dcShift ?? 0);
+	const result = await hazardSave(actor, "fortitude", {
+		dc: save.dc, reason: t("spycraft.subplot.doom.saveReason", { contagion: contagionName(entry.contagion) }),
+		modifiers: { unnamed: save.modifier }, against: contagionReasons(entry),
+		consequence: { type: "contagion", id: entry.id, onSuccess: true }, context: { hazards }
+	});
+	if (result.onCard) entry.pending = result.card?.id ?? null;
+	await saveHazards(actor, hazards);
+	return result.lines;
+}
+
+/**
+ * The Impending Doom ends, and its contagion with it (p57; M139): the record goes, and its effects may recover.
+ * @param {Actor} actor
+ * @param {string} uuid The Subplot's.
+ * @returns {Promise<string>} A line for a card, or "" when there was none.
+ */
+export async function releaseDoom(actor, uuid) {
+	const hazards = hazardsOf(actor);
+	const entry = hazards.contagions.find((other) => other.doom === uuid);
+	if (!entry) return "";
+	hazards.contagions = hazards.contagions.filter((other) => other !== entry);
+	await saveHazards(actor, hazards);
+	return t("spycraft.subplot.doom.released", { name: actor.name, contagion: contagionName(entry.contagion) });
+}
+
 /**
  * A character's running contagions, with the save DC each calls for now.
  * @param {Actor} actor
@@ -733,7 +841,8 @@ async function resolveContagion(actor, consequence, { success, lines, hazards: h
 export function runningContagions(actor) {
 	return hazardsOf(actor).contagions.flatMap((entry) => {
 		const table = contagion(entry.contagion);
-		if (!table) return [];
+		// Nothing treats an open Impending Doom's contagion (p57; M139, Q3).
+		if (!table || doomLocked(entry)) return [];
 		return [{
 			id: entry.id, contagion: entry.contagion, name: contagionName(entry.contagion),
 			dc: contagionSave(table, entry.stage, entry.doses, entry.dcShift ?? 0).dc, unit: table[entry.stage].onset.unit,
@@ -758,6 +867,7 @@ export async function treatContagion(actor, id, effect, healer) {
 	const entry = hazards.contagions.find((other) => other.id === id);
 	if (!entry) return [];
 	const name = contagionName(entry.contagion);
+	if (doomLocked(entry)) return [t("spycraft.subplot.doom.noTreatment", { name: actor.name, contagion: name })];
 	const now = game.time.worldTime;
 	const lines = [];
 	if (effect.cured) {

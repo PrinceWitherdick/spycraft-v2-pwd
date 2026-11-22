@@ -22,7 +22,7 @@
 		"category": "heavySmg",
 		"damage": "1d12",
 		"errorThreat": "1–3/19–20",
-		"ammo": "special",
+		"ammo": "20M6 or 30M4 or 50D3 or 100D1",
 		"recoil": "3",
 		"range": "35 ft.",
 		"sizeHands": "T/2h",

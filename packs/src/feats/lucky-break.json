@@ -22,11 +22,11 @@
 					"per": "scene",
 					"max": 1
 				},
-				"text": "Lucky Break: this attack, which hit by 1 or less, misses instead",
+				"text": "Lucky Break: this attack or skill check aimed at you, which hit or succeeded by 1 or less, fails instead",
 				"forceMiss": true
 			}
 		],
-		"rulesVersion": 3
+		"rulesVersion": 4
 	},
 	"effects": [],
 	"folder": "18d73ccda11ec11f",

@@ -28,8 +28,15 @@
 		"damageSave": "+5",
 		"reputation": "",
 		"reputationOnly": false,
-		"rules": [],
-		"rulesVersion": 2
+		"rules": [
+			{
+				"id": "plugged",
+				"kind": "effect",
+				"key": "rechargePlugged",
+				"value": true
+			}
+		],
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "d44dbbdee0de8537",

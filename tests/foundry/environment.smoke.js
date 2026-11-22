@@ -16,7 +16,7 @@ import { cardState } from "../../module/chat/check-card.js";
 import { describe, expect, it, makeActor, renderSheet, waitFor } from "./harness.js";
 import { expectClean } from "./sheet-checks.js";
 import {
-	advanceClock, applyResult, clickCard, fillNext, flagOf, loc, newMessage, rollGcCheck, setSetting, setting, withDice, SLOW
+	FUNDED, advanceClock, applyResult, clickCard, fillNext, flagOf, loc, newMessage, rollGcCheck, setSetting, setting, withDice, SLOW
 } from "./helpers.js";
 
 /** A task card's state. */
@@ -157,7 +157,7 @@ describe("environment", () => {
 	}, SLOW);
 
 	it("Repair fixes a broken item at its Complexity, and Sabotage takes when the item fails its save by 5 (p129–130, p143)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const laptop = await own(agent, electronic("Computer, laptop", { powerRating: "2", complexity: "27/+1", failedSaves: 1, sizeHands: "T/2h", damageSave: "+3" }));
 		expect(laptop.system.condition).toBe("broken");
 		const repair = await rollGcCheck(agent, "electronics", "repair", { values: { gearGrade: "1" } });
@@ -265,7 +265,7 @@ describe("checks aimed at items", () => {
 	}, SLOW);
 
 	it("Optimize boosts a Power Rating for the scene, and the item saves after each use (p129)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const boost = await own(agent, { name: "Skill boost", type: "mechanism", system: { powerRating: "2", caliber: 1, complexity: "30/+2" } });
 		const card = await rollGcCheck(agent, "electronics", "optimize", { values: { gearGrade: "1" } });
 		expect(cardState(card).dc, "15 + 2 × 5").toBe(25);

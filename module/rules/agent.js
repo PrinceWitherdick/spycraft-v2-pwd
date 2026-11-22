@@ -35,6 +35,7 @@ import {
 	subplotLimit
 } from "./core-tables.js";
 import { sizeModifier } from "./combat.js";
+import { SIZE_ORDER } from "./gear-codes.js";
 import { conditionModifiers, losesDexForRanks, vulnerableOnlyFlatFooted, withClimbingFeats } from "./conditions.js";
 import { agingModifiers, checkPointBuy } from "./creation.js";
 import { drainedLevels, forfeitFeats } from "./drain.js";
@@ -96,6 +97,7 @@ import {
 	missionCash,
 	personalVehicles,
 	possessionPicks,
+	raisedStat,
 	wealthAllocated,
 	wealthScore
 } from "./wealth.js";
@@ -141,6 +143,7 @@ export const BASE_INTERESTS = 2;
  * @property {{lifestyle: number, possessions: number, spendingCash: number, liquidated?: number}} wealth
  *   `liquidated` is the Wealth points given up in the field (p222), which no longer count as unspent.
  * @property {number} interestsTaken
+ * @property {number} [interestsGivenUp] Interests given up in play, whose slots are lost for good (p55; M139).
  * @property {{id: string, name: string, tree: string, requirements: object[], waived: boolean, held?: string}[]} [feats]
  *   The agent's feats, with their prerequisites as parsePrerequisites returns them, and how each is held (FEAT_HOLDS).
  * @property {string[]} [proficiencies]      Weapon proficiencies held.
@@ -297,6 +300,54 @@ function duplicateTemporaryFeats(feats) {
 }
 
 /**
+ * A Size letter moved some steps along Table 4.4's order (module/rules/gear-codes.js SIZE_ORDER), at either end at most.
+ * @param {string} size
+ * @param {number} steps
+ * @returns {string}
+ */
+export function steppedSize(size, steps) {
+	const index = SIZE_ORDER.indexOf(size);
+	if (index < 0 || !steps) return size;
+	return SIZE_ORDER[Math.min(SIZE_ORDER.length - 1, Math.max(0, index + Math.trunc(steps)))];
+}
+
+/**
+ * Copies of a feat past what the book lets an agent hold, which are idle as lapsed feats are (p173, p178, p193,
+ * p199–203). A feat is held once unless it's `repeatable`; a `maxTimes` caps a repeatable one (Toughness 3, Trouble
+ * Magnet 2); a feat whose copies `repeatsDiffer` (Extra Gear, Weapon Focus, the Skill Mastery chain…) needs a
+ * different option or pick on each. Copies count in the order they were taken. Temporary feats are left to
+ * duplicateTemporaryFeats, and an unchosen copy isn't the same as another until it's chosen.
+ * @param {{id: string, name: string, held?: string, repeatable?: boolean, maxTimes?: number|null, repeatsDiffer?: boolean, choice?: string, pick?: string, created?: number}[]} feats
+ * @returns {Map<string, "repeated"|"tooMany"|"sameChoice">} Each idle copy's id, and why.
+ */
+export function repeatedFeats(feats) {
+	const result = new Map();
+	const byName = new Map();
+	(feats ?? []).forEach((feat, index) => {
+		if (heldAs(feat) === "temporary") return;
+		const key = String(feat.name ?? "").toLowerCase();
+		if (!byName.has(key)) byName.set(key, []);
+		byName.get(key).push({ feat, index });
+	});
+	for (const copies of byName.values()) {
+		if (copies.length < 2) continue;
+		copies.sort((a, b) => (a.feat.created ?? 0) - (b.feat.created ?? 0) || a.index - b.index);
+		const kept = [];
+		for (const { feat } of copies) {
+			const choice = `${feat.choice ?? ""}|${feat.pick ?? ""}`;
+			const first = kept[0];
+			let reason = null;
+			if (first && !first.repeatable) reason = "repeated";
+			else if (first && Number.isInteger(first.maxTimes) && kept.length >= first.maxTimes) reason = "tooMany";
+			else if (first?.repeatsDiffer && choice !== "|" && kept.some((other) => `${other.choice ?? ""}|${other.pick ?? ""}` === choice)) reason = "sameChoice";
+			if (reason) result.set(feat.id, reason);
+			else kept.push(feat);
+		}
+	}
+	return result;
+}
+
+/**
  * deriveAgent with some feats and classes known to have lapsed.
  * @param {AgentInput} input
  * @param {{feats: Set<string>, classes: Set<string>}} lapsed Their ids.
@@ -350,9 +401,12 @@ function deriveOnce(input, lapsed) {
 	const folded = foldedCrossClass(crossLegacy, classes.filter((cls) => cls.level > 0).flatMap((cls) => cls.abilities.map((ability) => ability.key)));
 	const owned = input.feats ?? [];
 	const duplicates = duplicateTemporaryFeats(owned);
+	// A feat held more often than its page allows, or a copy that repeats another's option (p173; M138).
+	const repeats = repeatedFeats(owned);
+	if (repeats.size) warnings.push(warning("spycraft.warnings.featRepeated", { names: [...new Set(owned.filter((feat) => repeats.has(feat.id)).map((feat) => feat.name))].join(", ") }));
 	// Feats and the class abilities held bring grants and rules (module/rules/feat-rules.js), but not those that
-	// have lapsed or a temporary feat already held.
-	const idle = new Set([...lapsed.feats, ...duplicates]);
+	// have lapsed, a temporary feat already held, or a copy past what may be held.
+	const idle = new Set([...lapsed.feats, ...duplicates, ...repeats.keys()]);
 	const classSources = new Map(classes.map((cls) => [cls.id, withoutCaliberShifts(classAbilitySources(input, cls, legacy, native, folded), profile)]));
 	// A cross-class pick taken more often than its grades allow, or held already, which wants another pick (p42).
 	for (const cls of classes.filter((entry) => entry.level > 0)) {
@@ -507,8 +561,10 @@ function deriveOnce(input, lapsed) {
 		: levels.reduce((sum, row) => sum + (row.vitality ?? 0), 0) + grants.vitality;
 
 	// Wealth (p217–219).
-	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28).
-	const lifestyleRow = lifestyleBenefits(input.wealth.lifestyle + grants.lifestyle);
+	// Origin bonuses to Lifestyle and Possessions raise the statistic itself (p20–28), and feats such as Silver Spoon, Pack Rat
+	// and Home Sweet Home raise it to 10 at most (p199).
+	const wealthStat = (key) => raisedStat((input.wealth[key] ?? 0) + (grants[key] ?? 0));
+	const lifestyleRow = lifestyleBenefits(wealthStat("lifestyle"));
 	// Feats that raise the appearance modifier whatever the circumstances (The Look's +1, p205).
 	const appearanceUp = levelEffects.appearanceBonus ?? 0;
 	const lifestyle = appearanceUp ? { ...lifestyleRow, appearance: (lifestyleRow.appearance ?? 0) + appearanceUp } : lifestyleRow;
@@ -522,7 +578,7 @@ function deriveOnce(input, lapsed) {
 	// At Lifestyle 5 or 10, the homes of lower Lifestyles kept in place of its own: any two or three, no two the same,
 	// none a Lifestyle that grants options itself (Table 4.1 *, p218; M120).
 	// Only the homes the Lifestyle has a choice of are read: those chosen at another Lifestyle have no select to clear.
-	const homes = lifestyleHomes(input.wealth.lifestyle + grants.lifestyle, homeChoices(input.wealth.lifestyle + grants.lifestyle, input.wealth.homes));
+	const homes = lifestyleHomes(wealthStat("lifestyle"), homeChoices(wealthStat("lifestyle"), input.wealth.homes));
 	if (homes.invalid.length) warnings.push(warning("spycraft.warnings.lifestyleHomes", { count: homes.invalid.length, allowed: homes.allowed }));
 
 	// The starting action dice (p63). Bleak and spirited change every player character's dice (p408, p410); a
@@ -535,7 +591,8 @@ function deriveOnce(input, lapsed) {
 	const abilityDice = profile.dice ?? abilityStartingDice(dice.count + grants.actionDice + crossroads.dice, input.fortuneDice ?? 0);
 
 	// Gear (Chapter 4): picks, Possessions, weight, armor and kits. Size scales what the agent carries (p219).
-	const size = input.size || "M";
+	// Test Subject's hulking makes the agent a Size larger than the one typed in (p27, p450; M138).
+	const size = steppedSize(input.size || "M", Number(levelEffects.sizeSteps) || 0);
 	const sizeMod = sizeModifier(size);
 	// What feats and abilities add to the picks, Possessions, Reserve and Housings (module/rules/gear-feats.js, p39–80, p199).
 	const featPicks = pickFeatures(ruleEffects(levelRules, "picks", {}).effects, careerLevel);
@@ -551,8 +608,8 @@ function deriveOnce(input, lapsed) {
 		chaMod: mod("cha"),
 		allegiance: input.allegiance ?? "faction",
 		missionCaliber: input.missionCaliber ?? 1,
-		possessions: input.wealth.possessions + grants.possessions,
-		lifestyle: input.wealth.lifestyle + grants.lifestyle,
+		possessions: wealthStat("possessions"),
+		lifestyle: wealthStat("lifestyle"),
 		pickCaliber: input.pickCaliber ?? input.missionCaliber ?? 1,
 		peakCaliber: input.peakCaliber ?? input.missionCaliber ?? 1,
 		caliberFellAt: input.caliberFellAt ?? 0,
@@ -701,7 +758,8 @@ function deriveOnce(input, lapsed) {
 		+ (input.proficiencyFortes ?? []).filter((key) => !granted.fortes.includes(key)).length;
 	if (proficienciesTaken > proficiencies) warnings.push(warning("spycraft.warnings.proficienciesOver", { allowed: proficiencies }));
 	// A personal lieutenant has no Interests (p206).
-	const interests = profile.interests ?? BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests;
+	// An Interest given up loses its slot for good (p55; M139).
+	const interests = profile.interests ?? Math.max(0, BASE_INTERESTS + reached(campaign.levels.interests) + grants.interests - (input.interestsGivenUp ?? 0));
 	if (input.interestsTaken > interests) warnings.push(warning("spycraft.warnings.interestsOver", { allowed: interests }));
 	// A personal lieutenant's level follows its holder's, and it never takes Animal Partner or Personal Lieutenant (p206).
 	if (profile.lieutenant) warnings.push(...lieutenantBuildWarnings({ careerLevel, allowed: profile.level, feats: owned }));
@@ -807,7 +865,7 @@ function deriveOnce(input, lapsed) {
 			focuses: [...(input.skills[key]?.focuses ?? [])]
 		}])),
 		proficiencies: proficienciesHeld,
-		lifestyle: input.wealth.lifestyle + grants.lifestyle,
+		lifestyle: wealthStat("lifestyle"),
 		// A feat that lapsed is still held, so it still counts for others' prerequisites.
 		// Each feat's option, for a later feat that must share it (Master's Art, the Skill Mastery feats, p189, p201).
 		feats: owned.map((feat) => ({ name: feat.name, tree: feat.tree, held: heldAs(feat), ...(feat.choice ? { choice: feat.choice } : {}) })),
@@ -858,6 +916,7 @@ function deriveOnce(input, lapsed) {
 		return [feat.id, {
 			...result, waived, outsideTree: !featFitsChoice(campaign, feat.tree, feat.choiceTree ?? ""),
 			lapsed: lapsed.feats.has(feat.id) || forfeit.has(feat.id) || (!waived && !result.met), duplicate: duplicates.has(feat.id), restrictedBy,
+			...(repeats.has(feat.id) ? { repeat: repeats.get(feat.id) } : {}),
 			// The class bonus feat it may fill, by its class's name (the Hacker's Bonus Feat).
 			...(slot ? { bonus: slot.className || slot.name } : {}),
 			...(forfeit.has(feat.id) ? { drained: true } : {})
@@ -906,12 +965,13 @@ function deriveOnce(input, lapsed) {
 				melee: apartBest(protection.dr.melee + fromRules("drMelee"), apartBy.drMelee),
 				ranged: apartBest(protection.dr.ranged + fromRules("drRanged"), apartBy.drRanged)
 			},
-			resistances, armorType: protection.armorType, helmet: protection.helmet
+			resistances, armorType: protection.armorType, helmet: protection.helmet, calledShotDr: protection.calledShotDr
 		}),
 		// The armor check penalty applies to every Reflex save (p225).
 		saves: saveParts({ base: totals, mod, insight: ruleInsight, conditions, armor: { reflex: armorAcp } }),
 		defense: defenseParts({
 			classBonus: totals.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), armor: armorDefense, conditions, size: sizeMod,
+			dodge: fromRules("dodge"),
 			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(input.conditions ?? []),
 			loseDex: losesDexForRanks(conditions, (skill) => held[skill] ?? 0)
 		}),
@@ -977,11 +1037,13 @@ function deriveOnce(input, lapsed) {
 			homeOptions: homes.from,
 			vehicleCalibers: personalVehicles(facts.lifestyle).calibers,
 			// Favored Gear's extra ones among them (p199).
-			possessionPicks: formatPossessions(withFavoredGear(possessionPicks(input.wealth.possessions + grants.possessions), featPicks)),
+			possessionPicks: formatPossessions(withFavoredGear(possessionPicks(wealthStat("possessions")), featPicks)),
 			// Origin bonuses to Spending Cash raise the statistic too (p23, p25).
-			cash: missionCash(input.wealth.spendingCash + grants.spendingCash)
+			cash: missionCash(wealthStat("spendingCash"))
 		},
 		skills,
+		// The Size the agent plays at: the one typed in, a step up with hulking (p450; M138).
+		sizeCategory: size,
 		// `bonus`: the points no level owns, and those used (Training, p203); `earmarked`: those for one skill each
 		// (Field of Expertise, Plausible Deniability, p76, p86); `cheapRanks`: Well-Rounded's (p203); `banked`: what I Can
 		// Swim leaves to spend before a check, null without it (p202).

@@ -59,6 +59,7 @@ export const MISSION_END_ORDER = Object.freeze({
 	tradeIns: 40, // module/actions/wheels.js: a vehicle traded in comes back (p54)
 	safeHouses: 41, // module/actions/scenery-stash.js: every safe house is gone (p211)
 	keepGear: 50, // module/actions/gear.js: Long-Term Gear keeps the rest (p224)
+	doom: 55, // module/actions/impending-doom.js: an Impending Doom's contagion save, before attribute damage heals (p57)
 	reset: 60, // module/actions/gear.js: leftovers reset, sales charged, attribute damage healed (p19, p224)
 	drain: 90 // module/actions/drain.js: a drained character may roll to recover (p343)
 });

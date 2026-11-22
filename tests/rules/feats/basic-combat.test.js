@@ -19,7 +19,7 @@ describe("Basic Combat feats (p174–178)", () => {
 		const rules = rulesOf(["combat-expertise"], { context: { markValue: { expertise: 8 } } });
 		const context = { marks: ["expertise"] };
 		expect(total(rules, "attack", context)).toBe(-8);
-		expect(derivedModifiers(rules, context).defense).toBe(6);
+		expect(derivedModifiers(rules, context).dodge).toBe(6);
 	});
 
 	it("Wolf Pack Supremacy widens the threat range and adds a sneak die against a flanked target (p178)", () => {

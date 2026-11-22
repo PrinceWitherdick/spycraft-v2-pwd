@@ -128,6 +128,8 @@ export const CELL_FIXES = Object.freeze([
 	// The MP5K's Qualities cell prints "2", which isn't a quality.
 	{ table: "4.42", name: "H&K MP5K, 9mm P", field: "qualities", from: "2", to: "" },
 	{ table: "4.62", name: "81mm illumination", field: "qualities", from: "BLS 7550 ft., special)", to: "BLS (550 ft., special)" },
+	// p260: the Thompson M1928's Ammo cell prints "special*", and the table's note lists the capacities it may come with.
+	{ table: "4.43", name: "Thompson M1928, .45 ACP", field: "ammo", from: "special", to: "20M6 or 30M4 or 50D3 or 100D1" },
 	// p249: the 25mm Gatling gun alone of the three prints no gatling quality, which every Gatling gun has (p303; M119).
 	{ table: "4.29", name: "Gatling gun, 25mm", field: "qualities", from: "IMP, INA (–4)", to: "GAT, IMP, INA (–4)" }
 ]);

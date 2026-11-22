@@ -109,13 +109,15 @@ export async function sampleNpc(npc) {
  * @param {number} [input.disposition] The tokens' disposition, hostile by default.
  * @returns {Promise<Actor|null>}
  */
-export async function makeSampleNpc({ npc, name = "", tier, near = null, count = 0, folder, flag, flags = {}, disposition = CONST.TOKEN_DISPOSITIONS.HOSTILE }) {
+export async function makeSampleNpc({ npc, name = "", tier, near = null, count = 0, folder, flag, flags = {}, disposition = CONST.TOKEN_DISPOSITIONS.HOSTILE, items = [] }) {
 	const sample = await sampleNpc(npc);
 	if (!sample) {
 		warn("spycraft.companions.noSample", { name: npc });
 		return null;
 	}
 	const data = sample.toObject();
+	// What it carries besides the sample's own, such as a Debt collector's weapon (p57).
+	if (items.length) data.items = [...(data.items ?? []), ...items.map(({ _id, ...rest }) => rest)];
 	data.name = name || data.name;
 	data.folder = await npcFolderId(folder, flag);
 	data.system = foundry.utils.mergeObject(data.system ?? {}, { tier });

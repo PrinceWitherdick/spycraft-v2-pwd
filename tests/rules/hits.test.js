@@ -62,6 +62,12 @@ describe("shot amounts, resistance and DR", () => {
 		expect(drAgainstHit(combat, { ignoreDr: true })).toBe(0);
 	});
 
+	it("meets only gear made for the eyes or head on a Called Shot (M137, p235)", () => {
+		const combat = combatProfile({ dr: { melee: 4, ranged: 2 }, naturalDr: 1, calledShotDr: { melee: 2, ranged: 2 } });
+		expect(drAgainstHit(combat, { calledShot: true, against: "ranged" })).toBe(3);
+		expect(drAgainstHit(combat, { against: "ranged" })).toBe(3);
+	});
+
 	it("doubles the DR against hollow-point and frangible rounds (p322–323)", () => {
 		const combat = combatProfile({ dr: { melee: 4, ranged: 2 }, naturalDr: 3 });
 		expect(drAgainstHit(combat, { against: "ranged", drMultiplier: 2 })).toBe(10);

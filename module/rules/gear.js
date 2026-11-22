@@ -896,7 +896,7 @@ export function upgradedPiece(piece, upgrades) {
  * @param {ArmorPiece[]} pieces What's worn.
  * @param {string} [load="light"] The load carried, one of LOADS.
  * @returns {{dr: {melee: number, ranged: number}, resistances: Record<string, number|"all">, defense: number, acp: number,
- *   vision: number, speed: number|null, armored: boolean, armorType: string, helmet: boolean}}
+ *   vision: number, speed: number|null, armored: boolean, armorType: string, helmet: boolean, calledShotDr: {melee: number, ranged: number}}}
  */
 export function wornProtection(pieces, load = "light") {
 	const armored = pieces.some((piece) => piece.type in ARMOR_TYPES);
@@ -909,8 +909,14 @@ export function wornProtection(pieces, load = "light") {
 	let worstAcp = ENCUMBRANCE[load]?.acp ?? 0;
 	let vision = 0;
 	let speed = 0;
-	for (const { helmet, dr: reduction, resistances: resists = [], defense = 0, acp = 0, speed: slow = 0 } of pieces) {
-		if (reduction && (!helmet || armored)) {
+	// Gear whose DR counts only against attacks at the eyes or head stays out of the total: a Called Shot meets it alone
+	// (tactical glasses, p235, p287; M137).
+	const calledShotDr = { melee: 0, ranged: 0 };
+	for (const { helmet, dr: reduction, resistances: resists = [], defense = 0, acp = 0, speed: slow = 0, drOnly = "" } of pieces) {
+		if (reduction && drOnly === "calledShot") {
+			calledShotDr.melee += reduction.melee;
+			calledShotDr.ranged += reduction.ranged;
+		} else if (reduction && (!helmet || armored)) {
 			dr.melee += reduction.melee;
 			dr.ranged += reduction.ranged;
 		}
@@ -934,7 +940,8 @@ export function wornProtection(pieces, load = "light") {
 		speed: loadSpeed === null ? null : speed + (loadSpeed ?? 0),
 		armored,
 		armorType,
-		helmet: pieces.some((piece) => piece.helmet)
+		helmet: pieces.some((piece) => piece.helmet),
+		calledShotDr
 	};
 }
 
@@ -1460,7 +1467,7 @@ export function deriveLoadout({
 	}
 	const piece = (item) => ({
 		type: item.armorType ?? "", dr: item.dr, resistances: item.resistances, defense: item.defense, acp: item.acp,
-		speed: item.speed, helmet: item.slot === "helmet"
+		speed: item.speed, helmet: item.slot === "helmet", drOnly: item.drOnly ?? ""
 	});
 	const installed = (host) => inventory.filter((item) => item.type === "upgrade" && !item.slot && item.installedIn === host.id);
 	// Unbuckled armor protects with ½ its DR as worn, the upgrades built into it included, rounded down (p359).

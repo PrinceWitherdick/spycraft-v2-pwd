@@ -259,11 +259,6 @@
 						"text": "Spoil a 5-ft. square: checks to examine it or find clues there are 15 harder",
 						"time": "full",
 						"spoil": true
-					},
-					{
-						"id": "note",
-						"kind": "note",
-						"text": "The +15 to those checks is the GC's to add. You may spend action dice to activate their critical failures even when you aren't there."
 					}
 				]
 			},
@@ -385,7 +380,7 @@
 				]
 			}
 		],
-		"rulesVersion": 13
+		"rulesVersion": 14
 	},
 	"effects": [],
 	"folder": "ab0e87fd70c28bd1",

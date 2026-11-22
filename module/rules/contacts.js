@@ -9,6 +9,7 @@
  */
 
 import { CONTACT_GRADES } from "../config.js";
+import { registerCardChange } from "./card-changes.js";
 
 /** What gave the agent a contact. Only those from Networking (and Level 1's) spend Networking's allowance (p146). */
 export const CONTACT_SOURCES = Object.freeze(["networking", "origin", "feat", "ability", "other"]);
@@ -314,6 +315,32 @@ export function ruleContactData({ source, contact }) {
 		people: contact.consultant ? [{ kind: "consultant", grade: base, name: "", skill: "" }] : []
 	};
 }
+
+/**
+ * What a paid consultant's help costs (Connected's $100 an hour, p34; M138): the fee for each hour the check took,
+ * rounded up to whole hours, at least 1. Null when the check's time varies or isn't known, which leaves it to the GC.
+ * @param {{count: number|null, unit: string}|null|undefined} time The check's time.
+ * @param {number} perHour
+ * @param {Record<string, number>} unitSeconds Seconds in each time unit (module/rules/check-time.js CHECK_UNIT_SECONDS).
+ * @returns {{hours: number, amount: number}|null}
+ */
+export function consultantFee(time, perHour, unitSeconds) {
+	const fee = Math.max(0, Math.trunc(Number(perHour)) || 0);
+	const seconds = Number(time?.count) * (unitSeconds?.[time?.unit] ?? NaN);
+	if (!fee || !Number.isFinite(seconds) || time?.count == null) return null;
+	const hours = Math.max(1, Math.ceil(seconds / 3600));
+	return { hours, amount: hours * fee };
+}
+
+// A paid consultant's fee settled from his card, once (Connected, p34; M138): what was paid, after any Haggle.
+registerCardChange({
+	type: "consultantPaid",
+	player: true,
+	allowed: (state, _outcome, user) => Boolean(user.ownsRoller && state.consultantFee && !state.consultantFee.paid),
+	apply: (state, change) => (state.consultantFee && !state.consultantFee.paid
+		? { ...state, consultantFee: { ...state.consultantFee, paid: true, price: Math.max(0, Math.trunc(Number(change.price)) || 0) } }
+		: null)
+});
 
 /**
  * A consultant's bonus with his one skill (p461).

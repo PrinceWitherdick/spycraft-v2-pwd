@@ -358,9 +358,14 @@ How the system reads these:
 - **Batteries (p225–226):** the Battery column is how long an item may stay on, or how many uses (1 check or action
   each) it has. Once its charge is spent, the GC rolls 1d20 each time it's used: at or below twice the uses since,
   the power runs dry, the use is lost, and the item won't turn on until it's recharged. Otherwise a timed item runs
-  for its battery life again, or until it's turned off. A recharge costs 1 Common Item or 1/100 of the street value;
-  with no street value, 3 Common Items or a gear pick a Caliber lower. The security drone recharges fully in 8 hours
-  switched off (Table 4.12's note, p233).
+  for its battery life again, or until it's turned off. A recharge costs 1 Common Item or 1/100 of the street value,
+  rounded up to the dollar; with no street value, 3 Common Items or a gear pick a Caliber lower. The security drone
+  recharges fully in 8 hours switched off (Table 4.12's note, p233). Table 4.9's † items (laptops, tactical radios and
+  headsets, receivers, transceivers) recharge free from a ready power source, in 1/4 of their battery life, rounded
+  up (p229).
+  - In the system (M140): Recharge asks how an agent pays (Common Items, cash on hand, or the GC's waiver; with no
+    street value, the GC's gear pick or waiver); anyone else's card just says the cost. A † item's Plug In switches it
+    off and charges it; "rounded up" is to the hour, so a 2-hour laptop takes 1 hour and a 10-hour receiver 3.
 - **Computers (p278–279):** a computer's Power Rating never adds to a check; its result cap modifier applies to checks
   made with it. At Power Rating 0 or less it's broken until repaired. The programs running on it may total at most
   twice its Power Rating; each runs on one computer at a time; starting or stopping one is a half action. A Virus
@@ -404,6 +409,9 @@ How the system reads these:
 - **Modify (p129, p142):** attaches an upgrade at the item's or the upgrade's Complexity, whichever DC and error range
   are higher. An error costs half the upgrade's cost again, a critical failure all of it, or the GC's dice on it add
   as much error range to the item (at most +4), which then counts as broken though it still works.
+  - In the system (M140): the half is paid from cash on hand at the Apply; on a critical failure the GC picks lost
+    materials or a faulty item, and lost materials bar the upgrade until paid (its In Play section) or waived. An
+    upgrade that came as a gear pick has no price, so nothing is charged (Q5).
 - **Optimize (p122, p129, p142):** DC 15 + the original Power Rating × 5 (× 3 for a computer, with Computers). Success
   is +1 Power Rating (at most 10) until the item is shut off, set back or the scene ends; after each check using it
   the item saves, DC 15 + its Power Rating × 3. Beating the DC by 10, or a threat, gives another +1 or no saves after
@@ -507,6 +515,8 @@ How the system reads these:
 How the system reads these:
 - **A gadget's attack** names no proficiency, so it needs none: Dex, and no untrained penalty.
 - **EMP's Rng** prints "4d6 blast" from Caliber III up, marked as a flat distance: it's rolled as that many feet.
+- **EMP's ††** (Table 4.10, p231; M137): it can't be used past its battery life until it's recharged, so a spent EMP is
+  refused rather than rolling the d20 a depleted battery rolls. It's the only Mechanism the table marks so.
 - **"Shorts out"** leaves the item broken until it's repaired. "Electronic" means a Mechanism, an Electronic pick, a
   computer or program, or anything that runs on a battery. EMP hardening that names a Housing covers its Mechanisms.
 - **Silence's "without line of sight"** counts when walls hide the character from the observer on the map.
@@ -582,8 +592,20 @@ How the system reads these:
   terrain modifier with a penalty.
 - **Table 4.28's luxury fittings** rows are kept as the table prints them, although the factory row lists an install
   time.
+- **Table 4.28's prices and times (p247; M140):** a percentage is that share of the vehicle's base street value, rounded
+  up; "/×N" multiplies the value and the time once for each Size over Large, counted in the usual Size order (Huge,
+  Gargantuan, Colossal), as p296 and p299 count them. So $5,000/×2 in a Gargantuan vehicle is $20,000; the table's
+  example says $40,000, which only the hazard table's Colossal-before-Gargantuan order would give (Q6: the rule). "Per
+  5-ft. sq." multiplies by the footprint's squares; "per tire" stays a price each. A time with no unit ("72/×2") is in
+  hours. The Modify card and an installed upgrade's In Play section show the worked figures.
+- **Factory upgrades (††, p247; M140):** a factory upgrade in an agent's vehicle that wasn't requested this mission (a
+  Possession, Lifestyle or kept vehicle) is warned on the sheet and on the Modify card. A vehicle with no pick source,
+  or a vehicle actor, isn't judged.
+- **Fuel (Table 4.28 ∆, p247; M140):** a full load costs $10 an hour of range on the ground, $250 in the air and $25 on
+  the water, a range in days counted in hours (a 5-day dirigible is $30,000). Refuel spends a fuel upgrade's 2 loads
+  first, then the driver's or the user's agent's cash, or the GC waives it; the GC's refuel with no agent to pay is free.
 
-Still left to the GC: race tires' Turning by surface, snow tires' off-road in snow, factory-only upgrades,
+Still left to the GC: race tires' Turning by surface, snow tires' off-road in snow,
 convertibles' car types, Rough-field capability (the book prints no description), dual controls,
 life support, living quarters, gliding, permanent weapons, a firmpoint gunner's 1/2 cover and
 when a hidden hardpoint gives itself away. Overland comfort, sensors and wind power came in M121 (below).

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { PROFICIENCIES } from "../../module/config.js";
+import { ATTRIBUTES, PROFICIENCIES } from "../../module/config.js";
+import { readPack } from "../../scripts/files.js";
+import { attackKindOf } from "../../module/rules/combat.js";
+import { upgradeEffects } from "../../module/rules/gear-rules.js";
 import { parseQualities } from "../../module/rules/gear-codes.js";
 import {
 	FIREARM_CATEGORIES,
@@ -7,6 +10,7 @@ import {
 	VEHICLE_WEAPON_TYPES,
 	WEAPON_CATEGORIES,
 	WEAPON_QUALITIES,
+	attackAsOf,
 	attackBasics,
 	fireModes,
 	upgradeLocations,
@@ -100,5 +104,35 @@ describe("vehicle weapons (p299–300)", () => {
 describe("qualities (p303–304)", () => {
 	it("pairs only known opposites", () => {
 		for (const pair of OPPOSED_WEAPON_QUALITIES) for (const code of pair) expect(WEAPON_QUALITIES).toHaveProperty(code);
+	});
+});
+
+describe("weapons attacked with by their own proficiency (M137, p252)", () => {
+	const known = { proficiencies: PROFICIENCIES, attributes: ATTRIBUTES };
+	const own = (file, switched = false) => {
+		const doc = readPack("weapons").get(`${file}.json`);
+		return attackAsOf(upgradeEffects([], { caliber: doc.system.caliber, own: doc.system.rules, context: { switched } }).attackAs, known);
+	};
+
+	it("pepper spray uses Handgun with Dex, −2 untrained, in melee", () => {
+		const as = own("pepper-spray-cal1");
+		expect(as).toMatchObject({ proficiency: "handgun", attribute: "dex", untrained: -2, ranged: false });
+		expect(attackBasics("blunt", { proficiencies: ["handgun"], as })).toMatchObject({ attribute: "dex", trained: true, penalty: 0 });
+		expect(attackBasics("blunt", { proficiencies: ["blunt"], as })).toMatchObject({ trained: false, penalty: -2 });
+	});
+
+	it("the ranged stun gun uses Blunt in melee and Handgun fired, both with Dex at −4, fired 4 increments at most", () => {
+		expect(own("stun-gun-ranged-cal2")).toMatchObject({ proficiency: "blunt", attribute: "dex", untrained: -4, ranged: false });
+		const fired = own("stun-gun-ranged-cal2", true);
+		expect(fired).toMatchObject({ proficiency: "handgun", attribute: "dex", untrained: -4, ranged: true, maxIncrements: 4 });
+		expect(attackKindOf({ category: "blunt", attackAs: fired })).toBe("firearm");
+		expect(attackKindOf({ category: "blunt", attackAs: own("stun-gun-ranged-cal2") })).toBe("melee");
+		expect(attackBasics("blunt", { proficiencies: [], as: fired })).toMatchObject({ attribute: "dex", penalty: -4 });
+	});
+
+	it("ignores an override that names no known proficiency or attribute", () => {
+		expect(attackAsOf({ proficiency: "lasso", attribute: "dex" }, known)).toBeNull();
+		expect(attackAsOf(undefined, known)).toBeNull();
+		expect(attackBasics("blunt", { proficiencies: [], as: null })).toMatchObject({ attribute: "str", penalty: -2 });
 	});
 });

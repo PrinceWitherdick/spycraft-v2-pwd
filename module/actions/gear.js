@@ -30,6 +30,7 @@ import { SYSTEM_ID } from "../system-id.js";
 import { activeAgents, agentDice, missionThreatLevel, playerAgents, rollRollerDice, spendRollerDice } from "./action-dice.js";
 import { refillUpdates } from "./ammo.js";
 import { healedAttributes } from "./attribute-damage.js";
+import { doomHeldDamage } from "./hazards.js";
 import { clearCakewalkPicks, reviveFallen } from "./campaign-play.js";
 import { recordCash } from "./cash.js";
 import { pickItemFlag } from "./pick-items.js";
@@ -882,7 +883,12 @@ async function resetAtMissionEnd({ agents }) {
 	const cleared = { ...clearedGear(), ...healed };
 	// Sales show the GC's note on whoever they burn (module/actions/mission.js), as any fall in standing does.
 	const charges = agents.map((actor) => ({ actor, items: actor.system.gear.sold?.length ?? 0, update: soldGearUpdate(actor) }));
-	await Actor.implementation.updateDocuments(charges.map(({ actor, update }) => ({ _id: actor.id, ...cleared, ...update })));
+	// An open Impending Doom's contagion keeps what it did (p57; M139).
+	const kept = (actor) => {
+		const held = doomHeldDamage(actor);
+		return Object.keys(held).length ? healedAttributes(held) : {};
+	};
+	await Actor.implementation.updateDocuments(charges.map(({ actor, update }) => ({ _id: actor.id, ...cleared, ...kept(actor), ...update })));
 	await Promise.all(charges.filter(({ items }) => items).map(({ actor, items }) => {
 		const key = standingKey(actor.system.allegiance);
 		return postNote(actor, t("spycraft.sell.charged", { name: actor.name, items, now: formatStanding(key, actor.system[key]) }), { mode: "gm" });

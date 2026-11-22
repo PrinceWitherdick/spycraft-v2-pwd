@@ -14,6 +14,8 @@ import { missionEpoch, sceneEpoch } from "../actions/check-results.js";
 import { dramaticScene } from "../actions/dramatic.js";
 import { fluidCostLine } from "../actions/initiative.js";
 import { perceivesActor } from "../actions/senses.js";
+import { inSight, readsMap } from "../actions/map-reading.js";
+import { actorToken } from "../actions/scene.js";
 import { boostBonus, cardGoalUse, goalPayments, refundGoalDice, spendGoalDice } from "../actions/membership.js";
 import { checkTitle, parseDc, saveTitle, signed, t, warn } from "../i18n.js";
 import {
@@ -772,14 +774,31 @@ export async function boost(message, actor, reserve = null) {
 
 /**
  * The agent a player would spend their own dice from to activate someone
- * else's error: their assigned character, if it isn't the roller (p64).
+ * else's error: their assigned character, if it isn't the roller (p64). With walls read for sight, only an opponent
+ * within that character's line of sight; either without a token on the same scene is left to the table (M138). Red
+ * Herrings and a saboteur activate from anywhere, through errorActivatorsOf.
  * @param {Actor} roller
  * @param {User} [user=game.user]
  * @returns {Actor|null}
  */
 function opposingAgent(roller, user = game.user) {
 	const character = user.character;
-	return character?.type === "agent" && character !== roller && character.testUserPermission(user, "OWNER") ? character : null;
+	if (!(character?.type === "agent" && character !== roller && character.testUserPermission(user, "OWNER"))) return null;
+	return seesToActivate(character, roller) ? character : null;
+}
+
+/**
+ * Whether a character may activate an opponent's error from where they stand (p64; M138).
+ * @param {Actor} activator
+ * @param {Actor} roller
+ * @returns {boolean}
+ */
+export function seesToActivate(activator, roller) {
+	if (!readsMap("sight")) return true;
+	const [from, to] = [actorToken(activator), actorToken(roller)];
+	// Walls are read on the scene being viewed; tokens elsewhere are the table's call.
+	if (!from || !to || from.parent !== to.parent || from.parent !== canvas?.scene) return true;
+	return inSight(from, to);
 }
 
 /**

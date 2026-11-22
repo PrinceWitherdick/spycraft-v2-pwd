@@ -475,6 +475,9 @@ export async function attackFromSheet(agent, weapon, values = {}, isCard = (mess
 /** Actor data for a linked token, so the actor on the map is the world's. */
 export const linked = { prototypeToken: { actorLink: true } };
 
+/** An agent's Spending Cash of 10: $10,000 on hand, enough for the Project Investments a Repair or Optimize check pays (M140). */
+export const FUNDED = { system: { wealth: { spendingCash: 10 } } };
+
 /**
  * Roll a skill check as the GC, answering its dialog and those after it, and return its card.
  * @param {Actor} actor

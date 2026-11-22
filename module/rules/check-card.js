@@ -227,7 +227,8 @@ export function cardOutcome(state) {
 	if (state.aborted) return { ...outcome, canBoost: false, canActivateThreat: false, canActivateError: false };
 	// A hit a Chance feat turned into a miss (Lucky Break, Peculiar Dodge, p192; M110): no hit, threat or critical, and
 	// nothing more to spend on it.
-	if (!state.attack?.forcedMiss) return outcome;
+	// So is a skill check aimed at the holder that Lucky Break made fail (p192; M138).
+	if (!state.attack?.forcedMiss && !state.forcedFail) return outcome;
 	return {
 		...outcome, success: false, threat: false, triumph: false, critical: false, criticalDice: 0, autoCritical: false, canDecline: false,
 		canBoost: false, canActivateThreat: false

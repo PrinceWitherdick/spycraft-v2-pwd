@@ -240,7 +240,9 @@ export async function rollDamage(message, state) {
 		// An unactivated threat may deal the weapon's dice at their highest (Cheap Shot, p68).
 		const rolled = (damage.maxFormula && unactivatedThreat(state) ? damage.maxFormula : null) ?? (damage.formula || formula);
 		// Beating Defense by enough adds to it (Impale, One-Two; p182, p187).
-		const own = marginDamage(rolled, volley.margin ?? null, { perMargin: damage.perMargin, doubleAt: damage.doubleAt });
+		// With the damage's parts known, the ×2 joins its multipliers and leaves sneak and bonus dice single (p331).
+		const parts = rolled === damage.formula ? damage.parts : null;
+		const own = marginDamage(rolled, volley.margin ?? null, { perMargin: damage.perMargin, doubleAt: damage.doubleAt, ...(parts ?? {}) });
 		const rolls = await roll(own, volley.count);
 		posted.push(await postHits(state, {
 			formula: own, rolls, target: volley.target, criticalDice: volley.criticalDice, source: message.id, cover: coverCard

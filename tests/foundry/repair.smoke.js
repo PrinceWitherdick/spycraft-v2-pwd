@@ -14,7 +14,7 @@ import { damageSaveDc } from "../../module/rules/damage.js";
 import { gearPlayContext } from "../../module/sheets/gear-play.js";
 import { answerDialog, createInOrder, describe, expect, it, makeActor, stage, waitFor } from "./harness.js";
 import {
-	agentWithGear, applyResult, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rollGcCheck, setDc, setSetting, tokensDrawn, viewScene,
+	FUNDED, agentWithGear, applyResult, clickCard, fillNext, linked, loc, newMessage, pause, releaseTargets, rollGcCheck, setDc, setSetting, tokensDrawn, viewScene,
 	withDice, SLOW
 } from "./helpers.js";
 
@@ -83,7 +83,7 @@ async function applyFor(card, key, data) {
 
 describe("repair", () => {
 	it("a Repair error makes the item save at DC 10 + 3 a Caliber past the first, and the failure counts against it (p129, p143)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const radio = await own(agent, electronic("Smoke radio", { caliber: 3, complexity: "20/+1", damageSave: "+2", failedSaves: 1 }));
 		expect(radio.system.condition).toBe("broken");
 		const card = await rollGcCheck(agent, "electronics", "repair", { ...KIT, natural: 1 });
@@ -96,7 +96,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("a Repair's critical failure bars the item's repair, or with 3 action dice destroys it (p129, p143)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const [radio, phone] = await createInOrder(agent, "Item", [
 			electronic("Smoke radio", { complexity: "15/+0", failedSaves: 1 }),
 			electronic("Smoke phone", { complexity: "15/+0", failedSaves: 1 })
@@ -128,7 +128,7 @@ describe("repair", () => {
 
 	it("a Repair threat on someone else's gear clears a fault and spotted sabotage in half the time (p129–130, p143)", async () => {
 		releaseTargets();
-		const agent = await makeActor("agent", linked);
+		const agent = await makeActor("agent", { ...linked, ...FUNDED });
 		const owner = await makeActor("npc", { name: "Smoke Owner", ...linked });
 		await viewScene([agent, owner]);
 		const [, target] = await tokensDrawn(agent, owner);
@@ -149,7 +149,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("Sabotage that shows only its error does nothing, and a save failed by under 5 breaks the item if the saboteur says so (p130, p143)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const radio = await own(agent, electronic("Smoke radio", { complexity: "20/+0", damageSave: "+2" }));
 		stage("the error");
 		const error = await rollGcCheck(agent, "electronics", "sabotage", { ...KIT, natural: 1 });
@@ -168,7 +168,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("the GC shuts sabotaged gear down from its sheet, and clears the sabotage (p130)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const radio = await own(agent, electronic("Smoke radio", { sabotage: { by: "", name: "Smoke saboteur", result: 14, error: 3, spotted: false } }));
 		expect(radio.system.addedError, "checks with it err more").toBe(3);
 		expect(gearPlayContext(radio).lines).toContain(loc("spycraft.repair.sabotagedLine", { name: "Smoke saboteur", error: 3, dc: 14 }));
@@ -200,7 +200,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("Disable's error spares the item its save, its critical failure only seems to work, and a good save holds (p128, p141)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const radio = await own(agent, electronic("Smoke radio", { complexity: "20/+1", damageSave: "+2" }));
 		stage("the error");
 		const error = await rollGcCheck(agent, "electronics", "disable", { ...KIT, natural: 1 });
@@ -219,7 +219,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("a Modify error costs half the materials; the GC's dice on a critical failure leave the item faulty until repaired (p129, p142)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const pistol = await own(agent, { name: "Smoke pistol", type: "weapon", system: { category: "servicePistol", complexity: "15/+0" } });
 		const sight = await own(agent, { name: "Smoke laser sight", type: "upgrade", system: { target: "weapon", complexity: "25/+1" } });
 		stage("the error");
@@ -232,6 +232,8 @@ describe("repair", () => {
 		const critical = await rollGcCheck(agent, "mechanics", "modify", { ...KIT, natural: 1 });
 		await setDc(critical, 99);
 		await activateError(critical, 2);
+		// The GC picks the faulty item over lost materials (p142; M140).
+		fillNext({ choice: "fault" });
 		await applyFor(critical, "spycraft.repair.modifyFault", { item: pistol.name, error: 2 });
 		expect(pistol.system.addedError, "2 more error range with it").toBe(2);
 		stage("repaired");
@@ -247,6 +249,7 @@ describe("repair", () => {
 	it("an Optimize critical success gives both benefits, the first good save spares the rest, and the boost ends with the scene (p122, p129)", async () => {
 		// An agent with action dice to spend on the threat.
 		const agent = await agentWithGear([]);
+		await agent.update({ "system.wealth.spendingCash": 10 });
 		// A +5 save, so a 20 makes the DC of 15 + 3 × 3.
 		const scanner = await own(agent, electronic("Smoke scanner", { powerRating: "3", damageSave: "+5" }));
 		const card = await rollGcCheck(agent, "electronics", "optimize", { ...KIT, natural: 20 });
@@ -270,7 +273,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("an Optimize error makes the item save at once; a critical failure costs it 2 Power Rating until repaired (p129, p142)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const scanner = await own(agent, electronic("Smoke scanner", { powerRating: "3", complexity: "20/+0" }));
 		stage("the error");
 		const error = await rollGcCheck(agent, "electronics", "optimize", { ...KIT, natural: 1 });
@@ -294,7 +297,7 @@ describe("repair", () => {
 	}, SLOW);
 
 	it("Electronics leaves computers to the Computers check, at 15 + 3 × the Power Rating (p122)", async () => {
-		const agent = await makeActor("agent");
+		const agent = await makeActor("agent", FUNDED);
 		const laptop = await own(agent, electronic("Computer, laptop", { powerRating: "4" }));
 		expect(laptop.system.computer).toBe(true);
 		const count = game.messages.size;

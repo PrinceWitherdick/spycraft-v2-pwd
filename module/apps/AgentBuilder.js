@@ -3,6 +3,9 @@ import { fillLevel } from "../actions/archetypes.js";
 import { archetypeByKey } from "../archetypes/index.js";
 import { isPending, reviewOf } from "../actions/build-review.js";
 import { activeCampaign } from "../actions/campaign.js";
+import { standingAmount } from "../actions/gear.js";
+import { standingKey } from "../rules/mission.js";
+import { draftDiscredited } from "../rules/subplots.js";
 import { rollVitality } from "../actions/campaign-play.js";
 import { compareText, t, warn } from "../i18n.js";
 import { levelsLeft } from "../rules/campaign-qualities.js";
@@ -495,8 +498,20 @@ export class AgentBuilder extends HandlebarsApplicationMixin(ApplicationV2) {
 			// Shoe string gives every new agent a Debt Subplot (p410).
 			debt: activeCampaign().debtSubplot ? draftItems(this, "subplot").some((item) => item.system?.kind === "debt") : null,
 			// The GC's Net Worth scale shrinks the starting $100,000 (p442; M125).
-			netWorthStart: startingNetWorth(getSetting(SETTINGS.netWorthScale))
+			netWorthStart: startingNetWorth(getSetting(SETTINGS.netWorthScale)),
+			// A Discredited Subplot's fall, charged at Finish (p57; M139).
+			discredited: this.#discreditedFalls()
 		});
+	}
+
+	/**
+	 * The build's Discredited Subplots and the fall each costs, its least in words (p57; M139).
+	 * @returns {{name: string, valid: boolean, min: string}[]}
+	 */
+	#discreditedFalls() {
+		const key = standingKey(this.draft.system.allegiance);
+		return draftDiscredited(this.draft.items, key, activeCampaign().money)
+			.map((fall) => ({ name: fall.name, valid: fall.valid, min: standingAmount(key, fall.min) }));
 	}
 
 	/**

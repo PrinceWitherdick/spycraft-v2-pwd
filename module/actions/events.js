@@ -27,7 +27,7 @@ import {
 	exposureTotal,
 	furyIntensity,
 	furyOutcome,
-	furyWorsens,
+	furyWorsenChoices,
 	hazardContagions,
 	hazardMax,
 	responsibility,
@@ -161,9 +161,10 @@ const lastMission = () => (getSetting(SETTINGS.missionLog) ?? []).at(-1) ?? null
 const nowEpochs = () => ({ scene: sceneEpoch(), mission: missionEpoch() });
 
 /**
- * Note something an event's trigger reads later (p405–406; M125): a big blast, an opponent escaping. Each entry keeps
+ * Note something an event's trigger reads later (p405–406; M125): a big blast, an opponent escaping, a prize gained
+ * outside the Intel Phase (M137). Each entry keeps
  * the scene and mission it happened in, the last 20 of each kind. The active GC's client; others are ignored.
- * @param {"blasts"|"escapes"} kind
+ * @param {"blasts"|"escapes"|"prizes"} kind
  * @param {object} data
  */
 export async function logEvent(kind, data) {
@@ -194,14 +195,6 @@ async function logGearHome({ agents }) {
 	await logGear({ picked, home });
 }
 
-/**
- * The mission gear the team holds that a Thief would want (p405; M125): the agents' items from this mission's sources.
- * @param {Actor[]} agents
- * @returns {{name: string, caliber: number, price: number}[]}
- */
-const missionGearOfTeam = (agents) => agents.flatMap((actor) => actor.items
-	.filter((item) => MISSION_SOURCES.includes(item.system?.pick?.source) && item.system.condition !== "destroyed")
-	.map((item) => ({ name: item.name, caliber: Number(item.system.caliber) || 0, price: Number(item.system.price) || 0 })));
 
 /**
  * Whether one of an event's triggers has happened, as far as the system can
@@ -258,13 +251,13 @@ export function detectTrigger(event, { target = null, item = null } = {}) {
 			const charges = Object.values(ledger.agents ?? {}).flatMap((own) => own.exposure ?? []);
 			const limit = EXPOSURE_TRIGGERS.undesiredAttention;
 			if (exposureReaches(exposureTotal(charges, limit.groups), limit, activeCampaign().money)) return t("spycraft.events.triggers.attentionExposure");
-			// A public explosion of 20 damage or more this scene (p406; M125); whether it was in public is the GC's.
+			// A public explosion of 20 damage or more this mission (p406; M125, M137); whether it was in public is the GC's.
 			return blastTrigger(getSetting(SETTINGS.eventLog)?.blasts, nowEpochs()) ? t("spycraft.events.triggers.attentionBlast") : "";
 		}
-		// After the Intel Phase, the team holds a Caliber III+ item or one worth over $50,000 (p405; M125).
+		// Outside the Intel Phase, last mission or this one, the team gained a Caliber III+ item or one worth over $50,000
+		// (p405; M125, M137).
 		case "thief": {
-			if (inIntelPhase()) return "";
-			const prize = thiefTrigger(missionGearOfTeam(agents));
+			const prize = thiefTrigger(getSetting(SETTINGS.eventLog)?.prizes, nowEpochs());
 			return prize ? t("spycraft.events.triggers.thief", { item: prize.name }) : "";
 		}
 		// An opponent escaped this scene or the last (p405; M125).
@@ -992,9 +985,16 @@ async function applyFury(state) {
 async function rollWorsen(message, state) {
 	const intensity = furyIntensity(state.fury.kind, state.fury.key);
 	const roll = await new Roll("1d10").evaluate();
-	const to = furyWorsens(intensity, roll.total, { snow: Boolean(state.snow) });
+	// A severe wind's 1 is a dust storm or a tornado as suits the terrain, and a storm's worsening falls as rain or snow
+	// (p404; M137): the GC picks when the page leaves a choice. Closing the choice takes the first.
+	const choices = furyWorsenChoices(intensity, roll.total, { snow: state.snow });
+	const name = (key) => t(`spycraft.events.fury.${state.fury.kind}.${key}.name`);
+	const picked = choices.length > 1
+		? await chooseOption({ title: t("spycraft.events.worsenChoice", { roll: roll.total }), options: choices.map((key) => ({ value: key, label: name(key) })) })
+		: null;
+	const to = picked ?? choices[0] ?? null;
 	const text = to
-		? t("spycraft.events.worsens", { name: t(`spycraft.events.fury.${state.fury.kind}.${to}.name`), roll: roll.total })
+		? t("spycraft.events.worsens", { name: name(to), roll: roll.total })
 		: t("spycraft.events.holds", { roll: roll.total });
 	await postNote(null, text, { mode: "gm", rolls: [roll] });
 	if (!to) return;

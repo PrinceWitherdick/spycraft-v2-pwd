@@ -2,6 +2,7 @@ import { epochs, isImprovised, runningCombats } from "../actions/feat-rules.js";
 import { conditionAddsOf } from "../actions/conditions.js";
 import { markValues, marksInForce } from "../rules/feat-uses.js";
 import { lentInForce } from "../rules/lent-feats.js";
+import { LENT_TRAINING_FLAG, lentTrainingInForce } from "../rules/team-marks.js";
 import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -332,6 +333,8 @@ export class NpcModel extends foundry.abstract.TypeDataModel {
 			attributes: Object.fromEntries(ATTRIBUTES.map((key) => [key, this.attributes[key].base])),
 			qualities: this.qualities.filter((entry) => NPC_QUALITIES[entry.key]),
 			skilled: this.skilled,
+			// A focus or weapon proficiency a Pointman shared for the session (Lead, p42; M138).
+			lentTraining: lentTrainingInForce(this.parent.flags?.[SYSTEM_ID]?.[LENT_TRAINING_FLAG], now.session),
 			equipment: { ...this.equipmentCounts, ammo: this.equipment.ammo },
 			grants: origins.flatMap((item) => item.system.grants),
 			origins: origins.map((item) => ({ id: item.id, name: item.name, rules: item.system.rules })),

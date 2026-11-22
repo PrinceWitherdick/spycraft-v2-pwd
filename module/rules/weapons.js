@@ -320,6 +320,34 @@ export function upgradeLocations(category, qualities = []) {
 }
 
 /**
+ * @typedef {object} AttackAs
+ * @property {string} proficiency
+ * @property {string} attribute
+ * @property {number} untrained The penalty without the proficiency.
+ * @property {boolean} ranged    Fired at its range increment, as a firearm is, though its category is a melee one.
+ * @property {number|null} maxIncrements The most range increments it reaches.
+ */
+
+/**
+ * A weapon's own way of being attacked with, from its `attackAs` effect (Table 4.30's notes, p252; M137): pepper spray
+ * uses Handgun with Dex at −2 untrained; the ranged stun gun Blunt with Dex at −4 in melee, and Handgun with Dex at −4
+ * fired, out to 4 range increments. Null when the effect is missing or names no known proficiency or attribute.
+ * @param {unknown} value
+ * @param {{proficiencies: string[], attributes: string[]}} known
+ * @returns {AttackAs|null}
+ */
+export function attackAsOf(value, { proficiencies, attributes }) {
+	if (!value || typeof value !== "object") return null;
+	if (!proficiencies.includes(value.proficiency) || !attributes.includes(value.attribute)) return null;
+	const most = Math.trunc(Number(value.maxIncrements));
+	return {
+		proficiency: value.proficiency, attribute: value.attribute, untrained: Math.min(0, Math.trunc(Number(value.untrained)) || 0),
+		ranged: Boolean(value.ranged), maxIncrements: most > 0 ? most : null
+	};
+}
+
+
+/**
  * How a character attacks with a weapon of a category (Table 4.77, p301):
  * the attribute, and the penalty if they lack the proficiency. A vehicle
  * weapon's type decides these instead (p299–300). The quirky quality adds 4
@@ -330,12 +358,14 @@ export function upgradeLocations(category, qualities = []) {
  * @param {{code: string}[]} [options.qualities]
  * @param {string} [options.subCategory]     A vehicle weapon's type, a key of VEHICLE_WEAPON_TYPES.
  * @param {boolean} [options.indirect=false] A grenade launcher or vehicle weapon fired out of sight.
+ * @param {AttackAs|null} [options.as=null] The weapon's own proficiency, attribute and penalty (attackAsOf).
  * @returns {{proficiency: string, attribute: string, trained: boolean, penalty: number, allowed: boolean}}
  */
-export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false }) {
+export function attackBasics(category, { proficiencies, qualities = [], subCategory = "", indirect = false, as = null }) {
 	const vehicle = category === "vehicle" ? VEHICLE_WEAPON_TYPES[subCategory] : null;
 	const base = vehicle ?? WEAPON_CATEGORIES[category] ?? WEAPON_CATEGORIES.unarmed;
-	const row = indirect && base.indirect ? { ...base, ...base.indirect } : base;
+	const sighted = indirect && base.indirect ? { ...base, ...base.indirect } : base;
+	const row = as && !indirect ? { ...sighted, proficiency: as.proficiency, attribute: as.attribute, untrained: as.untrained } : sighted;
 	const trained = row.proficiency === null || proficiencies.includes(row.proficiency);
 	const has = (code) => qualities.some((quality) => quality.code === code);
 	const penalty = trained ? 0 : (row.untrained ?? 0) - (has("QKY") ? 4 : 0);

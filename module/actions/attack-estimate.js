@@ -2,7 +2,7 @@ import { rangeBand } from "../rules/campaign-qualities.js";
 import {
 	SELF_GUIDANCE,
 	assembleAttack,
-	attackKind,
+	attackKindOf,
 	coverDefense,
 	firesOnlyIndirect,
 	hangTime,
@@ -78,7 +78,7 @@ export function attackerBlock(actor) {
 function estimateAttack(actor, weapon, target, { situation, roller, standing, sights }) {
 	const system = weapon?.system;
 	const category = system?.category ?? "unarmed";
-	const kind = attackKind(category);
+	const kind = attackKindOf(weapon?.system ?? { category });
 	const name = weapon?.name ?? "";
 	const base = { id: weapon?.id ?? "", name, bonus: 0, defense: null, cover: 0, modifiers: [], range: null };
 	const profile = ammoProfile(actor, weapon);

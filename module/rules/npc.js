@@ -38,7 +38,8 @@ import {
 import { MAX_GRADE, MIN_GRADE, gradeBonus, gradeHealth, npcThreatLevel, skillGradeBonus } from "./npc-tables.js";
 import { drainedGrade, drainedLevels } from "./drain.js";
 import { GADGET_FLIGHT, withGadgetFlight } from "./gadgets.js";
-import { ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
+import { APPEARANCE_SKILLS, ORIGIN_RESULT_CAP_LIMIT } from "./skills.js";
+import { lifestyleBenefits } from "./wealth.js";
 import { crowdRow } from "./social.js";
 import { partnerVitalityGrade } from "./partners.js";
 import { scentRange, scentSenses } from "./senses.js";
@@ -454,7 +455,9 @@ export function deriveNpc(input) {
 	// Its weapon proficiencies: every one for an NPC that fights; for a non-combatant, its fists and natural attacks and
 	// what extended training gives (p449–450).
 	const training = extendedTraining(entries);
-	const proficiencies = effects.traits?.includes("nonCombatant") ? [...new Set(["unarmed", ...training.proficiencies])] : [...PROFICIENCIES];
+	// A Pointman's Lead may share a focus or weapon proficiency with an ally for the session (p42; M138).
+	const lentTraining = { proficiencies: input.lentTraining?.proficiencies ?? [], focuses: input.lentTraining?.focuses ?? {} };
+	const proficiencies = effects.traits?.includes("nonCombatant") ? [...new Set(["unarmed", ...training.proficiencies, ...lentTraining.proficiencies])] : [...PROFICIENCIES];
 	// Its gear in use brings rules too (module/rules/gear-rules.js).
 	sources.push(...heldGear(input.gearItems ?? [], { proficiencies }));
 	// Options that count starting action dice read Table 1.3's count at the Threat Level, the NPC's Career Level (p454).
@@ -537,19 +540,25 @@ export function deriveNpc(input) {
 
 	const saves = saveParts({ base: { fortitude: stats.resilience, reflex: stats.resilience, will: stats.resilience }, mod, insight, conditions });
 
+	// Its Wealth grade stands for its Lifestyle, so the Lifestyle row's Appearance modifier is its own (p445, p218; M137).
+	// Wealth "None" (grade 0) gives none; an alternate form has grade I.
+	const wealthGrade = disguised ? MIN_GRADE : Math.trunc(Number(input.grades?.wealth) || 0) > 0 ? grade("wealth") : 0;
+	const appearanceMod = wealthGrade > 0 ? lifestyleBenefits(wealthGrade).appearance ?? 0 : 0;
+
 	// Extended training's Drive focuses (p449).
 	const skills = Object.fromEntries(Object.entries(SKILLS).map(([key, config]) => {
 		const skilled = skilledBy[key];
 		const available = !animal || ANIMAL_SKILLS.includes(key);
 		const ranks = ranksOf(key);
-		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : [])]);
+		const focuses = new Set([...(skilled?.focuses ?? []), ...(key === "drive" ? training.focuses : []), ...(disguised ? [] : lentTraining.focuses[key] ?? [])]);
 		const focus = crowd ? { ranks, untrained: false } : config.focus ? focusRanks(ranks, focuses.size > 0) : { ranks, untrained: ranks === 0 };
 		const skillInsight = insight(key);
 		const threatIncrease = grants.threat[key] ?? 0;
 		const ranges = formatRanges(checkRanges({ threatIncrease, untrained: focus.untrained }));
 		const baseCap = resultCap(ranks);
 		const capIncrease = grants.resultCap[key] ?? 0;
-		const flat = focus.ranks + skillInsight;
+		const appearance = APPEARANCE_SKILLS.includes(key) ? appearanceMod : 0;
+		const flat = focus.ranks + skillInsight + appearance;
 		return [key, {
 			ranks,
 			misc: 0,
@@ -560,7 +569,7 @@ export function deriveNpc(input) {
 			classSkill: Boolean(skilled),
 			skilled: skilled?.bonus ?? null,
 			insight: skillInsight,
-			appearance: 0,
+			appearance,
 			threatIncrease,
 			bonuses: skillBonuses({ attributes: config.attributes, flat, mod, conditions }),
 			resultCap: capIncrease > 0 ? Math.max(baseCap, Math.min(ORIGIN_RESULT_CAP_LIMIT, baseCap + capIncrease)) : baseCap,
@@ -615,7 +624,7 @@ export function deriveNpc(input) {
 		attributes,
 		size: effects.size,
 		defense: defenseParts({
-			classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size,
+			classBonus: stats.defense, dexMod: mod("dex"), origin: grants.defense + fromRules("defense"), conditions, size, dodge: fromRules("dodge"),
 			// Uncanny Dodge keeps the Dex bonus while only flat-footed (p86).
 			keepDex: Boolean(featEffects.keepDex) && vulnerableOnlyFlatFooted(statuses),
 			// An NPC's skill bonus counts as its ranks (p452).

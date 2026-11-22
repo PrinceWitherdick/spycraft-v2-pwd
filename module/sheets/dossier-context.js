@@ -4,11 +4,18 @@ import { itemThreatLevel, subplotButton } from "../actions/dossier.js";
 import { personLabel } from "../actions/contacts.js";
 import { standingAmount } from "../actions/gear.js";
 import { CONTACT_GRADES, SKILLS } from "../config.js";
-import { money, signed, t } from "../i18n.js";
+import { money, signed, t, unitText } from "../i18n.js";
+import { contagionName } from "../actions/hazards.js";
+import { heldContagion } from "../actions/impending-doom.js";
+import { hidingAmnesia } from "../actions/subplot-play.js";
+import { contagion, contagionIds } from "../rules/contagions.js";
 import { CONTACT_CIRCLES, CONTACT_SOURCES, PERSON_KINDS, SPECIALIST_LEVELS, THEMED_GRADE, gradeIndex, laterThemes } from "../rules/contacts.js";
 import { INTEREST_STRESS_RATE, interestsLeft } from "../rules/interests.js";
 import { CROSSROADS_ORDER, CROSSROADS_TITLES, standingKey } from "../rules/mission.js";
-import { SUBPLOT_KINDS, crossroadsAllowed, nemesisTier, subplotDc, subplotProgress, surpriseDice } from "../rules/subplots.js";
+import {
+	DOOM_FORMS, DOOM_STAKES, SUBPLOT_KINDS, bringsSurprise, crossroadsAllowed, doomComplexityMax, doomContagionFits, doomTimeLeft, nemesisTier, subplotDc,
+	subplotProgress, surpriseDice
+} from "../rules/subplots.js";
 
 /**
  * What the Subplot and contact sheets and the agent's Dossier tab show
@@ -52,8 +59,18 @@ function subplotLines(item) {
 			: t("spycraft.subplot.standingLine", { now: standingAmount(key, progress.done), target: standingAmount(key, progress.need) }));
 	}
 	if (system.missionsActive) lines.push(t("spycraft.subplot.missionsLine", { count: system.missionsActive }));
-	if (rules.surprise) lines.push(t("spycraft.subplot.surpriseLine", { dice: surpriseDice(system.missionsActive) }));
+	if (bringsSurprise(system)) lines.push(t("spycraft.subplot.surpriseLine", { dice: surpriseDice(system.missionsActive) }));
 	if (rules.progress === "climax") lines.push(t("spycraft.subplot.climaxLine", { most: 2 * system.missionsActive }));
+	// An Impending Doom's contagion and time limit (p57; M139).
+	if (system.kind === "impendingDoom") {
+		const held = heldContagion(item);
+		if (held) lines.push(t("spycraft.subplot.doom.heldLine", { contagion: held }));
+		const left = doomTimeLeft(system.doom.deadline, game.time.worldTime);
+		if (left) lines.push(t("spycraft.subplot.doom.deadlineLeft", { time: unitText(left.count, left.unit) }));
+		else if (system.doom.deadline != null && system.open) lines.push(t("spycraft.subplot.doom.deadlinePassed"));
+		if (system.doom.lost) lines.push(t("spycraft.subplot.doom.lostLine"));
+	}
+	if (system.hidden) lines.push(t("spycraft.subplot.amnesia.hiddenLine"));
 	if (rules.progress === "conflict") {
 		const npc = system.npc ? fromUuidSync(system.npc) : null;
 		if (npc) lines.push(t("spycraft.subplot.romanceLine", { name: npc.name }));
@@ -65,6 +82,59 @@ function subplotLines(item) {
 			: t("spycraft.subplot.nemesisLine", { tier: nemesisTier(system.missionsActive) }));
 	}
 	return lines;
+}
+
+/**
+ * An Impending Doom's form on its sheet (p57–58; M139): the contagions the Threat Level allows (and the one chosen),
+ * the time limit left, the stake, and the agent's contacts for a contact at stake.
+ * @param {Item} item
+ * @returns {object}
+ */
+function doomContext(item) {
+	const doom = item.system.doom;
+	const threatLevel = itemThreatLevel(item);
+	const ids = contagionIds().filter((id) => id === doom.contagion || doomContagionFits(contagion(id), threatLevel));
+	const left = doomTimeLeft(doom.deadline, game.time.worldTime);
+	const contacts = item.parent?.items.filter((entry) => entry.type === "contact") ?? [];
+	return {
+		formOptions: DOOM_FORMS.map((form) => ({ value: form, label: t(`spycraft.subplot.doom.forms.${form}`) })),
+		contagion: doom.form === "contagion",
+		contagionOptions: [{ value: "", label: t("spycraft.subplot.doom.chooseContagion") },
+			...ids.map((id) => ({ value: id, label: contagionName(id) })).sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang))],
+		contagionHint: t("spycraft.subplot.doom.contagionHint", { most: doomComplexityMax(threatLevel), level: threatLevel }),
+		heldLine: heldContagion(item) ? t("spycraft.subplot.doom.heldLine", { contagion: heldContagion(item) }) : "",
+		timed: doom.form !== "force",
+		deadlineLine: doom.deadline == null ? t("spycraft.subplot.doom.noDeadline")
+			: left ? t("spycraft.subplot.doom.deadlineLeft", { time: unitText(left.count, left.unit) }) : t("spycraft.subplot.doom.deadlinePassed"),
+		hasDeadline: doom.deadline != null,
+		stakeOptions: ["", ...DOOM_STAKES].map((stake) => ({ value: stake, label: t(stake ? `spycraft.subplot.doom.stakes.${stake}` : "spycraft.subplot.doom.noStake") })),
+		contactStake: doom.stake === "contact",
+		contactOptions: [{ value: "", label: t("spycraft.subplot.doom.chooseContact") }, ...contacts.map((entry) => ({ value: entry.id, label: entry.name }))],
+		lostLine: doom.lost ? t(doom.stakePaid ? "spycraft.subplot.doom.lostPaid" : "spycraft.subplot.doom.lostLine") : ""
+	};
+}
+
+/**
+ * An Amnesia's second Subplot on its sheet, for the GC (p56; M139): the agent's other open Subplots to hide.
+ * @param {Item} item
+ * @returns {object}
+ */
+function amnesiaContext(item) {
+	const others = item.parent?.items.filter((entry) => entry.type === "subplot" && entry.id !== item.id && entry.system.kind !== "amnesia"
+		&& (entry.system.open || entry.id === item.system.hides)) ?? [];
+	return {
+		hidesOptions: [{ value: "", label: t("spycraft.subplot.amnesia.none") }, ...others.map((entry) => ({ value: entry.id, label: entry.name }))]
+	};
+}
+
+/**
+ * What hides a hidden Subplot, for the GC (p56): an open Amnesia, or none once it was kept for later.
+ * @param {Item} item
+ * @returns {string}
+ */
+function hiddenLine(item) {
+	const amnesia = hidingAmnesia(item);
+	return amnesia ? t("spycraft.subplot.amnesia.hiddenBy", { amnesia: amnesia.name }) : t("spycraft.subplot.amnesia.keptHidden");
 }
 
 /**
@@ -89,6 +159,10 @@ export function subplotContext(item) {
 			: t("spycraft.subplot.crossroadsNotYet", { level: row.level, subplots: row.subplots });
 	}
 	return {
+		isGM: game.user.isGM,
+		doom: system.kind === "impendingDoom" ? doomContext(item) : null,
+		amnesia: system.kind === "amnesia" && game.user.isGM ? amnesiaContext(item) : null,
+		hiddenLine: system.hidden && game.user.isGM ? hiddenLine(item) : "",
 		kindOptions: Object.keys(SUBPLOT_KINDS).map((kind) => ({ value: kind, label: t(`spycraft.subplot.kinds.${kind}`) })),
 		kindHint: rules.page ? `${t(`spycraft.subplot.hints.${system.kind}`)} (p${rules.page})` : t("spycraft.subplot.hints.custom"),
 		crossroadsOptions: ["", ...CROSSROADS_ORDER].map((key) => ({ value: key, label: t(key ? `spycraft.crossroads.${key}` : "spycraft.subplot.notCrossroads") })),
@@ -126,7 +200,7 @@ export function contactContext(item) {
 		sourceOptions: CONTACT_SOURCES.map((source) => ({ value: source, label: t(`spycraft.contacts.sources.${source}`) })),
 		circleOptions: ["", ...Object.keys(CONTACT_CIRCLES)].map((circle) => ({ value: circle, label: t(`spycraft.contacts.circles.${circle || "none"}`) })),
 		skillOptions: [{ value: "", label: "—" }, ...Object.keys(SKILLS).map((skill) => ({ value: skill, label: t(`spycraft.skills.${skill}`) }))],
-		unavailableOptions: ["", "scene", "mission"].map((value) => ({ value, label: t(`spycraft.contacts.availability.${value || "available"}`) })),
+		unavailableOptions: ["", "scene", "mission", "subplot"].map((value) => ({ value, label: t(`spycraft.contacts.availability.${value || "available"}`) })),
 		peopleLine: t("spycraft.contacts.peopleLine", { count: system.people.length, limit }),
 		peopleBad: tooMany || tooHigh > 0,
 		people: system.people.map((person, index) => ({
@@ -175,7 +249,8 @@ export function dossierLists(actor, subplots, contacts) {
 	const system = actor.system;
 	const isGM = game.user.isGM;
 	const allowance = system.contactAllowance;
-	const subplotItems = subplots.map((item) => ({
+	// A Subplot an Amnesia hides is the GC's secret until it's revealed (p56; M139).
+	const subplotItems = subplots.filter((item) => isGM || !item.system.hidden).map((item) => ({
 			id: item.id,
 			name: item.name,
 			kind: t(`spycraft.subplot.kinds.${item.system.kind}`),
@@ -185,6 +260,9 @@ export function dossierLists(actor, subplots, contacts) {
 			completed: item.system.completed,
 			failed: item.system.failed,
 			open: item.system.open,
+			hidden: item.system.hidden,
+			// The GC reveals one kept for later himself; an open Amnesia's waits for its memory.
+			revealable: item.system.hidden && !hidingAmnesia(item),
 			// The GC keeps his choices secret until they come into play (p55).
 			showActive: isGM || item.system.active,
 			...subplotRoll(item),

@@ -1152,6 +1152,28 @@ export function situationModifiers(conflict, role) {
 	return rows;
 }
 
+/** The situation rows that cover every check of a conflict, not only its opposed check (p366, p381, p387; M137). */
+const EVERY_CHECK = Object.freeze(["topSpeed", "strungAlong", "clues"]);
+
+/**
+ * What a side's other checks in a conflict take besides the opposed check's DC (M137): the pilot of the fastest vehicle
+ * gets the Room's top MPH bonus on every Maneuver check of the chase, Crises included (Table 6.1, p366); each clue a
+ * Profile finds gives +2 on every later skill check of that manhunt (p387); an infiltrator strung along takes the error
+ * range on every skill check of the infiltration (p381).
+ * @param {object} conflict
+ * @param {string} role
+ * @param {{maneuver?: boolean}} [check] Whether the check is a Maneuver check, which a chase's bonus needs.
+ * @returns {{value: number, error: number, labels: string[]}}
+ */
+export function promptModifiers(conflict, role, { maneuver = true } = {}) {
+	const rows = situationModifiers(conflict, role).filter((row) => EVERY_CHECK.includes(row.label) && (row.label !== "topSpeed" || maneuver));
+	return {
+		value: rows.reduce((sum, row) => sum + row.value, 0),
+		error: rows.reduce((sum, row) => sum + row.error, 0),
+		labels: rows.map((row) => row.label)
+	};
+}
+
 /**
  * The skill tags a side's opposed check carries (p370–389): its conflict's own
  * for its role. A Strategy's or a Twist's other skill has none (Tables 6.5–6.17
@@ -1463,7 +1485,8 @@ export function hackWipes(setup, key) {
  *   silhouettes or back doors instead (p375); see hackWipes.
  * @param {number} [input.coverCut=0] What a Shred takes off beyond its own, by the winner's abilities (Permanent Record, p76).
  *   `ended` is the winning side, or "none", when an Advantage ends the conflict.
- * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null, notes: string[]}}
+ * @returns {{conflict: object, lead: {from: number, to: number}, stress: number, dice: number, prompts: object[], ended: string|null,
+ *   reason: string, notes: string[]}} `reason` names an ending with no winner that isn't a Halt (`extraction`).
  */
 export function applyAdvantages(conflict, {
 	winner, choices, spendSmash = false, levels = {}, room = null, smashInstead = 0, leadShift = 0, wipes = 0, coverCut = 0
@@ -1584,9 +1607,15 @@ export function applyAdvantages(conflict, {
 		next.lead += 1;
 	}
 
+	// Extraction ends an infiltration as Halt does, with no winner: no covers blown, no bar on trying again and no dice
+	// for the Prey, who may trigger no events because of it (p379; M137). Its reason says the infiltrator got out.
+	let reason = "";
 	if (count("victory")) ended = winnerSide;
 	else if (count("halt")) ended = "none";
-	if (count("extraction")) notes.push("extraction");
+	else if (count("extraction")) {
+		ended = "none";
+		reason = "extraction";
+	}
 	return {
 		conflict: next,
 		lead: { from, to: next.lead },
@@ -1594,6 +1623,7 @@ export function applyAdvantages(conflict, {
 		dice: count("revelation"),
 		prompts,
 		ended,
+		reason,
 		notes
 	};
 }

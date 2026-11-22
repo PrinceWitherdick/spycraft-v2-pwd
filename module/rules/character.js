@@ -56,11 +56,13 @@ export function temporaryAttributes(conditions, injuries = [], damage = {}) {
  * @param {boolean} [input.keepDex=false] The Dex bonus stays though vulnerable (Uncanny Dodge while only flat-footed, p86).
  * @param {boolean} [input.loseDex=false] The Dex bonus goes though not vulnerable: off-balance, climbing or swimming
  *   without the ranks (p108, p115, p120). Dodge bonuses stay.
+ * @param {number} [input.dodge=0] Dodge bonuses from feats and abilities (Combat Expertise p174, Dueling Supremacy p180,
+ *   Equilibrium Basics and Supremacy p196): joined with the stances' and lost with them when vulnerable.
  * @returns {{base: number, class: number, mod: number, origin: number, armor: number, size: number, dodge: number, conditions: number, total: number}}
  */
-export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, conditions, size = 0, base = BASE_DEFENSE, keepDex = false, loseDex = false }) {
+export function defenseParts({ classBonus, dexMod, origin = 0, armor = 0, conditions, size = 0, base = BASE_DEFENSE, keepDex = false, loseDex = false, dodge: ruleDodge = 0 }) {
 	const vulnerable = conditions?.vulnerable ?? false;
-	const dodge = vulnerable ? 0 : (conditions?.dodge ?? 0);
+	const dodge = vulnerable ? 0 : (conditions?.dodge ?? 0) + (Number(ruleDodge) || 0);
 	// Uncanny Dodge keeps the Dex bonus while flat-footed (p86): the caller says when that's all that's wrong.
 	const lostDex = ((vulnerable && !keepDex) || loseDex) && dexMod > 0 ? -dexMod : 0;
 	// An action die's +2 isn't a dodge bonus, so being vulnerable leaves it (p64).
@@ -139,7 +141,10 @@ export function skillBonuses({ attributes, flat, mod, conditions }) {
  * @returns {CombatProfile}
  */
 export function combatProfile({
-	baseAttack = 0, sizeModifier = 0, dr = { melee: 0, ranged: 0 }, naturalDr = 0, resistances = {}, armorType = "", helmet = false
+	baseAttack = 0, sizeModifier = 0, dr = { melee: 0, ranged: 0 }, naturalDr = 0, resistances = {}, armorType = "", helmet = false,
+	calledShotDr = { melee: 0, ranged: 0 }
 } = {}) {
-	return { baseAttack, sizeModifier, dr, naturalDr, resistances, armorType, helmet };
+	// `calledShotDr`: worn gear whose DR counts only against attacks at the eyes or head, which a Called Shot meets in place of
+	// the rest (tactical glasses, p235, p287; M137).
+	return { baseAttack, sizeModifier, dr, naturalDr, resistances, armorType, helmet, calledShotDr };
 }

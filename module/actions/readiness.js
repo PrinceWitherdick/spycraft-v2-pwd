@@ -77,13 +77,21 @@ export const alwaysReadied = (actor, weapon) => weapon?.type === "weapon" && han
 
 /**
  * Whether a weapon is one an augmented NPC or animal has fitted (p448): marked so on the item, or named by an
- * augmented entry. It's readied as a free action and can't be disarmed.
+ * augmented entry; or the one item an augmented agent has built in (Test Subject, p27; M138), marked so on the item. It's
+ * readied as a free action, can't be disarmed, and its holder is always proficient with it.
  * @param {Actor} actor
  * @param {Item|null} weapon
  * @returns {boolean}
  */
-export const fittedWeapon = (actor, weapon) => actor?.type === "npc" && Boolean(weapon)
-	&& isAugmentedItem(actor.system.qualities ?? [], { name: weapon.name, fitted: Boolean(weapon.getFlag?.(SYSTEM_ID, "fitted")) });
+export const fittedWeapon = (actor, weapon) => {
+	if (!weapon) return false;
+	const marked = Boolean(weapon.getFlag?.(SYSTEM_ID, FITTED_FLAG));
+	if (actor?.type === "agent") return marked && Boolean(actor.system.featEffects?.augmentedItem);
+	return actor?.type === "npc" && isAugmentedItem(actor.system.qualities ?? [], { name: weapon.name, fitted: marked });
+};
+
+/** The item flag marking what an augmented character has built in (p448). */
+export const FITTED_FLAG = "fitted";
 
 /**
  * Count a Draw/Holster/Pick Up action against the character's round: free once a round when the character has

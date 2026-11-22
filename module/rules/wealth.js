@@ -330,6 +330,15 @@ export function standingCostText(reputation) {
 	return points > 0 ? `${points}/$${(points * NET_WORTH_PER_POINT).toLocaleString("en-US")}` : "";
 }
 
+/**
+ * A Wealth statistic with what feats and origins add, 10 at most (Silver Spoon, Pack Rat, Home Sweet Home, p199). A 0 stays 0.
+ * @param {number} value
+ * @returns {number}
+ */
+export function raisedStat(value) {
+	return Math.min(WEALTH_STAT_MAX, Math.trunc(Number(value)) || 0);
+}
+
 function clampStat(value) {
 	return Math.min(WEALTH_STAT_MAX, Math.max(WEALTH_STAT_MIN, Math.trunc(value) || WEALTH_STAT_MIN));
 }

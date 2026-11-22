@@ -17,6 +17,7 @@ import {
 	VITALITY_DICE
 } from "../config.js";
 import { activeCampaign } from "../actions/campaign.js";
+import { setDoomDeadline } from "../actions/impending-doom.js";
 import { signed, t } from "../i18n.js";
 import { bookTextFor } from "../importer/book-text.js";
 import { AMMO_KINDS, AMMO_LOADS, chosenAmmo, stockpileReloads } from "../rules/ammo.js";
@@ -71,7 +72,8 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		actions: {
 			addEntry: SpycraftItemSheet.#onAddEntry,
 			removeEntry: SpycraftItemSheet.#onRemoveEntry,
-			gearPlay: SpycraftItemSheet.#onGearPlay
+			gearPlay: SpycraftItemSheet.#onGearPlay,
+			subplotPlay: SpycraftItemSheet.#onSubplotPlay
 		}
 	};
 
@@ -162,6 +164,17 @@ export class SpycraftItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 		const before = this.item._stats?.modifiedTime;
 		await runGearPlay(this.item, target.dataset.play, target.dataset.value ?? "");
 		if (this.item._stats?.modifiedTime === before) this.render();
+	}
+
+	/**
+	 * A Subplot's button: set or clear an Impending Doom's time limit (p57; M139).
+	 * @this {SpycraftItemSheet}
+	 * @param {PointerEvent} _event
+	 * @param {HTMLElement} target
+	 */
+	static async #onSubplotPlay(_event, target) {
+		const play = target.dataset.play;
+		if (play === "setDeadline" || play === "clearDeadline") await setDoomDeadline(this.item, play === "clearDeadline");
 	}
 
 	/** A Strategy's card, read from the rules row it names, and the choices that link it to one. */

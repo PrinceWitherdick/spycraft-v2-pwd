@@ -38,9 +38,15 @@
 					"ask": true
 				},
 				"text": "Making this check with the computer"
+			},
+			{
+				"id": "plugged",
+				"kind": "effect",
+				"key": "rechargePlugged",
+				"value": true
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d44dbbdee0de8537",

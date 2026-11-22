@@ -6,15 +6,17 @@
  */
 
 import { RESISTANCE_TARGETS } from "./feat-rules.js";
-import { TERRAINS } from "./npc-qualities.js";
+import { NATURAL_ATTACKS, TERRAINS } from "./npc-qualities.js";
 
 /**
  * What an option's own pick may be, by its `picks.kind`, each with where its label is:
  * - `terrain`: camouflaged's terrain type (p448);
- * - `resistance`: damage resistance's damage type, as the derived resistance it raises ("fireResistance"; p449).
+ * - `resistance`: damage resistance's damage type, as the derived resistance it raises ("fireResistance"; p449);
+ * - `naturalAttack`: natural attack's row of Table 7.12 (p451; M138).
  */
 export const ORIGIN_PICK_KINDS = Object.freeze({
 	terrain: { values: TERRAINS, label: (value) => `spycraft.npc.terrains.${value}` },
+	naturalAttack: { values: Object.freeze(Object.keys(NATURAL_ATTACKS)), label: (value) => `spycraft.npc.naturalAttacks.${value}` },
 	resistance: { values: Object.freeze(Object.keys(RESISTANCE_TARGETS)), label: (value) => `spycraft.damageTypes.${RESISTANCE_TARGETS[value]}` }
 });
 

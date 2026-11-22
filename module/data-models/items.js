@@ -236,6 +236,10 @@ export class FeatModel extends DescribedModel {
 			pickKind: textField(),
 			// May be taken more than once ("Special: You may take this feat…").
 			repeatable: new fields.BooleanField({ required: true, initial: false }),
+			// The most copies a repeatable feat may be held in ("up to 3 times"); null for no limit (p178, p193; M138).
+			maxTimes: new fields.NumberField({ required: false, nullable: true, integer: true, min: 1, initial: null }),
+			// Each copy of a repeatable feat needs another option or pick ("each time choosing 1 new gear category").
+			repeatsDiffer: new fields.BooleanField({ required: true, initial: false }),
 			// On an agent: the option chosen, and the thing it names.
 			choice: textField(),
 			pick: textField(),

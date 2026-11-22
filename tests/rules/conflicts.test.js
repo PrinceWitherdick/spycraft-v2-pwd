@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { conflictBar } from "../../module/rules/intel.js";
 import { SKILLS } from "../../module/config.js";
 import { CHECKS } from "../../module/rules/checks-table.js";
 import { REQUIREMENT_STATS, SOFTWARE, STRATEGIES, findStrategy, strategiesFor } from "../../module/rules/conflict-strategies.js";
@@ -47,7 +48,8 @@ import {
 	durationMessage,
 	splitDuration,
 	strategyOptions,
-	topSpeedBonus
+	topSpeedBonus,
+	promptModifiers
 } from "../../module/rules/conflicts.js";
 import { VEHICLE_TYPES } from "../../module/config.js";
 
@@ -380,6 +382,23 @@ describe("situational modifiers", () => {
 		expect(situationModifiers(hunt, "prey")).toEqual([{ label: "largePreyGroup", value: -1, error: 0 }, { label: "medical", value: -8, error: 2 }]);
 	});
 
+	it("carries the rows that cover every check onto a side's other checks (M137, p366, p381, p387)", () => {
+		const chase = conflict("chase", { setup: { room: "close" } });
+		chase.sides.a.stats.top = 100;
+		chase.sides.b.stats.top = 140;
+		expect(promptModifiers(chase, "prey")).toEqual({ value: 4, error: 0, labels: ["topSpeed"] });
+		expect(promptModifiers(chase, "prey", { maneuver: false }).value).toBe(0);
+		expect(promptModifiers(chase, "predator").value).toBe(0);
+		chase.sides.a.stats.top = 140;
+		expect(promptModifiers(chase, "prey").value, "a tie in top MPH gives neither").toBe(0);
+		// A manhunt's clues, not its table's rows, which are the opposed check's.
+		const hunt = conflict("manhunt", { setup: { modifiers: { hated: 1 }, clues: 2 } });
+		expect(promptModifiers(hunt, "predator")).toEqual({ value: 4, error: 0, labels: ["clues"] });
+		const strung = conflict("infiltration", { setup: { approach: "low" }, strungAlong: 2 });
+		expect(promptModifiers(strung, "predator").error).toBe(situationModifiers(strung, "predator").find((row) => row.label === "strungAlong").error);
+		expect(promptModifiers(strung, "predator").labels).toEqual(["strungAlong"]);
+	});
+
 	it("gives the Prey its silhouettes in a hack (p375)", () => {
 		expect(situationModifiers(conflict("hacking", { setup: { silhouettes: 2 } }), "prey")).toEqual([{ label: "silhouettes", value: 2, error: 0 }]);
 	});
@@ -437,6 +456,15 @@ describe("Advantages", () => {
 		expect(result.conflict.predator).toBe("b");
 		expect(result.conflict.lead).toBe(6);
 		expect(result.stress).toBe(2);
+	});
+
+	it("end an infiltration with no winner on an Extraction (M137, p379)", () => {
+		const infiltration = conflict("infiltration", { setup: { approach: "low" } });
+		const result = applyAdvantages(infiltration, { winner: "predator", choices: { extraction: 1 } });
+		expect(result).toMatchObject({ ended: "none", reason: "extraction" });
+		expect(conflictBar("infiltration", null, { predator: ["a"], prey: ["b"], organization: "org" })).toBeNull();
+		// Victory still decides it, whatever else was chosen.
+		expect(applyAdvantages(infiltration, { winner: "predator", choices: { extraction: 1, victory: 1 } })).toMatchObject({ ended: "a", reason: "" });
 	});
 
 	it("change the approach, covers, silhouettes and back doors", () => {

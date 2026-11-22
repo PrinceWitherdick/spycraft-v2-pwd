@@ -368,8 +368,8 @@ describe("origins (p19–28)", () => {
 		expect(doc.system.optionCount).toBe(2);
 		expect(doc.system.options).toHaveLength(19);
 		for (const option of doc.system.options) expect(doc.system.rules.some((rule) => rule.option === option.key), option.key).toBe(true);
-		// What stays the GC's: an alternate identity, the built-in item, the Size and the natural attack.
-		expect(doc.system.rules.filter((rule) => rule.kind === "note").map((rule) => rule.option)).toEqual(["alternateIdentity", "augmented", "hulking", "naturalAttack"]);
+		// M138 played the last four notes: an alternate identity, the built-in item, the Size and the natural attack.
+		expect(doc.system.rules.filter((rule) => rule.kind === "note").map((rule) => rule.option)).toEqual([]);
 	});
 
 	it("give the Talents' first wound point at Level 1, and cap Test Subject's rise at 20 (p20–27; M105)", () => {
@@ -781,6 +781,10 @@ describe("feats and class abilities as data (module/rules/feat-rules.js)", () =>
 			}
 			if (/^Pick (one|1)\b/i.test(text(doc).trim()) && !(doc.system.options?.length || doc.system.pickKind)) problems.push(`${doc.name}: options`);
 			if (/take this feat (more than once|up to \d+ times)/i.test(text(doc)) && !doc.system.repeatable) problems.push(`${doc.name}: repeatable`);
+			// "Up to 3 times" caps the copies (p178, p193; M138).
+			const cap = /take this feat up to (\d+) times/i.exec(text(doc));
+			if ((doc.system.maxTimes ?? null) !== (cap ? Number(cap[1]) : null)) problems.push(`${doc.name}: maxTimes`);
+			if (doc.system.repeatsDiffer && !doc.system.repeatable) problems.push(`${doc.name}: repeatsDiffer without repeatable`);
 		}
 		expect(problems).toEqual([]);
 	});
@@ -805,7 +809,8 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	// An item's own effects that gear and armor read off themselves: a suit's air (p286), and the recording devices,
 	// voice modulator, Media-safe Mechanism, taps and tap detectors of M82 (p280, p282, p288).
 	// M120: the hours switched off in which a battery recharges by itself (the security drone's, p233).
-	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff"]);
+	// M140: recharging free from a ready power source (Table 4.9 †, p229).
+	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff", "rechargePlugged"]);
 	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && !OWN_GEAR_EFFECTS.has(key)).map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);
@@ -833,9 +838,11 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 		const vehicleRule = (rule) => VEHICLE_UPGRADE_EFFECTS.includes(rule.key) || rule.key === "gainQualities";
 		// Armor upgrades may change their armor's weight (Weight reduction, p287).
 		const weightRule = (doc, rule) => doc.type === "upgrade" && doc.system.target === "armor" && ["weightScale", "weightRoundUp"].includes(rule.key);
+		// Worn gear may count its DR only against Called Shots (tactical glasses, p235; M137).
+		const armorRule = (doc, rule) => (doc.type === "armor" || (doc.type === "upgrade" && doc.system.target === "armor")) && rule.key === "drOnly";
 		const misplaced = withRules.filter((doc) => !weaponish(doc))
 			.filter((doc) => doc.system.rules.some((rule) => rule.when?.item !== undefined
-				|| (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)) && !weightRule(doc, rule))))
+				|| (itemScoped.has(rule.key) && !(vehicleish(doc) && vehicleRule(rule)) && !weightRule(doc, rule) && !armorRule(doc, rule))))
 			.map((doc) => doc.name);
 		expect(misplaced).toEqual([]);
 	});

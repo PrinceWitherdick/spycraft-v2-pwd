@@ -32,7 +32,10 @@ const OPERATOR = { name: "Operator", tier: "base", vitalityDie: 10, skillPoints:
 /** A feat as deriveAgent takes it, from its pack file. */
 function feat(file, { id = file, choice = "", pick = "" } = {}) {
 	const doc = featDoc(file);
-	return { id, name: doc.name, tree: doc.system.tree, requirements: [], waived: true, held: "permanent", grants: doc.system.grants ?? [], rules: doc.system.rules ?? [], choice, pick };
+	return {
+		id, name: doc.name, tree: doc.system.tree, requirements: [], waived: true, held: "permanent", grants: doc.system.grants ?? [], rules: doc.system.rules ?? [], choice, pick,
+		repeatable: Boolean(doc.system.repeatable), maxTimes: doc.system.maxTimes ?? null, repeatsDiffer: Boolean(doc.system.repeatsDiffer)
+	};
 }
 
 function agent({ levels = 1, attributes = {}, skills = {}, feats = [], classes = { operator: OPERATOR }, advancement } = {}) {

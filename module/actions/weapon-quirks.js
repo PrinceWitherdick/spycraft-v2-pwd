@@ -204,7 +204,10 @@ async function switchOperation(weapon) {
 	const way = weapon.system.quirks?.switchTo;
 	if (!actor?.isOwner || !way) return;
 	// A choice made as it's bought (the G36's sight, p310; M119) is changed outside a fight, for no action.
-	if (weapon.system.quirks.switchChoice) {
+	// A way of working the book gives no time for (the ranged stun gun, melee or fired, p252; M137) is free.
+	if (weapon.system.quirks.switchFree) {
+		// Nothing to spend.
+	} else if (weapon.system.quirks.switchChoice) {
 		if (combatantOf(actor)?.combat?.started) return warn("spycraft.quirks.choiceInFight", { weapon: weapon.name });
 	} else {
 		if (!readyToUse(weapon)) return warn("spycraft.quirks.switchReady", { weapon: weapon.name });

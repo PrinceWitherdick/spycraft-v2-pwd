@@ -62,7 +62,9 @@ describe("cheaper actions (module/rules/action-time.js)", () => {
 		expect(timeOverrides(snake, "feint", "half")[0].when).toEqual({ ask: true });
 		expect(ruleEffects(snake, "attack", {}).offered.map((entry) => entry.rule.key)).toEqual(["sneakDice"]);
 		const glint = rulesOf(["glint-of-madness"], { context: { mod: { cha: 3 } } });
-		expect(timeOverrides(glint, "threaten", "half")).toHaveLength(1);
+		// M138: the free Threaten is a reaction to the drop, no longer a box on every Threaten (p205).
+		expect(timeOverrides(glint, "threaten", "half")).toHaveLength(0);
+		expect(glint.find((rule) => rule.kind === "reaction")).toMatchObject({ trigger: "drop", maneuver: "threaten", against: "chosen", attack: false });
 		expect(effectsOf(glint, "actor", {}).threatenStress).toBe(3);
 		expect(effectsOf(rulesOf(["glint-of-madness"], { context: { mod: { cha: -1 } } }), "actor", {}).threatenStress).toBe(0);
 	});

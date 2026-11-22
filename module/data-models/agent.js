@@ -34,7 +34,7 @@ import { gearEntryOf } from "../rules/gear-rules.js";
 import { historicalCaliber } from "../rules/campaign-qualities.js";
 import { reviewCaliber } from "../rules/events.js";
 import { missionLedger } from "../rules/cash.js";
-import { caliberRecord } from "../rules/gear.js";
+import { LIMITED_SOURCES, caliberRecord } from "../rules/gear.js";
 import { prepareOwnedGear } from "./gear.js";
 import { TAKEN_AT_FLAG, partnerKind, lieutenantLevel, lieutenantTiesWarnings } from "../rules/partners.js";
 import { fieldWarnings } from "../rules/expertise.js";
@@ -186,6 +186,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			proficiencies: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			proficiencyFortes: new fields.SetField(new fields.StringField({ choices: PROFICIENCIES })),
 			interests: tagsField(),
+			// Interests given up in play: each slot is lost for good, though the Interest may be taken again in a new one
+			// (p55; M139, module/actions/interests.js giveUpInterest).
+			interestsGivenUp: countField(),
 			// The languages known for good, under the optional Linguistics rule: Int bonus + 1 to start (p126).
 			languages: tagsField(),
 			// Interest bonuses taken this session, up to the starting action dice (p55); a new session clears it.
@@ -468,6 +471,7 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 			}])),
 			wealth: this.wealth,
 			interestsTaken: this.interests.size,
+			interestsGivenUp: this.interestsGivenUp,
 			// A feat lent for a session or combat that's over does nothing (module/rules/lent-feats.js).
 			feats: ofType("feat").filter((item) => lentInForce(item.flags?.[SYSTEM_ID]?.lent, now, running)).map((item) => ({
 				id: item.id,
@@ -482,6 +486,9 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 				choice: item.system.choice,
 				pick: item.system.pick,
 				unchosen: item.system.unchosen,
+				repeatable: item.system.repeatable,
+				maxTimes: item.system.maxTimes ?? null,
+				repeatsDiffer: item.system.repeatsDiffer,
 				// When it was taken: a drain forfeits the latest first (p342).
 				created: item._stats?.createdTime ?? 0
 			})),
@@ -599,7 +606,8 @@ export class AgentModel extends foundry.abstract.TypeDataModel {
 		const subplots = ofType("subplot");
 		// Rows from before Subplots were items count until they're moved.
 		this.subplotEntries = [...subplots.map((item) => item.system.ledger), ...this.subplots.map(ledgerEntry)];
-		this.subplotsOpen = subplots.filter((item) => item.system.open).length + this.subplots.filter((row) => row.name && !row.completed).length;
+		// One an Amnesia hides takes no slot until it's revealed (p56; M139, Q4).
+		this.subplotsOpen = subplots.filter((item) => item.system.open && !item.system.hidden).length + this.subplots.filter((row) => row.name && !row.completed).length;
 		this.subplotsCompleted = subplots.filter((item) => item.system.completed && !item.system.failed).length
 			+ this.subplots.filter((row) => row.completed).length;
 		// Trouble Magnet: always at least 1 Subplot in play (p193).
@@ -720,6 +728,7 @@ function inventoryEntry(item) {
 		// Unbuckled armor's DR halves with what's built into it (p359), so the loadout starts from the buckled DR.
 		dr: system.buckledDr ?? system.dr,
 		unbuckled: Boolean(system.unbuckled),
+		drOnly: system.drOnly ?? "",
 		resistances: system.resistanceList,
 		defense: system.defense,
 		acp: system.acp,
@@ -731,7 +740,10 @@ function inventoryEntry(item) {
 		// the upgrades a tractor-trailer's sleeper cab and trailers take (Table 4.19 *, p240; M120).
 		...(item.type === "vehicle" ? {
 			mounts: system.mounts, vehicleType: system.vehicleType, printedQualities: system.printedQualityList ?? [], fuel: system.fuel,
-			optionUpgrades: system.optionUpgrades ?? 0
+			optionUpgrades: system.optionUpgrades ?? 0,
+			// Requested from the Faction or Freelance network this mission, which a factory upgrade needs (Table 4.28 ††, p247; M140).
+			// A vehicle with no pick source on record isn't judged.
+			...(system.pick?.source ? { requested: LIMITED_SOURCES.includes(system.pick.source) } : {})
 		} : {}),
 		...(item.type === "weapon" ? {
 			weaponCategory: system.category, qualityList: system.qualityList ?? [], hardpoints: system.hardpoints ?? null,

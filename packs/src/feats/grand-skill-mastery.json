@@ -842,7 +842,8 @@
 			}
 		],
 		"repeatable": true,
-		"rulesVersion": 4
+		"repeatsDiffer": true,
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "a9ef08e5877292ba",

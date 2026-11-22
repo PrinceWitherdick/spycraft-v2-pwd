@@ -129,6 +129,16 @@ Failure effects.
   Medium (×64 for Vast). A Complex Task spends them for each Challenge. They're lost unless the result says
   otherwise.
   - In the system: a DC between the table's rows reads the row below it.
+  - In the system (M140): a single check's money (Optimize at Low, Repair and Installation at Medium, all at the item's
+    Complexity, not the check's DC) is paid from an agent's cash on hand once the roll is sure, and a roll without it is
+    refused. Disable and Sabotage spend time only; a task's Challenges pay their own. An NPC's card shows the cost.
+  - A Canvass Area's money (Table 2.32, p138) must be on hand to roll; the GC's Apply pays it. Each extra spend is the
+    base cost as the risk leaves it, as the page's example counts it (narrow, extreme, 1 extra: $400 at DC 35). The
+    example's own $1,000 base disagrees with the table's $100 × 2, and the table is followed.
+  - Selling Restricted items (p167; M140): before the Haggle, the team makes an Impress (Cha) check against the
+    targeted buyer's Resolve/Resist Impress, at −5 a Caliber of the highest-Caliber restricted item (−5 at least). The GC
+    rolls the buyer's side from the card. A success lets every player agent haggle with that buyer this mission; a
+    failure bars the roller, whose teammates may still try theirs, as a team check needs only one success.
 - **Social checks and morale (p121–171):**
   - Deception, Influence, Performance, Persuasion, Coercion, Domination and Slander shift dispositions for a
     scene, a mission or for good. Harassment deals stress. Bribes have minimums (p123).

@@ -9,6 +9,7 @@ import {
 	skillBonuses,
 	temporaryAttributes
 } from "../../module/rules/character.js";
+import { attackDefense } from "../../module/rules/combat.js";
 import { conditionModifiers } from "../../module/rules/conditions.js";
 
 /** No conditions at all, with some fields changed. */
@@ -90,6 +91,25 @@ describe("Defense (p62, p331, p344)", () => {
 	it("reads missing conditions as none", () => {
 		expect(defenseParts({ classBonus: 2, dexMod: 1 }).total).toBe(13);
 	});
+
+	describe("a feat's dodge bonus (M137: p174, p180, p196)", () => {
+		it("joins the stances' dodge", () => {
+			const parts = defenseParts({ classBonus: 2, dexMod: 1, dodge: 2, conditions: mods({ dodge: 1 }) });
+			expect(parts).toMatchObject({ dodge: 3, origin: 0, total: 16 });
+		});
+
+		it("is lost while vulnerable", () => {
+			const parts = defenseParts({ classBonus: 2, dexMod: 0, dodge: 2, conditions: mods({ vulnerable: true }) });
+			expect(parts).toMatchObject({ dodge: 0, total: 12 });
+		});
+
+		it("is ignored by lasers and halved by flechette, as the stances' is", () => {
+			const parts = defenseParts({ classBonus: 2, dexMod: 0, dodge: 3, conditions: mods() });
+			expect(attackDefense(parts, { ignoreDodge: true })).toBe(12);
+			expect(attackDefense(parts, { halveDodgeSize: true })).toBe(13);
+			expect(attackDefense(parts, { doubleDodge: true })).toBe(18);
+		});
+	});
 });
 
 describe("saves (p349, p225)", () => {
@@ -143,7 +163,8 @@ describe("skill bonuses (p94)", () => {
 describe("combat profiles", () => {
 	it("defaults everything to none", () => {
 		expect(combatProfile()).toEqual({
-			baseAttack: 0, sizeModifier: 0, dr: { melee: 0, ranged: 0 }, naturalDr: 0, resistances: {}, armorType: "", helmet: false
+			baseAttack: 0, sizeModifier: 0, dr: { melee: 0, ranged: 0 }, naturalDr: 0, resistances: {}, armorType: "", helmet: false,
+			calledShotDr: { melee: 0, ranged: 0 }
 		});
 	});
 

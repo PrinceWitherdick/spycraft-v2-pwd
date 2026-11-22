@@ -9,7 +9,7 @@ import { standingKey } from "../../rules/mission.js";
 import { activeCampaign } from "../../actions/campaign.js";
 import { featFitsChoice } from "../../rules/campaign-qualities.js";
 import { boostedFacts, prerequisitesWithBoost } from "../../rules/feat-picks.js";
-import { SUBPLOT_KINDS } from "../../rules/subplots.js";
+import { SUBPLOT_KINDS, discreditedDrop } from "../../rules/subplots.js";
 import { WEALTH_STATS, caliberNumeral } from "../../rules/wealth.js";
 import { featStatus, featTreeLabel } from "../../sheets/feat-labels.js";
 import { describeGrant, grantChoiceOptions } from "../../sheets/grant-labels.js";
@@ -183,6 +183,10 @@ export function featsContext(app) {
 		const { facts: treeFacts, boost } = forTree(tree);
 		const check = prerequisitesWithBoost(entry.requirements, treeFacts, boost).result;
 		const taken = ownedIds.has(entry.name.toLowerCase());
+		// A feat that may be taken more than once offers another copy while it's under its cap (p173; M138).
+		const held = taken ? owned.filter((feat) => feat.name.toLowerCase() === entry.name.toLowerCase()).length : 0;
+		const maxTimes = entry.system.maxTimes ?? null;
+		const again = taken && entry.system.repeatable && (maxTimes == null || held < maxTimes);
 		return {
 			uuid: entry.uuid,
 			name: entry.name,
@@ -193,6 +197,7 @@ export function featsContext(app) {
 			unmet: check.met ? "" : t("spycraft.agent.requirementsUnmet", { list: check.unmet.join(", ") }),
 			taken,
 			heldId: ownedIds.get(entry.name.toLowerCase()) ?? "",
+			againHint: again ? t("spycraft.builder.takeAgainHint", { held, max: maxTimes == null ? "" : t("spycraft.builder.takeAgainMax", { max: maxTimes }) }) : "",
 			hidden: !featShown({ name: entry.name, tree, met: check.met, taken }, filter)
 		};
 	});
@@ -266,8 +271,28 @@ export function subplotsContext(app) {
 			id: item._id,
 			name: item.name,
 			kind: item.system.kind ?? "custom",
-			details: item.system.details ?? ""
+			details: item.system.details ?? "",
+			discredited: item.system.kind === "discredited" ? discreditedField(app, item) : null
 		}))
+	};
+}
+
+/**
+ * A Discredited Subplot's fall in the builder (p57; M139): the Reputation or Net Worth it costs, charged at Finish.
+ * @param {object} app
+ * @param {object} item The draft Subplot.
+ * @returns {{key: string, label: string, hint: string, min: number, step: number, value: number}}
+ */
+function discreditedField(app, item) {
+	const key = standingKey(app.draft.system.allegiance);
+	const rule = discreditedDrop(key, 0, activeCampaign().money);
+	return {
+		key,
+		label: t(`spycraft.subplot.drop.${key}`),
+		hint: t("spycraft.builder.discreditedHint"),
+		min: rule.min,
+		step: rule.step,
+		value: Number(item.system.drop) || rule.min
 	};
 }
 

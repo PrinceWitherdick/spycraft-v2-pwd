@@ -96,7 +96,7 @@ function hitTarget(actor) {
 		tempVitality: system.vitality?.temp ?? 0,
 		wounds: system.wounds?.value,
 		woundsMax: system.wounds?.max,
-		size: system.size ?? "M",
+		size: system.sizeCategory || system.size || "M",
 		stress: system.stress,
 		subdual: system.subdual,
 		injuries: system.injuries ?? [],

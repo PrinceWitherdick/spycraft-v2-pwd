@@ -16,6 +16,7 @@ import {
 	summarizeDirected,
 	summarizeOpposed
 } from "../rules/group-checks.js";
+import { askOrRun } from "../queries.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { appendControls, flagState, flaggedMessages, postCard, postNote, renderCard, toneLine } from "./cards.js";
 import { cardState, checkCardUpdate, linkedCheckCards, privateCard, watchLinkedChecks } from "./check-card.js";
@@ -151,7 +152,9 @@ const MODE_VIEWS = {
 			const ready = mayRoll({ ...state, participants });
 			const rollers = participants.filter((p) => ready.has(p.id) || p.outcome);
 			if (state.npcRule) line(t(`spycraft.group.npcRule.${state.npcRule}`));
-			line(t(`spycraft.group.teamRoller.${state.need}`, { names: names(rollers) || "—" }));
+			// A Pointman's Lead named the roller (p42; M138).
+			if (state.roller && rollers.some((p) => p.id === state.roller)) line(t("spycraft.group.teamRoller.lead", { names: names(rollers), by: state.rollerBy ?? "" }));
+			else line(t(`spycraft.group.teamRoller.${state.need}`, { names: names(rollers) || "—" }));
 		}
 	},
 	cooperative: {
@@ -565,8 +568,47 @@ async function punishDirected(message) {
 	await message.update({ [`flags.${SYSTEM_ID}.${FLAG}.punished`]: true });
 }
 
+/**
+ * The team checks still waiting for their roll, newest first, whose roller a Pointman's Lead may choose (p42; M138).
+ * @returns {{message: ChatMessage, participants: {id: string, name: string}[]}[]}
+ */
+export function openTeamChecks() {
+	return flaggedMessages(FLAG).filter((message) => {
+		const state = groupState(message);
+		return state?.mode === "team" && !state.roller && !participantsOf(message).participants.some((p) => p.outcome);
+	}).reverse().map((message) => ({ message, participants: groupState(message).participants.map((p) => ({ id: p.actor, name: p.name })) }));
+}
+
+/** GM query naming a team check's roller. */
+const ROLLER_QUERY = `${SYSTEM_ID}.teamRoller`;
+
+/**
+ * Name the participant who rolls a team check (Lead, p42; M138), on the GM's client.
+ * @param {string} messageId
+ * @param {string} actorUuid
+ * @param {string} by Who chose them.
+ * @returns {Promise<boolean>}
+ */
+export async function chooseTeamRoller(messageId, actorUuid, by) {
+	return Boolean(await askOrRun(ROLLER_QUERY, onRollerQuery, { messageId, actor: actorUuid, by }));
+}
+
+/**
+ * @param {{messageId: string, actor: string, by: string}} data
+ * @returns {Promise<boolean>}
+ */
+async function onRollerQuery({ messageId, actor, by }) {
+	const message = game.messages.get(messageId);
+	const state = groupState(message);
+	if (state?.mode !== "team" || state.roller || !state.participants.some((p) => p.actor === actor)) return false;
+	if (participantsOf(message).participants.some((p) => p.outcome)) return false;
+	await syncGroup(message, { roller: actor, rollerBy: String(by ?? "") });
+	return true;
+}
+
 /** Called during init. */
 export function registerGroupCard() {
+	CONFIG.queries[ROLLER_QUERY] = onRollerQuery;
 	Hooks.on("renderChatMessageHTML", activateGroupCard);
 	watchLinkedChecks("group", syncGroup);
 }

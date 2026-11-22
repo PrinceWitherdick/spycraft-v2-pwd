@@ -356,6 +356,15 @@ export function attackKind(category) {
 }
 
 /**
+ * How an attack with a weapon is made, as attackKind, for one whose own rules fire it though its category is a melee
+ * one (the ranged stun gun, p252; M137): a firearm's.
+ * @param {{category?: string, attackAs?: import("./weapons.js").AttackAs|null}|undefined} system
+ * @returns {"unarmed"|"melee"|"hurled"|"firearm"|"explosive"}
+ */
+export function attackKindOf(system) {
+	return system?.attackAs?.ranged ? "firearm" : attackKind(system?.category ?? "unarmed");
+}
+/**
  * Which armor DR an attack meets (Table 4.13 note, p235): the melee number
  * for unarmed, melee and hurled attacks other than grenades, the other for
  * everything else.
@@ -745,22 +754,48 @@ export function coverFireDc(attackBonus) {
 }
 
 /**
+ * Several multipliers on one value (p331): they don't multiply one another but add, less 1 for each past the first, so
+ * ×2 and ×5 make ×6 and ×2 and ×2 make ×3. A fraction (Opportunist's ½, a shuriken's Strafe) isn't a multiplier in that
+ * sense and still scales the result.
+ * @param {number[]} list
+ * @returns {number}
+ */
+export function combineMultipliers(list) {
+	const values = (list ?? []).map(Number).filter((value) => Number.isFinite(value) && value > 0);
+	const up = values.filter((value) => value > 1).reduce((total, value) => total + value - 1, 1);
+	return values.filter((value) => value < 1).reduce((total, value) => total * value, up);
+}
+
+/**
  * A hit's damage formula with what beating Defense adds (p182, p187): Impale's +1 for each `perMargin` points over,
- * then One-Two's double damage at `doubleAt` or more over. Flat damage goes on before the multiplier (p331).
+ * then One-Two's double damage at `doubleAt` or more over. Flat damage goes on before the multiplier and rolled bonuses
+ * after it (p331), so when the damage's parts are known (`core`, its multiplier `scale` and the rolled `after`), Impale
+ * joins the core and One-Two's ×2 joins the multipliers already on it, leaving sneak and bonus dice single.
  * @param {string} formula
  * @param {number|null} margin Result − Defense, or null when it isn't known (a Strafe, a hit on cover).
  * @param {object} [options]
  * @param {number} [options.perMargin=0]
  * @param {number} [options.doubleAt=0]
+ * @param {string} [options.core] The base damage with its flat bonuses, before any multiplier.
+ * @param {number} [options.scale=1] The multiplier on the core.
+ * @param {string} [options.after=""] The rolled bonuses after it, each led by " + ".
  * @returns {string}
  */
-export function marginDamage(formula, margin, { perMargin = 0, doubleAt = 0 } = {}) {
+export function marginDamage(formula, margin, { perMargin = 0, doubleAt = 0, core, scale = 1, after = "" } = {}) {
 	if (!formula || margin == null || margin < 0) return formula;
-	let text = formula;
 	const extra = perMargin > 0 ? Math.floor(margin / perMargin) : 0;
-	if (extra) text = `${text} + ${extra}`;
-	if (doubleAt > 0 && margin >= doubleAt) text = `(${text}) * 2`;
-	return text;
+	const doubles = doubleAt > 0 && margin >= doubleAt;
+	if (!core) {
+		let text = formula;
+		if (extra) text = `${text} + ${extra}`;
+		if (doubles) text = `(${text}) * 2`;
+		return text;
+	}
+	if (!extra && !doubles) return formula;
+	let text = extra ? `${core} + ${extra}` : core;
+	const total = doubles ? combineMultipliers([scale, 2]) : scale;
+	if (total > 1) text = `(${text}) * ${total}`;
+	return `${text}${after}`;
 }
 
 /**
