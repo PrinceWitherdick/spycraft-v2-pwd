@@ -3,7 +3,7 @@
 /* Skills. */
 .spycraft-agent .spycraft-skill--untrained th,
 .spycraft-agent .spycraft-skill--untrained td.spycraft-strong {
-	opacity: 0.7;
+	color: var(--spycraft-muted);
 }
 
 /* The focus marks and focus lists also appear in the builder's Skills step; the ticks are in classic.css. */
@@ -21,7 +21,7 @@
 .spycraft-builder .spycraft-focus-groups {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-	gap: 0.5rem 1.5rem;
+	gap: var(--spycraft-space-md) var(--spycraft-space-2xl);
 }
 
 /* Science under Profession in the sheet's third column, as on the record sheet (p501), and the
@@ -34,7 +34,7 @@ conditions under the other two. */
 .spycraft-agent-classic .spycraft-focus-column {
 	display: flex;
 	flex-direction: column;
-	gap: 0.75rem;
+	gap: var(--spycraft-space-lg);
 }
 
 /* Cultures, Drive, Profession and Science set heavier than their column heads, as on the record sheet (p501).
@@ -71,7 +71,7 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 .spycraft-agent .spycraft-tick-list label {
 	display: flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: var(--spycraft-space-sm);
 	padding: 0.05rem 0;
 	border-bottom: 1px solid var(--spycraft-faint);
 }
@@ -83,8 +83,13 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 	margin: 0;
 }
 
+/* A tick's label fills its cell a target tall (classic.css, Targets), so the cell needs no padding above or below. */
+.spycraft-agent-classic .spycraft-tick-table tbody td:has(> .spycraft-tick-target) {
+	padding-block: 0;
+}
+
 .spycraft-agent-classic .spycraft-tick-table thead th {
-	font-size: 0.65rem;
+	font-size: var(--spycraft-font-xs);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -105,7 +110,7 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 	flex: 1;
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.3rem 0.9rem;
+	gap: var(--spycraft-space-sm) var(--spycraft-space-xl);
 	min-width: 0;
 }
 
@@ -178,13 +183,13 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 	border-radius: 0;
 	background: transparent;
 	box-shadow: none;
-	font-size: 0.95rem;
+	font-size: var(--spycraft-font-md);
 }
 
 .spycraft-agent-classic .spycraft-line__value {
 	display: flex;
 	align-items: center;
-	gap: 0.3rem;
+	gap: var(--spycraft-space-sm);
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
@@ -212,8 +217,8 @@ Signika's heaviest face is 700, so a stroke round the letters thickens them past
 
 .spycraft-agent-classic .spycraft-line--name > input {
 	height: 2rem;
-	font-size: 1.35rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-xl);
+	font-weight: var(--spycraft-weight-bold);
 }
 
 /* Wealth. */
@@ -228,10 +233,12 @@ same size everywhere. */
 	gap: 0;
 }
 
+/* A row of pairs too long for the panel (edit mode adds Liquidated) wraps a pair to a second line rather than cut every
+label short. Spending Cash and Appearance share their row from nothing (flex-basis 0), so they never wrap. */
 .spycraft-agent-classic .spycraft-wealth-row {
 	display: flex;
-	flex-wrap: nowrap;
-	gap: 0;
+	flex-wrap: wrap;
+	gap: 2px 0;
 }
 
 /* The Total row sits 2px under the banner and 2px over Spending Cash. The panel's own gap would add to the
@@ -266,7 +273,8 @@ banner's margin. */
 	overflow: hidden;
 	line-height: var(--spycraft-box-height);
 	padding-inline: 0.45em;
-	font-size: clamp(0.55rem, 2.3cqi, 0.85rem);
+	/* With the panel, but never under the floor: a label too long for its room ends in an ellipsis instead. */
+	font-size: clamp(var(--spycraft-font-xs), 2.3cqi, var(--spycraft-font-sm));
 	text-align: center;
 	text-overflow: ellipsis;
 }
@@ -298,7 +306,7 @@ banner's margin. */
 .spycraft-agent-classic .spycraft-wealth-block__body {
 	box-sizing: border-box;
 	margin: 0;
-	padding: 0.35rem 0.5rem;
+	padding: var(--spycraft-space-sm) var(--spycraft-space-md);
 }
 
 .spycraft-agent-classic .spycraft-wealth-block__body .spycraft-facts {
@@ -313,8 +321,8 @@ banner's margin. */
 	overflow: hidden;
 	padding-block: 0;
 	color: var(--spycraft-ink);
-	font-size: 1.1rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-lg);
+	font-weight: var(--spycraft-weight-bold);
 	line-height: var(--spycraft-box-height);
 	text-align: center;
 	text-overflow: ellipsis;
@@ -364,8 +372,8 @@ grid. */
 	padding: 0.1rem 2rem;
 	background: color-mix(in srgb, var(--spycraft-ink) 85%, transparent);
 	color: var(--spycraft-on-ink);
-	font-size: 0.75rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-xs);
+	font-weight: var(--spycraft-weight-bold);
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	opacity: 1;
@@ -377,9 +385,14 @@ grid. */
 	color: inherit;
 }
 
+/* The bar is thinner than a target, so its Delete reaches past it (classic.css, Targets); the table doesn't clip it. */
+.spycraft-agent-classic .spycraft-contact {
+	overflow: visible;
+}
+
 .spycraft-agent-classic .spycraft-contact tbody th {
 	width: 7.5rem;
-	font-size: 0.7rem;
+	font-size: var(--spycraft-font-xs);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
@@ -389,9 +402,9 @@ grid. */
 	height: 1.9rem;
 }
 
-/* Grades the contact hasn't reached stay drawn but fade back. */
+/* Grades the contact hasn't reached stay drawn but fade back, still legible. */
 .spycraft-agent-classic .spycraft-contact__unreached th {
-	opacity: 0.5;
+	color: var(--spycraft-muted);
 }
 
 /* One of the contact's people with its call at the right; a second at the same grade stacks under the first. */
@@ -399,7 +412,7 @@ grid. */
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.4rem;
+	gap: var(--spycraft-space-sm);
 }
 
 .spycraft-agent .spycraft-contact__person .spycraft-row-actions {
@@ -414,7 +427,7 @@ grid. */
 
 .spycraft-agent .spycraft-row-actions button {
 	width: auto;
-	padding: 0 0.5rem;
+	padding: 0 var(--spycraft-space-md);
 	line-height: 1.5rem;
 }
 
@@ -425,7 +438,7 @@ grid. */
 }
 
 .spycraft-agent .spycraft-subplots__summary {
-	font-size: 0.75rem;
+	font-size: var(--spycraft-font-xs);
 }
 
 /* Subplots stand in a grid of three rows of two, each Subplot's Completed box in a narrow cell of its own at its right,
@@ -486,7 +499,7 @@ drops its rules under the heads and under its last row. */
 .spycraft-agent .spycraft-roll {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.15rem;
+	gap: var(--spycraft-space-xs);
 }
 
 .spycraft-agent .spycraft-levels select {
@@ -503,7 +516,7 @@ drops its rules under the heads and under its last row. */
 
 /* A touch less above than below, since the font's capitals sit low in their line. */
 .spycraft-agent .spycraft-abilities > li {
-	padding: 0.2rem 0 0.3rem;
+	padding: var(--spycraft-space-xs) 0 0.3rem;
 	border-bottom: 1px solid var(--spycraft-faint);
 }
 
@@ -512,7 +525,7 @@ drops its rules under the heads and under its last row. */
 .spycraft-agent .spycraft-abilities .spycraft-ability > summary {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--spycraft-space-md);
 	min-height: 1.75rem;
 }
 
@@ -520,7 +533,7 @@ drops its rules under the heads and under its last row. */
 .spycraft-agent .spycraft-abilities .spycraft-ability > summary::after,
 .spycraft-agent .spycraft-abilities-toggle {
 	width: 1rem;
-	font-size: 0.75rem;
+	font-size: var(--spycraft-font-xs);
 	line-height: 1;
 	text-align: center;
 }
@@ -540,8 +553,11 @@ drops its rules under the heads and under its last row. */
 	cursor: pointer;
 }
 
-.spycraft .spycraft-abilities-toggle i {
-	transition: transform 0.15s ease;
+/* The arrow turns only for someone who hasn't asked for less motion (docs/design/classic-style.md, Motion). */
+@media (prefers-reduced-motion: no-preference) {
+	.spycraft .spycraft-abilities-toggle i {
+		transition: transform 0.15s ease;
+	}
 }
 
 .spycraft .spycraft-abilities-toggle--open i {
@@ -577,6 +593,44 @@ drops its rules under the heads and under its last row. */
 	gap: 0.5rem;
 }
 
+/* A feat that folds stacks its real row over its fold in one grid cell (feats.hbs): the row's name and buttons can't
+sit inside the summary, which is a button itself. The summary holds a hidden copy of the row, so the two are the same
+height and lay out alike, the copy's last place kept for the arrow. Only what's pressed, or has a tooltip, in the real
+row takes the pointer; a press anywhere else falls through to the fold. */
+.spycraft .spycraft-item.spycraft-feat:has(> .spycraft-feat__over) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.spycraft .spycraft-feat:has(> .spycraft-feat__over) > :is(.spycraft-feat__over, details) {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.spycraft .spycraft-feat__over {
+	z-index: 1;
+	align-self: start;
+	pointer-events: none;
+}
+
+.spycraft .spycraft-feat__over > :is(button, [data-tooltip]) {
+	pointer-events: auto;
+}
+
+.spycraft .spycraft-feat__ghost {
+	display: contents;
+	visibility: hidden;
+}
+
+/* As wide as the fold's arrow (below), so the real row's buttons end where the copy's do. */
+.spycraft .spycraft-feat__arrow::after {
+	content: "\f054";
+	font-family: var(--font-awesome);
+	font-weight: 900;
+	font-size: 0.75em;
+	visibility: hidden;
+}
+
 /* Every fold in the system's sheets, windows and chat cards puts its arrow at the right end of the line, pointing down when open. */
 .spycraft details > summary,
 .spycraft-card details > summary {
@@ -600,12 +654,18 @@ drops its rules under the heads and under its last row. */
 	font-weight: 900;
 	font-size: 0.75em;
 	opacity: 0.6;
-	transition: rotate 0.15s;
 }
 
 .spycraft details[open] > summary::after,
 .spycraft-card details[open] > summary::after {
 	rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.spycraft details > summary::after,
+	.spycraft-card details > summary::after {
+		transition: rotate 0.15s;
+	}
 }
 
 .spycraft .spycraft-ability__fields {
@@ -660,29 +720,29 @@ drops its rules under the heads and under its last row. */
 .spycraft-agent .spycraft-origin {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 1rem;
+	gap: var(--spycraft-space-xl);
 }
 
 .spycraft-agent .spycraft-grants {
 	margin: 0.25rem 0 0;
 	padding-left: 1.1rem;
-	font-size: 0.85rem;
+	font-size: var(--spycraft-font-sm);
 }
 
 .spycraft-agent .spycraft-facts {
 	display: grid;
 	grid-template-columns: max-content 1fr;
-	gap: 0.2rem 1rem;
+	gap: var(--spycraft-space-xs) var(--spycraft-space-xl);
 	margin: 0.25rem 0 0;
 }
 
 .spycraft-agent .spycraft-facts dt {
-	opacity: 0.75;
+	color: var(--spycraft-soft);
 }
 
 .spycraft-agent .spycraft-facts dd {
 	margin: 0;
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 }
 
 /* A fact picked from a select (the homes a Lifestyle keeps instead, M120): its term sits on the middle of the select,
@@ -708,12 +768,12 @@ drops its rules under the heads and under its last row. */
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem 0.75rem;
+	gap: var(--spycraft-space-xs) var(--spycraft-space-lg);
 	margin: 0.25rem 0 0;
 }
 
 .spycraft-agent .spycraft-bonus-dice__entry {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.35rem;
+	gap: var(--spycraft-space-sm);
 }

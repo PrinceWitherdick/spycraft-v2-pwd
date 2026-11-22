@@ -32,6 +32,9 @@ body.theme-dark .spycraft.application:not(.theme-light),
 .spycraft.application.theme-dark {
 	--spycraft-selected: var(--color-warm-1, #ee9b3a);
 	--spycraft-prey: #7cb9e8;
+	/* Core's error red is the same in both themes and falls to 3.5:1 on dark paper; lightened, it holds 4.5:1 (C4 of
+	docs/plans/ui-style-audit.md). */
+	--spycraft-bad: color-mix(in srgb, var(--color-level-error, #c0392b) 60%, white);
 }
 
 /*

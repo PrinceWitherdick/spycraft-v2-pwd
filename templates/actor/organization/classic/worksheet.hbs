@@ -209,7 +209,7 @@
 				<tr data-index="{{index}}"{{#if inactive}} class="spycraft-muted" data-tooltip="{{@root.sitesInactive}}"{{/if}}>
 					<td>
 						<div class="spycraft-worksheet__cell">
-							<input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}" data-tooltip="{{localize 'spycraft.organization.operational'}}">
+							<label class="spycraft-tick-target" data-tooltip="{{localize 'spycraft.organization.operational'}}"><input type="checkbox" name="system.sites.{{index}}.operational" {{checked operational}} aria-label="{{localize 'spycraft.organization.operational'}}"></label>
 							{{#if @root.editMode}}
 							<select name="system.sites.{{index}}.key" aria-label="{{localize 'spycraft.organization.site'}}">{{selectOptions @root.siteOptions selected=key}}</select>
 							{{else}}

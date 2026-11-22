@@ -5,6 +5,8 @@ tables' 3.5rem number fields. */
 .spycraft-agent .spycraft-table .spycraft-ammo__shots input[type="number"] {
 	box-sizing: content-box;
 	width: calc(var(--spycraft-shot-digits, 2) * 1ch);
+	/* A target's width at least (classic.css, Targets), less the side padding; the digits keep to the right. */
+	min-width: calc(var(--spycraft-target, 0px) - 2px);
 	/* Just taller than its digits, so the box shown on focus leaves room above and below it in the row. */
 	height: 1.3em;
 	padding: 0 1px;
@@ -18,7 +20,7 @@ in ink heads over boxes, like the columns above them (p501). */
 .spycraft-agent-classic .spycraft-weapon__name {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.3rem;
+	gap: var(--spycraft-space-sm);
 }
 
 /* With a choice of weapon, the pick fills the cell so its arrow sits against the column's right rule. */
@@ -55,7 +57,7 @@ one line. */
 	min-width: 0;
 }
 
-.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > :is(button, .spycraft-icon) {
+.spycraft-agent-classic .spycraft-slot .spycraft-weapon__name > :is(button:not(.spycraft-link-button), .spycraft-icon) {
 	flex: none;
 }
 
@@ -88,7 +90,7 @@ one line. */
 	background-color: transparent;
 	box-shadow: none;
 	font-size: inherit;
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 }
 
 /* The statistics between the weapon and its qualities keep to one line and only as wide as they need, so the
@@ -106,7 +108,7 @@ qualities get the rest of the row. */
 stands as tall as the boxes beside it. A third line is cut off instead. */
 .spycraft-agent-classic .spycraft-slot td.spycraft-slot__qualities {
 	padding-block: 0;
-	font-size: 0.7rem;
+	font-size: var(--spycraft-font-xs);
 	line-height: 1.15;
 }
 
@@ -140,9 +142,9 @@ stands as tall as the boxes beside it. A third line is cut off instead. */
 	/* A clear strip at the left, as over the weapon's columns. */
 	background: linear-gradient(to right, transparent var(--spycraft-record-line), var(--spycraft-ink) var(--spycraft-record-line));
 	color: var(--spycraft-on-ink);
-	/* As the column heads above it. */
-	font-size: 0.61rem;
-	font-weight: bold;
+	/* As the column heads above it: the floor, not the book's 3.5pt. */
+	font-size: var(--spycraft-font-xs);
+	font-weight: var(--spycraft-weight-bold);
 	letter-spacing: 0.04em;
 	text-align: center;
 	text-transform: uppercase;
@@ -196,9 +198,9 @@ record's squares, which fits the Shots field and Reload button, and center their
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.15rem 0.5rem;
+	gap: var(--spycraft-space-xs) var(--spycraft-space-md);
 	padding: 0.05rem 0.25rem;
-	border-radius: 3px;
+	border-radius: var(--spycraft-chip-radius);
 }
 
 /* Zebra stripes like the skills table, counting only the focus rows so the column heads don't shift them. */
@@ -231,13 +233,19 @@ record's squares, which fits the Shots field and Reload button, and center their
 	flex: none;
 }
 
-/* The focuses, and the heads over them, in 4.2pt capitals, as on the record sheet (p501). */
+/* The focuses, and the heads over them: 4.2pt capitals on the record sheet (p501), 11.7px here, so the floor (xs). */
 .spycraft-agent-classic .spycraft-focus-list {
-	font-size: 0.73rem;
+	font-size: var(--spycraft-font-xs);
 }
 
 .spycraft-agent-classic .spycraft-focus-row__name {
 	text-transform: uppercase;
+}
+
+/* Each row is its ticks' targets tall (classic.css, Targets), so they stand close without Foundry's margin under a list
+entry: the stripes alone part them. */
+.spycraft-agent-classic .spycraft-focus-list > .spycraft-focus-row {
+	margin: 0;
 }
 
 .spycraft-agent-classic .spycraft-focus-row--head {
@@ -249,7 +257,7 @@ record's squares, which fits the Shots field and Reload button, and center their
 .spycraft-builder .spycraft-forte {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.2rem;
+	gap: var(--spycraft-space-xs);
 }
 
 .spycraft-agent .spycraft-tick-list .spycraft-forte input[type="text"],

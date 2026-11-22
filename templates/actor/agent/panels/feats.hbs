@@ -1,13 +1,23 @@
+{{!-- A feat's row: its picture, its name (which opens it), its tree and standing, and Edit and Delete. With `ghost`,
+the same row drawn in plain spans, hidden, for a fold's summary to take its height from (below). With `fold`, room at
+the end for the fold's arrow. --}}
 {{#*inline "spycraft-feat-row"}}
 <img src="{{img}}" alt="">
-<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="openFeat">{{name}}</button>
+{{#if ghost}}<span class="spycraft-plain-button spycraft-link-button spycraft-item__name">{{name}}</span>
+{{else}}<button type="button" class="spycraft-plain-button spycraft-link-button spycraft-item__name" data-action="openFeat">{{name}}</button>{{/if}}
 <span class="spycraft-muted">{{treeLabel}}{{#if holdLabel}} · {{holdLabel}}{{/if}}</span>
 {{#if unchosen}}<span class="spycraft-warning-text" data-tooltip="{{localize 'spycraft.featRules.unchosen'}}"><i class="fa-solid fa-list-check" inert></i></span>{{/if}}
 {{#if status}}<span class="{{#if unmet}}spycraft-warning-text{{else}}spycraft-muted{{/if}}" data-tooltip="{{status}}"><i class="fa-solid {{icon}}" inert></i></span>{{/if}}
 {{#if @root.editable}}
+{{#if ghost}}
+<span class="spycraft-plain-button spycraft-icon spycraft-edit-only"><i class="fa-solid fa-pen" inert></i></span>
+<span class="spycraft-plain-button spycraft-icon spycraft-edit-only"><i class="fa-solid fa-trash" inert></i></span>
+{{else}}
 <button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="editItem" data-tooltip="{{localize 'spycraft.agent.edit'}}" aria-label="{{localize 'spycraft.agent.edit'}}"><i class="fa-solid fa-pen" inert></i></button>
 <button type="button" class="spycraft-plain-button spycraft-icon spycraft-edit-only" data-action="deleteItem" data-tooltip="{{localize 'spycraft.agent.delete'}}" aria-label="{{localize 'spycraft.agent.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
 {{/if}}
+{{/if}}
+{{#if fold}}<span class="spycraft-feat__arrow" aria-hidden="true"></span>{{/if}}
 {{/inline}}
 <section class="spycraft-panel spycraft-panel--open">
 	<h2 class="spycraft-heading">
@@ -42,8 +52,12 @@
 		{{#each feats}}
 		<li class="spycraft-item spycraft-feat {{#if unmet}}spycraft-item--unmet{{/if}}" data-item-id="{{id}}">
 			{{#if description}}
+			{{!-- The fold is one button with nothing pressable inside it: its summary holds the feat's name for a screen
+			reader and a hidden copy of the row for its height, and the real row lies over it from outside, in the same
+			grid cell. A press between the row's buttons falls through to the fold. --}}
+			<div class="spycraft-feat__row spycraft-feat__over">{{> spycraft-feat-row fold=true}}</div>
 			<details data-keep-open="feat.{{id}}"{{#if open}} open{{/if}}>
-				<summary class="spycraft-feat__row">{{> spycraft-feat-row}}</summary>
+				<summary class="spycraft-feat__row"><span class="sr-only">{{name}}</span><span class="spycraft-feat__ghost" aria-hidden="true">{{> spycraft-feat-row ghost=true}}</span></summary>
 				<div class="spycraft-ability__text">{{{description}}}</div>
 				{{> spycraft-rule-buttons}}
 				{{#if reminders.length}}

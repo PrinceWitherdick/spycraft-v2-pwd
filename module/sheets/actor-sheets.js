@@ -313,21 +313,57 @@ function syncRail(element) {
 	}
 }
 
+/** What on a sheet claimKeyboard marked `data-keyboard-focus` while it holds focus: what the keyboard is working. */
+const claimed = new WeakSet();
+
+/**
+ * Let Tab leave whatever on a sheet takes focus. Core's keybindings read only a field or a form's button as holding
+ * focus (KeyboardManager#hasFocus), so on a rail's tab, the portrait or a `summary` its cycleView takes Tab, and focus
+ * never moves on. What takes focus other than from a mouse or a finger is marked `data-keyboard-focus` while it holds
+ * it, unless it says otherwise already. What a press focused is left alone, so after a click on a tab core's keys
+ * (moving a token, Space, Escape) still work, until Tab claims it to move on. Listeners on the sheet's element, which
+ * outlast its renders. For a sheet's `_onFirstRender`.
+ * @param {HTMLElement} element The sheet's element.
+ */
+function claimKeyboard(element) {
+	const claim = (target) => {
+		if (!(target instanceof HTMLElement) || target === element || target.dataset.keyboardFocus !== undefined) return;
+		target.dataset.keyboardFocus = "true";
+		claimed.add(target);
+	};
+	// A press focuses what it lands on between its pointerdown and its pointerup. A key ends it too, in case its
+	// pointerup fell outside the sheet.
+	let pressing = false;
+	element.addEventListener("pointerdown", () => pressing = true, { capture: true });
+	for (const type of ["pointerup", "pointercancel", "keydown"]) element.addEventListener(type, () => pressing = false, { capture: true });
+	element.addEventListener("focusin", (event) => {
+		if (!pressing) claim(event.target);
+		pressing = false;
+	});
+	element.addEventListener("focusout", (event) => {
+		if (claimed.delete(event.target)) delete event.target.dataset.keyboardFocus;
+	});
+	element.addEventListener("keydown", (event) => {
+		if (event.key === "Tab") claim(event.target);
+	});
+}
+
 /**
  * The keyboard on a sheet: the tab rail's arrow keys, Home and End open the next tab, the one before, the first or the
  * last, as a tab list's do; Enter and Space press a tab, and anything else drawn as a button that isn't one (the
- * portrait, which core's editImage needs to be an img). One listener on the sheet's element, which outlasts its
- * renders. For a sheet's `_onFirstRender`.
+ * portrait, which core's editImage needs to be an img), once a press, as a button does. Only on what the keyboard
+ * focused (claimKeyboard): a tab a click focused leaves the keys to core's keybindings. One listener on the sheet's
+ * element, which outlasts its renders. For a sheet's `_onFirstRender`.
  * @param {HTMLElement} element The sheet's element.
  */
 function keyboardRail(element) {
 	element.addEventListener("keydown", (event) => {
 		const target = event.target;
-		if (!(target instanceof HTMLElement) || event.altKey || event.ctrlKey || event.metaKey) return;
+		if (!claimed.has(target) || event.altKey || event.ctrlKey || event.metaKey) return;
 		const press = (event.key === "Enter" || event.key === " ") && target.matches("[role=tab], [role=button]:not(button)");
 		if (press) {
 			event.preventDefault();
-			target.click();
+			if (!event.repeat) target.click();
 			return;
 		}
 		const move = RAIL_KEYS[event.key];
@@ -374,7 +410,7 @@ function clampBesideRail(app, pos) {
  * A sheet whose tab rail hangs off its right edge, and whose open tab scrolls (the agent, NPC, organization and
  * Classic vehicle sheets, and the GC Toolkit): the window keeps the rail in reach (clampBesideRail), and the tabs' scrollbars fade while
  * they're still (fadeTabScrollbars). The rail is a tab list to the keyboard and to a screen reader (syncRail,
- * keyboardRail).
+ * keyboardRail), and Tab moves on from every stop, core's keybindings notwithstanding (claimKeyboard).
  * @template {typeof foundry.applications.api.ApplicationV2} T
  * @param {T} Base
  * @returns {T}
@@ -394,6 +430,7 @@ export function RailSheetMixin(Base) {
 			await super._onFirstRender(context, options);
 			fadeTabScrollbars(this.element);
 			keyboardRail(this.element);
+			claimKeyboard(this.element);
 		}
 
 		/** @override */

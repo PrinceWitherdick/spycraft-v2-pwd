@@ -36,8 +36,10 @@ const FINDINGS = [
 	{ label: "Text on an image or see-through ground (check by eye)", of: (view) => view.text.filter((entry) => entry.uncertain) },
 	{ label: "Text faded by opacity", of: (view) => view.text.filter((entry) => entry.opacity < 1) },
 	{ label: "Action controls that can't take focus", of: (view) => view.controls.filter((entry) => entry.action && !entry.focusable) },
-	{ label: "Controls Tab doesn't reach", of: (view) => view.controls.filter((entry) => !entry.reached) },
-	{ label: "Controls Enter or Space can't press", of: (view) => view.controls.filter((entry) => !entry.press) },
+	// A rail's closed tabs are out of the Tab order on purpose: the arrow keys move between them.
+	{ label: "Controls Tab doesn't reach", of: (view) => view.controls.filter((entry) => !entry.reached && !(entry.role === "tab" && entry.tabIndex < 0)) },
+	// A sheet's rail tabs and portrait are pressed by its script (scriptPress), not natively.
+	{ label: "Controls Enter or Space can't press", of: (view) => view.controls.filter((entry) => !entry.press && !entry.scriptPress) },
 	{ label: "Focused with no ring", of: (view) => view.order.filter((entry) => !entry.ring) },
 	{ label: "Rings cut off by a box", of: (view) => view.order.filter((entry) => entry.clipped) },
 	{ label: "Controls with no name", of: (view) => view.controls.filter((entry) => !entry.name) },

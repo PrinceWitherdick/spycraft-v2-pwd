@@ -60,6 +60,7 @@ All are set on the window in `classic.css`.
 | `--spycraft-tint` | ink at 6% | A hover, a zebra stripe, a focused field. |
 | `--spycraft-tint-strong` | ink at 15% | A stronger wash, like the load carried now. |
 | `--spycraft-focus` | ink; paper on an ink banner or head | The keyboard's focus ring (Keyboard and focus, below). |
+| `--spycraft-target` | 24px | The least box a press lands in, however small the control is drawn (Targets, below). |
 | `--spycraft-box-fill` | the paper, a little lighter | A box's fill. |
 | `--spycraft-box-height` | 1.9rem | A chip's and a box's height. |
 | `--spycraft-row-height` | 1.7rem | A ruled worksheet row. |
@@ -69,6 +70,43 @@ All are set on the window in `classic.css`.
 | `--spycraft-chip-radius` | 3px | Chips, boxes in banners. |
 | `--spycraft-temp-band` | `#939598` | The grey band behind the temporary attribute boxes (p501). |
 | `--spycraft-panel-gap` | 0.9rem | Between stacked panels. |
+| `--spycraft-book-pt` | 2.1rem / 18 / 0.67 | The font size of capitals 1pt tall on the book's record sheet (Type, below). |
+
+The scales, in the first group, so the builder and both agent sheets can use them:
+
+| Token | Value | Use |
+|---|---|---|
+| `--spycraft-font-2xs` | 0.6875rem (11px) | The floor. Only repeated furniture: a "/" between boxes, a unit after a number. |
+| `--spycraft-font-xs` | 0.75rem (12px) | The least a player reads to play: a tick label, an add bar, a small head. |
+| `--spycraft-font-sm` | 0.85rem | A chip, a worksheet's rows, warnings. |
+| `--spycraft-font-md` | 0.95rem | A box's figure, a field on a line. |
+| `--spycraft-font-base` | 1rem | A banner. |
+| `--spycraft-font-lg` | 1.1rem | A medium banner, a total, a worksheet's name. |
+| `--spycraft-font-xl` | 1.35rem | The agent's name. |
+| `--spycraft-font-2xl` | 1.5rem | A large banner. |
+| `--spycraft-space-xs` | 0.2rem | Gaps, and padding where a value is a step. |
+| `--spycraft-space-sm` | 0.35rem | |
+| `--spycraft-space-md` | 0.5rem | |
+| `--spycraft-space-lg` | 0.75rem | |
+| `--spycraft-space-xl` | 1rem | |
+| `--spycraft-space-2xl` | 1.5rem | |
+| `--spycraft-weight-bold` | bold | Boxes, heads, names. |
+| `--spycraft-weight-heavy` | 800 | Banners and chips. Signika's heaviest face is 700, so it draws as bold. |
+| `--spycraft-soft` | the text's colour at 80% | A caption, a hint, a label beside its value. |
+| `--spycraft-muted` | the text's colour at 70% | A count, a muted note, an untrained skill, a grade not reached. |
+
+How the scales are used:
+- **Every size, gap, radius and weight on a Classic rule is a token,** never a number. `tests/classic-style.test.js`
+  reads every rule whose selectors all start in a Classic window, in the five stylesheets below and `sheet-extras.css`.
+  Rules for every window (`.spycraft …`) are spycraft.css's look and aren't held to it.
+- **The exceptions are listed in the test with their reasons** (`OFF_SCALE`). None may be a size under the floor.
+- **A size may follow its context, floored:** `max(var(--spycraft-font-xs), 0.85em)`, or a `clamp()` between two steps.
+  The test takes those as on the scale.
+- **A gap in whole pixels, 4px or less, stays in pixels.** It is a hairline the record measures between ruled pieces.
+- **Muted words are a colour, not opacity.** The two levels are `currentColor` faded, so they fade ink on paper and
+  paper on an ink banner alike, and hold 4.5:1 in both themes (`docs/design/classic-audit-2026-11.md`). A Classic
+  window fades spycraft.css's `.spycraft-muted`, `.spycraft-placeholder`, `.spycraft-hint` and `.spycraft-stat__label`
+  this way too (`classic.css`, Muted words). Opacity fades only a whole control: on hover, or disabled.
 
 `spycraft.css` holds the tokens every sheet shares:
 - `--spycraft-rule`, `--spycraft-faint`, `--spycraft-bad`, `--spycraft-paper`, and so on;
@@ -88,15 +126,34 @@ All lettering is the body font (Signika), never Foundry's serif heading face. Ch
 
 | What | Size | Weight | Letter spacing |
 |---|---|---|---|
-| Banner | 1rem; `--medium` 1.1rem; `--large` 1.5rem | 800 | 0.08em |
-| Chip | 0.85rem; `--compact` 0.6rem | 800 | 0.05em |
-| Box | 0.95rem; `--total` 1.1rem | bold | — |
-| Ink column head | 0.65rem | bold | 0.04em |
-| Tick label | 0.7rem | bold | 0.04em |
-| Add bar | 0.73rem | normal | 0.04em |
-| Caption under or over a box | 0.6rem, at 0.8 opacity | normal | 0.04em |
+| Banner | base; `--medium` lg; `--large` 2xl | heavy | 0.08em |
+| Chip | sm; `--compact` xs | heavy | 0.05em |
+| Box | md; `--total` lg | bold | — |
+| Ink column head | xs | bold | 0.04em |
+| Tick label | xs | bold | 0.04em |
+| Add bar | xs | normal | 0.04em |
+| Caption under or over a box | xs, soft | normal | 0.04em |
+| Muted note (`.spycraft-muted`) | 0.85em, never under xs | normal | — |
 
-The agent's record sets its own sizes from the book: chips at 1.1rem, captions at 0.575rem and heads at 0.61rem. Those live in `agent-sheet.css`.
+**The type floor.** Nothing is under 2xs (11px), and nothing a player must read to play is under xs (12px): a label,
+a caption naming a box, a column head, a value. Only repeated furniture may sit between the two, a "/" between boxes
+or a unit after a number. `a11y.smoke.js` fails on a word drawn smaller (`expectReadable`, and its `FURNITURE` list).
+
+**The agent's record sets its own sizes from the book** where they come out at xs or more. Its boxes are 18pt on the
+record sheet (p501–502) and 2.1rem here, and Signika's capitals are about 0.67 of its size. So capitals *h* pt tall take
+`calc(h * var(--spycraft-book-pt))`, with the page cited: chips at 6.3pt, the long chips and Contact bars at 5pt, the
+banners at 8.6pt. The book's smaller sizes (captions at 3.3pt, heads at 3.5pt, the skills and focuses at 4.2pt) come
+out under 12px, so they take xs instead, and the comment says so. The boxes keep the book's proportions; the captions
+grow.
+
+**Where a caption no longer fits over its box,** its words are shortened first, with the whole words in its tooltip
+and for a screen reader (`aria-hidden` on the short words, `sr-only` the long ones), and its column widened second:
+- the attribute table says "Mod" and "Temp mod" for "Modifier" and "Temp modifier";
+- the check bonuses say "Level" and "Int" for "Career level" and "Int mod", one line each, so a check row's captions
+  clear the row above (the parts' `caption`, `AgentSheet.js`);
+- a caption over a box is the box's width, and a longer word hangs past it evenly on both sides, so the boxes keep their
+  places; over Vitality and Subdual, "Total" and "Threshold" end at their box's right edge and "Current" starts a little
+  in from its box's left, so the two words keep a space between them.
 
 ## Pieces
 
@@ -132,6 +189,8 @@ The agent's record sets its own sizes from the book: chips at 1.1rem, captions a
 
 `.spycraft-heading__box` is a paper box at the banner's right end, halfway down: Max Ranks, an organization's Rating, an NPC's Wealth grade.
 - It is 1.2rem tall whether it shows a figure or a field.
+- Holding a field, it is a `<label>`, so a press anywhere on it reaches the field, and its `::before` takes presses
+  over a target's height above and below (Targets, below).
 - A worksheet banner holding one gets 6.5rem of room either side, so the title stays clear of it.
 
 ### Chip, box and pair
@@ -149,9 +208,11 @@ The agent's record sets its own sizes from the book: chips at 1.1rem, captions a
 - its words trimmed to their capitals and centred both ways;
 - a one-line label stays on one line.
 
-A chip that rolls is a `<button class="spycraft-chip">`. It shows a pointer, and fades to 0.85 on hover.
+A chip that rolls is a `<button class="spycraft-chip">`. It says so at rest with a small die in its top-right corner
+(`::after`), in the chip's padding over the capitals, so no label moves or wraps; there's no hover on a touch screen. It
+shows a pointer, and fades to 0.85 on hover. A chip that only labels is a `<span>` and has no die.
 
-`.spycraft-chip--compact` is for a long label in a narrow column: 0.6rem capitals that wrap.
+`.spycraft-chip--compact` is for a long label in a narrow column: xs capitals that wrap.
 
 **`.spycraft-box`** is a boxed number:
 - a 1.5px ink border, the 4px radius, the box fill;
@@ -189,6 +250,17 @@ Checkboxes in Classic tables are drawn as the same square, in place of Foundry's
 
 **`.spycraft-tick-label`** is a tick and its label in a row. The box sits on the middle of the label's capitals.
 
+**`.spycraft-tick-target`** is the label around a tick with no words of its own, in a table or a row of boxes: the
+focuses' Known and Forte, the proficiencies, a site's Operational.
+
+```html
+<td><label class="spycraft-tick-target"><input type="checkbox" … aria-label="Blunt: Proficient"></label></td>
+```
+
+It is at least a target square, the tick drawn in its middle, and in a table it fills its cell, so a press anywhere in
+the cell ticks it. Don't reach past a tick with its own `::before`: Chrome cuts a field's pseudo-element off short of
+the square.
+
 ### Pill and tag
 
 ```html
@@ -218,6 +290,8 @@ Each use sets only its padding and font size. **`[aria-pressed="true"]` is the o
 ```
 
 `.spycraft-add-row` is a quiet dashed bar under a list. It adds a row to the list.
+- A block, not core's flex button, its line trimmed to the capitals and centred in core's button height. Signika's
+  untrimmed line box puts the words a pixel or two high at some sizes. The icon is inline, so keep a space after it.
 - Its hover is the tint.
 - It's a `<button type="button">`, even when it switches tabs.
 - Under a worksheet box's rows it is inset from the border.
@@ -272,25 +346,82 @@ Every control on a Classic sheet can be reached with Tab and pressed with Enter 
   - A field draws it 2px inside its edge, since a field fills its box or stands on its rule. It keeps its hover tint, so focus and hover differ.
   - On an ink banner or an ink head the ring is paper.
   - Don't give a piece a focus look of its own. A hover look that also marks focus may stay beside the ring, as the rail's tabs and the add bar do.
+  - Nothing may cut the ring off. The open tab scrolls, so it clips: it reaches 3px past its left edge and takes the
+    3px back as padding, and `scroll-padding` keeps a control Tab scrolls to 3px clear of the edge. Core clips every
+    table; Classic's tables clip with a 3px `overflow-clip-margin` instead. A box of your own that clips does the same.
+- **Tab must move on from every stop.** Core's keybindings treat only a field or a form's button as holding focus
+  (`KeyboardManager#hasFocus`). On anything else, such as a rail tab, the portrait or a `summary`, its Tab binding
+  (`cycleView`) takes the key, and focus is stuck. `RailSheetMixin` marks whatever takes focus on a sheet
+  `data-keyboard-focus` (`claimKeyboard`), so a Classic sheet needn't think about it. A window without the mixin must.
 - **The tab rail is a tab list** (`tab-rail.hbs`). Only the open tab is a Tab stop. The arrow keys, Home and End open the next tab, the one before, the first or the last, and `aria-selected` marks the open one (`RailSheetMixin`, `actor-sheets.js`).
 - **Tab order is reading order.** It follows the markup, so a tab's markup runs in the printed sheet's order. Never set a positive `tabindex`.
+
+## Targets
+
+Everything pressed on a Classic sheet takes the press over at least a `--spycraft-target` square (24px, WCAG 2.2),
+however small it's drawn. What's drawn keeps its size, so nothing on the sheet moves; the rest is a box drawn nowhere
+(`classic.css`, Targets).
+
+- **A small button** (an icon, a skill's name, a toggle) reaches out to the square with its `::before`.
+- **A name that opens its sheet** (`.spycraft-link-button`) clips its words, and would clip a `::before`, so it takes
+  padding above and below and gives it back as negative margin.
+- **A tick** is pressed over its label: `.spycraft-tick-label` with its words, `.spycraft-tick-target` without. Every
+  label holding a tick is at least the square tall.
+- **A field and a `summary`** are at least the square tall. A field in a banner's box is reached through the box's label.
+- **Nothing pressable inside a `summary`.** A summary is a button itself. A feat's row, whose name opens the feat and
+  which has Edit and Delete, lies over its fold from outside, in the same grid cell; the summary holds the feat's name
+  for a screen reader and a hidden copy of the row for its height (`feats.hbs`, `.spycraft-feat__over`).
+- **Rows of targets stand at least the square apart,** so their squares meet without overlapping. A thin bar whose
+  button reaches past it doesn't clip (the Contact bars).
+
+`a11y.smoke.js` measures what a press really lands in: from a control's middle out to each side, as far as the
+page's hit test still answers with the control or its label (`pressBox`, `a11y-audit.js`). So a `::before` counts, and
+a neighbour laid over a control takes its share back. It fails on a control under the square (`expectReadable`).
+
+## Contrast
+
+Every word holds 4.5:1 against what's really under it, 3:1 when large (24px, or 18.66px bold), in both themes,
+opacity resolved. Fade words with `--spycraft-soft` or `--spycraft-muted`; a field's placeholder takes `--spycraft-muted`
+too. `--spycraft-bad` is core's error red, lightened in the dark theme (`spycraft.css`), where core's own falls to 3.5:1.
+`a11y.smoke.js` fails on a word under its ratio (`expectReadable`).
 
 ## Layout
 
 - Panels stack with `--spycraft-panel-gap` between them.
 - The agent's record lays out as a named grid. It drops its third column below 60rem (`@container`).
-- Window widths:
+- Window sizes. A window opens at its width in `DEFAULT_OPTIONS` and can't be dragged under its minimum, a CSS
+  `min-width` and `min-height` on its window class (`agent-sheet.css`, and `classic-worksheet.css` under Window sizes).
+  Core and the rail's clamp (`actor-sheets.js`) read them from the CSS. The minimum is the narrowest width at which
+  nothing clips or spills on any tab, locked or in edit mode; the height keeps the tab rail beside the window.
 
-  | Sheet | Width |
-  |---|---|
-  | Agent | 1240px |
-  | NPC and organization | 760px |
-  | Vehicle | 640px |
+  | Window | Opens at | Minimum |
+  |---|---|---|
+  | Agent | 1240px | 740 × 300px: under it the Front's record, in two columns, clips |
+  | Gear Picks | 600px | 360 × 200px |
+  | NPC | 760px | 420 × 320px: under it the Build tab's Equipment table clips |
+  | Organization | 760px | 420 × 260px: under it the top box clips |
+  | Vehicle | 640px | 440 × 220px: under it the Vehicle box clips |
+
+  A narrower window gets more lines, never a sideways scroll: the NPC record's Statistics fold to two pairs a line
+  below 44rem (46rem in edit mode, where each holds a grade picker), the vehicle's Vehicle box drops under the portrait
+  in edit mode below 37rem, and the agent's Wealth row wraps a pair rather than cut its labels short. A value longer
+  than its field, and a weapon's or armor's name the record cuts short, are content, not layout.
+  `classic-style.test.js` holds each minimum under its opening width, and the layout batch draws every tab of every
+  window at its minimum ("the Classic windows at their minimum widths").
 
 - The worksheets' boxes keep their full height and the tab scrolls, so a short window never clips a box's rows.
 - Rows laid out across use `gap`, never margins.
 - A panel's direct children have no block margin of their own, so its gap alone spaces them. A class rule can still give one a margin.
 - A list the system lays out takes `.spycraft-list`: no bullets, and no framework margin under its entries. Lists in rich text (descriptions, journals, briefings) never carry it and keep their margins.
+
+## Motion
+
+Nothing on a Classic sheet slides or turns for someone whose system asks for less motion. A transition that moves
+something (a transform, a rotate, a margin, a size) sits under `@media (prefers-reduced-motion: no-preference)`: the
+arrows that open a class's abilities and a `details`, and the edit switch's thumb. A fade of colour or opacity moves
+nothing and stays: the rail's tabs, the tab's scrollbar, the edit switch's track and glyph. `classic-style.test.js`
+fails on a moving transition or an animation outside the gate. The Briefing animation setting (`applyOpsMotion`) is
+the ops look's and doesn't reach the sheets.
 
 ## Edit mode
 
@@ -310,10 +441,14 @@ A new worksheet uses `EditModeMixin`.
 1. Give the window `spycraft-classic`, its family's class and its own class.
 2. Build it from the pieces above. Add a piece to `classic.css`, and to this guide, only when no existing one fits.
 3. Put the sheet's layout in its family's file, under its own class. Adjust pieces only in context: sizes, widths, margins.
-4. Use tokens for colours, borders, radii and heights.
+4. Use tokens for colours, borders, radii and heights, and the scales for sizes, gaps and weights. Fade words with
+   `--spycraft-soft` or `--spycraft-muted`, never opacity.
 5. Run `npm test` and `npm run lint`.
 6. Add the sheet to `tests/foundry/layout.smoke.js` and run `npm run smoke -- --batch layout`. The batch measures chips, tick rows, icon rows and rows of entries at 1× (`tests/foundry/layout-audit.js`).
    - No chip or row of entries may sit more than 1px off its middle.
    - No tick row or icon row may be more than 1.5px off.
    - Then run the `text-centring` audit at 1.25× and 1.5× on the new markup.
 7. Run the sheet's smoke batch. The worksheets' smoke tests check chips and boxes stand level (`expectPairsLevel`, `tests/foundry/helpers.js`).
+8. Give the window a minimum size (Layout, Window sizes): find the narrowest width at which nothing clips on any tab
+   in either mode, set it on the window's class, and add the window to the layout batch's minimum-width test and to
+   `classic-style.test.js`'s list. Gate any transition that moves something (Motion).

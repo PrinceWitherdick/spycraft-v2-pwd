@@ -129,6 +129,15 @@ export function colours(el, styles = new Map()) {
 
 const large = (size, weight) => size >= 24 || (size >= 18.66 && weight >= 700);
 
+/** Whether an element is kept for a screen reader alone: a box of a pixel or less that clips what's in it. */
+function screenReaderOnly(el) {
+	for (let node = el; node && node.nodeType === Node.ELEMENT_NODE; node = node.parentElement) {
+		const box = node.getBoundingClientRect();
+		if (box.width <= 1 && box.height <= 1 && getComputedStyle(node).overflow !== "visible") return true;
+	}
+	return false;
+}
+
 /** One record for a piece of text drawn by `holder`. */
 function textRecord(holder, words, styles) {
 	const s = styles.get(holder) ?? getComputedStyle(holder);
@@ -163,6 +172,8 @@ export function auditText(root) {
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 		const holder = node.parentElement;
 		if (!node.textContent.trim() || !holder || holder.closest("svg, style, script, template, option, select, textarea") || !visible(holder)) continue;
+		// Words for a screen reader alone (.sr-only: a 1px box, clipped away) aren't drawn, so they have no size to read.
+		if (screenReaderOnly(holder)) continue;
 		const range = document.createRange();
 		range.selectNodeContents(node);
 		if (![...range.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0)) continue;
@@ -235,6 +246,14 @@ function nativePress(el) {
 	return null;
 }
 
+/**
+ * Whether a sheet's own script presses an element with Enter and Space: a tab, or anything else drawn as a button that
+ * isn't one, on a sheet with a tab rail (RailSheetMixin's keyboardRail in module/sheets/actor-sheets.js).
+ */
+function railPress(el) {
+	return el.matches("[role=tab], [role=button]:not(button)") && Boolean(el.closest(".application")?.querySelector("nav.spycraft-tab-rail"));
+}
+
 /** Whether an element can take focus at all (Tab order or not): it's natively focusable or has a tabindex. */
 function focusable(el) {
 	if (el.closest("[inert]") || el.disabled) return false;
@@ -244,9 +263,58 @@ function focusable(el) {
 	return NATIVE_FOCUS.test(el.tagName);
 }
 
+/** How far past a control's own box a press is looked for: enough to find a 24px target around a tick 0.7rem wide. */
+const REACH = 16;
+
 /**
- * The controls under `root`. A tick inside a label takes presses on the label too, so its hit box is the
- * label's. A pointer cursor marks an element as pressable when its parent's cursor isn't one.
+ * The box a press really lands in, measured through the middle of the control: from its centre out to the left, right,
+ * top and bottom, as far as the page's hit test still answers with the control, its label, or something inside them.
+ * So a ::before reaching past a small control counts, and a neighbour laid over it doesn't. Pixels inside the control's
+ * own box are taken as its own when its centre is; only the reach past each edge is probed, a pixel at a time.
+ * Returns null when the centre isn't the control's (it's covered, or off screen), so the caller falls back on boxes.
+ */
+function pressBox(el, label) {
+	const box = el.getBoundingClientRect();
+	const own = (x, y) => {
+		const at = document.elementFromPoint(x, y);
+		return Boolean(at) && (el === at || el.contains(at) || Boolean(label && (label === at || label.contains(at))));
+	};
+	const [cx, cy] = [box.left + box.width / 2, box.top + box.height / 2];
+	if (!own(cx, cy)) return null;
+	// The label's box is the control's too, wherever the probe doesn't reach.
+	const base = label ? label.getBoundingClientRect() : box;
+	// Whole pixels out from the edge, then halving the last pixel to find where the press stops landing.
+	const reach = (from, step, x) => {
+		const at = (d) => (x ? own(from + step * d, cy) : own(cx, from + step * d));
+		let n = 0;
+		while (n < REACH && at(n + 1)) n++;
+		if (n === REACH) return n;
+		let [inside, outside] = [n, n + 1];
+		for (let i = 0; i < 6; i++) {
+			const mid = (inside + outside) / 2;
+			if (at(mid)) inside = mid;
+			else outside = mid;
+		}
+		return inside;
+	};
+	const left = Math.min(base.left, box.left - reach(box.left, -1, true));
+	const right = Math.max(base.right, box.right + reach(box.right - 0.01, 1, true));
+	const top = Math.min(base.top, box.top - reach(box.top, -1, false));
+	const bottom = Math.max(base.bottom, box.bottom + reach(box.bottom - 0.01, 1, false));
+	return { width: right - left, height: bottom - top };
+}
+
+/** Every scroller under `root` and where it stands, so measuring can scroll and put things back. */
+function scrollers(root) {
+	const found = [root, ...root.querySelectorAll("*")].filter((el) => el.scrollTop || el.scrollLeft || el.scrollHeight > el.clientHeight);
+	const at = found.map((el) => [el, el.scrollTop, el.scrollLeft]);
+	return () => at.forEach(([el, top, left]) => el.scrollTo(left, top));
+}
+
+/**
+ * The controls under `root`. A tick inside a label takes presses on the label too, so its hit box takes in the
+ * label's. The hit box is measured by pressBox where the control can be brought on screen, and is its box (or its
+ * label's) otherwise. A pointer cursor marks an element as pressable when its parent's cursor isn't one.
  */
 export function auditControls(root) {
 	const seen = new Set();
@@ -256,12 +324,18 @@ export function auditControls(root) {
 		if (cursor === "pointer" && getComputedStyle(el.parentElement).cursor !== "pointer" && !el.closest(CONTROL)) candidates.push(el);
 	}
 	const found = [];
+	const restore = scrollers(root);
 	for (const el of candidates) {
 		if (seen.has(el) || !visible(el)) continue;
 		seen.add(el);
+		const label = el.matches("input, select, textarea") ? el.closest("label") : null;
+		// Into view of every scroller over it, with room for its reach, so the hit test can see it.
+		el.style.scrollMargin = `${REACH}px`;
+		el.scrollIntoView({ block: "nearest", inline: "nearest" });
+		el.style.scrollMargin = "";
 		const box = el.getBoundingClientRect();
-		const label = el.matches("input") ? el.closest("label") : null;
-		const hit = label ? label.getBoundingClientRect() : box;
+		const pressed = pressBox(el, label);
+		const hit = pressed ?? (label ? label.getBoundingClientRect() : box);
 		const tick = el.matches("input[type=checkbox], input[type=radio]");
 		// A Foundry tick is drawn in the input's ::before at --checkbox-size, which can differ from its box.
 		const drawn = tick ? parseFloat(getComputedStyle(el).getPropertyValue("--checkbox-size")) || null : null;
@@ -279,15 +353,22 @@ export function auditControls(root) {
 			// A control switched off, or under an inert part, is meant to be out of reach for now.
 			disabled: Boolean(el.disabled || el.closest("[inert]")),
 			press: nativePress(el),
+			// Pressed by the sheet's script instead (railPress), and the Tab order it's in (-1 for a rail's closed tabs,
+			// which the arrow keys reach).
+			scriptPress: railPress(el),
+			tabIndex: el.tabIndex,
 			width: round(box.width),
 			height: round(box.height),
 			hitWidth: round(hit.width),
 			hitHeight: round(hit.height),
+			// "pressed" when the hit box was found by the hit test, "box" when it's only the element's box or label's.
+			hitBy: pressed ? "pressed" : "box",
 			drawn,
 			pointer: !el.matches(CONTROL),
 			element: el
 		});
 	}
+	restore();
 	return found;
 }
 
@@ -332,7 +413,16 @@ function ringClipped(el, focused) {
 		const s = getComputedStyle(node);
 		if (s.overflowX === "visible" && s.overflowY === "visible" && s.contain !== "paint") continue;
 		const clip = node.getBoundingClientRect();
-		if (box.left - reach < clip.left - 0.5 || box.right + reach > clip.right + 0.5 || box.top - reach < clip.top - 0.5 || box.bottom + reach > clip.bottom + 0.5) return path(node);
+		// overflow: clip paints out to its overflow-clip-margin; a scroller clips at its edge.
+		const margin = s.overflowX === "clip" && s.overflowY === "clip" ? parseFloat(s.overflowClipMargin) || 0 : 0;
+		const cut = {
+			left: clip.left - margin - (box.left - reach),
+			right: box.right + reach - clip.right - margin,
+			top: clip.top - margin - (box.top - reach),
+			bottom: box.bottom + reach - clip.bottom - margin
+		};
+		const sides = Object.entries(cut).filter(([, by]) => by > 0.5).map(([side, by]) => `${side} ${round(by)}px`);
+		if (sides.length) return `${path(node)} (${sides.join(", ")})`;
 	}
 	return null;
 }
@@ -350,6 +440,7 @@ export async function walkFocus(root, press, { max = 600 } = {}) {
 	const rest = new Map(controls.map(({ element }) => [element, look(element)]));
 	const order = [];
 	let trap = null;
+	let left = null;
 	const record = (el, method) => {
 		const focused = look(el);
 		const before = rest.get(el) ?? focused;
@@ -358,12 +449,20 @@ export async function walkFocus(root, press, { max = 600 } = {}) {
 	if (press) {
 		const hadIndex = root.hasAttribute("tabindex");
 		if (!hadIndex) root.setAttribute("tabindex", "-1");
+		// Core's cycleView keybinding takes Tab from anything but a field or a form's button (KeyboardManager#hasFocus).
+		// The start stands in for a click into the window, so it claims the keyboard; a real stop that doesn't shows as a trap.
+		const hadClaim = root.dataset.keyboardFocus;
+		root.dataset.keyboardFocus = "true";
 		root.focus({ preventScroll: true });
+		const startedOn = document.activeElement === root;
 		let last = root;
 		for (let step = 0; step < max; step++) {
 			await press("Tab");
 			const now = document.activeElement;
-			if (!now || !root.contains(now) || now === root) break;
+			if (!now || !root.contains(now) || now === root) {
+				left = { step, to: now ? path(now) : null, startedOn, pageFocused: document.hasFocus() };
+				break;
+			}
 			if (now === last) {
 				trap = path(now);
 				break;
@@ -373,6 +472,8 @@ export async function walkFocus(root, press, { max = 600 } = {}) {
 			last = now;
 		}
 		if (!hadIndex) root.removeAttribute("tabindex");
+		if (hadClaim === undefined) delete root.dataset.keyboardFocus;
+		else root.dataset.keyboardFocus = hadClaim;
 	} else {
 		for (const { element } of controls) {
 			if (!focusable(element) || element.tabIndex < 0) continue;
@@ -383,7 +484,7 @@ export async function walkFocus(root, press, { max = 600 } = {}) {
 	document.activeElement?.blur?.();
 	const reached = new Set(order.map((entry) => entry.element));
 	for (const control of controls) control.reached = reached.has(control.element);
-	return { order, controls, trap, rest };
+	return { order, controls, trap, left, rest };
 }
 
 /**
@@ -415,19 +516,35 @@ export function stillness() {
 
 // ---------------------------------------------------------------- width
 
+/** A field at least this wide whose value outruns it is content, not layout: it scrolls, and reads whole when focused. */
+const USABLE_FIELD = 48;
+/** Names the record cuts short by design, in the weapon and armor boxes (styles/classic-sheet.css). */
+const CUT_NAMES = ".spycraft-weapon__name, .spycraft-slot tbody > tr:first-child > th, .spycraft-armor tbody > tr > th";
+
 /**
  * What overflows in a window: a box whose words or contents spill past its own clipped or scrolled edge,
- * and content reaching past the window's right side. Keyed by path, so two widths can be compared.
+ * and content reaching past the window's right side. Keyed by path and words, so two widths can be compared.
+ * With `layout`, only what the layout breaks (C5 of docs/plans/ui-style-audit.md): left out are a usable field whose
+ * value is longer than it, a name the record cuts short by design, screen-reader text, and the tab rail, which hangs
+ * past the window's edge on purpose.
+ * @param {HTMLElement} root
+ * @param {{ layout?: boolean }} [options]
+ * @returns {Set<string>}
  */
-export function overflows(root) {
+export function overflows(root, { layout = false } = {}) {
 	const out = new Set();
 	const content = root.querySelector(".window-content") ?? root;
 	const right = content.getBoundingClientRect().right;
 	for (const el of content.querySelectorAll("*")) {
 		if (!visible(el) || el.closest("svg")) continue;
+		if (layout && (el.closest("nav.sheet-tabs") || screenReaderOnly(el))) continue;
 		const s = getComputedStyle(el);
-		if (s.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) out.add(`clips ${path(el)}`);
-		else if (el.getBoundingClientRect().right > right + 1) out.add(`spills ${path(el)}`);
+		const words = layout ? ` "${String(typeof el.value === "string" ? el.value : el.textContent).replace(/\s+/g, " ").trim().slice(0, 40)}"` : "";
+		if (s.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
+			if (layout && el.matches("input, select, textarea") && el.clientWidth >= USABLE_FIELD) continue;
+			if (layout && el.closest(CUT_NAMES)) continue;
+			out.add(`clips ${path(el)}${words}`);
+		} else if (el.getBoundingClientRect().right > right + 1) out.add(`spills ${path(el)}${words}`);
 	}
 	return out;
 }

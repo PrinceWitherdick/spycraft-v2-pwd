@@ -9,7 +9,7 @@ import { weaponsOf } from "../../module/actions/attack.js";
 import { AgentBuilder, windowId } from "../../module/apps/AgentBuilder.js";
 import { IMPORT_MACRO_IMG } from "../../module/importer/macro.js";
 import { SYSTEM_ID } from "../../module/system-id.js";
-import { answerDialog, describe, expect, giveItems, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
+import { answerDialog, describe, expect, giveItems, importFromPack, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import { BUY, boughtAttributes, change, click, fillNext, find, openTab, redraw, setSetting } from "./helpers.js";
 import { expectClean } from "./sheet-checks.js";
 
@@ -82,6 +82,38 @@ describe("classic-sheet", () => {
 		const settings = await openTab(sheet, "settings");
 		find(settings, '[data-setting="restoreOpenSheets"]');
 		expectClean(settings, "the Settings page");
+	});
+
+	it("folds a feat from a summary with nothing pressable in it, the feat's name and buttons laid over it", async () => {
+		const agent = await importFromPack("agents");
+		await agent.update({ "flags.core.sheetClass": `${SYSTEM_ID}.ClassicAgentSheet` });
+		const sheet = await renderSheet(agent);
+		const back = await openTab(sheet, "back");
+		const feat = find(back, ".spycraft-feat:has(> details)");
+		const details = find(feat, "details");
+		const summary = find(details, "summary");
+		const name = find(feat, ".spycraft-feat__over [data-action=openFeat]");
+		// A summary is a button itself, so nothing in it may be pressed or focused (C4 of docs/plans/ui-style-audit.md).
+		expect(summary.querySelectorAll("button, a, input, select, textarea, [tabindex], [data-action]").length, "nothing pressable in the fold").toBe(0);
+		expect(find(summary, ".sr-only").textContent.trim(), "the fold named for its feat").toBe(name.textContent.trim());
+		// The real row lies on its hidden copy in the summary, so the summary keeps the row's height and arrow.
+		const ghost = find(summary, ".spycraft-item__name").getBoundingClientRect();
+		const real = name.getBoundingClientRect();
+		expect(Math.abs(ghost.left - real.left) + Math.abs(ghost.top - real.top) + Math.abs(ghost.right - real.right), "the row on its copy").toBeLessThan(1);
+		// Core's welcome tour lays an overlay over the whole page.
+		await foundry.nue?.Tour?.activeTour?.exit?.();
+		feat.scrollIntoView({ block: "center" });
+		const pressed = (element) => {
+			const box = element.getBoundingClientRect();
+			return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+		};
+		const hit = pressed(name);
+		expect(hit === name, `a press on the name lands on the name, not ${hit?.outerHTML.slice(0, 160)}`).toBe(true);
+		expect(summary.contains(pressed(find(feat, ".spycraft-feat__over > .spycraft-muted"))), "a press on the tree lands on the fold").toBe(true);
+		const open = details.open;
+		summary.click();
+		expect(details.open, "the summary folds the row").toBe(!open);
+		await sheet.close({ animate: false });
 	});
 
 	it("lists the mission gear on the Back, and opens the picks by category in a window", async () => {
@@ -186,10 +218,11 @@ describe("classic-sheet", () => {
 		for (let index = 1; index < captions.length; index++) {
 			expect(captions[index].left, `caption ${index + 1} clear of caption ${index}`).toBeGreaterThan(captions[index - 1].right);
 		}
-		// "Attribute" centered over the words "Score Modifier", and those each over its own box (p501).
+		// "Attribute" centered over its two columns' boxes, and "Score" and "Mod" each over its own box (p501). "Mod" is
+		// short (the type floor, C4), so the two words no longer span the columns: the boxes do.
 		const middle = ({ left, right }) => (left + right) / 2;
 		const [scoreBox, modifierBox] = [...rows[0].querySelectorAll("td:not(.spycraft-attribute-table__temp) .spycraft-box")].map((box) => box.getBoundingClientRect());
-		expect(Math.abs(middle(attribute) - (scoreHead.left + modifierHead.right) / 2), "Attribute centered over Score Modifier").toBeLessThan(1);
+		expect(Math.abs(middle(attribute) - (scoreBox.left + modifierBox.right) / 2), "Attribute centered over the score and modifier").toBeLessThan(1.5);
 		expect(Math.abs(middle(scoreHead) - middle(scoreBox)), "Score centered over its box").toBeLessThan(1.5);
 		expect(Math.abs(middle(modifierHead) - middle(modifierBox)), "Modifier centered over its box").toBeLessThan(1.5);
 		expect(Math.abs(attribute.top - tempScore.top), "Attribute on the Temp captions' first line").toBeLessThan(1.5);

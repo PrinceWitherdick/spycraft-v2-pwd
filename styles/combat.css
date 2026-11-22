@@ -2,10 +2,6 @@
 
 /* ---------- Combat (M5) ---------- */
 
-.spycraft .spycraft-attacks th a {
-	cursor: pointer;
-}
-
 .spycraft .spycraft-attacks th .spycraft-muted {
 	display: block;
 }

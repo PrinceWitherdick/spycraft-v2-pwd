@@ -18,7 +18,9 @@
 		{{#if ../bare}}
 		<span class="spycraft-box" data-tooltip="{{label}}" aria-label="{{label}}: {{value}}">{{value}}</span>
 		{{else}}
-		<span class="spycraft-cell__caption">{{label}}</span>
+		{{!-- A short caption ("Level") shows; the whole one ("Career level") is its tooltip and what a screen reader says. --}}
+		{{#if caption}}<span class="spycraft-cell__caption" data-tooltip="{{label}}" aria-hidden="true">{{caption}}</span><span class="sr-only">{{label}}</span>
+		{{else}}<span class="spycraft-cell__caption">{{label}}</span>{{/if}}
 		<span class="spycraft-box">{{value}}</span>
 		{{/if}}
 	</span>
@@ -92,18 +94,20 @@ Mission Gear lines; an attack draws it anyway. --}}
 	<div class="spycraft-record__top">
 		<section class="spycraft-attributes-block spycraft-record__attributes" aria-label="{{localize 'spycraft.sheet.attributes'}}">
 			{{!-- The record sheet's four columns (p501), the temporary pair shaded. "Attribute" heads the score and
-			modifier together, "Score" and "Modifier" under it; the other captions take both lines. --}}
+			modifier together, "Score" and "Mod" under it; the other captions take both lines. At the type floor
+			"Modifier" is wider than its box, so the head says "Mod", with the whole word in its tooltip and for a
+			screen reader. --}}
 			<table class="spycraft-attribute-table">
 				<thead>
 					<tr>
 						<th scope="col" rowspan="2">{{localize "spycraft.agent.record.attributeName"}}</th>
 						<th scope="colgroup" colspan="2">{{localize "spycraft.agent.record.attribute"}}</th>
 						<th scope="col" rowspan="2" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.tempScore"}}</span></th>
-						<th scope="col" rowspan="2" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.tempHint'}}"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.tempModifier"}}</span></th>
+						<th scope="col" rowspan="2" class="spycraft-attribute-table__temp" data-tooltip="{{localize 'spycraft.agent.record.tempModifier'}}: {{localize 'spycraft.agent.tempHint'}}"><span class="spycraft-attribute-table__caption" aria-hidden="true">{{localize "spycraft.agent.record.tempModifierShort"}}</span><span class="sr-only">{{localize "spycraft.agent.record.tempModifier"}}</span></th>
 					</tr>
 					<tr>
 						<th scope="col">{{localize "spycraft.agent.record.score"}}</th>
-						<th scope="col"><span class="spycraft-attribute-table__caption">{{localize "spycraft.agent.record.modifier"}}</span></th>
+						<th scope="col" data-tooltip="{{localize 'spycraft.agent.record.modifier'}}"><span class="spycraft-attribute-table__caption" aria-hidden="true">{{localize "spycraft.agent.record.modifierShort"}}</span><span class="sr-only">{{localize "spycraft.agent.record.modifier"}}</span></th>
 					</tr>
 				</thead>
 				<tbody>

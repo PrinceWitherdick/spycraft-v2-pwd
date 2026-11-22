@@ -148,14 +148,18 @@
 		<h2 class="spycraft-heading">
 			{{localize "spycraft.npc.record.wealth"}}
 			{{#if wealth}}
+			{{!-- A label while it holds the field, so a press anywhere on the box reaches it, as an organization's Rating does. --}}
+			{{#if editMode}}
+			<label class="spycraft-heading__box">
+				<small>{{localize "spycraft.npc.grade"}}</small>
+				<select name="system.grades.wealth" data-dtype="Number" aria-label="{{localize 'spycraft.npc.record.wealth'}}">{{selectOptions wealth.options selected=wealth.grade}}</select>
+			</label>
+			{{else}}
 			<span class="spycraft-heading__box">
 				<small>{{localize "spycraft.npc.grade"}}</small>
-				{{#if editMode}}
-				<select name="system.grades.wealth" data-dtype="Number" aria-label="{{localize 'spycraft.npc.record.wealth'}}">{{selectOptions wealth.options selected=wealth.grade}}</select>
-				{{else}}
 				<span>{{wealth.numeral}}</span>
-				{{/if}}
 			</span>
+			{{/if}}
 			{{/if}}
 		</h2>
 		<div class="spycraft-npc-record__lines spycraft-npc-record__wealth">

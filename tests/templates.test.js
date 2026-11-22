@@ -547,12 +547,14 @@ describe("localization", () => {
 /*
  * The Classic sheets' controls reach the keyboard and a screen reader (C3 of docs/plans/ui-style-audit.md): the agent
  * sheet and its Gear Picks, and the NPC, organization and vehicle worksheets. The Modern agent sheet and the GC Toolkit
- * are left out, and so is the Modern vehicle sheet, which no Classic sheet draws.
+ * are left out, and so are the Modern vehicle sheet and the Modern NPC and organization sheets' headers, which no Classic
+ * sheet draws.
  */
+const MODERN_ONLY = new Set(["actor/vehicle-sheet.hbs", "actor/npc/header.hbs", "actor/organization/header.hbs"]);
 const CLASSIC_TEMPLATES = [
 	...templates.filter((file) => {
 		const path = relative(join(root, "templates"), file).replaceAll("\\", "/");
-		return path.startsWith("actor/") && !/^actor\/(agent\/modern|gm-toolkit)\//.test(path) && path !== "actor/vehicle-sheet.hbs";
+		return path.startsWith("actor/") && !/^actor\/(agent\/modern|gm-toolkit)\//.test(path) && !MODERN_ONLY.has(path);
 	}),
 	join(root, "templates/apps/gear-picks.hbs")
 ];
@@ -570,12 +572,18 @@ function openingTags(source) {
 	});
 }
 
+/**
+ * Whether a tag's attributes hold one by this name (a regex source), after a blank or after a Handlebars expression's
+ * close, as in `{{#if editable}}data-action="editImage"`.
+ */
+const hasAttr = (attrs, name) => new RegExp(String.raw`(?:\s|\}\})${name}=`).test(attrs);
+
 /** Whether a control's contents are only icons: no words, no expression that prints any, nothing but `<i>` and blanks. */
 const iconOnly = (inner) => !inner.replace(/<i\b[^>]*><\/i>/g, "").replace(/\{\{[#/!^][^}]*\}\}|\{\{else\}\}/g, "").trim();
 
 describe("Classic controls", () => {
 	const controls = CLASSIC_TEMPLATES.flatMap((file) => openingTags(readFileSync(file, "utf8"))
-		.filter(({ attrs }) => /\sdata-action=/.test(attrs))
+		.filter(({ attrs }) => hasAttr(attrs, "data-action"))
 		.map((control) => ({ ...control, where: `${relative(root, file)}:${control.line}` })));
 
 	it("finds the controls", () => {
@@ -586,21 +594,21 @@ describe("Classic controls", () => {
 	it("puts every action on a button, a link with an href, or a keyboard widget (a tab, or the portrait)", () => {
 		const bare = controls.filter(({ tag, attrs }) => {
 			if (/^(button|input|select|textarea)$/.test(tag)) return false;
-			if (tag === "a" && /\shref=/.test(attrs)) return false;
+			if (tag === "a" && hasAttr(attrs, "href")) return false;
 			// A tab on the rail, or the portrait core's editImage needs as an img: a role, and a Tab stop.
-			return !(/\srole="(tab|button)"/.test(attrs) && /\stabindex=/.test(attrs));
+			return !(hasAttr(attrs, "role") && /role="(tab|button)"/.test(attrs) && hasAttr(attrs, "tabindex"));
 		});
 		expect(bare.map(({ where, tag }) => `${where} <${tag}>`)).toEqual([]);
 	});
 
 	it("gives a button type=\"button\", so it can't submit the sheet's form", () => {
-		const untyped = controls.filter(({ tag, attrs }) => tag === "button" && !/\stype="button"/.test(attrs));
+		const untyped = controls.filter(({ tag, attrs }) => tag === "button" && !(hasAttr(attrs, "type") && /type="button"/.test(attrs)));
 		expect(untyped.map(({ where }) => where)).toEqual([]);
 	});
 
 	it("names every control drawn as an icon alone", () => {
 		const unnamed = controls.filter(({ tag, attrs, inner }) => {
-			if (/\saria-label(ledby)?=/.test(attrs)) return false;
+			if (hasAttr(attrs, "aria-label(?:ledby)?")) return false;
 			return tag === "img" || (/^(a|button)$/.test(tag) && iconOnly(inner));
 		});
 		expect(unnamed.map(({ where }) => where)).toEqual([]);

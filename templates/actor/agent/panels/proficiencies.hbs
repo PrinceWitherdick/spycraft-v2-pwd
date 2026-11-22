@@ -17,16 +17,17 @@
 			{{#each proficiencyRows}}
 			<tr>
 				{{#each this}}
-				{{!-- Those the origin names are held outright and locked (p20; M112). --}}
+				{{!-- Those the origin names are held outright and locked (p20; M112). Each tick in a label filling its
+				cell, so a press anywhere in the cell ticks it. --}}
 				{{#if granted}}
-				<td data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+				<td data-tooltip="{{localize 'spycraft.agent.proficiencyGranted'}}"><label class="spycraft-tick-target"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></label></td>
 				{{else}}
-				<td><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></td>
+				<td><label class="spycraft-tick-target"><input type="checkbox" data-toggle-set="system.proficiencies" value="{{key}}" {{checked taken}} aria-label="{{label}}: {{localize 'spycraft.agent.proficient'}}"></label></td>
 				{{/if}}
 				{{#if forteGranted}}
-				<td data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+				<td data-tooltip="{{localize 'spycraft.agent.proficiencyForteGranted'}}"><label class="spycraft-tick-target"><input type="checkbox" value="{{key}}" checked disabled data-granted aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></label></td>
 				{{else}}
-				<td><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></td>
+				<td><label class="spycraft-tick-target"><input type="checkbox" data-toggle-set="system.proficiencyFortes" value="{{key}}" {{checked forte}} aria-label="{{label}}: {{localize 'spycraft.agent.forte'}}"></label></td>
 				{{/if}}
 				<th scope="row">{{label}}</th>
 				{{/each}}

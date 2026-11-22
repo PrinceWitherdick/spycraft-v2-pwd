@@ -7,6 +7,26 @@
  * reach the box's border; label cells are ink with paper text. docs/design/classic-style.md is the guide.
  */
 
+/* ---------- Window sizes ---------- */
+
+/* Each worksheet's smallest window, measured in C5 of docs/plans/ui-style-audit.md: under it the top box clips (the
+NPC's Build tab first, at 400px). Tall enough for the tab rail beside it. Core and the rail's clamp (actor-sheets.js)
+read these. */
+.spycraft-npc-classic.application {
+	min-width: 420px;
+	min-height: 320px;
+}
+
+.spycraft-organization-classic.application {
+	min-width: 420px;
+	min-height: 260px;
+}
+
+.spycraft-vehicle-classic.application {
+	min-width: 440px;
+	min-height: 220px;
+}
+
 /* ---------- Boxes and their banners ---------- */
 
 /* A box keeps its full height, so a short window scrolls the tab. A flex item that clips, as the worksheet's boxes do,
@@ -55,10 +75,10 @@ would otherwise shrink to fit and cut its rows off. */
 .spycraft-worksheet-sheet .spycraft-worksheet__table td {
 	box-sizing: border-box;
 	height: var(--spycraft-row-height);
-	padding: 0 0.35rem;
+	padding: 0 var(--spycraft-space-sm);
 	border: 1px solid var(--spycraft-ink);
 	border-top: none;
-	font-size: 0.85rem;
+	font-size: var(--spycraft-font-sm);
 	text-align: left;
 	overflow-wrap: anywhere;
 }
@@ -101,8 +121,8 @@ would otherwise shrink to fit and cut its rows off. */
 	border-bottom: 1px solid color-mix(in srgb, var(--spycraft-on-ink) 35%, var(--spycraft-ink));
 	background: var(--spycraft-ink);
 	color: var(--spycraft-on-ink);
-	font-size: 0.65rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-xs);
+	font-weight: var(--spycraft-weight-bold);
 	letter-spacing: 0.04em;
 	text-align: left;
 	text-transform: uppercase;
@@ -118,7 +138,7 @@ would otherwise shrink to fit and cut its rows off. */
 .spycraft-worksheet-sheet .spycraft-worksheet__cell {
 	display: flex;
 	align-items: center;
-	gap: 0.3rem;
+	gap: var(--spycraft-space-sm);
 	min-width: 0;
 }
 
@@ -132,7 +152,7 @@ would otherwise shrink to fit and cut its rows off. */
 	width: 100%;
 	height: calc(var(--spycraft-row-height) - 0.3rem);
 	padding: 0 0.15rem;
-	font-size: 0.85rem;
+	font-size: var(--spycraft-font-sm);
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__cell .spycraft-icon-button {
@@ -156,7 +176,7 @@ would otherwise shrink to fit and cut its rows off. */
 	padding: 0 0.4rem;
 	border: none;
 	border-bottom: 1px solid var(--spycraft-ink);
-	font-size: 0.95rem;
+	font-size: var(--spycraft-font-md);
 	text-align: left;
 	overflow-wrap: anywhere;
 }
@@ -173,17 +193,17 @@ between them. */
 
 .spycraft-worksheet-sheet .spycraft-worksheet__labels :is(input:is([type="text"], [type="number"]), select) {
 	height: calc(var(--spycraft-box-height) - 0.3rem);
-	font-size: 0.95rem;
+	font-size: var(--spycraft-font-md);
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__name {
-	font-size: 1.1rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-lg);
+	font-weight: var(--spycraft-weight-bold);
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__labels .spycraft-worksheet__name ~ *,
 .spycraft-worksheet-sheet .spycraft-worksheet__identity .spycraft-worksheet__labels input[name="name"] {
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 }
 
 /* ---------- The top row ---------- */
@@ -197,6 +217,23 @@ the rest of the width. */
 .spycraft-worksheet-sheet .spycraft-worksheet__top > .spycraft-panel {
 	flex: 1;
 	min-width: 0;
+}
+
+/* A narrow vehicle in edit mode: its Vehicle box drops under the portrait and takes the full width, so the box's ten
+fields stay wide enough to read (C5 measured them squeezed to 16px beside the portrait at a 440px window). Locked,
+the box's words wrap and it keeps its place. */
+.spycraft-vehicle-classic .spycraft-classic-page {
+	container: spycraft-vehicle-record / inline-size;
+}
+
+@container spycraft-vehicle-record (max-width: 37rem) {
+	.spycraft-vehicle-classic.spycraft-editing .spycraft-worksheet__top {
+		flex-wrap: wrap;
+	}
+
+	.spycraft-vehicle-classic.spycraft-editing .spycraft-worksheet__top > .spycraft-panel {
+		flex-basis: 100%;
+	}
 }
 
 /* Each portrait is a square as tall as its top box's fixed rows, measured with the box's borders: the NPC's 2.24rem
@@ -218,7 +255,7 @@ box. An organization's buttons and warnings run on below it. */
 
 /* A row of pairs (classic.css), like the totals under an organization's name: ruled off from the rows above. */
 .spycraft-worksheet-sheet .spycraft-panel > .spycraft-pairs {
-	padding: 0.5rem 0.5rem 0;
+	padding: var(--spycraft-space-md) var(--spycraft-space-md) 0;
 	border-top: 1px solid var(--spycraft-ink);
 }
 
@@ -228,15 +265,15 @@ box. An organization's buttons and warnings run on below it. */
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__box-panel > .spycraft-pairs:last-child {
-	padding-bottom: 0.5rem;
+	padding-bottom: var(--spycraft-space-md);
 }
 
 /* The Tools: a grid of pairs, each chip taking its column's spare room. */
 .spycraft-organization-classic .spycraft-worksheet__tools {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-	gap: 0.4rem 0.6rem;
-	padding: 0.5rem;
+	gap: var(--spycraft-space-sm) var(--spycraft-space-md);
+	padding: var(--spycraft-space-md);
 }
 
 .spycraft-organization-classic .spycraft-worksheet__tools .spycraft-chip {
@@ -249,13 +286,13 @@ box. An organization's buttons and warnings run on below it. */
 .spycraft-organization-classic .spycraft-worksheet__pool {
 	flex: 1 1 12rem;
 	min-width: 0;
-	font-size: 0.85rem;
-	opacity: 0.8;
+	font-size: var(--spycraft-font-sm);
+	color: var(--spycraft-soft);
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__identity > .spycraft-button-row {
 	margin: 0;
-	padding: 0.5rem;
+	padding: var(--spycraft-space-md);
 }
 
 .spycraft-worksheet-sheet .spycraft-worksheet__identity > .spycraft-warnings {
@@ -264,7 +301,7 @@ box. An organization's buttons and warnings run on below it. */
 
 .spycraft-organization-classic .spycraft-worksheet__box-panel > .spycraft-organization__locked {
 	margin: 0;
-	padding: 0 0.5rem 0.5rem;
+	padding: 0 var(--spycraft-space-md) var(--spycraft-space-md);
 }
 
 /* The add bar (classic.css) under a box's rows, inset from its border. */
@@ -290,7 +327,7 @@ box. An organization's buttons and warnings run on below it. */
 
 .spycraft-npc-classic .spycraft-worksheet__labels td.spycraft-npc-record__xp {
 	width: 3.5rem;
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 	text-align: center;
 }
 
@@ -360,13 +397,13 @@ column between them. The table's rows become grids for it, the other rows keepin
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.3rem 1rem;
+	gap: var(--spycraft-space-sm) var(--spycraft-space-xl);
 	min-height: var(--spycraft-box-height);
 }
 
 .spycraft-npc-classic .spycraft-npc-record__type {
 	margin-left: auto;
-	font-size: 0.8rem;
+	font-size: var(--spycraft-font-sm);
 }
 
 .spycraft-npc-classic .spycraft-worksheet__identity > .spycraft-warnings {
@@ -381,7 +418,7 @@ shares out the room but is never narrower than its figures, like Vitality/Wound 
 	display: grid;
 	grid-template-columns: repeat(4, max-content minmax(min-content, 1fr));
 	align-items: baseline;
-	gap: 0.45rem 0.35rem;
+	gap: var(--spycraft-space-md) var(--spycraft-space-sm);
 	padding: 0.55rem 0.6rem 0.65rem;
 }
 
@@ -418,6 +455,23 @@ fourth pairs under the first two lines, then to one a line; Wealth goes to one a
 	}
 }
 
+/* In edit mode each line holds a grade picker beside its figures, so four pairs need about 1.25rem more: the fold comes
+sooner. C5 measured the Hitman's four edit lines fitting at a 760px window (a 733px page) and clipping at 740px (713px),
+and the fold sits between them. Under 28rem the one-a-line fold below takes over. */
+@container spycraft-npc-record (28rem < width <= 45.25rem) {
+	.spycraft-npc-classic.spycraft-editing .spycraft-npc-record__stats {
+		grid-template-columns: repeat(2, max-content minmax(min-content, 1fr));
+	}
+
+	.spycraft-npc-classic.spycraft-editing .spycraft-npc-record__stats > .spycraft-npc-record__label {
+		grid-area: var(--narrow-row) / var(--narrow-col);
+	}
+
+	.spycraft-npc-classic.spycraft-editing .spycraft-npc-record__stats > .spycraft-npc-record__line {
+		grid-area: var(--narrow-row) / var(--narrow-line);
+	}
+}
+
 @container spycraft-npc-record (max-width: 28rem) {
 	.spycraft-npc-classic .spycraft-npc-record__lines,
 	.spycraft-npc-classic .spycraft-npc-record__wealth {
@@ -435,7 +489,7 @@ fourth pairs under the first two lines, then to one a line; Wealth goes to one a
 }
 
 .spycraft-npc-classic .spycraft-npc-record__label {
-	font-size: 0.68rem;
+	font-size: var(--spycraft-font-xs);
 	letter-spacing: 0.02em;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -447,12 +501,12 @@ the next pair's label leaves room before it. */
 	display: flex;
 	justify-content: center;
 	align-items: baseline;
-	gap: 0.4rem;
+	gap: var(--spycraft-space-sm);
 	margin-right: 0.6rem;
-	padding: 0 0.2rem;
+	padding: 0 var(--spycraft-space-xs);
 	border-bottom: 1px solid var(--spycraft-ink);
-	font-size: 0.95rem;
-	font-weight: bold;
+	font-size: var(--spycraft-font-md);
+	font-weight: var(--spycraft-weight-bold);
 	line-height: 1;
 	white-space: nowrap;
 }
@@ -493,7 +547,7 @@ each piece hangs its descent below the line's box. */
 	field-sizing: content;
 	width: auto;
 	padding: 0;
-	font-size: 0.8rem;
+	font-size: var(--spycraft-font-xs);
 }
 
 /* Skills and Gear: a long rule and a short box for the bonus at its end. */
@@ -508,7 +562,7 @@ each piece hangs its descent below the line's box. */
 .spycraft-npc-classic .spycraft-worksheet__table td.spycraft-npc-record__bonus,
 .spycraft-npc-classic .spycraft-npc-record__gear td.spycraft-strong {
 	border-left: 1px solid var(--spycraft-ink);
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 	text-align: center;
 }
 
@@ -516,7 +570,7 @@ each piece hangs its descent below the line's box. */
 .spycraft-npc-classic .spycraft-npc-record__skills .spycraft-skill-name {
 	display: block;
 	flex: none;
-	font-weight: bold;
+	font-weight: var(--spycraft-weight-bold);
 	line-height: 1;
 }
 
@@ -538,7 +592,7 @@ each piece hangs its descent below the line's box. */
 /* Knowledge, and a roll for any skill the list doesn't name. */
 .spycraft-npc-classic .spycraft-npc-record__rolls {
 	margin: 0;
-	padding: 0.5rem;
+	padding: var(--spycraft-space-md);
 	border-top: 1px solid var(--spycraft-ink);
 }
 
@@ -575,13 +629,13 @@ each piece hangs its descent below the line's box. */
 
 .spycraft-npc-classic .spycraft-npc-record__onbuild {
 	margin-left: 0.5rem;
-	font-size: 0.75rem;
+	font-size: var(--spycraft-font-xs);
 	white-space: nowrap;
 }
 
 /* Gear: a weapon's roll button before its name, its attack bonus in the box. */
 .spycraft-npc-classic .spycraft-npc-record__gear td.spycraft-npc-record__roll {
-	padding-inline: 0.2rem;
+	padding-inline: var(--spycraft-space-xs);
 }
 
 .spycraft-npc-classic .spycraft-npc-record__gear .spycraft-worksheet__cell .spycraft-roll {
@@ -600,8 +654,8 @@ each piece hangs its descent below the line's box. */
 
 /* "Vehicle" over the name, in the record sheet's larger capitals. */
 .spycraft-vehicle-classic .spycraft-worksheet__table thead th.spycraft-vehicle-record__title {
-	font-size: 0.85rem;
-	font-weight: 800;
+	font-size: var(--spycraft-font-sm);
+	font-weight: var(--spycraft-weight-heavy);
 	letter-spacing: 0.08em;
 }
 
@@ -637,7 +691,7 @@ each piece hangs its descent below the line's box. */
 }
 
 .spycraft-vehicle-classic .spycraft-vehicle-record__play {
-	padding: 0 0.5rem 0.5rem;
+	padding: 0 var(--spycraft-space-md) var(--spycraft-space-md);
 }
 
 .spycraft-vehicle-classic .spycraft-vehicle-record__play > p {
@@ -652,13 +706,13 @@ each piece hangs its descent below the line's box. */
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.4rem 1rem;
+	gap: var(--spycraft-space-sm) var(--spycraft-space-xl);
 	margin: 0;
-	padding: 0.5rem 0 0;
+	padding: var(--spycraft-space-md) 0 0;
 }
 
 .spycraft-vehicle-classic .spycraft-worksheet__box-panel > .spycraft-vehicle-record__ticks {
-	padding: 0.5rem;
+	padding: var(--spycraft-space-md);
 }
 
 .spycraft-vehicle-classic .spycraft-vehicle-record__col-upgrade {

@@ -174,8 +174,14 @@ those, so a piece the audit skipped can't pass unnoticed. It measures at the har
 
 `a11y.smoke.js` is C1 of `docs/plans/ui-style-audit.md`. It measures the Classic sheets and reports. It fails on
 a view it couldn't measure, and, since C3, on a keyboard finding: an action that takes no focus, or, pressed with real
-keys, a stop that shows no focus ring or has its ring cut off (`expectKeyboard`). `smoke:all` leaves it out, because it runs for minutes and writes hundreds of
-screenshots. Run it on its own, then count what it found:
+keys, a stop Tab can't leave, or one that shows no focus ring or has its ring cut off (`expectKeyboard`). Since C4 it
+also fails on a reading or pressing finding (`expectReadable`): a word under 12px (11px for the furniture its
+`FURNITURE` list names), a word under its contrast ratio, or a control that takes a press over less than 24px square.
+Its own test presses the rail's arrow keys, Home and End, and Enter and Space on the portrait. Since C5 its narrowest
+width counts only what the layout clips (`overflows(root, { layout: true })`) and stops at the window's minimum width;
+the layout batch draws every Classic window at that minimum ("the Classic windows at their minimum widths"). The write-up of its runs
+is `docs/design/classic-audit-2026-11.md`. `smoke:all` leaves it out, because it writes hundreds of screenshots. Run it
+on its own (about a minute), then count what it found:
 
 ```sh
 npm run smoke -- --batch a11y        # records and screenshots into .smoke/ui-audit/
@@ -190,8 +196,10 @@ and a crewed vehicle. It measures every tab, locked and in edit mode, in both of
   as the browser paints it: each faded ancestor is an isolated group. A gradient or a see-through ground under the
   text marks the ratio uncertain. Only ancestors are seen, so a banner placed over a box from beside it isn't;
 - every control (anything with `data-action`, a link, button, field, tab, `tabindex`, or the top of a pointer
-  cursor's area): its box, the box that takes the press (a tick's label), its accessible name, its tooltip, and
-  whether Enter or Space would press it natively;
+  cursor's area): its box, the box that takes the press, its accessible name, its tooltip, and whether Enter or Space
+  would press it natively. The press box is measured by the page's hit test, out from the control's middle to each
+  side, so a `::before` reaching past a small control counts, and so does a tick's label (`pressBox`);
+- text for a screen reader alone (`.sr-only`) isn't drawn, so it isn't counted;
 - the Tab order, pressed with a real key so `:focus-visible` matches. For each stop it records whether an outline
   or box-shadow is drawn, and whether a clipping box cuts that ring off. It also notes a focus that won't move on;
 - every field's look hovered (the real mouse) against its look focused;

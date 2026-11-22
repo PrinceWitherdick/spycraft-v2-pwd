@@ -179,8 +179,14 @@ export const editToggle = (sheet) => sheet.element.querySelector(".window-header
 
 /** Turn a sheet's edit mode on or off and wait for it to show its fields, or its text. */
 export async function setEditMode(sheet, on) {
+	// Flipped to where it already is, a redrawing sheet still redraws, and the wait below would pass mid-render.
+	if (sheet.element.classList.contains("spycraft-editing") === on) return;
 	change(editToggle(sheet), on);
-	await waitFor(() => Boolean(sheet.element.querySelector("input[name='name']")) === on, { message: `edit mode ${on ? "on" : "off"}` });
+	// The agent sheets don't redraw on the switch (EDIT_MODE_REDRAWS): only the window's class changes, and the
+	// Classic record keeps its name field either way.
+	const redraws = sheet.constructor.EDIT_MODE_REDRAWS !== false;
+	await waitFor(() => sheet.element.classList.contains("spycraft-editing") === on
+		&& (!redraws || Boolean(sheet.element.querySelector("input[name='name']")) === on), { message: `edit mode ${on ? "on" : "off"}` });
 }
 
 /** Fail if a field name is in the sheet's form twice, which would save it as a list. Radio groups share theirs. */

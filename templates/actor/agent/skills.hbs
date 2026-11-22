@@ -86,16 +86,17 @@
 						{{/if}}
 						{{#each rows}}
 						<li class="spycraft-focus-row">
-							<span class="spycraft-focus-row__box">
+							{{!-- Each tick in a label filling its box, so a press anywhere in the box ticks it. --}}
+							<label class="spycraft-focus-row__box spycraft-tick-target">
 								{{#if ../typed}}
 								<input type="checkbox" checked disabled aria-label="{{name}}: {{localize 'spycraft.agent.record.known'}}">
 								{{else}}
 								<input type="checkbox" data-toggle-set="system.skills.{{../key}}.focuses" value="{{name}}" {{checked known}} aria-label="{{name}}: {{localize 'spycraft.agent.record.known'}}">
 								{{/if}}
-							</span>
-							<span class="spycraft-focus-row__box" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">
+							</label>
+							<label class="spycraft-focus-row__box spycraft-tick-target" data-tooltip="{{localize 'spycraft.agent.forteHint'}}">
 								<input type="checkbox" data-forte-toggle="{{../key}}" value="{{name}}" {{checked forte}} {{#unless known}}disabled{{/unless}} aria-label="{{name}}: {{localize 'spycraft.agent.forte'}}">
-							</span>
+							</label>
 							<span class="spycraft-focus-row__name">{{label}}</span>
 							{{#each fortes}}
 							<span class="spycraft-forte">

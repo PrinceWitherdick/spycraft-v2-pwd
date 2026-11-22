@@ -856,4 +856,84 @@ describe("layout", () => {
 		expect(classic.some(({ kind, text }) => kind === "chip" && text === game.i18n.localize("spycraft.vehicle.criticalsTaken")), "Classic: the Critical hits chip").toBe(true);
 		expect(modern.some(({ kind, text }) => kind === "line" && /Layout (crate|mast)/.test(text)), "Modern: a cargo row's entries").toBe(true);
 	}, BUILDING);
+
+	// Each Classic window at its minimum width (C5 of docs/plans/ui-style-audit.md), on every tab, locked and in edit
+	// mode: dragged narrower, the window holds at its CSS min-width, its words still sit on their middles, and its layout
+	// clips or spills nothing it didn't at its opening width (a11y-audit.js, overflows with layout).
+	it("the Classic windows at their minimum widths", async () => {
+		const { setEditMode, editToggle } = await import("./helpers.js");
+		const { overflows } = await import("./a11y-audit.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const classic = async (actor, sheet) => {
+			await actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${sheet}` });
+			return actor;
+		};
+		const crewed = async () => {
+			const [driver, rider] = [await makeActor("agent", { name: "Narrow skipper" }), await makeActor("agent", { name: "Narrow mate" })];
+			const boat = await makeActor("vehicle", {
+				name: "Narrow schooner",
+				system: {
+					vehicleType: "standardWater", size: "L (2×7, D 6 ft.)", occupancy: "2+6", accelerationTurning: "2/3", mph: "10/20", defenseSave: "8/+9",
+					cargo: "1 ton", rangeFuel: "N/A", qualities: "HOT, SEN (radar 1), WND", complexity: "15/+0", driver: driver.uuid, occupants: [rider.uuid],
+					wind: { speed: 20, heading: "across" }, cargoSeats: 1, cargoAboard: "Sacks of rice"
+				}
+			});
+			await boat.createEmbeddedDocuments("Item", [{ name: "Narrow crate", type: "gear", system: { category: "T", weight: 40, quantity: 3 } }]);
+			return boat;
+		};
+		const agent = await classic(await premadeAgent(), "ClassicAgentSheet");
+		const windows = [
+			{ name: "agent", open: () => renderSheet(agent) },
+			{ name: "npc", open: async () => renderSheet(await classic(await importFromPack("npcs", "Hitman"), "ClassicNpcSheet")) },
+			{ name: "organization", open: async () => renderSheet(await classic(await importFromPack("organizations", "Transnational Intelligence Service"), "ClassicOrganizationSheet")) },
+			{ name: "vehicle", open: async () => renderSheet(await classic(await crewed(), "ClassicVehicleSheet")) },
+			{
+				name: "gear picks",
+				open: async () => {
+					const sheet = await renderSheet(agent);
+					await openTab(sheet, "back");
+					await click(sheet, "[data-action=openGearPicks]");
+					return waitFor(() => Object.values(agent.apps).find((app) => app.constructor.name === "GearPicksApp" && app.rendered), { message: "the Gear Picks window" });
+				}
+			}
+		];
+		const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		const findings = [];
+		const breaks = [];
+		let views = 0;
+		let measured = 0;
+		for (const { name, open } of windows) {
+			const app = await open();
+			const opening = app.position.width;
+			const smallest = parseFloat(getComputedStyle(app.element).minWidth);
+			expect(smallest, `${name}: a minimum width`).toBeGreaterThan(0);
+			expect(smallest <= opening, `${name}: no wider than it opens (${smallest}px, opens at ${opening}px)`).toBe(true);
+			for (const edit of editToggle(app) ? [false, true] : [null]) {
+				if (edit != null) await setEditMode(app, edit);
+				for (const id of app.constructor.TABS?.primary?.tabs?.map((tab) => tab.id) ?? [null]) {
+					if (id) await openTab(app, id);
+					const where = `${name} ${id ?? ""} ${edit == null ? "" : edit ? "edit" : "locked"}`;
+					app.setPosition({ width: opening });
+					await frames();
+					const base = overflows(app.element, { layout: true });
+					app.setPosition({ width: 200 });
+					await frames();
+					expect(Math.round(app.position.width), `${where}: held at its minimum`).toBe(Math.round(smallest));
+					breaks.push(...[...overflows(app.element, { layout: true })].filter((entry) => !base.has(entry)).map((entry) => `${where}: ${entry}`));
+					findings.push(...auditLayout(app.element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+					measured += auditLayout(app.element, { all: true }).length;
+					views++;
+				}
+			}
+			if (editToggle(app)) await setEditMode(app, false);
+			app.setPosition({ width: opening });
+			await app.close({ animate: false });
+		}
+		for (const app of Object.values(agent.apps)) await app.close({ animate: false });
+		expect(breaks, "clipped or spilled at the minimum width").toEqual([]);
+		expect(findings, listed(findings)).toEqual([]);
+		// A pass means something: every tab of every window, in both modes, was drawn at its minimum and measured.
+		expect(views, "views at the minimum width").toBe(4 * 2 + 5 * 2 + 3 * 2 + 2 * 2 + 1);
+		expect(measured, "pieces measured").toBeGreaterThan(200);
+	}, BUILDING);
 });

@@ -419,10 +419,14 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 		// A column of rows captioned once at the top: the total, the base, the attribute and misc (p501).
 		const columns = (base) => [t("spycraft.agent.record.totalBonus"), t(base), t("spycraft.agent.record.attrMod"), t("spycraft.agent.record.miscMod")];
 		const { defense, initiative } = system;
-		/** A check bonus of Career Level + an attribute (p62), with a short label for the Modern sheet's tiles. */
+		/**
+		 * A check bonus of Career Level + an attribute (p62), with a short label for the Modern sheet's tiles. Its parts'
+		 * captions are a word each ("Level", "Int"), so one line clears the check row above at the type floor; the
+		 * whole caption is their tooltip.
+		 */
 		const check = ({ area, label, short, attribute, total, action, tooltip }) => row(label, signed(total), [
-			part("spycraft.agent.careerLevel", careerLevel),
-			modPart(attribute, mod(attribute)),
+			{ ...part("spycraft.agent.careerLevel", careerLevel), caption: t("spycraft.agent.record.level") },
+			{ ...modPart(attribute, mod(attribute)), caption: t(abbr(attribute)) },
 			part("spycraft.agent.misc", total - careerLevel - mod(attribute))
 		], { area, short: t(short), action, tooltip: t(tooltip), long: true });
 		// 10 + class + Dex + Size + misc − armor, as the record sheet sets it out (p501).
@@ -1189,8 +1193,8 @@ export class AgentSheet extends RailSheetMixin(EditModeMixin(HandlebarsApplicati
 			const list = toggle.closest("h3")?.nextElementSibling;
 			list?.addEventListener("toggle", () => AgentSheet.#syncAbilitiesToggle(toggle), true);
 		}
-		// A link in a <summary> does its own thing without also opening or closing the <details>.
-		for (const action of this.element.querySelectorAll("summary a[data-action]")) {
+		// A control in a <summary> does its own thing without also opening or closing the <details>.
+		for (const action of this.element.querySelectorAll("summary [data-action]")) {
 			action.addEventListener("click", (event) => event.preventDefault());
 		}
 		// Focus and proficiency boxes each add or remove one entry of a set.

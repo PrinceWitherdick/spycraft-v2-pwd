@@ -229,11 +229,11 @@ describe("org", () => {
 		const parentSelect = await waitFor(() => childView.element.querySelector(".tab[data-tab=worksheet].active select[name='system.parent']"), { message: "the parent select" });
 		expect(parentSelect.value, "the parent chosen").toBe(organization.id);
 		const parentView = await sheetOn(organization, "worksheet");
-		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=worksheet] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
+		await waitFor(() => parentView.element.querySelector(`.tab[data-tab=worksheet] [data-action=openActor][data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary listed" });
 		// The Modern sheet keeps them on its Members tab.
 		await parentView.close({ animate: false });
 		const modernView = await sheetOn(await onModern(organization), "members");
-		await waitFor(() => modernView.element.querySelector(`.tab[data-tab=members] a[data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary on Modern" });
+		await waitFor(() => modernView.element.querySelector(`.tab[data-tab=members] [data-action=openActor][data-actor-id="${subsidiary.id}"]`), { message: "the subsidiary on Modern" });
 	}, SLOW);
 
 	it("organizations open the Classic sheet, the book's worksheet, and Configure Sheet offers Modern", async () => {

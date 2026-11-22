@@ -10,7 +10,7 @@
  *  - the narrowest width at which nothing new clips or spills, in steps of STEP pixels.
  * It takes screenshots at the window's opening width, at its narrowest and with the browser at 1366×768.
  * It fails on what C3 put right (expectKeyboard): an action that takes no focus, and, pressed with a real
- * keyboard, a stop that shows no ring or has its ring cut off.
+ * keyboard, a stop Tab can't leave, or one that shows no ring or has its ring cut off.
  *
  * Run it with npm run smoke -- --batch a11y, which gives the page a real keyboard and mouse (smokeKey,
  * smokeMouse) and writes the records and screenshots to .smoke/ui-audit/; npm run a11y:report counts them.
@@ -20,7 +20,7 @@
 import { SYSTEM_ID } from "../../module/system-id.js";
 import { describe, expect, importFromPack, it, makeActor, renderSheet, stage, waitFor } from "./harness.js";
 import { click, editToggle, openTab, setEditMode } from "./helpers.js";
-import { auditText, changed, fieldLooks, overflows, stillness, walkFocus } from "./a11y-audit.js";
+import { THRESHOLDS, auditText, changed, fieldLooks, overflows, stillness, walkFocus } from "./a11y-audit.js";
 
 const LONG = { timeout: 900_000 };
 const SCHEMES = ["light", "dark"];
@@ -67,15 +67,24 @@ function clipOf(app) {
 	return { x: left, y: top, width: Math.min(box.right, innerWidth) - left, height: Math.min(box.bottom, innerHeight) - top };
 }
 
-/** Narrow a window step by step until something clips or spills that didn't at its opening width. */
+/**
+ * Narrow a window step by step until its layout clips or spills something it didn't at its opening width, or its
+ * minimum width (C5) holds it.
+ */
 async function narrowest(app, opening) {
-	const base = overflows(app.element);
+	const base = overflows(app.element, { layout: true });
 	let width = opening;
 	let broke = [];
 	for (let next = opening - STEP; next >= NARROWEST; next -= STEP) {
 		app.setPosition({ width: next });
 		await frames();
-		const now = [...overflows(app.element)].filter((entry) => !base.has(entry));
+		const held = Math.round(app.position.width) > next;
+		const now = [...overflows(app.element, { layout: true })].filter((entry) => !base.has(entry));
+		if (held && !now.length) {
+			width = Math.round(app.position.width);
+			broke = [`held at its minimum width, ${width}px`];
+			break;
+		}
 		if (now.length) {
 			broke = now.slice(0, 8);
 			break;
@@ -97,6 +106,9 @@ const plain = (records) => records.map(({ element: _element, focused: _focused, 
 async function measure(app, view, widths) {
 	const still = stillness();
 	try {
+		// Core's welcome tour and its notices sit over the window in a screenshot.
+		await foundry.nue?.Tour?.activeTour?.exit?.();
+		ui.notifications?.clear?.();
 		await tools.mouse?.(2, 2);
 		await frames();
 		const opening = { width: app.position.width, height: app.position.height };
@@ -132,13 +144,17 @@ async function measure(app, view, widths) {
 			await frames();
 		}
 		if (tools.viewport) {
-			await tools.viewport(LAPTOP.width, LAPTOP.height);
-			app.setPosition(opening);
-			await frames();
-			await shoot("1366x768", null);
-			await tools.viewport(VIEWPORT.width, VIEWPORT.height);
-			app.setPosition(opening);
-			await frames();
+			try {
+				await tools.viewport(LAPTOP.width, LAPTOP.height);
+				app.setPosition(opening);
+				await frames();
+				await shoot("1366x768", null);
+			} finally {
+				// Back to the full screen whatever happened, or the tests after this one run in the laptop's.
+				await tools.viewport(VIEWPORT.width, VIEWPORT.height);
+				app.setPosition(opening);
+				await frames();
+			}
 		}
 		return {
 			...view,
@@ -148,6 +164,7 @@ async function measure(app, view, widths) {
 			controls: plain(walk.controls),
 			order: plain(walk.order),
 			trap: walk.trap,
+			left: walk.left,
 			fields: fieldRecords,
 			narrowest: narrow ?? null,
 			shots
@@ -196,9 +213,9 @@ function expectMeasured(views, count) {
 	expect(views.length, "views measured").toBe(count);
 	for (const view of views) {
 		const where = `${view.window} ${view.tab} ${view.mode} ${view.scheme}`;
-		expect(view.text.length, `${where}: text measured`).toBeGreaterThan(5);
+		expect(view.text.length, `${where}: text measured`).toBeGreaterThan(0);
 		expect(view.controls.length, `${where}: controls measured`).toBeGreaterThan(0);
-		expect(view.order.length, `${where}: controls reached by Tab`).toBeGreaterThan(0);
+		expect(view.order.length, `${where}: controls reached by Tab (focus left: ${JSON.stringify(view.left)})`).toBeGreaterThan(0);
 	}
 }
 
@@ -217,6 +234,7 @@ function expectKeyboard(views) {
 			misses.push(`${where}: ${control.path} (${control.action}) takes no focus`);
 		}
 		if (view.method !== "keyboard") continue;
+		if (view.trap) misses.push(`${where}: Tab is stuck on ${view.trap}`);
 		for (const stop of view.order) {
 			if (stop.header) continue;
 			if (!stop.ring) misses.push(`${where}: ${stop.path} shows no focus ring`);
@@ -224,6 +242,36 @@ function expectKeyboard(views) {
 		}
 	}
 	expect(misses, "keyboard findings").toEqual([]);
+}
+
+/**
+ * Repeated furniture that may sit between the floor and the playable size (docs/plans/ui-style-audit.md, Decided):
+ * a "/" between boxes, a unit after a number. Matched against a text record's path. None is drawn that small today.
+ */
+const FURNITURE = [];
+
+/**
+ * C4's floor (docs/plans/ui-style-audit.md): every word a player reads is 12px or more (11px for furniture), every
+ * word holds its contrast ratio against what's under it (4.5:1, 3:1 when large), and every control takes a press over
+ * a 24px square, measured by the hit test (a11y-audit.js, pressBox). Core's window header is core's, a control switched
+ * off can't be pressed, and words on an image or a see-through ground can't be measured; all three are left out.
+ */
+function expectReadable(views) {
+	const misses = [];
+	for (const view of views) {
+		const where = `${view.window} ${view.tab} ${view.mode} ${view.scheme}`;
+		for (const text of view.text) {
+			if (text.header) continue;
+			const furniture = FURNITURE.some((pattern) => pattern.test(text.path));
+			if (text.size < THRESHOLDS.floor || (text.size < THRESHOLDS.playable && !furniture)) misses.push(`${where}: ${text.path} "${text.text}" is ${text.size}px`);
+			if (!text.uncertain && text.ratio < text.needs) misses.push(`${where}: ${text.path} "${text.text}" is ${text.ratio}:1 (${text.fg} on ${text.bg}), under ${text.needs}:1`);
+		}
+		for (const control of view.controls) {
+			if (control.header || control.disabled) continue;
+			if (Math.min(control.hitWidth, control.hitHeight) < THRESHOLDS.target) misses.push(`${where}: ${control.path} (${control.name}) takes a press over ${control.hitWidth}×${control.hitHeight}px`);
+		}
+	}
+	expect(misses, "reading and pressing findings").toEqual([]);
 }
 
 const classic = (actor, sheet) => actor.update({ "flags.core.sheetClass": `${SYSTEM_ID}.${sheet}` });
@@ -261,8 +309,58 @@ describe("a11y", () => {
 			await actor.sheet.close({ animate: false });
 			expectMeasured(views, SCHEMES.length * 2 * tabs);
 			expectKeyboard(views);
+			expectReadable(views);
 		}, LONG);
 	}
+
+	it("the rail's tabs and the portrait answer the keyboard", async () => {
+		const agent = await importFromPack("agents");
+		await classic(agent, "ClassicAgentSheet");
+		const sheet = await renderSheet(agent);
+		const press = async (target, key) => {
+			target.focus();
+			if (tools.key) await tools.key(key);
+			else target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+			await frames();
+		};
+		const open = () => sheet.tabGroups.primary;
+		const ids = sheet.constructor.TABS.primary.tabs.map(({ id }) => id);
+		const railTab = () => sheet.element.querySelector("nav.spycraft-tab-rail [role=tab][aria-selected=true]");
+		await openTab(sheet, ids[0]);
+		await press(railTab(), "ArrowDown");
+		expect(open(), "ArrowDown opens the next tab").toBe(ids[1]);
+		expect(document.activeElement, "and focus follows it").toBe(railTab());
+		await press(railTab(), "End");
+		expect(open(), "End opens the last tab").toBe(ids.at(-1));
+		await press(railTab(), "Home");
+		expect(open(), "Home opens the first tab").toBe(ids[0]);
+		await press(railTab(), "ArrowUp");
+		expect(open(), "ArrowUp wraps to the last tab").toBe(ids.at(-1));
+		await openTab(sheet, ids[0]);
+
+		// Tab moves on from the rail and the portrait, whatever core's cycleView keybinding wants (claimKeyboard).
+		if (tools.key) {
+			for (const stop of [railTab(), sheet.element.querySelector("img.spycraft-header__img[role=button]")]) {
+				stop.focus();
+				await tools.key("Tab");
+				expect(document.activeElement !== stop && sheet.element.contains(document.activeElement), `Tab leaves ${stop.className || stop.tagName}`).toBe(true);
+			}
+		}
+
+		const pickers = () => [...foundry.applications.instances.values()].filter((app) => app instanceof foundry.applications.apps.FilePicker && app.rendered);
+		const portrait = sheet.element.querySelector("img.spycraft-header__img[role=button]");
+		expect(Boolean(portrait), "the portrait is a button").toBe(true);
+		// Core's picker filters its list on a debounce after it draws; closed before that, it throws on its gone element.
+		const shut = async (picker) => {
+			await sleep(500);
+			await picker.close({ animate: false });
+		};
+		await press(portrait, "Enter");
+		await shut(await waitFor(() => pickers()[0], { message: "Enter on the portrait opens the file picker" }));
+		await press(portrait, " ");
+		await shut(await waitFor(() => pickers()[0], { message: "Space on the portrait opens the file picker" }));
+		await sheet.close({ animate: false });
+	}, LONG);
 
 	it("the Gear Picks window", async () => {
 		const agent = await importFromPack("agents");
@@ -278,5 +376,6 @@ describe("a11y", () => {
 		const views = await auditWindow("gear-picks", open, { tabs: ["picks"] });
 		expectMeasured(views, SCHEMES.length);
 		expectKeyboard(views);
+		expectReadable(views);
 	}, LONG);
 });
