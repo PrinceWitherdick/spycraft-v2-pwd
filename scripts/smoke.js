@@ -99,7 +99,8 @@ async function joinPlayer(browser, gmPage, port, pageErrors) {
 /**
  * Let the GM's page use the browser as a person would, for the accessibility batch (a11y.smoke.js):
  * smokeKey(key) presses a real key, so :focus-visible matches as it does for a keyboard user;
- * smokeMouse(x, y) moves the real mouse, so :hover matches; smokeViewport(w, h) resizes the page;
+ * smokeMouse(x, y) moves the real mouse, so :hover matches; smokeWheel(x, y, deltaY) turns the real wheel there,
+ * so whatever would take a person's scroll takes it; smokeViewport(w, h) resizes the page;
  * smokeShot(name, clip) and smokeSave(name, text) write a screenshot or a file into <out>/ui-audit.
  */
 async function exposeAuditTools(page, out) {
@@ -111,6 +112,10 @@ async function exposeAuditTools(page, out) {
 	};
 	await page.exposeFunction("smokeKey", (key) => page.keyboard.press(key));
 	await page.exposeFunction("smokeMouse", (x, y) => page.mouse.move(x, y));
+	await page.exposeFunction("smokeWheel", async (x, y, deltaY) => {
+		await page.mouse.move(x, y);
+		await page.mouse.wheel(0, deltaY);
+	});
 	await page.exposeFunction("smokeViewport", (width, height) => page.setViewportSize({ width, height }));
 	await page.exposeFunction("smokeShot", async (name, clip) => {
 		await page.screenshot({ path: file(name), ...(clip ? { clip } : {}) });

@@ -137,6 +137,29 @@ describe("layout", () => {
 		}, BUILDING);
 	}
 
+	// The Settings page runs each group down two columns where it's wide enough, as on the agent sheet, and keeps to one
+	// in the GC Toolkit's narrower window. The every-tab sweeps above measure its rows at both widths.
+	it("the Settings page's columns on the agent sheet and the GC Toolkit", async () => {
+		const columns = (sheet) => {
+			const group = sheet.element.querySelector(".spycraft-settings__group[data-settings-group=table]");
+			return new Set([...group.querySelectorAll(".spycraft-settings__row")].map((row) => Math.round(row.getBoundingClientRect().left))).size;
+		};
+		const agent = await premadeAgent();
+		const classic = Object.keys(CONFIG.Actor.sheetClasses.agent).find((key) => key.endsWith(".ClassicAgentSheet"));
+		await agent.update({ "flags.core.sheetClass": classic });
+		const sheet = await renderSheet(agent);
+		await openTab(sheet, "settings");
+		expect(columns(sheet), "the agent sheet's columns").toBe(2);
+		const findings = auditLayout(sheet.element.querySelector(".spycraft-settings")).map((finding) => ({ ...finding, path: `agent settings: ${finding.path}` }));
+		await sheet.close({ animate: false });
+		const toolkit = await game.system.api.openGmToolkit();
+		await waitFor(() => toolkit?.rendered, { message: "the toolkit" });
+		await openTab(toolkit, "settings");
+		expect(columns(toolkit), "the toolkit's columns").toBe(1);
+		await toolkit.close({ animate: false });
+		expect(findings, listed(findings)).toEqual([]);
+	}, BUILDING);
+
 	// What M120 adds to the gear sheet and the Wealth panel: a tractor-trailer's sleeper cab tick and trailer selects, an
 	// armor's trauma plates tick, a Reputation-only vehicle's tick, the play buttons of a Detention pick holding someone,
 	// a lodging and the security drone; and a Lifestyle 10 agent's three homes to pick, in edit mode on both layouts.

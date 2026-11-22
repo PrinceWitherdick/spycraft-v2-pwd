@@ -163,7 +163,7 @@ export class IntelPhaseApp extends SingletonApp {
 		location: { template: templatePath("apps/intel-phase/location.hbs") },
 		briefings: { template: templatePath("apps/intel-phase/briefings.hbs") },
 		bundle: { template: templatePath("apps/intel-phase/bundle.hbs") },
-		board: { template: templatePath("apps/intel-phase/board.hbs"), scrollable: [""] },
+		board: { template: templatePath("apps/intel-phase/board.hbs") },
 		gc: { template: templatePath("apps/intel-phase/gc.hbs") }
 	};
 

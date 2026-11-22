@@ -522,6 +522,43 @@ describe("m127-intel-phase", () => {
 		await asPlayer((id) => foundry.applications.instances.get(id)?.close({ animate: false }), `${game.system.id}-intel-phase`);
 	});
 
+	it("scrolls when its parts outgrow the window, down to the GC's controls", async () => {
+		await setIntelPhase(true);
+		await teamAgent();
+		const app = await intelWindow();
+		app.setPosition({ height: 360 });
+		const content = app.element.querySelector(".window-content");
+		await waitFor(() => content.scrollHeight > content.clientHeight + 50, { message: "more to see than the window holds" });
+		const gc = app.element.querySelector("[data-application-part=gc]");
+		const below = () => gc.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom;
+		expect(below() > 0, "the GC's controls start out of view").toBe(true);
+		// The real wheel, turned over each part in view, moves the page. Foundry's welcome tour would take it first.
+		game.tours?.active?.exit?.();
+		for (const element of document.querySelectorAll(".tour-overlay, .tour, .tour-fadeout")) element.remove();
+		const stuck = [];
+		for (const part of app.element.querySelectorAll("[data-application-part]")) {
+			const box = part.getBoundingClientRect();
+			const view = content.getBoundingClientRect();
+			const y = Math.max(box.top, view.top) + 10;
+			if (!box.width || !box.height || y > view.bottom - 10) continue;
+			content.scrollTop = 0;
+			await pause(50);
+			const x = box.left + box.width / 2;
+			const under = document.elementFromPoint(x, y);
+			await globalThis.smokeWheel(x, y, 200);
+			await pause(250);
+			if (content.scrollTop === 0) stuck.push(`${part.dataset.applicationPart} (under the mouse: ${under?.tagName}#${under?.id}.${[...under?.classList ?? []].join(".")})`);
+		}
+		expect(stuck, "parts the wheel doesn't scroll over").toEqual([]);
+		content.scrollTop = content.scrollHeight;
+		await waitFor(() => below() <= 1, { message: "the GC's controls scrolled into view" });
+		// Every part keeps its own height rather than being squashed to fit.
+		for (const part of app.element.querySelectorAll("[data-application-part]")) {
+			expect(part.scrollHeight <= part.clientHeight + 1, `the ${part.dataset.applicationPart} part whole`).toBe(true);
+		}
+		app.setPosition({ height: 860 });
+	});
+
 	it("runs a planning countdown everyone sees, and stops it (p425)", async () => {
 		await setIntelPhase(true);
 		await teamAgent();

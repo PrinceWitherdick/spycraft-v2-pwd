@@ -8,6 +8,13 @@ the shared pill and tag, as readout chips. */
 	flex-direction: column;
 	gap: 0.75rem;
 	padding: 0.75rem;
+	/* The whole page scrolls: the head, facts, briefings and bundle alone can outgrow the window. */
+	overflow-y: auto;
+}
+
+/* Each part keeps its own height rather than shrinking to fit, so the page scrolls instead of clipping them. */
+.spycraft-intel-phase .window-content > * {
+	flex: none;
 }
 
 .spycraft-intel-phase .spycraft-intel-phase__actions,
