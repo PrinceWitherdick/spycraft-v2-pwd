@@ -1280,7 +1280,7 @@ export async function eventTaskFailed(task) {
 		const key = standingKey(actor.system.allegiance);
 		return { _id: actor.id, [`system.${key}`]: actor.system[key] - standingValue(key, loss, scale) };
 	}));
-	await postNote(null, t("spycraft.events.attentionFailed", { reputation: loss.reputation, netWorth: money(loss.netWorth * scale) }), { mode: "gm" });
+	await postNote(null, t("spycraft.events.attentionFailed", { reputation: loss.reputation, netWorth: money(standingValue("netWorth", loss, scale)) }), { mode: "gm" });
 }
 
 /** Called during init. */

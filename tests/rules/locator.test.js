@@ -373,5 +373,7 @@ describe("pictures from Wikimedia", () => {
 		expect(plainText("<a href=\"x\">Tom &amp; <i>Ann</i></a>\n&nbsp;O&#39;Neil")).toBe("Tom & Ann O'Neil");
 		expect(plainText("<script>alert(1)</script>")).toBe("alert(1)");
 		expect(plainText(null)).toBe("");
+		// Decoded once: an entity written out in the text stays as written.
+		expect(plainText("Foo &amp;lt;bar&amp;gt; &amp;amp; co")).toBe("Foo &lt;bar&gt; &amp; co");
 	});
 });

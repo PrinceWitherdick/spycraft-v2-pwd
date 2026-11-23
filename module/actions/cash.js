@@ -80,6 +80,32 @@ export async function recordCash(actor, amount, reason) {
 }
 
 /**
+ * Money out of an agent's cash on hand as a check's commit (module/actions/check.js CheckSituation): paid once nothing
+ * can call the roll off, and taken back out of the ledger if a later commit calls it off after all, such as a
+ * Challenge's money and a Project Investment that together come to more than is on hand (p103–104; M140).
+ * @param {Actor} actor
+ * @param {number} amount What's paid, positive.
+ * @param {string} reason The ledger's line.
+ * @returns {{commit: () => Promise<boolean>, undo: () => Promise<void>}}
+ */
+export function cashCommit(actor, amount, reason) {
+	let before = null;
+	return {
+		async commit() {
+			before = foundry.utils.deepClone(actor.system._source.cashLedger ?? []);
+			const paid = await recordCash(actor, -amount, reason);
+			if (!paid) before = null;
+			return paid;
+		},
+		async undo() {
+			if (before === null) return;
+			await actor.update({ "system.cashLedger": before });
+			before = null;
+		}
+	};
+}
+
+/**
  * The Wealth panel's ledger: this mission's entries, and a line to write money in or out.
  * @param {Actor} actor An agent.
  * @returns {Promise<boolean>}

@@ -795,6 +795,54 @@ describe("layout", () => {
 		expect([...measured.values()].reduce((sum, count) => sum + count, 0), "pieces measured").toBeGreaterThan(20);
 	}, BUILDING);
 
+	// What M139 and M140 add to item sheets and dialogs: an Impending Doom's form, contagion, time limit with its buttons,
+	// and a contact at stake on the subplot sheet; the Debt collectors' dialog; and an upgrade's lost materials with their
+	// Pay and Waive buttons.
+	it("an Impending Doom's sheet, the Debt collectors' dialog and an upgrade's lost materials (M139, M140)", async () => {
+		const { formDialog } = await import("../../module/actions/check.js");
+		const actor = await makeActor("agent", { name: "Layout doom" });
+		const [contact] = await actor.createEmbeddedDocuments("Item", [{ name: "Layout informant", type: "contact" }]);
+		const created = await actor.createEmbeddedDocuments("Item", [
+			{
+				name: "Layout doom", type: "subplot", system: {
+					kind: "impendingDoom",
+					doom: { form: "contagion", contagion: "disease.cold", deadline: game.time.worldTime + 86400, stake: "contact", contact: contact.id }
+				}
+			},
+			{ name: "Layout upgrade", type: "upgrade", system: { materialsLost: 1500 } }
+		]);
+		const [doom, upgrade] = ["Layout doom", "Layout upgrade"].map((name) => created.find((item) => item.name === name));
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		for (const [item, selector] of [
+			[doom, "[data-play=clearDeadline]"],
+			[upgrade, "[data-play=waiveMaterials]"]
+		]) {
+			const sheet = await renderSheet(item);
+			await waitFor(() => sheet.element?.querySelector(selector), { message: `${item.name}'s ${selector}` });
+			audit(item.name, sheet.element);
+			await sheet.close({ animate: false });
+		}
+		const sheets = measured;
+		answerDialog((_dialog, element) => audit("debt collectors", element));
+		await formDialog("debt-collectors", {
+			hint: "Layout owes $10,000.",
+			moreMax: 2,
+			tierMax: 2,
+			weaponOptions: [{ value: "", label: game.i18n.localize("spycraft.subplot.collectorsUnarmed") }]
+		}, game.i18n.localize("spycraft.subplot.collectors"), {
+			label: game.i18n.localize("spycraft.subplot.collectors"), icon: "fa-solid fa-hand-fist", okIcon: "fa-solid fa-hand-fist", width: 420
+		});
+		expect(findings, listed(findings)).toEqual([]);
+		// The doom's and the upgrade's rows and buttons, and the dialog's, were measured, not skipped.
+		expect(sheets, "the sheets' pieces measured").toBeGreaterThan(3);
+		expect(measured - sheets, "the dialog's pieces measured").toBeGreaterThan(0);
+	}, BUILDING);
+
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.
 	it("the Transmit and kit category dialogs", async () => {

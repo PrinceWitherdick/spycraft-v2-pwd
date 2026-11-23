@@ -527,6 +527,16 @@ export const THIEF_PRIZE = Object.freeze({ caliber: 3, value: 50000 });
 export const thiefPrize = (item) => (Number(item?.caliber) || 0) >= THIEF_PRIZE.caliber || (Number(item?.price) || 0) > THIEF_PRIZE.value;
 
 /**
+ * Whether gear an agent just gained is one the Thief's trigger logs (p405; M137): a prize gained outside the Intel
+ * Phase. The mission bundle's gear is the GC's own offer, which the team accepts as the Intel Phase's (p219, p431), so
+ * it never counts, even when the GC hands it out after the phase.
+ * @param {{caliber: number, price: number, source?: string}} item `source`: its pick source.
+ * @param {boolean} inIntelPhase
+ * @returns {boolean}
+ */
+export const prizeGained = (item, inIntelPhase) => !inIntelPhase && item?.source !== "bundle" && thiefPrize(item);
+
+/**
  * A Thief's trigger (p405; M125, M137): a prize the team gained outside the Intel Phase, in the previous or the current
  * mission. The gains are logged as they arrive (module/actions/gear-arrivals.js), so an Intel Phase pick never counts.
  * @param {{name: string, caliber: number, price: number, mission: number|string}[]} prizes The logged gains.

@@ -470,7 +470,8 @@ export function retryWait(header) {
  * @returns {string}
  */
 export const plainText = (html) => String(html ?? "").replace(/<[^>]*>/g, " ")
-	.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+	// `&amp;` last, so a written-out entity ("&amp;lt;") stays as the words it stands for.
+	.replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
 	.replace(/\s+/g, " ").trim();
 
 /**

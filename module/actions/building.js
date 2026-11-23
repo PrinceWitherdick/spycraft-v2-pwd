@@ -22,7 +22,7 @@ import { retryRiseFor } from "../rules/inventions.js";
 import { caliberNumeral } from "../rules/wealth.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { placeBlast } from "./area.js";
-import { hasCash, recordCash } from "./cash.js";
+import { cashCommit, hasCash, recordCash } from "./cash.js";
 import { formDialog, formValues, liveSummary, offerInstead, registerCheckSituation } from "./check.js";
 import { investmentTimeText } from "./check-fields.js";
 import { actorRef, patientOf, postResult, refuse, registerResult } from "./check-results.js";
@@ -207,7 +207,7 @@ async function challengeSituation(actor, complexTask) {
 		...retries,
 		reason: paid ? t("spycraft.building.paid", { cost: money(paid) }) : "",
 		state: { apply: { kind: "build", by: "owner", tiers: APPLIED_TIERS, task: task.id, invested: paid, patient: actorRef(actor) } },
-		...(paid ? { commit: () => recordCash(actor, -paid, t("spycraft.building.ledger", { name: data.name })) } : {})
+		...(paid ? cashCommit(actor, paid, t("spycraft.building.ledger", { name: data.name })) : {})
 	};
 }
 

@@ -53,7 +53,7 @@ import { keptNatural, ruleCardNumbers } from "../rules/check-feats.js";
 import { timeComplexity } from "../rules/workshop.js";
 import { conflictRuleContext } from "./vehicle-feats.js";
 import { spycraftDialog } from "../dialogs.js";
-import { hasCash, recordCash } from "./cash.js";
+import { cashCommit, hasCash } from "./cash.js";
 
 /**
  * Rolling a skill or Knowledge check for an agent or NPC: ask what the roll
@@ -110,6 +110,8 @@ const NO_FOCUS = "";
  *   ends the roll: rollSkillCheck returns it, and no later situation runs.
  * @property {() => Promise<boolean>} [commit] What to do once nothing can call the roll off any more, such as paying a
  *   Challenge's money; false calls it off then (after saying why).
+ * @property {() => Promise<void>} [undo] Takes back what `commit` did, when a later commit calls the roll off after all
+ *   (module/actions/cash.js cashCommit).
  */
 
 /**
@@ -237,7 +239,7 @@ function mergeSituations(parts) {
 		state: Object.assign({}, ...parts.map((part) => part.state ?? {})),
 		retryHandled: parts.some((part) => part.retryHandled),
 		retryError: sum("retryError"),
-		commits: parts.map((part) => part.commit).filter(Boolean),
+		commits: parts.filter((part) => part.commit).map((part) => ({ commit: part.commit, undo: part.undo ?? null })),
 		// An earlier critical success's result, kept without rolling (module/actions/kept-results.js, M116).
 		kept: parts.find((part) => part.kept)?.kept ?? null
 	};
@@ -1974,14 +1976,17 @@ export async function rollSkillCheck(actor, skill, {
 	if (charge && !hasCash(actor, charge)) return null;
 	const commits = [
 		...(situation?.commits ?? []),
-		...(charge ? [() => recordCash(actor, -charge, t("spycraft.investment.ledger", { check: checkTitle(skill, row.key) }))] : [])
+		...(charge ? [cashCommit(actor, charge, t("spycraft.investment.ledger", { check: checkTitle(skill, row.key) }))] : [])
 	];
 	const hailMary = assembled.hailMaryCost && !keptRoll ? await spendRollerDiceWith(actor, assembled.hailMaryCost) : { total: 0, update: {} };
 	if (hailMary === false) return null;
 	if (commits.length) await updateIfAny(actor, hailMary.update);
-	// What a situation does only once the roll is sure, such as a Challenge's money (module/actions/building.js).
-	for (const commit of commits) {
+	// What a situation does only once the roll is sure, such as a Challenge's money (module/actions/building.js). One that
+	// calls the roll off takes back those already done, latest first: a Challenge's money and a Project Investment may
+	// each be on hand but not both.
+	for (const [index, { commit }] of commits.entries()) {
 		if (await commit()) continue;
+		for (const done of commits.slice(0, index).reverse()) await done.undo?.();
 		await refundRollerDice(actor, hailMary.total);
 		return null;
 	}

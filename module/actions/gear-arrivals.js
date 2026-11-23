@@ -7,7 +7,7 @@ import { MISSION_SOURCES } from "../rules/gear.js";
 import { chosenAmmo, stockpileReloads } from "../rules/ammo.js";
 import { POISON_FLAG, poisonStock } from "../rules/covert-gear.js";
 import { EFFECTS, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
-import { thiefPrize } from "../rules/events.js";
+import { prizeGained } from "../rules/events.js";
 import { REQUESTED_FLAG, REQUESTED_SOURCES, requestedChanges, requestedContext } from "../rules/requested-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
@@ -252,14 +252,15 @@ function queueArrival(item) {
 }
 
 /**
- * Log an item a player's agent just gained, if it's a Thief's prize and the Intel Phase isn't on (p405; M137).
+ * Log an item a player's agent just gained, if it's a Thief's prize gained outside the Intel Phase (p405; M137): not the
+ * mission bundle's.
  * @param {Item} item
  */
 async function logPrize(item) {
-	if (!thiefPrize({ caliber: item.system.caliber, price: item.system.price })) return;
 	if (!playerAgents().includes(item.parent)) return;
 	const { inIntelPhase } = await import("./campaign.js");
-	if (inIntelPhase()) return;
+	// The mission bundle's gear never counts, even handed out after the phase (p219, p431).
+	if (!prizeGained({ caliber: item.system.caliber, price: item.system.price, source: item.system.pick?.source ?? "" }, inIntelPhase())) return;
 	const { logEvent } = await import("./events.js");
 	await logEvent("prizes", { name: item.name, caliber: Number(item.system.caliber) || 0, price: Number(item.system.price) || 0 });
 }

@@ -113,7 +113,8 @@ export function missionPickState(actor) {
 			...(inPhase ? [] : [{ label: t("spycraft.loadout.intelOver"), over: true }])
 		],
 		fitFor,
-		fitIn
+		fitIn,
+		roomIn
 	};
 }
 
@@ -121,18 +122,17 @@ export function missionPickState(actor) {
  * Ask which category a kit's pick comes from (p213). A player is offered those it fits: with an agent's own picks left
  * or, for the team pick, one of the categories its three agents gave (p221), and within the Caliber and the Tools there.
  * @param {object} entry
- * @param {Actor} actor
  * @param {string} source
- * @param {ReturnType<typeof missionPickState>} state
+ * @param {ReturnType<typeof missionPickState>} state Its room in each category, as the picks are counted now (Long-Term
+ *   Gear's total, a Sum Up's exchange).
  * @returns {Promise<string|null>}
  */
-async function kitCategory(entry, actor, source, state) {
-	const { picks } = actor.system.loadout;
+async function kitCategory(entry, source, state) {
 	const team = source === "team";
 	const options = CATEGORY_LETTERS.filter((category) => game.user.isGM || state.fitIn(entry, source, category).fits)
 		.map((category) => ({
 			value: category,
-			label: team ? categoryLabel(category) : `${categoryLabel(category)} (${t("spycraft.intelPhase.left", { count: pickRoom(picks, category).total })})`
+			label: team ? categoryLabel(category) : `${categoryLabel(category)} (${t("spycraft.intelPhase.left", { count: state.roomIn(category) })})`
 		}));
 	if (!options.length) return null;
 	const form = await formDialog("kit-category", { name: entry.name, options }, t("spycraft.intelPhase.kitCategory"), {
@@ -170,7 +170,7 @@ export async function chooseMissionGear(actor, entry, { source, itemId, pressed 
 	if (!document) return false;
 	let category = "";
 	if (document.type === "kit") {
-		category = await kitCategory(entry, actor, source, state);
+		category = await kitCategory(entry, source, state);
 		if (!category) return false;
 	}
 	// An item the agent already holds from elsewhere moves to this pick instead of being made twice.

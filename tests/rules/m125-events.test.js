@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CAST_SAMPLES, eventCast, rivalApproach } from "../../module/rules/events.js";
 import { crucialCheck, emptyMission, normalizeMission, reserveEntry, rewardWithheld, scriptedDramatic, standing, standingReward } from "../../module/rules/mission.js";
 import { campaignEffects, netWorthMoney } from "../../module/rules/campaign-qualities.js";
-import { blastTrigger, exposureReaches, loggedRecently, thiefPrize, thiefTrigger } from "../../module/rules/events.js";
+import { blastTrigger, exposureReaches, loggedRecently, prizeGained, thiefPrize, thiefTrigger } from "../../module/rules/events.js";
 import { startingNetWorth } from "../../module/rules/wealth.js";
 import { shiftedEquipment } from "../../module/rules/npc.js";
 import { ammoState, npcStockpiles } from "../../module/rules/ammo.js";
@@ -177,6 +177,13 @@ describe("the Thief's trigger (M137, p405)", () => {
 		expect(thiefPrize({ caliber: 3, price: 0 })).toBe(true);
 		expect(thiefPrize({ caliber: 1, price: 50001 })).toBe(true);
 		expect(thiefPrize({ caliber: 2, price: 50000 })).toBe(false);
+	});
+
+	it("logs a prize gained outside the Intel Phase, but never the mission bundle's gear", () => {
+		expect(prizeGained({ caliber: 3, price: 0, source: "request" }, false)).toBe(true);
+		expect(prizeGained({ caliber: 3, price: 0, source: "request" }, true)).toBe(false);
+		expect(prizeGained({ caliber: 3, price: 0, source: "bundle" }, false)).toBe(false);
+		expect(prizeGained({ caliber: 1, price: 0, source: "" }, false)).toBe(false);
 	});
 
 	it("counts a prize gained this mission or last", () => {
