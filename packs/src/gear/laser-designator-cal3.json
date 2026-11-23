@@ -28,13 +28,9 @@
 		"damageSave": "+5",
 		"reputation": "",
 		"reputationOnly": false,
-		"rules": [
-			{
-				"kind": "note",
-				"text": "Lets you take Aim actions as part of a guided weapon attack (p301)."
-			}
-		],
-		"rulesVersion": 1
+		"perTeam": false,
+		"rules": [],
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "d44dbbdee0de8537",

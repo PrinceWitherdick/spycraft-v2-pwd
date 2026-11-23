@@ -1,6 +1,6 @@
 import { closeSight, halvedRise, perceives, slowedSpeed, smells } from "../rules/senses.js";
 import { hasCondition, hiddenFrom } from "./conditions.js";
-import { inHearing, inSight, rangeIncrements, readsMap } from "./map-reading.js";
+import { heardAt, inHearing, inSight, listeningPoint, rangeIncrements, readsMap } from "./map-reading.js";
 import { actorToken, distanceBetween } from "./scene.js";
 import { holdersOf, opponentsOf } from "./team-rules.js";
 
@@ -43,6 +43,8 @@ export function perceivesToken(viewer, subject) {
 	if (!readsMap("sight") || !bothShown(from, to)) return true;
 	const [looker, seen] = [from.actor, to.actor];
 	const increments = looker ? rangeIncrements(looker) : null;
+	// A laser microphone's listening point: hearing is measured from there (p279; M145).
+	const listen = looker ? listeningPoint(looker) : null;
 	return perceives({
 		blind: hasCondition(looker, "blinded"),
 		deaf: hasCondition(looker, "deafened"),
@@ -52,7 +54,8 @@ export function perceivesToken(viewer, subject) {
 		feet: increments ? distanceBetween(placed(from), placed(to)) : null,
 		// Pitch black leaves no visual increment: nobody some way off is seen.
 		visual: increments ? increments.visual ?? 0 : null,
-		hearing: increments ? increments.hearing : null
+		hearing: increments ? increments.hearing : null,
+		heardFrom: listen ? { feet: increments ? distanceBetween(listen, placed(to)) : null, walled: !heardAt(listen, to) } : null
 	// Smell is asked here of these tokens, so hiddenFrom needn't ask it again.
 	}) || smellsToken(from, to);
 }

@@ -4,16 +4,19 @@ import { t, warn } from "../i18n.js";
 import { askOrRun } from "../queries.js";
 import {
 	FLARE,
+	FLASHLIGHT,
 	GRAPPLE_GUN,
 	acidApplication,
 	assemblyProgress,
 	flareShot,
+	flashlightHits,
 	liquidSkinHealing,
 	medicalKind,
 	reelActions,
 	spottable
 } from "../rules/field-gear.js";
 import { cardOutcome } from "../rules/check-card.js";
+import { attackDefense } from "../rules/combat.js";
 import { armorSpotDc } from "../rules/hiding.js";
 import { registerGearPlay } from "../sheets/gear-play.js";
 import { SYSTEM_ID } from "../system-id.js";
@@ -21,7 +24,7 @@ import { pickPoint } from "./area.js";
 import { useCharge } from "./battery.js";
 import { registerCheckSituation } from "./check.js";
 import { healTracks, postResult } from "./check-results.js";
-import { removeStatuses, stabilize } from "./conditions.js";
+import { addStatus, removeStatuses, stabilize } from "./conditions.js";
 import { epochs } from "./feat-rules.js";
 import { startLight } from "./hazards.js";
 import { combatantOf } from "./initiative.js";
@@ -39,6 +42,9 @@ const kindOf = (item) => (item.type === "gear" ? item.system.itemKind ?? "" : ""
  * - an application of acid makes a damage card for the character targeted (p285);
  * - the grapple gun fires at DC 20, is reeled in, and the winch model hauls (p285);
  * - the flare gun lights the night sky where it's aimed for a minute, and signals (p285);
+ * - gear whose rule holds only in use (a parabolic microphone, field glasses) is put to use and away (p279, p288; M145);
+ * - a flashlight shone in the eyes of the character targeted: a half-action ranged attack whose hit leaves them
+ *   `dazzled` for a round, −1 with Vision-tagged checks (p214; M145);
  * - a mortar is assembled or taken apart a half action at a time (p317);
  * - worn armor says whether it shows, and a Notice or Search check aimed at someone wearing armor that's hidden or
  *   disguised gives the GC a button to see whether the roller spotted it (p227).
@@ -153,7 +159,9 @@ async function applyMedical(item) {
  */
 async function answer(request, { user }) {
 	const item = request?.item ? await fromUuid(request.item) : null;
-	if (!item?.testUserPermission(user, "OWNER") || request.action !== "treat") return null;
+	if (!item?.testUserPermission(user, "OWNER")) return null;
+	if (request.action === "dazzle") return dazzle(item, request.target);
+	if (request.action !== "treat") return null;
 	const patient = await fromUuid(request.patient);
 	const kind = medicalKind(kindOf(item));
 	if (!patient || !kind || kind !== request.kind || useless(patient, kind)) return null;
@@ -277,6 +285,69 @@ async function fireFlare(item) {
 }
 
 /* -------------------------------------------- */
+/*  Gear in use (M145)                           */
+/* -------------------------------------------- */
+
+/** @param {Item} item @returns {boolean} Gear with a rule that holds only while it's in use (a rule marked `drawn`). */
+const usedInHand = (item) => item.type === "gear" && (item.system.rules ?? []).some((rule) => rule.drawn);
+
+/**
+ * Put gear to use, or away (a parabolic microphone in hand, field glasses set up, p279, p288; M145): a half action in a
+ * fight. While it's in use, its rules marked `drawn` hold.
+ * @param {Item} item
+ */
+async function useGear(item) {
+	const actor = item.parent;
+	if (!actor?.isOwner || !usedInHand(item)) return;
+	const inUse = item.system.ready === "drawn";
+	await spend(actor, "half");
+	await item.update({ "system.ready": inUse ? "stowed" : "drawn" });
+	await postResult(actor, item.name, [t(inUse ? "spycraft.fieldGear.putAwayDone" : "spycraft.fieldGear.inUseDone", { name: actor.name, item: item.name })]);
+}
+
+/* -------------------------------------------- */
+/*  Flashlight (M145)                            */
+/* -------------------------------------------- */
+
+/** @param {Item} item @returns {boolean} Whether it's a flashlight (p214). */
+const isFlashlight = (item) => kindOf(item) === "flashlight";
+
+/**
+ * Leave a flashlight's target dazzled for its round (p214; M145): on the GC's client for a target the user doesn't own.
+ * @param {Item} item The flashlight.
+ * @param {string} targetUuid
+ * @returns {Promise<string[]|null>}
+ */
+async function dazzle(item, targetUuid) {
+	const target = targetUuid ? await fromUuid(targetUuid) : null;
+	if (!isFlashlight(item) || !target) return null;
+	await addStatus(target, "dazzled", { rounds: FLASHLIGHT.rounds });
+	return [t("spycraft.fieldGear.dazzled", { name: target.name, penalty: FLASHLIGHT.vision, rounds: FLASHLIGHT.rounds })];
+}
+
+/**
+ * Shine a flashlight in the eyes of the character targeted (p214; M145): 1 half action and a ranged attack against
+ * their Defense. A hit leaves them dazzled.
+ * @param {Item} item
+ */
+async function shineFlashlight(item) {
+	const actor = item.parent;
+	if (!actor?.isOwner || !isFlashlight(item)) return;
+	const target = targetedActor();
+	if (!target?.system.defense || target === actor) return warn("spycraft.fieldGear.shineTarget");
+	await spend(actor, FLASHLIGHT.time);
+	const roll = await new Roll(`1d20 + ${rangedBonus(actor)}`).evaluate();
+	const defense = attackDefense(target.system.defense);
+	const hits = flashlightHits({ natural: roll.dice[0]?.total ?? 0, total: roll.total, defense });
+	const lines = [t(hits ? "spycraft.fieldGear.shineHit" : "spycraft.fieldGear.shineMiss", { name: actor.name, target: target.name, total: roll.total, defense })];
+	if (hits) {
+		const result = await askOrRun(QUERY, answer, { action: "dazzle", item: item.uuid, target: target.uuid }, { local: target.isOwner });
+		if (result) lines.push(...result);
+	}
+	await postResult(actor, item.name, lines, [roll]);
+}
+
+/* -------------------------------------------- */
 /*  Weapons that come apart                      */
 /* -------------------------------------------- */
 
@@ -382,6 +453,17 @@ function fieldPlay(item, { editable, button }) {
 		lines.push(t("spycraft.fieldGear.flareLine", { side: FLARE.side, miles: FLARE.signalMiles, day: FLARE.signalDc.day, night: FLARE.signalDc.night }));
 		if (editable) buttons.push(button("fireFlare", "spycraft.fieldGear.fireFlare", "fa-solid fa-fire-flame-curved"));
 	}
+	// Gear whose rule holds only while it's in use: a parabolic microphone in hand, field glasses on their tripod (p279,
+	// p288; M145).
+	if (usedInHand(item)) {
+		const inUse = item.system.ready === "drawn";
+		lines.push(t(inUse ? "spycraft.fieldGear.inUseLine" : "spycraft.fieldGear.putAwayLine"));
+		if (editable) buttons.push(button("useGear", inUse ? "spycraft.fieldGear.putAway" : "spycraft.fieldGear.use", inUse ? "fa-solid fa-box" : "fa-solid fa-hand"));
+	}
+	if (isFlashlight(item)) {
+		lines.push(t("spycraft.fieldGear.flashlightLine", { penalty: FLASHLIGHT.vision, rounds: FLASHLIGHT.rounds }));
+		if (editable) buttons.push(button("shineFlashlight", "spycraft.fieldGear.shine", "fa-solid fa-lightbulb"));
+	}
 	if (item.type === "weapon" && item.system.handling?.assembly) {
 		const needed = item.system.handling.assembly;
 		lines.push(t(item.system.apart ? "spycraft.fieldGear.apartLine" : "spycraft.fieldGear.assembledLine", { needed }));
@@ -400,7 +482,7 @@ export function registerFieldGear() {
 	CONFIG.queries[QUERY] = answer;
 	registerGearPlay("fieldGear", {
 		order: 80, context: fieldPlay,
-		actions: { applyMedical, applyAcid, fireGrapple, reelGrapple, runWinch, fireFlare, workAssembly }
+		actions: { applyMedical, applyAcid, fireGrapple, reelGrapple, runWinch, fireFlare, shineFlashlight, useGear, workAssembly }
 	});
 	for (const key of ["notice.awareness", "search.perception"]) registerCheckSituation(key, armorSituation, { everyRoll: true, quick: true });
 	registerCardAction("armorSpot", {

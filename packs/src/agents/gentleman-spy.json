@@ -259,6 +259,7 @@
 			"Vintage champagne",
 			"Fast cars"
 		],
+		"interestsGivenUp": 0,
 		"languages": [],
 		"interestUses": 0,
 		"featUses": [],
@@ -1799,6 +1800,7 @@
 				"damageSave": "+8",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "note",
@@ -1822,8 +1824,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -1934,6 +1938,20 @@
 				"drop": 0,
 				"immune": false,
 				"npc": "",
+				"doom": {
+					"form": "force",
+					"contagion": "",
+					"deadline": null,
+					"stake": "",
+					"contact": "",
+					"lost": false,
+					"stakePaid": false,
+					"timeUp": false,
+					"lastActive": "",
+					"savedIn": ""
+				},
+				"hides": "",
+				"hidden": false,
 				"completed": false,
 				"failed": false,
 				"awarded": false
@@ -1978,6 +1996,7 @@
 				"damageSave": "",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "note",
@@ -2005,8 +2024,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,
@@ -2126,6 +2147,7 @@
 				"damageSave": "+4",
 				"reputation": "",
 				"reputationOnly": false,
+				"perTeam": false,
 				"rules": [
 					{
 						"kind": "modifier",
@@ -2176,8 +2198,10 @@
 					"depleted": false,
 					"rolls": 0,
 					"dry": false,
-					"offSince": null
+					"offSince": null,
+					"plugged": false
 				},
+				"ready": "stowed",
 				"gearKind": "",
 				"runsOn": "",
 				"powerLost": 0,

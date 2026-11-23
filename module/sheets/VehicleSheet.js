@@ -4,7 +4,7 @@ import { hasQuality } from "../rules/gear-codes.js";
 import { fuelShown } from "../rules/vehicle-damage.js";
 import { driverOf, hazardsOf, launchCountermeasures, launchedThisRound, sceneWindOf, signatureOf, speedsOf } from "../actions/vehicle-qualities.js";
 import { refillBoost, toggleJamming, triggerBoost, trimVtl } from "../actions/vehicle-upgrades.js";
-import { REMINDER_QUALITIES, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
+import { REMINDER_QUALITIES, glideMultiplier, jammingPower, vehicleSensors } from "../rules/vehicle-qualities.js";
 import { upgradeMisfits } from "../rules/vehicle-upgrades.js";
 import {
 	accelerateVehicle, bailOut, boardVehicle, cargoOf, collideVehicle, crashVehicle, fittingsOf, headsAboard, leaveVehicle, refuelVehicle,
@@ -256,8 +256,26 @@ export class VehicleSheet extends EditModeMixin(HandlebarsApplicationMixin(Actor
 			jamming: power ? { on: system.jamming, power } : null,
 			vtl: hasQuality(qualities, "VTL") ? { shift: system.vtlShift ?? 0 } : null,
 			reminders: REMINDER_QUALITIES.filter((code) => hasQuality(qualities, code))
-				.map((code) => t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
+				.map((code) => (code === "UNP" ? this.#glideReminder(qualities) : null)
+					?? t(`spycraft.vehicleUpgrades.reminders.${code}`, { param: qualities.find((quality) => quality.code === code).param ?? "" }))
 		};
+	}
+
+	/**
+	 * An unpowered air vehicle's glide (p297; M145): so many feet sideways for each foot of height lost, with what its
+	 * pilot's options add (Wind Rider, p195). Null for one that doesn't glide, which keeps the plain reminder.
+	 * @param {{code: string}[]} qualities
+	 * @returns {string|null}
+	 */
+	#glideReminder(qualities) {
+		const vehicleType = this.actor.system.vehicleType;
+		const base = glideMultiplier({ qualities, vehicleType });
+		if (!base) return null;
+		const driver = driverOf(this.actor);
+		const multiplier = glideMultiplier({ qualities, vehicleType, bonus: driver?.system?.featEffects?.glideMultiplier ?? 0 });
+		return multiplier > base
+			? t("spycraft.vehicleUpgrades.reminders.glidePilot", { base, multiplier, name: driver.name })
+			: t("spycraft.vehicleUpgrades.reminders.glide", { multiplier: base });
 	}
 
 	/**

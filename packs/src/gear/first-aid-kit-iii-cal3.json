@@ -25,11 +25,16 @@
 		"portable": true,
 		"rules": [
 			{
-				"kind": "note",
-				"text": "Its field surgical tools count as a Surgery Kit I."
+				"id": "surgery",
+				"kind": "effect",
+				"key": "alsoKit",
+				"value": {
+					"kit": "Surgery Kit",
+					"grade": 1
+				}
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "e140a32165969b68",

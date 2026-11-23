@@ -72,11 +72,13 @@
 			},
 			{
 				"id": "note",
-				"kind": "note",
+				"kind": "effect",
+				"key": "glideMultiplier",
+				"value": 2,
 				"text": "Gliding's lateral distance multiplier is 2 higher."
 			}
 		],
-		"rulesVersion": 4
+		"rulesVersion": 5
 	},
 	"effects": [],
 	"folder": "2edfe2af2d8fc3df",

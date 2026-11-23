@@ -333,6 +333,9 @@ export const EFFECTS = Object.freeze({
 	mediaSafe: { scope: "item", merge: "last" },
 	tapLine: { scope: "item", merge: "last" },
 	tapDetector: { scope: "item", merge: "max" },
+	// M145: a TEMPEST interceptor (p280) and a laser microphone (p279; module/actions/surveillance.js).
+	tempestTap: { scope: "item", merge: "any" },
+	laserListen: { scope: "item", merge: "any" },
 	visualIncrement: { scope: "check", merge: "min" },
 	// M120: the visual range increments whose penalty a check ignores while its box is ticked (binoculars' 2nd and 4th,
 	// p214; module/rules/map-reading.js penaltyWithout), and the hours switched off in which an item's battery recharges
@@ -342,6 +345,9 @@ export const EFFECTS = Object.freeze({
 	// M140: an item that recharges free from a ready power source in 1/4 of its battery life (Table 4.9 †, p229;
 	// module/rules/battery.js pluggedRecharging).
 	rechargePlugged: { scope: "item", merge: "any" },
+	// M145: a kit that also serves as another, {kit, grade} (First Aid Kit III's field surgical tools as a Surgery Kit I,
+	// p216; module/rules/gear.js deriveLoadout).
+	alsoKit: { scope: "item", merge: "last" },
 	// Armor (p286–287): the 1 subdual DR leaves spared against "melee" attacks or damage types (a red man suit, a crash
 	// rescue suit), pounds the load counts lighter for Athletics/Swim and no checks to stay afloat (a flotation vest),
 	// and the Constitution modifier added to a tied opposed Maneuver check piloting an aircraft (a military flight suit).
@@ -1042,6 +1048,8 @@ export const EFFECTS = Object.freeze({
 	// dusk and night (Night Training, p209), smoke's (Firefighter Training, p208), and the visual range penalty of a
 	// Notice check (Wind Rider, p195). Read by module/actions/map-reading.js senseModifier.
 	senseHalved: { scope: "actor", merge: "set" },
+	// What a pilot's gliding multiplier gains (Wind Rider's 2, p195; M145; module/rules/vehicle-qualities.js glideMultiplier).
+	glideMultiplier: { scope: "actor", merge: "sum" },
 	// The character is never blinded against a target this many feet away or nearer, unless deafened (Night Training's
 	// 10, p209). Read by module/actions/attack/defense.js.
 	closeSight: { scope: "actor", merge: "max" },

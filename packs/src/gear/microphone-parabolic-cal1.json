@@ -28,6 +28,7 @@
 		"damageSave": "+6",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
 				"id": "hearing",

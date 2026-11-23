@@ -1046,6 +1046,37 @@ describe("layout", () => {
 		expect(measured, "M144's pieces measured").toBeGreaterThan(6);
 	}, BUILDING);
 
+	// What M145 adds: a dart gun's poison note and its Choose button, and the gear sheets' new In play buttons (the
+	// flashlight's Shine, field glasses' Use, the TEMPEST interceptor's Tune in, the laser microphone's Aim and the cellular
+	// interceptor's Set up).
+	it("the dart gun's poison note and the gear sheets' new In play buttons (M145)", async () => {
+		const { giveItems } = await import("./harness.js");
+		const { SYSTEM_ID } = await import("../../module/system-id.js");
+		const { cardElement, newMessage, rendered } = await import("./helpers.js");
+		const findings = [];
+		let measured = 0;
+		const audit = (where, element) => {
+			findings.push(...auditLayout(element).map((finding) => ({ ...finding, path: `${where}: ${finding.path}` })));
+			measured += auditLayout(element, { all: true }).length;
+		};
+		const agent = await makeActor("agent", { name: "Layout Listener" });
+		const count = game.messages.size;
+		const [gun] = await giveItems(agent, "weapons", ["Distinject Model 35, 13mm dart"]);
+		const note = await newMessage(count, (entry) => entry.flags?.[SYSTEM_ID]?.dartPoisonNote?.weapon === gun.id, "the dart gun's note");
+		await rendered(note, (element) => element.querySelector("[data-dart-poison=choose]"));
+		audit("the dart note", cardElement(note));
+		const plays = { Flashlight: "shineFlashlight", "Field glasses": "useGear", "TEMPEST interceptor": "tuneTempest", "Microphone, laser": "aimLaser", "Cellular interceptor": "setUpTap" };
+		const items = await giveItems(agent, "gear", Object.keys(plays));
+		for (const item of items) {
+			const sheet = await renderSheet(item);
+			const section = await waitFor(() => sheet.element.querySelector(`[data-play=${plays[item.name]}]`)?.closest(".spycraft-gear-play"), { message: `${item.name}'s In play` });
+			audit(`${item.name}'s In play`, section);
+			await sheet.close();
+		}
+		expect(findings, listed(findings)).toEqual([]);
+		expect(measured, "M145's pieces measured").toBeGreaterThan(5);
+	}, BUILDING);
+
 	// The dialogs the Intel Phase and a briefing raise: who a briefing is sent to, with a player's tick drawn, and which
 	// category pays for a kit.
 	it("the Transmit and kit category dialogs", async () => {

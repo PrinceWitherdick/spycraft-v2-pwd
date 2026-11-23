@@ -28,6 +28,7 @@
 		"damageSave": "+7",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
 				"id": "tap",

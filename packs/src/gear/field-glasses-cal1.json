@@ -28,13 +28,18 @@
 		"damageSave": "+5",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
-				"kind": "note",
-				"text": "Set on its tripod, it makes your visual range increment Wis × 100 ft."
+				"id": "vision",
+				"kind": "effect",
+				"key": "senseVisionPerWis",
+				"value": 100,
+				"drawn": true,
+				"text": "Set up on its tripod (drawn), your visual range increment is Wis × 100 ft."
 			}
 		],
-		"rulesVersion": 1
+		"rulesVersion": 2
 	},
 	"effects": [],
 	"folder": "3392342f1b637282",

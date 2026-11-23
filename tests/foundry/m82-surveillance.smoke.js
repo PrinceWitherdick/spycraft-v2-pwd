@@ -182,6 +182,10 @@ describe("m82 recordings, taps and listening gear", () => {
 		await switchOn(detector);
 		await viewScene([{ actor: agent, x: 2, y: 2 }, { actor: caller, x: 4, y: 2 }, { actor: careful, x: 6, y: 2 }]);
 		await tokensDrawn(agent, caller, careful);
+		// It takes its 10 minutes to set up first (p279; M145).
+		expect(gearPlayContext(interceptor).lines.includes(loc("spycraft.surveillance.setUpLine", { minutes: 10 })), "not set up yet").toBe(true);
+		await runGearPlay(interceptor, "setUpTap");
+		await waitFor(() => !gearPlayContext(interceptor).buttons.some((entry) => entry.play === "setUpTap"), { message: "set up" });
 		expect(gearPlayContext(interceptor).lines.includes(loc("spycraft.surveillance.tapSilent")), "can't be heard").toBe(true);
 		expect(gearPlayContext(interceptor).buttons.some((entry) => entry.play === "tapCall")).toBe(false);
 		expect(gearPlayContext(tap).buttons.some((entry) => entry.play === "tapCall")).toBe(true);

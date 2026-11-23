@@ -3,7 +3,7 @@
 A Foundry VTT **v14** game system for Spycraft 2.0. The repo is private. This folder is the git
 checkout, and Foundry loads it from `Data/systems/spycraft-v2-pwd`.
 
-Milestones M1–M53 and M55–M144 are built (`docs/ROADMAP.md`); M145–M147 are planned (`docs/plans/m137-m147.md`).
+Milestones M1–M53 and M55–M145 are built (`docs/ROADMAP.md`); M146–M147 are planned (`docs/plans/m137-m147.md`).
 Nothing has been released yet. M54's release tooling is in place, but the rename the Spycraft name needs waits on the
 IP owners, and Alex handles that.
 

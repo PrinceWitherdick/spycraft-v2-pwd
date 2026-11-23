@@ -144,7 +144,7 @@ levels raise Wealth.
   - binoculars ignore the penalties of the 2nd and 4th visual range increments;
   - fatigues give a +1 gear bonus in 1 terrain type, with the checks the camouflaged vehicle quality helps;
   - a flashlight helps in dim light or darkness, and a half-action ranged attack with it may give −1 with
-    Vision-tagged actions;
+    Vision-tagged actions (played since M145 by its Shine in their eyes button, for 1 round);
   - a basic tactical or headset radio has Signal Power Rating 1, range ¼ mile, battery 4 hours, Damage save +5,
     Complexity 15/+1 and weighs 1 lb.;
   - a torch gives moderate light to 10 ft. and dim light for 10 ft. more, for 30 minutes.
@@ -362,7 +362,8 @@ How the system reads these:
   rounded up to the dollar; with no street value, 3 Common Items or a gear pick a Caliber lower. The security drone
   recharges fully in 8 hours switched off (Table 4.12's note, p233). Table 4.9's † items (laptops, tactical radios and
   headsets, receivers, transceivers) recharge free from a ready power source, in 1/4 of their battery life, rounded
-  up (p229).
+  up (p229). A pick of one gives one to each team member; since M145 the radios, receiver and transceivers come that
+  many times over as mission gear (Q16: not the laptops, whose † is read as the recharging alone).
   - In the system (M140): Recharge asks how an agent pays (Common Items, cash on hand, or the GC's waiver; with no
     street value, the GC's gear pick or waiver); anyone else's card just says the cost. A † item's Plug In switches it
     off and charges it; "rounded up" is to the hour, so a 2-hour laptop takes 1 hour and a 10-hour receiver 3.
@@ -607,8 +608,9 @@ How the system reads these:
 
 Still left to the GC: race tires' Turning by surface, snow tires' off-road in snow,
 convertibles' car types, Rough-field capability (the book prints no description), dual controls,
-life support, living quarters, gliding, permanent weapons, a firmpoint gunner's 1/2 cover and
-when a hidden hardpoint gives itself away. Overland comfort, sensors and wind power came in M121 (below).
+life support, living quarters, permanent weapons, a firmpoint gunner's 1/2 cover and
+when a hidden hardpoint gives itself away. Overland comfort, sensors and wind power came in M121 (below), and
+gliding's multiplier (8×, a service aircraft 6×, a performance aircraft 4×, Wind Rider +2; p297, p195) in M145.
 
 ### Weapon qualities, ammunition and thrown weapons
 - **Anti-aircraft (AIR, p303):** an air vehicle's Defense gets nothing from its Acceleration lead over the attacker
@@ -749,7 +751,11 @@ How the system reads these:
 - **Media-safe (p230–231, p282):** recording checks of the gadget's user take −10 to their result cap.
 - **Taps (p279–280):** each minute of a call, each caller may make a Notice/Awareness check to hear it click: DC 20 for
   a physical tap, 30 for a wireless one. A tap detector on the phone lowers it by 5. The cellular interceptor's tap
-  can't be detected.
+  can't be detected, and takes 10 minutes to set up (on the clock since M145).
+- **TEMPEST interceptor (p280; M145):** a 1-minute Electronics (Int) check at DC 30, with the Concentration and Gear
+  tags, shows one computer's screen within its range; EMP-hardened devices and vehicles are immune.
+- **Laser microphone (p279; M145):** aimed at a surface up to 1 in. thick with a Damage save of +6 or less, the user
+  hears from there while they keep still and concentrate.
 - **Fiberscope (p288):** looking through it, Notice and Search checks take −5 to the result cap, and their range
   penalties count in 5-ft. increments.
 
@@ -766,8 +772,9 @@ How the system reads these:
 - **Looking through the fiberscope,** a Notice or Search check is made by sight alone, so hearing's better range doesn't
   stand in for it.
 - **Callers** are picked from the tokens on the scene; a tap detector counts when it's carried and switched on.
-- **Left to the GC:** which clues a recording holds, film loads, the Media-safe gadget model, the field glasses' flat
-  Wis × 100 ft., the TEMPEST interceptor, the laser microphone and the SATCOM relays.
+- **Left to the GC:** which clues a recording holds, film loads, the Media-safe gadget model and the SATCOM relays.
+  Since M145 the field glasses set up make the visual increment Wis × 100 ft. (read as the parabolic microphone's
+  Wis × 30 is), and the TEMPEST interceptor and laser microphone play (above).
 
 ## Vehicle, gadget and gear leftovers (p227, p278–282, p291–297, p336–337, p359, M53)
 

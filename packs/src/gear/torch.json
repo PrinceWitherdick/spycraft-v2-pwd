@@ -28,6 +28,7 @@
 		"damageSave": "",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
 				"id": "light",

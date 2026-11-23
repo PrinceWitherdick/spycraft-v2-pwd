@@ -10,6 +10,7 @@ import { exertionBonuses } from "../rules/athletics.js";
 import { CALTROPS_SPEED_FLAG, caltropsSpeed } from "../rules/weapon-handling.js";
 import { actorWind } from "../actions/weather.js";
 import { SYSTEM_ID } from "../system-id.js";
+import { DART_POISON_FLAG, dartPoisonUpgrades } from "../rules/covert-gear.js";
 import { drivingOf } from "../actions/vehicle-feats.js";
 import { activeCampaign, missionGearRules } from "../actions/campaign.js";
 import { organizationById } from "../actions/membership.js";
@@ -720,6 +721,7 @@ function inventoryEntry(item) {
 		stockpileAmmo: system.stockpileAmmo,
 		kit: system.setAside ? "" : system.kit,
 		grade: system.grade,
+		alsoKit: system.setAside ? null : system.alsoKit ?? null,
 		portable: system.portable,
 		installedIn: system.installedIn,
 		// What it came with: an item's `includes` cost no pick of their own.
@@ -753,7 +755,9 @@ function inventoryEntry(item) {
 			subCategory: system.subCategory ?? "", hands: system.hands ?? null, fireModes: system.fireModes ?? [], ammoOptions: system.ammoOptions ?? [],
 			errorRange: system.errorRange ?? null, locations: system.locations ?? null, scale: system.weaponScale ?? "",
 			// The rifle an underbarrel launcher is mounted on, whose underbarrel location it takes (p272; M119).
-			mountedOn: system.mountedOn ?? ""
+			mountedOn: system.mountedOn ?? "",
+			// A dart gun's upgrade spent making its poison Caliber II (p257, p265; M145).
+			poisonUpgrades: dartPoisonUpgrades(item.getFlag(SYSTEM_ID, DART_POISON_FLAG)?.caliber)
 		} : {}),
 		// An upgrade's fit, and what it's made for, such as "any firearm with the TBR quality" (Table 4.60), and where it goes.
 		...(item.type === "upgrade" ? {

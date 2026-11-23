@@ -407,6 +407,31 @@ describe("description matching", () => {
 	});
 });
 
+describe("electronic picks one to each team member (Table 4.9 †, p229; M145)", () => {
+	const widths = [24, 5, 6, 10, 8, 7];
+	const text = [
+		"Table 4.9: electronic picks (descriptions: See page 999)",
+		line(widths, ["Picks by Caliber", "PR", "Cap", "Weight", "Comp", "Year", "Street Value*"]),
+		line(widths, ["Caliber I"]),
+		line(widths, ["Radio, pocket †", "1", "—", "1 lbs.", "10/+0", "1990s", "$10"]),
+		line(widths, ["Computer, laptop †", "1", "—", "5 lbs.", "10/+0", "1990s", "$90"]),
+		line(widths, ["Widget, small", "1", "—", "1 lbs.", "10/+0", "1990s", "$20"]),
+		"    †  Each pick grants 1 invented radio to each team member. It also recharges for free."
+	].join("\n");
+	const { entries } = buildGearEntries({ tables: [readGearTable(config("4.9"), tableSegments([{ page: 228, text }]))] });
+	const byName = Object.fromEntries(entries.map((entry) => [entry.name, entry]));
+
+	it("marks the † rows, but not the laptop (Q16)", () => {
+		expect(byName["Radio, pocket"].system.perTeam).toBe(true);
+		expect(byName["Computer, laptop"].system.perTeam).toBe(false);
+		expect(byName["Widget, small"].system.perTeam).toBe(false);
+	});
+
+	it("leaves a Common Item one per pick", () => {
+		expect(commonItemEntry(COMMON_ITEMS[0]).system.perTeam).toBe(false);
+	});
+});
+
 describe("gearDocuments", () => {
 	const widths = [24, 5, 6, 10, 8, 7];
 	const text = [

@@ -491,6 +491,11 @@ export class GearModel extends GearItemModel {
 			// The Reputation/Net Worth column (p227): Resources print one of their own, and the other tables give the cost
 			// of an item only they buy in place of its street value.
 			...standingFields(),
+			// A pick gives one to each team member: the radios, receivers and transceivers (Table 4.9 †, p229; Q16; M145).
+			perTeam: new fields.BooleanField({ required: true, initial: false }),
+			// On an agent: in use ("drawn": a parabolic microphone in hand, field glasses set up on their tripod) or put away,
+			// which a rule marked `drawn` needs (module/rules/gear-rules.js heldGear; p279, p288; M145).
+			ready: new fields.StringField({ required: true, initial: "stowed", choices: READINESS }),
 			// What it works as: a computer, software, a jammer or a resource pick (module/rules/gear-kinds.js). Blank reads
 			// it from the name, as the packs print it; "none" is none of them whatever the name.
 			gearKind: new fields.StringField({ required: true, blank: true, initial: "", choices: GEAR_KIND_CHOICES }),
@@ -577,6 +582,9 @@ export class KitModel extends GearItemModel {
 		super.prepareDerivedData();
 		// The Size letter, for a gadget housing (Table 4.66, p280).
 		this.sizeCategory = parseSizeName(this.size);
+		// Another kit it serves as (First Aid Kit III's Surgery Kit I, p216; M145), or null.
+		const also = upgradeEffects([], { own: this.rules ?? [] }).alsoKit;
+		this.alsoKit = also?.kit ? { kit: String(also.kit), grade: Number(also.grade) || 1 } : null;
 		applyMiniature(this);
 	}
 }

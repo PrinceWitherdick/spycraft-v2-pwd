@@ -271,7 +271,10 @@ export const CONDITIONS = Object.freeze({
 	// Not a condition the book names: an earthquake's penalty with attack checks and Dex-based skill checks while it
 	// lasts (Table 7.3, p403; M144). Its effect's `adds` hold the intensity's numbers (quakeAdds), its `fury` flag the
 	// intensity, whose save comes again each round (module/actions/events.js).
-	quaking: { img: "icons/svg/obelisk.svg", notCondition: true }
+	quaking: { img: "icons/svg/obelisk.svg", notCondition: true },
+	// Not a condition the book names: a flashlight shone in the eyes, −1 with every action with the Vision tag (p214;
+	// M145), given for 1 round (module/rules/field-gear.js FLASHLIGHT).
+	dazzled: { img: "icons/svg/sun.svg", notCondition: true, effects: { tags: { VIS: -1 } } }
 });
 
 /** Shaken I–IV by numeral (p344). */

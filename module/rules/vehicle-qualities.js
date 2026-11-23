@@ -414,6 +414,39 @@ export function aboardCoverStep({ gunner = false, open = null }) {
  */
 export const REMINDER_QUALITIES = Object.freeze(["DUC", "FMP", "GEV", "LSP", "LVQ", "UNP", "WPN"]);
 
+// ---------- Gliding (p297, p195; M145) ----------
+
+/**
+ * How far an unpowered air vehicle glides sideways for each foot it descends (p297): 8 times, 6 for a service aircraft
+ * and 4 for a performance aircraft.
+ */
+export const GLIDE_MULTIPLIERS = Object.freeze({ serviceAir: 6, performanceAir: 4, air: 8 });
+
+/** The air vehicle types (Tables 4.21–4.24). */
+const AIR_TYPES = Object.freeze(["personalAir", "rotaryWing", "performanceAir", "serviceAir"]);
+
+/**
+ * An unpowered air vehicle's gliding multiplier (p297), with what its pilot's options add (Wind Rider's 2, p195). Null
+ * for a vehicle that doesn't glide: one with an engine, or not an air vehicle.
+ * @param {object} input
+ * @param {{code: string}[]} [input.qualities] The vehicle's qualities.
+ * @param {string} input.vehicleType
+ * @param {number} [input.bonus=0] The pilot's `glideMultiplier`.
+ * @returns {number|null}
+ */
+export function glideMultiplier({ qualities = [], vehicleType, bonus = 0 }) {
+	if (!hasQuality(qualities, "UNP") || !AIR_TYPES.includes(vehicleType)) return null;
+	return (GLIDE_MULTIPLIERS[vehicleType] ?? GLIDE_MULTIPLIERS.air) + Math.max(0, Math.trunc(Number(bonus) || 0));
+}
+
+/**
+ * How far a glide carries sideways (p297): up to the height lost times the multiplier.
+ * @param {number} feet Height lost.
+ * @param {number|null} multiplier glideMultiplier's.
+ * @returns {number}
+ */
+export const glideDistance = (feet, multiplier) => (multiplier ? Math.max(0, Number(feet) || 0) * multiplier : 0);
+
 // ---------- Sensors (p278, p293, p296; M121) ----------
 
 /** All vehicle sensors have a range increment of 10 miles (p296). */

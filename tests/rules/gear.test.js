@@ -756,4 +756,22 @@ describe("gear restrictions and burned agents (p439, p442)", () => {
 		expect(loadout.kits).toEqual({ "Forensics Kit": 1 });
 		expect(loadout.kitItems).toEqual({ "Forensics Kit": "good" });
 	});
+
+	it("counts First Aid Kit III's field surgical tools as a Surgery Kit I (p216; M145)", () => {
+		const aid = item({ name: "aid", id: "aid", type: "kit", kit: "First Aid Kit", grade: 3, alsoKit: { kit: "Surgery Kit", grade: 1 } });
+		const loadout = deriveLoadout({ ...base, inventory: [aid] });
+		expect(loadout.kits).toEqual({ "First Aid Kit": 3, "Surgery Kit": 1 });
+		expect(loadout.kitItems).toEqual({ "First Aid Kit": "aid", "Surgery Kit": "aid" });
+		expect(checkGearEffect({ row: { tags: ["GER"], gear: "Surgery Kit" }, kits: loadout.kits })).toMatchObject({ gear: 0, fails: false });
+		// A real Surgery Kit II beats it.
+		const both = deriveLoadout({ ...base, inventory: [aid, item({ name: "surgery", id: "surgery", type: "kit", kit: "Surgery Kit", grade: 2 })] });
+		expect(both.kits["Surgery Kit"]).toBe(2);
+		expect(both.kitItems["Surgery Kit"]).toBe("surgery");
+	});
+
+	it("charges a dart gun's upgrade for a Caliber II poison (p257, p265; M145)", () => {
+		const gun = (poisonUpgrades) => item({ name: "dart", id: "dart", type: "weapon", category: "W", source: "mission", upgrades: 1, poisonUpgrades });
+		expect(deriveLoadout({ ...base, inventory: [gun(0)] }).upgrades.W.used).toBe(0);
+		expect(deriveLoadout({ ...base, inventory: [gun(1)] }).upgrades.W.used).toBe(1);
+	});
 });

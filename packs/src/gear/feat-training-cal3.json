@@ -27,7 +27,8 @@
 		"battery": "",
 		"damageSave": "",
 		"reputation": "",
-		"reputationOnly": false
+		"reputationOnly": false,
+		"perTeam": false
 	},
 	"effects": [],
 	"folder": "193f612751ccb591",

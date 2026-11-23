@@ -164,7 +164,7 @@ describe("classes (p32–87)", () => {
  */
 const GEAR_BASE = ["description", "source", "caliber", "weight", "quantity", "complexity", "year", "streetValue", "includes", "pick", "carried"];
 const GEAR_FIELDS = {
-	gear: [...GEAR_BASE, "category", "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "reputation", "reputationOnly"],
+	gear: [...GEAR_BASE, "category", "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "reputation", "reputationOnly", "perTeam"],
 	kit: [...GEAR_BASE, "kit", "grade", "size", "portable"],
 	mechanism: [...GEAR_BASE, "powerRating", "cap", "range", "sizeHands", "battery", "damageSave", "housing", "reputation", "reputationOnly"],
 	weapon: [...GEAR_BASE, "category", "damage", "errorThreat", "ammo", "recoil", "range", "sizeHands", "qualities", "subCategory", "upgrades",
@@ -809,7 +809,10 @@ describe("gear as data (module/rules/gear-rules.js)", () => {
 	// voice modulator, Media-safe Mechanism, taps and tap detectors of M82 (p280, p282, p288).
 	// M120: the hours switched off in which a battery recharges by itself (the security drone's, p233).
 	// M140: recharging free from a ready power source (Table 4.9 †, p229).
-	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff", "rechargePlugged"]);
+	// M145: a kit serving as another too (First Aid Kit III's Surgery Kit I, p216), a TEMPEST interceptor (p280) and a
+	// laser microphone (p279).
+	const OWN_GEAR_EFFECTS = new Set(["airSupply", "records", "voiceMask", "mediaSafe", "tapLine", "tapDetector", "rechargeOff", "rechargePlugged", "alsoKit",
+		"tempestTap", "laserListen"]);
 	const itemScoped = new Set(Object.entries(EFFECTS).filter(([key, effect]) => effect.scope === "item" && !OWN_GEAR_EFFECTS.has(key)).map(([key]) => key));
 	/** Weapon upgrades the ammunition rules already carry out (Table 4.81, module/rules/ammo.js). */
 	const BY_AMMO = new Set(["Ammunition, hot-loaded", "Ammunition, subsonic"]);

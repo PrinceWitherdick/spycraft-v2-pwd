@@ -28,21 +28,23 @@
 		"damageSave": "+7",
 		"reputation": "",
 		"reputationOnly": false,
+		"perTeam": false,
 		"rules": [
 			{
 				"id": "tap",
 				"kind": "effect",
 				"key": "tapLine",
 				"value": {
-					"dc": null
+					"dc": null,
+					"setUpMinutes": 10
 				}
 			},
 			{
 				"kind": "note",
-				"text": "Setting it up takes 10 minutes, and it catches a cell phone call only as the call is placed."
+				"text": "It catches a cell phone call only as the call is placed."
 			}
 		],
-		"rulesVersion": 2
+		"rulesVersion": 3
 	},
 	"effects": [],
 	"folder": "3853eba06ff3d0fd",

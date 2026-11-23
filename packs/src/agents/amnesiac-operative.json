@@ -257,6 +257,7 @@
 			"Languages",
 			"Sailing"
 		],
+		"interestsGivenUp": 0,
 		"languages": [],
 		"interestUses": 0,
 		"featUses": [],
@@ -1915,6 +1916,20 @@
 				"drop": 0,
 				"immune": false,
 				"npc": "",
+				"doom": {
+					"form": "force",
+					"contagion": "",
+					"deadline": null,
+					"stake": "",
+					"contact": "",
+					"lost": false,
+					"stakePaid": false,
+					"timeUp": false,
+					"lastActive": "",
+					"savedIn": ""
+				},
+				"hides": "",
+				"hidden": false,
 				"completed": false,
 				"failed": false,
 				"awarded": false

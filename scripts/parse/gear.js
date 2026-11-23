@@ -518,6 +518,8 @@ function rowFootnotes(row, footnotes) {
 
 /** Footnotes that set a field: a team gets one vehicle each (p238, p241, p244), a weapon comes with poison (p257, p265). */
 const PER_TEAM = /per team member/i;
+/** Table 4.9's †: each pick gives each team member one (p229). Laptops carry the mark for its recharging only (Q16; M145). */
+const TEAM_GEAR = /to each team member/i;
 const POISON = /comes with 12 doses of any Caliber I poison/i;
 /** Footnotes M120 reads: an armor that takes trauma plates (p235), a Reputation-only vehicle's cost in its Upg cell (p242–246), and the tractor-trailer's options (p240). */
 const TRAUMA_PLATES = /can accept trauma plates/i;
@@ -615,7 +617,9 @@ function buildRow(config, row, notes, state) {
 				// When only Reputation or Net Worth buys it, the SV column lists that cost (p229 note).
 				reputation: reputationOnly ? v.streetValue ?? "" : v.reputation ?? "",
 				// The section after Caliber V: bought only that way, Resources too (p227, p232; M120).
-				reputationOnly: key === "rep"
+				reputationOnly: key === "rep",
+				// One to each team member (Table 4.9 †, p229; Q16: not the laptop, M145).
+				perTeam: notes.some((note) => note.field === "name" && TEAM_GEAR.test(note.text)) && !/laptop/i.test(row.name)
 			};
 			return { entries: [{ ...common, name: row.name, type: "gear", icon: config.icon, system }] };
 		}
@@ -990,7 +994,8 @@ export function commonItemEntry(item) {
 			battery: item.battery ?? "",
 			damageSave: item.damageSave ?? "",
 			reputation: "",
-			reputationOnly: false
+			reputationOnly: false,
+			perTeam: false
 		}
 	};
 }

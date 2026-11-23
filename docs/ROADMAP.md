@@ -5003,5 +5003,77 @@ the attack's `options.js` and `roll.js`, the agent and NPC models, the NPC sheet
   covert-gear, m44-combatB) pass, 269 of 269. No pack, class, feat or description changed, so `premades`,
   `cross-class`, `overlap` and `pack` weren't run.
 
-## Before going public
-See "Before any public release" in `docs/LEGAL.md`, and M54's rename. The Spycraft name is Product Identity.
+### M145: Gear in the packs (built; smoke-tested in Foundry)
+The ninth milestone from the late November audit: gear whose rule was a note, or that left a part of itself to be added
+by hand. Pure rules are in `module/rules/covert-gear.js` (`DART_POISON`, `DART_POISON_FLAG`, `DART_POISON_TEXT`,
+`dartPoisonOptions`, `dartPoisonUpgrades`), `field-gear.js` (the `flashlight` kind, `FLASHLIGHT`, `flashlightHits`),
+`conditions.js` (the `dazzled` status), `surveillance.js` (`tapSetUpSeconds`, `TEMPEST`, `tempestRefusal`, `LASER_MIC`,
+`LISTEN_FLAG`, `laserMicFits`, `listeningHolds`), `map-reading.js` (`senseCheck`'s `hearingFeet`), `senses.js`
+(`perceives`' `heardFrom`), `vehicle-qualities.js` (`GLIDE_MULTIPLIERS`, `glideMultiplier`, `glideDistance`) and
+`gear.js` (`deriveLoadout`'s `alsoKit` and `poisonUpgrades`). The Foundry side is in `module/actions/gear-arrivals.js`,
+`field-gear.js`, `surveillance.js`, `map-reading.js`, `senses.js`, `gadgets.js` (`empHardenedOn` exported), the gear and
+agent models, `module/sheets/VehicleSheet.js`, `gear-columns.js` and `scripts/parse/gear.js`.
+- **Team radios (Table 4.9 †, p229, #1; Q16).** The gear model gains `perTeam`, which the parser sets on the † rows
+  but the laptops: both tactical radios, the encrypted one, the receiver and both transceivers (6 entries). A mission
+  pick of one comes as many times over as the team has agents, as the per-team vehicles do; the gear sheet has the
+  box.
+- **First Aid Kit III (p216, #2).** Its note is now an `alsoKit` effect ({kit: "Surgery Kit", grade: 1}): the loadout
+  counts it as both kits, so Surgery made with it takes no −4. A real Surgery Kit II still serves first.
+- **The dart guns' poison (p257, p265, #3, likely: confirmed).** A dart's hit already carried a dose loaded from a
+  Poison pick (M117). The Distinject's and the Dan-Inject's arrival now posts a note whose Choose the poison button
+  offers the Caliber I Poison picks, and the Caliber II ones for the gun's upgrade. The choice arrives as the gun's
+  (no pick of its own, and it goes back with the gun) with 12 doses and no antidotes, and a Caliber II one spends the
+  gun's upgrade in the loadout.
+- **Field glasses (Table 4.15, p236, p288, #4).** Their note is now `senseVisionPerWis` 100, held while they're in use.
+  Gear had no readiness, so no `drawn` rule could hold on it, the parabolic microphone's Wis × 30 hearing included:
+  the gear model gains `ready`, and the gear sheet gives such gear Use and Put away (a half action in a fight).
+- **Electronic gear whose rule was a note (p214, p279–280, #5).**
+  - *Flashlight:* Shine in their eyes spends a half action and rolls 1d20 + the ranged bonus against the targeted
+    character's Defense; a hit leaves them `dazzled`, −1 with Vision-tagged checks, for 1 round.
+  - *TEMPEST interceptor:* Tune in rolls Electronics (Int) at DC 30 with the Concentration and Gear tags, made with the
+    interceptor, at one of the targeted character's computers within its 500 ft. and not EMP-hardened, and spends a
+    minute on the clock.
+  - *Cellular interceptor:* its 10 minutes to set up are a Set up button that moves the clock on; its tap does nothing
+    until then.
+  - *Laser microphone:* Aim asks the surface's thickness and Damage save (1 in. and +6 at most), picks the spot on the
+    map, and the user's hearing is measured from there, for checks and for who they perceive, while their token stays
+    put and, in a fight, they concentrate. Hearing had one origin; `senseCheck` and `perceives` now take a hearing
+    distance of its own, so it was built, not skipped.
+  - *Laser designator:* M146's.
+- **Gliding and Wind Rider (p297, p195, #6, check first: confirmed).** The ratio isn't a column, but the unpowered
+  quality's entry gives it by type, and type and quality are in the data, so it was built: an unpowered air vehicle
+  glides 8×, a service aircraft 6× and a performance aircraft 4× the height it loses. Wind Rider's note is now a
+  `glideMultiplier` effect of 2, and the vehicle sheet's unpowered reminder gives the vehicle's multiplier, and its
+  driver's when Wind Rider raises it. It isn't on a card: no card moves a vehicle down through the air.
+- Notes and counters: gear notes 46 → 41 (First Aid Kit III, field glasses, the flashlight's attack, the TEMPEST
+  interceptor and the laser microphone; the cellular interceptor's note now says only that it catches a call as it's
+  placed), feat notes 12 → 11 (Wind Rider). The vehicle upgrade "Fuel, 2 full loads" got its description into
+  `packs/text/vehicle-upgrades.json`: a re-parse had been putting the generated sentence back. New stored fields: the
+  gear model's `perTeam` and `ready`; item flags `dartPoison` and `tapSetUp`; actor flag `listeningPoint`; card flag
+  `dartPoisonNote`. New status `dazzled`; new effects `alsoKit`, `tempestTap`, `laserListen`, `glideMultiplier`; the
+  `flashlight` field gear kind; `tapLine` takes `setUpMinutes`.
+- The page disagrees with the plan once: Table 4.15's ** calls the field glasses' Wis × 100 "a flat maximum distance,
+  not an increment", while the glasses' entry says they raise the base visual range "as shown". The parabolic
+  microphone's Wis × 30 carries the same ** and was built as a base increment, so the glasses follow it.
+- Judgement calls:
+  - The flashlight's −1 has no time on the page; it lasts 1 round.
+  - The TEMPEST check has no table row, so the button spends its minute; the Concentration tag doesn't put on the
+    `concentrating` status.
+  - The laser microphone's surface is what the player enters; a fight's interruption of the concentration ends it, as
+    the status goes.
+  - Parachutes and hang gliders, unpowered personal air vehicles, glide 8× too.
+- Left to the GC: which computer is tuned into with no one targeted; whether the surface a laser microphone is aimed at
+  is as entered; the light a flashlight throws; how far a glider actually descends.
+- `npm run premades` rebuilt all 14 premades: their gear gains the model's new fields, M140's `plugged` and
+  `rechargePlugged` and M139's Interest and Doom fields, which no rebuild since had written. Noor Castellane's
+  "Burned or targeted" warning (a Burned agent holding no mission gear) has nothing to do with M145's gear and wasn't
+  checked against main; the rebuild was written with `--allow-warnings`. `npm run parse -- --only npcs` left the 83 NPCs unchanged. `npm run overlap` reports 42 texts
+  before and after. `npm run pack` wasn't run: Foundry was open.
+- Unit tests: 17,230 before, 24 added (`tests/rules/m145-gear.test.js`, and in the gear, covert-gear, parse, senses and
+  wiring tests). The full run stands at 17,254, all passing.
+- The smoke batch (`tests/foundry/m145-gear.smoke.js`) passes 9/9, and the layout batch, with its new M145 test (the
+  dart note and the five new In play buttons), passes 30/30. The `text-centring` audit puts the dart note's button at
+  −1.0px (house style for card buttons) and the gear sheet's buttons at −0.5px, at 1×, 1.25× and 1.5×. The touched
+  batches (m52, covert-gear, field-gear, m120-gear-picks, m82-surveillance, medicine, body, gear, gear-rules, m53-gear,
+  map-reading, m75-senses, m53-senses, m100-scent, m121-vehicles, m122-mechanisms, m140-costs, m71-requests,
+  body-outcomes) pass, 166 of 166, after m82's tap test learned the interceptor's set-up.

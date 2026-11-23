@@ -1,16 +1,17 @@
-import { postNote } from "../chat/cards.js";
+import { appendControls, flagState, postNote } from "../chat/cards.js";
 import { GEAR_TYPES } from "../config.js";
-import { t } from "../i18n.js";
+import { t, warn } from "../i18n.js";
 import { packEntries } from "../apps/pack-entries.js";
 import { includedMatch, parseIncludes } from "../rules/gear-fit.js";
 import { MISSION_SOURCES } from "../rules/gear.js";
 import { chosenAmmo, stockpileReloads } from "../rules/ammo.js";
-import { POISON_FLAG, poisonStock } from "../rules/covert-gear.js";
+import { DART_POISON, DART_POISON_FLAG, DART_POISON_TEXT, POISON_FLAG, dartPoisonOptions, poisonStock } from "../rules/covert-gear.js";
 import { EFFECTS, appliedNames, ruleEffects, weaponDescriptor } from "../rules/feat-rules.js";
 import { prizeGained } from "../rules/events.js";
 import { REQUESTED_FLAG, REQUESTED_SOURCES, requestedChanges, requestedContext } from "../rules/requested-gear.js";
 import { SYSTEM_ID } from "../system-id.js";
 import { playerAgents } from "./action-dice.js";
+import { chooseOption } from "./check.js";
 import { ownedCopy } from "./pick-items.js";
 
 /**
@@ -18,8 +19,10 @@ import { ownedCopy } from "./pick-items.js";
  * - the other entries it comes with (`includes`), taken from the compendiums. They cost no pick of their own
  *   (`includedWith`) and go back with it. A vehicle upgrade among them goes in the vehicle. What no compendium holds,
  *   such as Common Items or a choice of poison, is named on a card so it can be added by hand;
- * - a vehicle pick marked one per team member (`perTeam`: bicycles, mopeds, parachutes, p238) comes as many times
- *   over as the team has agents.
+ * - a pick marked one per team member (`perTeam`: bicycles, mopeds, parachutes, p238; tactical radios, receivers and
+ *   transceivers, Table 4.9 †, p229, M145) comes as many times over as the team has agents.
+ * - a dart gun's 12 doses of any Caliber I poison (p257, p265; M145): a note whose Choose the poison button makes the
+ *   stock, linked to the gun;
  * - what the character's feats add to gear they requested (module/rules/requested-gear.js, M71): more shots, grenades,
  *   bugs or doses, or a higher Power Rating. It's given when the item arrives as requested gear, or when its pick source
  *   is set to one later, as when gear dragged onto the sheet is marked as mission gear; ammunition waits until it's
@@ -48,7 +51,7 @@ async function catalog() {
 export async function giveArrivals(actor, items) {
 	const requested = await requestedUpdates(actor, items);
 	const hosts = items.filter((item) => item.system.includes?.length && !item.getFlag(SYSTEM_ID, INCLUDED_FLAG) && !item.system.includedWith);
-	const teams = items.filter((item) => item.type === "vehicle" && item.system.perTeam && !item.getFlag(SYSTEM_ID, TEAM_FLAG)
+	const teams = items.filter((item) => item.system.perTeam && !item.getFlag(SYSTEM_ID, TEAM_FLAG)
 		&& MISSION_SOURCES.includes(item.system.pick?.source));
 	if (!requested.updates.length && !hosts.length && !teams.length) return [];
 	// Marked first, so a second pass can't give them twice. Each item gets one update, what its request brings included.
@@ -63,12 +66,18 @@ export async function giveArrivals(actor, items) {
 	await actor.updateEmbeddedDocuments("Item", [...marks.values()]);
 
 	const data = [];
+	const darts = [];
 	if (hosts.length) {
 		const entries = await catalog();
 		for (const host of hosts) {
 			const given = [];
 			const missing = [];
 			for (const part of parseIncludes(host.system.includes)) {
+				// A dart gun's poison is chosen from its note's button (p257, p265; M145).
+				if (host.type === "weapon" && DART_POISON_TEXT.test(part.text)) {
+					darts.push(host);
+					continue;
+				}
 				const entry = includedMatch(part.name, entries);
 				const document = entry ? await fromUuid(entry.uuid) : null;
 				if (!document) {
@@ -84,7 +93,70 @@ export async function giveArrivals(actor, items) {
 	}
 	const created = data.length ? await actor.createEmbeddedDocuments("Item", data) : [];
 	if (lines.length) await postNote(actor, lines.join(" "));
+	for (const weapon of darts) {
+		await postNote(actor, t("spycraft.dartPoison.note", { weapon: weapon.name, doses: DART_POISON.doses }), {
+			flags: { [DART_NOTE_FLAG]: { actor: actor.uuid, weapon: weapon.id } }
+		});
+	}
 	return created;
+}
+
+/* -------------------------------------------- */
+/*  A dart gun's poison (M145)                   */
+/* -------------------------------------------- */
+
+/** Flag on a dart gun's arrival note: {actor, weapon}. */
+const DART_NOTE_FLAG = "dartPoisonNote";
+
+/**
+ * Choose a dart gun's poison (p257, p265; M145): any Caliber I Poison pick, or a Caliber II one for the gun's upgrade.
+ * It arrives as the gun's, with its 12 doses and no antidotes, and the gun records the Caliber its upgrade went to.
+ * @param {Item} weapon A dart gun an agent owns.
+ * @returns {Promise<Item|null>} The poison created, or null when none was chosen.
+ */
+export async function chooseDartPoison(weapon) {
+	const actor = weapon.parent;
+	if (weapon.getFlag(SYSTEM_ID, DART_POISON_FLAG)) return null;
+	const entries = await packEntries("gear", ["system.caliber"], ["gear"]);
+	const options = dartPoisonOptions(entries.map((entry) => ({ uuid: entry.uuid, name: entry.name, caliber: entry.system?.caliber })));
+	if (!options.length) return void warn("spycraft.dartPoison.none");
+	const uuid = await chooseOption({
+		title: weapon.name, label: t("spycraft.dartPoison.label"), hint: t("spycraft.dartPoison.hint", { doses: DART_POISON.doses }),
+		options: options.map((option) => ({ value: option.uuid, label: option.upgrade ? t("spycraft.dartPoison.upgraded", { name: option.name }) : option.name }))
+	});
+	const document = uuid ? await fromUuid(uuid) : null;
+	if (!document || !actor.items.has(weapon.id) || weapon.getFlag(SYSTEM_ID, DART_POISON_FLAG)) return null;
+	const data = ownedCopy(document, { source: weapon.system.pick?.source ?? "" });
+	data._stats = { compendiumSource: document.uuid };
+	data.system.quantity = 1;
+	data.system.includedWith = weapon.id;
+	data.flags ??= {};
+	data.flags[SYSTEM_ID] = {
+		...(data.flags[SYSTEM_ID] ?? {}), [INCLUDED_FLAG]: true, [POISON_FLAG]: { doses: DART_POISON.doses, antidotes: DART_POISON.antidotes }
+	};
+	// Marked first, so a second click can't make two.
+	await weapon.setFlag(SYSTEM_ID, DART_POISON_FLAG, { caliber: Number(document.system.caliber) || DART_POISON.caliber });
+	const [poison] = await actor.createEmbeddedDocuments("Item", [data]);
+	await postNote(actor, t("spycraft.dartPoison.chosen", { weapon: weapon.name, poison: document.name, doses: DART_POISON.doses }));
+	return poison ?? null;
+}
+
+/**
+ * A dart gun's arrival note's button, for its owner, until the poison is chosen.
+ * @param {ChatMessage} message
+ * @param {HTMLElement} html
+ */
+function activateDartNote(message, html) {
+	const state = flagState(message, DART_NOTE_FLAG);
+	if (!state) return;
+	const actor = fromUuidSync(state.actor);
+	const weapon = actor?.items.get(state.weapon);
+	if (!weapon?.isOwner || weapon.getFlag(SYSTEM_ID, DART_POISON_FLAG)) return;
+	appendControls(html, [{ action: "choose", icon: "fa-solid fa-syringe", label: t("spycraft.dartPoison.button") }], "dartPoison", async (button) => {
+		const poison = await chooseDartPoison(weapon);
+		if (poison) button.closest(".spycraft-card-controls")?.remove();
+		return poison;
+	});
 }
 
 /**
@@ -267,6 +339,7 @@ async function logPrize(item) {
 
 /** Called during init: the user who adds the gear gives what comes with it. */
 export function registerGearArrivals() {
+	Hooks.on("renderChatMessageHTML", activateDartNote);
 	Hooks.on("createItem", (item, _options, userId) => {
 		if (userId !== game.user.id || item.parent?.type !== "agent" || !GEAR_TYPES.includes(item.type)) return;
 		queueArrival(item);
